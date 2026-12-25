@@ -1,5 +1,5 @@
-/* data-hash=18593e5d3986ab45 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-7c7f26b2180a (61 modules) */
+/* data-hash=78c40c3c9ad0dd99 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-082fe5397aa0 (69 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -32,6 +32,8 @@ __def("browser.mjs", function (__x, __req) {
 { const __m = __req("resumable-media.mjs"); __x.runResumableMedia = __m.runResumableMedia; }
 { const __m = __req("graph.mjs"); __x.NODE_TYPES = __m.NODE_TYPES; __x.displayName = __m.displayName; __x.materialize = __m.materialize; __x.topoSort = __m.topoSort; __x.wiredFramesFloor = __m.wiredFramesFloor; __x.MAX_FRAMES = __m.MAX_FRAMES; }
 { const __m = __req("nodes.mjs"); __x.RUNNERS = __m.RUNNERS; __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; } // per-node executors — the play delegation shim drives these directly
+{ const __m = __req("model-rules.mjs"); __x.CRAFT_EFFORT = __m.CRAFT_EFFORT; __x.CRAFT_ROUNDS = __m.CRAFT_ROUNDS; __x.GAME_BUILDERS = __m.GAME_BUILDERS; __x.GAME_ROUNDS = __m.GAME_ROUNDS; } // the model picker marks these
+{ const __m = __req("craft-view.mjs"); __x.modelStage = __m.modelStage; __x.sheetStage = __m.sheetStage; } // moving previews of Build 3D and Draw 2D
 { const __m = __req("catalog.mjs"); __x.catItem = __m.catItem; __x.chatModelCan = __m.chatModelCan; }
 { const __m = __req("io.mjs"); __x.deriveInputs = __m.deriveInputs; __x.deriveOutputs = __m.deriveOutputs; __x.deriveSettings = __m.deriveSettings; __x.INPUT_SPECS = __m.INPUT_SPECS; __x.SETTING_SPECS = __m.SETTING_SPECS; }
 { const __m = __req("branches.mjs"); __x.planBranches = __m.planBranches; }
@@ -683,7 +685,7 @@ const EXT_MIME = {
   ".aac": "audio/aac", ".flac": "audio/flac", ".m4a": "audio/mp4",
   ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mkv": "video/x-matroska",
   ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".ply": "model/ply",
-  ".txt": "text/plain", ".json": "application/json",
+  ".txt": "text/plain", ".json": "application/json", ".html": "text/html",
 };
 
 const MIME_EXT = {
@@ -692,7 +694,7 @@ const MIME_EXT = {
   "audio/flac": "flac", "audio/mp4": "m4a",
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
   "model/gltf-binary": "glb", "model/gltf+json": "gltf", "model/ply": "ply", "application/ply": "ply", "application/x-ply": "ply",
-  "text/plain": "txt", "application/json": "json",
+  "text/plain": "txt", "application/json": "json", "text/html": "html",
 };
 
 /**
@@ -1777,6 +1779,7 @@ const { COMPETING_INPUT_WIRES, competingInputIssues, staticCompetingInputIssues 
 /* Dynamic input-port families also used by the runners to collect their values. */
 const IMG_PORT_RE = /^img\d*$/;      // llm vision references, decide candidates
 const EDIT_IMG_RE = /^image\d*$/;    // edit multi-reference: image, image2, ...
+const MESH_PORT_RE = /^mesh\d*$/;    // a game's 3D models: mesh, mesh2, ... (`model` is the chat model)
 const VID_PORT_RE = /^vid\d*$/;
 const CLIP_PORT_RE = /^clip\d*$/;    // combine clips
 const REF_PORT_RE = /^ref\d*$/;      // tvideo reference images
@@ -1788,6 +1791,9 @@ const DYNAMIC_INPUTS = new Map([
   ["decide", [IMG_PORT_RE]],
   ["edit", [EDIT_IMG_RE]],
   ["composite", [EDIT_IMG_RE]],
+  ["game", [EDIT_IMG_RE, MESH_PORT_RE]],
+  ["draw2d", [EDIT_IMG_RE]],
+  ["build3d", [EDIT_IMG_RE]],
   ["model3d", [/^image(?:[2-9]|[1-9][0-9]+)$/]],
   ["tvideo", [REF_PORT_RE]],
   ["vedit", [REF_PORT_RE]],
@@ -1853,6 +1859,9 @@ const NODE_TYPES = {
   choice:  { title: "Choice",          inputs: [], outputs: [{ name: "text", type: "text" }], local: true },
   join:    { title: "Join",            inputs: ["a", "b"], outputs: [{ name: "text", type: "text" }], local: true },
   llm:     { title: "LLM",             inputs: ["audio", "video"], outputs: [{ name: "text", type: "text" }], network: true },
+  game:    { title: "Game",            inputs: ["game", "audio"], outputs: [{ name: "game", type: "game" }, { name: "image", type: "image" }, { name: "map", type: "image" }, { name: "cast", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … pictures to use (EDIT_IMG_RE), mesh, mesh2, … 3D models (MESH_PORT_RE)
+  draw2d:  { title: "Draw 2D",         inputs: ["drawing"], outputs: [{ name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "layout", type: "text" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
+  build3d: { title: "Build 3D",        inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
   image:   { title: "Image",           inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images"], network: true },
   edit:    { title: "Edit",            inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
   inpaint: { title: "Inpaint",         inputs: ["image", "mask"], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
@@ -2134,7 +2143,7 @@ function topoSort(graph) {
   return order;
 }
 
-__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
+__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.MESH_PORT_RE = MESH_PORT_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
 });
 __def("nodes.mjs", function (__x, __req) {
 const { slice3d, renderSpriteStack } = __req("sprite-stack.mjs");
@@ -2145,17 +2154,24 @@ const { airParams } = __req("air.mjs");
 const { audioParams, extraParams, filledText, speechLanguage } = __req("audio-params.mjs");
 const { catItem, chatModelCan, frameRateKey, listsAspectRatio, modelId: mdl, pricingAdvertisesRefs, model3dInputMods, MODEL3D_IMAGE_DEFAULT, vEditTakesImage } = __req("catalog.mjs");
 const { loraParams } = __req("lora.mjs");
-const { ASPECT_RATIO_MODELS, AUDIO_URL_MODELS, ruleFor } = __req("model-rules.mjs");
-const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, CLIP_PORT_RE, VID_PORT_RE } = __req("graph.mjs");
+const { ASPECT_RATIO_MODELS, AUDIO_URL_MODELS, CRAFT_EFFORT, CRAFT_ROUNDS, GAME_BUILDERS, GAME_ROUNDS, ruleFor } = __req("model-rules.mjs");
+const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, MESH_PORT_RE, REF_PORT_RE, CLIP_PORT_RE, VID_PORT_RE } = __req("graph.mjs");
 const { avatarNeedsPortrait, checkRequirements, decideLimits, deliveredPorts, soundTooLong } = __req("requirements.mjs");
 const { choiceOptions, jsNumber, wholeNumber } = __req("values.mjs");
-const { isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
+const { bytesToDataUrl, dataUrlBytes, isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
 const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, INLINE_IMAGE_BUDGET, compositeImages, depthShiftVideo } = __req("local-media.mjs");
 const { dropsSeam } = __req("video-ops.mjs");
 const { assetOutputs } = __req("job-status.mjs");
 const { decideRun } = __req("decide.mjs");
 const { cleanVoiceRun, CLEANVOICE_DEFAULT_MODEL } = __req("cleanvoice.mjs");
 const { runEndpoint } = __req("endpoint.mjs");
+const { framePlayer } = __req("game-frame.mjs");
+const { buildGame, GAME_ROUNDS_MAX, gameFinished, gameReport } = __req("game.mjs");
+const { gamePage, modelNames, unpackGame } = __req("game-kit.mjs");
+const { craft, craftFinished, craftReport, CRAFT_ROUNDS_MAX } = __req("craft.mjs");
+const { craftPage } = __req("craft-kit.mjs");
+const { readNote, writeNote } = __req("png-note.mjs");
+const { unpackGlb } = __req("gltf-scene.mjs");
 
 { const __m = __req("model-rules.mjs"); __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; }
 { const __m = __req("lora.mjs"); __x.loraParams = __m.loraParams; }
@@ -2350,6 +2366,85 @@ function llmOpts(n) {
   if (effort && effort !== "default") o.reasoning_effort = effort;
   if (f.showThinking === true || f.showThinking === "true") o.showThinking = true;
   return o;
+}
+
+/** Bytes of 3D files that one page can carry. */
+const MESH_MAX = 30 * 1024 * 1024;
+
+/** Wired 3D files as data: URLs, checked before anything is paid for. */
+async function meshes(urls, ctx) {
+  const files = [];
+  let total = 0;
+  for (const url of urls) {
+    const { bytes } = dataUrlBytes(isDataUrl(url) ? url : await ctx.fetchMedia(url));
+    try { unpackGlb(bytes); } catch (cause) { throw new NanoodleError("the wired 3D model is not a GLB file. Convert it to .glb first", { code: "invalid-input", cause }); }
+    total += bytes.length;
+    if (total > MESH_MAX) throw new NanoodleError(`the wired 3D models are too large (${Math.ceil(total / 1048576)} MB, 30 MB fit). Use smaller textures or fewer triangles`, { code: "body-too-large" });
+    files.push({ bytes, url: bytesToDataUrl(bytes, "model/gltf-binary") });
+  }
+  return files;
+}
+
+/** What is in the 3D files, in words and as a picture for the model. */
+async function surveyMeshes(host, art, names, sees) {
+  const { models = {}, look, errors = [] } = (await host.play(craftPage("", { art: Object.fromEntries(names.map((n) => [n, art[n]])), three: true }), "survey", [names])) || {};
+  const broken = names.find((name) => !models[name]);
+  if (broken) throw new NanoodleError("the wired 3D model could not be read: " + (errors[0] || "no answer"), { code: "invalid-input" });
+  return { look: sees && /^data:image\/jpeg;base64,/.test(look) ? look : null, words: names.map((name) => {
+    const m = models[name];
+    return `- art.${name}: ${m.size.join(" × ")} units (width, height, depth), its lowest point at y = ${m.floor}, ${m.triangles} triangles. Clips: ${m.clips.map((c) => `"${c.name}" (${c.seconds} s)`).join(", ") || "none"}. Parts: ${m.parts.map((p) => JSON.stringify(p)).join(", ") || "without names"}`;
+  }).join("\n") };
+}
+
+/** Draw 2D and Build 3D (craft.mjs). A finished file carries its code, so a later step can change it. */
+async function runCraft(kind, n, inp, ctx) {
+  const model = mdl(n), say = (message) => ctx.progress?.(message), three = kind === "build3d", art = {};
+  const inline = async (url) => (isDataUrl(url) ? url : ctx.fetchMedia(url));
+  let start, about = "", base = false;
+  if (!three && inp.drawing) {
+    const kept = readNote(dataUrlBytes(await inline(inp.drawing)).bytes, "nanoodle");
+    try { ({ code: start } = JSON.parse(kept)); Object.assign(art, JSON.parse(kept).art); } catch { /* said below */ }
+    if (typeof start !== "string") throw new NanoodleError("the wired drawing holds no code to change. Wire the image of a Draw 2D step here, and any other picture into image", { code: "invalid-input" });
+  }
+  if (three && inp.mesh) {
+    const [file] = await meshes([inp.mesh], ctx), kept = unpackGlb(file.bytes).json.asset?.extras?.nanoodle?.code;
+    if (typeof kept === "string") start = kept; else { base = true; art.model = file.url; }
+  }
+  const images = await Promise.all(collectPorts(inp, EDIT_IMG_RE).map(async (url) => inline(await fitImage(url, ctx, "reference picture"))));
+  let slot = 1;
+  if (!three) for (const url of images) { while (Object.hasOwn(art, slot === 1 ? "image" : "image" + slot)) slot++; art[slot === 1 ? "image" : "image" + slot] = url; }
+  const asked = jsNumber(n.fields.rounds), opts = llmOpts(n), sees = chatModelCan(ctx.catalog, model, "vision");
+  if (isUnset(n.fields.reasoningEffort)) opts.reasoning_effort = CRAFT_EFFORT;
+  const host = ctx.playGame ? { play: ctx.playGame, close() {} } : await openHost(ctx, NODE_TYPES[n.type].title, three);
+  try {
+    const looks = [...images];
+    if (base) {
+      const { words, look } = await surveyMeshes(host, art, ["model"], sees);
+      about = "\n\nTHE WIRED MODEL\nbase() is a finished model. Put base() into your group, keep its size and place, and add to it. Do not build it again.\n" + words +
+        '\nA new part whose how has on: "part name" follows that part of base(): { on: "head", at: [x, y, z] }. Its place is still given in the space of the whole model at rest. Clips can move the named parts of base() and your own. The clips it has stay.' +
+        (look ? "\nThe last attached picture shows it from the front, from the side, and in its clips." : "");
+      if (look) looks.push(look);
+    }
+    const keep = (code) => (three ? { nanoodle: base ? null : { code } } : undefined);
+    const { code, result, stopped } = await craft({
+      kind, brief: promptOf(n, inp), start, about, art, images: looks, pictures: images.length, sees, signal: ctx.signal, progress: say, play: host.play, extras: keep,
+      rounds: asked == null ? CRAFT_ROUNDS : Math.max(start ? 1 : 0, Math.min(CRAFT_ROUNDS_MAX, Math.trunc(asked))),
+      chat: (messages, other) => ctx.chat(messages, other || model, other ? { temperature: 0, reasoning_effort: "none" } : opts),
+      patchling: ctx.patchling || (() => import("./patchling/index.js")),
+    });
+    const report = (craftFinished(result) ? "finished: every check holds\n" : "not finished\n") + craftReport(result, kind) + (stopped ? "\nstopped early: " + stopped : "");
+    if (three) return { model: "data:model/gltf-binary;base64," + result.model, image: result.image, sheet: result.sheet, report };
+    const used = Object.fromEntries(Object.entries(art).filter(([name]) => new RegExp(`\\b${name}\\b`).test(code)));
+    const image = bytesToDataUrl(writeNote(dataUrlBytes(result.image).bytes, "nanoodle", JSON.stringify({ code, ...(Object.keys(used).length && { art: used }) })), "image/png");
+    return { image, sheet: result.sheet, layout: JSON.stringify(result.layout), report };
+  } finally { await host.close(); }
+}
+
+async function openHost(ctx, step = "game", three = false) {
+  if (typeof document === "object" && document.body) return { play: framePlayer({ document, signal: ctx.signal }), close() {} };
+  // The driver stays out of the classic browser bundle.
+  if (!globalThis.process?.versions?.node) throw new NanoodleError(step + ": this page has no way to run what the model wrote", { code: "missing-tool" });
+  return (await import("./game-host.mjs")).openGameHost({ signal: ctx.signal, step, three });
 }
 
 /** The model's own keys. Only an object has any: spreading text would send each character as a key. */
@@ -2658,6 +2753,57 @@ const STEPS = {
     return { text };
   },
 
+  /**
+   * A model builds a browser game, the host plays it, and the model repairs its page (game.mjs).
+   * With a game wired in or kept in fields.game, the prompt is a change to make to it. A host brings ctx.playGame
+   * and ctx.patchling when it cannot start Chromium or import modules, as in a downloaded app.
+   */
+  async game(n, inp, ctx) {
+    const model = mdl(n), say = (message) => ctx.progress?.(message);
+    const inline = async (url) => (isDataUrl(url) ? url : ctx.fetchMedia(url));
+    // The game to change is wired in, or kept in the step: as a data URL, or as the text of a saved page.
+    const start = inp.game || (filledText(n.fields.game) ? String(n.fields.game) : "");
+    const page = /^\s*</.test(start) ? start : start && new TextDecoder().decode(dataUrlBytes(await inline(start)).bytes);
+    const before = page ? unpackGame(page) : null;
+    const images = await Promise.all(collectPorts(inp, EDIT_IMG_RE).map(async (url) => inline(await fitImage(url, ctx, "game picture"))));
+    const art = { ...before?.art };
+    // A change may bring new pictures. They must not take the names that the page already uses.
+    let slot = 1;
+    for (const url of images) { while (Object.hasOwn(art, slot === 1 ? "image" : "image" + slot)) slot++; art[slot === 1 ? "image" : "image" + slot] = url; }
+    if (inp.audio) art.audio = await inline(inp.audio);
+    const wired = await meshes(collectPorts(inp, MESH_PORT_RE), ctx);
+    let place = 1;
+    for (const { url } of wired) { while (Object.hasOwn(art, place === 1 ? "model" : "model" + place)) place++; art[place === 1 ? "model" : "model" + place] = url; }
+    const models = modelNames(art), sees = chatModelCan(ctx.catalog, model, "vision");
+    const known = Object.hasOwn(GAME_BUILDERS, model) ? GAME_BUILDERS[model] : null;
+    if (!known) say(`${model} is not on the list of models that finish a game on their own`);
+    const asked = jsNumber(n.fields.rounds);
+    const opts = llmOpts(n);
+    if (known?.effort) opts.reasoning_effort ??= known.effort;
+    const host = ctx.playGame ? { play: ctx.playGame, close() {} } : await openHost(ctx, "game", models.length > 0);
+    try {
+      const three = models.length ? await surveyMeshes(host, art, models, sees) : null;
+      const { html, result, stopped } = await buildGame({
+        brief: promptOf(n, inp), start: before?.html, art, images, three, signal: ctx.signal, progress: say, play: host.play,
+        rounds: asked == null ? GAME_ROUNDS : Math.max(before ? 1 : 0, Math.min(GAME_ROUNDS_MAX, Math.trunc(asked))),
+        sees,
+        chat: (messages, other) => ctx.chat(messages, other || model, other ? { temperature: 0, reasoning_effort: "none" } : opts),
+        patchling: ctx.patchling || (() => import("./patchling/index.js")),
+      });
+      return {
+        game: bytesToDataUrl(new TextEncoder().encode(gamePage(html, { art })), "text/html"),
+        image: result.basics.start || result.basics.title, map: result.map.picture, cast: result.cast.picture,
+        report: (gameFinished(result) ? "finished: every check holds\n" : "not finished\n") + gameReport(result) + (stopped ? "\nstopped early: " + stopped : ""),
+      };
+    } finally { await host.close(); }
+  },
+
+  /** A model draws a picture or an animated sprite sheet as code, sees it, and improves it. */
+  draw2d: (n, inp, ctx) => runCraft("draw2d", n, inp, ctx),
+
+  /** A model builds an animated 3D model as code, or adds to a wired one, sees it, and improves it. */
+  build3d: (n, inp, ctx) => runCraft("build3d", n, inp, ctx),
+
   async vision(n, inp, ctx) {
     const q = String(n.fields.q ?? "").trim() || "Describe this image.";
     const text = await sendPictures([{ url: inp.image, what: "image" }], textLength(q), ctx, ([url]) => ctx.chat([{
@@ -2960,6 +3106,238 @@ function keyframeTimeOf(n) {
 }
 
 __x.RUNNERS = RUNNERS; __x.vEditTakesKeyframes = vEditTakesKeyframes; __x.keyframeTimeOf = keyframeTimeOf;
+});
+__def("model-rules.mjs", function (__x, __req) {
+/**
+ * What single models need that no catalog says. Data only: how it is used is in the module named
+ * at each table. The Python and Rust executors carry the same tables under the same names; keep
+ * the order, so they can be compared line by line. (Prompt lengths: prompt-caps.mjs.)
+ */
+
+/**
+ * The row of a table for a word out of a graph. "constructor" and "__proto__" are words too, and
+ * looked up directly they would find what every object inherits.
+ */
+function ruleFor(table, word) {
+  return Object.hasOwn(table, word) ? table[word] : undefined;
+}
+
+/* ---- chat (client.mjs) ---- */
+
+/** Chat models without sampling or thinking controls: temperature and reasoning_effort are left out. */
+const FIXED_SAMPLING_MODELS = new Set(["google/gemini-4-carbon"]);
+
+/* ---- games (nodes.mjs, game.mjs) ---- */
+
+/** Repairs a Game step asks for at most, when the step sets none. It stops as soon as every check holds. */
+const GAME_ROUNDS = 3;
+
+/** Draw 2D and Build 3D look at their own work and improve it at most this often, when the step sets no number. */
+const CRAFT_ROUNDS = 2;
+/** Their reasoning effort when the step sets none. More made our four test pieces six times as expensive and only a little richer. */
+const CRAFT_EFFORT = "low";
+/**
+ * Models that build a whole game on their own: they plan the map, draw and animate the characters,
+ * write the rules, and prove by playing that the game can be won. No catalog says so. A model gets
+ * a row by doing it: `node scripts/mark-game-builders.mjs <model>` (it spends money) builds the
+ * test games and prints the row. `games` counts the finished ones and `repairs` is the most that
+ * one of them took. `effort` is the reasoning effort of the test, sent when the step has none: at
+ * their own default some models think until the reply has no room left for a game.
+ * Not marked, tested 2026-12-25: Claude Opus 5.6 and 5.5 finished one game of two each. Opus 5.6
+ * sends nothing while it thinks. NanoGPT gives up on a silent attempt after about 6 minutes and
+ * makes two. A small game, then a second Game step that adds one part, came through.
+ * Any other chat model may be used. The step then says that nobody has seen it finish a game.
+ */
+const GAME_BUILDERS = {
+  "moonshotai/kimi-k3.1-pro": { games: 2, repairs: 1 },
+  "google/gemini-4-helium": { games: 2, repairs: 2 },
+  "openai/gpt-6.3-astra": { games: 2, repairs: 1 },
+};
+
+/* ---- images (nodes.mjs, requirements.mjs) ---- */
+
+/**
+ * Image models that take their shape as aspect_ratio beside the size, also when no catalog says so →
+ * the shape sent when the step has none. For the others see listsAspectRatio (catalog.mjs): a leftover
+ * fields.aspect must not go to a model that is not known to take it.
+ */
+const ASPECT_RATIO_MODELS = { "bria/fibo-generate-1.5/text-to-image": "1:1" };
+
+/**
+ * Edit models that demand a FIXED, ORDERED set of input images. Nothing in the live catalog
+ * declares a minimum — a full 215-model scan (2026-07-31) found no min_items/min_input_images
+ * field, only free text — so the roles live here. The order IS the slot order: role 1 = the
+ * `image` port, role 2 = `image2`, … (flux vto auto-detects the wearer either way, but a
+ * garment-first send drifts the identity toward the garment photo's model).
+ */
+const IMG_INPUT_ROLES = {
+  "flux-pro/v1/vto": ["person", "garment"],
+};
+
+/* ---- LoRA (lora.mjs) ---- */
+
+/** Words that must all be in a model id → the way it takes LoRAs, null for none. The first row that fits decides. */
+const LORA_FAMILIES = [
+  [["spicy"], null],
+  [["p-h3-image"], "ph3"],
+  [["p-image"], "pimage"],
+  [["klein"], "flux2klein"],
+  [["flux-2"], "flux2dev"],
+  [["z-image"], "zimage"],
+  [["ltx"], "ltx"],
+  [["minimax-h3"], "h3"],
+  [["anima", "lora"], "anima"],
+  [["qwen-image-2.1", "lora"], "qwen21"],
+  [["lora", "krea"], "krea"],
+  [["lora"], "flux"],
+];
+/** Families that take several, as lora_url_1, lora_scale_1, … The others take one. */
+const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3 };
+/**
+ * A video model of a known family takes LoRAs. An image model must also be one of these: some of a
+ * family's edit and base models refuse the parameters.
+ */
+const IMAGE_LORA_RE = /flux-2-klein|flux-3\/klein\/(?:base\/)?text-to-image|minimax-h3\/(?:text-to-image|image-edit)|p-h3-image|(?:^|[-/])lora(?:$|[-/])/i;
+const IMAGE_NO_LORA_RE = /inpaint/i;
+
+/* ---- AIR ids: custom-civitai, and catalog models named by their AIR (air.mjs) ---- */
+
+const CUSTOM_AIR_MODEL = "custom-civitai";
+const AIR_MODEL_RE = /^(?:persona|civitai|runware):/i;
+/**
+ * FLUX-family models are guidance-distilled (CFG=1), so a negative prompt has no effect and is left
+ * out: 100/101 FLUX.1, 103/104 depth and canny, 106 kontext, 107 krea, 111 SRPO, 160 Flex.1,
+ * 400 FLUX.2 and klein.
+ */
+const AIR_NO_NEGATIVE_RE = /^runware:(?:100|101|103|104|106|107|111|160|400)@/i;
+
+/* ---- audio (client.mjs, audio-params.mjs, nodes.mjs) ---- */
+
+/** Native music endpoints take the text as prompt; lyrics stay separate. */
+const AUDIO_PROMPT_MODEL_RE = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i;
+/** Yue2 takes it as style, beside lyrics (and audio for music-to-music). */
+const AUDIO_STYLE_MODEL_RE = /yue2-3b\/(?:text|music)-to-music$/i;
+/** Keys that order more than one track. The steps keep one, so none is ever sent. */
+const SONG_COUNT_RE = /^n$|^number_of_songs$|generation_count|num_?songs|song_?count/i;
+/** Covers a hosted source given as audio_url; other remix models take it as audio. */
+const AUDIO_URL_MODELS = new Set(["minimax/music-cover"]);
+
+__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.GAME_ROUNDS = GAME_ROUNDS; __x.CRAFT_ROUNDS = CRAFT_ROUNDS; __x.CRAFT_EFFORT = CRAFT_EFFORT; __x.GAME_BUILDERS = GAME_BUILDERS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
+});
+__def("craft-view.mjs", function (__x, __req) {
+/**
+ * Shows the results of Draw 2D and Build 3D moving, in the editor and the app player: a sprite sheet or a
+ * 3D model, with a list of its clips. All 3D stages share one WebGL canvas, because a page may only have a few.
+ */
+const { stageKit } = __req("stage-kit.mjs");
+
+const mounted = new WeakMap();
+let shared;
+
+/** Draws on a canvas inside host while it is on the screen. draw(ctx, w, h, clip, seconds) */
+function stage(host, { clips, label, words = {}, size, draw, turnable }) {
+  mounted.get(host)?.close();
+  const doc = host.ownerDocument, view = doc.defaultView, canvas = doc.createElement("canvas"), ctx = canvas.getContext("2d");
+  const still = view.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", label);
+  canvas.style.cssText = `display:block;width:100%;height:100%;object-fit:contain;touch-action:none;${turnable ? "cursor:grab" : ""}`;
+  const box = doc.createElement("div"), bar = doc.createElement("div"), pick = doc.createElement("select"), button = doc.createElement("button");
+  box.style.cssText = "position:relative;width:100%;height:100%"; bar.style.cssText = "position:absolute;left:8px;bottom:8px;display:flex;gap:6px;max-width:calc(100% - 16px)";
+  pick.setAttribute("aria-label", words.clip || "animation");
+  pick.style.cssText = "min-width:0;max-width:100%;width:auto"; pick.dataset.noI18n = "";
+  for (const { name } of clips) { const option = doc.createElement("option"); option.value = option.textContent = name; pick.append(option); }
+  button.type = "button";
+  bar.append(button, pick);
+  box.append(canvas);
+  if (clips.length) box.append(bar);
+  host.replaceChildren(box);
+  let playing = !still && clips.length > 0, at = 0, last = 0, frame = 0, seen = true, closed = false, away = 0;
+  const say = () => { button.textContent = playing ? "⏸" : "▶"; button.setAttribute("aria-label", playing ? words.pause || "pause" : words.play || "play"); };
+  const paint = (now) => {
+    frame = 0;
+    if (closed) return;
+    // A page may take its cards out and put them back. After two seconds only coming into view wakes this one.
+    if (!host.isConnected) return void (++away < 120 && again());
+    away = 0;
+    if (playing) at += Math.min(.1, (now - (last || now)) / 1000);
+    last = now;
+    const [w, h] = size(canvas);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.clearRect(0, 0, w, h);
+    draw(ctx, w, h, clips.find((c) => c.name === pick.value) || null, at);
+    if (playing && seen) again();
+  };
+  const again = () => { if (!frame && !closed) frame = view.requestAnimationFrame(paint); };
+  const watch = view.IntersectionObserver ? new view.IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; last = 0; if (seen) again(); }) : null;
+  const resize = view.ResizeObserver ? new view.ResizeObserver(again) : null;
+  function close() { closed = true; if (frame) view.cancelAnimationFrame(frame); watch?.disconnect(); resize?.disconnect(); if (mounted.get(host) === handle) mounted.delete(host); }
+  const handle = { close, destroy: close, again };
+  // The card moves when someone drags it. These controls are not a handle for that.
+  for (const el of [bar, ...(turnable ? [canvas] : [])]) el.addEventListener("pointerdown", (e) => e.stopPropagation());
+  pick.addEventListener("change", () => { at = 0; last = 0; again(); });
+  button.addEventListener("click", () => { playing = !playing; last = 0; say(); again(); });
+  if (turnable) turnable(canvas, again);
+  say(); watch?.observe(host); resize?.observe(host); mounted.set(host, handle); again();
+  return handle;
+}
+
+/** A clip that plays once rests for a moment before it starts again. */
+const phase = (clip, seconds) => { const rest = clip.loop === false ? .6 : 0, t = seconds % (clip.seconds + rest); return Math.min(t, clip.seconds * .999); };
+
+/** A GLB file that can be turned with the pointer. → { close, clips } */
+function modelStage(host, glb, { label = "3D model", words } = {}) {
+  const view = host.ownerDocument.defaultView;
+  if (!view.kit3d) stageKit();
+  const kit = view.kit3d, model = kit.model(glb);
+  shared ??= kit.view(16, 16);
+  const lo = [...model.min], hi = [...model.max];
+  for (const c of model.clips.slice(0, 12)) for (const t of [.25, .5, .75]) { const b = kit.bounds(model, { clip: c.name, time: t * c.seconds }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
+  const middle = lo.map((v, i) => (v + hi[i]) / 2), reach = Math.hypot(...hi.map((v, i) => v - lo[i])) / 2 || 1, b = kit.build;
+  const floor = kit.make(b.tube(reach * 1.05, reach * 1.05, reach * .02, { color: "#8792a5", rough: 1 }, { at: [0, -reach * .0105, 0], detail: 64 }));
+  let turn = .6, lift = .25, away = 1;
+  const handle = stage(host, {
+    label, words, clips: model.clips,
+    size: (canvas) => { const r = canvas.getBoundingClientRect(), dense = Math.min(2, view.devicePixelRatio || 1); return [Math.max(64, Math.min(1400, Math.round(canvas.clientWidth * dense || r.width))), Math.max(64, Math.min(1400, Math.round(canvas.clientHeight * dense || r.height)))]; },
+    draw(ctx, w, h, clip, at) {
+      if (shared.canvas.width !== w || shared.canvas.height !== h) { shared.canvas.width = w; shared.canvas.height = h; }
+      const far = reach / Math.sin(15 * Math.PI / 180) * Math.max(1, h / w) * .92 * away;
+      shared.draw({ eye: [middle[0] + far * Math.sin(turn) * Math.cos(lift), middle[1] + far * Math.sin(lift), middle[2] + far * Math.cos(turn) * Math.cos(lift)], look: middle, fov: 30, near: far / 100, far: far * 4, sky: ["#dfe7f2", "#b9c3d3"], shadowSize: reach * 1.3,
+        sun: { from: [Math.sin(turn + .7) * 5, 7, Math.cos(turn + .7) * 5] }, things: [{ model, ...(clip && { clip: clip.name, time: phase(clip, at) }) }, { model: floor, at: [middle[0], model.min[1], middle[2]] }] });
+      ctx.drawImage(shared.canvas, 0, 0);
+    },
+    turnable(canvas, again) {
+      const held = new Map(); let gap = 0;
+      canvas.addEventListener("pointerdown", (e) => { held.set(e.pointerId, e); gap = 0; canvas.setPointerCapture?.(e.pointerId); });
+      canvas.addEventListener("pointermove", (e) => {
+        const was = held.get(e.pointerId); if (!was) return; held.set(e.pointerId, e);
+        if (held.size === 1) { turn -= (e.clientX - was.clientX) * .01; lift = Math.max(-.3, Math.min(1.5, lift + (e.clientY - was.clientY) * .01)); }
+        else { const [p, q] = [...held.values()], now = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (gap) away = Math.max(.25, Math.min(3, away * gap / now)); gap = now; }
+        again();
+      });
+      for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(end, (e) => { held.delete(e.pointerId); gap = 0; });
+      canvas.addEventListener("wheel", (e) => { e.preventDefault(); e.stopPropagation(); away = Math.max(.25, Math.min(3, away * Math.exp(e.deltaY * .001))); again(); }, { passive: false });
+    },
+  });
+  // Its pictures arrive a moment later than its shape.
+  for (const part of model.parts) if (part.look.picture && !part.look.picture.complete) part.look.picture.addEventListener("load", handle.again, { once: true });
+  return { ...handle, clips: model.clips.map((c) => c.name) };
+}
+
+/** A sprite sheet, clip by clip. layout: { cell: [w, h], clips: { name: { row, frames, seconds, loop } } } */
+function sheetStage(host, sheet, layout, { label = "drawing", words } = {}) {
+  const image = new (host.ownerDocument.defaultView.Image)(), [cw, ch] = layout.cell;
+  const clips = Object.entries(layout.clips).map(([name, c]) => ({ name, ...c }));
+  const handle = stage(host, { label, words, clips, size: () => [cw, ch], draw(ctx, w, h, clip, at) {
+    if (!clip || !image.complete || !image.naturalWidth) return;
+    ctx.drawImage(image, Math.floor(phase(clip, at) / clip.seconds * clip.frames) * cw, clip.row * ch, cw, ch, 0, 0, cw, ch);
+  } });
+  image.addEventListener("load", handle.again, { once: true });
+  image.src = sheet;
+  return { ...handle, clips: clips.map((c) => c.name) };
+}
+
+__x.modelStage = modelStage; __x.sheetStage = sheetStage;
 });
 __def("catalog.mjs", function (__x, __req) {
 /**
@@ -5824,8 +6202,8 @@ const { storedFieldValue, wiredFieldValue, wiredText, wholeNumber } = __req("val
 const DEFAULT_MAX_CONCURRENCY = 32;
 
 /** Ports whose value is media a later node will fetch or inline. */
-const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model|sheet|paletteImage)$|^(?:img|image|vid|clip|ref|frame)\d*$/;
-const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d"]);
+const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model|sheet|paletteImage|game|drawing)$|^(?:img|image|vid|clip|ref|frame|mesh)\d*$/;
+const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d", "game"]);
 
 function mediaOutputKeys(node, out) {
   const keys = [];
@@ -6420,6 +6798,9 @@ const NEEDS = {
   // Matching clips are joined without ffmpeg when every picture stays.
   combine: (f, { known }) => (known("dedup") && dropsSeam(f.dedup) ? ["ffmpeg", "ffprobe", H264] : []),
   render3d: (f, { known }) => [CHROMIUM, ...(known("mode") && f.mode === "video" ? ["ffmpeg", H264] : [])],
+  game: () => [CHROMIUM],
+  draw2d: () => [CHROMIUM],
+  build3d: () => [CHROMIUM],
   // Pictures are made smaller for the decision model.
   decide: (f, { ports }) => ([...ports].some(([port, ok]) => ok && IMG_PORT_RE.test(port)) ? ["ffmpeg", "ffprobe"] : []),
 };
@@ -6504,6 +6885,9 @@ const REQUIRED_MEDIA_FIELD = {
 };
 
 const NO_PROMPT = {
+  game: "no game idea — describe the game to build, or the change to make",
+  draw2d: "nothing to draw — describe the drawing, or the change to make",
+  build3d: "nothing to build — describe the 3D model, or the change to make",
   inpaint: "no prompt — say what to paint into the masked area",
   music: "no prompt — describe the track",
   tts: "no text — give the Speech node something to say",
@@ -6512,7 +6896,7 @@ const NO_PROMPT = {
 const LORA_STEPS = new Set(["image", "edit", "inpaint", "tvideo", "ivideo", "vedit"]);
 const IMAGE_STEPS = new Set(["image", "edit", "inpaint"]);
 const EXTRA_JSON_STEPS = new Set(["music", "tts", "remix"]);
-const PROMPT_STEPS = new Set(["llm", "image", "tvideo", ...Object.keys(NO_PROMPT)]);
+const PROMPT_STEPS = new Set(["llm", "game", "image", "tvideo", ...Object.keys(NO_PROMPT)]);
 
 /** Local steps that can tell from their settings alone that they will fail: the fields, and the check. */
 const SETTINGS_CHECK = {
@@ -6645,7 +7029,7 @@ function checkRequirements(type, node, { ports, media = new Map(), pending = new
 
   const step = { ...node, type, fields: f };
   // A chat model that cannot see or hear would be paid for an answer about nothing.
-  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE))) && !chatModelCan(catalog, f.model, "vision")) {
+  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE)) || (["game", "draw2d", "build3d"].includes(type) && count(EDIT_IMG_RE))) && !chatModelCan(catalog, f.model, "vision")) {
     throw unsupported(`${modelId(step)} cannot see images — pick a model that can, or remove the image wire`);
   }
   if (known("model") && type === "llm" && has("audio") && !chatModelCan(catalog, f.model, "audio_input")) {
@@ -7746,96 +8130,6 @@ function assetOutputs(assets, primaryUrl, mediaKind) {
 
 __x.statusOf = statusOf; __x.jobStage = jobStage; __x.failureReason = failureReason; __x.model3dStatusUrl = model3dStatusUrl; __x.parseStatusAssets = parseStatusAssets; __x.assetOutputs = assetOutputs;
 });
-__def("model-rules.mjs", function (__x, __req) {
-/**
- * What single models need that no catalog says. Data only: how it is used is in the module named
- * at each table. The Python and Rust executors carry the same tables under the same names; keep
- * the order, so they can be compared line by line. (Prompt lengths: prompt-caps.mjs.)
- */
-
-/**
- * The row of a table for a word out of a graph. "constructor" and "__proto__" are words too, and
- * looked up directly they would find what every object inherits.
- */
-function ruleFor(table, word) {
-  return Object.hasOwn(table, word) ? table[word] : undefined;
-}
-
-/* ---- chat (client.mjs) ---- */
-
-/** Chat models without sampling or thinking controls: temperature and reasoning_effort are left out. */
-const FIXED_SAMPLING_MODELS = new Set(["google/gemini-4-carbon"]);
-
-/* ---- images (nodes.mjs, requirements.mjs) ---- */
-
-/**
- * Image models that take their shape as aspect_ratio beside the size, also when no catalog says so →
- * the shape sent when the step has none. For the others see listsAspectRatio (catalog.mjs): a leftover
- * fields.aspect must not go to a model that is not known to take it.
- */
-const ASPECT_RATIO_MODELS = { "bria/fibo-generate-1.5/text-to-image": "1:1" };
-
-/**
- * Edit models that demand a FIXED, ORDERED set of input images. Nothing in the live catalog
- * declares a minimum — a full 215-model scan (2026-07-31) found no min_items/min_input_images
- * field, only free text — so the roles live here. The order IS the slot order: role 1 = the
- * `image` port, role 2 = `image2`, … (flux vto auto-detects the wearer either way, but a
- * garment-first send drifts the identity toward the garment photo's model).
- */
-const IMG_INPUT_ROLES = {
-  "flux-pro/v1/vto": ["person", "garment"],
-};
-
-/* ---- LoRA (lora.mjs) ---- */
-
-/** Words that must all be in a model id → the way it takes LoRAs, null for none. The first row that fits decides. */
-const LORA_FAMILIES = [
-  [["spicy"], null],
-  [["p-h3-image"], "ph3"],
-  [["p-image"], "pimage"],
-  [["klein"], "flux2klein"],
-  [["flux-2"], "flux2dev"],
-  [["z-image"], "zimage"],
-  [["ltx"], "ltx"],
-  [["minimax-h3"], "h3"],
-  [["anima", "lora"], "anima"],
-  [["qwen-image-2.1", "lora"], "qwen21"],
-  [["lora", "krea"], "krea"],
-  [["lora"], "flux"],
-];
-/** Families that take several, as lora_url_1, lora_scale_1, … The others take one. */
-const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3 };
-/**
- * A video model of a known family takes LoRAs. An image model must also be one of these: some of a
- * family's edit and base models refuse the parameters.
- */
-const IMAGE_LORA_RE = /flux-2-klein|flux-3\/klein\/(?:base\/)?text-to-image|minimax-h3\/(?:text-to-image|image-edit)|p-h3-image|(?:^|[-/])lora(?:$|[-/])/i;
-const IMAGE_NO_LORA_RE = /inpaint/i;
-
-/* ---- AIR ids: custom-civitai, and catalog models named by their AIR (air.mjs) ---- */
-
-const CUSTOM_AIR_MODEL = "custom-civitai";
-const AIR_MODEL_RE = /^(?:persona|civitai|runware):/i;
-/**
- * FLUX-family models are guidance-distilled (CFG=1), so a negative prompt has no effect and is left
- * out: 100/101 FLUX.1, 103/104 depth and canny, 106 kontext, 107 krea, 111 SRPO, 160 Flex.1,
- * 400 FLUX.2 and klein.
- */
-const AIR_NO_NEGATIVE_RE = /^runware:(?:100|101|103|104|106|107|111|160|400)@/i;
-
-/* ---- audio (client.mjs, audio-params.mjs, nodes.mjs) ---- */
-
-/** Native music endpoints take the text as prompt; lyrics stay separate. */
-const AUDIO_PROMPT_MODEL_RE = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i;
-/** Yue2 takes it as style, beside lyrics (and audio for music-to-music). */
-const AUDIO_STYLE_MODEL_RE = /yue2-3b\/(?:text|music)-to-music$/i;
-/** Keys that order more than one track. The steps keep one, so none is ever sent. */
-const SONG_COUNT_RE = /^n$|^number_of_songs$|generation_count|num_?songs|song_?count/i;
-/** Covers a hosted source given as audio_url; other remix models take it as audio. */
-const AUDIO_URL_MODELS = new Set(["minimax/music-cover"]);
-
-__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
-});
 __def("ordered-json.mjs", function (__x, __req) {
 /**
  * JSON objects whose key order matters. JavaScript moves keys that look like whole numbers ("10")
@@ -7896,11 +8190,13 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.17.2";
+const VERSION = "0.18.0";
 
 __x.VERSION = VERSION;
 });
 __def("io-specs.mjs", function (__x, __req) {
+const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_ROUNDS } = __req("model-rules.mjs");
+
 /** Which node types contribute user inputs, and with what fields (mirrors play.html INPUT_SPECS). */
 const INPUT_SPECS = {
   text:    [{ f: "text",   label: "Text",  kind: "textarea" }],
@@ -7910,6 +8206,10 @@ const INPUT_SPECS = {
   mupload: [{ f: "model",  label: "3D file", kind: "model3d" }],
   llm:     [{ f: "prompt", label: "Prompt", kind: "textarea" },
             { f: "system", label: "System prompt", kind: "textarea", optional: true, def: "You are a helpful, concise assistant." }],
+  game:    [{ f: "prompt", label: "Game idea", kind: "textarea" },
+            { f: "game", label: "Game to change", kind: "textarea", optional: true }],
+  draw2d:  [{ f: "prompt", label: "Drawing", kind: "textarea" }],
+  build3d: [{ f: "prompt", label: "3D model", kind: "textarea" }],
   image:   [{ f: "prompt", label: "Image prompt", kind: "textarea" }],
   tvideo:  [{ f: "prompt", label: "Video prompt", kind: "textarea" }],
   music:   [{ f: "prompt", label: "Style / prompt", kind: "textarea" }],
@@ -7927,6 +8227,12 @@ const INPUT_SPECS = {
 const SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"];
 const DURATIONS = ["5", "10"];
 
+const CRAFT_SETTINGS = [
+  { f: "model", label: "Model", kind: "model" },
+  { f: "rounds", label: "Improvements at most", kind: "number", def: String(CRAFT_ROUNDS) },
+  { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: CRAFT_EFFORT },
+];
+
 /** Per-node knobs that are not part of the IO shape (mirrors play.html SETTING_SPECS). */
 const SETTING_SPECS = {
   llm: [
@@ -7937,6 +8243,13 @@ const SETTING_SPECS = {
     { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
     { f: "showThinking", label: "Show thinking", kind: "boolean" },
   ],
+  game: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "rounds", label: "Repairs at most", kind: "number", def: String(GAME_ROUNDS) },
+    { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
+  ],
+  draw2d: CRAFT_SETTINGS,
+  build3d: CRAFT_SETTINGS,
   vision: [
     { f: "model", label: "Model", kind: "model" },
     { f: "q", label: "Question", kind: "textarea", def: "Describe this image." },
@@ -9286,6 +9599,1387 @@ async function cleanVoiceRun(model, inp, f, send) {
 }
 
 __x.CLEANVOICE_DEFAULT_MODEL = CLEANVOICE_DEFAULT_MODEL; __x.CLEANVOICE_FALLBACK_SECS = CLEANVOICE_FALLBACK_SECS; __x.cleanVoiceSource = cleanVoiceSource; __x.cleanVoiceSeconds = cleanVoiceSeconds; __x.cleanVoiceExtra = cleanVoiceExtra; __x.cleanVoiceEstSeconds = cleanVoiceEstSeconds; __x.cleanVoiceError = cleanVoiceError; __x.cleanVoiceMediaSeconds = cleanVoiceMediaSeconds; __x.cleanVoiceRun = cleanVoiceRun;
+});
+__def("game-frame.mjs", function (__x, __req) {
+/**
+ * Plays a game inside a web page, for the editor and the app player. A model wrote the game, so every
+ * play gets a frame of its own that may run scripts and nothing else: no access to this page, its
+ * storage or its key, and GAME_CSP keeps it off the network. It answers over postMessage.
+ *
+ * A frame cannot be stopped from outside while it is busy. In a browser that runs it in this page's
+ * own process, a game with an endless loop holds the page up, as any such script does.
+ */
+const { abortReason } = __req("deadline.mjs");
+
+const PLAY_TIMEOUT_MS = 120_000;
+
+/** → play(html, method, args) for playtestGame(). The frames are drawn, but off the screen. */
+function framePlayer({ document, signal }) {
+  const view = document.defaultView;
+  let last = Promise.resolve();
+  const one = (html, method, args) => new Promise((resolve, reject) => {
+    const frame = document.createElement("iframe");
+    const finish = (settle, value) => {
+      view.clearTimeout(timer);
+      view.removeEventListener("message", hear);
+      signal?.removeEventListener("abort", stop);
+      frame.remove();
+      settle(value);
+    };
+    const hear = ({ source, data }) => {
+      if (source !== frame.contentWindow || !data) return;
+      if (data.kit === "ready") frame.contentWindow.postMessage({ kit: method, args }, "*");
+      else if (data.kit === "done") finish(resolve, data.value);
+      else if (data.kit === "failed") finish(reject, new Error(String(data.message).slice(0, 400)));
+    };
+    const stop = () => finish(reject, abortReason(signal));
+    const timer = view.setTimeout(() => finish(reject, new Error("the page stopped answering (an endless loop?)")), PLAY_TIMEOUT_MS);
+    if (signal?.aborted) return stop();
+    signal?.addEventListener("abort", stop, { once: true });
+    view.addEventListener("message", hear);
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.style.cssText = "position:fixed;left:-20000px;top:0;width:1100px;height:700px;border:0;pointer-events:none";
+    frame.srcdoc = html;
+    document.body.append(frame);
+  });
+  // One after another: the frames may share this page's thread, where side by side is no faster.
+  return (html, method, args) => {
+    const run = last.then(() => one(html, method, args));
+    last = run.catch(() => {});
+    return run;
+  };
+}
+
+__x.framePlayer = framePlayer;
+});
+__def("game.mjs", function (__x, __req) {
+/**
+ * The Game step: a model builds a whole browser game, the host plays it, and the model repairs its own
+ * page from what the playtest saw. Edits are Patchling diffs. The best version so far is kept, so a
+ * repair can never make the result worse.
+ *
+ * The host supplies two things (ctx): `chat`, and `play(html, method, args)`, which opens the page
+ * fresh, with the play kit in front, and returns what `window.__kit[method](...args)` answers.
+ */
+const { NanoodleError } = __req("errors.mjs");
+const { gamePage, modelNames } = __req("game-kit.mjs");
+const { GAME_ROUNDS } = __req("model-rules.mjs");
+const { CLIPS, SOLIDS } = __req("stage-kit.mjs");
+
+const GAME_ROUNDS_MAX = 8;
+/** Mends a hunk that no longer fits its place. It gets a few lines, never the whole job. */
+const GAME_REPAIR_MODEL = "tencent/hy4-flash";
+
+const CONTRACT = `HOW THE PAGE MUST WORK
+1. One HTML document with everything inline. No network, libraries, web fonts, storage, alert or prompt.
+2. One <canvas id="game" width="960" height="540">. CSS scales it to fit the window and keeps its shape. Draw everything on it. Text is at least 16 px.
+3. Arrow keys and WASD move, Space is the main action, Enter starts and restarts. Touch also works. Text never touches other text, a picture or the edge of its box: measure it with measureText first, also in show().
+4. requestAnimationFrame drives the game. Movement uses elapsed time, capped at 50 ms per frame. Use performance.now, setTimeout and Math.random normally.
+5. Set window.game before the first frame:
+   window.game = {
+     state(),     // plain JSON: { scene: "title" | "play" | "won" | "lost", player: { x, y, ... }, ... } with everything the plays need
+     show(name),  // stops the loop and draws one picture that fills the canvas.
+                  // "map": the whole world, scaled to fit, using the game's own drawing code.
+                  // "cast": every character, creature and moving object, one labelled row each, with the frames of each animation side by side.
+     plays: [     // 4 to 6 scripted playtests. Each runs on a freshly loaded page with a virtual clock and a fixed random seed.
+       { name: "walls stop the player", steps: [["tap","Enter"],["ArrowRight",800],["wait",300],["ArrowUp+Space",200]],
+         check: (before, after) => after.player.x < 400 || "walked through the wall, x = " + after.player.x },
+       { name: "win", seconds: 240, steps: (state, tick) => ["ArrowRight"], check: (before, after) => after.scene === "won" || "stuck at ..." }
+     ]
+   };
+   Each play may take up to 300 seconds of game time. Steps are holds [keys, milliseconds], ["tap", key], ["wait", ms] or ["click", x, y] in canvas pixels.
+   Keys use KeyboardEvent.code names.
+   Steps can also be an autopilot function. It gets a copy of state() every 100 ms and returns the keys to hold, or null to stop. It runs for at most \`seconds\`.
+   One play named "win" must use an autopilot that starts on the title screen and really wins by pressing keys. Its key presses are recorded and replayed without it, so it cannot touch the game's variables. Give it path finding over the map if it needs to steer.
+   Also test movement, a wall or edge, the main action and a way to lose.`;
+
+const BUILD = `You build small, finished browser games and do the whole job yourself. Plan the world as real map data. Draw the terrain, characters and objects in code, with a consistent style, light and depth. Animate them with real poses: legs that step, bodies that lean, squash and settle, water and plants that move. Then write the rules, the feedback and the ending, and scripted plays that prove it works.
+
+${CONTRACT}
+
+Reply with the complete page in one \`\`\`html block and nothing after it.`;
+
+const EMPTY = "the model sent an empty answer. It may have thought for too long. Ask for less and add the rest with another step, lower the reasoning effort, or choose a model that is marked for games";
+
+const CHECKS = {
+  runs: "the page loads and answers",
+  clean: "no errors",
+  painted: "the canvas is painted",
+  alive: "something moves without input",
+  answers: "the arrow keys change something after Enter and Space",
+  map: 'show("map") draws a picture',
+  cast: 'show("cast") draws a picture',
+  plays: "at least 3 plays, all pass",
+  winnable: "the recorded keys of the win play win again on a fresh page",
+};
+
+const KIT_3D = `3D KIT
+The page already has window.kit3d. Draw the world in 3D with it and copy its picture onto the canvas. Text, bars and buttons go on top in 2D.
+  const hero = kit3d.model(art.model);      // { size: [w, h, d], min, max, clips: [{ name, seconds }] }. Read each file once
+  const view = kit3d.view(960, 540);      // one for the whole game
+  ctx.drawImage(view.draw({ eye: [x, y, z], look: [x, y, z], fov: 45, sky: ["#top", "#bottom"], sun: { from: [4, 7, 5], color: "#fff1dc", power: 2.2 }, light: ["#from above", "#from below"],
+    fog: { color: "#hex", near, far }, shadowSize: 20,      // how far around look shadows reach
+    things: [{ model: hero, at: [x, y, z], turn: degrees, scale: 1, clip: "walk", time: seconds, from: { clip: "idle", time }, blend: 0..1, tint: "#hex", alpha: 1, hide: false }] }), 0, 0);
+  view.project([x, y, z])      // [x, y, in front of the camera] on the canvas after the last draw, for labels and bars
+  kit3d.make(root, clips)      // a new model out of solids: ground, trees, walls, coins, enemies
+y is up. turn: 0 faces +z and turn: 90 faces +x, so a thing that moves by (dx, dz) has turn = Math.atan2(dx, dz) * 180 / Math.PI. from and blend fade from one clip into the next: raise blend from 0 to 1 in about 0.2 s.
+Give things the size they need with scale, from model.size. Build everything that stands still as one model, and use one model for all things that look the same. At most 60 things and 150000 triangles in a picture.
+Never lose the hero behind something: when a tall thing stands between the camera and the hero, raise or turn the camera, or draw that thing with alpha 0.3.
+const { group, box, ball, tube, lathe, extrude, pipe, ring, mesh } = kit3d.build. ${SOLIDS}
+${CLIPS}
+show("map") draws the world with this kit from high above (flat: metres makes a view without perspective), and show("cast") places the characters in rows.`;
+
+/** The files a game can use, as the model reads about them. three: what surveying the 3D ones found. */
+function artNote(art, three) {
+  const names = Object.keys(art).filter((name) => !/^model\d*$/.test(name));
+  const models = three ? `\n\n3D MODELS\nwindow.art also holds finished 3D models as data: URLs. Use every one of them, with its clips:\n${three.words}${three.look ? "\nThe last attached picture shows them." : ""}\n\n${KIT_3D}` : "";
+  if (!names.length) return models;
+  return `\n\nFILES\nThe page already has window.art, an object of data: URLs. Use every one of these:\n${names.map((name) =>
+    `- art.${name}: ${name === "audio" ? "a sound file. Loop it quietly as music after the first key press." : "a picture, attached in this order. Draw it in the game (as a sprite, a background or a texture), or cut parts out of it. If its background is one flat color, make that color transparent."}`).join("\n")}\nWait until pictures are decoded before the first frame. Never copy the data into the page.${models}`;
+}
+
+/** The page inside a reply: the longest fenced block that looks like one, or a bare document. */
+function gamePageOf(reply) {
+  const blocks = [...String(reply).matchAll(/```(?:html)?[ \t]*\r?\n([\s\S]*?)(?:\r?\n```|$)/g)].map((m) => m[1])
+    .filter((block) => /<canvas|<script/i.test(block)).sort((a, b) => b.length - a.length);
+  if (blocks[0]) return blocks[0];
+  const at = String(reply).search(/<!doctype html|<html[\s>]/i);
+  return at < 0 ? null : String(reply).slice(at);
+}
+
+/** Play a page and say what holds. `play` is the host's. */
+async function playtestGame(play, html, { art = {}, signal } = {}) {
+  const page = gamePage(html, { art, playtest: true });
+  const call = async (method, ...args) => {
+    signal?.throwIfAborted();
+    try { return (await play(page, method, args)) || { failed: true, errors: ["the page gave no answer"] }; }
+    catch (error) {
+      signal?.throwIfAborted();
+      if (error?.code === "missing-tool") throw error;
+      return { failed: true, errors: [String(error?.message || error).slice(0, 300)] };
+    }
+  };
+  const info = await call("info");
+  // The page is a model's work: take pictures from it only as pictures.
+  const picture = (src) => (typeof src === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src) ? src : null);
+  const none = { basics: {}, map: {}, cast: {}, plays: [], passed: 0, winLog: null };
+  if (info.failed) return { ...none, checks: { runs: false }, score: 0, info, errors: info.errors || [] };
+  const count = Math.min(8, info.plays?.length || 0);
+  const [basics, map, cast, ...plays] = await Promise.all([call("basics"), call("view", "map"), call("view", "cast"),
+    ...Array.from({ length: count }, (_, i) => call("play", i))]);
+  for (const r of [basics, map, cast, ...plays]) for (const key of ["title", "start", "end", "picture"]) if (key in r) r[key] = picture(r[key]);
+  plays.forEach((p, i) => { p.name = String(p.name ?? info.plays[i]).slice(0, 80); if (p.failed) { p.ok = false; p.why = p.errors?.[0]; } });
+  // A win counts when its recorded keys win again without the autopilot.
+  const pilot = plays.find((p) => p.log?.length && p.after?.scene === "won");
+  const again = pilot && await call("replay", pilot.log);
+  const winnable = again?.state?.scene === "won";
+  const errors = [...new Set([info, basics, map, cast, ...plays].flatMap((r) => r.errors || []))].slice(0, 12);
+  if (art.audio && !basics.failed && ![basics, ...plays].some((r) => r.sound)) errors.push("art.audio is there and no playtest heard it: play it in a loop after the first key press");
+  for (const name of modelNames(art)) if (!basics.failed && ![basics, ...plays].some((r) => r.shown?.includes(name))) errors.push(`art.${name} is there and no playtest saw it: draw it with kit3d`);
+  const checks = {
+    runs: !basics.failed, clean: !errors.length, painted: (basics.colors || 0) >= 12, alive: (basics.idle || 0) > 0.002,
+    answers: (basics.moved || 0) > 0 || (basics.seen || 0) > 0,
+    map: !!map.ok && map.colors >= 8, cast: !!cast.ok && cast.colors >= 6,
+    plays: count >= 3 && plays.every((p) => p.ok), winnable,
+  };
+  const passed = plays.filter((p) => p.ok).length;
+  return { checks, score: Object.values(checks).filter(Boolean).length + (count ? passed / count : 0), info, basics, map, cast, plays, passed, errors, winLog: winnable ? pilot.log : null };
+}
+
+const gameFinished = (result) => Object.keys(CHECKS).every((name) => result.checks[name]);
+
+/** What the playtest found, in words. The model reads it, and it is the step's `report`. */
+function gameReport(result) {
+  return [
+    ...Object.keys(result.checks).map((name) => `${result.checks[name] ? "ok  " : "FAIL"}  ${CHECKS[name]}`),
+    ...result.plays.map((p) => `${p.ok ? "ok  " : "FAIL"}  play "${p.name}"${p.ok ? "" : ": " + p.why}${p.log ? ` (autopilot, ${Math.round(p.seconds)} s, ended in scene ${p.after?.scene})` : ""}`),
+    ...result.errors.map((error) => "error: " + error),
+  ].join("\n");
+}
+
+function pictures(result, max = 9) {
+  const all = [["title screen", result.basics.title], ["after Enter + Space", result.basics.start],
+    ...result.plays.map((p) => [(p.ok ? "PASS " : "FAIL ") + p.name, p.picture]),
+    ["show(map)", result.map.picture], ["show(cast)", result.cast.picture]].filter(([, src]) => src);
+  return all.length > max ? [...all.slice(0, max - 2), ...all.slice(-2)] : all;
+}
+
+const fixGoal = (brief, files, result, trouble, wish, sees) => `This page is a game made for the brief below. It was played in a real browser. ${wish ? "Make the requested change." : "Improve it."}
+
+BRIEF
+${brief}${files}
+
+${CONTRACT}
+
+PLAYTEST
+${gameReport(result)}${result.plays.filter((p) => !p.ok && p.after).map((p) => `\nstate after "${p.name}": ${JSON.stringify(p.after).slice(0, 700)}`).join("")}${trouble}
+${wish ? `\nREQUESTED CHANGE\n${wish}\n` : ""}
+${sees ? "The picture shows what the playtest saw. Look at it as a player would. " : ""}${wish ? "Make the requested change completely, and add or adjust the plays so that they prove it. Fix every failure." : "First fix every failure. Then improve the one or two things that hurt the game most: a map that is hard to read, stiff or missing animation, weak drawing, unclear goals, poor feel."} Keep what already works. Change index.html with small hunks and copy the context lines exactly. If nothing is worth changing, answer DONE without a diff.`;
+
+/**
+ * Apply a diff to the page. When one part does not fit, the others go in without it, and a small
+ * model gets the page and the parts that are left, to quote their lines again as they stand there.
+ * It never writes the page itself. → the page, and the parts that fit nowhere.
+ */
+async function applyParts(diff, html, smartapply, ask, file = "index.html") {
+  const refuse = async () => { throw new Error("does not fit"); };
+  const apply = async (patch, page) => (await smartapply(patch, { [file]: page }, { model: GAME_REPAIR_MODEL, apiKey: "host", callLlmForApply: refuse }))[file] || page;
+  try {
+    const whole = await apply(diff, html);
+    if (whole !== html) return { html: whole, missed: [] };
+  } catch { /* part by part */ }
+  const partsOf = (text) => text.split(/^(?=@@ )/m).filter((part) => part.startsWith("@@ ")).map((part) => part.replace(/\n(?:```|diff --git |--- )[\s\S]*$/, "\n"));
+  const each = async (parts) => {
+    const missed = [];
+    for (const part of parts) {
+      try { html = await apply(`--- a/${file}\n+++ b/${file}\n${part.trimEnd()}\n`, html); } catch { missed.push(part.trimEnd()); }
+    }
+    return missed;
+  };
+  let missed = await each(partsOf(diff));
+  if (!missed.length) return { html, missed };
+  const content = `The parts of a diff below do not fit the file, because their context lines or removed lines are not quoted exactly. Write them again as a unified diff of ${file}. Copy every context line and removed line from the file character by character, and keep each change as it was meant. Leave out a part whose change is already in the file. Reply with the diff only.
+
+FILE ${file}
+${html}
+
+PARTS THAT DO NOT FIT
+${missed.join("\n")}`;
+  try {
+    const reply = await ask({ messages: [{ role: "user", content }] });
+    const again = partsOf(reply.choices[0].message.content);
+    // Nothing usable came back: the parts are still open.
+    if (again.length) missed = await each(again);
+  } catch { /* the main model hears of them */ }
+  return { html, missed };
+}
+
+/**
+ * @param {object} job
+ * @param {string} job.brief what to build. With `start`, what to change.
+ * @param {string} [job.start] a finished page to change instead of building one
+ * @param {Record<string, string>} [job.art] name → data: URL, for the page
+ * @param {string[]} [job.images] what the model sees of them
+ * @param {{ words: string, look: string | null }} [job.three] what the 3D models in art hold. The page then has the 3D kit
+ * @param {boolean} [job.sees] the model can look at pictures
+ * @param {number} [job.rounds] how many repairs at most. It stops as soon as every check holds.
+ * @param {(messages: object[], model?: string) => Promise<string>} job.chat
+ * @param {(html: string, method: string, args: any[]) => Promise<any>} job.play
+ * @param {() => Promise<object>} job.patchling
+ */
+async function buildGame({ brief, start, art = {}, images = [], three = null, rounds = GAME_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, signal }) {
+  const files = artNote(art, three), changing = !!start, look = [...images, three?.look].filter(Boolean);
+  const chat = (...request) => send(...request).catch((error) => {
+    if (error?.code === "empty-result") error.message = EMPTY; // it keeps what the error knows about the bill
+    throw error;
+  });
+  let html = start;
+  if (!html) {
+    progress("building the game…");
+    const text = "BRIEF\n" + brief + files;
+    const reply = await chat([{ role: "system", content: BUILD }, { role: "user", content: look.length
+      ? [{ type: "text", text }, ...look.map((url) => ({ type: "image_url", image_url: { url } }))] : text }]);
+    html = gamePageOf(reply);
+    if (!html) throw new NanoodleError(reply.trim() ? "the model answered without a page. Choose a model that builds games on its own" : EMPTY, { code: "empty-result" });
+  }
+  const test = async (page) => {
+    const result = await playtestGame(play, page, { art, signal });
+    result.sheet = await Promise.resolve(play(gamePage("", { playtest: true }), "sheet", [pictures(result)])).catch(() => null);
+    return result;
+  };
+  progress("playing it…");
+  let best = { html, result: await test(html) }, trouble = "", wish = changing ? brief : "";
+  let stopped = "";
+  for (let round = 1; round <= rounds && (wish || !gameFinished(best.result)); round++) {
+    signal?.throwIfAborted();
+    const failing = Object.values(best.result.checks).filter((ok) => !ok).length;
+    progress(wish ? "making the change…" : `repair ${round} of ${rounds}: ${failing} check${failing === 1 ? "" : "s"} left…`);
+    const { buildEnvironment, generateDiff, smartapply } = await patchling();
+    const answers = [], ask = (model) => async ({ messages }) => {
+      const text = await chat(messages, model);
+      answers.push(text);
+      return { choices: [{ message: { content: text } }] };
+    };
+    const seen = sees ? [best.result.sheet, wish && three?.look].filter(Boolean).map((url) => ({ media_type: "image/jpeg", data: url.split(",")[1] })) : [];
+    let diff;
+    try {
+      diff = await generateDiff(buildEnvironment({ "index.html": best.html }), fixGoal(changing ? "Keep the game as it is, except for the requested change." : brief, files, best.result, trouble, wish, sees),
+      { model: "game", apiKey: "host", callLlm: ask(), signal, images: seen.length ? seen : null });
+    } catch (error) {
+      signal?.throwIfAborted();
+      // The game so far is paid for. A repair that cannot be asked for does not lose it.
+      if (wish) throw error;
+      stopped = String(error?.message || error).slice(0, 240);
+      break;
+    }
+    if (!diff.trim()) {
+      if (/\bDONE\b/.test(answers[0] || "")) break;
+      trouble = "\nYour last reply held no diff.";
+      continue;
+    }
+    const { html: next, missed } = await applyParts(diff, best.html, smartapply, ask(GAME_REPAIR_MODEL));
+    signal?.throwIfAborted();
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + missed.join("\n").slice(0, 6000) : "";
+    if (left && next === best.html) { trouble = left; continue; }
+    if (!next || next === best.html) { trouble = "\nYour last diff changed nothing in index.html."; continue; }
+    progress("playing it again…");
+    const result = await test(next);
+    // A wish may cost a check for one round; the repairs that follow bring it back.
+    if (result.score >= best.result.score || (wish && result.checks.runs)) { best = { html: next, result }; trouble = left; wish = ""; }
+    else trouble = "\nYour last diff made it worse and was undone:\n" + gameReport(result).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
+  }
+  if (wish) throw new NanoodleError("the change could not be made: " + (trouble.trim() || "the model sent no edit"), { code: "empty-result" });
+  return { ...best, stopped };
+}
+
+__x.GAME_ROUNDS_MAX = GAME_ROUNDS_MAX; __x.GAME_REPAIR_MODEL = GAME_REPAIR_MODEL; __x.EMPTY = EMPTY; __x.gamePageOf = gamePageOf; __x.playtestGame = playtestGame; __x.gameFinished = gameFinished; __x.gameReport = gameReport; __x.applyParts = applyParts; __x.buildGame = buildGame;
+});
+__def("game-kit.mjs", function (__x, __req) {
+const { stageKit } = __req("stage-kit.mjs");
+
+/**
+ * The play kit: runs inside a game's page, before the game's own code. It collects errors, and for a
+ * playtest it replaces the clock, the timers and Math.random, so that a minute of play takes about a
+ * second and gives the same result every time. It presses keys, reads window.game and takes pictures.
+ *
+ * It is sent to the page as text, so it can use nothing from outside this function.
+ */
+function playKit(playtest) {
+  const errors = [], real = { raf: requestAnimationFrame.bind(window), now: performance.now.bind(performance), st: setTimeout.bind(window), DateNow: Date.now };
+  const note = m => { m = String(m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
+  addEventListener("error", e => note(e.target && e.target !== window ? "failed to load " + (e.target.src || e.target.href || e.target.tagName).slice(0, 120) : (e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
+  addEventListener("unhandledrejection", e => note("unhandled rejection: " + (e.reason?.stack || e.reason)));
+  const ce = console.error; console.error = (...a) => { note("console.error: " + a.join(" ")); ce.apply(console, a); };
+  if (!playtest) return;
+  let now = 0, id = 1, seed = 1234567; const t0 = 1.8e12, timers = new Map(), frames = new Map(), images = new Set();
+  Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  performance.now = () => now; Date.now = () => t0 + now;
+  window.requestAnimationFrame = f => (frames.set(id, f), id++); window.cancelAnimationFrame = i => frames.delete(i);
+  const later = every => (f, ms = 0, ...a) => (timers.set(id, { f: typeof f === "function" ? f : () => (0, eval)(f), at: now + Math.max(every ? 1 : 0, +ms || 0), every: every ? Math.max(1, +ms || 0) : 0, a }), id++);
+  window.setTimeout = later(false); window.setInterval = later(true); window.clearTimeout = window.clearInterval = i => timers.delete(i);
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { images.add(this); src.set.call(this, v); } });
+  // A scripted key is not a person's, so the browser would refuse to play sound. Stay silent and note that the game plays a file.
+  let sound = false; HTMLMediaElement.prototype.play = async () => { sound = true; };
+  const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { sound = true; return decode.apply(this, a); };
+  window.alert = m => note("alert(): " + m); window.confirm = () => true; window.prompt = () => "";
+  const guard = (f, ...a) => { try { f(...a); } catch (e) { note(e?.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e); } };
+  const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+  const DT = 1000 / 60, MAX = 300000; let ticks = 0;
+  // Nobody sees most frames of a long play. Skip painting the visible canvas until just before a picture.
+  let quiet = false, driving = false; const seen = canvasOf => quiet && canvasOf === canvas(); window.__nanoodleQuiet = () => quiet;
+  for (const m of ["fillRect", "strokeRect", "clearRect", "fill", "stroke", "drawImage", "fillText", "strokeText", "putImageData"]) { const f = CanvasRenderingContext2D.prototype[m]; CanvasRenderingContext2D.prototype[m] = function (...a) { if (!seen(this.canvas)) return f.apply(this, a); }; }
+  // Long waits and autopilots use longer frames, never above the 50 ms that a game has to accept.
+  async function step(ms, dt = ms > 3000 ? 50 : DT) {
+    const end = now + ms;
+    while (now < end - .01) {
+      if (ms > 1000) quiet = end - now > 250; else if (window.kit3d && !driving) quiet = end - now > 60; // 3D is slow to paint without a graphics card
+      now += Math.min(dt, end - now);
+      for (const [i, t] of [...timers]) if (timers.has(i) && t.at <= now) { if (t.every) t.at += t.every; else timers.delete(i); guard(t.f, ...t.a); }
+      const due = [...frames.values()]; frames.clear(); for (const f of due) guard(f, now);
+      if (++ticks % 6 === 0) await breathe();
+    }
+  }
+  const canvas = () => document.querySelector("canvas#game") || document.querySelector("canvas");
+  const LEGACY = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, Enter: 13, Escape: 27, ShiftLeft: 16 };
+  function key(type, code) {
+    const k = code === "Space" ? " " : /^Key/.test(code) ? code.slice(3).toLowerCase() : /^Digit/.test(code) ? code.slice(5) : code.replace(/(Left|Right)$/, m => /^Arrow/.test(code) ? m : "");
+    const e = new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }), kc = LEGACY[code] || (/^Key/.test(code) ? code.charCodeAt(3) : 0);
+    Object.defineProperty(e, "keyCode", { get: () => kc }); Object.defineProperty(e, "which", { get: () => kc });
+    guard(() => (document.activeElement && document.activeElement !== document.body ? document.activeElement : canvas() || document.body).dispatchEvent(e));
+  }
+  function pointer(type, x, y) {
+    const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(), o = { clientX: r.left + x / c.width * r.width, clientY: r.top + y / c.height * r.height, bubbles: true, cancelable: true, button: 0, buttons: /up|click/.test(type) ? 0 : 1, pointerId: 1, pointerType: "mouse", isPrimary: true };
+    guard(() => c.dispatchEvent(/^pointer/.test(type) ? new PointerEvent(type, o) : new MouseEvent(type, o)));
+  }
+  async function act(steps) {
+    for (const s of Array.isArray(steps) ? steps : []) {
+      const [a, b, c] = Array.isArray(s) ? s : [s];
+      if (a === "wait") await step(Math.min(MAX, +b || 0));
+      else if (a === "tap") { key("keydown", b); await step(80); key("keyup", b); await step(60); }
+      else if (a === "click") { for (const t of ["pointerdown", "mousedown"]) pointer(t, b, c); await step(60); for (const t of ["pointerup", "mouseup", "click"]) pointer(t, b, c); await step(60); }
+      else { const ks = String(a).split("+"); ks.forEach(k => key("keydown", k)); await step(Math.min(MAX, +b || 100)); ks.forEach(k => key("keyup", k)); await step(DT); }
+    }
+  }
+  // An autopilot: called every 100 ms of game time with the state, returns the keys to hold, null to stop.
+  async function drive(next, seconds, film) {
+    quiet = !film; driving = true; const held = new Set(), log = [], n = Math.min(MAX / 100, Math.round((+seconds || 120) * 10));
+    for (let i = 0; i < n; i++) {
+      let want = next(i); if (want === null || want === undefined) break; want = [].concat(want).flatMap(k => String(k).split("+")).filter(Boolean); log.push(want.join("+"));
+      for (const k of [...held]) if (!want.includes(k)) { held.delete(k); key("keyup", k); } for (const k of want) if (!held.has(k)) { held.add(k); key("keydown", k); }
+      quiet = !film || film > 2 && (i + 1) % film > 0 && (i + 1) % film < film - 1; // of a film, only what leads up to a picture is painted
+      await step(100, 100 / 3);
+    }
+    for (const k of held) key("keyup", k); quiet = driving = false; await step(200); return log;
+  }
+  function shot(w = 640) { const c = canvas(); if (!c || !c.width) return null; const o = document.createElement("canvas"); o.width = w; o.height = Math.round(w * c.height / c.width); const x = o.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingEnabled = c.width > w; try { x.drawImage(c, 0, 0, o.width, o.height); } catch (e) { note(e); } return o; }
+  function look(o) { if (!o) return { colors: 0 }; const s = document.createElement("canvas"); s.width = 96; s.height = 54; const x = s.getContext("2d", { willReadFrequently: true }); x.drawImage(o, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data, set = new Set(); for (let i = 0; i < d.length; i += 4) set.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return { colors: set.size, d }; }
+  const differ = (a, b) => { if (!a.d || !b.d) return 0; let n = 0; for (let i = 0; i < a.d.length; i += 4) if (Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]) > 24) n++; return n / (a.d.length / 4); };
+  const clone = v => { try { return v === undefined ? null : JSON.parse(JSON.stringify(v)); } catch (e) { return { unreadable: String(e) }; } };
+  const state = () => { let s = null; guard(() => { s = clone(window.game?.state?.()); }); return s; };
+  async function ready() {
+    for (let i = 0; i < 100 && document.readyState !== "complete"; i++) await new Promise(r => real.st(r, 20));
+    for (let i = 0; i < 100 && [...images].some(m => !m.complete); i++) await new Promise(r => real.st(r, 20));
+    await breathe(); await step(400);
+  }
+  // The 3D files that the game has shown so far, by their names in window.art.
+  const shown = () => Object.keys(window.art || {}).filter(name => window.kit3d?.drawn.has(window.art[name]));
+  window.__kit = {
+    async info() { await ready(); const g = window.game || {}; return { canvas: canvas() ? [canvas().width, canvas().height] : null, state: state(), plays: (Array.isArray(g.plays) ? g.plays : []).map(p => String(p?.name || "play")), views: ["map", "cast"].filter(() => typeof g.show === "function"), errors }; },
+    // The page's own checks, which the game cannot influence: painted, moves by itself, answers the keys.
+    async basics() {
+      await ready(); const a = shot(), la = look(a), s0 = state(); await step(700); const lb = look(shot());
+      const out = { title: a?.toDataURL("image/jpeg", .85), colors: la.colors, idle: differ(la, lb) };
+      await act([["tap", "Enter"], ["wait", 300], ["tap", "Space"], ["wait", 900]]); const b = shot(), l0 = look(b), s1 = state(); out.start = b?.toDataURL("image/jpeg", .85); out.colors = Math.max(out.colors, l0.colors);
+      const px = s => { const p = s?.player; return p && Number.isFinite(p.x) ? [p.x, p.y] : null; }; let moved = 0, seen = 0;
+      for (const k of ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]) { const p = px(state()), l = look(shot()); await act([[k, 500]]); const q = px(state()); if (p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3) moved++; if (differ(l, look(shot())) > .01) seen++; }
+      return { ...out, moved, seen, sound, shown: shown(), end: shot()?.toDataURL("image/jpeg", .85), s0, s1, s2: state(), errors };
+    },
+    async play(i) {
+      await ready(); const p = window.game?.plays?.[i]; const before = state(), t = real.now(); let ok = false, why = "";
+      let log = null; if (typeof p?.steps === "function") log = await drive(i => { try { return p.steps(state(), i); } catch (e) { note("autopilot threw " + e); return null; } }, p.seconds); else await act(p?.steps); const after = state();
+      try { const r = p.check(before, after); ok = r === true; why = ok ? "" : String(r).slice(0, 300); } catch (e) { why = "check threw " + e; }
+      return { name: String(p?.name), log, ok, why, sound, shown: shown(), before, after, picture: shot()?.toDataURL("image/jpeg", .85), seconds: now / 1000, realMs: Math.round(real.now() - t), errors };
+    },
+    // The recorded keys again on a fresh page, without the autopilot: a win that was not played does not repeat.
+    async replay(log, every = 0) { await ready(); const film = []; await drive(i => { if (every && i % every === 0) film.push(shot().toDataURL("image/jpeg", .8)); return i < log.length ? log[i] : null; }, log.length / 10 + 1, every); return { state: state(), picture: shot()?.toDataURL("image/jpeg", .85), film, errors }; },
+    async view(name) { await ready(); let ok = true; try { const r = window.game.show(name); if (r?.then) await r; } catch (e) { ok = false; note("show(" + name + ") threw " + e); } if (frames.size && ok) { /* the picture is what show() left on the canvas */ } return { name, ok, picture: shot(960)?.toDataURL("image/jpeg", .88), colors: look(shot()).colors, errors }; },
+    // One picture of everything a playtest saw: [label, data URL] pairs.
+    async sheet(tiles, width = 520) {
+      const all = (await Promise.all(tiles.map(async ([label, src]) => { const image = new Image(); image.src = src; try { await image.decode(); return { label, image }; } catch { return null; } }))).filter(Boolean);
+      if (!all.length) return null;
+      const cols = Math.min(3, all.length), tall = i => Math.round(width * i.height / i.width), h = Math.max(...all.map(t => tall(t.image))) + 24;
+      const c = document.createElement("canvas"); c.width = width * cols; c.height = h * Math.ceil(all.length / cols);
+      const x = c.getContext("2d"); x.fillStyle = "#111"; x.fillRect(0, 0, c.width, c.height); x.font = "15px sans-serif";
+      all.forEach(({ label, image }, k) => { const left = k % cols * width, top = Math.floor(k / cols) * h; x.drawImage(image, left + 2, top + 22, width - 4, tall(image) - 4); x.fillStyle = /^FAIL/.test(label) ? "#f77" : "#fff"; x.fillText(label.slice(0, 64), left + 6, top + 16); });
+      return c.toDataURL("image/jpeg", .85);
+    },
+  };
+  // In a frame the player asks by message. In a page of its own it calls the kit itself.
+  if (parent !== window) {
+    const kit = window.__kit, tell = m => parent.postMessage(m, "*");
+    addEventListener("message", async e => {
+      if (e.source !== parent || !Object.hasOwn(kit, e.data?.kit)) return;
+      try { tell({ kit: "done", value: await kit[e.data.kit](...e.data.args) }); } catch (error) { tell({ kit: "failed", message: String(error) }); }
+    });
+    tell({ kit: "ready" });
+  }
+}
+
+/** Nothing in a game's page may load or send anything. */
+const GAME_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:";
+
+/** The names in window.art that hold 3D files. A page that has any also gets the 3D kit. */
+const modelNames = (art) => Object.keys(art).filter((name) => /^model\d*$/.test(name));
+const KIT_3D = /<script id="nanoodle-3d">[\s\S]*?<\/script>/;
+
+/** The page with the kit, or only its wired files under window.art, in front of everything else. */
+function gamePage(html, { art = {}, playtest = false } = {}) {
+  const files = JSON.stringify(art).replace(/</g, "\\u003c");
+  const head = `<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script id="nanoodle-files">window.art=${files};${playtest ? `(${playKit})(true)` : ""}<\/script>${modelNames(art).length ? `<script id="nanoodle-3d">(${stageKit})()<\/script>` : ""}`;
+  const doctype = /^\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i.exec(html);
+  const cut = doctype ? doctype[0].length : 0;
+  return (cut ? html.slice(0, cut) : "<!doctype html>") + head + html.slice(cut);
+}
+
+/** A page from gamePage() taken apart again: what the model wrote, and the files that came with it. */
+function unpackGame(page) {
+  const head = /<meta http-equiv="Content-Security-Policy" content="[^"]*"><script id="nanoodle-files">window\.art=(.*?);<\/script>/s.exec(page);
+  if (!head) return { html: page, art: {} };
+  let art = {};
+  try { art = JSON.parse(head[1]); } catch { /* not ours after all */ }
+  return { html: page.replace(head[0], () => "").replace(modelNames(art).length ? KIT_3D : "", ""), art };
+}
+
+__x.playKit = playKit; __x.GAME_CSP = GAME_CSP; __x.modelNames = modelNames; __x.gamePage = gamePage; __x.unpackGame = unpackGame;
+});
+__def("craft.mjs", function (__x, __req) {
+/**
+ * Draw 2D and Build 3D: a chat model writes a drawing or a 3D model as a small program, the host runs it,
+ * and the model sees the result and improves its code with a Patchling diff. The result carries its code,
+ * so a later step can change it with one more diff.
+ *
+ * The host supplies `chat` and `play(html, method, args)`, as for the Game step (game.mjs).
+ */
+const { NanoodleError } = __req("errors.mjs");
+const { craftPage } = __req("craft-kit.mjs");
+const { applyParts, EMPTY, GAME_REPAIR_MODEL } = __req("game.mjs");
+const { CRAFT_ROUNDS } = __req("model-rules.mjs");
+const { CLIPS, SOLIDS } = __req("stage-kit.mjs");
+
+const CRAFT_ROUNDS_MAX = 6;
+const FILE = "art.js";
+
+const KINDS = {
+  draw2d: {
+    method: "drawing", what: "drawing",
+    build: `You are an illustrator who draws with code on a canvas. Plan the shapes, the light and one limited palette. Build figures from filled curves with a clear outline shape, shade them, and give them detail where the eye goes. Animate with real poses: legs that step, bodies that lean, squash and settle, cloth and tails that follow.`,
+    contract: `HOW THE CODE MUST WORK
+1. Plain JavaScript, no HTML. No network, libraries, fonts from the web, clock or Math.random in draw. If you need chance, use your own seeded function.
+2. It sets
+   window.drawing = {
+     width: 512, height: 512,      // pixels, 16 to 2048
+     clips: { idle: { frames: 8, seconds: 1 }, walk: { frames: 8, seconds: 0.8 } },      // the first clip's first frame is the picture. A still picture has one clip with frames: 1
+     draw(ctx, clip, t) {}      // paints the whole picture for moment t of a clip, 0 <= t < 1. The canvas starts empty. The same clip and t always give the same picture
+   };
+3. A clip repeats: the moment after its last frame is its first. Set loop: false on a clip that plays once.
+4. A figure, an object or an icon stands on a see-through background, does not touch the edge in any frame, and keeps its feet on the same line. A scene fills the whole picture.
+5. All clips show the same figure at the same size. Up to 16 clips of up to 32 frames.`,
+    checks: { runs: "the code runs", clean: "no errors", painted: "something is painted", steady: "the same moment gives the same picture", inside: "nothing is cut off at the edge", moves: "every clip moves", loops: "every clip repeats without a jump" },
+    look: "The picture shows your drawing, one row for each clip. Look at it as a demanding art director: the outline of the figure, its proportions, limbs that join well, the poses, light, color, and detail.",
+  },
+  build3d: {
+    method: "sculpture", what: "3D model", three: true,
+    build: `You are a 3D artist who models with code. Plan the proportions first. Build the figure from many well-placed solids that overlap, so that no gaps show, with large, middle and small shapes and one limited palette. Give everything that can move its own named group, placed at its joint. Animate with weight: hips and body move too, and everything follows with a delay.`,
+    contract: `HOW THE CODE MUST WORK
+1. Plain JavaScript, no HTML. No network, libraries, clock or Math.random.
+2. It sets
+   window.sculpture = {
+     build({ group, box, ball, tube, lathe, extrude, pipe, ring, mesh, base }) { return group({ name: "robot" }, ...); },
+     clips: { idle: { ... }, walk: { ... } }      // {} for a model that does not move
+   };
+3. ${SOLIDS}
+4. ${CLIPS}
+5. Every part that a clip moves has a name of its own. The model stands on y = 0 around x = 0, z = 0. Under 60000 triangles.
+6. \`detail: 8\` to 32 sets how round a solid is.`,
+    checks: { runs: "the code runs", clean: "no errors", solid: "it has a surface and not too many triangles", grounded: "it stands on the ground", parts: "clips move parts that exist, and names are used once", moves: "every clip moves", loops: "every clip repeats without a jump" },
+    look: "The picture shows your model from four sides, then one row for each clip. Look at it as a demanding art director: proportions, gaps between parts, limbs that join well, poses, silhouette, color, and detail.",
+  },
+};
+
+/** The code inside a reply: the longest fenced block that sets what we need, or bare code. */
+function craftCodeOf(reply, kind) {
+  const sets = kind === "draw2d" ? /\bdrawing\s*=/ : /\bsculpture\s*=/;
+  const blocks = [...String(reply).matchAll(/```[a-z]*[ \t]*\r?\n([\s\S]*?)(?:\r?\n```|$)/gi)].map((m) => m[1]).filter((b) => sets.test(b)).sort((a, b) => b.length - a.length);
+  if (blocks[0]) return blocks[0];
+  return !/```/.test(reply) && sets.test(reply) ? String(reply) : null;
+}
+
+/** Run the code and say what holds. */
+async function inspectCraft(play, code, kind, { art = {}, extras } = {}) {
+  const k = KINDS[kind];
+  let out;
+  try { out = (await play(craftPage(code, { art, three: !!k.three }), k.method, [extras])) || {}; } catch (error) {
+    if (error?.code === "missing-tool" || error?.name === "AbortError") throw error;
+    out = { errors: [String(error?.message || error).slice(0, 300)] };
+  }
+  const errors = out.errors || [], made = !!(out.image && (k.three ? out.model : out.sheet)), checks = { runs: made, clean: !errors.length }, why = {};
+  for (const name of Object.keys(k.checks).slice(2)) { checks[name] = out.found?.[name]?.ok === true; if (!checks[name]) why[name] = out.found?.[name]?.why || ""; }
+  return { ...out, errors, checks, why, score: Object.values(checks).filter(Boolean).length };
+}
+const craftFinished = (r) => Object.values(r.checks).every(Boolean);
+
+function craftReport(r, kind) {
+  const lines = Object.entries(KINDS[kind].checks).map(([name, text]) => `${r.checks[name] ? "ok   " : "FAIL "} ${text}${r.checks[name] || !r.why[name] ? "" : ": " + r.why[name]}`);
+  for (const e of r.errors) lines.push("error " + e);
+  if (r.info) lines.push(`size ${r.info.size.join(" × ")} m, ${r.info.triangles} triangles`, ...r.info.clips.map((c) => `clip ${c.name}, ${c.seconds} s${c.loop === false ? ", plays once" : ""}`));
+  if (r.layout) lines.push(`sheet: each frame is ${r.layout.cell.join(" × ")} pixels`, ...Object.entries(r.layout.clips).map(([name, c]) => `clip ${name}: row ${c.row + 1}, ${c.frames} frame${c.frames === 1 ? "" : "s"}, ${c.seconds} s${c.loop === false ? ", plays once" : ""}`));
+  return lines.join("\n");
+}
+
+function picturesNote(count, inArt) {
+  if (!count) return "";
+  const many = count > 1, names = Array.from({ length: count }, (_, i) => "art.image" + (i ? i + 1 : "")).join(", ");
+  const [show, them, are] = many ? ["s show", "them", "are"] : [" shows", "it", "is"];
+  return `\n\nThe attached picture${show} what it should look like.` + (inArt ? ` The code can also draw ${them}: ${names} ${are} in window.art as a data: URL for an Image.` : "");
+}
+const goal = (k, brief, result, kind, { wish, failing, about, trouble, sees }) => `${FILE} makes a ${k.what} for the brief below. It was run, and this is what came out.
+
+BRIEF
+${brief}${about}
+
+${k.contract}
+
+RESULT
+${craftReport(result, kind)}${trouble}
+${wish ? `\nREQUESTED CHANGE\n${wish}\n\nMake the requested change completely and keep everything else as it is. Fix every failure.` : failing ? "\nFix every failure. Then improve what looks weakest." : "\nEverything runs. Now make it better to look at."}
+${sees ? k.look + (wish ? "" : " Name for yourself the three weakest things, then change exactly those.") : ""}
+Send small diffs of ${FILE}. If nothing needs to change, reply DONE.`;
+
+/**
+ * @param {object} job
+ * @param {"draw2d"|"build3d"} job.kind
+ * @param {string} job.brief what to make. With `start`, what to change.
+ * @param {string} [job.start] code to change instead of writing new code
+ * @param {string} [job.about] what the wired file holds, for the prompt
+ * @param {Record<string, string>} [job.art] name → data: URL, for the page
+ * @param {string[]} [job.images] pictures the model sees
+ * @param {number} [job.pictures] how many of them, from the front, show what it should look like
+ * @param {number} [job.rounds] looks and repairs at most
+ * @param {(messages: object[], model?: string) => Promise<string>} job.chat
+ */
+async function craft({ kind, brief, start, about = "", art = {}, images = [], pictures = images.length, rounds = CRAFT_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, signal, extras }) {
+  const k = KINDS[kind], see = images.map((url) => ({ type: "image_url", image_url: { url } }));
+  const chat = async (messages, other) => {
+    try { return await send(messages, other); } catch (error) { throw error?.code === "empty-result" ? new NanoodleError(EMPTY, { code: error.code, cause: error }) : error; }
+  };
+  const seen = picturesNote(pictures, kind === "draw2d");
+  const test = (code) => inspectCraft(play, code, kind, { art, extras: extras?.(code) });
+  let code = start;
+  if (!code) {
+    progress(`making the ${k.what}…`);
+    const text = "BRIEF\n" + brief + about + seen;
+    const system = `${k.build}\n\n${k.contract}\n\nReply with the complete code in one \`\`\`js block and nothing after it.`;
+    const reply = await chat([
+      { role: "system", content: system },
+      { role: "user", content: see.length ? [{ type: "text", text }, ...see] : text },
+    ]);
+    code = craftCodeOf(reply, kind);
+    if (!code) throw new NanoodleError(`the model answered without code for a ${k.what}. Try again, or choose a stronger model`, { code: "empty-result" });
+  }
+  progress("looking at it…");
+  let best = { code, result: await test(code) }, wish = start ? brief : "", reviewed = !!start, trouble = "", stopped = "";
+  for (let round = 1; round <= rounds; round++) {
+    signal?.throwIfAborted();
+    const failing = !craftFinished(best.result);
+    if (!wish && !failing && reviewed) break;
+    if (!wish && !failing) reviewed = true;
+    progress(wish ? "making the change…" : failing ? `repair ${round} of ${rounds}…` : "improving it…");
+    const { buildEnvironment, generateDiff, smartapply } = await patchling();
+    const answers = [], ask = (model) => async ({ messages }) => { const text = await chat(messages, model); answers.push(text); return { choices: [{ message: { content: text } }] }; };
+    let diff;
+    try {
+      const look = sees && best.result.look ? [{ media_type: "image/jpeg", data: best.result.look.split(",")[1] }] : [];
+      const refs = sees ? images.map((url) => ({ media_type: /^data:([^;,]+)/.exec(url)?.[1] || "image/png", data: url.split(",")[1] })) : [];
+      diff = await generateDiff(buildEnvironment({ [FILE]: best.code }), goal(k, start ? "Keep it as it is, except for the requested change." : brief, best.result, kind, { wish, failing, about: about + seen, trouble, sees }),
+        { model: "craft", apiKey: "host", callLlm: ask(), signal, images: look.length + refs.length ? [...look, ...refs] : null });
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (wish) throw error;
+      stopped = String(error?.message || error).slice(0, 240); // what is there so far is paid for and stays
+      break;
+    }
+    if (!diff.trim()) { if (/\bDONE\b/.test(answers[0] || "") && !wish) break; trouble = "\nYour last reply held no diff."; continue; }
+    const { html: next, missed } = await applyParts(diff, best.code, smartapply, ask(GAME_REPAIR_MODEL), FILE);
+    signal?.throwIfAborted();
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + missed.join("\n").slice(0, 6000) : "";
+    if (!next || next === best.code) { trouble = left || "\nYour last diff changed nothing."; continue; }
+    progress("looking at it again…");
+    const result = await test(next);
+    if (result.score >= best.result.score || (wish && result.checks.runs)) { best = { code: next, result }; trouble = left; wish = ""; }
+    else trouble = "\nYour last diff made it worse and was undone:\n" + craftReport(result, kind).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
+  }
+  if (wish) throw new NanoodleError("the change could not be made: " + (trouble.trim() || "the model sent no edit"), { code: "empty-result" });
+  if (!best.result.checks.runs) throw new NanoodleError(`the ${k.what} does not run: ` + (best.result.errors[0] || "unknown error"), { code: "empty-result" });
+  return { ...best, stopped };
+}
+
+__x.CRAFT_ROUNDS_MAX = CRAFT_ROUNDS_MAX; __x.craftCodeOf = craftCodeOf; __x.inspectCraft = inspectCraft; __x.craftFinished = craftFinished; __x.craftReport = craftReport; __x.craft = craft;
+});
+__def("craft-kit.mjs", function (__x, __req) {
+/**
+ * The page of Draw 2D and Build 3D: it runs the drawing or the model that a chat model wrote as code,
+ * says what holds, and takes the finished files out. craftKit is sent to the page as text, so it can
+ * use nothing from outside itself.
+ */
+const { GAME_CSP } = __req("game-kit.mjs");
+const { stageKit } = __req("stage-kit.mjs");
+
+function craftKit() {
+  const errors = [], images = new Set(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const note = (m) => { m = String(m?.stack ? m.stack.split("\n").slice(0, 3).join(" | ") : m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
+  addEventListener("error", (e) => note((e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
+  addEventListener("unhandledrejection", (e) => note("unhandled rejection: " + (e.reason?.stack || e.reason)));
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { images.add(this); src.set.call(this, v); } });
+  const ready = async () => { for (let i = 0; i < 100 && (document.readyState !== "complete" || [...images].some((m) => !m.complete)); i++) await wait(20); };
+  const surface = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const base64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
+  /** A labelled picture of rows of tiles, for the model to look at. */
+  function board(rows, w, h) {
+    const cols = Math.max(...rows.map((r) => r.tiles.length)), c = surface(Math.max(320, cols * (w + 6) + 6), rows.length * (h + 28) + 6), x = c.getContext("2d");
+    x.fillStyle = "#3a4152"; x.fillRect(0, 0, c.width, c.height); x.font = "14px sans-serif";
+    rows.forEach(({ label, tiles }, r) => { const y = r * (h + 28) + 6; x.fillStyle = "#fff"; x.fillText(label.slice(0, 90), 8, y + 14); tiles.forEach((t, i) => { const left = 6 + i * (w + 6); for (let a = 0; a < w; a += 12) for (let b = 0; b < h; b += 12) { x.fillStyle = (a + b) / 12 % 2 ? "#59627a" : "#4d556b"; x.fillRect(left + a, y + 20 + b, Math.min(12, w - a), Math.min(12, h - b)); } x.drawImage(t, left, y + 20, w, h); }); });
+    return c.toDataURL("image/jpeg", .86);
+  }
+  const several = (n, most) => Array.from({ length: Math.min(n, most) }, (_, i) => Math.round(i * n / Math.min(n, most)));
+
+  const kit = {
+    /** window.drawing → { image, sheet, layout, look, found, errors } */
+    async drawing() {
+      await ready(); const d = window.drawing, found = {}, out = { found, errors };
+      if (!d || typeof d.draw !== "function") { note("window.drawing with a draw(ctx, clip, t) function is missing"); return out; }
+      const w = Math.round(+d.width), h = Math.round(+d.height), names = Object.keys(d.clips || {}); if (!(w >= 16 && h >= 16 && w <= 2048 && h <= 2048)) { note("width and height must be from 16 to 2048, not " + d.width + " × " + d.height); return out; }
+      if (!names.length || names.length > 16) { note("clips must name 1 to 16 clips"); return out; }
+      const paint = (clip, t) => { const c = surface(w, h), x = c.getContext("2d", { willReadFrequently: true }); try { d.draw(x, clip, t); } catch (e) { note(e); } return c; };
+      const small = (c) => { const s = surface(Math.min(160, w), Math.max(1, Math.round(Math.min(160, w) * h / w))), x = s.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, s.width, s.height); return x.getImageData(0, 0, s.width, s.height); };
+      const differ = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i += 4) { const o = Math.max(a.data[i + 3], b.data[i + 3]) / 255; n += (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2])) / 765 * o + Math.abs(a.data[i + 3] - b.data[i + 3]) / 255; } return n / (a.data.length / 4); };
+      const clips = names.map((name) => { const c = d.clips[name] || {}, frames = Math.max(1, Math.min(32, Math.round(+c.frames) || 1)); return { name, frames, seconds: Math.max(.05, +c.seconds || 1), loop: c.loop !== false, art: Array.from({ length: frames }, (_, i) => paint(name, i / frames)) }; });
+      const first = small(clips[0].art[0]), data = first.data; let covered = 0, tones = new Set(); for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 20) { covered++; tones.add(data[i] >> 4 << 8 | data[i + 1] >> 4 << 4 | data[i + 2] >> 4); } covered /= data.length / 4;
+      found.painted = { ok: covered > .003 && tones.size > 1, why: Math.round(covered * 100) + "% of the picture is painted, in " + tones.size + " tones" };
+      found.steady = { ok: differ(small(paint(names[0], 0)), first) < .002, why: "the same clip and t gave two different pictures. Use no Math.random, clock or counters in draw" };
+      const see = [0, w - 1].flatMap((x) => [0, h - 1].map((y) => clips[0].art[0].getContext("2d").getImageData(x, y, 1, 1).data[3])), sprite = see.every((a) => a < 20), cut = [];
+      if (sprite) for (const c of clips) { const hit = c.art.findIndex((p) => { const x = p.getContext("2d"), any = (...r) => { const a = x.getImageData(...r).data; for (let i = 3; i < a.length; i += 4) if (a[i] > 60) return true; return false; }; return any(0, 0, w, 1) || any(0, h - 1, w, 1) || any(0, 0, 1, h) || any(w - 1, 0, 1, h); }); if (hit >= 0) cut.push(c.name + " frame " + (hit + 1)); }
+      found.inside = { ok: !cut.length, why: "the figure is cut off at the edge in " + cut.join(", ") };
+      const still = [], jump = []; for (const c of clips) if (c.frames > 1) { const s = c.art.map(small), steps = s.slice(1).map((f, i) => differ(f, s[i])), most = Math.max(...steps); if (most < .0008) still.push(c.name); else if (c.loop && differ(s[s.length - 1], s[0]) > most * 2.2 + .004) jump.push(c.name); }
+      found.moves = { ok: !still.length, why: "nothing visible changes in " + still.join(", ") }; found.loops = { ok: !jump.length, why: "the last frame jumps back to the first in " + jump.join(", ") + ". Set loop: false if it plays once" };
+      const cols = Math.max(...clips.map((c) => c.frames)), fit = Math.min(1, 8192 / (cols * w), 8192 / (clips.length * h)), cw = Math.floor(w * fit), ch = Math.floor(h * fit), sheet = surface(cw * cols, ch * clips.length), sx = sheet.getContext("2d"); clips.forEach((c, r) => c.art.forEach((p, i) => sx.drawImage(p, i * cw, r * ch, cw, ch)));
+      const tw = Math.round(Math.min(230, 230 * w / h)), th = Math.round(tw * h / w), rows = [{ label: "the picture", tiles: [clips[0].art[0]] }], big = clips.length === 1 && clips[0].frames === 1;
+      const look = big ? board(rows, Math.min(900, w), Math.round(Math.min(900, w) * h / w)) : board(clips.map((c) => ({ label: c.name + ", " + c.frames + (c.frames === 1 ? " frame" : " frames, " + c.seconds + " s"), tiles: several(c.frames, 6).map((i) => c.art[i]) })), tw, th);
+      return { ...out, image: clips[0].art[0].toDataURL("image/png"), sheet: sheet.toDataURL("image/png"), look, layout: { cell: [cw, ch], clips: Object.fromEntries(clips.map((c, row) => [c.name, { row, frames: c.frames, seconds: c.seconds, ...(!c.loop && { loop: false }) }])) } };
+    },
+    /** window.sculpture → { model (GLB in base64), image, sheet, info, look, found, errors } */
+    async sculpture(extras) {
+      await ready(); const s = window.sculpture, k = window.kit3d, found = {}, out = { found, errors }; if (!s || typeof s.build !== "function") { note("window.sculpture with a build() function is missing"); return out; }
+      let made, m; try { made = k.write(s.build(k.build), { clips: s.clips || {}, base: window.art?.model, extras }); m = k.model(made.bytes); await ready(); } catch (e) { note(e); return out; }
+      const tall = Math.max(...m.size) || 1, at = (clip, time, loop = true) => { const w = k.pose(m, { clip, time, loop }); return m.parts.flatMap((p) => { const b = w[p.node], q = []; for (let i = 0; i < p.pos.length; i += Math.max(3, Math.floor(p.pos.length / 90) * 3)) { const [x, y, z] = p.pos.subarray(i, i + 3); q.push([0, 1, 2].map((r) => b[r] * x + b[4 + r] * y + b[8 + r] * z + b[12 + r])); } return q; }); };
+      const far = (a, b) => a.reduce((n, p, i) => Math.max(n, Math.hypot(p[0] - b[i][0], p[1] - b[i][1], p[2] - b[i][2])), 0) / tall, skinned = m.parts.some((p) => p.joints), old = new Set(window.art?.model ? k.model(window.art.model).clips.map((c) => c.name) : []), mine = m.clips.filter((c) => !old.has(c.name));
+      found.solid = { ok: m.triangles > 0 && m.triangles <= (old.size || window.art?.model ? 2e6 : 1e5), why: m.triangles + " triangles. Stay under 100000" };
+      found.grounded = { ok: m.min[1] > -.04 * tall, why: "the lowest point is at y = " + m.min[1].toFixed(2) + ". The ground is y = 0" };
+      found.parts = { ok: !made.missing.length && !made.twice.length, why: [made.missing.length && "clips move parts that do not exist: " + made.missing.join(", "), made.twice.length && "several parts are called " + made.twice.join(", ")].filter(Boolean).join("; ") };
+      const rest = new Map(mine.map((c) => [c, at(c.name, 0)])), asleep = skinned ? [] : mine.filter((c) => Math.max(...[.13, .25, .5, .75, .9].map((t) => far(rest.get(c), at(c.name, t * c.seconds)))) < .004), jump = skinned ? [] : mine.filter((c) => c.loop && far(rest.get(c), at(c.name, c.seconds, false)) > .02);
+      const lost = Object.keys(s.clips || {}).filter((n) => !m.clips.some((c) => c.name === n)); found.moves = { ok: !asleep.length && !lost.length, why: "nothing visible moves in " + [...asleep.map((c) => c.name), ...lost].join(", ") }; found.loops = { ok: !jump.length, why: "the end does not meet the start in " + jump.map((c) => c.name).join(", ") + ". Set loop: false if it plays once" };
+      const near = photos(m, false), image = near({ w: 1024, h: 1024, turn: 35, sky: ["#dfe7f2", "#b9c3d3"] }), photo = photos(m), sides = [["front", 0], ["side", 90], ["back", 180], ["from above", 35, 50]].map(([, turn, lift]) => photo({ w: 300, h: 300, turn, lift })), rows = [{ label: "front, side, back, from above", tiles: sides }];
+      for (const c of m.clips.slice(0, 7)) rows.push({ label: c.name + ", " + c.seconds.toFixed(2) + " s", tiles: [0, 1, 2, 3, 4, 5].map((i) => photo({ w: 220, h: 220, turn: 50, clip: c.name, time: c.seconds * i / (c.loop ? 6 : 5) * .999, loop: c.loop })) }); const look = board(rows, 230, 230); photo.close(); near.close();
+      return { ...out, model: base64(made.bytes), image: image.toDataURL("image/png"), sheet: look, look, info: about(m) };
+    },
+    /** The 3D files in window.art, for a prompt: what is in them, and a picture of each. */
+    async survey(names) {
+      await ready(); const rows = [], models = {}; for (const name of names) { const m = window.kit3d.model(window.art[name]); await ready(); const photo = photos(m), clips = m.clips.slice(0, 4); rows.push({ label: "art." + name, tiles: [photo({ w: 300, h: 300, turn: 0 }), photo({ w: 300, h: 300, turn: 90 }), ...clips.map((c) => photo({ w: 300, h: 300, turn: 50, clip: c.name, time: c.seconds * .3 }))] }); photo.close(); models[name] = about(m); }
+      return { models, look: board(rows, 230, 230), errors };
+    },
+  };
+  const about = (m) => ({ size: m.size.map((v) => +v.toFixed(3)), floor: +m.min[1].toFixed(3), triangles: m.triangles, clips: m.clips.map((c) => ({ name: c.name, seconds: +c.seconds.toFixed(3), ...(c.loop === false && { loop: false }) })), parts: [...new Set(m.names)].slice(0, 60) });
+  /** Pictures of one model. The camera stands so that every pose of every clip fits, or only the model at rest. */
+  function photos(m, moving = true) {
+    const v = window.kit3d.view(16, 16), lo = [...m.min], hi = [...m.max]; if (moving) for (const c of m.clips.slice(0, 7)) for (const t of [.25, .5, .75]) { const b = window.kit3d.bounds(m, { clip: c.name, time: c.seconds * t }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
+    const mid = lo.map((x, i) => (x + hi[i]) / 2), reach = Math.hypot(...hi.map((x, i) => x - lo[i])) / 2 || 1, b = window.kit3d.build, floor = window.kit3d.make(b.tube(reach * 1.05, reach * 1.05, reach * .02, { color: "#8792a5", rough: 1 }, { at: [0, -reach * .0105, 0], detail: 64 }));
+    const photo = ({ w, h, turn = 0, lift = 14, sky = null, clip, time, loop }) => { v.canvas.width = w; v.canvas.height = h; const a = turn * Math.PI / 180, e = lift * Math.PI / 180, slope = Math.tan(15 * Math.PI / 180) * .92; let far = reach * 1.2; for (let i = 0; i < 8; i++) { const [x, y, z] = [0, 1, 2].map((k) => (i >> k & 1 ? hi : lo)[k] - mid[k]), back = x * Math.sin(a) + z * Math.cos(a), near = y * Math.sin(e) + back * Math.cos(e); far = Math.max(far, near + Math.abs(x * Math.cos(a) - z * Math.sin(a)) / slope * h / w, near + Math.abs(y * Math.cos(e) - back * Math.sin(e)) / slope); }
+       v.draw({ eye: [mid[0] + far * Math.sin(a) * Math.cos(e), mid[1] + far * Math.sin(e), mid[2] + far * Math.cos(a) * Math.cos(e)], look: mid, fov: 30, near: far / 100, far: far * 4, sky, shadowSize: reach * 1.3, sun: { from: [Math.sin(a + .7) * 5, 7, Math.cos(a + .7) * 5] }, things: [{ model: m, clip, time, loop }, sky && { model: floor, at: [mid[0], m.min[1], mid[2]] }] }); const c = surface(w, h); c.getContext("2d").drawImage(v.canvas, 0, 0); return c; };
+    photo.close = v.close; return photo;
+  }
+  window.__kit = kit;
+  if (parent !== window) { // in a frame the player asks by message
+    const tell = (m) => parent.postMessage(m, "*");
+    addEventListener("message", async (e) => { if (e.source !== parent || !Object.hasOwn(kit, e.data?.kit)) return; try { tell({ kit: "done", value: await kit[e.data.kit](...e.data.args) }); } catch (error) { tell({ kit: "failed", message: String(error) }); } });
+    tell({ kit: "ready" });
+  }
+}
+
+/** The page that runs the code. three: with the 3D kit. */
+const craftPage = (code, { art = {}, three = false } = {}) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script>window.art=${JSON.stringify(art).replace(/</g, "\\u003c")};(${craftKit})()<\/script>${
+  three ? `<script>(${stageKit})()<\/script>` : ""}<script>\n${String(code).replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--")}\n<\/script>`;
+
+__x.craftKit = craftKit; __x.craftPage = craftPage;
+});
+__def("png-note.mjs", function (__x, __req) {
+/** Text kept inside a PNG file, in an iTXt chunk. Programs that do not know it leave it alone or drop it. */
+const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+const isPng = (bytes) => SIGNATURE.every((b, i) => bytes[i] === b);
+
+let table;
+function crc(bytes) {
+  table ??= Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+  let c = 0xffffffff;
+  for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function* chunks(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = 8; at + 12 <= bytes.length;) {
+    const size = view.getUint32(at), end = at + 12 + size;
+    if (end > bytes.length) return;
+    yield { type: String.fromCharCode(...bytes.subarray(at + 4, at + 8)), data: bytes.subarray(at + 8, at + 8 + size), at, end };
+    at = end;
+  }
+}
+
+/** The PNG with the note in it, in place of an older one under the same key. */
+function writeNote(bytes, key, text) {
+  if (!isPng(bytes)) throw new Error("Not a PNG file.");
+  const enc = new TextEncoder(), body = enc.encode(key + "\0\0\0\0\0" + text), chunk = new Uint8Array(12 + body.length), view = new DataView(chunk.buffer);
+  view.setUint32(0, body.length); chunk.set(enc.encode("iTXt"), 4); chunk.set(body, 8);
+  view.setUint32(8 + body.length, crc(chunk.subarray(4, 8 + body.length)));
+  const kept = [bytes.subarray(0, 8)];
+  for (const c of chunks(bytes)) {
+    if (c.type === "IEND") kept.push(chunk);
+    if (!(c.type === "iTXt" && noteOf(c.data, key) !== null)) kept.push(bytes.subarray(c.at, c.end));
+  }
+  const out = new Uint8Array(kept.reduce((n, k) => n + k.length, 0));
+  let at = 0;
+  for (const k of kept) { out.set(k, at); at += k.length; }
+  return out;
+}
+
+function noteOf(data, key) {
+  const head = new TextEncoder().encode(key + "\0\0\0\0\0");
+  return head.every((b, i) => data[i] === b) ? new TextDecoder().decode(data.subarray(head.length)) : null;
+}
+
+/** The text under this key, or null. */
+function readNote(bytes, key) {
+  if (!isPng(bytes)) return null;
+  for (const c of chunks(bytes)) if (c.type === "iTXt") { const text = noteOf(c.data, key); if (text !== null) return text; }
+  return null;
+}
+
+__x.writeNote = writeNote; __x.readNote = readNote;
+});
+__def("gltf-scene.mjs", function (__x, __req) {
+// The editor also embeds these helpers in its standalone GLB viewer.
+function ident() {
+  return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+}
+function mul(a, b) {
+  var o = new Array(16),
+    c,
+    r;
+  for (c = 0; c < 4; c++)
+    for (r = 0; r < 4; r++)
+      o[c * 4 + r] =
+        a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  return o;
+}
+function trs(t, r, s) {
+  var x = r[0],
+    y = r[1],
+    z = r[2],
+    w = r[3];
+  var sx = s[0],
+    sy = s[1],
+    sz = s[2];
+  var x2 = x + x,
+    y2 = y + y,
+    z2 = z + z;
+  var xx = x * x2,
+    xy = x * y2,
+    xz = x * z2,
+    yy = y * y2,
+    yz = y * z2,
+    zz = z * z2;
+  var wx = w * x2,
+    wy = w * y2,
+    wz = w * z2;
+  return [
+    (1 - (yy + zz)) * sx,
+    (xy + wz) * sx,
+    (xz - wy) * sx,
+    0,
+    (xy - wz) * sy,
+    (1 - (xx + zz)) * sy,
+    (yz + wx) * sy,
+    0,
+    (xz + wy) * sz,
+    (yz - wx) * sz,
+    (1 - (xx + yy)) * sz,
+    0,
+    t[0],
+    t[1],
+    t[2],
+    1,
+  ];
+}
+function xform(m, x, y, z, dir) {
+  var w = dir ? 0 : 1;
+  return [
+    m[0] * x + m[4] * y + m[8] * z + m[12] * w,
+    m[1] * x + m[5] * y + m[9] * z + m[13] * w,
+    m[2] * x + m[6] * y + m[10] * z + m[14] * w,
+  ];
+}
+function unpackGlb(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 20 || view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.length)
+    throw new Error("Invalid GLB v2 header or length.");
+  let json,
+    bin = new Uint8Array(0);
+  for (let p = 12; p < bytes.length; ) {
+    if (p + 8 > bytes.length) throw new Error("Truncated GLB chunk header.");
+    const length = view.getUint32(p, true),
+      type = view.getUint32(p + 4, true);
+    p += 8;
+    if (p + length > bytes.length) throw new Error("Truncated GLB chunk.");
+    const chunk = bytes.subarray(p, p + length);
+    if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(chunk));
+    if (type === 0x004e4942) bin = chunk;
+    p += length;
+  }
+  return { json, bin };
+}
+
+__x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGlb = unpackGlb;
+});
+__def("stage-kit.mjs", function (__x, __req) {
+/**
+ * The 3D kit: runs inside a page that a model wrote (Game, Build 3D) and in the editor's own preview.
+ * It reads GLB files with their skeletons and clips, draws them with one sun and its shadow, builds
+ * new models out of simple solids, and writes them as GLB files with named, animated parts.
+ *
+ * It is sent to a page as text, so it can use nothing from outside this function. It sets window.kit3d.
+ */
+function stageKit() {
+  const { PI, sin, cos, hypot, max, min, abs, floor, round, sqrt, acos } = Math;
+  const RAD = PI / 180;
+
+  /* ---- vectors and matrices, column by column as in glTF ---- */
+  const unit = (v) => { const l = hypot(...v) || 1; return v.map((x) => x / l); };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  function mul(a, b) {
+    const o = new Array(16);
+    for (let c = 0; c < 16; c += 4) for (let r = 0; r < 4; r++) o[c + r] = a[r] * b[c] + a[4 + r] * b[c + 1] + a[8 + r] * b[c + 2] + a[12 + r] * b[c + 3];
+    return o;
+  }
+  const at = (m, p) => [0, 1, 2].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+  function trs([x, y, z], [a, b, c, w], [sx, sy, sz]) {
+    return [(1 - 2 * (b * b + c * c)) * sx, 2 * (a * b + c * w) * sx, 2 * (a * c - b * w) * sx, 0,
+      2 * (a * b - c * w) * sy, (1 - 2 * (a * a + c * c)) * sy, 2 * (b * c + a * w) * sy, 0,
+      2 * (a * c + b * w) * sz, 2 * (b * c - a * w) * sz, (1 - 2 * (a * a + b * b)) * sz, 0, x, y, z, 1];
+  }
+  const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  /** Degrees to a quaternion: first about x, then y, then z. One number turns about y, the way a character faces. */
+  function quat(turn) {
+    const [x, y, z] = (typeof turn === "number" ? [0, turn, 0] : turn || [0, 0, 0]).map((d) => (+d || 0) * RAD / 2);
+    return qmul([0, 0, sin(z), cos(z)], qmul([0, sin(y), 0, cos(y)], [sin(x), 0, 0, cos(x)]));
+  }
+  function slerp(a, b, u) {
+    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (d < 0) { b = b.map((v) => -v); d = -d; }
+    const t = acos(min(1, d)), [p, q] = t < 1e-4 ? [1 - u, u] : [sin((1 - u) * t) / sin(t), sin(u * t) / sin(t)];
+    return unit(a.map((v, i) => p * v + q * b[i]));
+  }
+  const scaleOf = (s) => (typeof s === "number" ? [s, s, s] : s || [1, 1, 1]);
+  function invert(m) { // affine, which every node and camera here is
+    const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = 1 / (a * A + b * B + c * C || 1e-12);
+    const r = [A * D, (c * h - b * i) * D, (b * f - c * e) * D, B * D, (a * i - c * g) * D, (c * d - a * f) * D, C * D, (b * g - a * h) * D, (a * e - b * d) * D];
+    return [r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, -(r[0] * x + r[3] * y + r[6] * z), -(r[1] * x + r[4] * y + r[7] * z), -(r[2] * x + r[5] * y + r[8] * z), 1];
+  }
+
+  /* ---- colors: #hex in, linear light inside, as glTF wants ---- */
+  const linear = (v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  function rgb(color, otherwise = [1, 1, 1]) {
+    if (Array.isArray(color)) return color.slice(0, 3).map((v) => linear(min(1, max(0, +v || 0))));
+    let h = /^#([0-9a-f]{3,8})$/i.exec(String(color ?? "").trim())?.[1];
+    if (!h) { if (color != null && color !== "") throw new Error("kit3d: a color must be #rrggbb, not " + color); return otherwise; }
+    if (h.length < 6) h = [...h].map((x) => x + x).join("");
+    return [0, 2, 4].map((i) => linear(parseInt(h.slice(i, i + 2), 16) / 255));
+  }
+
+  /* ---- reading a GLB ---- */
+  const KINDS = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5122: [Int16Array, 32767], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
+  const WIDTHS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const bytesOf = (url) => {
+    if (typeof url !== "string") return new Uint8Array(url);
+    const text = atob(url.slice(url.indexOf(",") + 1)), out = new Uint8Array(text.length);
+    for (let i = 0; i < out.length; i++) out[i] = text.charCodeAt(i);
+    return out;
+  };
+  function unpack(bytes) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 20 || v.getUint32(0, true) !== 0x46546c67) throw new Error("kit3d: this is not a GLB file");
+    let json, bin = new Uint8Array(0);
+    for (let p = 12; p + 8 <= bytes.length;) {
+      const size = v.getUint32(p, true), kind = v.getUint32(p + 4, true), part = bytes.subarray(p + 8, p + 8 + size);
+      if (kind === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(part)); else if (kind === 0x004e4942) bin = part;
+      p += 8 + size;
+    }
+    const needs = (json.extensionsRequired || []).filter((x) => !/^(EXT_texture_webp|KHR_materials_\w+|KHR_texture_transform|KHR_mesh_quantization)$/.test(x));
+    if (needs.length) throw new Error("kit3d: this model is packed in a way the kit cannot read (" + needs.join(", ") + ")");
+    return { json, bin };
+  }
+  function numbers({ json, bin }, index) {
+    const a = json.accessors[index], [Type, full] = KINDS[a.componentType], w = WIDTHS[a.type], n = a.count * w, size = Type.BYTES_PER_ELEMENT;
+    const out = a.componentType === 5125 || (!a.normalized && full > 1 && w === 1) ? new Uint32Array(n) : new Float32Array(n);
+    const fill = (acc, view, count, put) => {
+      const bv = json.bufferViews[view], start = (bv.byteOffset || 0) + (acc.byteOffset || 0), stride = bv.byteStride || size * put.width, dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+      const get = { 1: put.T === Int8Array ? "getInt8" : "getUint8", 2: put.T === Int16Array ? "getInt16" : "getUint16", 4: put.T === Float32Array ? "getFloat32" : "getUint32" }[put.T.BYTES_PER_ELEMENT];
+      for (let i = 0; i < count; i++) for (let k = 0; k < put.width; k++) put.set(i, k, dv[get](start + i * stride + k * put.T.BYTES_PER_ELEMENT, true));
+    };
+    const scale = a.normalized ? 1 / full : 1;
+    if (a.bufferView != null) fill(a, a.bufferView, a.count, { T: Type, width: w, set: (i, k, v) => { out[i * w + k] = v * scale; } });
+    if (a.sparse) {
+      const { count, indices, values } = a.sparse, where = new Uint32Array(count);
+      fill(indices, indices.bufferView, count, { T: KINDS[indices.componentType][0], width: 1, set: (i, _, v) => { where[i] = v; } });
+      fill(values, values.bufferView, count, { T: Type, width: w, set: (i, k, v) => { out[where[i] * w + k] = v * scale; } });
+    }
+    return out;
+  }
+  function smooth(pos, idx) { // normals for a file that has none
+    const n = new Float32Array(pos.length), p = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], f = cross(sub(p(b), p(a)), sub(p(c), p(a))); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) n[v * 3 + k] += f[k]; }
+    for (let i = 0; i < n.length; i += 3) { const l = hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+    return n;
+  }
+
+  const files = new Map(), drawn = new Set(); // read once, however often it is asked for; and which files a view has shown
+  /** Read a GLB (a data URL or bytes). Its shape is ready at once; pictures on it appear when they are decoded. */
+  function model(source) {
+    if (source && source.parts && source.nodes) return source; if (typeof source === "string" && files.has(source)) return files.get(source);
+    const file = unpack(bytesOf(source)), { json } = file, read = (i) => numbers(file, i), pictures = [];
+    const picture = (texture) => {
+      const t = json.textures?.[texture?.index], image = json.images?.[t?.extensions?.EXT_texture_webp?.source ?? t?.source];
+      if (!image) return null;
+      const which = json.images.indexOf(image);
+      if (pictures[which]) return pictures[which];
+      const bv = json.bufferViews[image.bufferView] || {}, bits = file.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + (bv.byteLength || 0));
+      let text = ""; for (let i = 0; i < bits.length; i += 8192) text += String.fromCharCode(...bits.subarray(i, i + 8192));
+      const el = new Image(); el.src = image.uri?.startsWith("data:") ? image.uri : `data:${image.mimeType || "image/png"};base64,${btoa(text)}`;
+      return pictures[which] = el;
+    };
+    const nodes = (json.nodes || []).map((n) => ({ name: n.name || "", matrix: n.matrix, t: n.translation || [0, 0, 0], r: n.rotation || [0, 0, 0, 1], s: n.scale || [1, 1, 1], parent: -1, mesh: n.mesh, skin: n.skin }));
+    (json.nodes || []).forEach((n, i) => (n.children || []).forEach((c) => { nodes[c].parent = i; }));
+    const order = [], visit = (i) => { order.push(i); (json.nodes[i].children || []).forEach(visit); };
+    (json.scenes?.[json.scene || 0]?.nodes || nodes.map((_, i) => i).filter((i) => nodes[i].parent < 0)).forEach(visit);
+    const parts = [];
+    for (const i of order) for (const p of json.meshes?.[nodes[i].mesh]?.primitives || []) {
+      if ((p.mode ?? 4) !== 4 || p.attributes.POSITION == null) continue;
+      const pos = Float32Array.from(read(p.attributes.POSITION)), count = pos.length / 3, idx = p.indices != null ? Uint32Array.from(read(p.indices)) : Uint32Array.from({ length: count }, (_, k) => k);
+      const m = json.materials?.[p.material] || {}, pbr = m.pbrMetallicRoughness || {}, map = pbr.baseColorTexture || m.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture, a = p.attributes;
+      let color = a.COLOR_0 != null ? read(a.COLOR_0) : null;
+      if (color && json.accessors[a.COLOR_0].type === "VEC3") color = Float32Array.from({ length: count * 4 }, (_, k) => (k % 4 === 3 ? 1 : color[floor(k / 4) * 3 + k % 4]));
+      parts.push({ node: i, pos, idx, nor: a.NORMAL != null ? read(a.NORMAL) : smooth(pos, idx), uv: map && a["TEXCOORD_" + (map.texCoord || 0)] != null ? read(a["TEXCOORD_" + (map.texCoord || 0)]) : null, color,
+        joints: nodes[i].skin != null && a.JOINTS_0 != null ? Float32Array.from(read(a.JOINTS_0)) : null, weights: a.WEIGHTS_0 != null ? read(a.WEIGHTS_0) : null,
+        look: { color: pbr.baseColorFactor || [1, 1, 1, 1], metal: pbr.metallicFactor ?? (pbr.metallicRoughnessTexture ? 0 : 1), rough: pbr.roughnessFactor ?? 1, glow: (m.emissiveFactor || [0, 0, 0]).map((v) => v * (m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1)),
+          picture: picture(map), alpha: m.alphaMode || "OPAQUE", cut: m.alphaCutoff ?? .5, both: !!m.doubleSided } });
+    }
+    const skins = (json.skins || []).map((s) => { const inv = s.inverseBindMatrices != null ? read(s.inverseBindMatrices) : null; return { joints: s.joints, inverse: s.joints.map((_, i) => (inv ? Array.from(inv.subarray(i * 16, i * 16 + 16)) : IDENT)) }; });
+    const clips = (json.animations || []).map((a, i) => {
+      let seconds = 0;
+      const tracks = a.channels.filter((c) => c.target.node != null && /^(translation|rotation|scale)$/.test(c.target.path)).map((c) => {
+        const s = a.samplers[c.sampler], times = read(s.input), values = read(s.output), w = c.target.path === "rotation" ? 4 : 3; seconds = max(seconds, times[times.length - 1] || 0);
+        return { node: c.target.node, path: c.target.path, times, w, step: s.interpolation === "STEP", values: s.interpolation === "CUBICSPLINE" ? Float32Array.from({ length: times.length * w }, (_, k) => values[(floor(k / w) * 3 + 1) * w + k % w]) : values };
+      });
+      return { name: a.name || "clip" + (i + 1), seconds: seconds || 1, loop: a.extras?.loop !== false, tracks };
+    });
+    const made = { nodes, order, parts: joined(nodes, order, parts, clips), skins, clips, json, bin: file.bin, triangles: parts.reduce((n, p) => n + p.idx.length / 3, 0), names: nodes.map((n) => n.name).filter(Boolean) };
+    Object.assign(made, bounds(made)); if (typeof source === "string") { files.set(source, made); made.source = source; } return made;
+  }
+
+  /** Fewer, larger pieces to draw: everything that no clip moves on its own is laid into what carries it. */
+  function joined(nodes, order, parts, clips) {
+    const moves = new Set(clips.flatMap((c) => c.tracks.map((t) => t.node))), world = new Array(nodes.length).fill(IDENT), carrier = [], here = [];
+    for (const i of order) { const n = nodes[i], local = n.matrix || trs(n.t, n.r, n.s); world[i] = n.parent >= 0 ? mul(world[n.parent], local) : local; carrier[i] = moves.has(i) ? i : n.parent >= 0 ? carrier[n.parent] : -1; here[i] = moves.has(i) ? IDENT : n.parent >= 0 ? mul(here[n.parent], local) : local; }
+    let root = -1; const out = [], groups = new Map();
+    for (const p of parts) {
+      if (p.joints) { out.push(p); continue; }
+      const c = carrier[p.node], { picture, ...plain } = p.look, key = [c, picture ? parts.findIndex((q) => q.look.picture === picture) : "", !!p.uv, !!p.color, JSON.stringify(plain)].join("|"), blend = p.look.alpha === "BLEND"; // see-through parts are sorted one by one
+      if (!groups.has(key) || blend) { const g = []; groups.set(key, g); out.push(g); g.carrier = c; } groups.get(key).push(p);
+    }
+    return out.map((g) => {
+      if (!Array.isArray(g)) return g; if (g.carrier < 0 && root < 0) { root = nodes.length; nodes.push({ name: "", t: [0, 0, 0], r: [0, 0, 0, 1], s: [1, 1, 1], parent: -1 }); order.push(root); }
+      const total = (k) => g.reduce((n, p) => n + p[k].length, 0), pos = new Float32Array(total("pos")), nor = new Float32Array(pos.length), idx = new Uint32Array(total("idx")), uv = g[0].uv && new Float32Array(total("uv")), color = g[0].color && new Float32Array(total("color")); let v = 0, f = 0;
+      for (const p of g) {
+        const m = here[p.node], side = [cross(m.slice(4, 7), m.slice(8, 11)), cross(m.slice(8, 11), m.slice(0, 3)), cross(m.slice(0, 3), m.slice(4, 7))], flip = dot(m.slice(0, 3), side[0]) < 0, n = p.pos.length / 3;
+        for (let i = 0; i < n; i++) { const q = at(m, p.pos.subarray(i * 3, i * 3 + 3)), a = p.nor.subarray(i * 3, i * 3 + 3), e = unit([0, 1, 2].map((r) => (side[0][r] * a[0] + side[1][r] * a[1] + side[2][r] * a[2]) * (flip ? -1 : 1))); pos.set(q, (v + i) * 3); nor.set(e, (v + i) * 3); }
+        if (uv) uv.set(p.uv, v * 2); if (color) color.set(p.color, v * 4); for (let i = 0; i < p.idx.length; i++) idx[f + i] = v + p.idx[flip ? i - i % 3 + [0, 2, 1][i % 3] : i]; v += n; f += p.idx.length;
+      }
+      return { ...g[0], node: g.carrier < 0 ? root : g.carrier, pos, nor, idx, uv, color };
+    });
+  }
+
+  /** Where every node is at one moment of a clip. Two clips can be blended. */
+  function pose(m, { clip, time = 0, loop: asked, from, blend = 1 } = {}) {
+    const moved = (name, t) => {
+      const c = name == null ? null : m.clips.find((x) => x.name === name) || null, out = new Map(); if (!c) return out; const loop = asked ?? c.loop;
+      t = loop ? ((t % c.seconds) + c.seconds) % c.seconds : min(max(0, t), c.seconds);
+      for (const k of c.tracks) {
+        const n = k.times.length; let hi = 0; while (hi < n && k.times[hi] <= t) hi++;
+        const a = max(0, hi - 1), b = min(n - 1, hi), span = k.times[b] - k.times[a], u = k.step || span <= 0 ? 0 : min(1, max(0, (t - k.times[a]) / span)), v = (i) => Array.from(k.values.subarray(i * k.w, i * k.w + k.w));
+        if (!out.has(k.node)) out.set(k.node, {}); out.get(k.node)[k.path] = u === 0 ? v(a) : k.w === 4 ? slerp(v(a), v(b), u) : v(a).map((x, i) => x + u * (v(b)[i] - x));
+      }
+      return out;
+    };
+    const now = moved(clip, time), before = from && blend < 1 ? moved(from.clip, from.time || 0) : null, world = new Array(m.nodes.length).fill(IDENT);
+    for (const i of m.order) {
+      const n = m.nodes[i], a = now.get(i), b = before?.get(i); let local;
+      if (n.matrix && !a && !b) local = n.matrix; else {
+        let [t, r, s] = [a?.translation || n.t, a?.rotation || n.r, a?.scale || n.s];
+        if (before) { const [t0, r0, s0] = [b?.translation || n.t, b?.rotation || n.r, b?.scale || n.s], mix = (x, y) => x.map((v, k) => v + blend * (y[k] - v)); t = mix(t0, t); s = mix(s0, s); r = slerp(r0, r, blend); }
+        local = trs(t, r, s);
+      }
+      world[i] = n.parent >= 0 ? mul(world[n.parent], local) : local;
+    }
+    return world;
+  }
+  const bones = (m, world, skin) => m.skins[skin].joints.map((j, i) => mul(world[j], m.skins[skin].inverse[i]));
+  function* points(m, world) { // every corner as it stands in this pose
+    for (const p of m.parts) {
+      const b = p.joints && bones(m, world, m.nodes[p.node].skin);
+      for (let i = 0; i < p.pos.length / 3; i++) {
+        const v = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]];
+        if (!b) { yield at(world[p.node], v); continue; }
+        const o = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = p.weights[i * 4 + k]; if (w) { const q = at(b[p.joints[i * 4 + k]], v); for (let r = 0; r < 3; r++) o[r] += w * q[r]; } } yield o;
+      }
+    }
+  }
+  function bounds(m, how) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of points(m, pose(m, how))) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+    return lo[0] === Infinity ? { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0] } : { min: lo, max: hi, size: sub(hi, lo) };
+  }
+
+  /* ---- drawing ---- */
+  const VERTEX = `#version 300 es
+precision highp float; in vec3 aPos, aNor; in vec2 aUv; in vec4 aCol, aJoint, aWeight; uniform mat4 uModel, uView, uSun; uniform bool uSkin; uniform highp sampler2D uBones; out vec3 vPos, vNor; out vec2 vUv; out vec4 vCol, vSun;
+mat4 bone(float j) { int r = int(j + .5); return mat4(texelFetch(uBones, ivec2(0, r), 0), texelFetch(uBones, ivec2(1, r), 0), texelFetch(uBones, ivec2(2, r), 0), texelFetch(uBones, ivec2(3, r), 0)); }
+void main() { mat4 m = uSkin ? uModel * (bone(aJoint.x) * aWeight.x + bone(aJoint.y) * aWeight.y + bone(aJoint.z) * aWeight.z + bone(aJoint.w) * aWeight.w) : uModel;
+  vec4 p = m * vec4(aPos, 1.); vPos = p.xyz; vNor = transpose(inverse(mat3(m))) * aNor; vUv = aUv; vCol = aCol; vSun = uSun * p; gl_Position = uView * p; }`;
+  const FRAGMENT = `#version 300 es
+precision highp float; in vec3 vPos, vNor; in vec2 vUv; in vec4 vCol, vSun; out vec4 color; uniform bool uShade, uHasMap, uShadows; uniform vec4 uColor; uniform vec3 uGlow, uEye, uToSun, uSunColor, uSkyLight, uGroundLight, uFog, uTint; uniform vec2 uFogRange; uniform float uMetal, uRough, uCut, uSolid; uniform sampler2D uMap; uniform highp sampler2DShadow uShadow;
+void main() { vec4 base = uColor * vCol; if (uHasMap) { vec4 t = texture(uMap, vUv); base *= vec4(pow(t.rgb, vec3(2.2)), t.a); } if (uCut > 0. && base.a < uCut) discard; if (!uShade) { color = vec4(1.); return; }
+  vec3 n = normalize(vNor), v = normalize(uEye - vPos); if (!gl_FrontFacing) n = -n; vec3 l = uToSun, h = normalize(l + v); float nl = max(dot(n, l), 0.), lit = 1.;
+  if (uShadows && nl > 0.) { vec3 s = vSun.xyz / vSun.w * .5 + .5; if (all(greaterThan(s, vec3(0.))) && all(lessThan(s, vec3(1.)))) { lit = 0.; float px = 1. / float(textureSize(uShadow, 0).x); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit += texture(uShadow, vec3(s.xy + vec2(i, j) * px, s.z - max(.0035 * (1. - nl), .0008))); lit /= 9.; } }
+  vec3 albedo = base.rgb * uTint, f0 = mix(vec3(.04), albedo, uMetal); float a = max(uRough * uRough, .02), nh = max(dot(n, h), 0.), d = nh * nh * (a * a - 1.) + 1., spec = a * a / (4. * d * d * max(max(dot(l, h), 0.) * max(dot(l, h), 0.), .1) * (a + .5));
+  vec3 around = mix(uGroundLight, uSkyLight, n.y * .5 + .5), c = albedo * (1. - uMetal * .85) * (around + uSunColor * nl * lit) + f0 * (uSunColor * nl * lit * min(spec, 8.) + around * (.25 + .75 * uMetal) * (1. - uRough * .6)) + uSkyLight * .12 * pow(1. - max(dot(n, v), 0.), 3.) + uGlow;
+  if (uFogRange.y > 0.) c = mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, distance(uEye, vPos)));
+  c = c / (1. + max(max(c.r, max(c.g, c.b)) - .8, 0.) * .6); float alpha = mix(1., base.a, uSolid); color = vec4(pow(max(c, 0.), vec3(1. / 2.2)) * alpha, alpha); }`;
+  const LIGHT = { from: [4, 7, 5], color: "#fff1dc", power: 2.2 };
+
+  /** A canvas to draw 3D scenes on. A game copies it with drawImage. */
+  function view(width = 960, height = 540) {
+    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+    const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, preserveDrawingBuffer: true });
+    if (!gl) throw new Error("kit3d: this browser cannot draw 3D (no WebGL 2)");
+    const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+    const program = gl.createProgram(); gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+    ["aPos", "aNor", "aUv", "aCol", "aJoint", "aWeight"].forEach((n, i) => gl.bindAttribLocation(program, i, n)); gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("kit3d: " + (gl.getProgramInfoLog(program) || "the shader does not link"));
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(program, i); u[name] = gl.getUniformLocation(program, name); }
+    const SIDE = 1024, depth = gl.createTexture(), frame = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, depth); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SIDE, SIDE);
+    for (const [k, v] of [[gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const boneMap = gl.createTexture(), ready = new WeakMap(), maps = new WeakMap();
+    function upload(part) {
+      if (ready.has(part)) return ready.get(part);
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const put = (slot, data, size, otherwise) => { if (!data) { gl.disableVertexAttribArray(slot); gl.vertexAttrib4f(slot, ...otherwise); return; } gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : Float32Array.from(data), gl.STATIC_DRAW); gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 0, 0); };
+      put(0, part.pos, 3); put(1, part.nor, 3); put(2, part.uv, 2, [0, 0, 0, 0]); put(3, part.color, 4, [1, 1, 1, 1]); put(4, part.joints, 4, [0, 0, 0, 0]); put(5, part.weights, 4, [1, 0, 0, 0]);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.idx, gl.STATIC_DRAW); ready.set(part, vao); return vao;
+    }
+    function pictureOf(image) {
+      if (!image || !image.complete || !image.naturalWidth) return null;
+      if (maps.has(image)) return maps.get(image);
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); maps.set(image, t); return t;
+    }
+    const cube = (r) => [1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / (r * 4), 0, 0, 0, 0, 1];
+    function camera(eye, look) { const z = unit(sub(eye, look)), x = unit(cross(abs(z[1]) > .999 ? [0, 0, 1] : [0, 1, 0], z)), y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]; }
+    let last = IDENT;
+    /**
+     * scene: { eye, look, fov, flat (a flat view this many units tall), sky: "#hex" | [top, bottom] | null, sun: { from, color, power }, light: "#hex" | [above, below],
+     *   fog: { color, near, far }, shadows, shadowSize, things: [{ model, at, turn, scale, clip, time, loop, from, blend, tint, alpha, hide }] }
+     */
+    function draw(scene = {}) {
+      for (const thing of scene.things || []) if (thing?.model?.source && !thing.hide) drawn.add(thing.model.source);
+      if (window.__nanoodleQuiet?.()) return canvas; // nobody looks at this frame of a playtest
+      const eye = scene.eye || [4, 3, 6], look = scene.look || [0, 1, 0], aspect = canvas.width / canvas.height, far = scene.far || 400, near = scene.near || .05, f = 1 / Math.tan((scene.fov || 45) * RAD / 2);
+      const lens = scene.flat ? [2 / (scene.flat * aspect), 0, 0, 0, 0, 2 / scene.flat, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1] : [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+      last = mul(lens, camera(eye, look)); const sun = { ...LIGHT, ...scene.sun }, toSun = unit(sun.from), reach = scene.shadowSize || max(3, min(60, hypot(...sub(eye, look)) * 1.1));
+      const sunView = mul(cube(reach), camera(look.map((v, i) => v + toSun[i] * reach * 2), look)); // looks at the same spot, from the sun
+      const [above, below] = Array.isArray(scene.light) ? scene.light : scene.light ? [scene.light, scene.light] : ["#a9b9d6", "#6b5d50"], shadows = scene.shadows !== false;
+      const jobs = []; for (const thing of scene.things || []) {
+        if (!thing || thing.hide || !thing.model) continue; const m = thing.model, place = trs(thing.at || [0, 0, 0], quat(thing.turn), scaleOf(thing.scale)), world = pose(m, thing), skins = new Map();
+        for (const part of m.parts) { const skin = part.joints ? m.nodes[part.node].skin : null; if (skin != null && !skins.has(skin)) skins.set(skin, Float32Array.from(bones(m, world, skin).flat())); const clear = part.look.alpha === "BLEND" || (thing.alpha ?? 1) < 1, where = skin == null ? mul(place, world[part.node]) : place;
+          jobs.push({ part, thing, where, bones: skins.get(skin), clear, away: clear ? hypot(...sub([where[12], where[13], where[14]], eye)) : 0 }); }
+      }
+      jobs.sort((a, b) => a.clear - b.clear || b.away - a.away); gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uShadow, 1); gl.uniform1i(u.uBones, 2); gl.uniformMatrix4fv(u.uSun, false, sunView);
+      const pass = (shade) => { for (const { part, thing, where, bones: b, clear } of jobs) {
+        if (!shade && clear) continue; const k = part.look; gl.bindVertexArray(upload(part)); gl.uniformMatrix4fv(u.uModel, false, where); gl.uniform1i(u.uSkin, b ? 1 : 0);
+        if (b) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, boneMap); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, b.length / 16, 0, gl.RGBA, gl.FLOAT, b); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
+        gl.activeTexture(gl.TEXTURE0); const map = pictureOf(k.picture); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(u.uHasMap, map ? 1 : 0); gl.uniform4f(u.uColor, k.color[0], k.color[1], k.color[2], k.color[3] * (thing.alpha ?? 1)); gl.uniform3fv(u.uTint, rgb(thing.tint)); gl.uniform3fv(u.uGlow, k.glow); gl.uniform1f(u.uMetal, k.metal); gl.uniform1f(u.uRough, k.rough); gl.uniform1f(u.uCut, k.alpha === "MASK" ? k.cut : 0); gl.uniform1f(u.uSolid, clear ? 1 : 0);
+        if (k.both || !shade) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); const d = where[0] * (where[5] * where[10] - where[6] * where[9]) - where[4] * (where[1] * where[10] - where[2] * where[9]) + where[8] * (where[1] * where[6] - where[2] * where[5]); gl.frontFace(d < 0 ? gl.CW : gl.CCW); }
+        if (clear) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } gl.drawElements(gl.TRIANGLES, part.idx.length, gl.UNSIGNED_INT, 0); if (clear) { gl.disable(gl.BLEND); gl.depthMask(true); }
+      } };
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.uniform1i(u.uShade, 0);
+      if (shadows) { gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.viewport(0, 0, SIDE, SIDE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.uView, false, sunView); pass(false); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+      gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (scene.sky) { const tones = [].concat(scene.sky), rows = 48; gl.enable(gl.SCISSOR_TEST); for (let i = 0; i < rows; i++) { const y0 = floor(i * canvas.height / rows), y1 = floor((i + 1) * canvas.height / rows), a = rgb(tones[tones.length - 1]), b = rgb(tones[0]), t = i / (rows - 1), c = a.map((v, k) => (v + (b[k] - v) * t) ** (1 / 2.2)); gl.scissor(0, y0, canvas.width, y1 - y0); gl.clearColor(...c, 1); gl.clear(gl.COLOR_BUFFER_BIT); } gl.disable(gl.SCISSOR_TEST); }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, depth); gl.uniform1i(u.uShade, 1); gl.uniform1i(u.uShadows, shadows ? 1 : 0); gl.uniformMatrix4fv(u.uView, false, last); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uToSun, toSun); gl.uniform3fv(u.uSunColor, rgb(sun.color).map((v) => v * sun.power)); gl.uniform3fv(u.uSkyLight, rgb(above)); gl.uniform3fv(u.uGroundLight, rgb(below).map((v) => v * .8));
+      gl.uniform3fv(u.uFog, rgb(scene.fog?.color)); gl.uniform2f(u.uFogRange, scene.fog?.near ?? 0, scene.fog ? scene.fog.far ?? 60 : 0); pass(true); gl.bindVertexArray(null); return canvas;
+    }
+    /** Where a point of the world is on the canvas: [x, y, true when it is in front of the camera]. */
+    const project = ([x, y, z]) => { const w = last[3] * x + last[7] * y + last[11] * z + last[15], p = at(last, [x, y, z]); return [(p[0] / w * .5 + .5) * canvas.width, (.5 - p[1] / w * .5) * canvas.height, w > 0]; };
+    return { canvas, draw, project, close() { gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+  }
+
+  /* ---- building ---- */
+  const turned = (idx, flip) => idx.map((_, i) => idx[flip(i / 3 | 0) ? i - i % 3 + [0, 2, 1][i % 3] : i]);
+  /** Six times the volume inside these triangles. Below zero when they face inward. */
+  const inside = (pos, idx, tris) => tris.reduce((sum, t) => { const [a, b, c] = [0, 1, 2].map((k) => { const v = idx[t * 3 + k] * 3; return [pos[v], pos[v + 1], pos[v + 2]]; }); return sum + dot(a, cross(b, c)); }, 0);
+  const solid = (geo, mat, how = {}) => { const { pos, idx } = geo, out = inside(pos, idx, Array.from({ length: idx.length / 3 }, (_, i) => i)) >= 0; return { ...how, geo: out ? geo : { ...geo, idx: turned(idx, () => true) }, mat: mat || {}, kids: [] }; };
+  /** Triangles written by hand often face both ways. Neighbours are turned alike, closed shapes outward. → open: some edge has no neighbour */
+  function sorted(pos, idx) {
+    const ids = new Map(), corner = Array.from(idx, (v) => { const k = [0, 1, 2].map((i) => round(pos[v * 3 + i] * 1e4)).join(); if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); }), edges = new Map(), n = idx.length / 3, flip = new Uint8Array(n), seen = new Uint8Array(n); let open = false;
+    const sides = (t) => [0, 1, 2].map((k) => { const a = corner[t * 3 + k], b = corner[t * 3 + (k + 1) % 3]; return [a < b ? a + "|" + b : b + "|" + a, a < b]; });
+    for (let t = 0; t < n; t++) for (const [e, way] of sides(t)) { if (!edges.has(e)) edges.set(e, []); edges.get(e).push([t, way]); }
+    for (let first = 0; first < n; first++) {
+      if (seen[first]) continue; const piece = [first]; seen[first] = 1; let closed = true;
+      for (let i = 0; i < piece.length; i++) for (const [e, way] of sides(piece[i])) { const pair = edges.get(e); if (pair.length !== 2) { closed = false; continue; } const [t, other] = pair[0][0] === piece[i] ? pair[1] : pair[0]; if (!seen[t]) { seen[t] = 1; flip[t] = +((way === other) !== !!flip[piece[i]]); piece.push(t); } }
+      if (!closed) open = true; const wrong = closed ? inside(pos, turned(idx, (t) => flip[t]), piece) < 0 : piece.reduce((sum, t) => sum + flip[t], 0) * 2 > piece.length; if (wrong) for (const t of piece) flip[t] ^= 1;
+    }
+    return { idx: turned(idx, (t) => flip[t]), open };
+  }
+  /** A grid of rows × cols points, joined into a skin. */
+  function sheet(rows, cols, point, wrap) {
+    const pos = [], idx = [], w = wrap ? cols : cols - 1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) pos.push(...point(r, c));
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < w; c++) { const a = r * cols + c, b = r * cols + (c + 1) % cols, d = a + cols, e = b + cols; idx.push(a, d, b, b, d, e); }
+    return { pos, idx };
+  }
+  const join = (...all) => { const pos = [], idx = []; for (const g of all) { const n = pos.length / 3; for (const v of g.pos) pos.push(v); for (const i of g.idx) idx.push(i + n); } return { pos, idx }; };
+  function flatEnd(ring, up) { // a lid over a ring of points
+    const mid = [0, 1, 2].map((k) => ring.reduce((n, p) => n + p[k], 0) / ring.length), pos = [...mid, ...ring.flat()], idx = [];
+    for (let i = 0; i < ring.length; i++) { const a = 1 + i, b = 1 + (i + 1) % ring.length; idx.push(0, ...(up ? [b, a] : [a, b])); } return { pos, idx };
+  }
+  function lathed(profile, sides) {
+    const ring = (r, y) => Array.from({ length: sides }, (_, i) => [r * cos(i / sides * 2 * PI), y, r * sin(i / sides * 2 * PI)]), all = [sheet(profile.length, sides, (r, c) => ring(...profile[r])[c], true)];
+    const [r0, y0] = profile[0], [r1, y1] = profile[profile.length - 1]; if (r0 > 1e-6) all.push(flatEnd(ring(r0, y0), false)); if (r1 > 1e-6) all.push(flatEnd(ring(r1, y1), true));
+    return join(...all);
+  }
+  function ears(points) { // cuts a flat outline into triangles
+    const left = points.map((_, i) => i), out = [], area = points.reduce((n, p, i) => { const q = points[(i + 1) % points.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0); if (area < 0) left.reverse();
+    const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let guard = 0; left.length > 3 && guard < 9999; guard++) { let cut = false;
+      for (let i = 0; i < left.length; i++) { const [ia, ib, ic] = [left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]], [a, b, c] = [points[ia], points[ib], points[ic]]; if (turn(a, b, c) <= 1e-12) continue;
+        if (left.some((j) => j !== ia && j !== ib && j !== ic && turn(a, b, points[j]) >= 0 && turn(b, c, points[j]) >= 0 && turn(c, a, points[j]) >= 0)) continue; out.push(ia, ib, ic); left.splice(i, 1); cut = true; break; }
+      if (!cut) break; }
+    if (left.length === 3) out.push(...left); return { tris: out, order: area < 0 ? points.map((_, i) => points.length - 1 - i) : points.map((_, i) => i) };
+  }
+  const build = {
+    /** Parts that move together. how: { name, at, turn (degrees), scale }. */
+    group: (how, ...kids) => ({ ...(how || {}), kids: kids.flat(9).filter(Boolean) }),
+    /** A box, its edges rounded by `round`. */
+    box([w, h, d], mat, how = {}) {
+      const r = min(how.round ?? min(w, h, d) * .08, min(w, h, d) / 2), half = [w / 2 - r, h / 2 - r, d / 2 - r], faces = [];
+      // Along each side of a face: which end, and how far the surface has bent toward the next face there.
+      const line = r > 0 ? [[-1, 1], [-1, .5], [-1, 0], [1, 0], [1, .5], [1, 1]] : [[-1, 0], [1, 0]], n = line.length;
+      for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [1, -1]) faces.push(sheet(n, n, (i, j) => {
+        const [su, u] = line[i], [sv, v] = line[s > 0 ? j : n - 1 - j], p = [0, 0, 0], way = [0, 0, 0]; way[a] = s; way[b] = su * u; way[c] = sv * v;
+        const e = unit(way); p[a] = s * half[a] + e[a] * r; p[b] = su * half[b] + e[b] * r; p[c] = sv * half[c] + e[c] * r; return p;
+      }));
+      return solid({ ...join(...faces), crease: r > 0 ? 50 : 20 }, mat, how);
+    },
+    /** A ball, or an egg with three radii. */
+    ball(r, mat, how = {}) { const [x, y, z] = scaleOf(r), n = how.detail || 20; return solid({ ...sheet(floor(n * .7) + 1, n, (i, j) => { const a = i / floor(n * .7) * PI, b = j / n * 2 * PI; return [x * sin(a) * cos(b), -y * cos(a), z * sin(a) * sin(b)]; }, true), crease: 180 }, mat, how); },
+    /** A round post along y, centred: top radius, bottom radius, height. A radius of 0 makes a cone, `round: true` a capsule. */
+    tube(top, bottom, height, mat, how = {}) {
+      const n = how.detail || 20, h = height / 2, cap = (r, y, s) => Array.from({ length: 6 }, (_, i) => { const a = i / 5 * PI / 2; return s < 0 ? [r * sin(a), y - r * cos(a)] : [r * cos(a), y + r * sin(a)]; });
+      return solid({ ...lathed(how.round === true ? [...cap(bottom, -h, -1), ...cap(top, h, 1)] : [[bottom, -h], [top, h]], n), crease: 50 }, mat, how);
+    },
+    /** An outline [[radius, y], …] from bottom to top, turned about the y axis: vases, wheels, hats, tree trunks. */
+    lathe: (profile, mat, how = {}) => solid({ ...lathed(profile, how.detail || 28), crease: how.crease ?? 40 }, mat, how),
+    /** A flat outline [[x, y], …] with thickness: stars, wings, signs, roofs. */
+    extrude(outline, depth, mat, how = {}) {
+      const { tris, order } = ears(outline), z = depth / 2, n = outline.length, face = (s) => ({ pos: outline.flatMap(([x, y]) => [x, y, s * z]), idx: s > 0 ? tris : tris.map((_, i) => tris[i - i % 3 + [0, 2, 1][i % 3]]) }), side = { pos: [], idx: [] };
+      for (let i = 0; i < n; i++) { const [a, b] = [outline[order[i]], outline[order[(i + 1) % n]]], k = side.pos.length / 3; side.pos.push(...a, -z, ...b, -z, ...b, z, ...a, z); side.idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+      return solid({ ...join(face(1), face(-1), side), crease: how.crease ?? 30 }, mat, how);
+    },
+    /** A hose along points [[x, y, z], …]. radius: one number, or one for each point. Tails, branches, arms, cables. */
+    pipe(path, radius, mat, how = {}) {
+      const steps = max(2, (path.length - 1) * 6 + 1), sides = how.detail || 12, spot = (t) => { const f = t * (path.length - 1), i = min(path.length - 2, floor(f)), v = f - i, g = (k) => path[max(0, min(path.length - 1, k))]; return [0, 1, 2].map((k) => { const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]]; return .5 * (2 * b + (c - a) * v + (2 * a - 5 * b + 4 * c - d) * v * v + (3 * b - a - 3 * c + d) * v * v * v); }); };
+      const wide = (t) => { if (!Array.isArray(radius)) return radius; const f = t * (radius.length - 1), i = min(radius.length - 2, floor(f)); return radius[i] + (radius[i + 1] - radius[i]) * (f - i); }, rings = []; let side = null;
+      for (let i = 0; i < steps; i++) { const t = i / (steps - 1), p = spot(t), way = unit(sub(spot(min(1, t + .01)), spot(max(0, t - .01)))); side = unit(cross(side ? cross(way, side) : abs(way[1]) > .9 ? [1, 0, 0] : [0, 1, 0], way)); const up = cross(way, side), r = wide(t); rings.push(Array.from({ length: sides }, (_, j) => { const a = j / sides * 2 * PI; return [0, 1, 2].map((k) => p[k] + r * (cos(a) * side[k] + sin(a) * up[k])); })); }
+      return solid({ ...join(sheet(steps, sides, (r, c) => rings[r][sides - 1 - c], true), flatEnd(rings[0].slice().reverse(), false), flatEnd(rings[steps - 1].slice().reverse(), true)), crease: 60 }, mat, how);
+    },
+    /** A ring lying flat: outer radius to the middle of the hose, and the hose's own radius. */
+    ring(r, hose, mat, how = {}) { const n = how.detail || 28, k = 12; return solid({ ...sheet(k + 1, n, (i, j) => { const a = i / k * 2 * PI, b = j / n * 2 * PI, d = r + hose * cos(a); return [d * cos(b), hose * sin(a), d * sin(b)]; }, true), crease: 180 }, mat, how); },
+    /** Your own triangles: { pos: [x, y, z, …], idx: [a, b, c, …], colors?: ["#hex" for each point] }. */
+    mesh(data, mat, how = {}) {
+      const pos = [...data.pos].flat(), count = pos.length / 3, { idx, open } = sorted(pos, data.idx ? [...data.idx].flat() : Array.from({ length: count }, (_, i) => i)); if (count % 1 || idx.length % 3 || idx.some((i) => !(i >= 0 && i < count))) throw new Error("kit3d: a mesh needs three numbers for each point, and three points that exist for each triangle");
+      return { ...how, geo: { pos, idx, colors: data.colors, crease: how.crease ?? 40 }, mat: { ...mat, both: mat?.both ?? open }, kids: [] };
+    },
+    /** The wired model, to stand among new parts. */
+    base: (how = {}) => ({ ...how, base: true, kids: [] }),
+  };
+  /** Gives every corner its normal. Faces that meet at more than `crease` degrees keep a hard edge. */
+  function finish({ pos, idx, colors, crease }) {
+    const face = [], spots = new Map(), id = (i) => [0, 1, 2].map((k) => round(pos[i * 3 + k] * 1e4)).join(), p = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], use = [];
+    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], n = cross(sub(p(b), p(a)), sub(p(c), p(a))); if (!(hypot(...n) > 1e-14)) continue; face.push(n); const f = face.length - 1; use.push([a, b, c]); for (const v of [a, b, c]) { const k = id(v); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(f); } }
+    const edge = cos(min(179.9, crease ?? 40) * RAD), out = { pos: [], nor: [], idx: [], colors: colors ? [] : null }, seen = new Map(), units = face.map(unit);
+    use.forEach((tri, f) => { for (const v of tri) { const n = [0, 0, 0]; for (const g of new Set(spots.get(id(v)))) if (dot(units[f], units[g]) >= edge) for (let k = 0; k < 3; k++) n[k] += face[g][k]; const e = unit(n), key = id(v) + "|" + e.map((x) => round(x * 200)).join() + (colors ? "|" + colors[v] : ""); let at = seen.get(key); if (at === undefined) { at = out.pos.length / 3; seen.set(key, at); out.pos.push(...p(v)); out.nor.push(...e); if (colors) out.colors.push(...rgb(colors[v]), 1); } out.idx.push(at); } });
+    return out;
+  }
+
+  /**
+   * Write a model as a GLB file. root is a group or a solid. clips: { walk: { seconds, move: { partName: keys or a function } } }.
+   * keys: { turn: [[when, [x, y, z]], …], at: …, scale: … }, `when` from 0 to 1. A function gets `when` and returns { turn, at, scale }.
+   * Everything a clip says is added to how the part stands at rest. Scale is multiplied.
+   */
+  function write(root, { clips = {}, base = null, extras } = {}) {
+    if (!root || typeof root !== "object") throw new Error("kit3d: there is no model. Return { root: group(…), clips: { … } }");
+    const old = base && model(base), json = old ? JSON.parse(JSON.stringify(old.json)) : { asset: { version: "2.0" } }, chunks = old ? [old.bin.slice(0, old.json.buffers?.[0]?.byteLength ?? old.bin.length)] : []; let size = 0; const looks = new Map();
+    for (const k of ["nodes", "meshes", "materials", "accessors", "bufferViews", "animations"]) json[k] ??= [];
+    const pad = () => { const n = (4 - size % 4) % 4; if (n) { chunks.push(new Uint8Array(n)); size += n; } }; if (old) { size = chunks[0].length; pad(); }
+    json.asset = { ...json.asset, generator: "nanoodle", ...(extras && { extras: { ...json.asset.extras, ...extras } }) };
+    const store = (data, type, kind, target, span) => { const bits = new Uint8Array(data.buffer, data.byteOffset, data.byteLength); pad(); json.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: bits.length, ...(target && { target }) }); chunks.push(bits); size += bits.length; json.accessors.push({ bufferView: json.bufferViews.length - 1, componentType: kind, count: data.length / WIDTHS[type], type, ...span }); return json.accessors.length - 1; };
+    const material = (m) => {
+      const key = JSON.stringify(m); if (looks.has(key)) return looks.get(key); const glow = m.glow ? rgb(m.glow) : [0, 0, 0], alpha = m.alpha ?? 1;
+      json.materials.push({ name: m.name || "look" + (json.materials.length + 1), pbrMetallicRoughness: { baseColorFactor: [...rgb(m.color, [.6, .6, .6]), alpha], metallicFactor: m.metal ?? 0, roughnessFactor: m.rough ?? .75 }, emissiveFactor: glow, ...(alpha < 1 && { alphaMode: "BLEND" }), ...(m.both && { doubleSided: true }) }); looks.set(key, json.materials.length - 1); return json.materials.length - 1;
+    };
+    const rest = new Map(), twice = new Set(); if (old) old.nodes.forEach((n, i) => n.name && rest.set(n.name, { node: i, t: n.t, r: n.r, s: n.s, fixed: !!n.matrix }));
+    let count = 0, carried = null;
+    function add(part, depth = 0) {
+      if (Array.isArray(part)) part = build.group({}, part); if (!part || typeof part !== "object" || (!part.kids && !part.geo)) throw new Error("kit3d: a part must come from group, box, ball, tube, lathe, extrude, pipe, ring, mesh or base");
+      if (depth > 40 || ++count > 4000) throw new Error("kit3d: the model has too many parts (more than 4000) or contains itself");
+      const node = json.nodes.length, t = (part.at || [0, 0, 0]).map(Number), r = quat(part.turn), s = scaleOf(part.scale).map(Number); if (![...t, ...r, ...s].every(Number.isFinite)) throw new Error("kit3d: part " + (part.name || node) + " has a place, turn or scale that is not a number");
+      json.nodes.push({ ...(part.name && { name: String(part.name) }), translation: t, rotation: r, scale: s });
+      if (part.name) { if (rest.has(part.name)) twice.add(part.name); rest.set(String(part.name), { node, t, r, s }); }
+      let holder = null;
+      if (part.on) { // stands where it says in the wired model at rest, and then follows that part
+        const to = old ? old.nodes.findIndex((n) => n.name === part.on) : -1; if (to < 0) throw new Error("kit3d: the wired model has no part called " + part.on);
+        if (!depth) throw new Error("kit3d: put a part with `on` inside the group that also holds base()"); carried ??= pose(old); holder = json.nodes.push({ matrix: invert(carried[to]), children: [node] }) - 1; (json.nodes[to].children ??= []).push(holder);
+      }
+      if (part.geo) {
+        const g = finish(part.geo); if (!g.idx.length) throw new Error("kit3d: part " + (part.name || node) + " has no surface"); if (!g.pos.every(Number.isFinite)) throw new Error("kit3d: part " + (part.name || node) + " has a corner that is not a number");
+        const lo = [0, 1, 2].map((k) => g.pos.reduce((m, v, i) => (i % 3 === k ? min(m, v) : m), Infinity)), hi = [0, 1, 2].map((k) => g.pos.reduce((m, v, i) => (i % 3 === k ? max(m, v) : m), -Infinity)), f = Float32Array.from(g.pos); // the file holds 32-bit numbers, and so must the span
+        json.meshes.push({ ...(part.name && { name: String(part.name) }), primitives: [{ attributes: { POSITION: store(f, "VEC3", 5126, 34962, { min: lo.map(Math.fround), max: hi.map(Math.fround) }), NORMAL: store(Float32Array.from(g.nor), "VEC3", 5126, 34962), ...(g.colors && { COLOR_0: store(Float32Array.from(g.colors), "VEC4", 5126, 34962) }) }, indices: store(Uint32Array.from(g.idx), "SCALAR", 5125, 34963), material: material(part.mat || {}) }] });
+        json.nodes[node].mesh = json.meshes.length - 1;
+      }
+      const kids = (part.kids || []).map((k) => add(k, depth + 1)).filter((k) => k !== null); if (part.base) { if (!old) throw new Error("kit3d: base() needs a model wired into the step"); kids.push(...(old.json.scenes?.[old.json.scene || 0]?.nodes || [])); } if (kids.length) json.nodes[node].children = kids; return holder === null ? node : null;
+    }
+    json.scenes = [{ nodes: [add(root)] }]; json.scene = 0;
+    const missing = new Set();
+    for (const [name, clip] of Object.entries(clips || {})) {
+      const seconds = max(.05, +clip?.seconds || 1), n = max(2, min(240, round(seconds * 24) + 1)), animation = { name, ...(clip?.loop === false && { extras: { loop: false } }), samplers: [], channels: [] }, times = Float32Array.from({ length: n }, (_, i) => i / (n - 1) * seconds); let input;
+      for (const [part, keys] of Object.entries(clip?.move || {})) {
+        const from = rest.get(part); if (!from) { missing.add(part); continue; } if (from.fixed) throw new Error("kit3d: " + part + " in the wired model cannot move on its own. Move a group around base() instead");
+        const soft = (list, u, zero) => { // through the keys in a smooth line, and around the end when the clip closes
+          if (!list?.length) return zero; const k = list.map(([w, v]) => [min(1, max(0, +w)), typeof v === "number" ? [v, v, v] : v.map(Number)]).sort((a, b) => a[0] - b[0]), m = k.length; if (m === 1) return k[0][1]; let i = 0; while (i < m - 2 && u >= k[i + 1][0]) i++;
+          const closed = k[0][1].every((v, j) => abs(v - k[m - 1][1][j]) < 1e-6), get = (j) => (j < 0 ? (closed ? k[m - 2] : k[0]) : j >= m ? (closed ? k[1] : k[m - 1]) : k[j])[1], [a, b] = [k[i], k[i + 1]], v = min(1, max(0, (u - a[0]) / (b[0] - a[0] || 1))); return a[1].map((_, j) => { const [p, q, r, s] = [get(i - 1)[j], a[1][j], b[1][j], get(i + 2)[j]], x = .5 * (2 * q + (r - p) * v + (2 * p - 5 * q + 4 * r - s) * v * v + (3 * q - p - 3 * r + s) * v * v * v), slack = abs(r - q) * .15; return min(max(q, r) + slack, max(min(q, r) - slack, x)); }); };
+        const poses = Array.from(times, (_, i) => { const u = i / (n - 1), p = typeof keys === "function" ? keys(u) || {} : { turn: keys.turn && soft(keys.turn, u, [0, 0, 0]), at: keys.at && soft(keys.at, u, [0, 0, 0]), scale: keys.scale && soft(keys.scale, u, [1, 1, 1]) }; return p; });
+        const track = (path, type, used, value) => { if (!poses.some(used)) return; const data = Float32Array.from(poses.flatMap(value)); if (!data.every(Number.isFinite)) throw new Error("kit3d: clip " + name + " moves " + part + " by something that is not a number"); input ??= store(times, "SCALAR", 5126, 0, { min: [0], max: [times[n - 1]] }); animation.samplers.push({ input, output: store(data, type, 5126), interpolation: "LINEAR" }); animation.channels.push({ sampler: animation.samplers.length - 1, target: { node: from.node, path } }); };
+        track("rotation", "VEC4", (p) => p.turn != null, (p) => qmul(from.r, quat(p.turn))); track("translation", "VEC3", (p) => p.at != null, (p) => from.t.map((v, k) => v + (+(p.at || [0, 0, 0])[k] || 0))); track("scale", "VEC3", (p) => p.scale != null, (p) => scaleOf(p.scale ?? 1).map((v, k) => v * from.s[k]));
+      }
+      if (animation.channels.length) { json.animations = json.animations.filter((a) => a.name !== name); json.animations.push(animation); }
+    }
+    pad(); json.buffers = [{ byteLength: size }]; for (const k of ["meshes", "materials", "accessors", "bufferViews", "animations"]) if (!json[k].length) delete json[k];
+    const text = new TextEncoder().encode(JSON.stringify(json)), head = text.length + (4 - text.length % 4) % 4, out = new Uint8Array(28 + head + size), v = new DataView(out.buffer);
+    [0x46546c67, 2, out.length, head, 0x4e4f534a].forEach((n, i) => v.setUint32(i * 4, n, true)); out.fill(32, 20, 20 + head); out.set(text, 20); v.setUint32(20 + head, size, true); v.setUint32(24 + head, 0x004e4942, true); let p = 28 + head; for (const c of chunks) { out.set(c, p); p += c.length; }
+    return { bytes: out, missing: [...missing], twice: [...twice] };
+  }
+
+  window.kit3d = {
+    build, model, view, bounds, pose, write, drawn,
+    /** A model made in the page, ready to draw: make(root, clips). */
+    make: (root, clips) => { const { bytes, missing } = write(root, { clips }); if (missing.length) throw new Error("kit3d: a clip moves parts that do not exist: " + missing.join(", ")); return model(bytes); },
+  };
+}
+
+/** What kit3d.build offers. The Game step shows it as well. */
+const SOLIDS = `Sizes are in metres. y is up, the ground is y = 0, and a figure faces +z. Turns are degrees [x, y, z]; one number turns about y.
+  Two surfaces at the same height flicker: let water, a path or a carpet end at least 0.02 above what it lies on.
+  group({ name, at: [x, y, z], turn, scale }, ...parts)      parts that move together, turning about \`at\`: put a leg's group at the hip
+  box([w, h, d], look, how)      how = { name, at, turn, scale }, and round: how far the edges are rounded
+  ball(radius or [rx, ry, rz], look, how)
+  tube(topRadius, bottomRadius, height, look, how)      centred, along y. Radius 0 makes a cone, how.round: true a capsule
+  lathe([[radius, y], ...], look, how)      an outline from bottom to top, turned about y
+  extrude([[x, y], ...], depth, look, how)      a flat outline with thickness along z
+  pipe([[x, y, z], ...], radius or [r, r, ...], look, how)      a smooth hose through the points
+  ring(radius, hoseRadius, look, how)      lies flat
+  mesh({ pos: [x, y, z, ...], idx: [a, b, c, ...], colors: ["#hex" for each point] }, look, how)
+  look = { color: "#rrggbb", rough: 0..1, metal: 0..1, glow: "#rrggbb", alpha: 0..1 }`;
+/** How a clip is written. */
+const CLIPS = `clips = { walk: { seconds: 1, move: { partName: { turn: [[0, [30, 0, 0]], [0.5, [-30, 0, 0]], [1, [30, 0, 0]]], at: [[when, [x, y, z]], ...], scale: [[when, 1.1], ...] } } } }
+  \`when\` runs from 0 to 1. The motion is smooth through the keys, is added to how the part stands at rest, and scale is multiplied.
+  Instead of keys a part can have a function: (when) => ({ turn, at, scale }). A clip repeats, so its end must meet its start. Set loop: false on a clip that plays once.`;
+
+__x.stageKit = stageKit; __x.SOLIDS = SOLIDS; __x.CLIPS = CLIPS;
 });
 __def("sprite-slices.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -10931,7 +12625,7 @@ const PROMPT_CAPS = {
 // the types that take no prompt (transcribe) — chat is present so promptCap can say "no" for it:
 // an LLM's own limit is tokens, and it is never the node being fitted.
 const CAP_KIND = {
-  llm: "chat", vision: "chat",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio",
@@ -12721,90 +14415,6 @@ function orientImage(image, tag) {
 
 __x.pngOrientation = pngOrientation; __x.takeJpegOrientation = takeJpegOrientation; __x.orientImage = orientImage;
 });
-__def("gltf-scene.mjs", function (__x, __req) {
-// The editor also embeds these helpers in its standalone GLB viewer.
-function ident() {
-  return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-}
-function mul(a, b) {
-  var o = new Array(16),
-    c,
-    r;
-  for (c = 0; c < 4; c++)
-    for (r = 0; r < 4; r++)
-      o[c * 4 + r] =
-        a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-  return o;
-}
-function trs(t, r, s) {
-  var x = r[0],
-    y = r[1],
-    z = r[2],
-    w = r[3];
-  var sx = s[0],
-    sy = s[1],
-    sz = s[2];
-  var x2 = x + x,
-    y2 = y + y,
-    z2 = z + z;
-  var xx = x * x2,
-    xy = x * y2,
-    xz = x * z2,
-    yy = y * y2,
-    yz = y * z2,
-    zz = z * z2;
-  var wx = w * x2,
-    wy = w * y2,
-    wz = w * z2;
-  return [
-    (1 - (yy + zz)) * sx,
-    (xy + wz) * sx,
-    (xz - wy) * sx,
-    0,
-    (xy - wz) * sy,
-    (1 - (xx + zz)) * sy,
-    (yz + wx) * sy,
-    0,
-    (xz + wy) * sz,
-    (yz - wx) * sz,
-    (1 - (xx + yy)) * sz,
-    0,
-    t[0],
-    t[1],
-    t[2],
-    1,
-  ];
-}
-function xform(m, x, y, z, dir) {
-  var w = dir ? 0 : 1;
-  return [
-    m[0] * x + m[4] * y + m[8] * z + m[12] * w,
-    m[1] * x + m[5] * y + m[9] * z + m[13] * w,
-    m[2] * x + m[6] * y + m[10] * z + m[14] * w,
-  ];
-}
-function unpackGlb(bytes) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.length < 20 || view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.length)
-    throw new Error("Invalid GLB v2 header or length.");
-  let json,
-    bin = new Uint8Array(0);
-  for (let p = 12; p < bytes.length; ) {
-    if (p + 8 > bytes.length) throw new Error("Truncated GLB chunk header.");
-    const length = view.getUint32(p, true),
-      type = view.getUint32(p + 4, true);
-    p += 8;
-    if (p + length > bytes.length) throw new Error("Truncated GLB chunk.");
-    const chunk = bytes.subarray(p, p + length);
-    if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(chunk));
-    if (type === 0x004e4942) bin = chunk;
-    p += length;
-  }
-  return { json, bin };
-}
-
-__x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGlb = unpackGlb;
-});
 __def("gltf-animation.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
 
@@ -13075,5 +14685,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-7c7f26b2180a";
+  window.NanoodleEngine.version = "src-082fe5397aa0";
 })();

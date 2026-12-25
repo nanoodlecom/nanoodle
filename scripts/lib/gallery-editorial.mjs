@@ -200,6 +200,21 @@ export const editorial = {
     workflow: 'Give GLM the event details so it can write a brief with the exact lines to print. MOSS Image renders the text and an illustration on one poster.',
     review: 'Both sets of dates and the tasting line match the brief. The teapot illustration is pale next to the lettering.',
   },
+  'build-a-3d-game': {
+    type: 'game',
+    lead: 0,
+    asset: 'build-a-3d-game/knight.glb',
+    summary: 'Build a hero and a building in 3D, with their animations, and put both into a game. Play the saved one here: a knight carries five sacks of flour to a windmill while slimes attack.',
+    workflow: 'Two Build 3D steps write the knight and the windmill as code, look at them from several sides and improve them. The Game step gets both models with their clips, builds the island around them and plays the game in the browser.',
+    review: 'All three steps used Gemini 4 Helium, and the first build of the game passed every check. The edge of the pond is jagged, and on the title screen a line of help text covers part of the Play button.',
+  },
+  'idea-to-playable-game': {
+    type: 'game',
+    lead: 0,
+    summary: 'Turn a few lines into a browser game with its own map, characters, animations and music. Play the saved game here: a fox carries a letter through three areas to an owl’s post office.',
+    workflow: 'Gemini describes the music and ElevenLabs makes a short theme. GPT-6.3 Astra writes the whole game as one page. The Game step plays it in the browser, reports what failed with a picture and lets the model repair it.',
+    review: 'The step only calls a game finished when its recorded key presses win it again on a fresh page. This one needed one repair. The three areas look different but use the same kind of steps and swinging platforms.',
+  },
   'stitched-holiday-cards': {
     type: 'image',
     lead: 5,
@@ -322,6 +337,6 @@ export const alternateEdits = {
 
 // Use the same media label in the gallery, directory and individual guide.
 // Some workflows also return a text review, which is rarely the primary result.
-export const mediaLabels = { image:'Image', video:'Video', audio:'Audio', model3d:'3D model', text:'Text' };
+export const mediaLabels = { image:'Image', video:'Video', audio:'Audio', model3d:'3D model', game:'Game', text:'Text' };
 export const leadKind = sample => sample.outputs.find(output => output.kind !== 'text')?.kind || 'text';
 export const sampleType = sample => editorial[sample.slug]?.type || leadKind(sample);

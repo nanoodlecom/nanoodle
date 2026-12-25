@@ -1,0 +1,31 @@
+{
+  "label": "2026-12-25 build-a-3d-game (Build 3D knight + Build 3D windmill \u2192 Game, all Gemini 4 Helium), nanoodle CLI run",
+  "costUsd": 0.4604775,
+  "costExact": true,
+  "nodes": {
+    "knight": {
+      "status": "done",
+      "costUsd": 0.083094,
+      "files": {
+        "model": "knight.glb"
+      }
+    },
+    "mill": {
+      "status": "done",
+      "costUsd": 0.056124,
+      "files": {
+        "model": "windmill.glb"
+      }
+    },
+    "game": {
+      "status": "done",
+      "costUsd": 0.3212595,
+      "files": {
+        "game": "game.html",
+        "map": "map.jpg",
+        "cast": "cast.jpg",
+        "report": "report.txt"
+      }
+    }
+  }
+}

@@ -13,6 +13,14 @@
     "kind": "silent",
     "description": "A boxy robot rolls to the edge of a brick roof. Watch its wheels lift over the gap, land on the next roof and bounce up again as birds scatter."
   },
+  "build-a-3d-game/knight.mp4": {
+    "kind": "silent",
+    "description": "A small knight with a red plume turns once while walking. Watch the feet and the stiff blue cloak, then the sword stroke and the raised shield at the end."
+  },
+  "build-a-3d-game/windmill.mp4": {
+    "kind": "silent",
+    "description": "A windmill on a round hill turns once while its sails go round. Look for the door, the two flour sacks and the gap in the fence."
+  },
   "carve-a-pumpkin/carve-a-pumpkin.mp4": {
     "kind": "scene",
     "description": "A glowing outline traces an owl above a crescent moon. Pieces fall to the right and the pumpkin lights up from inside.",

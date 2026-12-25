@@ -166,6 +166,17 @@
 /examples/*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'
 
+# Games that a model wrote (Game step examples). The browser adds this policy to the one above, so the page runs
+# without this site's origin, also when it is opened on its own.
+/examples/gallery/build-a-3d-game/game.html
+  Content-Security-Policy: sandbox allow-scripts
+/examples/gallery/build-a-3d-game/game
+  Content-Security-Policy: sandbox allow-scripts
+/examples/gallery/idea-to-playable-game/game.html
+  Content-Security-Policy: sandbox allow-scripts
+/examples/gallery/idea-to-playable-game/game
+  Content-Security-Policy: sandbox allow-scripts
+
 # Standalone game and captioned trailer. Only the two published movie files use the media host.
 /grimpack-v2/*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/launch.mp4 https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/v2/grimpack-v2.webm; connect-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'; object-src 'none'

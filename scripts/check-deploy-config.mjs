@@ -168,7 +168,9 @@ for (const b of headerBlocks) {
 // yet at runtime every per-route CSP silently collapses to the intersection with
 // the wildcard. So no wildcard pattern may carry a CSP if it also matches another
 // CSP-bearing pattern. (Per-language /es/* etc. are fine: each matches only itself.)
-const cspBlocks = headerBlocks.filter((b) => (b.headers["Content-Security-Policy"] || []).length >= 1);
+// A policy that is only a sandbox (a page a model wrote) is meant to tighten the wildcard's, so it is left out here.
+const onlySandbox = (b) => /^sandbox( allow-(?!same-origin|top-navigation)[a-z-]+)*$/.test(b.headers["Content-Security-Policy"][0]);
+const cspBlocks = headerBlocks.filter((b) => (b.headers["Content-Security-Policy"] || []).length >= 1 && !onlySandbox(b));
 const wildMatches = (pat, route) => {
   const star = pat.indexOf("*");
   return star >= 0 && route !== pat && route.startsWith(pat.slice(0, star));

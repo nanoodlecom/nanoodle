@@ -124,7 +124,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     color-scheme: dark;
     --bg:var(--nano-color-canvas,#0b0d12); --panel:var(--nano-color-panel,#12151d); --panel2:var(--nano-color-raised,#171b25); --ink:var(--nano-color-ink,#eef1f7); --dim:var(--nano-color-dim,#aeb7c8); --muted:var(--nano-color-muted,#c3c9d6);
     --line:var(--nano-color-line,#262c3a); --accent:var(--nano-color-accent,#7c8cff); --accent2:var(--nano-color-image-port,#ff79c6); --good:var(--nano-color-success,#3ddc97); --bad:var(--nano-color-error,#ff6b6b); --warn:var(--nano-color-warning,#ffcf6b);
-    --text-port:var(--nano-color-text-port,#7c8cff); --image-port:var(--nano-color-image-port,#ff79c6); --video-port:var(--nano-color-video-port,#5ad1e6); --audio-port:var(--nano-color-audio-port,#3ddc97); --model3d-port:var(--nano-color-model3d-port,#a78bfa);
+    --text-port:var(--nano-color-text-port,#7c8cff); --game-port:var(--nano-color-game-port,#ffa94d); --image-port:var(--nano-color-image-port,#ff79c6); --video-port:var(--nano-color-video-port,#5ad1e6); --audio-port:var(--nano-color-audio-port,#3ddc97); --model3d-port:var(--nano-color-model3d-port,#a78bfa);
     --ws-h:34px;
   }
   *{box-sizing:border-box}
@@ -1281,6 +1281,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   [data-step-ink="video"]{ --step-ink:var(--video-port) }
   [data-step-ink="audio"]{ --step-ink:var(--audio-port) }
   [data-step-ink="model3d"]{ --step-ink:var(--model3d-port) }
+  [data-step-ink="game"]{ --step-ink:var(--game-port) }
   [data-step-ink="note"]{ --step-ink:var(--cmt-ink,var(--warn)) }
   .node header{ background:linear-gradient(100deg,color-mix(in srgb,var(--step-ink,var(--dim)) 12%,transparent),transparent 92%) }
   .step-symbol{ display:block; flex:none; width:1.22rem; height:1.22rem; color:var(--step-ink); pointer-events:none }
@@ -1329,6 +1330,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .port.text{ background:var(--text-port) } .port.image{ background:var(--image-port) }
   .port.video{ background:var(--video-port) } .port.audio{ background:var(--audio-port) }
   .port.model3d{ background:var(--model3d-port) }
+  .port.game{ background:var(--game-port) }
   .port.filled{ box-shadow:0 0 0 3px #ffffff22 }
   /* a disabled image input: the model can't see images, so the socket is inert until a vision model is picked */
   .port.disabled{ cursor:not-allowed; opacity:.45; background:var(--dim) }
@@ -1507,6 +1509,14 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result.show{ display:block }
   .result img, .result video{ width:100%; border-radius:.45rem; display:block }
   .result audio{ width:100%; margin-top:.2rem }
+  .result .craftstage img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+  .result .gamestage{ position:relative; aspect-ratio:16/9; background:#000; border-radius:.45rem; overflow:hidden }
+  .result .gamestage iframe, .result .gamestage img{ position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; object-fit:contain }
+  .result .gamestage button{ position:absolute; inset:0; margin:auto; width:max-content; height:max-content; padding:.55rem 1.1rem; font-size:.95rem }
+  .result .gamestate{ font-size:.78rem; margin:.35rem 0 }
+  .result .gamestate[data-finished="false"]{ color:var(--warn) }
+  .result details.gamemore img{ margin-top:.35rem }
+  .result details.gamemore pre{ white-space:pre-wrap; font-size:.72rem; max-height:180px; overflow:auto; margin:.35rem 0 0 }
   .result .rtext{ font-size:.82rem; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--ink) }
   .result .thinking{ font-size:.72rem; color:var(--dim); margin-bottom:.4rem }
   .result .thinking summary{ cursor:pointer }
@@ -2083,6 +2093,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-model3d" data-kind="model3d" d="M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22M7.5 4.5L16.5 9.5V14"/>
   <path id="step-drawing-endpoint" data-kind="text" d="M7 3V8M15 3V8M4 8H18V10A7 7 0 0 1 4 10ZM11 17V18Q11 21 14 21H21"/>
   <path id="step-drawing-comment" data-kind="note" d="M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"/>
+  <path id="step-drawing-game" data-kind="game" d="M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"/>
+  <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
+  <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
 </defs></svg>
 <!-- END STEP SYMBOLS -->
 <header id="top">
@@ -3550,7 +3563,19 @@ const RECOMMENDED_DEFAULTS = {
   music:["ACE-Step-v1.5-Turbo", "ACE-Step", "stable-audio-3/medium/text-to-audio"],
   remix:["minimax/music-cover"],                            // a track plus a style, no lyrics
   transcribe:["Whisper-Large-V3", "microsoft/mai-transcribe-2.5"],
+  draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
 };
+// Models that build a whole game on their own, with the reasoning effort that worked. Each one built,
+// played and won both of our test games (nanoodle-js scripts/mark-game-builders.mjs). The same rows as
+// GAME_BUILDERS in the engine; check-game.mjs compares them.
+const GAME_BUILDERS = {
+  "moonshotai/kimi-k3.1-pro":{ games:2, repairs:1 },
+  "google/gemini-4-helium":{ games:2, repairs:2 },
+  "openai/gpt-6.3-astra":{ games:2, repairs:1 },
+};
+const buildsGames = (id)=> Object.hasOwn(GAME_BUILDERS, String(id||""));
 function defModelFor(type){
   const t = NODE_TYPES[type]; if(!t.modelKind) return "";
   if(t.modelKind==="model3d"){
@@ -3868,7 +3893,7 @@ function imgSpec(n){
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
-  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(m ? (m.maxIn||1) : 14),
+  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
            min:(roles ? roles.length : 1), roles };  // permissive when offline/unknown
 }
 function imageInputDefs(n){
@@ -3897,12 +3922,13 @@ function collectImageInputs(inp, n){
    always shows every wired clip port plus ONE empty trailing slot, so there's always room
    to wire another clip. Ports are vid1, vid2, … and live as links, so they serialize and
    export for free. No model/capability gate — combine just concatenates whatever it's fed. */
-// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`).
-const VID_PORT_RE = /^vid\d*$/, AUD_PORT_RE = /^audio\d*$/;
+// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`), and Game with 3D models: mesh, mesh2, … (`meshInputs:true`).
+const VID_PORT_RE = /^vid\d*$/, AUD_PORT_RE = /^audio\d*$/, MESH_PORT_RE = /^mesh\d*$/;
 function clipPorts(n){
   const t = NODE_TYPES[n?.type];
   return t?.videoInputs ? { re:VID_PORT_RE, type:"video", label:"clip", name:(i)=> "vid"+i }
-    : t?.audioInputs ? { re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i } : null;
+    : t?.audioInputs ? { re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i }
+    : t?.meshInputs ? { re:MESH_PORT_RE, type:"model3d", label:"3D model", name:(i)=> i===1 ? "mesh" : "mesh"+i } : null;
 }
 function videoInputDefs(n){
   const s = clipPorts(n); if(!s) return [];
@@ -5586,6 +5612,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
+  if(/^(game|draw2d|build3d)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -6151,7 +6178,7 @@ function imageUnitUsd(model, size, opts, picture){
    known until the run, so we assume typical sizes (EST) and read the node's
    own prompt length where we can. videoUnitUsd() below is also what fixed the
    ~40% of video models that used to render a blank price in the picker. */
-const EST = { llmInTokens:1000, llmOutTokens:500, ttsChars:600, audioSeconds:30, sttMinutes:1, videoFps:30 };
+const EST = { llmInTokens:1000, llmOutTokens:500, gameIn:2000, gameOut:35000, gameRepairIn:25000, gameRepairOut:10000, craftIn:1500, craftOut:7000, craftLookIn:12000, craftLookOut:2500, ttsChars:600, audioSeconds:30, sttMinutes:1, videoFps:30 };
 const _num = (x)=> (x!=null && isFinite(+x)) ? +x : null;
 // pick a price from a {resolutionKey: price} map, honouring the chosen/default resolution (else first/lowest tier)
 function pickByRes(map, reqRes, defRes){
@@ -7183,6 +7210,12 @@ function nodeUnitUsd(n){
     const f=fields||{}, imgs = graph.links.filter(l=> l.to.node===n.id && IMG_PORT_RE.test(l.to.port)).length;
     const inTok = 120 + Math.round(((f.question||"").length + (f.options||"").length + (f.levels||"").length)/4) + 250 + imgs*400;
     const u = chatUnitUsd(it, inTok, 0); return u==null ? null : u * (decideMode(f)==="pick" ? 2 : 1); }   // pick asks twice (in order + reversed) to cancel position bias
+  if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
+    const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
+    return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
+  if(n.type==="draw2d" || n.type==="build3d"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
+    const f = fields||{}, change = graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
+    return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
   if(kind==="chat"){
     const f=fields||{}; const inTok = Math.max(200, Math.round(((f.system||"").length+(f.prompt||"").length)/4)+200);
     const outTok = f.maxTokens && Number.isFinite(+f.maxTokens) ? Math.trunc(+f.maxTokens) : EST.llmOutTokens;
@@ -7629,7 +7662,7 @@ function renderPicker(){
   const byId = new Map(matches.map(m=> [m.id, m]));
   let recentRows = [], suggestedRows = [], mainRows = shown;
   if(!qNorm){
-    const sugIds = galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
+    const sugIds = /^(game|draw2d|build3d)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
     const seen = new Set();
     recentRows = pickerShortlistRows(modelRecent(picker.kind), byId, seen, 5);
     suggestedRows = pickerShortlistRows(sugIds, byId, seen, 5);
@@ -7648,6 +7681,7 @@ function renderPicker(){
       + `${m.t2v?'<span class="tag">t2v</span>':''}${m.i2v?'<span class="tag edit">i2v</span>':''}`
       + `${m.v2v?'<span class="tag edit">v2v</span>':''}${m.avatar?'<span class="tag">avatar</span>':''}${m.musicVideo?'<span class="tag">music video</span>':''}`
       + `${m.tts?'<span class="tag">tts</span>':''}${m.music?'<span class="tag edit">music</span>':''}${m.stt?'<span class="tag">stt</span>':''}`
+      + `${picker.kind==="chat" && buildsGames(m.id)?`<span class="tag edit" title="${esc(t("Built, played and won our test games on its own"))}">${esc(t("builds games"))}</span>`:''}`
       + `${m.nsfw?`<span class="tag nsfw">${nsfwOnly?"nsfw":"NSFW"}</span>`:''}`;
     const sugTitle = galleryTagged ? "common in gallery" : "pick a model next";
     const label = pickerModelLabel(m);
@@ -8370,6 +8404,45 @@ function openFinishes(n, button){
   pop.scrollTop = first.offsetTop - pop.clientHeight/2;
   first.focus({preventScroll:true});
 }
+// The library builds, plays and repairs the game, and draws and builds for Draw 2D and Build 3D. This path is for a page whose engine was not loaded yet.
+async function runGameNode(n, inp, ctx){
+  if(ctx?.demo) return demoDeny();
+  mdl(n, ctx);
+  const engine = await loadNjsEngine();
+  if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the game player. Check your connection and run again.");
+  const card = byId(n.id) || n, own = njsCtx(engine, card);
+  own.catalog = await njsCatalogs();
+  const out = await own.runNode(()=> engine.RUNNERS[n.type](n, inp, own));
+  delete card.fields.sample;   // the paid result replaces the saved one
+  return out;
+}
+function refreshGameOpts(n){
+  if(!/^(game|draw2d|build3d)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh" }[n.type];
+  const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
+  if(hint) hint.textContent = !n.fields.model ? "" : known ? t("This model built, played and won our test games on its own.")
+    : t("We have not seen this model finish a game. Look for “builds games” in the model list.");
+  const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build" }[n.type]);
+  const box = n.el.querySelector("[data-gameeffort]"); if(!box) return;
+  const it = catItem("chat", n.fields.model);
+  if(it && !it.reasoning) delete n.fields.reasoningEffort;
+  const set = n.fields.reasoningEffort || (n.type==="game" ? "default" : "low"), opts = [...new Set(["default", ...reasoningEffortOpts(it), set])];
+  box.innerHTML = it && !it.reasoning ? "" : `<label>${esc(t("reasoning effort"))}</label><select data-no-i18n aria-label="${esc(t("reasoning effort"))}">${optsHTML(opts.map(v=>[v,v]),set)}</select>`;
+  const pick = box.querySelector("select"); if(!pick) return;
+  pick.addEventListener("pointerdown", e=>e.stopPropagation());
+  pick.addEventListener("change", ()=>{ n.fields.reasoningEffort = pick.value; save(); });
+}
+// A model wrote the game. It only ever runs in a frame without this page's origin, so it cannot reach the
+// key or the saved work. Never open it in a tab of its own: a page made here would have both.
+function gameFrame(stage, html){
+  const f = document.createElement("iframe");
+  f.setAttribute("sandbox","allow-scripts"); f.title = t("Game"); f.srcdoc = html;
+  f.addEventListener("load", ()=> f.focus());
+  stage.replaceChildren(f);
+  return f;
+}
+const gameText = (url)=> new TextDecoder().decode(Uint8Array.from(atob(url.slice(url.indexOf(",")+1)), c=> c.charCodeAt(0)));
+const GAME_SAMPLE_RE = /^examples\/gallery\/[a-z0-9-]+\/[A-Za-z0-9_-]+$/;   // a folder file name without its ending: .html is the game, .jpg its picture
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
@@ -8694,6 +8767,60 @@ const NODE_TYPES = {
       const text = await ctx.genChat(messages, mdl(n, ctx), opts);
       return opts.thinking ? { text, thinking:opts.thinking } : { text };
     }
+  },
+
+  draw2d: {
+    em:"✏️", title:"Draw 2D", desc:"A chat model draws a picture or an animated sprite sheet as code", group:"Image",
+    kw:"draw sprite sheet animation character icon logo vector canvas game art frames walk run idle transparent patchling llm code",
+    modelKind:"chat",
+    inputs:[{name:"drawing",type:"image",label:"drawing to change"}],
+    imageInputs:{multi:true},   // what it should look like: image, image2, …
+    outputs:[{name:"image",type:"image"},{name:"sheet",type:"image",label:"sprite sheet"},{name:"layout",type:"text"},{name:"report",type:"text"}], preview:"craft",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div><label data-gamelabel>what to draw</label><textarea data-f="prompt" style="min-height:90px" placeholder="A small fox hero, seen from the side, with a blue scarf. Clips: idle, run, jump.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
+    mount(n){ refreshGameOpts(n); },
+    run:runGameNode
+  },
+  build3d: {
+    em:"🧱", title:"Build 3D", desc:"A chat model builds an animated 3D model as code, or adds to one", group:"3D",
+    kw:"build 3d model glb mesh character animation rig walk idle low poly game asset prop sculpt add change patchling llm code",
+    modelKind:"chat",
+    inputs:[{name:"mesh",type:"model3d",label:"3D model to change"}],
+    imageInputs:{multi:true},   // what it should look like: image, image2, …
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"report",type:"text"}], preview:"craft",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div><label data-gamelabel>what to build</label><textarea data-f="prompt" style="min-height:90px" placeholder="A stout knight with a red plume, a round shield and a short sword. Clips: idle, walk, attack.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
+    run:runGameNode
+  },
+  game: {
+    em:"🎮", title:"Game", desc:"An idea → a browser game that a model builds, plays and repairs", group:"Game",
+    kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
+    modelKind:"chat",
+    inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"}],
+    meshInputs:true,             // grows mesh, mesh2, … for 3D models (see clipPorts)
+    imageInputs:{multi:true},   // pictures the game can use: image, image2, …
+    outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint" data-gamehint></div>
+      <div><label data-gamelabel>game idea</label><textarea data-f="prompt" style="min-height:90px" placeholder="A frog crosses a pond at night by jumping between lily pads. Fireflies give points, a heron hunts, and the far shore wins.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6,7,8].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 3))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The step plays the game after each build. A repair costs another model call. It stops as soon as every check holds.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.game) showResult(n); },
+    run:runGameNode
   },
 
   image: {
@@ -9589,7 +9716,7 @@ function stepSymbol(type, output){
   const ink = Object.hasOwn(STEP_INKS,output) ? output : drawing.dataset.kind;
   return `<svg class="step-symbol" data-step-ink="${ink}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#${drawing.id}"/></svg>`;
 }
-const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1};
+const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1,game:1};
 for(const [type,spec] of Object.entries(NODE_TYPES)) spec.icon=stepSymbol(type);
 function stepInk(n, ports=outputsOf(n)){
   if(n.type==="render3d" && n.fields.mode==="video") return "video";
@@ -9649,6 +9776,8 @@ function addNode(type, x, y, fields){
   if((type==="edit" || type==="inpaint") && n.fields.size==null && n.fields.aspect==null) n.fields.matchSource = true;
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
+  if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
+  if((type==="draw2d" || type==="build3d") && !(n.w>0)) n.w = 400;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
   graph.nodes.push(n);
@@ -12084,9 +12213,19 @@ function mountGlbStage(n, host, source, which, opts){
   releaseGlb(n, which);
   host.innerHTML = `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>`;
   if(!src){ host.innerHTML = `<div class="glb-err">${esc(t("couldn’t show this model"))}</div>`; return; }
-  loadGlbViewer().then(V=>{
+  loadGlbViewer().then(async V=>{
     if(!host.isConnected) return;
     let handle = null;
+    // A file from here that has animations plays them. Everything else keeps the still viewer.
+    const held = typeof src==="string" ? (/^data:/.test(src) ? dataUrlToBytes(src) : null) : typeof Blob!=="undefined" && src instanceof Blob ? await src.arrayBuffer() : src;
+    let moves = false; try{ moves = !!held && V.animationClips(held).length > 0; }catch(_){}
+    const E = moves ? await loadNjsEngine() : null;
+    if(!host.isConnected) return;
+    if(E) try{
+      handle = E.modelStage(host, new Uint8Array(held.buffer || held, held.byteOffset || 0, held.byteLength), { label:t("3D model"), words:{ clip:t("animation"), play:t("Play"), pause:t("pause") } });
+      if(n) n[which==="in" ? "_glbIn" : "_glb"] = handle;
+      return;
+    }catch(_){ host.innerHTML = `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>`; }
     handle = V.mount(host, src, {
       // Idol's splat preview GLB is a Y-down point cloud; the viewer flips it
       // upright only when the preview belongs to an Idol 3D node.
@@ -12646,7 +12785,7 @@ function removeNode(id){
   pushUndo();
   // downstream image/clip inputs this node feeds — they must recompact so no hole is left behind
   const affected = [...new Set(graph.links
-    .filter(l=> l.from.node===id && (IMG_PORT_RE.test(l.to.port) || EDIT_IMG_RE.test(l.to.port) || VID_PORT_RE.test(l.to.port) || AUD_PORT_RE.test(l.to.port))).map(l=> l.to.node))];
+    .filter(l=> l.from.node===id && (IMG_PORT_RE.test(l.to.port) || EDIT_IMG_RE.test(l.to.port) || VID_PORT_RE.test(l.to.port) || AUD_PORT_RE.test(l.to.port) || MESH_PORT_RE.test(l.to.port))).map(l=> l.to.node))];
   // …and video cards it feeds a reference, end frame or model
   const fed = [...new Set(graph.links.filter(l=> l.from.node===id).map(l=> l.to.node))];
   graph.links = graph.links.filter(l=> l.from.node!==id && l.to.node!==id);
@@ -12936,6 +13075,39 @@ function showResult(n){
     window.NanoodleEngine?.watchLocalVideo?.(r.querySelector("video"));
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.video, `noodle-${n.id}.mp4`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
+  } else if(preview==="craft"){
+    // A drawing or a 3D model that a chat model wrote as code: it plays its clips here.
+    const is3d = n.type==="build3d", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
+    if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
+    const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
+    r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
+      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
+      <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
+      ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
+    r.querySelector("[data-dl]").onclick = ()=> downloadUrl(main, `noodle-${n.id}.${is3d ? "glb" : "png"}`);
+    const sheet = r.querySelector("[data-sheet]"), layout = r.querySelector("[data-layout]"), stage = r.querySelector(".craftstage");
+    if(sheet) sheet.onclick = ()=> downloadUrl(n.out.sheet, `noodle-${n.id}-sheet.${is3d ? "jpg" : "png"}`);
+    if(layout) layout.onclick = ()=> downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(n.out.layout), `noodle-${n.id}-layout.json`);
+    const moves = is3d || n.out.layout && Object.values(JSON.parse(n.out.layout).clips).some(c=> c.frames>1);
+    if(moves) Promise.all([loadNjsEngine(), sample ? fetch(sample).then(f=> f.ok ? f.arrayBuffer() : null) : main]).then(([E, model])=>{
+      if(!E || !model || !stage.isConnected) return;
+      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
+    }).catch(()=>{});
+  } else if(preview==="game"){
+    const sample = !n.out?.game && GAME_SAMPLE_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    if(!n.out?.game && !sample){ r.classList.remove("show"); r.innerHTML=""; return; }
+    const html = async ()=> sample ? (await fetch(sample+".html")).text() : gameText(n.out.game), report = n.out?.report || "";
+    const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length;
+    const more = [["map","map"],["cast","characters"]].filter(([k])=> n.out?.[k]);
+    r.innerHTML = `<div class="gamestage"><img src="${esc(sample ? sample+".jpg" : n.out.image||"")}" alt="${esc(t("the start of the game"))}"/><button data-play>▶ ${esc(t("Play"))}</button></div>
+      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : `<div class="gamestate" data-finished="${finished}">${esc(finished ? t("Finished. The game was played to its end and won.") : t("Not finished. Checks that failed: {n}. Run again or raise the repairs.").replace("{n}", left))}</div>`}
+      <div class="acts"><button data-full>⛶ ${esc(t("full screen"))}</button><button data-dl>⬇ ${esc(t("save game"))}</button></div>
+      ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Map, characters and report"))}</summary>${more.map(([k,l])=>`<img src="${esc(n.out[k])}" alt="${esc(t(l))}"/>`).join("")}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
+    const stage = r.querySelector(".gamestage"), play = async ()=> gameFrame(stage, await html());
+    r.querySelector("[data-play]").onclick = play;
+    r.querySelector("[data-full]").onclick = async ()=>{ const f = stage.querySelector("iframe") || await play(); try{ await stage.requestFullscreen(); }catch(_){} f.focus(); };
+    r.querySelector("[data-dl]").onclick = async ()=> downloadUrl(sample ? sample+".html" : n.out.game, `noodle-${n.id}.html`);
   } else if(preview==="model3d"){
     const remote = n.out && n.out.model;
     const sample = !remote && n.fields && n.fields.sample;
@@ -13016,6 +13188,7 @@ function colorForType(tp){
   if(tp==="video") return getCss("--video-port");
   if(tp==="audio") return getCss("--audio-port");
   if(tp==="model3d") return getCss("--model3d-port");
+  if(tp==="game") return getCss("--game-port");
   return getCss("--text-port");
 }
 function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
@@ -13711,6 +13884,7 @@ function nodeAcceptsType(k, type){
   if(type==="image" && t.imageInputs) return true;
   if(type==="video" && (t.videoInputs || t.videoInput)) return true;
   if(type==="audio" && (t.audioInputs || t.audioInput)) return true;
+  if(type==="model3d" && t.meshInputs) return true;
   if(type==="text"  && bodyHasTextField(k)) return true;
   return false;
 }
@@ -13737,6 +13911,7 @@ function socketsForDrop(k, dir, ptype){
     if(ptype==="image" && NODE_TYPES[k].imageInputs && !names.includes("image")) names.push("image");
     if(ptype==="video" && (NODE_TYPES[k].videoInputs || NODE_TYPES[k].videoInput) && !names.includes("video")) names.push("video");
     if(ptype==="audio" && (NODE_TYPES[k].audioInputs || NODE_TYPES[k].audioInput) && !names.includes("audio")) names.push("audio");
+    if(ptype==="model3d" && NODE_TYPES[k].meshInputs && !names.includes("mesh")) names.push("mesh");
     if(ptype==="text" && bodyHasTextField(k) && !names.includes("prompt")) names.push("prompt");
     return names;
   }
@@ -13983,6 +14158,8 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
       // When adding an upstream source, prefer its like-named output. Slice 3D
       // can supply either a sheet or an ordinary image preview on image wires.
       const namedOutput = dir==="in" && (ports.find(p=> p.dataset.port===originPort.dataset.port) || ports.find(p=> p.dataset.port===type));
+      // Draw 2D can only change a drawing of its own kind. Any other picture shows it what to draw.
+      if(n.type==="draw2d" && type==="image" && byId(originPort.dataset.node)?.type!=="draw2d") ports = ports.filter(p=> p.dataset.port!=="drawing");
       const target = namedOutput || ports.find(p=> p.dataset.port==="prompt") || ports.find(p=> !p.classList.contains("filled")) || ports[0];
       if(!target) return false;
       const out = dir==="out" ? originPort : target, inn = dir==="out" ? target : originPort;
@@ -15375,7 +15552,7 @@ function nodeSig(n, inp){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -15537,6 +15714,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     catalog: null,   // filled per run by njsRunFor (async prefetch, then cached)
     maskToSource: (mask, source)=> maskToSource(mask, source),   // canvas compositor — handles JPEG/WebP sources
     progress: (msg)=> setNodeProgress(n, msg),
+    patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D and Build 3D
   };
 }
 // The delegated run for this node, or null → the built-in runner runs. Takes the resolved
@@ -15689,6 +15867,7 @@ function declaresWireOutput(n, port, routed){
 const WIRE_INPUT_FIELDS = {
   text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model",
   join:"sep", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
@@ -15717,6 +15896,7 @@ function declaresWireInput(n, port){
   if(n.type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
   if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
+  if(t.meshInputs && MESH_PORT_RE.test(port)) return true;
   if(isVideoExtraPort(n.type, port)) return true;
   if(t.audioInput && port==="audio") return true;
   if(t.videoInput && port==="video") return true;
@@ -15845,7 +16025,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
+  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -16059,6 +16239,9 @@ async function runGroup(seedIds, ctx){
         if(t.audioInputs) for(const l of activeLinks){
           if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
         }
+        if(t.meshInputs) for(const l of activeLinks){
+          if(l.to.node===id && MESH_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+        }
         // the single audio port on audio-input chat models → read by run() as inp.audio
         if(t.audioInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="audio") inp.audio = byId(l.from.node)?.out?.[l.from.port];
@@ -16098,6 +16281,7 @@ async function runGroup(seedIds, ctx){
           if(imgRe && imgRe.test(l.to.port)) continue;   // image ports aren't text-field overrides
           if(t.videoInputs && VID_PORT_RE.test(l.to.port)) continue;   // clip ports aren't text-field overrides
           if(t.audioInputs && AUD_PORT_RE.test(l.to.port)) continue;
+          if(t.meshInputs && MESH_PORT_RE.test(l.to.port)) continue;
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(t.modelKind==="video" && isVideoExtraPort(n.type, l.to.port)) continue;   // nor are a video model's extra inputs
@@ -19151,7 +19335,7 @@ addEventListener("keydown", (e)=>{
 /* ======================================================================
    ADD-NODE MENU
    ====================================================================== */
-const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Notes"];   // section order in the Add-node menu
+const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Game","Notes"];   // section order in the Add-node menu
 // First-timers (no add history yet) open onto this compose-a-wow shortlist instead of the full 20-row wall.
 const ADD_STARTERS = ["text","llm","image","tvideo","upload","edit"];
 // Recently-added node types, most-recent first. On-device only (localStorage) — never sent anywhere (no-analytics promise).
@@ -19900,7 +20084,9 @@ function stripInjectedMedia(n){
     if(n.fields[k] && !ok(n.fields[k])) n.fields[k] = "";
   // fields.sample is a teaching GLB, not an upload. Only a committed examples/*.glb
   // may stay; an https sample would fetch on open and beacon the viewer.
-  if(n.type==="model3d" && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
+  if(n.type==="draw2d") delete n.fields.sample;
+  if((n.type==="model3d" || n.type==="build3d") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
@@ -24027,6 +24213,9 @@ const EXAMPLE_STEP_TIPS = {
   "model3d": "Turn the model around. Check the back, the outline and fine details from more than one angle.",
   "mupload": "Inspect the supplied model. Choose a different file here to try another character.",
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
+  "draw2d": "Play every clip. Watch the feet, and the moment where a clip starts again.",
+  "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
+  "game": "Choose Play and try to win. Open the map and the characters to see everything the model drew.",
   "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
 };
 // Give readers a check for the supplied files only while those files and
@@ -25515,6 +25704,27 @@ const EXAMPLES = [
       {"id":"poster","type":"image","x":900,"y":150,"w":300,"name":"Bilingual poster · MOSS Image","fields":{"model":"moss-image","size":"1024x1536","variations":"1","negativePrompt":"misspelled words, extra text, watermark, blurry letters"}} ],links:[
       {"id":"l1","from":{"node":"event","port":"text"},"to":{"node":"copy","port":"prompt"}},
       {"id":"l2","from":{"node":"copy","port":"text"},"to":{"node":"poster","port":"prompt"}} ] } },
+ { em:"🎮", slug:"idea-to-playable-game", title:"Turn an idea into a game you can play", desc:"Describe a game. One model draws the world, animates the characters, plays it to the end and fixes what broke.",
+   thumb:"examples/gallery/idea-to-playable-game/preview.webp", first:"idea", edit:"Change the hero, the three places and what the hero carries. Keep the line about a clear win and a way to lose.", check:"Press Play and win it yourself. Then open Map, characters and report. Which line of your idea is missing?", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"c-intent","type":"comment","x":40,"y":40,"w":320,"fields":{"text":"Turn an idea into a game you can play\n\nDescribe a game. One model draws the world, animates the characters, plays it to the end and fixes what broke.\n\nStart with Game idea. Press Play and win it yourself. Then open Map, characters and report. Which line of your idea is missing?","color":"yellow"},"name":"Start here"},
+      {"id":"idea","type":"text","name":"Game idea","x":40,"y":330,"w":320,"sizes":{"text":300},"fields":{"text":"Fox Courier, a side-scrolling platformer. A fox carries a letter through a birch forest, across rooftops and up a snowy pass to an owl's post office.\nThree areas with their own look and parallax backgrounds, about eight screens long. Moving platforms, one patrolling enemy type, checkpoints, and letters to collect.\nThe fox has idle, run, jump, fall and land animations with a tail that follows. Jumping feels good: variable height and a little forgiveness at ledges.\nA clear win, a way to lose, two to four minutes to finish."}},
+      {"id":"tune","type":"llm","name":"Describe the music","x":460,"y":620,"w":320,"sizes":{"system":140},"fields":{"model":"google/gemini-3.8-flash","reasoningEffort":"low","maxTokens":"1500","system":"You read an idea for a game and write the direction for its background music, in at most three sentences. Name two or three instruments, the tempo and the mood, and fit them to the place and the hero. It is instrumental. It plays as a short loop under the game, so it keeps an even level from the first second to the last: no intro, no fade and no final chord. Reply with the direction only."}},
+      {"id":"theme","type":"music","name":"Theme","x":880,"y":620,"w":320,"fields":{"model":"elevenlabs/music","prompt":"","duration":"20","instrumental":true,"response_format":"mp3"}},
+      {"id":"game","type":"game","name":"Build the game","x":1300,"y":330,"w":460,"fields":{"model":"openai/gpt-6.3-astra","rounds":"3","sample":"examples/gallery/idea-to-playable-game/game"}} ],links:[
+      {"id":"l1","from":{"node":"idea","port":"text"},"to":{"node":"tune","port":"prompt"}},
+      {"id":"l2","from":{"node":"tune","port":"text"},"to":{"node":"theme","port":"prompt"}},
+      {"id":"l3","from":{"node":"idea","port":"text"},"to":{"node":"game","port":"prompt"}},
+      {"id":"l4","from":{"node":"theme","port":"audio"},"to":{"node":"game","port":"audio"}} ] } },
+ { em:"🏰", slug:"build-a-3d-game", title:"Build a 3D game with its own models", desc:"One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.",
+   thumb:"examples/gallery/build-a-3d-game/preview.webp", first:"knight", edit:"Describe your own hero and keep the list of clips. Then change the place, the goal and the danger in Millguard.", check:"Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"c-intent","type":"comment","x":40,"y":40,"w":320,"fields":{"text":"Build a 3D game with its own models\n\nOne model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.\n\nStart with Knight. Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?","color":"yellow"},"name":"Start here"},
+      {"id":"knight","type":"build3d","name":"Knight","x":40,"y":350,"w":400,"fields":{"model":"google/gemini-4-helium","prompt":"A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer.","sample":"examples/gallery/build-a-3d-game/knight.glb"}},
+      {"id":"mill","type":"build3d","name":"Windmill","x":40,"y":1130,"w":400,"fields":{"model":"google/gemini-4-helium","prompt":"A windmill on a small grassy hill with a stone path, a door, a round window, a wooden fence and two sacks of flour. Low-poly, warm evening colors. Clip: turn, in which the sails go round once in 6 seconds.","sample":"examples/gallery/build-a-3d-game/windmill.glb"}},
+      {"id":"game","type":"game","name":"Millguard","x":580,"y":560,"w":460,"fields":{"model":"google/gemini-4-helium","rounds":"3","prompt":"MILLGUARD, a small 3D adventure on a green island at sunset. The first 3D model is the hero, a knight. The second is the windmill in the middle of the island.\n\nThe knight runs around, seen from behind and above by a soft camera that follows. Slimes hop towards the knight, who strikes them with the sword. Five sacks of flour lie around the island: near the beach, between trees, on a rock, by a pond. The knight carries one at a time and brings it to the door of the windmill. With every sack the sails turn faster and more slimes come.\n\nFive sacks win the game: the mill lights up and the knight cheers. Three hearts, and losing all of them is the end.","sample":"examples/gallery/build-a-3d-game/game"}} ],links:[
+      {"id":"l1","from":{"node":"knight","port":"model"},"to":{"node":"game","port":"mesh"}},
+      {"id":"l2","from":{"node":"mill","port":"model"},"to":{"node":"game","port":"mesh2"}} ] } },
  { em:"🎄", slug:"stitched-holiday-cards", title:"Make a Christmas card and its New Year sequel", desc:"Cut a snowy scene from two cloths you choose. Then show the same place a week later.", also:["cloth","sky"],
    thumb:"examples/gallery/stitched-holiday-cards/preview.webp", first:"who", edit:"Say who the card is for and name two or three things only they would recognize. Then press Texture on Main cloth and choose another material.", check:"Read every name, greeting and year. Then compare the two cards. What changed that should have stayed the same?", photos:{},
    graph:{"v":1,nodes:[
@@ -26102,6 +26312,8 @@ const EXAMPLE_LINKS = {
   "a7f1d8b5ba39dbf0af5a4177ef2f1eeb699551fa5d3e283bfc7866a91b557ee7":{"slug":"color-to-manga"},
   "fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb":{"slug":"day-to-night"},
   "b7c54794ace9efbc978ef33fb626fc57cb14e8b8c760d8bb4c942defa65f1b73":{"slug":"bilingual-tea-poster"},
+  "0b00ddedbc63c3b5a0971f529ee86bdba940a2525d4e8fefa6a299ffb56c0529":{"slug":"idea-to-playable-game"},
+  "309949ecbf4ab86011da293cae2aa89689640c745b25f3f415990f36a8987aa0":{"slug":"build-a-3d-game"},
   "e5d6a4820d8f997c4b2ac414e63afd782dcea379f936fcd1131c6c0924e6aa82":{"slug":"stitched-holiday-cards"},
   "330afc62043ea9f44bc6617945376252b5ff8e0d3d7fd9bda924d92b512febd3":{"slug":"product-photo-to-hero-ad"},
   "d0ca8fead9ed9c0779a481c144c613e9fe60cc2ffeb68b048768e478609ead0a":{"slug":"three-references-one-clip"},
@@ -27789,6 +28001,21 @@ $("signout").onclick = ()=> setKey(null);
       reasoningEffort:"catalog reasoning_efforts (none/minimal/low/medium/high/xhigh/max); legacy default = omit",
       showThinking:"true/false — include chain-of-thought in the text output",
     }, note:"vision models grow wired image ports (img1…); audio_input models grow an audio port; model is a wirable field port — a Choice option like anthropic/claude-fable-5.1 sets the paid model id" },
+    draw2d:{ main:"prompt", fields:{
+      model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.draw2d[0]+")",
+      prompt:"the figure, object, icon or scene: look, colors, view, and its clips by name (idle, run, jump …). With a drawing wired in, what to change",
+      rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
+    }, note:"A chat model draws as code: a clean picture with a see-through background, and a sprite sheet when it has clips. Good for game figures, icons and animated logos; use image for photos and paintings. Optional: image, image2, … show what it should look like; drawing takes the image of an earlier draw2d step to change. Outputs: image, sheet (all clips), layout (json text), report" },
+    build3d:{ main:"prompt", fields:{
+      model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.build3d[0]+")",
+      prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
+      rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
+    }, note:"A chat model builds a low-poly 3D model as code, with named parts and animations, as a GLB file. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
+    game:{ main:"prompt", fields:{
+      model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
+      prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
+      rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
+    }, note:"One step makes a whole playable browser game: the model writes it, the step plays it in the browser and the model repairs it. It draws its own map, characters and animations, so it needs no other steps. Optional: image, image2, … and audio give it art and sound to use; mesh, mesh2, … are 3D models with their animations and make it a 3D game; game takes an earlier Game step to change. Outputs: game (html), image (screenshot), map, cast (characters), report" },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",
@@ -27882,6 +28109,7 @@ $("signout").onclick = ()=> setKey(null);
       const ins = (Array.isArray(t.inputs) ? t.inputs : []).map(p=>`${p.name}:${p.type}`);
       if(t.videoInputs) ins.push("vid1:video, vid2:video, …");
       if(t.audioInputs) ins.push("audio:audio, audio2:audio, …");
+      if(t.meshInputs) ins.push("mesh:model3d, mesh2:model3d, …");
       if(isVideoExtraPort(type, "ref1")) ins.push("ref1:image, ref2:image, …, refvideo1:video, …, refaudio1:audio, … (when model supports reference images, videos, audio)");
       if(isVideoExtraPort(type, "endframe")) ins.push("endframe:image (when model supports an end frame)");
       if(type==="vedit") ins.push("audio:audio (lip-sync models like latentsync need it)");
@@ -28138,6 +28366,7 @@ $("signout").onclick = ()=> setKey(null);
       if(type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
       if(t.videoInputs && VID_PORT_RE.test(port)) return true;
       if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
+  if(t.meshInputs && MESH_PORT_RE.test(port)) return true;
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
       if(isVideoExtraPort(type, port)) return true;
@@ -28148,7 +28377,7 @@ $("signout").onclick = ()=> setKey(null);
     // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
       || isVideoExtraPort(type, port) && videoPortType(port) || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe|reference)$/].some(re=> re.test(port)) ? "image"
-        : VID_PORT_RE.test(port) || port==="video" ? "video" : AUD_PORT_RE.test(port) ? "audio" : "text");
+        : VID_PORT_RE.test(port) || port==="video" ? "video" : AUD_PORT_RE.test(port) ? "audio" : MESH_PORT_RE.test(port) ? "model3d" : "text");
     const held = new Set(), wires = (simple.links||[]).map(wireEnds);
     for(const [i, l] of (simple.links||[]).entries()){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");

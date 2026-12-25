@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, json } from './lib/workflow-catalog.mjs';
+import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { replayRunners } from './lib/replay-runners.mjs';
+import { WALKER } from './fixtures/small-craft.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
 
 const [mode, slug] = process.argv.slice(2);
@@ -17,6 +18,8 @@ const recipes = mode === '--recipes';
 const usage = 'usage: smoke-workflow-runs.mjs [--all-runners | --recipes [slug]]';
 assert(process.argv.length === 2 || (compare && process.argv.length === 3) || (recipes && process.argv.length <= 4), usage);
 
+// The Game step plays the page from scripts/fixtures, not one that a model wrote. CI and most containers cannot start Chromium's sandbox.
+process.env.NANOODLE_CHROME_NO_SANDBOX ??= '1';
 const unexpected = [];
 globalThis.fetch = async () => {
   unexpected.push('global fetch');
@@ -68,7 +71,19 @@ function decide(question) {
   return { type, noul: 1, confidence: 1 };
 }
 
-function provider(slug, { models, heard, wav }, checkBrief, files = media, reference) {
+/** What a model that writes code could answer: its page or 3D model once, then that it is done. */
+function coder(graph) {
+  const waiting = graph.nodes.filter(codeStep).map(n => n.type), page = read('../scripts/fixtures/small-game.html');
+  return waiting.length ? messages => {
+    const text = JSON.stringify(messages), type = text.includes('window.sculpture') ? 'build3d' : text.includes('window.game') ? 'game' : null, at = waiting.indexOf(type);
+    if (!type) return null;
+    if (at < 0) return 'DONE';
+    waiting.splice(at, 1);
+    return type === 'game' ? '```html\n' + page + '\n```' : '```js\n' + WALKER + '\n```';
+  } : null;
+}
+
+function provider(slug, { models, heard, wav }, checkBrief, files = media, reference, code) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -120,7 +135,7 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
             heard.push(body.model);
           }
         }
-        return ok({ choices: [{ message: { content: 'Sample reply ' + models.length } }] });
+        return ok({ choices: [{ message: { content: code?.(body.messages) ?? 'Sample reply ' + models.length } }] });
       case '/api/v1/decisions':
         return ok({ answers: { answer: decide(body.questions.answer) } });
       case '/v1/images/generations':
@@ -219,7 +234,7 @@ async function replay({ slug, graph }) {
   const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
     slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const pictures = referencePictures(slug, graph, edit.inputs);
-  const fetch = provider(slug, calls, edit.checkBrief, media, pictures);
+  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, coder(graph)), codes = graph.nodes.some(codeStep);
   const workflow = Workflow.fromJSON(graph, {
     apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true,
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
@@ -235,7 +250,9 @@ async function replay({ slug, graph }) {
     models: expectedModels(graph, result).sort(),
     heard: listeners.map(n => n.fields.model).sort(),
   };
-  assert.deepEqual(calls.models.sort(), expected.models, 'model requests or branch changed');
+  // A step that writes code asks its model again until it is done.
+  const asked = list => codes ? [...new Set(list)] : list;
+  assert.deepEqual(asked(calls.models.sort()), asked(expected.models), 'model requests or branch changed');
   assert.deepEqual(calls.heard.sort(), expected.heard, 'a chat step lost its audio input');
   const steps = graph.nodes.filter(n => n.type !== 'comment');
   for (const n of steps) {
@@ -246,7 +263,7 @@ async function replay({ slug, graph }) {
   }
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
-  if (compare) {
+  if (compare && !codes) {
     const defaults = referencePictures(slug, graph);
     await replayRunners(graph, inline, expected, (record, files) =>
       provider(slug, record, null, files, defaults), defaults?.uploads);
@@ -274,6 +291,6 @@ if (recipes) {
     }
   }
   console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
-  if (compare) console.log('Python and Rust matched every model selection and audio connection.');
+  if (compare) console.log('Python and Rust matched every model selection and audio connection. Workflows with steps that write code ran in JavaScript only.');
 }
 assert.deepEqual(unexpected, []);
