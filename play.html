@@ -14008,6 +14008,7 @@ window.NoodleApp = (function () {
   "no audio — wire an audio clip in, or paste a public link":{es:"no hay audio: conecta un clip de audio o pega un enlace público",fr:"pas d’audio — branchez un clip audio ou collez un lien public",de:"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",pt:"sem áudio — conecte um clipe de áudio ou cole um link público",ja:"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください"},
   "The public link must start with https://":{es:"El enlace público debe empezar por https://",fr:"Le lien public doit commencer par https://",de:"Der öffentliche Link muss mit https:// beginnen",pt:"O link público precisa começar com https://",ja:"公開リンクは https:// で始まる必要があります"},
   "Public link (when nothing is wired)":{es:"Enlace público (si no hay nada conectado)",fr:"Lien public (si rien n’est branché)",de:"Öffentlicher Link (wenn nichts verbunden ist)",pt:"Link público (quando nada está conectado)",ja:"公開リンク（何もつないでいないとき）"},
+  "This model needs a hosted track. Wire one from a Music step, or pick another model.":{es:"Este modelo necesita una pista alojada en línea. Conecta una desde un paso de Música o elige otro modelo.",fr:"Ce modèle a besoin d’une piste hébergée en ligne. Branchez-en une depuis une étape Musique ou choisissez un autre modèle.",de:"Dieses Modell braucht einen online gehosteten Track. Verbinde einen aus einem Musik-Schritt oder wähle ein anderes Modell.",pt:"Este modelo precisa de uma faixa hospedada on-line. Conecte uma de uma etapa de Música ou escolha outro modelo.",ja:"このモデルにはオンライン上のトラックが必要です。音楽ステップのトラックをつなぐか、別のモデルを選んでください。"},
   "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
   "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
@@ -16414,6 +16415,11 @@ function imgExtra(n){
       { id:"duration",        type:"number",   applies:"cat:secduration" },
       // Yue2 music-to-music catalogs output_format. Other remixers must not send a stale response_format.
       { id:"response_format", type:"select",   default:"mp3", applies:"cat:outputformat" },
+      // ACE-Step XL lists what it can do with a track, and the numbers for it
+      { id:"music_mode",       type:"select",  applies:"cat:listed" },
+      { id:"strength",         type:"number",  applies:"cat:listed" },
+      { id:"repainting_start", type:"number",  applies:"cat:listed" },
+      { id:"repainting_end",   type:"number",  applies:"cat:listed" },
     ],
   };
   // Faithful to collectAudioParams(): only-when-nonempty, omit defaults, then merge extraJson verbatim.
@@ -16463,6 +16469,7 @@ function imgExtra(n){
       if(f.applies==="cat:multiplier") return !!multKey;   // needs the catalog to know the wire key
       if(f.applies==="cat:song") return !isSfx;
       if(!f.applies || !sp) return true;   // untagged param, or no catalog → send-everything fallback
+      if(f.applies==="cat:listed") return sp[f.id]!=null;
       if(f.applies==="cat:duration") return sp.min_duration!=null && sp.max_duration!=null;
       if(f.applies==="cat:secduration") return sp.min_duration!=null && sp.max_duration!=null && +(((m||{}).pricing||{}).per_second)>0;   // duration is a real output knob only when it's what's billed
       if(f.applies==="cat:gencount") return !!sp.generation_count_parameter;
@@ -16506,7 +16513,9 @@ function imgExtra(n){
           continue;
         }
       }
+      if(f.applies==="cat:listed" && sp && Array.isArray(sp[f.id]) && !sp[f.id].includes(v)) continue;
       if(f.type==="number"){ let num=Number(v); if(isNaN(num)) continue;
+        if(f.applies==="cat:listed" && sp) num = Math.min(sp[f.id].max ?? num, Math.max(sp[f.id].min ?? num, num));
         if(f.applies==="cat:gencount") num=1;   // never request more songs than the node can surface (one) — mirrors the editor's collectAudioParams clamp
         if((f.applies==="cat:duration" || f.applies==="cat:secduration") && sp){   // twin of the editor: clamp to the catalog range before POST
           if(sp.min_duration!=null && isFinite(+sp.min_duration)) num = Math.max(+sp.min_duration, num);
@@ -16551,20 +16560,33 @@ function imgExtra(n){
       throw new Error("source audio is too large to inline (~4 MB send limit) — shorten it with the Trim node, or chain straight from a Music node");
     return du;
   }
+  // Put the source track under the name the model reads. Most read audio. A catalog entry that lists audio_url takes a
+  // link there, and so does music-cover. A model with modes must be told what to do with the track: without a mode it
+  // could write a new song from the text alone.
+  function addRemixTrack(model, sp, extra, source){
+    const listed = !!sp?.audio_url, cover = String(model).trim().toLowerCase()==="minimax/music-cover";
+    const typed = (listed || cover) && String(extra.audio_url||"").trim();
+    const link = typed ? extra.audio_url : /^https?:/i.test(source) && source;
+    if(listed && !link) throw new Error(t("This model needs a hosted track. Wire one from a Music step, or pick another model."));
+    if((listed || cover) && link){
+      extra.audio_url = link;
+      delete extra.audio;
+    }else extra.audio = source;
+    const modes = Array.isArray(sp?.music_mode) ? sp.music_mode.filter(m=> m!=="text") : [];
+    if(modes.length && !extra.music_mode) extra.music_mode = modes[0];
+    if(extra.music_mode==="cover"){ delete extra.repainting_start; delete extra.repainting_end; }
+    return extra;
+  }
   async function remixRun(n, inp, ctx, onProgress){
     if(!inp.audio) throw new Error("no audio — wire a source track into the audio port");
     const text = (inp.text != null ? inp.text : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
     if(!text) throw new Error("no prompt — describe the cover / extension first");
     const model = mdl(n);
     const extra = await collectAudioParams(n);
-    const cover = String(model).trim().toLowerCase() === "minimax/music-cover";
-    const manual = cover && extra.audio_url != null && String(extra.audio_url).trim() !== "";
+    const m = await rawCatItem("audio", model).catch(()=>null), sp = m && m.supported_parameters;
+    const manual = (sp?.audio_url || /^minimax\/music-cover$/i.test(model.trim())) && String(extra.audio_url||"").trim();
     const source = manual ? extra.audio_url : await remixSourceAudio(inp.audio, ctx.resolveMedia);
-    if(cover && (manual || /^https?:/i.test(source))){
-      extra.audio_url = source;
-      delete extra.audio;
-    }else extra.audio = source;
-    return { audio: await ctx.genAudio(model, text, extra,
+    return { audio: await ctx.genAudio(model, text, addRemixTrack(model, sp, extra, source),
       (q,ms)=> onProgress && onProgress("generating audio… " + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""))) };
   }
   /* =====================================================================
@@ -18578,6 +18600,12 @@ const PROMPT_CAPS = {
       if(type==="music" || type==="remix"){
         const am = await rawCatItem("audio", mdl(rn)), asp = (am && am.supported_parameters) || {}, adn = parseFloat(rn.fields.duration);
         if(isFinite(adn) && asp.min_duration!=null && asp.max_duration!=null) rn.fields.duration = Math.min(+asp.max_duration, Math.max(+asp.min_duration, adn));
+      }
+      // The library always sends the track as audio, and knows no modes.
+      const remixSp = type==="remix" && (await rawCatItem("audio", mdl(rn)))?.supported_parameters;
+      if(remixSp && remixSp.audio_url){
+        const sendAudio = ctx.audio, extra = await collectAudioParams(rn);
+        ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio));
       }
       if(type==="tts"){
         const am = await rawCatItem("audio", mdl(rn));

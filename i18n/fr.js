@@ -1,5 +1,10 @@
 // French texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.fr = {
+  "Repaint or extend to (sec)":"Refaire ou prolonger jusqu’à (s)",
+  "Repaint or extend from (sec)":"Refaire ou prolonger à partir de (s)",
+  "Strength":"Intensité",
+  "What to do with the track":"Que faire de la piste",
+  "This model needs a hosted track. Wire one from a Music step, or pick another model.":"Ce modèle a besoin d’une piste hébergée en ligne. Branchez-en une depuis une étape Musique ou choisissez un autre modèle.",
   "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"Produit un WAV à la qualité d’origine de la vidéo. Les étapes de transcription, LLM et avatar reçoivent une version plus légère, mono à 16 kHz. La transcription en accepte environ 2 minutes : fixez une durée pour une vidéo plus longue.",
   "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"Produit un WAV à la qualité d’origine du clip. Les étapes de transcription, LLM et avatar reçoivent une version plus légère, mono à 16 kHz.",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"NanoGPT ouvre lui-même le lien, un long enregistrement convient donc. Un clip de ce navigateur peut peser environ 3 Mo.",

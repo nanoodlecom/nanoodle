@@ -115,7 +115,7 @@ const REAL = [
   extractFn("njsOn"), extractFn("njsCatalogRaw"), extractFn("njsCatalogs"),
   extractFn("njsCtx"), extractFn("njsRunFor"), extractFn("assertRunCredential"),
   extractFn("pendingMediaJobs"), extractFn("pollAudio"),
-  extractFn("remixRun"), extractFn("remixSourceAudio"), extractFn("collectAudioParams"),
+  extractFn("remixRun"), extractFn("remixSourceAudio"), extractFn("addRemixTrack"), extractFn("collectAudioParams"),
   extractFn("assertGenerateSongLyrics"), extractConst("AUDIO_PARAMS"),
   grab(/const runSignal = [\s\S]+?\n};/, "runSignal"),
   extractFn("urlToDataUrl"), extractFn("mediaFetchError"),

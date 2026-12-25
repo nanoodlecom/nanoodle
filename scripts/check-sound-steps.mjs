@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * The sound steps in the real editor and the real player: Transcribe, Soundtrack, Trim audio and Extract audio.
+ * The sound steps in the real editor and the real player: Transcribe, Soundtrack, Trim audio, Extract audio and
+ * Remix audio.
  * Each graph runs four times in one page, twice with the built-in senders and twice with the bundled library, and the
  * check looks at what is sent and what comes back. Skipped when no browser is found. No key and no paid call: every
  * reply is written here.
@@ -21,6 +22,7 @@ for (const s of ["transcribing…",
   "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.",
   "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.",
   "The public link must start with https://", "no audio — wire an audio clip in, or paste a public link",
+  "This model needs a hosted track. Wire one from a Music step, or pick another model.",
 ]) for (const page of ["index.html", "play.html"]) {
   const src = readFileSync(join(ROOT, page), "utf8");
   ok(src.includes(JSON.stringify(s)) && (page === "index.html" ? inAllLanguages(s) : src.includes(JSON.stringify(s) + ":{es:")), `${page}: missing or not translated: ${s}`);
@@ -37,11 +39,12 @@ process.exit(failed ? 1 : 0);
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const stt = (id, params = {}, caps = {}) => ({ id, name: id, object: "model", category: "audio_stt", capabilities: { speech_to_text: true, ...caps }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.06, currency: "USD" }, supported_parameters: params });
+  const remix = (id, params = {}) => ({ id, name: id, object: "model", capabilities: { audio_to_music: true }, architecture: { modality: "text+audio->audio", input_modalities: ["text", "audio"], output_modalities: ["audio"] }, pricing: { per_generation: 0.01, currency: "USD" }, supported_parameters: params });
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [], "/api/v1/video-models": [],
-    "/api/v1/audio-models": [stt("t/plain"), stt("t/job"), stt("t/fail"),
-      { id: "t/remix", name: "remix", object: "model", capabilities: { audio_to_music: true }, architecture: { modality: "text+audio->audio", input_modalities: ["text", "audio"], output_modalities: ["audio"] }, pricing: { per_generation: 0.01, currency: "USD" }, supported_parameters: {} }],
+    "/api/v1/audio-models": [stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
+      remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
   };
   const real = window.fetch, json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...headers } });
   window.sends = []; let jobs = 0; const checks = {};
@@ -55,7 +58,7 @@ function stub() {
     const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), file = body.file;
     if (file) body.file = { type: file.type, bytes: file.size };
     sends.push({ path: u.pathname, form, body, chars: form ? 0 : opt.body.length });
-    if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 20) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
+    if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 21) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
     if (u.pathname === "/api/transcribe/status") {   // the first check waits, the second is refused, the third has the text
       const n = checks[body.runId] = (checks[body.runId] || 0) + 1;
       if (/^fail/.test(body.runId)) return json({ data: { status: "FAILED", error: "no speech found" } });
@@ -145,6 +148,9 @@ async function browser() {
       ["short", "trim", { start: 0, length: 1 }, { audio: "stereo" }], ["short2", "remix", { model: "t/remix", prompt: "short2" }, { audio: "short:audio" }],
       ["large", "trim", { start: 0, length: 40 }, { audio: "minute" }], ["large2", "remix", { model: "t/remix", prompt: "large2" }, { audio: "large:audio" }],
       ["pulled", "extractaudio", { start: 0, length: "" }, { video: "clip" }], ["pulled2", "extractaudio", { start: 0, length: "" }, { video: "clip" }], hear("said", "t/plain", "pulled2:audio"),
+      // A model that lists audio_url and modes ("cover" is out of range on purpose), and one that lists nothing ("short2").
+      ["cover", "remix", { model: "t/modes", prompt: "cover", strength: 7, repainting_start: 5 }, { audio: "song" }], ["patch", "remix", { model: "t/modes", prompt: "patch", music_mode: "repaint", repainting_start: 5, repainting_end: 9 }, { audio: "song" }],
+      ["nolink", "remix", { model: "t/modes", prompt: "nolink" }, { audio: "stereo" }],
       ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
       ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }],
     ];
@@ -168,6 +174,12 @@ async function browser() {
       for (const id in wavs) ok(view[id].wav === wavs[id], `${id} is written as ${wavs[id]}` + say(id));
       ok(/^(44100|48000) 1 1(\.0\d*)?$/.test(view.pulled.wav), "Extract audio keeps the video's sound as it is" + say("pulled"));
       const large = sends.find((s) => s.body?.input === "large2"); ok(large && large.chars < 4.4 * 1024 * 1024, `a long clip is sent small enough (${large?.chars})`);
+      const remix = (id, body) => { const s = sends.filter((x) => x.body?.input === id); ok(s.length === 1 && JSON.stringify(Object.entries(s[0].body).sort()) === JSON.stringify(Object.entries({ input: id, ...body }).sort()), `${id} is sent under the catalog's names (${where}, run ${round}: ${JSON.stringify(s)} ${JSON.stringify(view[id])})`); };
+      const audio_url = "https://media.example.test/song.wav";
+      remix("cover", { model: "t/modes", audio_url, music_mode: "cover", strength: 1 });
+      remix("patch", { model: "t/modes", audio_url, music_mode: "repaint", repainting_start: 5, repainting_end: 9 });
+      remix("short2", { model: "t/remix", audio: "data:audio/wav;base64…" });
+      ok(!sends.some((s) => s.body?.input === "nolink") && /needs a hosted track/.test(view.nolink.error), "a model that wants a link says so before anything is sent" + say("nolink"));
       ok(/^(blob|data):/.test(view.scored.video), "a linked song that downloads becomes the soundtrack" + say("scored"));
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };

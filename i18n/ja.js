@@ -1,5 +1,10 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "Repaint or extend to (sec)":"作り直し・延長の終了（秒）",
+  "Repaint or extend from (sec)":"作り直し・延長の開始（秒）",
+  "Strength":"強さ",
+  "What to do with the track":"トラックの使い方",
+  "This model needs a hosted track. Wire one from a Music step, or pick another model.":"このモデルにはオンライン上のトラックが必要です。音楽ステップのトラックをつなぐか、別のモデルを選んでください。",
   "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"動画本来の音質で WAV を書き出します。文字起こし、LLM、アバターのステップには、軽い 16 kHz モノラルを渡します。文字起こしに送れるのは約 2 分なので、長い動画では長さを指定してください。",
   "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"クリップ本来の音質で WAV を書き出します。文字起こし、LLM、アバターのステップには、軽い 16 kHz モノラルを渡します。",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"リンクは NanoGPT が直接開くため、長い録音にも使えます。このブラウザのクリップは約 3 MB までです。",
