@@ -162,7 +162,7 @@ async function browser() {
       ok(posts.length === 1 && relief.status === "done" && /^data:image\/png/.test(relief.out.depth) && !relief.out.model && relief.pictures === 1, "a height map without a mesh is a result, and it is shown" + at + JSON.stringify(relief)));
     await four({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.depth" }] }, ["use"], ({ posts, cards: { scene, use } }, at, i) => {   // the paid 3D job is kept, so later runs only repeat the picture
       ok(posts.length === (i ? 1 : 2) && use.status === "done" && JSON.stringify(posts.at(-1)).includes("data:image/png;base64,iVBOR"), "a depth map goes on to a picture step" + at + JSON.stringify(use));
-      ok(scene.out.model.endsWith("scene.glb") && scene.out.points.endsWith("cloud.ply") && scene.out.normals && !scene.out.mask && JSON.parse(scene.out.assets).length === 3, "every file is on its own port" + at + JSON.stringify(scene.out));
+      ok(scene.out.model.endsWith("scene.glb") && scene.out.points.endsWith("cloud.ply") && scene.out.normals && !scene.out.mask && JSON.parse(scene.out.assets).length === 4, "every file is on its own port" + at + JSON.stringify(scene.out));
     });
     await four({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.mask" }] }, ["use"], ({ posts, cards: { use } }, at, i) =>
       ok(posts.length === (i ? 0 : 1) && /did not return “mask”/.test(use.error), "a step that needs a file the job left out is not paid for" + at + use.error));
