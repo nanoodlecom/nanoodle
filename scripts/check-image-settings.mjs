@@ -62,8 +62,9 @@ const steps = { type: "number", min: 1, max: 50, step: 1, default: 20 }, strengt
 const files = { type: "select", options: [{ value: "jpeg" }, { value: "png" }], default: "png" }, safety = { type: "switch", default: true };
 assert.deepEqual(buildTable({ models: { image: [
   entry("wavespeed-ai/a", { num_inference_steps: steps, enable_safety_checker: safety, seed: { type: "number" }, strength }), entry("b", { num_inference_steps: steps }),
-  entry("declares", { num_inference_steps: steps, output_format: files }), entry("hidden", { num_inference_steps: steps }), entry("edits", { strength, output_format: files, mode: { type: "select", options: [{ value: "one" }], default: "one" } }),
+  entry("declares", { num_inference_steps: steps, output_format: files }), entry("hidden", { num_inference_steps: steps, brand_new: files }), entry("edits", { strength, output_format: files, mode: { type: "select", options: [{ value: "one" }], default: "one" } }),
 ] } }, { data: [model("a"), model("b"), model("declares", { num_inference_steps: { min: 1, max: 9 } }), model("edits", { output_format: false }, true)] }), [
   ["num_inference_steps=1..50@20", "a b"], ["output_format=jpeg|*png", "declares"], ["+strength=0..1/0.05@0.8;output_format=jpeg|*png", "edits"]]);
+{ const unknown = new Set(); buildTable({ models: { image: [entry("a", { brand_new: files, enable_safety_checker: safety, lora_url_1: files })] } }, { data: [model("a")] }, unknown); assert.deepEqual([...unknown], ["brand_new"], "a new name is reported, not taken over"); }
 assert.throws(() => buildTable({ models: { image: [entry("a", { stylize: { type: "number" } })] } }, { data: [model("a")] }), /can't write/);
 console.log(`✓ check-image-settings: ${Object.keys(lib.table).length} rows, ${ids.length} models`);

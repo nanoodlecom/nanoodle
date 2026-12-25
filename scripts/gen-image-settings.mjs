@@ -9,7 +9,7 @@
  *
  * writes the table in scripts/lib/image-settings.js, where its short form is described. The pages never read the public list
  * themselves: it is large, and its address is not part of the documented API. A model that both lists describe has the same
- * names, choices and defaults in both, so the names are the ones the API takes. Only settings named here are taken over.
+ * names, choices and defaults in both, so the names are the ones the API takes. Only settings named in KEEP are taken over.
  * What the API's own list declares for a model is left out of the table.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -35,13 +35,18 @@ const KEEP = {
   num_inference_steps: "", steps: "", guidance_scale: "", CFGScale: "", cfg_scale: "", strength: "+", image_guidance_scale: "+", reference_strength: "+",
   reasoning_level: "", reasoning: "", thinking: "", use_thinking: "", use_thought: "", kontext_max_mode: "", enable_web_search: "",
 };
-/* Left out on purpose. The card has it already: seed, aspect_ratio, customResolution, custom_size, image_size, grok_resolution,
-   target_resolution, lora_*. It would turn a safety filter off: enable_safety_checker. It is a secret that a shared workflow would
-   carry: hf_api_token. It is the address of a picture, which needs a port: mask_url, style_reference_url (and its strength), sref,
-   reference_image_urls. It is a block of JSON: bounding_boxes, structured_prompt, vgl, context_window_box. It works only with a
-   drawn mask, which these models can't get here: context_window, fibo2_masked_edit. The page can't show what comes back:
-   metric_depth, return_multiple_masks, max_masks, include_scores, include_boxes, iris_mode and the depth settings with it. For
-   experts only: timestep_shift, promptExtendMode, sampler_name, scheduler, detailer_*, denoising_strength, target_image_description. */
+// Left out on purpose, and why. The script names a setting that is in neither list, so that someone looks at it. "x_" = every name that starts so.
+const LEFT_OUT = {
+  "The card has it already": "seed aspect_ratio image_size grok_resolution target_resolution lora_ frame_count frame_duration_ms",
+  "Width and height typed in, which the size control offers on no model": "customResolution custom_size",
+  "It would turn a safety filter off": "enable_safety_checker",
+  "A shared workflow would carry the secret": "hf_api_token",
+  "The address of a picture, which needs a port": "mask_url style_reference_url style_reference_strength sref reference_image_urls",
+  "A block of JSON": "bounding_boxes structured_prompt vgl context_window_box",
+  "It needs a drawn mask, which these models can't get here": "context_window fibo2_masked_edit",
+  "The page can't show what comes back": "metric_depth return_multiple_masks max_masks include_scores include_boxes iris_mode depth_ ensemble_size",
+  "For experts only": "timestep_shift promptExtendMode sampler_name scheduler detailer_ denoising_strength target_image_description",
+};
 
 const list = (values, def, more) => ({ options: values.map((value) => ({ value })), default: def, ...more });
 // Changes for one model. null = leave it out. cost: what it does to the listed price, in the words of the public list. "" = more than
@@ -93,15 +98,16 @@ function short(key, d, scope) {
   return text;
 }
 
-export function buildTable(publicList, catalog) {
+const left = Object.values(LEFT_OUT).join(" ").split(" "), leftOut = (key) => left.some((x) => (x.endsWith("_") ? key.startsWith(x) : key === x));
+
+export function buildTable(publicList, catalog, unknown = new Set()) {
   const api = new Map(catalog.data.map((m) => [m.id, m])), rows = new Map();
   const add = (id, params) => {
     const m = api.get(id), sp = m.supported_parameters || {}, change = CHANGES[id] || {}, out = [], pictures = m.capabilities?.image_to_image || sp.max_input_images >= 1;
     params = { ...params }; for (const [k, d] of Object.entries(change)) if (!params[k]) params[k] = d;
-    const plain = Object.keys(params);
-    for (const key of plain) {
-      if (change[key] === null || !(key in KEEP) && !change[key]) continue;
-      if (sp[key] && typeof sp[key] === "object") continue;   // declared: a list, a range or a switch
+    for (const key of Object.keys(params)) {
+      if (change[key] === null || sp[key] && typeof sp[key] === "object") continue;   // declared: a list, a range or a switch
+      if (!(key in KEEP) && !change[key]) { if (!leftOut(key)) unknown.add(key); continue; }
       const d = { ...params[key], ...change[key] }, scope = d.scope ?? KEEP[key] ?? "";
       if (scope.includes("+") && !pictures) continue;
       if (key === "background" && params.output_format && !d.showWhen) d.showWhen = { output_format: params.output_format.options.map((o) => o.value ?? o).filter((v) => v !== "jpeg") };   // a JPEG has no see-through parts
@@ -123,8 +129,9 @@ const file = new URL("./lib/image-settings.js", import.meta.url), BLOCK = /(\/\/
 if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
   const [lists, catalog, day] = process.argv.slice(2), read = (path) => JSON.parse(readFileSync(path, "utf8"));
   if (!/^\d{4}-\d\d-\d\d$/.test(day || "")) throw new Error("use: gen-image-settings.mjs PUBLIC.json CATALOG.json YYYY-MM-DD");
-  const rows = buildTable(read(lists), read(catalog)), was = readFileSync(file, "utf8");
+  const unknown = new Set(), rows = buildTable(read(lists), read(catalog), unknown), was = readFileSync(file, "utf8");
   if (!BLOCK.test(was)) throw new Error("no table in " + file.pathname);
   writeFileSync(file, was.replace(BLOCK, (_, a, b, c) => a + day + b + rows.map(([spec, ids]) => `  ${JSON.stringify(spec)}:\n    ${JSON.stringify(ids)},\n`).join("") + c));
+  console.log("not looked at yet: " + ([...unknown].join(" ") || "nothing"));
   console.log(`${rows.length} rows for ${rows.reduce((n, r) => n + r[1].split(" ").length, 0)} models, ${rows.reduce((n, r) => n + r.join("").length + 10, 0)} bytes`);
 }
