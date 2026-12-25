@@ -173,6 +173,7 @@ function linear(w, name, z) {
 // chooses its gains pixel by pixel from it, so the network draws the join as well: leaves hang over it, corners round off.
 // level(H, W) is where at a layer's own size, each pixel the mean of those it stands for.
 export function growing(w, { dark, squares, cell }, size) {
+  const [z, surface] = codes(w, side(dark));
   const n = Math.sqrt(squares.length), at = (size - n * cell) >> 1, full = new Float32Array(size * size), sizes = { [size]: full };
   for (let y = 0; y < n * cell; y++) for (let x = 0; x < n * cell; x++) full[(y + at) * size + x + at] = squares[Math.floor(y / cell) * n + Math.floor(x / cell)];
   const level = H => sizes[H] ||= (() => {
@@ -180,8 +181,11 @@ export function growing(w, { dark, squares, cell }, size) {
     for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) { const p = y * 2 * W + x * 2; o[y * H + x] = (up[p] + up[p + 1] + up[p + W] + up[p + W + 1]) / 4; }
     return o;
   })();
-  return { z: code(w, { particle: dark }), level };
+  return { z, surface, level, wear: dark.wear ?? 1 };
 }
+
+// One of the two: a row of the table, or a mix.
+const side = v => typeof v === "object" ? { mix: v } : { particle: v };
 
 function firstLayer(w, z, rng, seed, H, W, grown) {
   const A = H * W, a = linear(w, "inp", z), x = new Float32Array((START + NOISE + 4 * WAVES) * A);
@@ -321,13 +325,13 @@ export function* generateJS(w, z, seed, H, W, surface = z, wear = 1, grown = nul
     for (let c = 0; c < co; c++) for (let p = 0, q = c * A; p < A; p++, q++) m[p] += x[q] * x[q];
     for (let p = 0; p < A; p++) m[p] = 1 / Math.sqrt(m[p] / co + 1e-4);
     if (grown) {
-      const F = style(w, i, grown.z, wear), k = grown.level(H);
+      const F = style(w, i, i < SURFACE ? grown.z : grown.surface, grown.wear), k = grown.level(H);
       for (let c = 0; c < co; c++) for (let p = 0, q = c * A, g = 1 + f[c], e = f[co + c], dg = F[c] - f[c], de = F[co + c] - e; p < A; p++, q++) { const v = x[q] * m[p] * (g + dg * k[p]) + (e + de * k[p]) * n[p]; x[q] = v < 0 ? v * .2 : v; }
     } else for (let c = 0; c < co; c++) for (let p = 0, q = c * A, g = 1 + f[c], e = f[co + c]; p < A; p++, q++) { const v = x[q] * m[p] * g + e * n[p]; x[q] = v < 0 ? v * .2 : v; }
     ci = co;
   }
   const A = H * W, k = linear(w, "col", surface), m = w["rgb.weight"], b = w["rgb.bias"], o = new Uint8ClampedArray(A * 4), sum = new Float32Array(A);
-  const k2 = grown && linear(w, "col", grown.z), where = grown?.level(H);
+  const k2 = grown && linear(w, "col", grown.surface), where = grown?.level(H);
   for (let r = 0; r < 3; r++) {
     sum.fill(b[r] + k[r]);
     if (grown) for (let p = 0, d = k2[r] - k[r]; p < A; p++) sum[p] += d * where[p];
@@ -455,13 +459,13 @@ function createGL(w, allowSoftware) {
         const co = OUT[i], two = doubles(i), wrap = [W, H]; done += ci * co * H * W * (two ? 16 : 9); if (two) { H *= 2; W *= 2; }
         x = pass(two ? "doubling" : "conv", x, H, W, ci / 4, co / 4, [["W", B[i]]], wrap);
         const one = style(w, i, i < SURFACE ? z : surface, wear), n = flat(W, H, rng.noise(H * W), true);
-        const f = grown ? flat(co / 4, 4, Float32Array.of(...one, ...style(w, i, grown.z, wear))) : flat(co / 4, 2, one), m = grown && flat(W, H, grown.level(H), true);
+        const f = grown ? flat(co / 4, 4, Float32Array.of(...one, ...style(w, i, i < SURFACE ? grown.z : grown.surface, grown.wear))) : flat(co / 4, 2, one), m = grown && flat(W, H, grown.level(H), true);
         x = pass(grown ? "normTwo" : "norm", x, H, W, co / 4, co / 4, [["N", n], ["F", f], ...(grown ? [["R", m]] : [])]); drop(f); drop(n); if (m) drop(m); ci = co;
         if (big) { await settle(stop); progress(done / total); }
       }
       const k = linear(w, "col", surface), m = new Float32Array((ci + 1) * 4);
       for (let c = 0; c < 3; c++) { for (let i = 0; i < ci; i++) m[i * 4 + c] = w["rgb.weight"][c * ci + i]; m[ci * 4 + c] = w["rgb.bias"][c] + k[c]; }
-      const second = grown ? [["F", flat(1, 1, Float32Array.of(...linear(w, "col", grown.z).map((v, c) => v - k[c]), 0))], ["R", flat(W, H, grown.level(H), true)]] : [];
+      const second = grown ? [["F", flat(1, 1, Float32Array.of(...linear(w, "col", grown.surface).map((v, c) => v - k[c]), 0))], ["R", flat(W, H, grown.level(H), true)]] : [];
       pass(grown ? "rgbTwo" : "rgb", x, H, W, ci / 4, 1, [["W", flat(ci + 1, 1, m)], ...second], undefined, true);
       if (big || meanwhile) await settle(stop);
       const o = new Uint8ClampedArray(H * W * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(o.buffer));
@@ -511,7 +515,7 @@ function startWorker() {
   async function make(job) {
     // A "later" picture also steps aside, to start again, when one that someone is waiting for comes in.
     const stop = () => { if (cancelled.has(job.id) || job.later && jobs.some(j => !j.later)) throw new DOMException("Stopped", "AbortError"); };
-    const progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job.grow ? { particle: job.grow.light } : job), n = job.size / 16, grown = job.grow && growing(w, job.grow, job.size);
+    const progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job.grow ? side(job.grow.light) : job), n = job.size / 16, grown = job.grow && growing(w, job.grow, job.size);
     while (gl) {
       try { const pixels = await gl.render(z, job.seed, n, n, stop, progress, surface, job.wear, false, grown); failures = 0; return pixels; }
       catch (e) {
@@ -611,16 +615,18 @@ const isRow = i => Number.isInteger(i) && i >= 0 && i < PARTICLES;
 const within = (v, max) => typeof v === "number" && v >= 0 && v <= max;
 const wholeSeed = seed => { if (!Number.isInteger(seed)) throw new RangeError("Seed must be a whole number"); };
 function checked({ particle, blend, mix, grow, wear = 1, seed = 1, size = 512 }) {
-  if (grow) {
-    const { dark, light, squares, cell } = grow, n = Math.sqrt(squares?.length || 0);
-    if (!isRow(dark) || !isRow(light) || !n || n % 1 || !Number.isInteger(cell) || cell < 1 || n * cell > size) throw new RangeError("Choose grow: { dark, light, squares, cell }, dark and light rows, squares a square list that fits the size at cell pixels each");
-    grow = { dark, light, squares: Float32Array.from(squares), cell };
-  } else if (mix) {
-    const { a, b = -1, pattern, surface } = mix;
+  const worn = v => { if (!within(v, 3)) throw new RangeError("Wear must be from 0 to 3"); return v; }, isSide = v => isRow(v) || !!v && typeof v === "object";
+  const mixed = ({ a, b = -1, pattern, surface }) => {
     if (!isEnd(a) || b !== -1 && !(isEnd(b) && within(pattern, 1) && within(surface, 1))) throw new RangeError("Choose mix: { a, b, pattern, surface }, a and b rows or codes, pattern and surface from 0 to 1");
-    mix = { a, b, pattern, surface };
-  } else if (blend ? !(Array.isArray(blend) && isRow(blend[0]) && isRow(blend[1]) && blend[2] >= 0 && blend[2] <= 1) : !isRow(particle)) throw new RangeError("Choose a particle from 0 to 1023, or blend: [a, b, t] with t from 0 to 1");
-  if (!within(wear, 3)) throw new RangeError("Wear must be from 0 to 3");
+    return { a, b, pattern, surface };
+  };
+  if (grow) {
+    const { squares, cell } = grow, n = Math.sqrt(squares?.length || 0), [dark, light] = [grow.dark, grow.light].map(v => v && typeof v === "object" ? { ...mixed(v), wear: worn(v.wear ?? wear) } : v);
+    if (!isSide(dark) || !isSide(light) || !n || n % 1 || !Number.isInteger(cell) || cell < 1 || n * cell > size) throw new RangeError("Choose grow: { dark, light, squares, cell }, dark and light rows or mixes, squares a square list that fits the size at cell pixels each");
+    grow = { dark, light, squares: Float32Array.from(squares), cell }; if (isRow(dark) && wear !== 1) grow.dark = { a: dark, b: -1, wear }; wear = light.wear ?? wear;
+  } else if (mix) mix = mixed(mix);
+  else if (blend ? !(Array.isArray(blend) && isRow(blend[0]) && isRow(blend[1]) && blend[2] >= 0 && blend[2] <= 1) : !isRow(particle)) throw new RangeError("Choose a particle from 0 to 1023, or blend: [a, b, t] with t from 0 to 1");
+  worn(wear);
   if (!Number.isInteger(size) || size % SIZE_STEP || size < MIN_SIZE || size > MAX_SIZE) throw new RangeError(`Size must be ${MIN_SIZE} to ${MAX_SIZE} in steps of ${SIZE_STEP}`);
   wholeSeed(seed);
   return { ...(grow ? { grow } : mix ? { mix } : blend ? { blend: blend.slice(0, 3) } : { particle }), wear, seed, size };

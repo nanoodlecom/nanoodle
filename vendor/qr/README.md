@@ -12,6 +12,11 @@ const poster = await code({ text, look: "marble", picture, place: "bottom right"
 - `text`: a bare domain such as `nanoodle.com` gets its `https://`. Anything else goes in as it is: a `nano:` address,
   Wi-Fi details, plain words. Up to 666 bytes.
 - `look`: `snow` (the default), `lawn`, `marble`, `walnut`, `velvet`, `cotton` or `plain`.
+- `codeTexture` and `backTexture` change a side of the look: a key of `MATERIALS`, `"plain"` for a color without a texture,
+  or a Texture maker recipe, which reaches all 1,024 materials and their mixes.
+- `codeColor` and `backColor`: `#rrggbb`. A material keeps its pattern and takes the color.
+- `material` and `background`: pictures the code is made of, and behind it. Each is cut to a square.
+- `onNote` gets one of `NOTES` when the colors had to be moved apart, or when the code came out light on dark.
 - `picture`: any picture. The code goes on it as a tile, 30% of its short side, at `place`. The picture keeps its size.
 - `seed` changes the details. `texture` gives the texture module, for a page that already holds it.
 
@@ -30,6 +35,12 @@ hedges round off and throw shadows on the snow. Nothing was trained again for th
    shadow on the snow for a dark square.
 5. Read the picture back square by square, and refuse it if it would not scan.
 
+With a texture, color or picture of someone's own, two steps are added after the drawing (`paint`). Each side takes its
+color, and a square the network gave to the other material is brought back to its own. Then, if the two sides are closer
+than .46 of full brightness, they are moved apart, hue kept. The result is also turned into black and white the way ZXing
+does it (`sharp`). While too many squares come out wrong, it starts over from the same drawing with quieter detail.
+A look without changes skips all of this and draws as it always has.
+
 Codes use the smallest size that fits at repair level M, then as much repair as that size has room for. Large squares
 matter more to these looks than repair: hedges need about 20 px to grow in.
 
@@ -46,6 +57,18 @@ squeezed, turned, tilted, dimmed, under a lamp's glare, and all at once as in a 
 
 jsQR, an older reader, managed 27% to 53% of four of the looks and 90% of plain black and white. For a scanner you do
 not know, use Black and white.
+
+Codes with choices of their own, 98 drawn from random materials, colors and three photographs, spoiled in the same ten ways:
+
+| | zxing-cpp | OpenCV | OpenCV, Aruco |
+| --- | --- | --- | --- |
+| Dark on light (66), alone | 99% | 82% | 88% |
+| Dark on light, on a photo | 100% | 90% | 94% |
+| Light on dark (32), alone | 99% | 0% | 0% |
+| Light on dark, on a photo | 100% | 0% | 0% |
+
+None was refused. OpenCV does not look for light codes on a dark ground at all, and neither do some phone apps, so the
+card says so when it draws one.
 
 These are simulated photos. **No phone was used.** `scripts/check-qr.mjs` covers the code writer, the tones and where the
 card is registered; `scripts/smoke-qr.mjs` draws in a browser.

@@ -1437,6 +1437,13 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body input[type=checkbox]{ width:auto }
   .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
   .body [data-unwired][hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
+  .body .qrside{ display:flex; align-items:center; gap:.35rem }
+  .body .qrside[hidden]{ display:none }
+  .body .qrside label{ flex:0 0 5.4rem; margin:0; overflow:hidden; text-overflow:ellipsis }
+  .body .qrside select{ flex:1; min-width:0 }
+  .body .qrside input[type=color]{ flex:0 0 34px; width:34px }
+  .body .qrside button{ flex:none; width:24px; height:28px; padding:0; border:0; background:none; color:var(--muted); cursor:pointer; font-size:.95rem }
+  .body .qrside button[hidden]{ display:none }
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
@@ -8045,9 +8052,68 @@ function refreshSliceOutputs(source){
 function refreshQrCards(){
   for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
 }
-// On a Lettering card a connected picture takes the place of a color, so that control goes away.
+// The code's materials, as in vendor/qr, each with its usual color. A look is two of them, for the code and the background.
+const QR_TEXTURES = [["plain","Plain color"],["hedge","Hedge","#384d22"],["grass","Grass","#5a7431"],["moss","Moss","#5f592b"],["snow","Snow","#d4e3f2"],["ice","Ice","#ccdbea"],["sand","Sand","#9b876d"],["slate","Slate","#444b52"],["blackMarble","Black marble","#33393f"],["whiteMarble","White marble","#dbd1c2"],["paving","Paving","#dcd8d0"],["concrete","Concrete","#7e7e81"],["brick","Brick","#893f2e"],["terracotta","Terracotta","#935532"],["plaster","White plaster","#dfdede"],["walnut","Walnut","#412919"],["oak","Oak","#98551b"],["paleWood","Pale wood","#d3ae84"],["cork","Cork","#b8894f"],["velvet","Velvet","#411e1a"],["linen","Linen","#ccb59b"],["cotton","Blue cotton","#40465a"],["denim","Denim","#465a7f"],["wool","Green wool","#336434"],["leather","Grey leather","#5d595e"],["rust","Rust","#5b3c31"]];
+const QR_LOOKS = { snow:["hedge","snow"], lawn:["grass","paving"], marble:["blackMarble","whiteMarble"], walnut:["walnut","paleWood"], velvet:["velvet","linen"], cotton:["cotton","linen"], plain:["plain","plain"] };
+const QR_SIDES = [["code","Code","material","#000000"],["back","Background","background","#ffffff"]];
+// What a side shows: its own texture and color, or the look's.
+function qrSide(n, i){
+  const [key,,,plain] = QR_SIDES[i], usual = (QR_LOOKS[n.fields.look] || QR_LOOKS.snow)[i], own = n.fields[key+"Texture"] || usual, color = n.fields[key+"Color"] || "";
+  return { key, usual, own, color, natural:typeof own==="object" ? own.color || "#888888" : own==="plain" ? plain : QR_TEXTURES.find(m=>m[0]===own)?.[2] || plain };
+}
+const qrIsCustom = (n)=> QR_SIDES.some(([key])=> n.fields[key+"Texture"] || n.fields[key+"Color"]);
+function qrSideHTML(n, i){
+  const s = qrSide(n, i), [,label,port] = QR_SIDES[i], own = typeof s.own==="object";
+  return `<div class="qrside" data-unwired="${port}"><label>${label}</label>
+    <select data-qr-texture="${i}" aria-label="${esc(t(label)+": "+t("Texture"))}">${optsHTML([...(own ? [["own","Your texture"]] : []), ...QR_TEXTURES.map(m=>m.slice(0,2)), ["more","More textures…"]], own ? "own" : s.own)}</select>
+    <button type="button" data-qr-reset="${i}" title="Use the usual color" aria-label="Use the usual color"${s.color ? "" : " hidden"}>↺</button>
+    <input type="color" data-qr-color="${i}" title="Color" aria-label="${esc(t(label)+": "+t("Color"))}" value="${esc(s.color || s.natural)}"/></div>`;
+}
+function mountQr(n){
+  const el = n.el, side = (i)=> ({ id:n.id, card:n, fields:{ texture:n.fields[QR_SIDES[i][0]+"Texture"] } });
+  const set = (i, what, v)=>{ const f = QR_SIDES[i][0]+what; if(v) n.fields[f] = v; else delete n.fields[f]; };
+  const sync = ()=>{ save();
+    el.querySelector('[data-f="look"]').value = qrIsCustom(n) ? "custom" : n.fields.look || "snow";
+    QR_SIDES.forEach((_,i)=>{ const old = el.querySelectorAll(".qrside")[i], hidden = old.hidden, held = [...old.children].indexOf(document.activeElement);
+      old.outerHTML = qrSideHTML(n, i); const now = el.querySelectorAll(".qrside")[i]; now.hidden = hidden; translateTree(now); if(held>0) (now.children[held].hidden ? now.children[1] : now.children[held]).focus({preventScroll:true}); });
+  };
+  let texture = null;                                      // the side the Texture maker is open for
+  n._stopCam = ()=>{ if(textureMaker && textureMaker.n===texture) closeTextureMaker(); };
+  el.addEventListener("pointerdown", e=>{ if(e.target.closest(".qrside :is(select,input,button)")) e.stopPropagation(); });
+  el.querySelector('[data-f="look"]').addEventListener("change", sync);
+  el.addEventListener("change", e=>{
+    const i = e.target.dataset?.qrTexture; if(i===undefined) return;
+    const v = e.target.value, s = qrSide(n, +i);
+    if(v==="own") return;
+    if(v==="more"){
+      e.target.value = typeof s.own==="object" ? "own" : s.own;
+      texture = side(+i);
+      return openTextureMaker(texture, e.target, (url, recipe)=>{ closeTextureMaker(); if(!recipe) return;
+        meanColor(url).then(color=>{ set(+i, "Texture", { ...recipe, color }); sync(); }); });
+    }
+    pushUndo(); set(+i, "Texture", v===s.usual ? "" : v); sync();
+  });
+  let picking = false;                                     // one Undo for one visit to the color picker
+  el.addEventListener("input", e=>{
+    const i = e.target.dataset?.qrColor; if(i===undefined) return;
+    if(!picking){ pushUndo(); picking = true; }
+    set(+i, "Color", e.target.value); save();
+    el.querySelector('[data-f="look"]').value = "custom"; el.querySelector(`[data-qr-reset="${i}"]`).hidden = false;
+  });
+  el.addEventListener("focusout", e=>{ if(e.target.dataset?.qrColor!==undefined) picking = false; });
+  el.addEventListener("click", e=>{
+    const i = e.target.closest?.("[data-qr-reset]")?.dataset.qrReset; if(i===undefined) return;
+    e.stopPropagation(); pushUndo(); set(+i, "Color"); sync();
+  });
+}
+async function meanColor(url){
+  const im = new Image(), c = Object.assign(document.createElement("canvas"), { width:1, height:1 }), g = c.getContext("2d");
+  im.src = url; await im.decode(); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, 1, 1);
+  return "#"+[...g.getImageData(0, 0, 1, 1).data].slice(0,3).map(v=> v.toString(16).padStart(2,"0")).join("");
+}
+// On a Lettering or QR code card a connected picture takes the place of a color, so that control goes away.
 function refreshLetteringCards(){
-  for(const n of graph.nodes) if(n.type==="lettering" && n.el)
+  for(const n of graph.nodes) if((n.type==="lettering" || n.type==="qr") && n.el)
     for(const box of n.el.querySelectorAll("[data-unwired]"))
       box.hidden = graph.links.some(l=>l.to.node===n.id && l.to.port===box.dataset.unwired);
 }
@@ -8495,19 +8561,24 @@ const NODE_TYPES = {
 
   qr: {
     em:"🔳", title:"QR code", desc:"A code people can scan, grown from hedges, marble or cloth", group:"Image",
-    kw:"qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth",
-    inputs:[{name:"image", type:"image", label:"picture"}],
+    kw:"qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth color texture background brand",
+    inputs:[{name:"image", type:"image", label:"picture"}, {name:"material", type:"image"}, {name:"background", type:"image"}],
     outputs:[{name:"image", type:"image"}], preview:"image",
     body:(n)=>`
       <div><label>Link or text</label><textarea data-f="text" style="min-height:44px" placeholder="https://example.com">${esc(n.fields.text||"")}</textarea></div>
-      <div><label>Look</label><select data-f="look">${optsHTML([["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], n.fields.look||"snow")}</select></div>
+      <div><label>Look</label><select data-f="look">${optsHTML([["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], qrIsCustom(n) ? "" : n.fields.look||"snow")}<option value="custom" hidden disabled${qrIsCustom(n) ? " selected" : ""}>Custom</option></select></div>
+      ${qrSideHTML(n,0)}${qrSideHTML(n,1)}
       <div data-qr-place hidden><label>Place on the picture</label><select data-f="place">${optsHTML([["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], n.fields.place||"bottom right")}</select></div>
-      <div class="fhint">Scan it with your phone before you print it.</div>`,
+      <div class="fhint" data-qr-hint>Scan it with your phone before you print it.</div>`,
+    mount:mountQr,
     async run(n, inp){
       const url = "./vendor/qr/qr.mjs", Q = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      const hint = (text)=>{ const el = byId(n.id)?.el?.querySelector("[data-qr-hint]"); if(el) el.textContent = text; };
+      hint(t("Scan it with your phone before you print it."));
       let T; textureRedraws++;   // keeps the Texture maker's worker while this draws. See drawSharedTexture.
       const texture = async ()=> T ||= await loadTextureModule().catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
-      try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, texture, signal:runSignal(n.id),
+      try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, material:inp.material, background:inp.background, toData:urlToDataUrl, texture, signal:runSignal(n.id),
+        onNote:note=>{ hint(t(note)); },
         onProgress:v=>setNodeProgress(n, `${t("running…")} ${Math.round(v*100)}%`) }) }; }
       finally{ if(!--textureRedraws && !textureMaker) T?.dispose(); }
     }
@@ -9256,6 +9327,10 @@ function buildNodeEl(n){
           const control = el.querySelector('[data-f="'+key+'"]');
           if(control.type==="checkbox") control.checked=value; else control.value=value;
         }
+      }
+      if(n.type==="qr" && f==="look"){                     // picking a look starts again from it
+        pushUndo();
+        for(const [key] of QR_SIDES){ delete n.fields[key+"Texture"]; delete n.fields[key+"Color"]; }
       }
       n.fields[f] = inp.type==="checkbox" ? inp.checked : inp.value;
       if(n.type==="render3d" && f==="mode") refreshStepInk(n);
@@ -10647,7 +10722,7 @@ function openTextureMaker(n, toggle, useImage){
   let T = null, shown = null, job = null, slot = want.b===-1 ? "a" : "b", picking = false, tiled = false, full = false, early = false, walking = "", noted = 0;
   // `box` is what stands in the materials' place. `drag` lasts while a hand is on the pad or a slider.
   let box = "shelf", aimed = false, drag = null, finds = textureFinds(), famKey = "", mapKey = "", tiles = null, held = null, kids = [];
-  const live = ()=> !life.signal.aborted && byId(n.id)===n;   // this opening of the studio, its card still there
+  const live = ()=> !life.signal.aborted && byId(n.id)===(n.card || n);   // this opening of the studio, its card still there
   const range = (k, label)=> `<input type="range" class="vh" min="0" max="100" data-tx="${k}" aria-label="${esc(t(label))}"/>`;
   dialog.innerHTML = `
     <div class="tx-head"><h2 id="textitle">${esc(t("Texture maker"))}</h2><button type="button" data-tx="finds" aria-pressed="false" hidden><span aria-hidden="true">★ </span><span class="txword">${esc(t("Finds"))} </span><span class="txcount"></span></button></div>
