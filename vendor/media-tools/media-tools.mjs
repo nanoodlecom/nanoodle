@@ -1,4 +1,4 @@
-// The free media steps that need more than a few lines: Composite images, Mix audio and Soundtrack's sound. They run on the visitor's own device.
+// The free media steps that need more than a few lines: Composite images, Mix audio, Trim video and Soundtrack's sound. They run on the visitor's own device.
 // One module without imports, shared by the editor and the player. A downloaded app holds it as a plain script (packMediaTools).
 
 const MAX_SIDE = 8192;
@@ -197,4 +197,269 @@ export async function soundtrackMix(src, audio, { loop = false, videoVolume, aud
   const parts = [{ sound: await readSound(audio, rate, signal), gain: percent(audioVolume), loop }];
   if (own) parts.push({ sound: own, gain: percent(videoVolume) });
   return addUp(parts, seconds, rate, 2);
+}
+
+/* ---------- Trim video ---------- */
+
+const SEND_BYTES = 3e6;   // a request holds about 4.4 MB of text, and a file grows by a third in it: 3 MB leaves room for pictures and a prompt
+const SIDES = [1920, 1280, 1024, 854, 640, 480, 360];
+const AT_MOST = 10 * 60;   // seconds
+const even = (v) => Math.max(2, 2 * Math.round(v / 2));
+const NO_VIDEO = "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.";
+const TOO_LONG = "This part is too long to fit in 3 MB. Choose a shorter length, or another size.";
+
+// The size, frame rate and bits per second of the result. sound: the bytes its sound takes.
+export function trimPlan({ width, height, fps = 30, seconds, size = "send", sound = 0, room = SEND_BYTES }) {
+  const fit = (side) => { const k = Math.min(1, side / Math.max(width, height)); return { width: even(width * k), height: even(height * k) }; };
+  const good = (at, rate, share) => clamp(at.width * at.height * rate * share, 2e5, 4e7);
+  if (size !== "send") {
+    const at = fit(size === "keep" ? 4096 : number(size, 1280)), rate = Math.min(60, fps);
+    return { ...at, fps: rate, bitrate: Math.round(good(at, rate, .2)) };   // as Combine encodes
+  }
+  // The largest picture that still looks right with the bits there are.
+  const rate = Math.min(30, fps), bits = (room * .92 - sound) * 8 / seconds;
+  for (const side of SIDES) {
+    const at = fit(side), need = at.width * at.height * rate * (side === SIDES.at(-1) ? .03 : .07);
+    if (bits >= need) return { ...at, fps: rate, bitrate: Math.round(Math.min(bits, good(at, rate, .5))) };
+  }
+  throw new Error(TOO_LONG);
+}
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Waits for work that can hang inside the browser: gives up when Stop is pressed, or when nothing moved for 20 seconds.
+async function patient(work, signal, moved = () => 0, stuck = "stalled") {
+  let over = false; const done = work.finally(() => { over = true; });
+  done.catch(() => {});
+  for (let was = moved(), since = performance.now(); !over;) {
+    await Promise.race([done.catch(() => {}), pause(100)]);
+    signal?.throwIfAborted();
+    if (moved() !== was) { was = moved(); since = performance.now(); }
+    if (!over && performance.now() - since > 20000) throw new Error(stuck);
+  }
+  return done;
+}
+const drained = async (full, signal) => { while (full()) { await pause(4); signal?.throwIfAborted(); } };
+
+function childBoxes(dv, from, to) {
+  const out = [];
+  for (let p = from; p + 8 <= to;) {
+    let size = dv.getUint32(p), head = 8;
+    if (size === 1 && p + 16 <= to) { size = Number(dv.getBigUint64(p + 8)); head = 16; } else if (size === 0) size = to - p;
+    if (size < head || p + size > to) break;
+    out.push({ type: String.fromCharCode(dv.getUint8(p + 4), dv.getUint8(p + 5), dv.getUint8(p + 6), dv.getUint8(p + 7)), body: p + head, end: p + size });
+    p += size;
+  }
+  return out;
+}
+// A phone films sideways and notes how far to turn the picture. Returns the quarter turns, or null for any other change.
+function quarterTurns(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), inside = (b, type) => (b ? childBoxes(dv, b.body, b.end).filter((c) => c.type === type) : []);
+  const moov = childBoxes(dv, 0, u8.length).find((b) => b.type === "moov");
+  const film = inside(moov, "trak").find((t) => { const h = inside(inside(t, "mdia")[0], "hdlr")[0]; return h && dv.getUint32(h.body + 8) === 0x76696465; }), head = inside(film, "tkhd")[0];
+  if (!head || head.end - head.body < 44) return null;
+  const at = (i) => dv.getInt32(head.end - 44 + 4 * i) / 65536, turn = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]].findIndex((m) => m.every((v, i) => at([0, 1, 3, 4][i]) === v));
+  return turn < 0 ? null : turn;
+}
+
+// Pictures handed over by the browser's decoder, straight from the file.
+async function decodeFrames(u8, track, config, { start, end, signal }, add, busy) {
+  const { samples, timescale } = track, zero = track.edit ? track.edit.start : samples[0].cts, us = (t) => Math.round(t * 1e6);
+  let at = 0; const shown = samples.map((s) => { const t = (at + s.cts - zero) / timescale; at += s.dur; return t; });
+  const order = [...shown].sort((a, b) => a - b), until = new Map(order.map((t, i) => [us(t), order[i + 1] ?? t + samples.at(-1).dur / timescale]));
+  const first = samples.findLastIndex((s, i) => s.sync && shown[i] <= start + 1e-4), last = shown.findLastIndex((t) => t < end - 1e-4);
+  let failure, out = 0;
+  const decoder = new VideoDecoder({ error: (e) => { failure ??= e; }, output(frame) {
+    out++;
+    try { const from = frame.timestamp / 1e6, to = until.get(frame.timestamp); if (!failure && to > start + 1e-3 && from < end - 1e-3) add(frame, from, to); }
+    catch (e) { failure ??= e; } finally { frame.close(); }
+  } });
+  try {
+    decoder.configure(config);
+    for (let i = Math.max(0, first); i <= last; i++) {
+      const full = () => !failure && (decoder.decodeQueueSize > 8 || busy() > 8);
+      if (full()) await patient(drained(full, signal), signal, () => out);
+      signal?.throwIfAborted(); if (failure) throw failure;
+      const s = samples[i];
+      decoder.decode(new EncodedVideoChunk({ timestamp: us(shown[i]), type: s.sync ? "key" : "delta", data: u8.subarray(s.offset, s.offset + s.size) }));
+    }
+    await patient(decoder.flush(), signal, () => out);
+    if (failure) throw failure;
+  } finally { if (decoder.state !== "closed") decoder.close(); }
+}
+// The other way, for files only the browser's player reads: play the part once and take every picture it shows.
+async function playFrames(video, { start, end, signal }, add, busy) {
+  let seen = 0, failure, over = false;
+  const frame = async (now, { mediaTime }) => {
+    seen++;
+    try {
+      if (over || mediaTime >= end - 1e-3) { over = true; return; }
+      if (mediaTime > start - .05) add(video, mediaTime, mediaTime + 1 / 30);
+      if (busy() > 8) { video.pause(); await drained(() => busy() > 2, signal); if (!video.ended) await video.play(); }
+      video.requestVideoFrameCallback(frame);
+    } catch (e) { failure ??= e; }
+  };
+  video.onended = () => { over = true; };
+  video.currentTime = start;
+  await patient(new Promise((r) => { if (video.seeking) video.onseeked = r; else r(); }), signal);
+  try {
+    video.requestVideoFrameCallback(frame); await video.play();
+    await patient((async () => { while (!over && !failure) await pause(30); })(), signal, () => seen, "Keep this tab in front while the video is trimmed, then run it again.");
+  } finally { over = true; video.pause(); }
+  if (failure) throw failure;
+}
+
+async function encodePictures(feed, plan, turn, { start, end, signal }, { box, fullbox, u16, u32 }) {
+  const { width, height } = plan, canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext("2d", { alpha: false });
+  const chunks = [], times = [], scale = 90000; let description, failure, ends = 0;
+  const encoder = new VideoEncoder({ error: (e) => { failure ??= e; }, output(chunk, meta) {
+    if (meta?.decoderConfig?.description) description = new Uint8Array(meta.decoderConfig.description.slice?.(0) ?? meta.decoderConfig.description);
+    const bytes = new Uint8Array(chunk.byteLength); chunk.copyTo(bytes); chunks.push({ bytes, sync: chunk.type === "key" });
+  } });
+  try {
+    encoder.configure(encoding(plan));
+    ctx.imageSmoothingQuality = "high";
+    await feed((picture, from, to) => {
+      if (failure) throw failure;
+      const at = times.length ? from - start : 0;
+      if (times.length && at - times.at(-1) < .97 / plan.fps) return;   // more pictures a second than the result has
+      const asIs = !turn && picture instanceof VideoFrame && picture.displayWidth === width && picture.displayHeight === height;
+      if (!asIs) {
+        const [w, h] = turn % 2 ? [height, width] : [width, height];
+        ctx.setTransform(1, 0, 0, 1, width / 2, height / 2); ctx.rotate(turn * Math.PI / 2);
+        ctx.drawImage(picture, -w / 2, -h / 2, w, h);
+      }
+      const frame = new VideoFrame(asIs ? picture : canvas, { timestamp: Math.round(at * 1e6) });
+      try { encoder.encode(frame, { keyFrame: times.length % 60 === 0 }); } finally { frame.close(); }
+      times.push(at); ends = Math.min(to, end) - start;
+    }, () => encoder.encodeQueueSize);
+    await patient(encoder.flush(), signal, () => chunks.length);
+  } finally { if (encoder.state !== "closed") encoder.close(); }
+  if (failure) throw failure;
+  if (!times.length || chunks.length !== times.length || !description) throw new Error("Couldn’t read this video.");
+  const ticks = [...times, Math.max(ends, times.at(-1) + .001)].map((t) => Math.round(t * scale)), entry = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16),
+    u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), u16(0xffff), box("avcC", description));
+  return { kind: "video", width, height, timescale: scale, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), chunks, durs: chunks.map((_, i) => ticks[i + 1] - ticks[i]) };
+}
+const encoding = ({ width, height, fps, bitrate }) => ({ codec: "avc1.42E034", width, height, framerate: fps, bitrate, avc: { format: "avc" }, latencyMode: "quality" });
+
+// The packets of an AAC track that are heard in the part, unchanged. The track says how far into the first one it begins.
+function keptSound(u8, track, start, end) {
+  const { samples, timescale, stsdRaw, codecCfg } = track, word = new DataView(stsdRaw.buffer, stsdRaw.byteOffset);
+  if (!codecCfg || String.fromCharCode(...codecCfg.subarray(4, 8)) !== "esds" || track.edit?.complex || word.getUint16(32) !== 0) return null;
+  const zero = track.edit?.start || 0, stop = Math.min(end * timescale + zero, track.edit?.end ?? Infinity), from = start * timescale + zero;
+  const chunks = [], durs = []; let at = 0, begins = 0;
+  samples.forEach((s, i) => {
+    // one packet more in front: a decoder needs it to get the next one right
+    if (at + s.dur + (samples[i + 1]?.dur || 0) > from && at < stop) { if (!chunks.length) begins = at; chunks.push({ bytes: u8.subarray(s.offset, s.offset + s.size), sync: true }); durs.push(s.dur); }
+    at += s.dur;
+  });
+  if (!chunks.length || begins > from) return chunks.length ? null : { chunks };
+  return { kind: "audio", timescale, stsdRaw, chunks, durs, start: Math.round(from - begins) };
+}
+async function encodeSound(sound, start, end, bitrate, signal, { box, fullbox, u16, u32 }) {
+  const rate = 48000, channels = Math.min(2, sound.numberOfChannels), settings = { codec: "opus", sampleRate: rate, numberOfChannels: channels, bitrate };
+  if (!globalThis.AudioEncoder || !(await AudioEncoder.isConfigSupported(settings)).supported) return null;
+  const context = offlineAudio(channels, Math.max(1, Math.round((end - start) * rate)), rate), source = context.createBufferSource();
+  source.buffer = sound; source.connect(context.destination); source.start(0, start);
+  const cut = await context.startRendering(), chunks = [], block = 960; let failure, skip = 312;
+  const encoder = new AudioEncoder({ error: (e) => { failure ??= e; }, output(chunk, meta) {
+    const head = meta?.decoderConfig?.description;
+    if (head) { const v = ArrayBuffer.isView(head) ? new DataView(head.buffer, head.byteOffset) : new DataView(head); skip = v.getUint16(10, true); }
+    const bytes = new Uint8Array(chunk.byteLength); chunk.copyTo(bytes); chunks.push({ bytes, sync: true });
+  } });
+  try {
+    encoder.configure(settings);
+    for (let at = 0; at < cut.length; at += block) {
+      const full = () => !failure && encoder.encodeQueueSize > 32;
+      if (full()) await patient(drained(full, signal), signal, () => chunks.length);
+      signal?.throwIfAborted(); if (failure) throw failure;
+      const data = new Float32Array(block * channels);
+      for (let c = 0; c < channels; c++) cut.copyFromChannel(data.subarray(c * block, (c + 1) * block), c, at);
+      const piece = new AudioData({ format: "f32-planar", sampleRate: rate, numberOfFrames: block, numberOfChannels: channels, timestamp: Math.round(at * 1e6 / rate), data });
+      try { encoder.encode(piece); } finally { piece.close(); }
+    }
+    await patient(encoder.flush(), signal, () => chunks.length);
+  } finally { if (encoder.state !== "closed") encoder.close(); }
+  if (failure) throw failure;
+  const count = Math.ceil(cut.length / block), entry = box("Opus", new Uint8Array(6), u16(1), new Uint8Array(8), u16(channels), u16(16), u32(0), u32(rate * 65536),
+    box("dOps", Uint8Array.of(0, channels), u16(skip), u32(rate), u16(0), Uint8Array.of(0)));
+  return { kind: "audio", timescale: rate, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), chunks: chunks.slice(0, count), durs: chunks.slice(0, count).map((_, i) => Math.min(block, cut.length - i * block)) };
+}
+const weight = (track) => (track ? track.chunks.reduce((sum, c) => sum + c.bytes.length, 0) + track.chunks.length * 16 : 0);
+function writeMp4(tracks, mp4) {
+  const buffers = [];
+  return mp4.writer.writeMp4(buffers, tracks.map(({ chunks, durs, ...track }) => ({ ...track, samples: chunks.map((c, i) => ({ bufIdx: buffers.push(c.bytes) - 1, offset: 0, size: c.bytes.length, dur: durs[i], cts: 0, sync: c.sync })) })), true);
+}
+async function openVideo(src, signal) {
+  const video = document.createElement("video");
+  video.muted = true; video.playsInline = true; video.preload = "auto";
+  await patient(new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = () => reject(new Error("Couldn’t read this video.")); video.src = src; }), signal, undefined, "Couldn’t read this video.");
+  return video;
+}
+
+// fields: start and length in seconds, an empty length for the rest, and size: "send", "keep" or the longest side in pixels.
+// mp4 is the engine's MP4CAT. Returns the address of an MP4, or the given one when there is nothing to change.
+export async function trimVideo(url, fields, { mp4, signal } = {}) {
+  if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_VIDEO);
+  const u8 = new Uint8Array(await bytesOf(url, signal, "Couldn’t download this video. Save it to your device and add it with a Video input."));
+  signal?.throwIfAborted();
+  const start = Math.max(0, number(fields.start, 0)), length = number(fields.length, 0), size = String(fields.size || "send"), local = URL.createObjectURL(new Blob([u8], { type: "video/mp4" }));
+  let video;
+  try {
+    // The file's own list of pictures and sounds, when it is an MP4 this can read.
+    let film = null, sound = null, config = null, turn = null, whole;
+    if (mp4.isMp4(u8)) try {
+      const { tracks } = mp4.parseMp4(u8); film = tracks.find((t) => t.kind === "video"); sound = tracks.find((t) => t.kind === "audio") || null;
+      const cfg = film?.codecCfg; turn = quarterTurns(u8);
+      if (cfg && !film.edit?.complex && turn !== null && film.width && film.height && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC") {
+        config = { codec: "avc1." + [...cfg.subarray(9, 12)].map((n) => n.toString(16).padStart(2, "0")).join(""), description: cfg.subarray(8) };
+        // A small video that does not name its colors is played as BT.601. Chrome's decoder takes it for BT.709 unless told.
+        if (Math.min(film.width, film.height) < 720 && globalThis.navigator?.userAgentData) config.colorSpace = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
+        if (!(await VideoDecoder.isConfigSupported(config)).supported) config = null;
+      }
+    } catch (e) { if (e?.name === "AbortError") throw e; film = config = null; }
+    let width, height, fps = 30;
+    if (config) {
+      const total = film.samples.reduce((sum, s) => sum + s.dur, 0) / film.timescale;
+      whole = Math.min(total, film.edit ? (film.edit.end - film.edit.start) / film.timescale : Infinity);
+      [width, height] = turn % 2 ? [film.height, film.width] : [film.width, film.height]; fps = film.samples.length / total;
+    } else {
+      whole = await videoSeconds(local, signal); video = await openVideo(local, signal);
+      if (!video.requestVideoFrameCallback) throw new Error(NO_VIDEO);
+      width = video.videoWidth; height = video.videoHeight;
+      if (!width || !height) throw new Error("Couldn’t read this video.");
+    }
+    if (start >= whole - .01) throw new Error("The start is after the end of this video.");
+    const end = length > 0 ? Math.min(whole, start + length) : whole, seconds = end - start, all = start < .01 && end > whole - .01;
+    if (all && mp4.isMp4(u8) && (size === "keep" || (size === "send" ? u8.length <= SEND_BYTES : Math.max(width, height) <= number(size, 1280)))) return url;
+    if (seconds > AT_MOST) throw new Error("The result would be longer than 10 minutes. Choose a shorter length.");
+
+    // Sound: the packets as they are, or encoded again when they would take more than a quarter of the room or are not AAC.
+    const quarter = size === "send" ? SEND_BYTES / 4 : Infinity;
+    let heard = sound && keptSound(u8, sound, start, end);
+    if (heard && !heard.chunks.length) heard = null, sound = null;   // the part lies after the last sound
+    if ((sound || !film) && (!heard || weight(heard) > quarter)) {
+      const decoded = await offlineAudio(1, 1, 48000).decodeAudioData(u8.slice().buffer).catch(() => null);
+      signal?.throwIfAborted();
+      if (!decoded && !heard && (sound || namesSound(u8.buffer))) throw new Error("Couldn’t read this video’s sound. Save it as an MP4 file and try again.");
+      const smaller = decoded && await encodeSound(decoded, start, end, Math.round(clamp(quarter * 8 / seconds, 24000, 128000)), signal, mp4.writer);
+      if (decoded && !smaller && !heard) throw new Error("This browser can’t shorten this video’s sound. Use a current version of Chrome or Edge.");
+      heard = smaller || heard;
+    }
+
+    const part = { start, end, signal };
+    for (let room = SEND_BYTES, tries = 0; ; tries++) {
+      const plan = trimPlan({ width, height, fps, seconds, size, sound: weight(heard), room });
+      if (!(await VideoEncoder.isConfigSupported(encoding(plan))).supported) throw new Error(NO_VIDEO);
+      let film2;
+      if (config) try { film2 = await encodePictures((add, busy) => decodeFrames(u8, film, config, part, add, busy), plan, turn, part, mp4.writer); }
+      catch (e) { signal?.throwIfAborted(); config = null; }   // the player may still read it
+      if (!film2) { video ??= await openVideo(local, signal); film2 = await encodePictures((add, busy) => playFrames(video, part, add, busy), plan, 0, part, mp4.writer); }
+      const bytes = writeMp4(heard ? [film2, heard] : [film2], mp4);
+      signal?.throwIfAborted();
+      if (size !== "send" || bytes.length <= SEND_BYTES) return URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+      if (tries > 2) throw new Error(TOO_LONG);
+      room *= .92 * SEND_BYTES / bytes.length;
+    }
+  } finally { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } URL.revokeObjectURL(local); }
 }

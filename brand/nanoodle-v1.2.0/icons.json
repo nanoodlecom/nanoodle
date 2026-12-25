@@ -179,6 +179,11 @@
       "kind": "audio",
       "path": "M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"
     },
+    "trimvideo": {
+      "label": "Trim video",
+      "kind": "video",
+      "path": "M8 5H16V19H8ZM5 5H3V19H5M19 5H21V19H19M10.5 9V15L14.5 12Z"
+    },
     "trim": {
       "label": "Trim audio",
       "kind": "audio",

@@ -5,7 +5,7 @@ const labels = {
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
   join:'Join', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', composite:'Composite images', mixaudio:'Mix audio',
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
-  vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', soundtrack:'Soundtrack',
+  vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', soundtrack:'Soundtrack',
   lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
   extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint',
 };
@@ -34,7 +34,7 @@ function terminal(type) {
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
   if (['model3d','mupload'].includes(type)) return ['model3d'];
   if (['image','upload','edit','inpaint','qr','resize','lettering','composite','vframes'].includes(type)) return ['image'];
-  if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','lipsync'].includes(type)) return ['video'];
+  if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','lipsync'].includes(type)) return ['video'];
   if (['music','aupload','remix','tts','mixaudio','trim','extractaudio','cleanvoice'].includes(type)) return ['audio'];
   return ['text'];
 }

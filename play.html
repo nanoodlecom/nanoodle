@@ -13959,6 +13959,24 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Trim video":{es:"Recortar vídeo",fr:"Rogner la vidéo",de:"Video zuschneiden",pt:"Cortar vídeo",ja:"動画をトリム"},
+  "Size":{es:"Tamaño",fr:"Taille",de:"Größe",pt:"Tamanho",ja:"サイズ"},
+  "Small enough to send (3 MB)":{es:"Lo bastante pequeño para enviar (3 MB)",fr:"Assez petite pour l’envoi (3 Mo)",de:"Klein genug zum Senden (3 MB)",pt:"Pequeno o bastante para enviar (3 MB)",ja:"送信できる大きさ (3 MB)"},
+  "Keep the size":{es:"Conservar el tamaño",fr:"Garder la taille",de:"Größe behalten",pt:"Manter o tamanho",ja:"サイズを変えない"},
+  "Up to 1920 px":{es:"Hasta 1920 px",fr:"Jusqu’à 1920 px",de:"Bis 1920 px",pt:"Até 1920 px",ja:"最大 1920 px"},
+  "Up to 1280 px":{es:"Hasta 1280 px",fr:"Jusqu’à 1280 px",de:"Bis 1280 px",pt:"Até 1280 px",ja:"最大 1280 px"},
+  "Up to 854 px":{es:"Hasta 854 px",fr:"Jusqu’à 854 px",de:"Bis 854 px",pt:"Até 854 px",ja:"最大 854 px"},
+  "Up to 640 px":{es:"Hasta 640 px",fr:"Jusqu’à 640 px",de:"Bis 640 px",pt:"Até 640 px",ja:"最大 640 px"},
+  "trimming the video…":{es:"recortando el vídeo…",fr:"découpe de la vidéo…",de:"Video wird gekürzt…",pt:"cortando o vídeo…",ja:"動画をトリム中…"},
+  "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.":{es:"Es demasiado grande para enviarlo (unos 4 MB como máximo). Reduce el vídeo con Recortar vídeo o corta el sonido con Recortar audio y vuelve a ejecutar.",fr:"C’est trop volumineux pour l’envoi (4 Mo environ au maximum). Réduisez la vidéo avec Rogner la vidéo ou coupez le son avec Rogner l’audio, puis relancez.",de:"Das ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere ein Video mit „Video zuschneiden“ oder kürze einen Ton mit „Audio zuschneiden“ und starte erneut.",pt:"Isto é grande demais para enviar (cerca de 4 MB no máximo). Diminua o vídeo com Cortar vídeo ou corte o som com Cortar áudio e execute de novo.",ja:"大きすぎて送れません（最大約4 MB）。動画は「動画をトリム」で小さくし、音声は「音声をトリム」で短くしてから、もう一度実行してください。"},
+  "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.":{es:"Este navegador no puede recortar vídeos. Usa una versión actual de Chrome, Edge o Safari.",fr:"Ce navigateur ne peut pas couper de vidéos. Utilisez une version récente de Chrome, Edge ou Safari.",de:"Dieser Browser kann keine Videos kürzen. Nutze eine aktuelle Version von Chrome, Edge oder Safari.",pt:"Este navegador não consegue cortar vídeos. Use uma versão atual do Chrome, Edge ou Safari.",ja:"このブラウザーでは動画をトリムできません。最新の Chrome、Edge、Safari を使ってください。"},
+  "This part is too long to fit in 3 MB. Choose a shorter length, or another size.":{es:"Este fragmento es demasiado largo para caber en 3 MB. Elige una duración menor u otro tamaño.",fr:"Cet extrait est trop long pour tenir dans 3 Mo. Choisissez une durée plus courte ou une autre taille.",de:"Dieser Abschnitt ist zu lang für 3 MB. Wähle eine kürzere Länge oder eine andere Größe.",pt:"Este trecho é longo demais para caber em 3 MB. Escolha uma duração menor ou outro tamanho.",ja:"この部分は長すぎて3 MBに収まりません。長さを短くするか、別のサイズを選んでください。"},
+  "Couldn’t download this video. Save it to your device and add it with a Video input.":{es:"No se pudo descargar este vídeo. Guárdalo en tu dispositivo y añádelo con una Entrada de vídeo.",fr:"Impossible de télécharger cette vidéo. Enregistrez-la sur votre appareil et ajoutez-la avec une Entrée vidéo.",de:"Dieses Video konnte nicht heruntergeladen werden. Speichere es auf deinem Gerät und füge es über eine Video-Eingabe hinzu.",pt:"Não foi possível baixar este vídeo. Salve-o no seu dispositivo e adicione-o com uma Entrada de vídeo.",ja:"この動画をダウンロードできませんでした。端末に保存して、動画入力から追加してください。"},
+  "The start is after the end of this video.":{es:"El inicio queda después del final de este vídeo.",fr:"Le début se trouve après la fin de cette vidéo.",de:"Der Start liegt hinter dem Ende dieses Videos.",pt:"O início fica depois do fim deste vídeo.",ja:"開始位置がこの動画の終わりより後です。"},
+  "The result would be longer than 10 minutes. Choose a shorter length.":{es:"El resultado duraría más de 10 minutos. Elige una duración menor.",fr:"Le résultat durerait plus de 10 minutes. Choisissez une durée plus courte.",de:"Das Ergebnis wäre länger als 10 Minuten. Wähle eine kürzere Länge.",pt:"O resultado passaria de 10 minutos. Escolha uma duração menor.",ja:"結果が10分を超えます。長さを短くしてください。"},
+  "Couldn’t read this video’s sound. Save it as an MP4 file and try again.":{es:"No se pudo leer el sonido de este vídeo. Guárdalo como archivo MP4 y vuelve a intentarlo.",fr:"Impossible de lire le son de cette vidéo. Enregistrez-la en MP4 et réessayez.",de:"Der Ton dieses Videos konnte nicht gelesen werden. Speichere es als MP4-Datei und versuche es erneut.",pt:"Não foi possível ler o som deste vídeo. Salve-o como arquivo MP4 e tente de novo.",ja:"この動画の音声を読み込めませんでした。MP4 ファイルとして保存して、もう一度試してください。"},
+  "This browser can’t shorten this video’s sound. Use a current version of Chrome or Edge.":{es:"Este navegador no puede acortar el sonido de este vídeo. Usa una versión actual de Chrome o Edge.",fr:"Ce navigateur ne peut pas raccourcir le son de cette vidéo. Utilisez une version récente de Chrome ou Edge.",de:"Dieser Browser kann den Ton dieses Videos nicht kürzen. Nutze eine aktuelle Version von Chrome oder Edge.",pt:"Este navegador não consegue encurtar o som deste vídeo. Use uma versão atual do Chrome ou Edge.",ja:"このブラウザーではこの動画の音声を短くできません。最新の Chrome か Edge を使ってください。"},
+  "Keep this tab in front while the video is trimmed, then run it again.":{es:"Mantén esta pestaña a la vista mientras se recorta el vídeo y vuelve a ejecutarlo.",fr:"Gardez cet onglet au premier plan pendant la découpe, puis relancez.",de:"Lass diesen Tab im Vordergrund, während das Video gekürzt wird, und starte erneut.",pt:"Deixe esta aba à frente enquanto o vídeo é cortado e execute de novo.",ja:"動画をトリムしている間はこのタブを前面に表示したまま、もう一度実行してください。"},
   "Couldn’t read this video.":{es:"No se pudo leer este vídeo.",fr:"Impossible de lire cette vidéo.",de:"Dieses Video konnte nicht gelesen werden.",pt:"Não foi possível ler este vídeo.",ja:"この動画を読み込めませんでした。"},
   "Mix audio":{es:"Mezclar audio",fr:"Mixer l’audio",de:"Audio mischen",pt:"Misturar áudio",ja:"音声をミックス"},
   "Play them":{es:"Reproducir",fr:"Lecture",de:"Abspielen",pt:"Reproduzir",ja:"再生のしかた"},
@@ -17644,6 +17662,7 @@ const STEP_SYMBOLS = {
   "remix":["audio","M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"],
   "tts":["audio","M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"],
   "mixaudio":["audio","M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"],
+  "trimvideo":["video","M8 5H16V19H8ZM5 5H3V19H5M19 5H21V19H19M10.5 9V15L14.5 12Z"],
   "trim":["audio","M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"],
   "extractaudio":["audio","M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"],
   "cleanvoice":["audio","M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"],
@@ -18032,6 +18051,16 @@ const STEP_SYMBOLS = {
         if(!inp.audio) throw new Error("no audio input");
         const loop = mediaToggle(n.fields.loop, false);
         return { video: await muxSoundtrack(inp.video, inp.audio, loop, onProgress, mediaToggle(n.fields.keepSound, false) && n.fields) };
+      }
+    },
+    trimvideo: {
+      em:"🎞️", title:"Trim video",
+      inputs:[{name:"video", type:"video"}], outputs:[{name:"video", type:"video"}],
+      async run(n, inp, ctx, onProgress){
+        if(!inp.video) throw new Error("no video input");
+        onProgress && onProgress("trimming the video…");
+        const M = await loadMediaTools();
+        return { video: await M.trimVideo(inp.video, n.fields, { mp4:window.NanoodleEngine.MP4CAT, signal:ABORT?.signal }) };
       }
     },
     lipsync: {
@@ -18662,7 +18691,7 @@ const PROMPT_CAPS = {
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
-    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trim:"start length", extractaudio:"start length",
+    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
     render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -19281,6 +19310,9 @@ const PROMPT_CAPS = {
               { f:"language", label:"Language", kind:"text", def:"auto" }],
     cleanvoice:[{ f:"model", label:"Model", kind:"model" },
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
+    trimvideo:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
+              { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" },
+              { f:"size", label:"Size", kind:"select", options:[["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], def:"send" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1", def:"30" }],
     qr:      [{ f:"look",  label:"Look", kind:"select", options:[["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], def:"snow" },
@@ -20176,6 +20208,7 @@ const PROMPT_CAPS = {
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
     tts:    "reads text aloud as speech",
+    trimvideo:"cuts a video to length and makes it small enough to send",
     trim:   "trims an audio clip to a chosen start and length",
     extractaudio:"extracts the audio track from a video as a WAV clip",
     cleanvoice:"strips background noise and music from hosted audio or video, keeping just the voice",
@@ -20390,7 +20423,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|composite|mixaudio)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|composite|mixaudio|trimvideo)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -22462,6 +22495,9 @@ const PROMPT_CAPS = {
     }
     if(/^(TypeError: )?(Failed to fetch|Load failed|NetworkError)/i.test(m.trim()))
       return "couldn't reach nano-gpt.com — an ad-blocker, VPN or network filter may be blocking it; check the connection and run again";
+    // The browser, the library and a chat step each refuse a file that is too large in their own words.
+    if(/^(request body is too large|video clip is too large to inline|This audio\/video is a bit large)/.test(m))
+      return t("This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.");
     if(/^video failed:/i.test(m)){
       const detail = m.replace(/^video failed:\s*/i,"").trim();
       if(!detail || detail==="[object Object]")
@@ -23290,7 +23326,7 @@ function packLettering(source, fonts){
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
-const MEDIA_TOOL_STEPS = /^(composite|mixaudio|soundtrack)$/;
+const MEDIA_TOOL_STEPS = /^(composite|mixaudio|soundtrack|trimvideo)$/;
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
@@ -25138,7 +25174,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering|mixaudio)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering|mixaudio|trimvideo)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

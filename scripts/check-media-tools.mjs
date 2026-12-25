@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The free media steps (vendor/media-tools): Composite images, Mix audio, and the Soundtrack step that keeps a video's own sound.
+ * The free media steps (vendor/media-tools): Composite images, Mix audio, Trim video, and the Soundtrack step that keeps a video's own sound.
  * First the parts that are plain arithmetic, and that every surface knows the steps. Then the real editor, the real player and
  * a downloaded app run them in Chrome. That part is skipped when no browser is found. No key, no request leaves this computer.
  */
@@ -35,8 +35,15 @@ same(mix({ volume2: "25", start: 2 }, ["audio", 4], ["audio2", 5]), { seconds: 6
 same(mix({ mode: "sequence", start2: 9, volume3: 0 }, ["audio", 3], ["audio2", 5], ["audio3", 1]), { seconds: 9, parts: [{ at: 0, gain: 1 }, { at: 3, gain: 1 }, { at: 8, gain: 0 }] }, "one after another ignores the start times");
 same(mix({ volume3: 50 }, ["audio", 1], ["audio3", 1]).parts[1].gain, .5, "a volume belongs to its socket, also when one is left open");
 
+// ---- how small a video has to be ---------------------------------------------------------
+const small = (width, height, seconds, more) => { const p = tools.trimPlan({ width, height, seconds, ...more }); return [p.width + "x" + p.height, p.fps, p.bitrate * seconds / 8 <= 2.8e6]; };
+same([small(1920, 1080, 4, { fps: 60 }), small(1920, 1080, 8), small(1080, 1920, 30), small(832, 480, 5, { fps: 24 }), small(1920, 1080, 90, { sound: 5e5 })],
+  [["1920x1080", 30, true], ["1280x720", 30, true], ["360x640", 30, true], ["832x480", 24, true], ["360x202", 30, true]], "a longer part gets a smaller picture, and fits");
+same([small(1000, 563, 60, { size: "keep", fps: 60 }).slice(0, 2), small(1080, 1920, 60, { size: "1280" }).slice(0, 2), small(640, 360, 60, { size: 1280 }).slice(0, 2)], [["1000x564", 60], ["720x1280", 30], ["640x360", 30]], "or the size that was asked for, never larger than the video");
+ok((() => { try { small(1920, 1080, 600); } catch (e) { return /too long to fit in 3 MB/.test(e.message); } })(), "ten minutes don't fit in 3 MB");
+
 // ---- registered everywhere --------------------------------------------------------------
-const STEPS = { composite: "Composite images", mixaudio: "Mix audio" };
+const STEPS = { composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video" };
 const icons = JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes, card = read("share-card.mjs"), guide = read("guide/graph-format.html");
 for (const [type, title] of Object.entries(STEPS)) {
   const entry = new RegExp(`\\n {2,4}${type}: \\{\\n {4,6}em:"[^"]+", title:"${title}"`);
@@ -44,8 +51,8 @@ for (const [type, title] of Object.entries(STEPS)) {
 }
 const fieldsOf = (html) => html.match(/combine:"dedup", .*/)[0];
 same(fieldsOf(editor), fieldsOf(player), "both accept the same wires");
-const spoken = [...source.matchAll(/new Error\("([^"]+)"/g)].map((m) => m[1]);
-ok(spoken.length >= 5, "found the messages: " + spoken.length);
+const spoken = [...source.matchAll(/(?:new Error\(|, |^const [A-Z_]+ = )"([^"]+ [^"]+\.)"/gm)].map((m) => m[1]);
+ok(spoken.length >= 20, "found the messages: " + spoken.length);
 for (const s of spoken) {
   ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
   ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
@@ -75,12 +82,15 @@ function FILES() { return globalThis.files = {}; }
 
 // Runs in every page first: made-up media, and a note of every request that would have left this computer.
 function stub() {
-  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en");
+  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key");
   const real = window.fetch; window.asked = [];
   window.fetch = (input, opt) => {
     const u = new URL(String(input.url || input), location.href);
     if (u.hostname === "localhost" || /^(blob|data):$/.test(u.protocol)) return real(input, opt);
-    if (!/^\/(api|v1)\/[\w-]*models/.test(u.pathname.replace("/api/v1", "/api"))) window.asked.push(u.href);
+    const json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } }));
+    if (/\/chat\/completions$/.test(u.pathname)) { window.asked.push(opt.body.length); return json({ choices: [{ message: { content: "seen" } }] }); }
+    if (/\/models$/.test(u.pathname)) return json({ data: [{ id: "t/watch", name: "Watch", capabilities: { video_input: true }, architecture: { input_modalities: ["text", "video"], output_modalities: ["text"] } }] });
+    if (!/models|check-balance/.test(u.pathname)) window.asked.push(u.href);
     return Promise.reject(new TypeError("Failed to fetch"));
   };
   const canvas = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c.toDataURL("image/png"); };
@@ -95,7 +105,7 @@ function stub() {
     const b = new Uint8Array(v.buffer); for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return "data:audio/wav;base64," + btoa(s);
   };
-  Object.assign(window.media, { low: () => wav(2, 440), high: () => wav(1, 1000), silent: () => window.clips.silent, pumpkin: () => window.clips.pumpkin });
+  Object.assign(window.media, { low: () => wav(2, 440), high: () => wav(1, 1000), silent: () => window.clips.silent, pumpkin: () => window.clips.pumpkin, large: () => window.clips.large });
   window.clip = (path) => real(path).then((r) => r.blob()).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }));
   // The length of a sound or video, its channels, and how loud a tone is in some windows of it (0.5 = half of full scale).
   window.tones = async (url, ...windows) => {
@@ -106,6 +116,7 @@ function stub() {
     })];
   };
   window.rms = async (url) => { const x = (await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await (await real(url)).arrayBuffer())).getChannelData(0); let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length); };
+  window.shape = (url) => new Promise((r, no) => { const v = document.createElement("video"); v.onloadedmetadata = () => r(v.videoWidth + "x" + v.videoHeight); v.onerror = no; v.src = url; });
   window.seconds = (url) => new Promise((r, no) => { const v = document.createElement("video"); v.onloadedmetadata = () => r(+v.duration.toFixed(1)); v.onerror = no; v.src = url; });
   // The size of a picture and the colors at some points of it.
   window.colors = async (url, ...points) => {
@@ -145,6 +156,15 @@ async function browser({ run, until, open }) {
     quiet: ["soundtrack", { keepSound: true, loop: true }, { video: "video:silent", audio: "audio:high" }],
     real: ["soundtrack", { keepSound: true, audioVolume: "0" }, { video: "video:pumpkin", audio: "audio:high" }],
   };
+  // a real clip of 6 MB with sound. The cases that need every frame run once more below, without the decoder
+  Object.assign(CASES, {
+    small: ["trimvideo", {}, { video: "video:large" }],
+    part: ["trimvideo", { start: "1.4", length: 2, size: "640" }, { video: "video:first" }],
+    whole: ["trimvideo", { size: "keep" }, { video: "video:pumpkin" }],
+    late: ["trimvideo", { start: 30 }, { video: "video:pumpkin" }],
+    watch: ["llm", { model: "t/watch", prompt: "What happens?" }, { video: "video:small" }],
+    refused: ["llm", { model: "t/watch", prompt: "What happens?" }, { video: "video:large" }],
+  });
   const ids = JSON.stringify(Object.keys(CASES));
   const look = async (where, shown) => {   // shown: how a page hands over { id:{ out, error } }
     await run(`(async () => { window.got = await (${shown})(); })()`);
@@ -164,11 +184,24 @@ async function browser({ run, until, open }) {
     near((await tones("again", "video", [440, .1, 4.8], [1000, .1, .9])).slice(2), [0, .5], "and without the switch the new sound replaces it, as before");
     near((await tones("quiet", "video", [1000, .1, 4.8])).slice(2), [.5], "a silent video simply gets the new sound, repeated");
     same([await run("seconds(got.both.out.video)"), await run("seconds(got.quiet.out.video)")], [5.2, 5.2], where + ": the videos keep their length");
+    const video = async (id) => [await run(`shape(got.${id}.out.video)`), await run(`seconds(got.${id}.out.video)`)];
+    const bytes = await run("fetch(got.small.out.video).then((r) => r.arrayBuffer()).then((b) => b.byteLength)");
+    ok(bytes > 1e6 && bytes <= 3e6, `${where}: a clip of 6 MB is made to fit (${bytes})`);
+    same(await video("small"), ["832x480", 5.2], where + ": with its size and length");
+    const [before, after] = [await run("rms(clips.large)"), await run("rms(got.small.out.video)")];
+    ok(before > 0.005 && Math.abs(after / before - 1) < 0.05, `${where}: and its sound (${before} then ${after})`);
+    same(await video("part"), ["480x480", 2], where + ": two seconds of a clip");
+    near((await tones("part", "video", [440, .1, 1.8], [1000, .1, 1.8])).slice(2), [.5, 0], "with the sound of those seconds");
+    ok(await run(`got.whole.out.video === clips.pumpkin`), where + ": a clip with nothing to change is passed on as it is");
+    same(await error("late"), "The start is after the end of this video.", where + ": a start past the end");
+    const posts = await run("asked.splice(0)");
+    ok(posts.length === 1 && posts[0] > bytes && posts[0] < 4.4 * 1024 * 1024, `${where}: a model gets the small one: ${JSON.stringify(posts)} ${await error("watch")}`);
+    same(await error("refused"), "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.", where + ": without the step nothing is sent, and it says what to do");
     const [own, kept] = [await run("rms(clips.pumpkin)"), await run("rms(got.real.out.video)")];
     ok(own > 0.005 && Math.abs(kept / own - 1) < 0.15, `${where}: a real clip's sound is still there (${own} then ${kept})`);
   };
 
-  const clips = `(async () => { window.clips = { silent: await clip("/examples/practice/2-loop-pixelcut.mp4"), pumpkin: await clip("/examples/gallery/carve-a-pumpkin/carve-a-pumpkin.mp4") }; })()`;
+  const clips = `(async () => { window.clips = { silent: await clip("/examples/practice/2-loop-pixelcut.mp4"), pumpkin: await clip("/examples/gallery/carve-a-pumpkin/carve-a-pumpkin.mp4"), large: await clip("/examples/gallery/neon-shrine-duel/Animated_clip.mp4") }; })()`;
   await open("/", "typeof catalogs !== 'undefined' && !!byId && !!graph.nodes.length");
   await run(clips);
   for (const engine of ["0", "1"]) {
@@ -199,7 +232,7 @@ async function browser({ run, until, open }) {
   same(await run("asked"), [], "the editor sent nothing");
 
   await open("/play.html", "!!window.NoodleApp?.mount");
-  const page = (graph) => `<!doctype html><html><head><title>t</title><script>window.NOODLE_GRAPH = ${JSON.stringify(graph).replace(/</g, "\\u003c")}</script></head><body><button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>`;
+  const page = (graph) => `<!doctype html><html><head><meta charset="utf-8"><title>t</title><script>window.NOODLE_GRAPH = ${JSON.stringify(graph).replace(/</g, "\\u003c")}</script></head><body><button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>`;
   await run(clips);
   const graph = await run(`graphOf(${JSON.stringify(CASES)})`), engine = await run(`document.getElementById("njs-engine").textContent`);
   const runtime = await run(`[...document.scripts].map((s) => s.text).find((t) => t.includes("window.NoodleApp = (function") && !t.includes("function bundle("))`);
@@ -210,7 +243,33 @@ async function browser({ run, until, open }) {
   files["/downloads/app.html"] = { body: body(packed) };
   for (const [where, path] of [["player", "/app.html"], ["downloaded app", "/downloads/app.html"]]) {
     await open(path, "!!window.NoodleApp?.runGraph"); await run(clips);
-    for (let round = 1; round < 5; round++) await look(`${where}, run ${round}`, seen);
-    same(await run("asked"), [], where + " sent nothing");
+    for (const engine of ["0", "1"]) for (let round = 1; round < 3; round++) { await run(`localStorage.setItem("njs_engine", "${engine}"), 0`); await look(`${where}, engine ${engine}, run ${round}`, seen); }
+    same(await run("asked"), [], where + " sent nothing else");
   }
+  // Which frames a part holds, and the way round for a video the decoder can't open: one that gets lighter every second, filmed sideways.
+  const trim = (fields) => run(`(async () => {
+    const mp4 = NanoodleEngine.MP4CAT, out = await NoodleMediaTools.trimVideo(window.ramp, ${JSON.stringify(fields)}, { mp4 }), v = document.createElement("video"); v.muted = true; v.src = out; await new Promise((r) => v.onloadeddata = r);
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), light = []; c.width = v.videoWidth; c.height = v.videoHeight;
+    for (const t of [.05, .55, 1.05]) { v.currentTime = t; await new Promise((r) => v.onseeked = r); g.drawImage(v, 0, 0); light.push(Math.round(g.getImageData(c.width / 2, c.height / 2, 1, 1).data[0] / 25)); }
+    return [c.width + "x" + c.height, +v.duration.toFixed(1), light.join(), g.getImageData(4, 4, 1, 1).data[1] > 128 ? "marked top left" : g.getImageData(c.width - 4, 4, 1, 1).data[1] > 128 ? "marked top right" : "elsewhere"];
+  })()`);
+  await run(`(async () => {   // 3 s, 20 pictures a second, one step lighter every half second, a green mark top left
+    const { writer } = NanoodleEngine.MP4CAT, chunks = []; let description; const c = new OffscreenCanvas(320, 180), g = c.getContext("2d");
+    const e = new VideoEncoder({ error: console.error, output(k, m) { description ||= m.decoderConfig?.description && new Uint8Array(m.decoderConfig.description); const b = new Uint8Array(k.byteLength); k.copyTo(b); chunks.push({ b, sync: k.type === "key" }); } });
+    e.configure({ codec: "avc1.42E034", width: 320, height: 180, framerate: 20, bitrate: 1e6, avc: { format: "avc" } });
+    for (let i = 0; i < 60; i++) { const l = 25 * (1 + Math.floor(i / 10)); g.fillStyle = "rgb(" + [l, l, l] + ")"; g.fillRect(0, 0, 320, 180); g.fillStyle = "#00ff00"; g.fillRect(0, 0, 40, 40); const f = new VideoFrame(c, { timestamp: i * 5e4 }); e.encode(f, { keyFrame: i % 30 === 0 }); f.close(); }
+    await e.flush(); e.close();
+    const { box, fullbox, u16, u32 } = writer, entry = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16), u16(320), u16(180), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), u16(0xffff), box("avcC", description));
+    const file = writer.writeMp4(chunks.map((k) => k.b), [{ kind: "video", width: 320, height: 180, timescale: 20, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), samples: chunks.map((k, i) => ({ bufIdx: i, offset: 0, size: k.b.length, dur: 1, cts: 0, sync: k.sync })) }]);
+    window.flat = file.slice(); window.ramp = URL.createObjectURL(new Blob([file]));
+    window.turn = () => { const s = String.fromCharCode(...flat.subarray(-4000)), at = flat.length - Math.min(4000, flat.length) + s.indexOf("tkhd") + 4 + 40, v = new DataView(flat.buffer); [0, 65536, 0, -65536, 0].forEach((n, i) => v.setInt32(at + 4 * i, n)); window.ramp = URL.createObjectURL(new Blob([flat])); };
+  })()`);
+  const part = { start: 0.7, length: 1.5, size: "keep" };
+  same(await trim(part), ["320x180", 1.5, "2,3,4", "marked top left"], "a part begins between two key frames with the right picture");
+  await run("turn(), 0");
+  same(await trim(part), ["180x320", 1.5, "2,3,4", "marked top right"], "a video filmed sideways is turned");
+  await run(`window.can = VideoDecoder.isConfigSupported; VideoDecoder.isConfigSupported = async () => ({ supported: false }); 0`);
+  same(await trim(part), ["180x320", 1.5, "2,3,4", "marked top right"], "and the same by playing it, where the decoder can't open the file");
+  same(await run(`(async () => { const was = VideoEncoder; delete window.VideoEncoder; try { return await NoodleMediaTools.trimVideo(ramp, {}, { mp4: NanoodleEngine.MP4CAT }); } catch (e) { return e.message; } finally { window.VideoEncoder = was; } })()`), "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.", "a browser without WebCodecs says so");
+  same(await run(`(async () => { const a = new AbortController(), p = NoodleMediaTools.trimVideo(ramp, { size: "keep", start: 1 }, { mp4: NanoodleEngine.MP4CAT, signal: a.signal }); setTimeout(() => a.abort(), 200); return p.then(() => "finished", (e) => e.name); })()`), "AbortError", "Stop ends it");
 }
