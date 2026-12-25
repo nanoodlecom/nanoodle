@@ -1149,6 +1149,7 @@ I18N.fr = {
   "this model takes no instruction":"ce modèle n’accepte pas d’instruction",
   "match source":"comme l’image source",
   "model default":"par défaut du modèle",
+  "Runs use this size. Shared links and saved files carry a copy of up to 1024 px.":"Les exécutions utilisent cette taille. Les liens partagés et les fichiers enregistrés contiennent une copie de 1024 px maximum.",
   "This model takes text only — the image wire stays, but this run ignores it.":"Ce modèle n’accepte que du texte — le fil image reste, mais cette exécution l’ignore.",
   "This model takes an image only — the prompt wire stays, but this run ignores it.":"Ce modèle n’accepte qu’une image — le fil du prompt reste, mais cette exécution l’ignore.",
   "“{id}” is a 3D model — add a 🧊 3D model node":"« {id} » est un modèle 3D — ajoutez un nœud 🧊 Modèle 3D",

@@ -1149,6 +1149,7 @@ I18N.de = {
   "this model takes no instruction":"dieses Modell nimmt keine Anweisung",
   "match source":"wie das Quellbild",
   "model default":"Modellstandard",
+  "Runs use this size. Shared links and saved files carry a copy of up to 1024 px.":"Läufe nutzen diese Größe. Geteilte Links und gespeicherte Dateien enthalten eine Kopie bis 1024 px.",
   "This model takes text only — the image wire stays, but this run ignores it.":"Dieses Modell nimmt nur Text — die Bildleitung bleibt, dieser Lauf ignoriert sie.",
   "This model takes an image only — the prompt wire stays, but this run ignores it.":"Dieses Modell nimmt nur ein Bild — die Prompt-Leitung bleibt, dieser Lauf ignoriert sie.",
   "“{id}” is a 3D model — add a 🧊 3D model node":"„{id}“ ist ein 3D-Modell — füge einen 🧊 3D-Modell-Knoten hinzu",

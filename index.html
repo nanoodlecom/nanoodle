@@ -2840,7 +2840,7 @@ const NEEDS_SRC_IDS = new Set(["hidream-e1-1", "wan-2.6-image-edit", "vidu-q2-re
 // run, so this is the CHEAPEST bill for a size: a target size at the fewest blocks its area needs on the
 // cheapest algorithm, any other mode (scale/source) at one block. Never $0, never an overstatement; the
 // caller labels it "from". Falls back to pricing.starting_at. Twin: play.html.
-function blockTariffUsd(pricing, size){
+function blockTariffUsd(pricing, size, src){
   const p = pricing || {}, rows = Array.isArray(p.tariffs) ? p.tariffs : [];
   const num = (x)=> (x!=null && isFinite(+x) && +x>0) ? +x : null;
   const area = num((p.target_megapixels || {})[size]);
@@ -2853,7 +2853,8 @@ function blockTariffUsd(pricing, size){
       // e.g. Standard V2 1024→2K = 1×$0.08, 2048→8K = 3×$0.08 = $0.24, not $0.10/$0.30). A floor must count it.
       if(area!=null && mode!=="target" && !(mode==="scale" && p.target_integer_scale_tariff)) continue;
       if(area==null && size && rows.some(x=> x && x[size]) && mode!==size) continue;   // scale/source pick → that mode
-      const blocks = area!=null ? Math.ceil(area / (num(t.megapixels_per_block) || area)) : 1;
+      const mp = area!=null ? area : src ? src.pixels/1e6 * (mode==="scale" ? src.factor*src.factor : 1) : null;   // src: the picture is known already
+      const blocks = mp!=null ? Math.ceil(mp / (num(t.megapixels_per_block) || mp)) : 1;
       const v = Math.round(usd * blocks * 1e6) / 1e6;
       if(best==null || v<best) best = v;
     }
@@ -2869,10 +2870,10 @@ function imagePricing(pricing, opts){
 }
 // Its price per size. No per-size price but a block tariff / starting_at (Topaz) → a per-size FLOOR map (floor:true),
 // so every label reads "from $X/img" and the run total turns "~" (see blockTariffUsd).
-function imageSizePrices(pricing, resolutions){
+function imageSizePrices(pricing, resolutions, src){
   const per = pricing?.per_image || {}, floor = {};
   if(Object.keys(per).length) return { per, floor:false };
-  for(const r of (resolutions.length ? resolutions : [""])){ const u = blockTariffUsd(pricing, r); if(u!=null) floor[r || "default"] = u; }
+  for(const r of (resolutions.length ? resolutions : [""])){ const u = blockTariffUsd(pricing, r, src); if(u!=null) floor[r || "default"] = u; }
   return Object.keys(floor).length ? { per:floor, floor:true } : { per, floor:false };
 }
 // What a model cannot run without, read from its raw catalog entry: "picture", "mask", "audio" or "video". The catalog has
@@ -2945,6 +2946,7 @@ function normImg(m){
     promptNA: m.supported_parameters?.prompt_length?.status==="not_applicable",   // takes no instruction (eraser/upscaler/cutout) → never a default
     nsfw: !!m.capabilities?.nsfw,
     params: imageParams(m.supported_parameters),                       // the rest of its declared settings → the ⚙️ Model options block
+    limit: pictureLimit(m),                                             // the largest picture it takes
     knobs: imageKnobSpec(m.supported_parameters),                      // negative prompt / steps / guidance / prompt expansion the catalog advertises (MOSS Image)
     price: v!=null ? `${priceFrom?"from ":""}$${(+v).toFixed(3)}/img` : "" };
 }
@@ -4688,6 +4690,26 @@ function imageParams(sp){
 }
 // The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
 // needs a choice which isn't made.
+// The largest picture a model takes, as far as its catalog entry says: a long side, a number of pixels, and for an upscaler
+// the pixels that may come out. undefined when a 4096 px picture is fine.
+function pictureLimit(m){
+  const sp = m?.supported_parameters || {}, p = sp.input_image_constraints?.provider || {};
+  const edge = Math.min(p.max_width || 4096, p.max_height || 4096), pixels = p.max_total_pixels || 4096*4096, out = sp.max_output_pixels;
+  return edge<4096 || pixels<4096*4096 || out ? { edge, pixels, out, factor:sp.fixed_upscale_factor || sp.upscale_factor?.default || 1 } : undefined;
+}
+// How many times longer the sides of the result are.
+function upscaleFactor(limit, fields){ return fields.size==="scale" ? +fields.modelOpts?.upscale_factor || limit?.factor || 1 : 1; }
+// The long side a w × h picture can keep.
+function edgeWithin(limit, fields, w, h){
+  const long = Math.max(w, h), most = Math.min(limit.pixels, (limit.out || Infinity)/upscaleFactor(limit, fields)**2);
+  return Math.floor(Math.min(long, limit.edge, w*h>most ? long*Math.sqrt(most*0.998/(w*h)) : long));
+}
+// What an upscaler gets to work on, once the picture on the wire is known: its pixels and the factor. For models billed by area.
+function sourceArea(limit, fields, size){
+  if(!size) return null;
+  const long = Math.max(size[0], size[1]), k = (limit ? edgeWithin(limit, fields, size[0], size[1]) : long)/long;
+  return { pixels:size[0]*size[1]*k*k, factor:upscaleFactor(limit, fields) };
+}
 function fitImageOpts(opts, params, size){
   const out = {};
   for(const [k, v] of Object.entries(opts || {})){
@@ -5941,7 +5963,7 @@ function livePrice(kind, fields, nodeFilter, n){
   if(kind==="image"){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
     if(imageOutputIsGif(fields)) return t("GIF · billed on tokens");
-    const per = pricesWithOpts(it, fields.modelOpts);
+    const per = pricesWithOpts(it, fields.modelOpts, sourceArea(it.limit, fields, wiredPictureSize(n)));
     const floor = matchFloor(fields), v = floor ?? per[fields.size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
     if(v==null) return it.price||"";
     // A fixed_image_count model bills unit × N every single run, so "$0.020/img" is the headline lie
@@ -5978,15 +6000,16 @@ function livePrice(kind, fields, nodeFilter, n){
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
 // string. Used to estimate image spend, which /v1/images/generations omits from its response.
-function pricesWithOpts(it, opts){
-  return it?.optPricing ? imageSizePrices(imagePricing(it.optPricing, opts), it.resolutions || []).per : it?.sizePrices || {};
+function pricesWithOpts(it, opts, src){
+  return it?.optPricing ? imageSizePrices(imagePricing(it.optPricing, opts), it.resolutions || [], src).per : it?.sizePrices || {};
 }
+function wiredPictureSize(n){ const l = n && graph.links.find(l=> l.to.node===n.id && l.to.port==="image"); return l && byId(l.from.node)?._pictureSize; }
 function matchFloor(fields){
   const it = fields.matchSource && catItem("image", fields.model);
   return it && !it.aspect ? shapeFloor(shapeChoices((it.resolutions || []).map(r=>[r, r])).list, pricesWithOpts(it, fields.modelOpts)) : null;
 }
-function imageUnitUsd(model, size, opts){
-  const per = pricesWithOpts(catItem("image", model), opts);
+function imageUnitUsd(model, size, opts, picture){
+  const it = catItem("image", model), per = pricesWithOpts(it, opts, sourceArea(it?.limit, { size, modelOpts:opts }, picture));
   const v = per[size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
   return (v!=null && isFinite(+v)) ? +v : null;
 }
@@ -6613,7 +6636,7 @@ function nodeUnitUsd(n){
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
     if(imageOutputIsGif(fields)) return null;
-    const u = matchFloor(fields) ?? imageUnitUsd(fields.model, fields.size, fields.modelOpts); if(u==null) return null;
+    const u = matchFloor(fields) ?? imageUnitUsd(fields.model, fields.size, fields.modelOpts, wiredPictureSize(n)); if(u==null) return null;
     // Price the images the run will ACTUALLY be billed for (genImage accrues unit×urls.length): fixed_image_count
     // models (midjourney/higgsfield) always return N regardless of the request; otherwise clamp the requested
     // variations to what the model can return, so a stale/over-set count can't inflate the estimate either.
@@ -7743,6 +7766,7 @@ const NODE_TYPES = {
     inputs:[], outputs:[{name:"image", type:"image"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.image ? `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>` : `<span class="dim empt">no image yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      ${pictureSizeLine()}
       <div class="two upways">
         <button class="ubtn" data-up="file">⬆ <span>Upload</span></button>
         <button class="ubtn" data-up="cam">📷 <span>Webcam</span></button>
@@ -7754,7 +7778,7 @@ const NODE_TYPES = {
         <div class="two"><button class="ubtn" data-up="snap">● <span>Capture</span></button><button class="ubtn" data-up="stop">✕ <span>Cancel</span></button></div>
       </div>${optFlagHtml(n)}`,
     mount: mountUpload,
-    async run(n){ if(!n.fields.image){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await sampleInput(n.fields.image, "image") }; }
+    async run(n){ if(!n.fields.image){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await sampleInput(await fullPicture(n.fields.image), "image") }; }
   },
 
   aupload: {
@@ -8104,6 +8128,7 @@ const NODE_TYPES = {
       return `
       ${modelFieldHTML(n)}
       <div class="maskwrap" data-maskwrap>${canvasHTML}</div>
+      ${pictureSizeLine()}
       ${sourceCtrls}
       ${maskCtrls}
       <div data-dims></div>
@@ -9491,15 +9516,15 @@ function plainPicture(url){
     img.src = url;
   });
 }
-// One picture in at most room characters: { url, w, h, sw, sh }, or null when it can't get that small.
-function encodePicture(url, room){
+// One picture in at most room characters: { url, w, h, sw, sh }, or null when it can't get that small. edge caps its long side.
+function encodePicture(url, room, edge){
   return new Promise((res, rej)=>{
     const img = new Image();
     img.onload = ()=>{
       try{
-        const sw = img.naturalWidth, sh = img.naturalHeight, least = PICTURE_MIN_EDGE/Math.max(sw, sh);
+        const sw = img.naturalWidth, sh = img.naturalHeight, least = PICTURE_MIN_EDGE/Math.max(sw, sh), first = Math.min(1, (edge || Infinity)/Math.max(sw, sh));
         const c = document.createElement("canvas"), cx = c.getContext("2d", { willReadFrequently:true });
-        for(let scale=1; ;){
+        for(let scale=first; ;){
           const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
           c.width = w; c.height = h;
           // A canvas over this browser's limit (phones) ignores every stroke and would send a blank picture: see whether one dot stays.
@@ -9511,7 +9536,7 @@ function encodePicture(url, room){
             cx.drawImage(img, 0, 0, w, h);
             const type = canvasHasAlpha(cx, w, h) ? "image/webp" : "image/jpeg";   // Safari writes PNG where WebP is asked for
             let out = "";
-            for(const quality of scale===1 ? [0.95, 0.9, 0.85] : [0.85]){
+            for(const quality of scale===first ? [0.95, 0.9, 0.85] : [0.85]){
               out = c.toDataURL(type, quality);
               if(out.length<=room && isPicture(out)){ res({ url:out, w:w, h:h, sw:sw, sh:sh }); return; }
             }
@@ -9566,15 +9591,20 @@ async function withFittedPictures(n, inp){
   n._sent = null;   // the notes of an earlier run
   if(!PICTURE_PORTS[n.type]) return inp;
   const out = Object.assign({}, inp), chat = n.type==="llm";
-  if(n.type==="inpaint" && out.image==null) out.image = n.fields.image;
+  if(n.type==="inpaint" && out.image==null) out.image = await fullPicture(n.fields.image);
   const wired = wiredPictures(n, out);
   if(!wired.some(p=> isLocalMedia(p.url))) return inp;
+  const limit = await modelPictureLimit(n);
   const light = JSON.stringify([n.fields, out]), linked = chat && /^https?:/i.test(out.audio);
-  if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light) && !wired.some(p=> isOddPicture(p.url))) return inp;   // the usual case: nothing to do
+  if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light) && !limit && !wired.some(p=> isOddPicture(p.url))) return out.image===n.fields.image ? inp : out;   // the usual case: nothing to do
   const sent = await sentPictures(n, out);
   if(!sent.length) return inp;
   let room = PICTURE_ROOM - textWeight(n.fields);
   for(const p of sent) if(isLocalMedia(p.url)) p.url = await plainPicture(await urlToDataUrl(p.url));
+  if(limit) for(const p of sent){
+    const size = isLocalMedia(p.url) && await pictureSize(p.url), edge = size && edgeWithin(limit, n.fields, size[0], size[1]);
+    if(edge && edge<Math.max(size[0], size[1])) Object.assign(p, await encodePicture(p.url, PICTURE_ROOM, edge) || {});
+  }
   for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""]]){
     if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
     // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
@@ -9584,7 +9614,7 @@ async function withFittedPictures(n, inp){
   if(mask) room -= (await maskToSource(mask, sent[0].url)).length;
   const fitted = await fitPictures(sent.map(p=> p.url), room);
   if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
-  notePictures(n, fitted);
+  notePictures(n, fitted.map((p, i)=> p.w || !sent[i].w ? p : sent[i]));   // shrunk for the model's own limit, then small enough
   for(const k in out) if(Array.isArray(out[k])) out[k] = out[k].slice();   // the list belongs to the step it came from
   sent.forEach((p, i)=>{ if(Array.isArray(out[p.port])) out[p.port][p.i] = fitted[i].url; else out[p.port] = fitted[i].url; });
   return out;
@@ -9840,9 +9870,64 @@ async function decideRun(f, model, text, imgs, lim, send, toDataUrl){
   if(mode==="yesno" && (f.gate===true || f.gate==="true") && out.decision.yes < 0.5) throw decideGateError(out.decision);
   return out;
 }
+/* A picture a person adds is kept twice. The graph holds a 1024 px copy: for the card, share links and saved files. A run
+   uses one of up to 4096 px that stays in this browser. It is found by the small copy itself, so undo, duplicates and a
+   reopened file need nothing extra, and where it is missing the small one runs. */
+const PICTURE_EDGE = 4096, PICTURES_KEPT = 100;
+const NEW_PICTURES = new Map();   // small copy → its large one, until that is stored
+function keepFullPicture(small, url){
+  const job = encodePicture(url, PICTURE_ROOM*0.8, PICTURE_EDGE).then(p=> p && Math.max(p.w, p.h)>1024 ? { url:p.url, w:p.w, h:p.h } : null).catch(()=> null);
+  NEW_PICTURES.set(small, job);
+  job.then(async full=>{ if(!full || await pictureStore(small, full)) NEW_PICTURES.delete(small); });
+}
+// Reads the large copy of a small one, or stores it. null when it isn't there or this browser keeps nothing.
+async function pictureStore(small, full){
+  let db;
+  try{
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(small)), key = Array.from(new Uint8Array(hash), b=> b.toString(16).padStart(2, "0")).join("");
+    db = await new Promise((res, rej)=>{
+      const req = indexedDB.open("nanoodle-pictures", 1);
+      req.onupgradeneeded = ()=> req.result.createObjectStore("files").createIndex("at", "at");
+      req.onsuccess = ()=> res(req.result); req.onerror = ()=> rej(req.error);
+    });
+    return await new Promise((res, rej)=>{
+      const tx = db.transaction("files", full ? "readwrite" : "readonly"), files = tx.objectStore("files");
+      const req = full ? files.put({ ...full, at:Date.now() }, key) : files.get(key);
+      if(full) files.count().onsuccess = (e)=>{   // the oldest make room
+        let extra = e.target.result - PICTURES_KEPT;
+        if(extra>0) files.index("at").openKeyCursor().onsuccess = (c)=>{ const at = c.target.result; if(at && extra-- > 0){ files.delete(at.primaryKey); at.continue(); } };
+      };
+      tx.oncomplete = ()=> res(full || req.result || null); tx.onabort = tx.onerror = ()=> rej(tx.error);
+    });
+  }catch(_){ return null; }
+  finally{ db?.close(); }
+}
+const modelPictureLimit = async (n)=> NODE_TYPES[n.type].modelKind==="image" ? catItem("image", n.fields.model)?.limit : undefined;
+const largePicture = async (small)=> isPicture(small) ? await (NEW_PICTURES.get(small) || pictureStore(small)) : null;
+async function fullPicture(small){ return (await largePicture(small))?.url || small; }
+// Under the picture of a card: the size a run will use.
+async function showPictureSize(n){
+  const line = n.el?.querySelector("[data-picsize]"), small = n.fields.image; if(!line) return;
+  const full = small && await largePicture(small), size = full ? [full.w, full.h] : small && await pictureSize(small);
+  if(n.fields.image!==small) return;
+  n._pictureSize = size;
+  for(const l of graph.links){ const dn = l.from.node===n.id && byId(l.to.node); if(dn) updateNodePrice(dn); }   // some models bill by area
+  refreshRunEstimate();
+  line.textContent = size ? size.join(" × ") : ""; line.hidden = !size;
+}
+const pictureSizeLine = ()=> `<div class="fhint" data-picsize hidden title="${esc(t("Runs use this size. Shared links and saved files carry a copy of up to 1024 px."))}"></div>`;
+function cameraPicture(video){
+  const w = video.videoWidth, h = video.videoHeight, small = scaledDataURL(video, w, h);
+  if(Math.max(w, h)>1024) keepFullPicture(small, scaledDataURL(video, w, h, PICTURE_EDGE));
+  return small;
+}
 function fileToDataURL(file, cb){
   const img = new Image();
-  img.onload = ()=> cb(scaledDataURL(img, img.naturalWidth, img.naturalHeight));
+  img.onload = ()=>{
+    const small = scaledDataURL(img, img.naturalWidth, img.naturalHeight);
+    if(Math.max(img.naturalWidth, img.naturalHeight)>1024) keepFullPicture(small, img.src);
+    cb(small);
+  };
   img.onerror = ()=> flash("couldn’t read that image");
   const fr = new FileReader(); fr.onload = ()=> img.src = fr.result; fr.readAsDataURL(file);
 }
@@ -10039,7 +10124,7 @@ function mountUpload(n){
         try{ stream = await navigator.mediaDevices.getUserMedia({video:true}); video.srcObject=stream; cambox.hidden=false; }
         catch(err){ flash(t("webcam unavailable")+": "+err.message); }
       }
-      else if(act==="snap"){ if(video.videoWidth){ setImage(scaledDataURL(video, video.videoWidth, video.videoHeight)); } stopCam(); }
+      else if(act==="snap"){ if(video.videoWidth){ setImage(cameraPicture(video)); } stopCam(); }
       else if(act==="stop") stopCam();
       else if(act==="tex"){ stopCam(); openTextureMaker(n, b, setImage); }
     };
@@ -10065,10 +10150,12 @@ function mountUpload(n){
     if(img) fileToDataURL(img, setImage);
   });
   redrawTexture(n);
+  showPictureSize(n);
 }
 // The card's preview, and any Inpaint node brushing this wired picture: it can load its canvas right now, no run needed.
 function showUploadImage(n){
   n.el.querySelector("[data-uprev]").innerHTML = `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>`;
+  showPictureSize(n);
   for(const l of (graph.links||[])){
     const dn = l.from.node===n.id ? byId(l.to.node) : null;
     if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
@@ -11162,8 +11249,7 @@ document.addEventListener("drop", (e)=>{
       const node = addNode("upload", x, y, {});
       fileToDataURL(item.f, (url)=>{
         node.fields.image = url;
-        const prev = node.el && node.el.querySelector("[data-uprev]");
-        if(prev) prev.innerHTML = `<img src="${esc(url)}" alt="${t("image")}"/>`;
+        if(node.el) showUploadImage(node);
         save();
       });
       return node;
@@ -11194,7 +11280,7 @@ function inpaintWiredUpstream(n){                          // the node feeding t
 }
 function inpaintWiredSource(n){                            // wired source pixels available without a run
   const w = inpaintWiredUpstream(n); if(!w) return null;
-  return w.up.out?.[w.port] ?? (w.up.type==="upload" ? w.up.fields.image : null) ?? null;
+  return (w.up.type==="upload" && w.up.fields.image) || w.up.out?.[w.port] || null;   // an upload's small copy: the brush needs no more
 }
 function mountInpaint(n){
   const el = n.el;
@@ -11253,6 +11339,7 @@ function mountInpaint(n){
       // pixels are on screen → surface the brush knobs / wired chip the body kept hidden
       el.querySelector("[data-maskctrls]")?.removeAttribute("hidden");
       el.querySelector("[data-wiredhint]")?.removeAttribute("hidden");
+      if(url===n.fields.image) showPictureSize(n);
       if(store) save();
     };
     img.onerror = ()=> flash("couldn’t read that image");
@@ -11270,7 +11357,7 @@ function mountInpaint(n){
         try{ stream = await navigator.mediaDevices.getUserMedia({video:true}); video.srcObject=stream; cambox.hidden=false; }
         catch(err){ flash(t("webcam unavailable")+": "+err.message); }
       }
-      else if(act==="snap"){ if(video?.videoWidth){ setImage(scaledDataURL(video, video.videoWidth, video.videoHeight)); } stopCam(); }
+      else if(act==="snap"){ if(video?.videoWidth){ setImage(cameraPicture(video)); } stopCam(); }
       else if(act==="stop") stopCam();
     };
   });
@@ -15176,7 +15263,7 @@ const CTX = {
     // Bill as soon as the paid request returns: a failed content load below must not drop the charge.
     // GIF output is token-settled: never invent a still sizePrices amount when settlement is absent.
     const gifOut = !!(extra && typeof extra==="object" && String(extra.output_format||"").toLowerCase()==="gif");
-    const unit = gifOut ? null : imageUnitUsd(model, size, extra);
+    const unit = gifOut ? null : imageUnitUsd(model, size, extra, imageDataUrl && catItem("image", model)?.optPricing?.tariffs ? await pictureSize([].concat(imageDataUrl)[0]) : null);
     accrue(j, unit!=null ? unit*rawUrls.length : null, r, key);
     const urls = [];
     for(const u of rawUrls){

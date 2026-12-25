@@ -138,7 +138,7 @@ const REAL = [
   extractConst("IMAGE_ASPECT"), extractFn("aspectFromParams"), extractFn("imageAspectSpec"),
   extractFn("imageAspectExtra"), extractFn("takesNoPrompt"),
   extractFn("imageKnobSpec"), extractFn("imageKnobExtra"),
-  extractFn("imageModelOpts"), extractFn("imgExtra"), extractFn("b64ImageMime"), extractFn("pricesWithOpts"), extractFn("imageUnitUsd"),
+  extractFn("imageModelOpts"), extractFn("imgExtra"), extractFn("b64ImageMime"), extractFn("sourceArea"), extractFn("wiredPictureSize"), extractFn("pricesWithOpts"), extractFn("imageUnitUsd"),
   extractFn("normalizeLoraUrl"), extractFn("loraFamily"), extractFn("loraKind"),
   extractFn("imageTakesLora"), extractFn("modelTakesLora"), extractFn("loraCap"),
   extractFn("nodeLoras"), extractFn("loraBodyFor"), extractFn("loraParams"),

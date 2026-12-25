@@ -47,6 +47,10 @@ function stub(lists) {
   };
   window.useLibrary = (on) => { localStorage.setItem("njs_engine", "0"); if (!on) return; localStorage.removeItem("njs_engine"); if (window.byLibrary != null) return; window.byLibrary = 0;
     const E = window.NanoodleEngine; for (const k of Object.keys(E.RUNNERS)) { const f = E.RUNNERS[k]; E.RUNNERS[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } };
+  // A 3000 × 2000 photo put into a file box, and the width of every picture the requests since then carry.
+  window.addPhoto = async (input) => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2000; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
+    const files = new DataTransfer(); files.items.add(new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "photo.jpg", { type: "image/jpeg" })); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
+  window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || "brush", await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
   // A request, with a picture named after the one it carries.
   window.sent = () => JSON.stringify(posts.splice(0), (k, v) => typeof v === "string" && /^data:/.test(v) ? Object.keys(P).find((n) => P[n] === v) || v.slice(0, 22) : v);
 }
@@ -113,6 +117,7 @@ const KEPT = [["image", "sam3-image", "This model needs a picture. Use it on the
   ["ivideo", "kling-v2-avatar-standard", "This model needs a sound. Use it on the Avatar / lipsync step."], ["ivideo", "wan-22-animate", "This model needs a video. Use it on the Video edit step."],
   ["vedit", "veed/lipsync-v2", "This model needs a sound, which this step can’t take. Pick another model."], ["edit", "google/virtual-try-on", "needs 2 images (person, garment)"], ["edit", "qwen-image-2.1/edit", ""]];
 
+const APP = '<div id="app-inputs"></div><div class="run-row"><button id="app-run">Run</button></div><div id="app-status"></div><div id="app-output"></div>';
 // The player picks with its own copy of the rules.
 const PLAY = readFileSync(new URL("../play.html", import.meta.url), "utf8");
 const suits = vm.runInNewContext(PLAY.slice(PLAY.indexOf("const INPAINT_OK = {"), PLAY.indexOf("function isDecisionRaw(m)")) + "; modelSuits", { isDecisionRaw: () => false });
@@ -156,8 +161,29 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
+  // A photo someone adds: the graph and the card hold a small copy, a run sends the large one. That lasts over a reload, and without it the small copy runs.
+  // The eraser takes 4 megapixels at most, so it gets less. An upscaler billed by area is priced by the photo.
+  const photoGraph = { v: 1, nodes: [{ id: "photo", type: "upload", x: 0, y: 0, fields: {} }, { id: "both", type: "edit", x: 400, y: 0, fields: { model: "nano-banana-3", size: "1k", prompt: "both" } }, { id: "brush", type: "inpaint", x: 800, y: 0, fields: { model: "flux-pro/v1/erase", size: "auto" } },
+    { id: "big", type: "edit", x: 400, y: 600, fields: { model: "topaz-image-upscale", size: "scale", prompt: "big", modelOpts: { topaz_model: "Bloom" } } }],
+    links: ["both", "big"].map((to) => ({ id: "l" + to, from: { node: "photo", port: "image" }, to: { node: to, port: "image" } })) };
+  const line = (id) => run(`byId("${id}").el.querySelector("[data-picsize]")?.textContent`), runPhoto = async () => { await run(`runGroup(["both", "brush", "big"]).then(() => 0)`); return await run("widths()"); };
+  await run(`applyGraphData(${JSON.stringify(photoGraph)}), 0`);
+  await run(`addPhoto(byId("photo").el.querySelector("[data-upfile]")).then(() => addPhoto(byId("brush").el.querySelector("[data-upfile]"))).then(() => 0)`);
+  await until(`["photo", "brush"].every((id) => byId(id).fields.image)`);
+  const LARGE = '{"big":[3000],"both":[3000],"brush":[2505,2505]}', SMALL = '{"big":[1024],"both":[1024],"brush":[1024,1024]}', keep = await run(`byId("brush").fields.mask = P.tall, JSON.stringify(serializeGraph())`);
+  for (const [i, engine] of ["the built-in senders", "the library"].entries()) { await run(`useLibrary(${!!i}), 0`); for (const n of [1, 2]) { const got = await runPhoto(); ok(got === LARGE, `editor: run ${n} by ${engine} sends the whole photo and a mask that fits, not ${got}`); } }
+  ok(await run("pictureSize(byId('photo').fields.image).then(String)") === "1024,683" && !/3000/.test(keep) && keep.length < 9e5, "editor: the graph holds the small copy only");
+  ok(await line("photo") === "3000 × 2000" && await line("brush") === "3000 × 2000", "editor: the card shows the size a run uses, not " + await line("photo"));
+  ok(await run(`nodeUnitUsd(byId("big"))`) === 0.96, "editor: an upscale is priced by the photo, not " + await run(`nodeUnitUsd(byId("big"))`));
+  await open("/", "typeof catalogs !== 'undefined' && catalogs.image?.length > 0 && !!window.crypto");
+  await run(`useLibrary(false), applyGraphData(${keep}), 0`);
+  let got = await runPhoto(); ok(got === LARGE, "editor: a reopened graph still sends the whole photo, not " + got);
+  await run(`new Promise((r) => { const q = indexedDB.deleteDatabase("nanoodle-pictures"); q.onsuccess = q.onerror = () => r(0); }).then(() => (applyGraphData(${keep}), 0))`);
+  got = await runPhoto(); ok(got === SMALL, "editor: with the browser store cleared the small copy runs: " + got);
+  await until(`byId("photo").el.querySelector("[data-picsize]")?.textContent === "1024 × 683"`, 5000).catch(() => ok(false, "editor: the card shows the small size when only that is left"));
+
   await open("/play.html", "!!window.NoodleApp?.mount");
-  await run(`pictures(); document.body.innerHTML = '<div id="app-inputs"></div><button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = graphOf(${JSON.stringify(graph.map((c) => c.set ? { ...c, fields: { ...c.fields, modelOpts: Object.fromEntries(Object.entries(c.want).filter(([k]) => k !== "size")) } } : c))}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = graphOf(${JSON.stringify(graph.map((c) => c.set ? { ...c, fields: { ...c.fields, modelOpts: Object.fromEntries(Object.entries(c.want).filter(([k]) => k !== "size")) } } : c))}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
   for (const c of CASES.filter((c) => c.pick)) {
     const box = `[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(${JSON.stringify(c.id)})).querySelector(".modelsel")`;
     await until(`{ const x = ${box}; x.focus(); const o = x.closest(".modelpick").querySelector('[data-id="${c.pick}"]'); if (o) { o.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); x.blur(); } !!o; }`, 10000);
@@ -165,7 +191,14 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const shapes = `JSON.stringify(["wide", "tall", "saved square"].map((id) => [...[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(" " + id)).querySelectorAll("select")].filter((x) => !x.closest(".field").hidden).map((x) => x.selectedOptions[0].text)))`;
   await until(`${shapes} === '[["match source"],["2k","match source"],["1024*1024"]]'`, 5000).catch(async () => ok(false, "player: the size control shows what will be sent, not " + await run(shapes)));
   await until(`[...document.querySelectorAll("textarea")].filter((x) => x.closest(".field").hidden).length === 3`, 5000).catch(() => ok(false, "player: the instruction is not asked for when the model takes none"));
-  await rounds("player", `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`);
+  const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
+  await rounds("player", pressRun);
+  await open("/play.html", "!!window.NoodleApp?.mount");
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify(photoGraph)}; NoodleApp.mount(), 0`);
+  await run(`[...document.querySelectorAll('#app-inputs input[type="file"]')].reduce((done, x) => done.then(() => (x.__mask = P.tall, addPhoto(x))), Promise.resolve()).then(() => 0)`);
+  await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
+  await until(`/1\\.05/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
+  await run(pressRun); got = await run("widths()"); ok(got === LARGE, "player: a run sends the whole photo, not " + got);
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);
 process.exit(failed ? 1 : 0);

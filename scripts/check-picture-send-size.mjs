@@ -45,9 +45,9 @@ async function shared() {
       return c;
     };
     const canvasHasAlpha = (cx, w, h) => cx.getImageData(0, 0, w, h).data[3] < 255;
-    return new Function("MEDIA_INLINE_MAX", "Image", "document", "canvasHasAlpha", "t", "urlToDataUrl", "chatModelCan", "portIdx",
+    return new Function("MEDIA_INLINE_MAX", "Image", "document", "canvasHasAlpha", "t", "urlToDataUrl", "chatModelCan", "fullPicture", "modelPictureLimit", "portIdx",
       blocks[0] + "\nconst sentPictures = wiredPictures;\nreturn { PICTURE_ROOM, encodePicture, fitPictures, withFittedPictures, fitPortrait, fitForLibrary, notePictures, noteTrim, keepSentNotes, SENT_NOTES };")
-      (LIMIT, Image, { createElement: canvas }, canvasHasAlpha, (s) => s, async (u) => /^https/.test(u) ? (downloads++, track) : u, () => true, (k) => +(k.match(/\d+$/) || [1])[0]);
+      (LIMIT, Image, { createElement: canvas }, canvasHasAlpha, (s) => s, async (u) => /^https/.test(u) ? (downloads++, track) : u, () => true, async (u) => u, async () => null, (k) => +(k.match(/\d+$/) || [1])[0]);
   };
   const total = (list) => list.reduce((n, p) => n + p.url.length, 0);
   const { PICTURE_ROOM, fitPictures, withFittedPictures, fitPortrait, fitForLibrary, keepSentNotes, SENT_NOTES } = make();
