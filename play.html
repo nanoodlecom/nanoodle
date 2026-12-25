@@ -14031,6 +14031,8 @@ window.NoodleApp = (function () {
   "person":{es:"persona",fr:"personne",de:"Person",pt:"pessoa",ja:"人物"},
   "garment":{es:"prenda",fr:"vêtement",de:"Kleidungsstück",pt:"peça de roupa",ja:"衣服"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
+  "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
+  "Auto":{es:"Automático",fr:"Automatique",de:"Automatisch",pt:"Automático",ja:"自動"},
   "this model always returns {n} images — you pay for all {n}":{es:"este modelo siempre devuelve {n} imágenes — pagas por las {n}",fr:"ce modèle renvoie toujours {n} images — vous payez les {n}",de:"dieses Modell liefert immer {n} Bilder — du zahlst für alle {n}",pt:"este modelo sempre retorna {n} imagens — você paga pelas {n}",ja:"このモデルは常に画像を{n}枚返します — {n}枚すべてに課金されます"},
   "Person":{es:"Persona",fr:"Personne",de:"Person",pt:"Pessoa",ja:"人物"},
   "Garment":{es:"Prenda",fr:"Vêtement",de:"Kleidungsstück",pt:"Peça de roupa",ja:"衣服"},
@@ -14669,6 +14671,9 @@ window.NoodleApp = (function () {
   }
   function videoDefaultFields(fields, ctx){
     const f = Object.assign({}, fields || {});
+    // PixVerse v4.5 and v5 name resolution and shape in one size, such as "720p_9:16". Its first half sets the price.
+    const pp = (ctx && ctx.params) || {}, tier = pp.size && !pp.resolution && /^(\d+p)_/.exec(f.size || videoSettingDefault(ctx, "size") || "");
+    if(tier) f.resolution = tier[1];
     if(f.resolution==null || f.resolution===""){
       const r = videoSettingDefault(ctx, "resolution");
       if(r!=null) f.resolution = r;
@@ -16332,10 +16337,8 @@ function imgExtra(n){
     ],
     tts: [
       { id:"voice",           type:"select",   applies:"cat:voices" },
-      // every model advertising supported_parameters.language currently defaults it to "Auto" (Qwen
-      // Audio 3.0 TTS Flash, Qwen-3-TTS-1.7B, bytedance/seed-speech-tts-2.0) — a static default here
-      // (like response_format:"mp3" below) omits the no-op value without needing a per-call catalog
-      // read; mirrors the editor's audioFields(), which resolves it from supported_parameters.language.default.
+      // "Auto" is never sent, nor is the catalog's own default (supported_parameters.language.default) —
+      // mirrors the editor's audioFields(). A list without a default (HeyGen) sends nothing until one is picked.
       { id:"language",        type:"select",   default:"Auto", applies:"cat:language" },
       { id:"speed",           type:"number", default:1 },
       { id:"instructions",    type:"textarea" },
@@ -16379,6 +16382,12 @@ function imgExtra(n){
     if(typeof (s && s.message)==="string" && s.message.trim()) return s.message.trim();
     return st || "FAILED";
   }
+  // The spoken language to send. HeyGen's list names no default, and the editor used to fill in and save its first
+  // entry, Arabic. A stored first entry of such a list therefore means Auto, unless it was picked (languagePicked).
+  function spokenLanguage(f, spec){
+    const v = f.language;
+    return spec && spec.default==null && v===(spec.values||[])[0] && f.languagePicked!==v ? "" : v;
+  }
   async function collectAudioParams(n){
     const body = {};
     let m = null;
@@ -16403,7 +16412,7 @@ function imgExtra(n){
     const wireKey = function(id){ return (id==="number_of_songs" && sp && sp.generation_count_parameter) ? sp.generation_count_parameter : id; };
     for(const f of (AUDIO_PARAMS[n.type]||[])){
       if(!applies(f)) continue;
-      let v = n.fields[f.id], key = wireKey(f.id);
+      let v = f.id==="language" ? spokenLanguage(n.fields, sp && sp.language) : n.fields[f.id], key = wireKey(f.id);
       if(f.applies==="cat:multiplier"){   // Samples: a whole number in the catalog range; omit the default (billed when absent)
         const sv = Math.round(Number(n.fields[multKey]));
         const lo = Math.max(1, Math.round(+(pr.multiplier_min!=null ? pr.multiplier_min : 1))), hi = Math.round(+(pr.multiplier_max!=null ? pr.multiplier_max : pr.multiplier_default));
@@ -16412,7 +16421,7 @@ function imgExtra(n){
       }
       if(f.type==="boolean"){ if(v===true||v==="true") body[key]=true; continue; }
       if(v==null || v==="") continue;
-      if(f.applies==="cat:language" && sp && sp.language && Array.isArray(sp.language.values) && sp.language.values.length && sp.language.values.indexOf(v)<0) continue; // leftover ISO/label not in this model's catalog enum (Qwen wants English, not en)
+      if(f.applies==="cat:language" && sp && sp.language && Array.isArray(sp.language.values) && sp.language.values.length && (v===sp.language.default || sp.language.values.indexOf(v)<0)) continue; // the default, or a leftover ISO/label not in this model's catalog enum (Qwen wants English, not en)
       // Yue2 catalogs the file type as output_format. response_format is ignored, so wav/flac came back mp3.
       if(f.id==="response_format" && sp && sp.upload_audio_format && Array.isArray(sp.upload_audio_format.options)){   // Mirelo SFX 2.0: wav/mp3/aac/flac, default wav
         const uvals = sp.upload_audio_format.options.map(function(o){ return (o && typeof o==="object") ? o.value : o; }).filter(function(x){ return typeof x==="string" && x; });
@@ -16560,6 +16569,31 @@ function imgExtra(n){
     var p = pricing || {}, lo = +p.minimum_billable_duration, hi = +p.maximum_billable_duration;
     if(!(lo>0) || !(hi>=lo)){ if(!/^longcat-avatar-1\.5(?!\/)/i.test(String(model||""))) return secs; lo = 3; hi = 30; }
     return Math.min(hi, Math.max(lo, secs));
+  }
+  // The longest audio (seconds) this avatar model takes, where its catalog entry says so: a key such as
+  // maximum_input_audio_seconds, else the audio setting's description, else a sentence about audio in the model's own
+  // ("Requires an image and audio (4–300 seconds)"). null = not stated. maximum_billable_duration is no such limit:
+  // it caps the bill, and a longer track still runs.
+  function avatarAudioMax(m){
+    var sp = (m && m.supported_parameters) || {}, pp = sp.parameters || sp, found = null;
+    [m && m.pricing, sp].forEach(function(o){ Object.keys(o || {}).forEach(function(k){
+      if(found==null && /^max(imum)?_.*audio.*(seconds|duration)$/i.test(k) && +o[k]>0) found = +o[k];
+    }); });
+    if(found!=null) return found;
+    var clip = pp.audio || pp.audio_url || pp.audioUrl || {};
+    var lines = [clip.description].concat(String((m && m.description) || "").replace(/\.\s+/g, ".\n").split("\n").filter(function(s){ return /audio|voice/i.test(s); }));
+    for(var i=0; i<lines.length; i++){
+      var hit = /(?:up to|at most|\d\s*[–-]|\bto)\s*(\d+)\s*(second|minute)s?\b/i.exec(lines[i] || "");
+      if(hit) return hit[1] * (/^m/i.test(hit[2]) ? 60 : 1);
+    }
+    return null;
+  }
+  // Stops an avatar run whose audio is known to be too long, before anything is sent or charged. A length the browser
+  // cannot read passes: the model decides, and a refused submit is trimmed and retried as before.
+  async function checkAvatarAudio(url, max){
+    var secs = max>0 && url ? await cleanVoiceMediaSeconds(url, false) : null;
+    if(secs > max + 0.2)
+      throw new Error(t("This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.").replace("{secs}", Math.ceil(secs)).replace("{max}", max));
   }
   // NanoGPT's 400s, reworded into the fix
   function cleanVoiceError(e){
@@ -17764,6 +17798,7 @@ const STEP_SYMBOLS = {
         const needsPortrait = !catM || !!((catM.capabilities || {}).image_to_video) || !!catM.i2v;
         if(needsPortrait && !inp.image) throw new Error("no image input");
         if(!inp.audio) throw new Error("no audio input");
+        await checkAvatarAudio(inp.audio, avatarAudioMax(catM));
         const prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
         const prog = (st,ms,meta)=> onProgress && onProgress(pollProgressMsg("lip-syncing…", st, ms, meta));
         // Send audio as-is first (a remote song rides full-length); if the model REJECTS the submit
@@ -18288,6 +18323,7 @@ const PROMPT_CAPS = {
       }
       const ctx = njsCtx(E, onCost, runKey, note, credential);
       ctx.catalog = await njsCatalogs();
+      if(type==="lipsync") await checkAvatarAudio(inp.audio, avatarAudioMax(await rawCatItem("video", mdl(rn))));
       // An image wire left over from another avatar or video-edit model: the built-in steps and the
       // editor leave it out, but the library refuses the step.
       if(inp2.image && (type==="lipsync" || type==="vedit")){
@@ -18301,6 +18337,10 @@ const PROMPT_CAPS = {
       if(type==="music" || type==="remix"){
         const am = await rawCatItem("audio", mdl(rn)), asp = (am && am.supported_parameters) || {}, adn = parseFloat(rn.fields.duration);
         if(isFinite(adn) && asp.min_duration!=null && asp.max_duration!=null) rn.fields.duration = Math.min(+asp.max_duration, Math.max(+asp.min_duration, adn));
+      }
+      if(type==="tts"){
+        const am = await rawCatItem("audio", mdl(rn));
+        rn.fields.language = spokenLanguage(rn.fields, am && am.supported_parameters && am.supported_parameters.language);
       }
       // Library imgExtra only special-cases FIBO; stamp catalog aspect_ratio with the same
       // withImageAspect the built-in runner uses, and never override a key already set.
@@ -18316,6 +18356,12 @@ const PROMPT_CAPS = {
           for(const k of Object.keys(lx)) if(!(k in extra)) extra[k] = lx[k];
           return _sendImage(Object.assign({}, args, { extra: extra }));
         };
+      }
+      // The library sends a stored aspect to t2v/i2v models that list none, and does not know a combined size yet.
+      if(type==="tvideo" || type==="ivideo"){
+        const dims = await videoDimParams(rn), sendVideo = ctx.video;
+        if(!("aspect_ratio" in dims || "orientation" in dims || "resolution_ratio" in dims)) rn = { ...rn, fields:{ ...rn.fields, aspect:"" } };
+        if(dims.size!=null) ctx.video = (model, prompt, opts, image)=> sendVideo(model, prompt, { ...opts, extra:{ ...opts.extra, size:dims.size } }, image);
       }
       return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
     };
@@ -18633,6 +18679,7 @@ const PROMPT_CAPS = {
             continue;
           }
           fieldOverrides[l.to.port] = v;
+          if(l.to.port==="language") fieldOverrides.languagePicked = v;   // a wired language is a choice (spokenLanguage)
         }
         let rn = { ...n, fields:{...n.fields, ...fieldOverrides} };
         // vframes: re-clamp the frame count up to the highest wired frameK port (wiredFramesFloor).
@@ -18928,11 +18975,13 @@ const PROMPT_CAPS = {
     tvideo:  [{ f:"model", label:"Model", kind:"model" },
               { f:"resolution", label:"Resolution", kind:"select", options:RESOLUTIONS, def:"" },
               { f:"aspect",   label:"Aspect ratio", kind:"select", options:ASPECTS, def:"16:9" },
+              { f:"size",     label:"Size", kind:"select", options:[] },   // shape (and resolution) in one list; hidden until fillDimLists finds a model with one
               { f:"duration", label:"Duration", kind:"select", options:DURATIONS, def:"5" }],
     ivideo:  [{ f:"model", label:"Model", kind:"model" },
               { f:"prompt", label:"Motion prompt", kind:"textarea" },
               { f:"resolution", label:"Resolution", kind:"select", options:RESOLUTIONS, def:"" },
               { f:"aspect",   label:"Aspect ratio", kind:"select", options:ASPECTS, def:"16:9" },
+              { f:"size",     label:"Size", kind:"select", options:[] },   // shape (and resolution) in one list; hidden until fillDimLists finds a model with one
               { f:"duration", label:"Duration", kind:"select", options:DURATIONS, def:"5" }],
     vedit:   [{ f:"model", label:"Model", kind:"model" },
               { f:"prompt", label:"Edit instruction", kind:"textarea" },
@@ -19366,6 +19415,17 @@ const PROMPT_CAPS = {
     }
     return (vals[0]!=null ? vals[0] : def);
   }
+  // A video model's combined size ("720p_9:16", "720*1280") in the shape asked for, at the resolution of base, so the
+  // price stays the same. "" = not on offer. shape is an aspect, or the size left from another model.
+  function sizeInShape(options, base, shape){
+    const cut = v=>{
+      const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "")), named = { landscape:"16:9", portrait:"9:16", square:"1:1" }[rest];
+      return { tier, ar:null, px:null, ...dimShape(named || rest) };
+    };
+    const from = cut(base), want = cut(shape).ar;
+    const hit = want && options.find(o=>{ const c = cut(o[0]); return c.ar===want && c.tier===from.tier && c.px===from.px; });
+    return hit ? hit[0] : "";
+  }
   // Write each dim def onto fields: seed a default when unset; when the current
   // value is not in the model's list, snap (known catalog) or keep it pickable
   // (offline / uncatalogued). Mutates fields and, on the keep-pickable path,
@@ -19479,7 +19539,7 @@ const PROMPT_CAPS = {
     for(let v=lo; v<=hi+1e-9; v+=st){ const n = Math.round(v*1000)/1000; out.push([String(n), n+" sec"]); }
     return out;
   }
-  function dimOptionsFromItem(type, m){
+  function dimOptionsFromItem(type, m, fields){
     const out = { def:{} }; if(!m) return out;
     if(type==="image" || type==="edit" || type==="inpaint"){
       const res = Array.isArray(m.supported_parameters && m.supported_parameters.resolutions)
@@ -19498,8 +19558,14 @@ const PROMPT_CAPS = {
     const r = sel(p.resolution);                    if(r.length){ out.resolution = [["","model default"], ...r]; out.def.resolution = p.resolution && p.resolution.default!=null ? String(p.resolution.default) : ""; }
     const aP = p.aspect_ratio || p.orientation || p.resolution_ratio;
     const a = sel(aP); if(a.length){ out.aspect = a; out.def.aspect = aP && aP.default!=null ? String(aP.default) : a[0][0]; }    // Sora/WAN name it orientation; PixVerse v5.5/5.6 name it resolution_ratio
+    const s = sel(p.size), kept = s.some(o=> o[0]===fields?.size);   // PixVerse "720p_9:16", Pika "720*1280"
+    if(s.length){   // an app without one of them starts on the shape it already had: the saved aspect, or the last model's size
+      const base = p.size.default!=null ? String(p.size.default) : s[0][0];
+      out.size = s; out.def.size = (!kept && sizeInShape(s, base, fields?.size || fields?.aspect)) || base;
+    }
+    const size = kept ? fields.size : out.def.size;
     const dP = p.duration || p.seconds;
-    let d = sel(dP);
+    let d = sel(dP && dP.options ? { options:dP.options.filter(o=> !Array.isArray(o?.showWhen?.size) || o.showWhen.size.includes(size)) } : dP);   // PixVerse v4.5 makes 8 s only up to 720p
     if(!d.length) d = rangeDurOpts(dP);             // Wan 3.0 number-range (2–30s step 1) → every value, twin of editor rangeDurOpts
     if(d.length){ out.duration = d; out.def.duration = dP && dP.default!=null ? String(dP.default) : d[0][0]; }  // Sora names it seconds (4/8/12)
     else if(dP && dP.min!=null && dP.max!=null && isFinite(+dP.min) && isFinite(+dP.max) && +dP.max>=+dP.min && +(dP.step!=null?dP.step:1)>0){
@@ -19541,7 +19607,7 @@ const PROMPT_CAPS = {
     var p = (m && m.supported_parameters && m.supported_parameters.parameters) || {};
     var aP = p.aspect_ratio || p.orientation || p.resolution_ratio, aWire = p.aspect_ratio ? "aspect_ratio" : (p.orientation ? "orientation" : (p.resolution_ratio ? "resolution_ratio" : "aspect_ratio"));
     var dP = p.duration || p.seconds,         dWire = p.duration ? "duration" : (p.seconds ? "seconds" : "duration");
-    var pack = dimOptionsFromItem(n.type, m);
+    var pack = dimOptionsFromItem(n.type, m, n.fields);
     var res = n.fields.resolution, asp = n.fields.aspect, dur = n.fields.duration, fps = n.fields.fps;
     function snapField(field, list, fallback){
       var cur = n.fields[field];
@@ -19567,11 +19633,13 @@ const PROMPT_CAPS = {
     if((dur==null||dur==="") && dP && dP.default!=null) dur = dP.default;
     // Only put a dim on the wire when the catalog advertises it — same gate as the editor's
     // dimDefs. tvideo/ivideo soft-send aspect+duration (those nodes always show the knobs);
-    // vedit/lipsync and resolution never forward a leftover the model did not list.
+    // vedit/lipsync and resolution never forward a leftover the model did not list, nor does
+    // tvideo/ivideo send an aspect to a catalogued model without one.
     // Gallery: Omni v1 has duration+aspect only; leftover 720p/4k from v1.1 must not POST.
     var soft = n.type!=="vedit" && n.type!=="lipsync";
     if(pack.resolution && res!=null && res!=="") out.resolution = res;
-    if((pack.aspect || soft || aP) && asp!=null && asp!=="") out[aWire] = asp;
+    if((pack.aspect || (soft && !m) || aP) && asp!=null && asp!=="") out[aWire] = asp;
+    if(pack.size) out.size = snapField("size", pack.size, pack.def.size) || pack.def.size;
     if((pack.duration || soft || dP) && dur!=null && dur!=="") out[dWire] = dur;
     if(pack.fps && fps!=null && fps!=="") out[p.fps ? "fps" : "frames_per_second"] = fps;
     // pricing.multiplier_parameter (SFX 2.0 num_samples 1–4): twin of the editor's Samples dim — the
@@ -19649,7 +19717,7 @@ const PROMPT_CAPS = {
       const model = it.node.fields.model;
       rawCatItem(kind, model).then(m=>{
         if(it.node.fields.model!==model) return;
-        const pack = dimOptionsFromItem(it.node.type, m);
+        const pack = dimOptionsFromItem(it.node.type, m, it.node.fields);
         const opts = pack[it.field];
         const el = document.getElementById("set_"+i);
         // vedit/lipsync surface duration only when the picked model lists it (editor
@@ -19663,6 +19731,12 @@ const PROMPT_CAPS = {
           const row = el && el.closest(".field");
           if(row) row.hidden = !!(m && (!opts || !opts.length));
           if(m && (!opts || !opts.length)) return;
+        }
+        // The same for a video's shape: hidden when a catalogued model lists none. A combined size is the other way
+        // round, shown only when the model lists one.
+        if(kind==="video" && (it.field==="aspect" || it.field==="size")){
+          const vp = (m && m.supported_parameters && m.supported_parameters.parameters) || {}, row = el && el.closest(".field");
+          if(row) row.hidden = it.field==="size" ? !opts : !!m && !(vp.aspect_ratio || vp.orientation || vp.resolution_ratio);
         }
         if(!opts || !opts.length) return;
         if(!el || el.tagName!=="SELECT") return;
@@ -19680,6 +19754,7 @@ const PROMPT_CAPS = {
           checkDirty(it, cur); refreshRunCost();
           cur = next;
         }
+        if(kind==="video" && it.field==="size" && (cur==null || cur==="")) cur = def;   // what an unset size sends
         el.innerHTML = list.map(o=> '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>').join("");
       }).catch(()=>{});
     });
@@ -19695,27 +19770,35 @@ const PROMPT_CAPS = {
       if(row) row.hidden = tempLocked(it.node.fields.model);
     });
   }
-  // Best-effort: STT models that advertise a fixed language list (supported_parameters.supported_languages)
+  // Best-effort: STT models that advertise a fixed language list (supported_parameters.supported_languages) and
+  // TTS models with a language control (supported_parameters.language)
   // get a <select> (auto + each language) instead of the free-text language box; models that only auto-detect
   // keep the text input. Mirrors fillDimLists' catalog-driven rewrite, but the control TYPE may change, so we
   // swap the whole element and re-wire it onto the live field. Never blocks a run — an absent catalog leaves
   // the text input in place.
   function fillLangLists(){
     (STATE.settings || []).forEach((it,i)=>{
-      if(it.node.type!=="transcribe" || it.field!=="language") return;
+      const speech = it.node.type==="tts";
+      if((!speech && it.node.type!=="transcribe") || it.field!=="language") return;
       const model = it.node.fields.model;
       rawCatItem("audio", model).then(m=>{
         if(it.node.fields.model!==model) return;
         const el = document.getElementById("set_"+i); if(!el) return;
         const sp = (m && m.supported_parameters) || {};
-        const langs = Array.isArray(sp.supported_languages) ? sp.supported_languages.filter(x=>typeof x==="string") : [];
-        const cur = it.node.fields[it.field] || "auto";
+        const list = speech ? (sp.language && sp.language.values) : sp.supported_languages;
+        const langs = Array.isArray(list) ? list.filter(x=>typeof x==="string") : [];
+        const auto = speech ? (sp.language && sp.language.default!=null ? sp.language.default : langs.find(l=>/^auto$/i.test(l)) || "") : "auto";
+        if(speech){   // an old filled-in entry is cleared, or the next model would send it
+          const was = it.node.fields[it.field], now = spokenLanguage(it.node.fields, sp.language);
+          if(now!==was){ it.node.fields[it.field] = now; checkDirty(it, was); }
+        }
+        const cur = it.node.fields[it.field] || auto;
         let ctrl;
         if(langs.length){
-          const opts = ["auto", ...langs.filter(l=>l!=="auto")];
-          if(cur && opts.indexOf(cur)<0) opts.push(cur);   // keep a stored value pickable
+          const opts = [auto, ...langs.filter(l=>l!==auto)];
+          if(cur && opts.indexOf(cur)<0 && !speech) opts.push(cur);   // keep a stored value pickable (Speech never sends one the model does not list)
           ctrl = document.createElement("select");
-          ctrl.innerHTML = opts.map(l=> '<option value="'+esc(l)+'"'+(String(l)===String(cur)?" selected":"")+'>'+esc(l)+'</option>').join("");
+          ctrl.innerHTML = opts.map(l=> '<option value="'+esc(l)+'"'+(String(l)===String(cur)?" selected":"")+'>'+esc(!l || l==="Auto" ? t("Auto") : l)+'</option>').join("");
         } else {
           if(el.tagName!=="SELECT") return;   // already free text → nothing to swap
           ctrl = document.createElement("input");
@@ -19723,7 +19806,7 @@ const PROMPT_CAPS = {
           ctrl.setAttribute("placeholder", it.label);
         }
         ctrl.id = el.id; ctrl.setAttribute("data-ns","set"); ctrl.setAttribute("data-i", String(i));
-        ctrl.addEventListener(ctrl.tagName==="SELECT"?"change":"input", ()=>{ it.node.fields[it.field] = ctrl.value; checkDirty(); refreshRunCost(); });
+        ctrl.addEventListener(ctrl.tagName==="SELECT"?"change":"input", ()=>{ it.node.fields[it.field] = ctrl.value; if(speech) it.node.fields.languagePicked = ctrl.value; checkDirty(); refreshRunCost(); });
         el.replaceWith(ctrl);
       }).catch(()=>{});
     });
@@ -20026,7 +20109,7 @@ const PROMPT_CAPS = {
     // it.label is always OUR literal (renamed nodes arrive via labelHtml, [data-no-i18n]-wrapped),
     // so localize at the call site — renderInputs runs after the boot translateTree pass.
     const labText = (labelHtml != null) ? labelHtml : esc(t(separator ? "Separator between the two texts" : it.label));
-    return '<div class="field"><label for="'+id+'">'+tag+labText+'</label>'+ctrl+'</div>';
+    return '<div class="field"'+(it.kind==="select" && !(it.options||[]).length ? ' hidden' : '')+'><label for="'+id+'">'+tag+labText+'</label>'+ctrl+'</div>';
   }
   // resolve a control's (ns, index) back to its live item in STATE
   function itemAt(el){ return (el.dataset.ns==="set" ? STATE.settings : STATE.inputs)[+el.dataset.i]; }
@@ -20192,6 +20275,8 @@ const PROMPT_CAPS = {
             });
           }
           it.node.fields[it.field] = el.value; checkDirty(); refreshRunCost();
+          if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
+          if(it.field==="size" && /video$/.test(it.node.type)) fillDimLists();   // a size can change which lengths are on offer
         };
         el.addEventListener("input", sync);
         if(el.tagName==="SELECT") el.addEventListener("change", sync);

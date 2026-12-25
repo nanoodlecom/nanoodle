@@ -2971,6 +2971,8 @@ function normVideo(m){
     charImg:!!c.video_to_video && inMods.includes("image") && inMods.includes("video") && !inMods.includes("text"),   // image+video->video (Wan Animate replace, motion control) → vedit grows a character port
     avatar:!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
       && (!!c.image_to_video || (audioOnlyIn && avatarTagged)),  // image+audio, or preset-only audio→video avatar
+    needsClip: !inMods.includes("text") && (avatarTagged || inMods.includes("audio") || inMods.includes("video")),   // cannot run without speech or a driver video → never a T2V / I2V default (defModelFor)
+    audioMax: c.audio_input ? avatarAudioMax(m) : null,   // longest audio the catalog states → shown on the Avatar node, checked before a run
     musicVideo,                                      // song→video generator → offered on the Avatar node (passesFilter), never its default (defModelFor)
     lora,                                            // catalog advertises lora_url_N → the LoRA disclosure is offered
     audioGen:!!c.audio_generation,                   // model renders synchronized audio into the clip → preview should NOT be muted
@@ -3049,7 +3051,18 @@ function normAudio(m){
   // 🎧 Clean voice: speech denoise / voice isolation (audio→audio, noise_reduction verb). Stem splitters
   // (stem_separation) stay out — they return several stems, not one cleaned voice.
   const denoise = !dead && !!c.noise_reduction;
-  return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp,
+  // Would an untouched node run on it? defModelFor asks this when a pinned default has left the catalog; the
+  // picker lists everything either way. Speech needs a preset voice (cloners want a recording), a song must not
+  // wait for lyrics or a video, Transcribe must not insist on a language, and Remix needs only a track and a style.
+  const wants = Array.isArray(arch.input_modalities) ? arch.input_modalities : mod.split("->")[0].split("+");
+  const about = m.description||"";
+  const needsLyrics = !!sp.lyrics?.required || /\/generate-song$/i.test(m.id) || /\b(required|supplied|structured|formatted)( custom)? lyrics/i.test(about);
+  const fresh = !dead && !needsLyrics && !/preview/i.test(m.id) && !/\bwill be retired\b/i.test(about) && (
+    tts ? voices.length>0 && !wants.includes("audio")
+    : stt ? !sp.language_required && m.id!=="Elevenlabs-STT"   // answers with a job, not a transcript
+    : remix ? !!(c.music_cover || c.audio_to_music)
+    : wants.join()==="text" && !/sfx|sound-effect|podcast|bgm|instrumental/i.test(m.id));
+  return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
     tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
@@ -3349,11 +3362,23 @@ function passesFilter(m, filter){
   if(filter==="avatar") return !!(m.avatar || m.musicVideo);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
-// Fresh media nodes prefer the starter image model and low-cost five-second video models with a working aspect control.
+// What a fresh node starts on: cheap models that run from the visible fields alone, first one in the catalog wins.
+// The newest model is a poor guess here. In December 2026 that made Speech a voice cloner, Music a sound-effects
+// model for videos, Remix a model that refuses to run without lyrics, and Avatar one that takes 8 seconds of audio.
 const RECOMMENDED_DEFAULTS = {
-  image:"meta/muse-image/text-to-image",
-  tvideo:"ltx-2-19b",
-  ivideo:"kandinsky6-lite",
+  llm:["tencent/hy4.1-flash", "google/gemini-3.8-flash"],   // cheap, and both see pictures; the newest chat model can cost a hundred times more
+  vision:["tencent/hy4.1-flash", "google/gemini-3.8-flash"],
+  image:["meta/muse-image/text-to-image"],
+  edit:["meta/muse-image-2", "meta/muse-image/edit"],       // $0.01 a picture, up to 10 references
+  inpaint:["pruna-ai/p-image/edit"],                        // keeps to the mask best of the cheap ones (proof/inpaint-mask-verification.md)
+  tvideo:["ltx-2-19b"],                                     // five-second clips with a working aspect control
+  ivideo:["kandinsky6-lite"],
+  vedit:["blackforestlabs/flux-3/edit-video"],              // $0.05 per second; the newest cost about $1.90 a clip
+  lipsync:["longcat-avatar-1.5"],                           // up to 30 s of audio, and its price follows the audio
+  tts:["gpt-4o-mini-tts-2025-12-15", "Kokoro-82m"],         // preset voices that speak whatever language the text is in
+  music:["ACE-Step-v1.5-Turbo", "ACE-Step", "stable-audio-3/medium/text-to-audio"],
+  remix:["minimax/music-cover"],                            // a track plus a style, no lyrics
+  transcribe:["Whisper-Large-V3", "microsoft/mai-transcribe-2.5"],
 };
 function defModelFor(type){
   const t = NODE_TYPES[type]; if(!t.modelKind) return "";
@@ -3378,13 +3403,20 @@ function defModelFor(type){
   }
   const isMedia = t.modelKind==="image" || t.modelKind==="video";
   const list = (catalogs[t.modelKind]||[]).filter(x=> passesFilter(x, t.modelFilter) && (!isMedia || !x.nsfw));
+  const pinned = (RECOMMENDED_DEFAULTS[type]||[]).map(id=>list.find(x=>x.id===id)).find(Boolean);
+  if(pinned) return pinned.id;
+  // No pin left: the cheapest that runs on an untouched card, else nothing. An empty model says so on the card; a
+  // wrong one bills, or fails on the first run.
+  const runs = t.modelKind==="audio" ? x=>x.fresh
+    : t.modelFilter==="avatar" ? x=>x.avatar && x.i2v   // song→video models share this list (passesFilter) but are no avatars
+    : t.modelFilter==="v2v" ? x=>/(^|[-\/])edit\b/i.test(x.id)
+    : t.modelKind==="video" ? x=>!x.avatar && !x.needsClip : null;   // these nodes have no port for the audio or the video it needs
+  const last = x=> t.modelFilter==="avatar" && !(x.audioMax>=30);   // an avatar that stops after a few seconds of audio, or does not say
   // Image/Edit: newest model that can actually serve a fresh node — priced per image, takes an instruction,
   // and isn't an upscaler. Without this the 2026-11-01 Topaz drop (newest, unpriced, upscale-only) became
   // every new ✂️ Edit node's model with a $0 estimate. Falls back to plain newest if nothing qualifies.
-  const pinned = list.find(x=>x.id===RECOMMENDED_DEFAULTS[type]);
-  const m = pinned || (t.modelKind==="image" && list.find(imageDefaultOk))
-    || (t.modelFilter==="avatar" && list.find(x=>x.avatar))   // song→video models share the Avatar node's list (passesFilter) but never become its default — a fresh node starts on a talking avatar, however new the music model is
-    || list[0];
+  const m = runs ? list.filter(runs).sort((a,b)=> last(a)-last(b) || (a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0]
+    : (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
   return m ? m.id : "";
 }
 function imageDefaultOk(x){
@@ -3778,7 +3810,7 @@ function updateNodePrice(n){
   updateModelWarn(n);
 }
 // Surface a drifted model id on the node's model button so a saved/shared graph doesn't rot
-// silently: a badge + a one-click swap to the node's default (newest catalog model of its kind).
+// silently: a badge + a one-click swap to the node's default (defModelFor).
 function updateModelWarn(n){
   if(!n.el) return;
   const w = n.el.querySelector("[data-mw]"); if(!w) return;
@@ -3906,13 +3938,23 @@ function audioApplies(at, it){
   return false;
 }
 // concrete field list for a node, with per-model jsonKey / range / options resolved from the catalog entry
+// The spoken language to send. HeyGen's list names no default, and the card used to fill in and save its first
+// entry, Arabic. A stored first entry of such a list therefore means Auto, unless it was picked (languagePicked).
+function spokenLanguage(f, spec){
+  const v = f.language;
+  return spec && spec.default==null && v===(spec.values||[])[0] && f.languagePicked!==v ? "" : v;
+}
 function audioFields(kind, it){
   const out=[];
   for(const p of (AUDIO_PARAMS[kind]||[])){
     if(!audioApplies(p.appliesTo, it)) continue;
     const f = { ...p, jsonKey:p.id };
     if(p.appliesTo==="cat:voices")   f.options = it.voices;
-    if(p.appliesTo==="cat:language"){ f.options = it.language.values; if(it.language.default!=null) f.default = it.language.default; }
+    if(p.appliesTo==="cat:language"){   // no default in the catalog: offer Auto, which sends nothing
+      const vals = it.language.values;
+      f.default = it.language.default ?? vals.find(v=>/^auto$/i.test(v)) ?? "";
+      f.options = vals.includes(f.default) ? vals : [f.default, ...vals];
+    }
     if(p.appliesTo==="cat:duration" || p.appliesTo==="cat:secduration"){ f.min = it.params.min_duration; f.max = it.params.max_duration;
       const dd = audioDurationDefault(it); if(dd!=null) f.default = dd; }   // SFX 2.0 text default 30s → placeholder (and omitted when typed, the API's own default)
     if(p.appliesTo==="cat:multiplier"){ const ms = audioMultiplierSpec(it); f.id = f.jsonKey = ms.key; f.options = ms.options; f.default = ms.def; }
@@ -3992,6 +4034,7 @@ function refreshAudioParams(n){
     f.type==="textarea" && (n.fields[f.id] || graph.links.some(l=>l.to.node===n.id && l.to.port===f.id)));
   // A select still sitting on the PREVIOUS model's default was never chosen — it follows the new model's
   // default (song mp3 → SFX 2.0 wav). A value the user picked stays when the new list still has it.
+  if(n.type==="tts" && it?.language) n.fields.language = spokenLanguage(n.fields, it.language);
   const prevDef = n._audioDefaults || {};
   if(it) n._audioDefaults = {};
   for(const f of fields){
@@ -4042,7 +4085,7 @@ function refreshAudioParams(n){
     root.querySelectorAll("[data-pf]").forEach(inp=>{
       const id = inp.dataset.pf;
       const ev = (inp.tagName==="SELECT" || inp.type==="checkbox") ? "change" : "input";
-      inp.addEventListener(ev, ()=>{ n.fields[id] = inp.type==="checkbox" ? inp.checked : inp.value; save(); });
+      inp.addEventListener(ev, ()=>{ n.fields[id] = inp.type==="checkbox" ? inp.checked : inp.value; if(id==="language") n.fields.languagePicked = inp.value; save(); });
       inp.addEventListener("pointerdown", e=>e.stopPropagation());
     });
     // combo's catalog <select>: a stock voice writes the field directly; "custom voice ID…"
@@ -4919,6 +4962,31 @@ function avatarClampSecs(model, secs, pricing){
   if(!(lo>0) || !(hi>=lo)){ if(!/^longcat-avatar-1\.5(?!\/)/i.test(String(model||""))) return secs; lo = 3; hi = 30; }
   return Math.min(hi, Math.max(lo, secs));
 }
+// The longest audio (seconds) this avatar model takes, where its catalog entry says so: a key such as
+// maximum_input_audio_seconds, else the audio setting's description, else a sentence about audio in the model's own
+// ("Requires an image and audio (4–300 seconds)"). null = not stated. maximum_billable_duration is no such limit:
+// it caps the bill, and a longer track still runs.
+function avatarAudioMax(m){
+  var sp = (m && m.supported_parameters) || {}, pp = sp.parameters || sp, found = null;
+  [m && m.pricing, sp].forEach(function(o){ Object.keys(o || {}).forEach(function(k){
+    if(found==null && /^max(imum)?_.*audio.*(seconds|duration)$/i.test(k) && +o[k]>0) found = +o[k];
+  }); });
+  if(found!=null) return found;
+  var clip = pp.audio || pp.audio_url || pp.audioUrl || {};
+  var lines = [clip.description].concat(String((m && m.description) || "").replace(/\.\s+/g, ".\n").split("\n").filter(function(s){ return /audio|voice/i.test(s); }));
+  for(var i=0; i<lines.length; i++){
+    var hit = /(?:up to|at most|\d\s*[–-]|\bto)\s*(\d+)\s*(second|minute)s?\b/i.exec(lines[i] || "");
+    if(hit) return hit[1] * (/^m/i.test(hit[2]) ? 60 : 1);
+  }
+  return null;
+}
+// Stops an avatar run whose audio is known to be too long, before anything is sent or charged. A length the browser
+// cannot read passes: the model decides, and a refused submit is trimmed and retried as before.
+async function checkAvatarAudio(url, max){
+  var secs = max>0 && url ? await cleanVoiceMediaSeconds(url, false) : null;
+  if(secs > max + 0.2)
+    throw new Error(t("This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.").replace("{secs}", Math.ceil(secs)).replace("{max}", max));
+}
 // NanoGPT's 400s, reworded into the fix
 function cleanVoiceError(e){
   if(e && e.name==="AbortError") return e;
@@ -5453,6 +5521,17 @@ function nearestDimOption(cur, options, def){
   }
   return (vals[0]!=null ? vals[0] : def);
 }
+// A video model's combined `size` ("720p_9:16", "720*1280") in the shape asked for, at the resolution of base, so the
+// price stays the same. "" = not on offer. shape is an aspect, or the size left from another model.
+function sizeInShape(options, base, shape){
+  const cut = v=>{
+    const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "")), named = { landscape:"16:9", portrait:"9:16", square:"1:1" }[rest];
+    return { tier, ar:null, px:null, ...dimShape(named || rest) };
+  };
+  const from = cut(base), want = cut(shape).ar;
+  const hit = want && options.find(o=>{ const c = cut(o[0]); return c.ar===want && c.tier===from.tier && c.px===from.px; });
+  return hit ? hit[0] : "";
+}
 // Write each dim def onto fields: seed a default when unset; when the current
 // value is not in the model's list, snap (known catalog) or keep it pickable
 // (offline / uncatalogued). Mutates fields and, on the keep-pickable path,
@@ -5542,7 +5621,7 @@ function dimDefs(type, model, fields){
     const it = catItem("video", model);
     const p = (it||{}).params || {};
     const known = !!it;   // live catalog entry → clamp to the list we actually render (real opts or the 5/10 fallback)
-    // t2v/i2v always show aspect+duration; vedit + lipsync (avatar) show only what the model lists —
+    // t2v/i2v show aspect+duration unless the catalog knows the model and lists neither; vedit + lipsync (avatar) show only what the model lists —
     // an avatar's output length is driven by the source audio, so never inject a soft duration/aspect it'd ignore.
     // Duration is the one exception: a LISTED duration/seconds param (even a number-range with no
     // select options, Wan 3.0 Edit/Extend style) always surfaces the control — on vedit the length
@@ -5562,7 +5641,14 @@ function dimDefs(type, model, fields){
     const aParam = p.aspect_ratio || p.orientation || p.resolution_ratio,
           aWire = p.aspect_ratio ? "aspect_ratio" : (p.orientation ? "orientation" : (p.resolution_ratio ? "resolution_ratio" : "aspect_ratio"));
     const aOpts = selOpts(aParam);
-    if(aOpts.length || soft) defs.push({ f:"aspect", wire:aWire, label:"aspect", options:(aOpts.length?aOpts:ASPECT_FALLBACK), def:paramDef(aParam, aOpts.length?aOpts:ASPECT_FALLBACK), known });
+    // A catalogued model that lists no shape setting has one fixed shape, or follows the picture. It gets no control
+    // and no key: the old 16:9 fallback did nothing. An aspect stored in the graph stays there for a later model swap.
+    if(aOpts.length || (soft && (!known || aParam))) defs.push({ f:"aspect", wire:aWire, label:"aspect", options:(aOpts.length?aOpts:ASPECT_FALLBACK), def:paramDef(aParam, aOpts.length?aOpts:ASPECT_FALLBACK), known });
+    // Some models put shape (and for PixVerse v4.5/v5 the resolution too) in one `size` list: "720p_9:16", "720*1280".
+    // A card without one of them starts on the shape it already had: the saved aspect, or the last model's size.
+    const sOpts = selOpts(p.size), sKept = sOpts.some(o=>o[0]===fields?.size), sCat = paramDef(p.size, sOpts);
+    const sDef = (sOpts.length && !sKept && sizeInShape(sOpts, sCat, fields?.size || fields?.aspect)) || sCat;
+    if(sOpts.length) defs.push({ f:"size", wire:"size", label:"size", options:sOpts, def:sDef, known });
     // duration dimension: most models name it duration, but Sora calls it `seconds` (4/8/12) — same field, real values.
     // Wan 3.0 ships type:number min/max/step (no select options) → every value in that range (2–30s),
     // via rangeDurOpts; only a range-less number param falls back to DURATION_FALLBACK 5/10. known=true
@@ -5570,7 +5656,9 @@ function dimDefs(type, model, fields){
     // The list applies on every node type once the model lists the param (dParam): vedit/lipsync
     // skip only UNLISTED durations, never a listed number-range (see the soft exception above).
     const dParam = p.duration || p.seconds, dWire = p.duration ? "duration" : (p.seconds ? "seconds" : "duration");
-    let dOpts = selOpts(dParam);
+    // PixVerse v4.5 makes 8 s only up to 720p, so a length can depend on the size picked beside it.
+    const size = sKept ? fields.size : sDef;
+    let dOpts = selOpts(dParam && dParam.options ? { options:dParam.options.filter(o=> !Array.isArray(o?.showWhen?.size) || o.showWhen.size.includes(size)) } : dParam);
     if(!dOpts.length) dOpts = rangeDurOpts(dParam);
     // A CATALOGUED t2v/i2v model that lists no duration (Veo 3 fixed 8s, Hailuo 2.3 Pro / Kandinsky 5 Pro fixed 5s,
     // Wan 2.2 5B, MiniMax Video 6s…) keeps the def for send parity with the library, but the 5/10 knob is HIDDEN:
@@ -5595,7 +5683,7 @@ function dimDefs(type, model, fields){
 // catalog (via dimDefs). Reuses the node's real default when a field is unset, so every video node kind
 // sends the params the model reads instead of a silently-ignored generic duration/aspect_ratio.
 function videoDimParams(n){
-  const out = {}, defs = dimDefs(n.type, n.fields.model); applyDimFields(n.fields, defs);
+  const out = {}, defs = dimDefs(n.type, n.fields.model, n.fields); applyDimFields(n.fields, defs);
   for(const d of defs){
     const v = (n.fields[d.f]!=null && n.fields[d.f]!=="") ? n.fields[d.f] : d.def;
     if(v!=null && v!=="") out[d.wire] = (d.type==="number" || d.num) && isFinite(+v) ? +v : v;   // number dims (SFX 2.0 duration / num_samples) go out as numbers
@@ -5607,10 +5695,12 @@ function refreshDims(n){
   if(!DIM_NODES[n.type] || !n.el) return;
   const box = n.el.querySelector("[data-dims]"); if(!box) return;
   const defs = dimDefs(n.type, n.fields.model, n.fields);
-  if(!defs.length){ box.innerHTML=""; return; }
+  const audioMax = n.type==="lipsync" && catItem("video", n.fields.model)?.audioMax;
+  const audioHint = audioMax ? `<div class="fhint">${esc(t("takes up to {n} s of audio").replace("{n}", audioMax))}</div>` : "";
+  if(!defs.length){ box.innerHTML=audioHint; return; }
   applyDimFields(n.fields, defs);     // clamp invalid stored values to this model's list (swap AND load)
   const shown = defs.filter(d=> !d.hidden);   // hidden = kept for the wire, never rendered (see dimDefs duration)
-  if(!shown.length){ box.innerHTML=""; updateNodePrice(n); return; }
+  if(!shown.length){ box.innerHTML=audioHint; updateNodePrice(n); return; }
   const ctl = (d)=> d.type==="number"
     ? `<div><label>${esc(d.label)}</label><input type="number" data-df="${esc(d.f)}" min="${esc(d.min)}" max="${esc(d.max)}" step="${esc(d.step)}" title="${esc(d.min)}–${esc(d.max)} s" value="${esc(n.fields[d.f]??d.def)}"/></div>`
     : `<div><label>${esc(d.label)}</label><select data-df="${esc(d.f)}"${d.locked?" disabled":""}>${
@@ -5618,7 +5708,7 @@ function refreshDims(n){
   // A locked def's disclosure is a sentence, so it goes FULL WIDTH under the row — the first two
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
-    `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("");
+    `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("") + audioHint;
   // A half-width select shows about eight characters. Give the first pair full rows when either
   // has a longer choice ("Landscape (16:9)", "720p ($0.08/s)"); otherwise its selected text is cut off.
   const long = d=> d.type!=="number" && (d.options||[]).some(o=> String(t(String(o[1]))).length>8);
@@ -5632,7 +5722,7 @@ function refreshDims(n){
     if(d && d.type==="number"){   // live chip while typing; clamp + snap on commit
       el.addEventListener("input", ()=>{ const c = clampNumDim(el.value, d); if(c!==""){ n.fields[f] = c; updateNodePrice(n); } });
       el.addEventListener("change", ()=>{ const c = clampNumDim(el.value, d); n.fields[f] = c==="" ? d.def : c; el.value = n.fields[f]; updateNodePrice(n); save(); });
-    } else el.addEventListener("change", ()=>{ n.fields[f] = el.value; updateNodePrice(n); save(); });
+    } else el.addEventListener("change", ()=>{ n.fields[f] = el.value; if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n); save(); });   // a size can change which lengths are on offer
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
   });
   updateNodePrice(n);
@@ -5894,6 +5984,9 @@ function videoSettingDefault(ctx, key){
 }
 function videoDefaultFields(fields, ctx){
   const f = Object.assign({}, fields || {});
+  // PixVerse v4.5 and v5 name resolution and shape in one size, such as "720p_9:16". Its first half sets the price.
+  const pp = (ctx && ctx.params) || {}, tier = pp.size && !pp.resolution && /^(\d+p)_/.exec(f.size || videoSettingDefault(ctx, "size") || "");
+  if(tier) f.resolution = tier[1];
   if(f.resolution==null || f.resolution===""){
     const r = videoSettingDefault(ctx, "resolution");
     if(r!=null) f.resolution = r;
@@ -8220,9 +8313,10 @@ const NODE_TYPES = {
       if(needsPortrait && !inp.image) throw new Error("no image — wire an image into the image port");
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
+      await checkAvatarAudio(inp.audio, catItem("video", n.fields.model)?.audioMax);
       const prog = (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline("lip-syncing…", st, ms), meta);
-      // Avatar models cap audio length (LongCat = 30s) and the cap isn't reliably in the catalog,
-      // so send the audio as-is first (a remote song rides full-length as a url, no truncation). If
+      // Avatar models cap audio length (LongCat = 30s) and the catalog does not always say so (checked above when
+      // it does), so send the audio as-is first (a remote song rides full-length as a url, no truncation). If
       // the model REJECTS the submit for duration (HTTP error — not yet charged), read its real cap
       // from the error, trim to fit (mono WAV, sized to inline) and retry once. An oversize local
       // clip that can't inline also trims to 15s. NEVER auto-retry after a post-submit job failure
@@ -12067,24 +12161,30 @@ for(const id of ["quickadd","addpop","selmenu"]) new MutationObserver(()=>glowBr
 // a model that supports the input, otherwise the promised auto-wire would have nothing to land on.
 function ensureModelForInput(n, type){
   const t = NODE_TYPES[n.type];
+  // The node's own default when it takes the input, else the cheapest that does. The newest can cost 20 times as much.
+  const fit = (filter)=>{
+    const list = (catalogs[t.modelKind]||[]).filter(x=> passesFilter(x, filter));
+    return list.find(x=> x.id===defModelFor(n.type))
+      || list.sort((a,b)=>(a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0];
+  };
   // only the capability-gated (vision) form can render a DISABLED socket that needs a model swap;
   // the edit node's image port is never disabled (it gates port COUNT on maxIn, not enablement).
   if(type==="image" && typeof t.imageInputs==="string" && t.modelKind){
-    const m = (catalogs[t.modelKind]||[]).find(x=> passesFilter(x, t.imageInputs));
+    const m = fit(t.imageInputs);
     if(m){
       n.fields.model = m.id; syncModelPickUI(n, m.id);
       updateNodePrice(n); refreshImageInputs(n); save();
     }
   }
   if(type==="audio" && t.audioInput && t.modelKind){
-    const m = (catalogs[t.modelKind]||[]).find(x=> passesFilter(x, t.audioInput));
+    const m = fit(t.audioInput);
     if(m){
       n.fields.model = m.id; syncModelPickUI(n, m.id);
       updateNodePrice(n); refreshAudioInputs(n); save();
     }
   }
   if(type==="video" && t.videoInput && t.modelKind){
-    const m = (catalogs[t.modelKind]||[]).find(x=> passesFilter(x, t.videoInput));
+    const m = fit(t.videoInput);
     if(m){
       n.fields.model = m.id; syncModelPickUI(n, m.id);
       updateNodePrice(n); refreshVideoInput(n); save();
@@ -12233,9 +12333,9 @@ function branchModels(branch){
     const ports = branch.links.filter(l=>l.to.new===i).map(l=>l.to.port);
     const fits = id=> ports.every(port=>modelOpensSocket(type, id, port));
     let list = (catalogs[t.modelKind]||[]).filter(m=>passesFilter(m, t.modelFilter) && !m.nsfw);
-    // Same choice as ensureModelForInput for chat and 3D. For images and video, the cheapest that fits.
+    // Same choice as ensureModelForInput: the node's default, else the cheapest that fits.
     if(t.modelKind==="image") list = list.filter(imageDefaultOk);
-    if(t.modelKind==="image" || t.modelKind==="video") list.sort((a,b)=>(a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity));
+    if(t.modelKind!=="model3d") list.sort((a,b)=>(a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity));
     const ids = [defModelFor(type), ...(type==="model3d" ? [MODEL3D_TEXT_DEFAULT] : []), ...list.map(m=>m.id)];
     const id = ids.find(fits);
     if(id===undefined) return null;
@@ -13734,6 +13834,7 @@ function njsRunFor(type, rn, inp, n){
   if((pv && !pv.njs) || (pa && !pa.njs)) return null;
   return async function(){
     mdl(rn);   // run preflight: a missing model AND a drifted (renamed/retired) id both block BEFORE any paid request — the library can't know what NanoGPT renamed
+    if(type==="lipsync") await checkAvatarAudio(inp.audio, catItem("video", rn.fields.model)?.audioMax);
     // Materialize page-local blob: media (Trim / Extract audio / Combine / Soundtrack outputs)
     // into data: URLs before the library sees them — its runners post non-https strings verbatim,
     // and an object URL is dead outside this page. Same urlToDataUrl the built-in senders use,
@@ -13772,6 +13873,12 @@ function njsRunFor(type, rn, inp, n){
         for(const k of Object.keys(lx)) if(!(k in extra)) extra[k] = lx[k];
         return sendImage(Object.assign({}, args, { extra }));
       };
+    }
+    // The library sends a stored aspect to t2v/i2v models that list none, and does not know a combined size yet.
+    if(type==="tvideo" || type==="ivideo"){
+      const dims = videoDimParams(rn), sendVideo = ctx.video;
+      if(!dimDefs(type, rn.fields.model).some(d=>d.f==="aspect")) rn = { ...rn, fields:{ ...rn.fields, aspect:"" } };   // a copy: the graph keeps its choice
+      if(dims.size!=null) ctx.video = (model, prompt, opts, image)=> sendVideo(model, prompt, { ...opts, extra:{ ...opts.extra, size:dims.size } }, image);
     }
     assertRunCredential(key);
     return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
@@ -25695,6 +25802,7 @@ $("signout").onclick = ()=> setKey(null);
       if(v==="" || v==null) continue;
       if(MEDIA_KEYS.has(k)) continue;                                  // don't ship the user's photo/song to the planner
       if(k==="auth") continue;                                         // a Custom endpoint's own key is for that host alone
+      if(k==="languagePicked") continue;                               // bookkeeping, set again below when the language changes
       if(typeof v==="string" && v.startsWith("data:")) continue;       // any inline media
       o[k] = v;
     }
@@ -25812,7 +25920,14 @@ $("signout").onclick = ()=> setKey(null);
     };
     // size / resolution / aspect / duration — straight from the live catalog entry (image+edit+inpaint+video)
     if(typeof dimDefs==="function"){
-      for(const d of dimDefs(t, f.model, f)){
+      const dims = dimDefs(t, f.model, f), size = dims.find(d=> d.f==="size");
+      if((t==="tvideo" || t==="ivideo") && f.aspect && String(f.aspect)!==String(was?.aspect) && !dims.some(d=> d.f==="aspect")){
+        // no aspect of its own: the same shape from a combined size ("720p_9:16"), else say the model has none
+        const shaped = size && sizeInShape(size.options, f.size || size.def, f.aspect);
+        if(shaped){ f.size = shaped; if(was?.aspect==null) delete f.aspect; else f.aspect = was.aspect; }
+        else settle("aspect", was?.aspect, "fixed");
+      }
+      for(const d of dims){
         const cur = f[d.f];
         if(cur==null || cur==="" || !d.known) continue;   // no list from the catalog to hold it to, as in applyDimFields
         if(d.hidden){ const kept = was?.[d.f] ?? d.def; if(String(cur)!==String(kept)) settle(d.f, kept, "fixed"); }   // the card has no such control for this model
@@ -25823,6 +25938,7 @@ $("signout").onclick = ()=> setKey(null);
     // audio params (music / tts / remix): selects must be in-set, numbers in-range, booleans real
     if(typeof AUDIO_PARAMS!=="undefined" && AUDIO_PARAMS[t] && typeof audioFields==="function" && typeof catItem==="function"){
       const it = catItem("audio", f.model);
+      if(t==="tts" && f.language && f.language!==was?.language) f.languagePicked = f.language;
       if(it) for(const af of audioFields(t, it)){
         const key = af.jsonKey || af.id, cur = f[key];
         if(cur==null || cur==="") continue;

@@ -517,7 +517,7 @@ const SCENARIOS = [
     // chip prices the node field; the API billed the clobber → under-quote. Dims must win after extra.
     name: "tvideo node duration wins over stale modelOpts.duration (no price clobber)",
     data: { nodes: [node("t1", "tvideo", {
-              model: "x", prompt: "a drone shot", duration: "5", aspect: "16:9",
+              model: "vedit-dims", prompt: "a drone shot", duration: "5", aspect: "16:9",
               modelOpts: { duration: "10", style: "cinematic" },
             })], links: [] },
     check(app, g, fail) {
