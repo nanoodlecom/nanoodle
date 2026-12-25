@@ -5105,20 +5105,6 @@ function sourceArea(limit, fields, size){
   const long = Math.max(size[0], size[1]), k = (limit ? edgeWithin(limit, fields, size[0], size[1]) : long)/long;
   return { pixels:size[0]*size[1]*k*k, factor:upscaleFactor(limit, fields) };
 }
-// The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
-// needs a choice which isn't made.
-function fitImageOpts(opts, params, size){
-  const out = {};
-  for(const [k, v] of Object.entries(opts || {})){
-    const d = params[k];
-    if(d && (d.options ? d.options.some(o=> String(o.value)===String(v)) : d.min==null || (+v>=d.min && +v<=d.max))) out[k] = v;
-  }
-  for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
-    const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
-    if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
-  }
-  return out;
-}
 // Background removers, restorers and erasers work from the picture alone: the card asks for no instruction and none is sent.
 function takesNoPrompt(model){ return !!catItem("image", model)?.promptNA; }
 function imageKnobsHtml(n){
@@ -5961,10 +5947,10 @@ function refreshModelOpts(n){
       else if(el.value==="") drop();   // omit empty → the model's own default applies (send-only-when-nonempty)
       else if(el.type==="number"){
         const num=Number(el.value), dd=defs.find(x=>x.key===key);
-        store(isNaN(num) ? el.value : ((dd && dd.int) ? Math.round(num) : num));   // integer params never get 1.5
+        store(isNaN(num) ? el.value : inLimits(num, dd || {}));   // integer params never get 1.5
       }
       else if(defs.find(d=>d.key===key)?.type==="list") { if(el.value.trim()) store(readList(el.value)); else drop(); }
-      else store(el.value);                                // select / text / textarea
+      else store(image && defs.find(d=>d.key===key)?.options?.find(o=> String(o.value)===el.value)?.value || el.value);   // select / text / textarea; the choices of some picture settings are numbers
       if(image) dropIdleImageOpts(n, cur);
       if(key==="vector_operation") refreshDims(n);   // a conversion makes one
       // mode and task name the same choice on some video models: the one picked last decides, and the other follows it
@@ -5980,6 +5966,7 @@ function refreshModelOpts(n){
       if(n.type==="model3d") refreshModel3dPorts(n);
       save();
     });
+    if(el.type==="number") el.addEventListener("change", ()=>{ if(el.value!=="") el.value = cur[key] ?? defs.find(d=>d.key===key)?.def ?? el.value; });   // the number that is sent
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
   });
 }
@@ -6530,7 +6517,7 @@ function livePrice(kind, fields, nodeFilter, n){
     // A fixed_image_count model bills unit × N every single run, so "$0.020/img" is the headline lie
     // on the node chip — show what one Run actually costs, with the ×N that makes it.
     const fixed = it.fixedCount||0;
-    const from = it.priceFrom || floor!=null || costsMore(it, fields) ? "from " : "";   // block-billed (Topaz): a floor until the source size is known
+    const from = it.priceFrom || floor!=null || costsMore(it, fields, n) ? "from " : "";   // block-billed (Topaz): a floor until the source size is known
     if(fixed>1) return `${from}$${(+v*fixed).toFixed(3)}/run ×${fixed}`;
     return `${from}$${(+v).toFixed(3)}/img`;
   }
@@ -6560,8 +6547,18 @@ function livePrice(kind, fields, nodeFilter, n){
 }
 // The price listed for a GPT Image model holds for the quality it starts with. A higher one costs more, and so does a LoRA on
 // FLUX.3 Klein, but no list says how much: the price is a "from" one.
-function costsMore(it, fields){
+function costsMore(it, fields, n){
   const picked = /gpt-image/.test(fields.model) && fields.modelOpts?.quality, d = picked && it?.params?.quality, all = (d?.options || []).map(o=> o.value);
+  // n: the card. A wire whose text only the run brings counts too, when a value it can bring costs more than the one on the card.
+  const waiting = n && typeof wiredSettings==="function" ? wiredSettings(n).waiting : [];
+  if(waiting.length){
+    const price = (f)=> imageUnitUsd(f.model, f.size, f.modelOpts, wiredPictureSize(n)), now = price(fields), kit = settingKit(n.type, fields.model);
+    const dearer = (d, v)=>{
+      const key = d.port.replace("modelOpts.", ""), f = key===d.port ? { ...fields, [key]:v } : { ...fields, modelOpts:{ ...fields.modelOpts, [key]:v } };
+      return price(f)>now || costsMore(it, f);
+    };
+    if(wiredSettingDefs(n.type, kit.base(fields), kit.it, fields).some(d=> waiting.includes(d.port) && !d.idle && (d.onoff ? [true] : d.options ? d.options.map(o=> o[0]) : [d.max]).some(v=> dearer(d, v)))) return true;
+  }
   return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url) || imageSettingCost(fields.model, fields.modelOpts).more;
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
@@ -7402,6 +7399,13 @@ function wiredChoice(text, options, time, saved){
   const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
   return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
 }
+// A number as a setting takes it: whole where the setting is, and inside its limits.
+function inLimits(v, d){
+  if(d.int) v = Math.round(v);
+  if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
+  if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
+  return v;
+}
 // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
 // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
@@ -7411,7 +7415,7 @@ function wiredOption(type, it, key, opts){
   if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
   if(d.type==="switch" || d.type==="boolean") return { onoff:true };
   const options = selOpts(d);
-  return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+  return options.length && /^(select|string|text)$/.test(d.type) ? { options, num:!!d.more && typeof d.default==="number" } : null;
 }
 // Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
 // One that only other models have is left out, so that changing the model doesn't break the wire.
@@ -7523,17 +7527,13 @@ function fillWiredSettings(type, fields, wired, kit){
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
       v = wiredNumber(text, d.time);
-      if(v!=null){
-        if(d.int) v = Math.round(v);
-        if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
-        if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
-      }
+      if(v!=null) v = inLimits(v, d);
     }
     if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
     if(d.match!=null && text) fields.matchSource = false;
     if(option){
       if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
-      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
+      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = d.num ? +v : v;
     }else{
       fields[key] = typeof v==="number" ? String(v) : v;
       if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
@@ -7631,10 +7631,10 @@ const compareSummary = (out)=> out?.decision ? [t(out.decision.branch), out.deci
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The table comes from NanoGPT's public list and its docs. scripts/gen-image-settings.mjs writes it and says what is left out.
 // A row holds the settings and the models that have them. A setting is name=choices: "a|*b|c" is a list, the starred or else the
-// first one is the default, and "|a|b" leaves it to the model; "on" and "off" are switches; "1..50/0.5@28" is a number with its step
-// and default; "text" is a text. In front: "+" only on a step that gets a picture, "-" only on one that gets none. After it:
-// "?other=a|b" only beside that choice; "$" more than the default can cost more; "$a*2,b+0.04~" what a choice does to the
-// listed price, and "~" that it can be more still.
+// first one is the default, "|a|b" leaves it to the model, and the choices of "#2|4" are numbers; "on" and "off" are switches;
+// "1..50/0.5@28" is a number with its step and default; "text" is a text. In front: "+" only on a step that gets a picture, "-" only
+// on one that gets none. After it: "?other=a|b" only beside that choice; "$" more than the default can cost more; "$a*2,b+0.04~" what
+// a choice does to the listed price, and "~" that it can be more still.
 // as of 2026-12-25
 const MORE_IMAGE_SETTINGS = {
   "steps=1..50@20;CFGScale=1..15/0.5@7.5":
@@ -7643,7 +7643,7 @@ const MORE_IMAGE_SETTINGS = {
     "Cropper",
   "negative_prompt=text;steps=1..100@30;cfg_scale=1..20/0.1@7":
     "SDXL-ArliMix-v1",
-  "upscaling_resize=2..4/2@2":
+  "upscaling_resize=#2|4":
     "Upscaler",
   "steps=1..12@12;CFGScale=1..15/0.5@7.5":
     "aniflatmix-anime atomix-xl hassaku-hentai",
@@ -7743,7 +7743,7 @@ const MORE_IMAGE_SETTINGS = {
     "ideogram/v4.5",
   "quality=very_low|low|*medium|high$;+edit_precision=regular|high?size=auto":
     "ideogram/v4.5/edit",
-  "quality=very_low|low|*medium|high$;background=|transparent|opaque;enable_prompt_expansion=on;+edit_precision=regular|high?size=auto$":
+  "quality=low|*medium|high$;background=|transparent|opaque?edit_precision=regular;enable_prompt_expansion=on;+edit_precision=regular|high?size=auto$":
     "ideogram/v4.6",
   "expansion_model=Medium|None;output_format=jpeg|png":
     "ideogram/v4/fast ideogram/v4/instant",
@@ -7767,7 +7767,7 @@ const MORE_IMAGE_SETTINGS = {
     "krea/v2/large/text-to-image krea/v2/medium/text-to-image",
   "reasoning_level=medium|high$high+0.04;negative_prompt=text;output_format=png|jpeg":
     "krea/v3/lora",
-  "style=auto|manga;output_format=png|jpeg;enable_web_search=off$":
+  "style=auto|manga;output_format=png|jpeg;-enable_web_search=off$":
     "luma/agent/uni-1/v1 luma/agent/uni-1/v1/max",
   "output_format=webp|png|jpeg":
     "meta/muse-image/text-to-image",
@@ -7863,9 +7863,9 @@ function moreImageSettings(id){
     if(/^(on|off)$/.test(takes)){ d.type = "boolean"; d.default = takes==="on"; }
     else if(num){ d.type = num[3]%1 ? "number" : "integer"; d.min = +num[1]; d.max = +num[2]; d.step = +(num[3] || 1); if(num[4]) d.default = +num[4]; }
     else if(takes!=="text"){
-      const list = takes.split("|"), star = list.find(v=> v[0]==="*") || list[0];
-      d.type = "select"; d.default = star.replace("*", "") || undefined;
-      d.options = list.map(v=> v.replace("*", "")).map(v=> ({ value:v, label:v.replace(/_/g, " ") || "model default" }));
+      const list = takes.replace("#", "").split("|"), star = list.find(v=> v[0]==="*") || list[0], as = takes[0]==="#" ? Number : String;
+      d.type = "select"; d.default = star ? as(star.replace("*", "")) : undefined;
+      d.options = list.map(v=> v.replace("*", "")).map(v=> ({ value:as(v), label:v.replace(/_/g, " ") || "model default" }));
     }
     for(const w of when.split("?").filter(Boolean)) d.showWhen = { ...d.showWhen, [w.split("=")[0]]:w.split("=")[1].split("|") };
     if(cost) d.cost = Object.fromEntries(cost.slice(1).split(",").filter(Boolean).map(c=>{ const [, v, by, x, more] = /^([^*+~]+)(?:([*+])([\d.]+))?(~?)$/.exec(c); return [v, { times:by==="*" ? +x : 1, plus:by==="+" ? +x : 0, more:!!more }]; }));
@@ -7873,11 +7873,25 @@ function moreImageSettings(id){
   _moreImage.set(id, out);
   return out;
 }
+// The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
+// needs a choice which isn't made.
+function fitImageOpts(opts, params, size){
+  const out = {};
+  for(const [k, v] of Object.entries(opts || {})){
+    const d = params[k], same = d?.options?.find(o=> String(o.value)===String(v)), x = parseFloat(v);
+    if(d && (d.options ? same : d.min==null || x>=d.min && x<=d.max && (d.type!=="integer" || x%1===0))) out[k] = same ? same.value : d.min==null ? v : x;
+  }
+  for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
+    const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
+    if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
+  }
+  return out;
+}
 // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
 function imageSettingCost(id, opts){
   const all = { times:1, plus:0, more:false };
   for(const [key, d] of Object.entries(moreImageSettings(id))){
-    const v = opts?.[key], at = (x)=> d.options ? d.options.findIndex(o=> o.value===String(x)) : d.type==="boolean" ? +(String(x)==="true") : +x;
+    const v = opts?.[key], at = (x)=> d.options ? d.options.findIndex(o=> String(o.value)===String(x)) : d.type==="boolean" ? +(String(x)==="true") : +x;
     if(!d.cost || v==null || v==="") continue;
     const c = d.cost[v] || { times:1, plus:0, more:!Object.keys(d.cost).length && at(v)>at(d.default) };
     all.times *= c.times; all.plus += c.plus; all.more = all.more || c.more;
@@ -8466,7 +8480,8 @@ function workflowCost(nodes = graph.nodes){
       } else { lo += u; hi += u; if(it?.pricing?.per_started_input_megapixel && !wiredPictureSize(n)){ estimate = true; exact = false; } }
     } else {
       lo += u; hi += u;
-      if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null || costsMore(catItem("image", effectiveModelFields(n).model), effectiveModelFields(n))){ estimate = true; exact = false; }
+      const fields = effectiveModelFields(n), it = t.modelKind==="image" && catItem("image", fields.model);
+      if(!it || it.priceFrom || matchFloor(fields)!=null || costsMore(it, fields, n)){ estimate = true; exact = false; }
     }
   }
   return { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown };

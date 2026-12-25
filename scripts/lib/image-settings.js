@@ -2,10 +2,10 @@
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The table comes from NanoGPT's public list and its docs. scripts/gen-image-settings.mjs writes it and says what is left out.
 // A row holds the settings and the models that have them. A setting is name=choices: "a|*b|c" is a list, the starred or else the
-// first one is the default, and "|a|b" leaves it to the model; "on" and "off" are switches; "1..50/0.5@28" is a number with its step
-// and default; "text" is a text. In front: "+" only on a step that gets a picture, "-" only on one that gets none. After it:
-// "?other=a|b" only beside that choice; "$" more than the default can cost more; "$a*2,b+0.04~" what a choice does to the
-// listed price, and "~" that it can be more still.
+// first one is the default, "|a|b" leaves it to the model, and the choices of "#2|4" are numbers; "on" and "off" are switches;
+// "1..50/0.5@28" is a number with its step and default; "text" is a text. In front: "+" only on a step that gets a picture, "-" only
+// on one that gets none. After it: "?other=a|b" only beside that choice; "$" more than the default can cost more; "$a*2,b+0.04~" what
+// a choice does to the listed price, and "~" that it can be more still.
 // as of 2026-12-25
 const MORE_IMAGE_SETTINGS = {
   "steps=1..50@20;CFGScale=1..15/0.5@7.5":
@@ -14,7 +14,7 @@ const MORE_IMAGE_SETTINGS = {
     "Cropper",
   "negative_prompt=text;steps=1..100@30;cfg_scale=1..20/0.1@7":
     "SDXL-ArliMix-v1",
-  "upscaling_resize=2..4/2@2":
+  "upscaling_resize=#2|4":
     "Upscaler",
   "steps=1..12@12;CFGScale=1..15/0.5@7.5":
     "aniflatmix-anime atomix-xl hassaku-hentai",
@@ -114,7 +114,7 @@ const MORE_IMAGE_SETTINGS = {
     "ideogram/v4.5",
   "quality=very_low|low|*medium|high$;+edit_precision=regular|high?size=auto":
     "ideogram/v4.5/edit",
-  "quality=very_low|low|*medium|high$;background=|transparent|opaque;enable_prompt_expansion=on;+edit_precision=regular|high?size=auto$":
+  "quality=low|*medium|high$;background=|transparent|opaque?edit_precision=regular;enable_prompt_expansion=on;+edit_precision=regular|high?size=auto$":
     "ideogram/v4.6",
   "expansion_model=Medium|None;output_format=jpeg|png":
     "ideogram/v4/fast ideogram/v4/instant",
@@ -138,7 +138,7 @@ const MORE_IMAGE_SETTINGS = {
     "krea/v2/large/text-to-image krea/v2/medium/text-to-image",
   "reasoning_level=medium|high$high+0.04;negative_prompt=text;output_format=png|jpeg":
     "krea/v3/lora",
-  "style=auto|manga;output_format=png|jpeg;enable_web_search=off$":
+  "style=auto|manga;output_format=png|jpeg;-enable_web_search=off$":
     "luma/agent/uni-1/v1 luma/agent/uni-1/v1/max",
   "output_format=webp|png|jpeg":
     "meta/muse-image/text-to-image",
@@ -234,9 +234,9 @@ function moreImageSettings(id){
     if(/^(on|off)$/.test(takes)){ d.type = "boolean"; d.default = takes==="on"; }
     else if(num){ d.type = num[3]%1 ? "number" : "integer"; d.min = +num[1]; d.max = +num[2]; d.step = +(num[3] || 1); if(num[4]) d.default = +num[4]; }
     else if(takes!=="text"){
-      const list = takes.split("|"), star = list.find(v=> v[0]==="*") || list[0];
-      d.type = "select"; d.default = star.replace("*", "") || undefined;
-      d.options = list.map(v=> v.replace("*", "")).map(v=> ({ value:v, label:v.replace(/_/g, " ") || "model default" }));
+      const list = takes.replace("#", "").split("|"), star = list.find(v=> v[0]==="*") || list[0], as = takes[0]==="#" ? Number : String;
+      d.type = "select"; d.default = star ? as(star.replace("*", "")) : undefined;
+      d.options = list.map(v=> v.replace("*", "")).map(v=> ({ value:as(v), label:v.replace(/_/g, " ") || "model default" }));
     }
     for(const w of when.split("?").filter(Boolean)) d.showWhen = { ...d.showWhen, [w.split("=")[0]]:w.split("=")[1].split("|") };
     if(cost) d.cost = Object.fromEntries(cost.slice(1).split(",").filter(Boolean).map(c=>{ const [, v, by, x, more] = /^([^*+~]+)(?:([*+])([\d.]+))?(~?)$/.exec(c); return [v, { times:by==="*" ? +x : 1, plus:by==="+" ? +x : 0, more:!!more }]; }));
@@ -244,11 +244,25 @@ function moreImageSettings(id){
   _moreImage.set(id, out);
   return out;
 }
+// The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
+// needs a choice which isn't made.
+function fitImageOpts(opts, params, size){
+  const out = {};
+  for(const [k, v] of Object.entries(opts || {})){
+    const d = params[k], same = d?.options?.find(o=> String(o.value)===String(v)), x = parseFloat(v);
+    if(d && (d.options ? same : d.min==null || x>=d.min && x<=d.max && (d.type!=="integer" || x%1===0))) out[k] = same ? same.value : d.min==null ? v : x;
+  }
+  for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
+    const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
+    if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
+  }
+  return out;
+}
 // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
 function imageSettingCost(id, opts){
   const all = { times:1, plus:0, more:false };
   for(const [key, d] of Object.entries(moreImageSettings(id))){
-    const v = opts?.[key], at = (x)=> d.options ? d.options.findIndex(o=> o.value===String(x)) : d.type==="boolean" ? +(String(x)==="true") : +x;
+    const v = opts?.[key], at = (x)=> d.options ? d.options.findIndex(o=> String(o.value)===String(x)) : d.type==="boolean" ? +(String(x)==="true") : +x;
     if(!d.cost || v==null || v==="") continue;
     const c = d.cost[v] || { times:1, plus:0, more:!Object.keys(d.cost).length && at(v)>at(d.default) };
     all.times *= c.times; all.plus += c.plus; all.more = all.more || c.more;

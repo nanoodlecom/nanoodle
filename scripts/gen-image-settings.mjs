@@ -59,7 +59,8 @@ const CHANGES = {
   "bria/fibo-generate-1.5/text-to-image": { fibo_operation: list(["auto", "expand"], "auto"), style_id: list(["", "photoreal"]) },   // erasing needs a mask
   "bria/fibo-2": { fibo2_mode: list(["auto", "inspire"], "auto"), style: { scope: "-" } },   // the inputs tell the other two apart
   "krea/v3/lora": { reasoning_level: list(["medium", "high"], "medium", { cost: "high+0.04" }) },   // ultra needs a picture
-  "ideogram/v4.6": { quality: { cost: "" }, edit_precision: { cost: "", showWhen: { size: "auto" } } },
+  // Very low is "limited to 2K area", and the background is for "generation and regular edits only".
+  "ideogram/v4.6": { quality: list(["low", "medium", "high"], "medium", { cost: "" }), background: { showWhen: { edit_precision: "regular" } }, edit_precision: { cost: "", showWhen: { size: "auto" } } },
   "ideogram/v4.5": { quality: { cost: "" } },
   "ideogram/v4.5/edit": { quality: { cost: "" }, edit_precision: { showWhen: { size: "auto" } } },
   "ideogram/vector": { vector_operation: { cost: "convert*0.625" }, quality: { cost: "low*0.8125,high*1.25~" } },   // $0.17; $0.221, $0.34, and $0.544 with pictures
@@ -70,12 +71,13 @@ const CHANGES = {
   "clarity-ai-creative-upscaler": { target_megapixels: { cost: "" } },
   "bytedance/seedream-v5.5/layer-decomposition": { max_images: { cost: "" } },
   "riverflow-2.0-pro": { version: { cost: "" } },   // the API's list has its prices; what a run costs still varies
-  "luma/agent/uni-1/v1": { enable_web_search: { cost: "" } },
-  "luma/agent/uni-1/v1/max": { enable_web_search: { cost: "" } },
+  "luma/agent/uni-1/v1": { enable_web_search: { cost: "", scope: "-" } },   // "for text-to-image requests"
+  "luma/agent/uni-1/v1/max": { enable_web_search: { cost: "", scope: "-" } },
   "flux-kontext": { kontext_max_mode: { cost: "true*2" } },
   "bagel": { use_thought: { cost: "true*1.2" } },
   "sensenova-u1-infographic": { use_thinking: { cost: "true*1.2" } },
   "qwen-image-2.1-pro": { thinking: { showWhen: { promptExtend: "true" } } },
+  "Upscaler": { upscaling_resize: list([2, 4], 2) },   // a slider with two stops
   "custom-civitai": { strength: null },   // the card picks the model, and few of them read it
 };
 // The API's list drops the name of the host, and has its own names for a few.
@@ -89,7 +91,7 @@ function short(key, d, scope) {
   else if (values.length) {
     const kept = values.filter(Boolean);
     if (kept.length < 2 && def != null && def !== "") return "";
-    says = def == null || def === "" ? ["", ...kept].join("|") : kept.map((v) => (v === String(def) ? "*" : "") + v).join("|").replace(/^\*/, "");
+    says = def == null || def === "" ? ["", ...kept].join("|") : (typeof def === "number" ? "#" : "") + kept.map((v) => (v === String(def) ? "*" : "") + v).join("|").replace(/^\*/, "");
   } else if (d.min != null && d.max != null) says = `${d.min}..${d.max}` + (d.step != null && d.step !== 1 ? "/" + d.step : "") + (def != null ? "@" + def : "");
   else if (!d.type || /^text|^string$/.test(d.type)) says = "text";   // some texts state no type
   const when = Object.entries(d.showWhen || {}).map(([on, is]) => `?${on}=${[].concat(is).join("|")}`).join("");

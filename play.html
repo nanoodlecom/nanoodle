@@ -18142,6 +18142,13 @@ window.NoodleApp = (function () {
     const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
     return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
   }
+  // A number as a setting takes it: whole where the setting is, and inside its limits.
+  function inLimits(v, d){
+    if(d.int) v = Math.round(v);
+    if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
+    if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
+    return v;
+  }
   // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
   // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
   function wiredOption(type, it, key, opts){
@@ -18151,7 +18158,7 @@ window.NoodleApp = (function () {
     if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
     if(d.type==="switch" || d.type==="boolean") return { onoff:true };
     const options = selOpts(d);
-    return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+    return options.length && /^(select|string|text)$/.test(d.type) ? { options, num:!!d.more && typeof d.default==="number" } : null;
   }
   // Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
   // One that only other models have is left out, so that changing the model doesn't break the wire.
@@ -18263,17 +18270,13 @@ window.NoodleApp = (function () {
         if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
       }else if(text){
         v = wiredNumber(text, d.time);
-        if(v!=null){
-          if(d.int) v = Math.round(v);
-          if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
-          if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
-        }
+        if(v!=null) v = inLimits(v, d);
       }
       if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
       if(d.match!=null && text) fields.matchSource = false;
       if(option){
         if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
-        if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
+        if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = d.num ? +v : v;
       }else{
         fields[key] = typeof v==="number" ? String(v) : v;
         if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
@@ -18371,10 +18374,10 @@ window.NoodleApp = (function () {
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
   // The table comes from NanoGPT's public list and its docs. scripts/gen-image-settings.mjs writes it and says what is left out.
   // A row holds the settings and the models that have them. A setting is name=choices: "a|*b|c" is a list, the starred or else the
-  // first one is the default, and "|a|b" leaves it to the model; "on" and "off" are switches; "1..50/0.5@28" is a number with its step
-  // and default; "text" is a text. In front: "+" only on a step that gets a picture, "-" only on one that gets none. After it:
-  // "?other=a|b" only beside that choice; "$" more than the default can cost more; "$a*2,b+0.04~" what a choice does to the
-  // listed price, and "~" that it can be more still.
+  // first one is the default, "|a|b" leaves it to the model, and the choices of "#2|4" are numbers; "on" and "off" are switches;
+  // "1..50/0.5@28" is a number with its step and default; "text" is a text. In front: "+" only on a step that gets a picture, "-" only
+  // on one that gets none. After it: "?other=a|b" only beside that choice; "$" more than the default can cost more; "$a*2,b+0.04~" what
+  // a choice does to the listed price, and "~" that it can be more still.
   // as of 2026-12-25
   const MORE_IMAGE_SETTINGS = {
     "steps=1..50@20;CFGScale=1..15/0.5@7.5":
@@ -18383,7 +18386,7 @@ window.NoodleApp = (function () {
       "Cropper",
     "negative_prompt=text;steps=1..100@30;cfg_scale=1..20/0.1@7":
       "SDXL-ArliMix-v1",
-    "upscaling_resize=2..4/2@2":
+    "upscaling_resize=#2|4":
       "Upscaler",
     "steps=1..12@12;CFGScale=1..15/0.5@7.5":
       "aniflatmix-anime atomix-xl hassaku-hentai",
@@ -18483,7 +18486,7 @@ window.NoodleApp = (function () {
       "ideogram/v4.5",
     "quality=very_low|low|*medium|high$;+edit_precision=regular|high?size=auto":
       "ideogram/v4.5/edit",
-    "quality=very_low|low|*medium|high$;background=|transparent|opaque;enable_prompt_expansion=on;+edit_precision=regular|high?size=auto$":
+    "quality=low|*medium|high$;background=|transparent|opaque?edit_precision=regular;enable_prompt_expansion=on;+edit_precision=regular|high?size=auto$":
       "ideogram/v4.6",
     "expansion_model=Medium|None;output_format=jpeg|png":
       "ideogram/v4/fast ideogram/v4/instant",
@@ -18507,7 +18510,7 @@ window.NoodleApp = (function () {
       "krea/v2/large/text-to-image krea/v2/medium/text-to-image",
     "reasoning_level=medium|high$high+0.04;negative_prompt=text;output_format=png|jpeg":
       "krea/v3/lora",
-    "style=auto|manga;output_format=png|jpeg;enable_web_search=off$":
+    "style=auto|manga;output_format=png|jpeg;-enable_web_search=off$":
       "luma/agent/uni-1/v1 luma/agent/uni-1/v1/max",
     "output_format=webp|png|jpeg":
       "meta/muse-image/text-to-image",
@@ -18603,9 +18606,9 @@ window.NoodleApp = (function () {
       if(/^(on|off)$/.test(takes)){ d.type = "boolean"; d.default = takes==="on"; }
       else if(num){ d.type = num[3]%1 ? "number" : "integer"; d.min = +num[1]; d.max = +num[2]; d.step = +(num[3] || 1); if(num[4]) d.default = +num[4]; }
       else if(takes!=="text"){
-        const list = takes.split("|"), star = list.find(v=> v[0]==="*") || list[0];
-        d.type = "select"; d.default = star.replace("*", "") || undefined;
-        d.options = list.map(v=> v.replace("*", "")).map(v=> ({ value:v, label:v.replace(/_/g, " ") || "model default" }));
+        const list = takes.replace("#", "").split("|"), star = list.find(v=> v[0]==="*") || list[0], as = takes[0]==="#" ? Number : String;
+        d.type = "select"; d.default = star ? as(star.replace("*", "")) : undefined;
+        d.options = list.map(v=> v.replace("*", "")).map(v=> ({ value:as(v), label:v.replace(/_/g, " ") || "model default" }));
       }
       for(const w of when.split("?").filter(Boolean)) d.showWhen = { ...d.showWhen, [w.split("=")[0]]:w.split("=")[1].split("|") };
       if(cost) d.cost = Object.fromEntries(cost.slice(1).split(",").filter(Boolean).map(c=>{ const [, v, by, x, more] = /^([^*+~]+)(?:([*+])([\d.]+))?(~?)$/.exec(c); return [v, { times:by==="*" ? +x : 1, plus:by==="+" ? +x : 0, more:!!more }]; }));
@@ -18613,11 +18616,25 @@ window.NoodleApp = (function () {
     _moreImage.set(id, out);
     return out;
   }
+  // The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
+  // needs a choice which isn't made.
+  function fitImageOpts(opts, params, size){
+    const out = {};
+    for(const [k, v] of Object.entries(opts || {})){
+      const d = params[k], same = d?.options?.find(o=> String(o.value)===String(v)), x = parseFloat(v);
+      if(d && (d.options ? same : d.min==null || x>=d.min && x<=d.max && (d.type!=="integer" || x%1===0))) out[k] = same ? same.value : d.min==null ? v : x;
+    }
+    for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
+      const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
+      if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
+    }
+    return out;
+  }
   // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
   function imageSettingCost(id, opts){
     const all = { times:1, plus:0, more:false };
     for(const [key, d] of Object.entries(moreImageSettings(id))){
-      const v = opts?.[key], at = (x)=> d.options ? d.options.findIndex(o=> o.value===String(x)) : d.type==="boolean" ? +(String(x)==="true") : +x;
+      const v = opts?.[key], at = (x)=> d.options ? d.options.findIndex(o=> String(o.value)===String(x)) : d.type==="boolean" ? +(String(x)==="true") : +x;
       if(!d.cost || v==null || v==="") continue;
       const c = d.cost[v] || { times:1, plus:0, more:!Object.keys(d.cost).length && at(v)>at(d.default) };
       all.times *= c.times; all.plus += c.plus; all.more = all.more || c.more;
@@ -18959,7 +18976,8 @@ window.NoodleApp = (function () {
     return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url) || imageSettingCost(fields.model, fields.modelOpts).more;
   }
   async function imageFloorPricedPlay(n){
-    let f = effectiveModelFieldsPlay(n); if(typeof withKnownSettingsPlay==="function") f = await withKnownSettingsPlay(n, f);
+    let f = effectiveModelFieldsPlay(n); if(f!==n.fields) await fitWiredModel({ ...n, fields:f }, n.fields.model);
+    if(typeof withKnownSettingsPlay==="function") f = await withKnownSettingsPlay(n, f);
     const m = f && f.model ? await rawCatItem("image", f.model) : null;
     const per = imageAreaPricing(m).per_image;
     return !!m && (!(per && Object.keys(per).length) || matchFloorPlay(f, m)!=null || costsMore(m, f));
@@ -19003,8 +19021,7 @@ window.NoodleApp = (function () {
   async function nodeUnitUsdPlay(n){
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
     const f = effectiveModelFieldsPlay(n);
-    if(kind==="video" && f!==n.fields) await fitWiredModel({ ...n, fields:f });   // price what the run will send
-    if(kind==="image" && f!==n.fields) await dropOldImageOpts({ ...n, fields:f }, n.fields.model);
+    if(/^(image|video)$/.test(kind) && f!==n.fields) await fitWiredModel({ ...n, fields:f }, n.fields.model);   // price what the run will send
     const set = typeof withKnownSettingsPlay==="function" && !n.settled ? await withKnownSettingsPlay(n, f) : f;
     if(set!==f) return nodeUnitUsdPlay({ ...n, fields:set, settled:true });
     const id = kind==="decision" ? decideModelId(f?.model) || DECIDE_DEFAULT_MODEL : f?.model; if(!id) return null;
@@ -23717,7 +23734,7 @@ const PROMPT_CAPS = {
       const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
       const later = wire && (!/^(choice|text)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id));   // an earlier step names the model
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
-      if(wire && !later) await fitWiredModel(rn);
+      if(wire && !later) await fitWiredModel(rn, n.fields.model);
       const kit = await settingKitPlay(n.type, rn.fields.model);
       const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
         || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
@@ -23900,8 +23917,8 @@ const PROMPT_CAPS = {
         let nodeCost = 0, nodeKnown = false, didGen = false;
         try{
           if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
-          if(fieldOverrides.model!=null) await fitWiredModel(rn);
-          if(fieldOverrides.modelOpts==null) await dropOldImageOpts(rn, n.fields.model);
+          if(fieldOverrides.model!=null) await fitWiredModel(rn, n.fields.model);
+          else if(fieldOverrides.modelOpts==null) await dropOldImageOpts(rn, n.fields.model);
           if(Object.keys(settings).length){   // read as the control would hold them; a text that fits nothing stops this step alone
             const wrong = Object.values(fillWiredSettings(n.type, rn.fields, settings, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
             if(wrong) throw new Error(wrong);
@@ -24436,7 +24453,7 @@ const PROMPT_CAPS = {
   async function plannedStep(graph, n, model){
     if(!model || typeof isSettingPort!=="function" || !graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return n;
     const rn = { ...n, fields:{ ...n.fields, model } };
-    if(model!==n.fields.model) await fitWiredModel(rn);
+    if(model!==n.fields.model) await fitWiredModel(rn, n.fields.model);
     return settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model));
   }
   async function assertReadsDocuments(id){
@@ -24897,20 +24914,6 @@ const PROMPT_CAPS = {
     const long = Math.max(size[0], size[1]), k = (limit ? edgeWithin(limit, fields, size[0], size[1]) : long)/long;
     return { pixels:size[0]*size[1]*k*k, factor:upscaleFactor(limit, fields) };
   }
-  // The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
-  // needs a choice which isn't made.
-  function fitImageOpts(opts, params, size){
-    const out = {};
-    for(const [k, v] of Object.entries(opts || {})){
-      const d = params[k];
-      if(d && (d.options ? d.options.some(o=> String(o.value)===String(v)) : d.min==null || (+v>=d.min && +v<=d.max))) out[k] = v;
-    }
-    for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
-      const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
-      if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
-    }
-    return out;
-  }
   // Background removers, restorers and erasers work from the picture alone (twin of the editor's). raw = the catalog item, or null.
   const takesNoPrompt = (raw)=> raw?.supported_parameters?.prompt_length?.status==="not_applicable";
   // Can this Edit step run on a blank instruction?
@@ -25116,8 +25119,15 @@ const PROMPT_CAPS = {
   }
   // A wire picked the model. Its sizes and lengths replace the ones saved for the author's model, and only the
   // options it lists stay, each on a value it offers (twin of the editor's fitModelFields). A model missing from
-  // the catalog keeps everything.
-  async function fitWiredModel(n){
+  // the catalog keeps everything. was = the typed model.
+  async function fitWiredModel(n, was){
+    if(SETTING_MODEL_KIND[n.type]==="image"){
+      await dropOldImageOpts(n, was);
+      const m = await rawCatItem("image", n.fields.model).catch(()=> null), pack = dimOptionsFromItem(n.type, m);
+      if(pack.auto && n.fields.matchSource) n.fields[pack.shapeField] = pack.auto;
+      snapImageSize(n, m);   // before the picture is cut and the price is worked out: an upscaler counts its factor at the size "scale" only
+      return;
+    }
     if(n.type==="llm"){
       const f = n.fields; let it = null; try{ it = await rawCatItem("chat", f.model); }catch(e){}
       const c = it && it.capabilities, list = f.model==="google/gemini-4-carbon" ? ["default"] : it && it.reasoning_efforts;
