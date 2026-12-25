@@ -16237,6 +16237,7 @@ window.NoodleApp = (function () {
   "↺ reused":{es:"↺ reutilizado",fr:"↺ réutilisé",de:"↺ wiederverwendet",pt:"↺ reutilizado",ja:"↺ 再利用"},
   "○ waiting":{es:"○ esperando",fr:"○ en attente",de:"○ wartet",pt:"○ aguardando",ja:"○ 待機中"},
   "skipped — {name} returned no {port}":{es:"omitido: {name} no devolvió {port}",fr:"ignoré : {name} n’a pas renvoyé {port}",de:"übersprungen: {name} lieferte kein {port}",pt:"ignorado: {name} não retornou {port}",ja:"スキップ：{name}は{port}を返しませんでした"},
+  "NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.":{es:"NanoGPT no puede abrir {link} porque lleva a tu propio ordenador o red. Usa un enlace público o pon el archivo en un paso de entrada.",fr:"NanoGPT ne peut pas ouvrir {link}, car ce lien mène à votre ordinateur ou à votre réseau. Utilisez un lien public ou mettez le fichier dans une étape d’entrée.",de:"NanoGPT kann {link} nicht öffnen, denn der Link führt zu deinem eigenen Computer oder Netzwerk. Nimm einen öffentlichen Link oder lege die Datei in einen Eingabeschritt.",ja:"{link}はお使いのコンピューターまたはネットワーク内を指しているため、NanoGPTは開けません。公開リンクを使うか、ファイルを入力ステップに入れてください。",pt:"O NanoGPT não consegue abrir {link}, porque o link leva ao seu próprio computador ou rede. Use um link público ou coloque o arquivo em uma etapa de entrada."},
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":{es:"NanoGPT no puede abrir {link}. Haz que tu servidor devuelva el archivo o permite que esta página lo lea (CORS).",fr:"NanoGPT ne peut pas ouvrir {link}. Faites renvoyer le fichier lui-même par votre serveur, ou autorisez cette page à le lire (CORS).",de:"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",pt:"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",ja:"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。"},
   "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":{es:"No se pudo descargar el archivo de {host} (error {status}). Puede que el enlace haya caducado: vuelve a ejecutar el paso que lo creó.",fr:"Impossible de télécharger le fichier depuis {host} (erreur {status}). Le lien a peut-être expiré : relancez l’étape qui l’a créé.",de:"Die Datei von {host} konnte nicht geladen werden (Fehler {status}). Vielleicht ist der Link abgelaufen: Führe den Schritt, der sie erstellt hat, noch einmal aus.",pt:"Não foi possível baixar o arquivo de {host} (erro {status}). O link pode ter expirado: execute de novo a etapa que o criou.",ja:"{host}からファイルをダウンロードできませんでした（エラー{status}）。リンクの期限が切れた可能性があります。ファイルを作ったステップをもう一度実行してください。"},
   "{model} can’t see pictures. Pick another model.":{es:"{model} no puede ver imágenes. Elige otro modelo.",fr:"{model} ne peut pas voir les images. Choisissez un autre modèle.",de:"{model} kann keine Bilder sehen. Wähle ein anderes Modell.",pt:"{model} não consegue ver imagens. Escolha outro modelo.",ja:"{model}は画像を見られません。別のモデルを選んでください。"},
@@ -17211,9 +17212,9 @@ window.NoodleApp = (function () {
           throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port)));
       }
       if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
-      else if(word==="endframe" && spec.key==="last_image") out.last_image = files[0];
+      else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
       else if(spec.key) extra[spec.key] = files[0];
-      else out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0];
+      else{ out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0]; delete extra.audioUrl; delete extra.audioDataUrl; }
     }
     for(const word of Object.keys(lists)){
       const all = lists[word], cap = ports[word].cap;
@@ -18039,6 +18040,11 @@ function imgExtra(n){
       if(opts.audioDataUrl) body.audioDataUrl = opts.audioDataUrl;
       if(opts.lora) Object.assign(body, opts.lora);        // LoRA params (lora_url_1.. for LTX video)
       if(opts.extra) Object.assign(body, opts.extra);      // per-model catalog options (preset/style/effect/…)
+      // What this step sends by itself wins over a copy saved in modelOpts, which no card shows. A link and a file are two names for one thing.
+      for(const names of [["imageDataUrl"], ["last_image"], ["videoUrl","videoDataUrl"], ["audioUrl","audioDataUrl"]]){
+        const own = names.map(k=> ({ ...opts, imageDataUrl })[k]);
+        if(own.some(Boolean)) names.forEach((k, i)=>{ if(own[i]) body[k] = own[i]; else delete body[k]; });
+      }
       // Node-owned dims win AGAIN after extra (twin of the editor): stale modelOpts duration/resolution/
       // aspect must not clobber the node's dims — that under-quoted the run-cost chip vs the real bill.
       if(opts.dims) Object.assign(body, opts.dims);
@@ -20055,6 +20061,10 @@ return "image/png";
     }
     return out;
   }
+  // Links to your own computer or network that you put into an input step, or that an endpoint on it returned.
+  // Only these are read. One from a public endpoint, or written by a model, must not open anything on your network.
+  var ownLocalLinks = new Set();
+  function ownLocalLink(link){ if(typeof link==="string" && endpointUrlIsLocal(link)) ownLocalLinks.add(link); return link; }
   // A link to your own machine opens here but not at NanoGPT, so keep the file itself for the steps that follow.
   // When this page may show the link but not read it, the link stays.
   async function endpointKeepLocal(kind, link){
@@ -20079,6 +20089,7 @@ return "image/png";
       var kind = /^(audio|model)$/.test(k) ? k : /^vid/.test(k) ? "video" : "image", list = [].concat(inp[k]);
       for(var i=0;i<list.length;i++){
         if(typeof list[i]!=="string" || !/^https?:/i.test(list[i]) || !endpointUrlIsLocal(list[i])) continue;
+        if(!ownLocalLinks.has(list[i])) throw new Error(t("NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.").replace("{link}", function(){ return list[i]; }));
         var file = await endpointKeepLocal(kind, list[i]);
         if(file===list[i]) throw new Error(t("NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).").replace("{link}", function(){ return file; }));
         list[i] = file;
@@ -20286,8 +20297,8 @@ return "image/png";
       throw new Error(endpointHttpError(r.status, errBody));
     }
     var out = await endpointParseResponse(mode, r);
-    if(out.images) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", u); }));
-    for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" ? out.images[0] : await endpointKeepLocal(k, out[k]);
+    if(out.images && endpointUrlIsLocal(url)) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", ownLocalLink(u)); }));
+    for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" && out.images ? out.images[0] : endpointUrlIsLocal(url) ? await endpointKeepLocal(k, ownLocalLink(out[k])) : out[k];
     return out;
   }
 
@@ -20370,7 +20381,7 @@ return "image/png";
   // The link an Image, Audio or Video input uses. A file of its own comes first.
   const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
   async function inputMedia(n, kind){
-    const link = inputLink(n, kind), value = link ? await linkedInput(link, kind, ABORT?.signal) : n.fields[kind];
+    const link = inputLink(n, kind), value = ownLocalLink(link ? await linkedInput(link, kind, ABORT?.signal) : n.fields[kind]);
     return sampleInput(kind==="image" ? await fullPicture(value) : value, kind);
   }
 // BEGIN STEP SYMBOLS
@@ -20460,7 +20471,7 @@ const STEP_SYMBOLS = {
     },
     mupload: {
       em:"📦", title:"3D input", inputs:[], outputs:[{name:"model",type:"model3d"}],
-      run:n=>window.NanoodleEngine.RUNNERS.mupload(n.fields.model || !n.fields.url ? n : { ...n, fields:{ ...n.fields, model:n.fields.url } })   // a file, else the public link
+      run:n=>window.NanoodleEngine.RUNNERS.mupload({ ...n, fields:{ ...n.fields, model:ownLocalLink(n.fields.model || n.fields.url) } })   // a file, else the public link
     },
     choice: {
       em:"🔘", title:"Choice", inputs:[], outputs:[{name:"text", type:"text"}],

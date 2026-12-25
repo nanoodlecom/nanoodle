@@ -165,6 +165,15 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("lastImageUrl", "last_image"), { lastImageUrl: PNG, last_image: null }, by + " end frame of a longer clip");
   r = await send("vedit", "seedance/extend", ["video > video", "image > endframe"]);
   same(r.has("last_image"), { last_image: PNG }, by + " end frame: " + r.said);
+  const SAVED = "https://media.example.test/saved";   // copies in the saved settings, which no card shows
+  r = await send("vedit", "seedance/extend", ["video > video", "image > endframe"], { last_image: SAVED });
+  same(r.has("last_image", "videoUrl"), { last_image: PNG, videoUrl: CLIP }, by + " what is wired goes out, not a saved copy: " + r.said);
+  r = await send("vedit", "latentsync", ["video > video", "wav > audio"], { audioUrl: SAVED });
+  same(r.has("audioUrl", "audioDataUrl"), { audioUrl: null, audioDataUrl: WAV }, by + " a wired sound goes out alone, not beside a saved link: " + r.said);
+  if (!library) {   // the bundled library follows with nanoodle-js 0.19.0
+    r = await send("vedit", "plain", ["video > video"], { videoUrl: SAVED, videoDataUrl: SAVED });
+    same(r.has("videoUrl", "videoDataUrl"), { videoUrl: CLIP, videoDataUrl: null }, "and so does the clip: " + r.said);
+  }
   r = await send("vedit", "latentsync", ["video > video", "audio > audio"]);
   same(r.has("audioUrl", "audioDataUrl"), { audioUrl: SONG, audioDataUrl: null }, by + " a linked sound: " + r.said);
   r = await send("vedit", "latentsync", ["video > video", "wav > audio"]);
