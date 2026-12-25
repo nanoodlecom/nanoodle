@@ -262,7 +262,7 @@ export function sharp(d, W, squares, cell, x0, y0, inverted) {
     const share = on / (b - a) ** 2, off = squares[j * n + i] !== +inverted ? 1 - share : share, inCorner = (j < QUIET + 8 || j >= end - 8) && (i < QUIET + 8 || i >= end - 8) && !(j >= end - 8 && i >= end - 8);
     if (off > .5) wrong++; if (inCorner && off > .25) corner++;
   }
-  return { ok: corner <= 8 && wrong <= (end - QUIET) ** 2 * .01, wrong, corner };
+  return { wrong, corner, share: wrong / (end - QUIET) ** 2 };
 }
 // paint, tint and calm together. When the result would not scan it starts over from the same drawing with quieter detail.
 export function finish(drawn, W, squares, cell, x0, y0, sides) {
@@ -272,7 +272,8 @@ export function finish(drawn, W, squares, cell, x0, y0, sides) {
     tint(d, W, done.squares, cell, x0, y0, .12 + .06 * hold);
     const { half } = halves(tones(d, W, Math.sqrt(squares.length), cell, x0, y0), done.squares), room = max(.02, half) * (1 - hold); // closer colors leave less room for shadows
     calm(d, W, done.squares, cell, x0, y0, { light: min(.2, .5 * room), dark: min(.12, .4 * room) });
-    read = readBack(d, W, done.squares, cell, x0, y0); if (read.ok && sharp(d, W, done.squares, cell, x0, y0, done.inverted).ok) break;
+    read = readBack(d, W, done.squares, cell, x0, y0); const seen = sharp(d, W, done.squares, cell, x0, y0, done.inverted);
+    if (read.ok && seen.share <= .01 && seen.corner <= (sides.some(s => s.pixels) ? 0 : 8)) break; // a photo's wrong squares come in patches, which hurt more than scattered ones
   }
   return { d, ...done, read, hold };
 }

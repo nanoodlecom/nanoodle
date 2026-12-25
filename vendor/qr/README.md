@@ -58,13 +58,13 @@ squeezed, turned, tilted, dimmed, under a lamp's glare, and all at once as in a 
 jsQR, an older reader, managed 27% to 53% of four of the looks and 90% of plain black and white. For a scanner you do
 not know, use Black and white.
 
-Codes with choices of their own, 98 drawn from random materials, colors and three photographs, spoiled in the same ten ways:
+Codes with choices of their own, 164 drawn from random materials, colors and 23 photographs, spoiled in the same ten ways:
 
 | | zxing-cpp | OpenCV | OpenCV, Aruco |
 | --- | --- | --- | --- |
-| Dark on light (66), alone | 99% | 82% | 88% |
-| Dark on light, on a photo | 100% | 90% | 94% |
-| Light on dark (32), alone | 99% | 0% | 0% |
+| Dark on light (110), alone | 100% | 81% | 89% |
+| Dark on light, on a photo | 100% | 90% | 95% |
+| Light on dark (54), alone | 99% | 0% | 0% |
 | Light on dark, on a photo | 100% | 0% | 0% |
 
 None was refused. OpenCV does not look for light codes on a dark ground at all, and neither do some phone apps, so the
