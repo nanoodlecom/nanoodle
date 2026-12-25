@@ -1148,6 +1148,8 @@ I18N.es = {
   "this model takes an image only":"este modelo solo acepta una imagen",
   "this model takes no instruction":"este modelo no acepta instrucciones",
   "match source":"como la imagen original",
+  "all images":"todas las imágenes",
+  "That input takes one picture. Wire the “{port}” output instead.":"Esa entrada admite una sola imagen. Conecta la salida «{port}».",
   "model default":"predeterminado del modelo",
   "Runs use this size. Shared links and saved files carry a copy of up to 1024 px.":"Las ejecuciones usan este tamaño. Los enlaces compartidos y los archivos guardados llevan una copia de hasta 1024 px.",
   "This model takes text only — the image wire stays, but this run ignores it.":"Este modelo solo acepta texto — el cable de imagen se queda, pero esta ejecución lo ignora.",

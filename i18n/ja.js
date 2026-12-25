@@ -1148,6 +1148,8 @@ I18N.ja = {
   "this model takes an image only":"このモデルは画像のみ",
   "this model takes no instruction":"このモデルに指示は不要です",
   "match source":"元の画像に合わせる",
+  "all images":"すべての画像",
+  "That input takes one picture. Wire the “{port}” output instead.":"この入力が受け取れる画像は 1 枚です。「{port}」出力をつないでください。",
   "model default":"モデルの既定値",
   "Runs use this size. Shared links and saved files carry a copy of up to 1024 px.":"実行時はこのサイズを使います。共有リンクと保存したファイルには最大 1024 px のコピーが入ります。",
   "This model takes text only — the image wire stays, but this run ignores it.":"このモデルはテキストのみです — 画像の線は残りますが、この実行では無視されます。",

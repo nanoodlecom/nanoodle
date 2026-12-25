@@ -1148,6 +1148,8 @@ I18N.fr = {
   "this model takes an image only":"ce modèle n’accepte qu’une image",
   "this model takes no instruction":"ce modèle n’accepte pas d’instruction",
   "match source":"comme l’image source",
+  "all images":"toutes les images",
+  "That input takes one picture. Wire the “{port}” output instead.":"Cette entrée accepte une seule image. Reliez plutôt la sortie « {port} ».",
   "model default":"par défaut du modèle",
   "Runs use this size. Shared links and saved files carry a copy of up to 1024 px.":"Les exécutions utilisent cette taille. Les liens partagés et les fichiers enregistrés contiennent une copie de 1024 px maximum.",
   "This model takes text only — the image wire stays, but this run ignores it.":"Ce modèle n’accepte que du texte — le fil image reste, mais cette exécution l’ignore.",

@@ -19,16 +19,16 @@ const LISTS = JSON.parse(readFileSync(new URL("./fixtures/image-steps.json", imp
 function stub(lists) {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }), later = window.setTimeout;
-  window.posts = [];
+  window.posts = []; window.asked = [];   // asked: chat and decision requests
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname.startsWith("/api/video/status")) return json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/demo-sample.mp4" } } } });
     if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video)-models/) || [])[1]; return json({ object: "list", data: lists[kind] || [] }); }
-    if (!/generate-video|images\//.test(u.pathname)) return json({});
+    if (!/generate-video|images\//.test(u.pathname)) { asked.push(opt.body || ""); return json({}); }
     const body = JSON.parse(opt.body); window.posts.push(body);
-    return /video/.test(u.pathname) ? json({ runId: "r" + posts.length, status: "pending", cost: 0 }) : json({ data: [{ b64_json: P.dot.split(",")[1] }], cost: 0 });
+    return /video/.test(u.pathname) ? json({ runId: "r" + posts.length, status: "pending", cost: 0 }) : json({ data: Array(body.n || 1).fill({ b64_json: P.dot.split(",")[1] }), cost: 0 });
   };
   window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
   const draw = (w, h, type, clear) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#28c"; x.fillRect(clear ? w / 4 : 0, 0, w, h); return c.toDataURL(type); };
@@ -39,7 +39,9 @@ function stub(lists) {
     const nodes = [], links = [];
     cases.forEach(({ id, type, fields, wires = {}, resize, name }, i) => {
       nodes.push({ id, type, name, x: 900, y: 500 * i, fields: { ...fields } });
-      Object.entries(wires).forEach(([port, pic], j) => { const from = id + "_" + port; nodes.push({ id: from, type: "upload", x: 300 * j, y: 500 * i, fields: { image: P[pic] } }); const last = resize ? from + "_small" : from;
+      Object.entries(wires).forEach(([port, pic], j) => {
+        if (pic.startsWith("step:")) { const [, node, out] = pic.split(":"); links.push({ id: "l_" + id + port, from: { node, port: out }, to: { node: id, port } }); return; }   // the output of another case
+        const from = id + "_" + port; nodes.push({ id: from, type: "upload", x: 300 * j, y: 500 * i, fields: { image: P[pic] } }); const last = resize ? from + "_small" : from;
         if (resize) { nodes.push({ id: last, type: "resize", x: 300 * j + 150, y: 500 * i, fields: resize }); links.push({ id: "r_" + from, from: { node: from, port: "image" }, to: { node: last, port: "image" } }); }
         links.push({ id: "l_" + from, from: { node: last, port: "image" }, to: { node: id, port } }); });
     });
@@ -94,6 +96,10 @@ const CASES = [
     want: { size: "scale", topaz_model: "CGI", upscale_factor: 4, bloom_creativity: undefined } },
   { id: "layers", type: "edit", fields: { model: "nano-banana-3", size: "1k", modelOpts: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k" } }, wires: { image: "wide" }, set: [["enable_web_search", true], ["system_prompt", "Be brief."]],
     want: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k", enable_web_search: true, system_prompt: "Be brief." } },
+  // Every picture of a run goes on through the second output, the picked one through the first.
+  { id: "several", type: "image", fields: { model: "nano-banana-2", size: "1k", variations: "3" }, want: { n: 3 } },
+  { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot", "dot", "wide"] } },
+  { id: "one of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:image" }, want: { imageDataUrl: "dot" } },
 ];
 // Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
 const OFFERED = {
@@ -148,6 +154,13 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll("[data-df]")].pop();
       const row = [n.fields.aspect || n.fields.size, shape.selectedOptions[0].text, n.el.querySelector("[data-mp]").textContent.startsWith("from "), !!n.fields.matchSource]; if (type === "edit") { shape.value = shape.options[2].value; shape.dispatchEvent(new Event("change")); row.push(!!n.fields.matchSource); } deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
   ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
+  // The second output is drawn when there can be several pictures, and only steps that take a list accept its wire.
+  const ports = JSON.parse(await run(`(() => { const row = (n) => [...n.el.querySelectorAll('.port[data-dir="out"]')].map((x) => x.dataset.port).join(), out = [row(byId("several"))];
+    const n = addNode("image", 3000, 0, { model: "nano-banana-2" }); out.push(row(n)); const v = n.el.querySelector('[data-df="variations"]'); v.value = "2"; v.dispatchEvent(new Event("change")); out.push(row(n));
+    const made = [n]; const to = (type, port) => { const x = addNode(type, 3400, 0, {}); made.push(x); return connect(n.id, "images", x.id, port); };
+    out.push(to("edit", "image"), to("decide", "img1"), to("llm", "img1"), to("ivideo", "image"), to("resize", "image"));
+    v.value = "1"; v.dispatchEvent(new Event("change")); out.push(row(n)); deleteNodes(made.slice(1).map((x) => x.id)); updateNodePrice(n); out.push(row(n)); deleteNodes([n.id]); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(ports) === JSON.stringify(["image,images", "image", "image,images", true, true, true, false, false, "image,images", "image"]), "editor: the output for all pictures: " + JSON.stringify(ports));
   // The options panel: set by hand on the cards above, prices that follow, and the same numbers in the player.
   await run(`window.setOpt = (n, key, v) => { const x = n.el.querySelector('[data-of="' + key + '"]'); if (!x) return; if (x.type === "checkbox") x.checked = v; else x.value = v; x.dispatchEvent(new Event(x.type === "checkbox" ? "change" : "input")); };
     for (const c of ${JSON.stringify(CASES.filter((c) => c.set))}) for (const [k, v] of c.set) setOpt(byId(c.id), k, v)`);
@@ -161,6 +174,15 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
+  // AI text and Decide get every picture of the list too.
+  await run(`applyGraphData({ v: 1, nodes: [{ id: "set", type: "image", x: 0, y: 0, fields: { model: "nano-banana-2", size: "1k", variations: "3", prompt: "set" } }, { id: "llm", type: "llm", x: 400, y: 0, fields: { model: "some/vision-model", prompt: "which?" } }, { id: "pick", type: "decide", x: 800, y: 0, fields: { question: "which?" } }],
+    links: ["llm", "pick"].map((to) => ({ id: "l" + to, from: { node: "set", port: "images" }, to: { node: to, port: "img1" } })) }), 0`);
+  for (const lib of [false, true]) {
+    await run(`useLibrary(${lib}), asked.length = 0, runGroup(["llm", "pick"]).then(() => 0)`);
+    const counts = JSON.parse(await run(`JSON.stringify(asked.map((b) => (b.match(/data:image|"b64|;base64,/g) || []).length).filter(Boolean))`));
+    ok(counts.length >= 2 && counts.every((n) => n >= 3), `editor: AI text and Decide receive all three pictures (library ${lib}): ${counts}`);
+  }
+  await run("posts.length = 0");
   // A photo someone adds: the graph and the card hold a small copy, a run sends the large one. That lasts over a reload, and without it the small copy runs.
   // The eraser takes 4 megapixels at most, so it gets less. An upscaler billed by area is priced by the photo.
   const photoGraph = { v: 1, nodes: [{ id: "photo", type: "upload", x: 0, y: 0, fields: {} }, { id: "both", type: "edit", x: 400, y: 0, fields: { model: "nano-banana-3", size: "1k", prompt: "both" } }, { id: "brush", type: "inpaint", x: 800, y: 0, fields: { model: "flux-pro/v1/erase", size: "auto" } },

@@ -3864,6 +3864,7 @@ function updateNodePrice(n){
   const fields = effectiveModelFields(n);   // Choice→model wire: price the id that Run will bill
   el.textContent = livePrice(t.modelKind, fields, t.modelFilter, n) || catItem(t.modelKind, fields.model)?.price || "";
   updateModelWarn(n);
+  refreshPicturePort(n);
 }
 // Surface a drifted model id on the node's model button so a saved/shared graph doesn't rot
 // silently: a badge + a one-click swap to the node's default (defModelFor).
@@ -8818,8 +8819,25 @@ function addNode(type, x, y, fields){
 // A node's output ports may be dynamic (a function of its fields) — e.g. the frame
 // extractor exposes one image port per requested frame. inputs are always static.
 function outputsOf(n){
-  const o = NODE_TYPES[n.type].outputs;
-  return typeof o === "function" ? o(n) : o;
+  const o = NODE_TYPES[n.type].outputs, ports = typeof o === "function" ? o(n) : o;
+  return makesSeveral(n) ? ports.concat({ name:"images", type:"image", label:t("all images") }) : ports;
+}
+// A picture step can hand over every picture of a run through a second port, "images". It is drawn when there can be more
+// than one: several variations, a model that always makes a set or splits a picture into layers, or a run that did.
+const PICTURE_STEP = /^(image|edit|inpaint)$/;
+function makesSeveral(n){
+  if(!PICTURE_STEP.test(n.type)) return false;
+  const f = effectiveModelFields(n), it = catItem("image", f.model) || {};
+  return it.fixedCount>1 || /layer|sequential/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition"
+    || n.type==="image" && it.maxOut>1 && parseInt(f.variations,10)>1
+    || n.out?.images?.length>1 || graph.links.some(l=> l.from.node===n.id && l.from.port==="images");
+}
+// Only Edit, Decide and AI text take a list of pictures; everything else wants one.
+const takesSeveral = (n, port)=> !!imgSpec(n)?.re.test(port);
+const sendsSeveral = (id)=> PICTURE_STEP.test(byId(id)?.type);   // asked about the port "images"
+function refreshPicturePort(n){
+  const rows = PICTURE_STEP.test(n.type) && n.el?.querySelector(".col.out")?.children.length;
+  if(rows && rows!==outputsOf(n).length) refreshFramePorts(n, true);
 }
 const portRowHTML = (nodeId, p, dir)=>
   `<div class="prow"><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span>${esc(p.label || p.name)}</span></div>`;
@@ -8827,7 +8845,7 @@ const portRowHTML = (nodeId, p, dir)=>
 // Rebuild a node's output port column after its dynamic-port count changes, then drop
 // any wires that fed from a port that no longer exists.
 function refreshFramePorts(n, preserveWires=false){
-  if(!n.el || typeof NODE_TYPES[n.type].outputs !== "function") return;
+  if(!n.el || typeof NODE_TYPES[n.type].outputs !== "function" && !PICTURE_STEP.test(n.type)) return;
   const ports = outputsOf(n);
   refreshStepInk(n,ports);
   const col = n.el.querySelector(".col.out");
@@ -11764,6 +11782,7 @@ function showResult(n){
     return;
   }
   if(preview==="image" && n.out.image){
+    if(n.out.images?.length>1) refreshPicturePort(n);
     const imgs = (n.out.images && n.out.images.length>1) ? n.out.images : null;   // pick-one gallery only when there's more than one
     const sel = imgs ? Math.max(0, imgs.indexOf(n.out.image)) : 0;
     const strip = imgs ? `<div class="varstrip">${imgs.map((u,i)=>
@@ -12356,7 +12375,8 @@ function startWire(port, e){
   }
   if(!pickup) prepareBranches(wireBranchQuery(anchor));   // ready by the time the wire is dropped
   const fixed = portCenter(anchor);
-  const targets = compatiblePorts(adir, ptype, anode);
+  let targets = compatiblePorts(adir, ptype, anode);
+  if(anchor.dataset.port==="images" && sendsSeveral(anode)) targets = targets.filter(p=> takesSeveral(byId(p.dataset.node), p.dataset.port));
   targets.forEach(p=> p.classList.add("compatible"));   // glow every valid destination, by type
   applyPortHighlight(targets, anchor);                  // · 21: likely / fit rings + soft-dim from gallery priors
   tempWire = { x1:fixed.x, y1:fixed.y, x2:fixed.x, y2:fixed.y };
@@ -12460,6 +12480,7 @@ function allocateLinkId(reserved){
 // nothing mutates — the graph must stay a feed-forward DAG (topoOrder is the run-time backstop).
 function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
+  if(fromPort==="images" && sendsSeveral(fromNode) && !takesSeveral(byId(toNode), toPort)){ toast(t("That input takes one picture. Wire the “{port}” output instead.").replace("{port}", t("image")), "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
   const id = allocateLinkId(new Set(graph.links.map(l=>l.id)));
   // each input takes a single link — drop any existing one
@@ -12569,7 +12590,8 @@ function wireDropHintMap(originPort, cands){
 function openQuickAdd(clientX, clientY, originPort, computeNow){
   closeQuickAdd();
   const dir = originPort?.dataset.dir, type = originPort?.dataset.ptype;
-  const cands = originPort ? quickAddCandidates(dir, type) : Object.entries(NODE_TYPES);
+  let cands = originPort ? quickAddCandidates(dir, type) : Object.entries(NODE_TYPES);
+  if(originPort?.dataset.port==="images" && sendsSeveral(originPort.dataset.node)) cands = cands.filter(([k])=> NODE_TYPES[k].imageInputs);
   if(!cands.length){
     if(dir==="out" && type==="model3d"){
       const pop = $("quickadd");
@@ -12803,13 +12825,13 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
 const BRANCH_SETTING_PORTS = new Set(["model","sep","clip","url","mode"]);   // text sockets that hold a setting, not content
 function wireBranchQuery(port){
   const { node, port:name, ptype, dir } = port.dataset;
-  if(dir==="out") return { mode:"forward", from:{ node, port:name } };
+  if(dir==="out") return name==="images" && sendsSeveral(node) ? null : { mode:"forward", from:{ node, port:name } };
   return ptype==="text" && BRANCH_SETTING_PORTS.has(name) ? null : { mode:"backward", to:{ node, port:name, kind:ptype } };
 }
 // The Add list continues from the selected node's first unused output, or its first one.
 function selectedBranchQuery(){
   if(!selected || multiSel.size>1 || NODE_TYPES[selected.type].note) return null;
-  const outs = branchOutputs(selected) || outputsOf(selected).map(o=>[o.name, o.type]);
+  const outs = branchOutputs(selected) || outputsOf(selected).filter(o=> o.name!=="images" || !sendsSeveral(selected.id)).map(o=>[o.name, o.type]);
   const free = outs.find(([name])=> !graph.links.some(l=> l.from.node===selected.id && l.from.port===name)) || outs[0];
   return free ? { mode:"forward", from:{ node:selected.id, port:free[0] } } : null;
 }
@@ -26547,7 +26569,7 @@ $("signout").onclick = ()=> setKey(null);
 
   // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
   function outPort(node, port){ const o = NODE_TYPES[node.type]?.outputs;
-    return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port); }
+    return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port) || (port==="images" && PICTURE_STEP.test(node.type) ? { name:port, type:"image" } : undefined); }
   // ---- validation: known types, unique ids, resolvable links of matching types, feed-forward (no cycles) ----
   function validate(simple){
     const errs = []; const ids = new Set();
