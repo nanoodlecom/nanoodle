@@ -20,6 +20,7 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ soun
 for (const s of ["transcribing…",
   "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.",
   "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.",
+  "The public link must start with https://", "no audio — wire an audio clip in, or paste a public link",
 ]) for (const page of ["index.html", "play.html"]) {
   const src = readFileSync(join(ROOT, page), "utf8");
   ok(src.includes(JSON.stringify(s)) && (page === "index.html" ? inAllLanguages(s) : src.includes(JSON.stringify(s) + ":{es:")), `${page}: missing or not translated: ${s}`);
@@ -46,7 +47,7 @@ function stub() {
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href), method = opt.method || "GET";
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
-    if (u.hostname === "media.example.test") { sends.push({ path: "download " + u.pathname }); if (u.pathname === "/song.wav") return new Response(await (await real(P.stereo)).blob()); throw new TypeError("Failed to fetch"); }
+    if (u.hostname === "media.example.test") { sends.push({ path: "download " + u.pathname }); if (/\.wav$/.test(u.pathname)) return new Response(await (await real(P.stereo)).blob()); throw new TypeError("Failed to fetch"); }
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (method === "GET") return json({ data: lists[u.pathname] || [] });
     if (!/transcri|chat\/completions/.test(u.pathname)) return json({});
@@ -59,12 +60,13 @@ function stub() {
       return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "unknown job" }, 404)
         : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
     }
+    if (/refused/.test(body.file_url)) return json({ error: { message: "could not open the link" } }, 400);
     if (body.model === "t/job" || body.model === "t/fail") return json({ status: "pending", run_id: body.model.slice(2) + ++jobs, request_id: "x" }, 202);
     return json({ text: "plain words", language: "en", duration: 2 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
 
-  window.sound = () => window.P = { song: "https://media.example.test/song.wav", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", stereo: wav(2, 48000, 2) };
+  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", stereo: wav(2, 48000, 2) };
   const wav = (secs, rate, channels) => {
     const b = new Uint8Array(44 + secs * rate * channels * 2), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
     str(0, "RIFF"); v.setUint32(4, b.length - 8, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true); v.setUint32(24, rate, true); v.setUint32(28, rate * channels * 2, true); v.setUint16(32, channels * 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, b.length - 44, true);
@@ -132,20 +134,27 @@ async function browser() {
     const CASES = [
       hear("plain", "t/plain"), hear("job", "t/job"), hear("fail", "t/fail"),
       ["cut", "trim", { start: 0, length: 1 }, { audio: "stereo" }], hear("cutjob", "t/job", "cut:audio"),
+      hear("linked", "t/plain", "long"), hear("linkjob", "t/job", "long"), hear("refused", "t/plain", "refused"),
+      ["pasted", "transcribe", { model: "t/plain", language: "pasted", url: "https://media.example.test/pasted.mp3" }, {}],
+      ["badlink", "transcribe", { model: "t/plain", language: "badlink", url: "http://media.example.test/a.mp3" }, {}],
       ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
       ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }],
     ];
     const check = (where, round, sends, view) => {
-      const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id || s.path.startsWith("download")))} ${JSON.stringify(view[id])})`;
+      const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id))} ${JSON.stringify(view[id])})`;
       const of = (id) => sends.filter((s) => s.body?.language === id);
       ok(of("plain").length === 1 && of("plain")[0].form && of("plain")[0].body.file.bytes === 384044 && view.plain.text === "plain words", "a local clip is uploaded as it is" + say("plain"));
       // The second status check is refused, so the first run fails. The next run asks for the same job and gets the text.
       const first = round % 2 === 1;
-      for (const id of ["job", "cutjob"]) {
+      for (const id of ["job", "cutjob", "linkjob"]) {
         ok(of(id).length === (first ? 1 : 0), "a job is submitted once and picked up by the next run" + say(id));
         ok(first ? /HTTP 404/.test(view[id].error) && /won’t pay twice/.test(view[id].error) : view[id].text === "words from the job", "a job ends in its text, or says that a new run costs nothing" + say(id));
       }
       ok(of("fail").length === 1 && /no speech found/.test(view.fail.error), "a failed job shows the reason, and a new run starts a new job" + say("fail"));
+      for (const [id, file] of [["linked", "three-hours"], ["pasted", "pasted"]]) ok(of(id).length === 1 && !of(id)[0].form && of(id)[0].body.file_url === `https://media.example.test/${file}.mp3` && view[id].text === "plain words", "a link is sent as a link" + say(id));
+      ok(!sends.some((s) => /download .*(three-hours|pasted)/.test(s.path)), "a link that NanoGPT opens is not downloaded here" + say("linked"));
+      ok(of("refused").map((s) => s.form).join() === "false,true" && view.refused.text === "plain words", "a link NanoGPT can't open is uploaded instead" + say("refused"));
+      ok(!of("badlink").length && /The public link must start with https:/.test(view.badlink.error), "a pasted link that isn't https stops before anything is sent" + say("badlink"));
       ok(/^(blob|data):/.test(view.scored.video), "a linked song that downloads becomes the soundtrack" + say("scored"));
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };

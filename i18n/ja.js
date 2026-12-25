@@ -1,5 +1,8 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"リンクは NanoGPT が直接開くため、長い録音にも使えます。このブラウザのクリップは約 3 MB までです。",
+  "no audio — wire an audio clip in, or paste a public link":"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください",
+  "The public link must start with https://":"公開リンクは https:// で始まる必要があります",
   "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":"NanoGPT で文字起こしがまだ続いています。このステップをもう一度実行すると、同じジョブを確認します。二重に課金されることはありません。",
   "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":"文字起こしの状態を確認できませんでした（HTTP {status}）。このステップをもう一度実行してください。同じジョブを確認するので、二重に課金されることはありません。",
   "transcribing…":"文字起こし中…",

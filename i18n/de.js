@@ -1,5 +1,8 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"NanoGPT öffnet einen Link selbst, daher gehen auch lange Aufnahmen. Ein Clip aus diesem Browser darf etwa 3 MB groß sein.",
+  "no audio — wire an audio clip in, or paste a public link":"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",
+  "The public link must start with https://":"Der öffentliche Link muss mit https:// beginnen",
   "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":"Die Transkription läuft bei NanoGPT noch. Starte diesen Schritt erneut, um denselben Auftrag abzufragen. Du zahlst nicht doppelt.",
   "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":"Die Transkription konnte nicht geprüft werden (HTTP {status}). Starte diesen Schritt erneut: Er fragt denselben Auftrag ab, du zahlst nicht doppelt.",
   "transcribing…":"wird transkribiert…",

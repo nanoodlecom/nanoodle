@@ -14005,6 +14005,9 @@ window.NoodleApp = (function () {
   "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":{es:"La transcripción sigue en curso en NanoGPT. Vuelve a ejecutar este paso para consultar el mismo trabajo. No pagarás dos veces.",fr:"La transcription est toujours en cours chez NanoGPT. Relancez cette étape pour vérifier la même tâche. Vous ne paierez pas deux fois.",de:"Die Transkription läuft bei NanoGPT noch. Starte diesen Schritt erneut, um denselben Auftrag abzufragen. Du zahlst nicht doppelt.",pt:"A transcrição ainda está em andamento na NanoGPT. Execute esta etapa de novo para consultar o mesmo trabalho. Você não paga duas vezes.",ja:"NanoGPT で文字起こしがまだ続いています。このステップをもう一度実行すると、同じジョブを確認します。二重に課金されることはありません。"},
   "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":{es:"No se pudo comprobar la transcripción (HTTP {status}). Vuelve a ejecutar este paso: consulta el mismo trabajo y no pagas dos veces.",fr:"Impossible de vérifier la transcription (HTTP {status}). Relancez cette étape : elle vérifie la même tâche, vous ne payez pas deux fois.",de:"Die Transkription konnte nicht geprüft werden (HTTP {status}). Starte diesen Schritt erneut: Er fragt denselben Auftrag ab, du zahlst nicht doppelt.",pt:"Não foi possível verificar a transcrição (HTTP {status}). Execute esta etapa de novo: ela consulta o mesmo trabalho, e você não paga duas vezes.",ja:"文字起こしの状態を確認できませんでした（HTTP {status}）。このステップをもう一度実行してください。同じジョブを確認するので、二重に課金されることはありません。"},
   "transcribing…":{es:"transcribiendo…",fr:"transcription en cours…",de:"wird transkribiert…",pt:"transcrevendo…",ja:"文字起こし中…"},
+  "no audio — wire an audio clip in, or paste a public link":{es:"no hay audio: conecta un clip de audio o pega un enlace público",fr:"pas d’audio — branchez un clip audio ou collez un lien public",de:"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",pt:"sem áudio — conecte um clipe de áudio ou cole um link público",ja:"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください"},
+  "The public link must start with https://":{es:"El enlace público debe empezar por https://",fr:"Le lien public doit commencer par https://",de:"Der öffentliche Link muss mit https:// beginnen",pt:"O link público precisa começar com https://",ja:"公開リンクは https:// で始まる必要があります"},
+  "Public link (when nothing is wired)":{es:"Enlace público (si no hay nada conectado)",fr:"Lien public (si rien n’est branché)",de:"Öffentlicher Link (wenn nichts verbunden ist)",pt:"Link público (quando nada está conectado)",ja:"公開リンク（何もつないでいないとき）"},
   "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
   "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
@@ -15686,28 +15689,26 @@ function imgExtra(n){
       }
       return URL.createObjectURL(blob);
     },
-    // speech→text: multipart upload to /api/v1/audio/transcriptions. Multipart can't ride the
-    // parent-proxied apiFetch (it serializes bodies as strings), so the in-editor preview can't
-    // run it — it works in the editor and in exported/standalone apps where auth is local.
+    // speech→text at /api/v1/audio/transcriptions. NanoGPT opens an https link itself, so a long hosted
+    // recording is sent as a link; a clip that lives in this browser goes up as a file (transcriptForm).
+    // Multipart can't ride the parent-proxied apiFetch (it serializes bodies as strings), so the in-editor
+    // preview can't run it — it works in the editor and in exported/standalone apps where auth is local.
     // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO, so an unchanged
     // re-run asks for the same job again and does not pay for a second one. The key is what was sent,
     // not runKey: runKey holds the clip's blob: link, and Trim makes a new link on every run.
     async transcribe(model, audioUrl, language, onProgress){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
-      let blob;
-      try{ blob = await (await fetch(audioUrl)).blob(); }
-      catch(e){ throw mediaFetchError(audioUrl, e); }
-      if(blob.size > 3.5*1024*1024)
-        throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
-      const jobKey = "transcribe " + videoSig(JSON.stringify([model, language, await urlToDataUrl(audioUrl)]));
+      const fields = { model, ...(language ? { language } : {}) };
+      let link = /^https:/i.test(audioUrl);
+      if(link){ const m = await rawCatItem("audio", model).catch(()=>null); link = !(m && m.supported_parameters && m.supported_parameters.supports_remote_url===false); }
+      const form = link ? null : await transcriptForm(audioUrl, fields, signal);
+      const jobKey = "transcribe " + videoSig(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
       const pend = PENDING_AUDIO.get(jobKey);
       if(pend) return transcriptText(await pollTranscript(model, pend.job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost));
-      const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
-      const fd = new FormData();
-      fd.append("file", blob, "audio." + ext);    // OpenAI-compatible endpoint: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
-      fd.append("model", model);
-      if(language) fd.append("language", language);
-      const r = await send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body:fd});
+      const upload = body=> send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body});
+      let r = await (link ? send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", headers:authHeaders(), body:JSON.stringify({ ...fields, file_url:audioUrl })}) : upload(form));
+      // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
+      if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
       if(!r.ok) throw httpRunError(r.status, await r.text());
       const j = await r.json();
       const job = transcriptJob(j);
@@ -16232,6 +16233,25 @@ function imgExtra(n){
       vh.revoke && vh.revoke(); ah?.revoke?.();
       try{ ac && ac.close(); }catch(e){}
     }
+  }
+  // A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
+  async function transcriptForm(audioUrl, fields, signal){
+    let blob;
+    try{ blob = await (await fetch(audioUrl, {signal})).blob(); }
+    catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
+    if(blob.size > 3.5*1024*1024)
+      throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+    const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
+    const fd = new FormData();
+    fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
+    for(const f in fields) fd.append(f, fields[f]);
+    return fd;
+  }
+  // Transcribe's audio: the wired clip, else the pasted link.
+  function transcriptSource(inp, f){
+    const link = String(f.url||"").trim();
+    if(!inp.audio && link && !/^https:\/\/\S+$/i.test(link)) throw new Error(t("The public link must start with https://"));
+    return inp.audio || link;
   }
   // The job in a transcription reply, or null when the reply is the transcript. v1 says run_id, the older route runId.
   function transcriptJob(j){
@@ -18097,8 +18117,9 @@ const STEP_SYMBOLS = {
       em:"🎙️", title:"Transcribe",
       inputs:[{name:"audio", type:"audio"}], outputs:[{name:"text", type:"text"}],
       async run(n, inp, ctx, onProgress){
-        if(!inp.audio) throw new Error("no audio input");
-        return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim(),
+        const audio = transcriptSource(inp, n.fields);
+        if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
+        return { text: await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(),
           ms=> onProgress && onProgress(t("transcribing…") + " " + Math.round(ms/1000) + "s")) };
       }
     },
@@ -18619,7 +18640,7 @@ const PROMPT_CAPS = {
     music:"model prompt extraJson",
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
-    transcribe:"model language", cleanvoice:"model url",
+    transcribe:"model language url", cleanvoice:"model url",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
     combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -19231,7 +19252,8 @@ const PROMPT_CAPS = {
               { f:"speed", label:"Speed", kind:"number", min:0, step:"0.1", def:"1" },
               { f:"instructions", label:"Voice instructions", kind:"textarea" }],
     transcribe:[{ f:"model", label:"Model", kind:"model" },
-              { f:"language", label:"Language", kind:"text", def:"auto" }],
+              { f:"language", label:"Language", kind:"text", def:"auto" },
+              { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     cleanvoice:[{ f:"model", label:"Model", kind:"model" },
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },

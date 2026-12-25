@@ -8478,10 +8478,13 @@ const NODE_TYPES = {
     // fills [data-langbox] at mount and again on every model pick / catalog arrival
     body:(n)=> `
       ${modelFieldHTML(n)}
-      <div data-langbox></div>`,
+      <div data-langbox></div>
+      <div><label>${esc(t("or a public link"))}</label><textarea data-f="url" spellcheck="false" style="min-height:34px" placeholder="https://…/interview.mp3">${esc(n.fields.url||"")}</textarea></div>
+      <div class="fhint">${esc(t("NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB."))}</div>`,
     async run(n, inp, ctx){
-      if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
-      return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim(),
+      const audio = transcriptSource(inp, n.fields);
+      if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
+      return { text: await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(),
         ms=> setNodeProgress(n, `${t("transcribing…")} ${Math.round(ms/1000)}s`), n.id) };
     }
   },
@@ -14187,7 +14190,7 @@ const WIRE_INPUT_FIELDS = {
   music:"model prompt extraJson",
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url",
+  transcribe:"model language url", cleanvoice:"model url",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -15265,37 +15268,35 @@ const CTX = {
     }
     return URL.createObjectURL(blob);
   },
-  // speech→text: multipart upload to /api/v1/audio/transcriptions (audio file + model + language).
-  // The in-graph audio is a blob/data URL, so we re-fetch its bytes and post them as a file.
+  // speech→text at /api/v1/audio/transcriptions. NanoGPT opens an https link itself, so a long hosted recording
+  // is sent as a link; a clip that lives in this browser goes up as a file (transcriptForm).
   // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO under runKey (the node id),
   // so an unchanged re-run asks for the same job again and does not pay for a second one.
   async transcribe(model, audioUrl, language, onProgress, runKey){
     const k = this?.getRunCredential?.() ?? getKey();
     const PENDING_AUDIO = pendingMediaJobs(k).audio;
-    let blob;
-    try{ blob = await (await fetch(audioUrl, {signal:runSignal()})).blob(); }
-    catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
-    if(blob.size > 3.5*1024*1024)
-      throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
-    const sig = sigHash(JSON.stringify([model, language, await urlToDataUrl(audioUrl)]));
+    const signal = runSignal(runKey), fields = { model, ...(language ? { language } : {}) };
+    const link = /^https:/i.test(audioUrl) && catItem("audio", model)?.params?.supports_remote_url!==false;
+    const form = link ? null : await transcriptForm(audioUrl, fields, signal);
+    const sig = sigHash(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
     const pend = runKey && PENDING_AUDIO.get(runKey);
-    if(pend?.job && pend.sig===sig) return transcriptText(await pollTranscript(model, pend.job, onProgress, runKey, runSignal(runKey), PENDING_AUDIO, k));
+    if(pend?.job && pend.sig===sig) return transcriptText(await pollTranscript(model, pend.job, onProgress, runKey, signal, PENDING_AUDIO, k));
     if(pend) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
-    const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
-    const fd = new FormData();
-    fd.append("file", blob, `audio.${ext}`);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
-    fd.append("model", model);
-    if(language) fd.append("language", language);
-    assertRunCredential(k);   // multipart: let the browser set Content-Type (boundary) — don't use authHeaders()
-    const r = await fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST",
-      headers:{ Authorization:`Bearer ${k}`, "x-api-key":k }, body:fd, signal:runSignal()});
+    const post = (body, headers)=>{
+      assertRunCredential(k);
+      return fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST", headers, body, signal});
+    };
+    const upload = fd=> post(fd, { Authorization:`Bearer ${k}`, "x-api-key":k });   // multipart: let the browser set Content-Type (boundary) — don't use authHeaders()
+    let r = await (link ? post(JSON.stringify({ ...fields, file_url:audioUrl }), authHeaders(k)) : upload(form));
+    // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
+    if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
     if(!r.ok){ await throwHttp(r, k); }
     const j = await r.json();
     const job = transcriptJob(j);
     if(!job){ accrueTranscript(j, model, r, k); return transcriptText(j); }
     if(job.cost!=null) accrue(j, undefined, r, k);   // a reply without a price is counted when the job is done
     if(runKey) PENDING_AUDIO.set(runKey, { sig, job });
-    return transcriptText(await pollTranscript(model, job, onProgress, runKey, runSignal(runKey), PENDING_AUDIO, k));
+    return transcriptText(await pollTranscript(model, job, onProgress, runKey, signal, PENDING_AUDIO, k));
   }
 };
 // The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
@@ -16090,6 +16091,25 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
   }
 }
 const sleep = (ms)=> new Promise(res=> setTimeout(res, ms));
+// A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
+async function transcriptForm(audioUrl, fields, signal){
+  let blob;
+  try{ blob = await (await fetch(audioUrl, {signal})).blob(); }
+  catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
+  if(blob.size > 3.5*1024*1024)
+    throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+  const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
+  const fd = new FormData();
+  fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
+  for(const f in fields) fd.append(f, fields[f]);
+  return fd;
+}
+// Transcribe's audio: the wired clip, else the pasted link.
+function transcriptSource(inp, f){
+  const link = String(f.url||"").trim();
+  if(!inp.audio && link && !/^https:\/\/\S+$/i.test(link)) throw new Error(t("The public link must start with https://"));
+  return inp.audio || link;
+}
 // The job in a transcription reply, or null when the reply is the transcript. v1 says run_id, the older route runId.
 function transcriptJob(j){
   const runId = j && (j.run_id || j.runId);
@@ -26063,7 +26083,7 @@ $("signout").onclick = ()=> setKey(null);
     } },
     trim:{ fields:{ start:"seconds", length:"seconds" }, note:"outputs mono WAV small enough to send to models" },
     extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → mono WAV; feed 🎙️ Transcribe or ✂️ Trim. AI-generated videos are usually silent." },
-    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)" } },
+    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", url:"public https link to a recording, used when nothing is wired" } },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },
     endpoint:{ main:"prompt", fields:{
