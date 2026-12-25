@@ -57,6 +57,7 @@ export async function withPage(stub, work, files = {}) {
     const untilIn = (run) => async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     const run = runIn(false), until = untilIn(run), framed = { run: runIn(true), until: untilIn(runIn(true)) };
     await send("Runtime.enable"); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
+    await send("Emulation.setFocusEmulationEnabled", { enabled: true });   // full Chrome gives a page in the background no focus events
     await send("Page.addScriptToEvaluateOnNewDocument", { source: typeof stub === "function" ? `(${stub})();` : stub });
     const open = async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); };
     return await work({ run, until, open, origin, send, web, framed });

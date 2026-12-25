@@ -13110,7 +13110,10 @@ function refreshPromptCaps(){
     if(ask){   // a wire keeps the box in sight, so it can be removed
       const none = takesNoPrompt(effectiveModelFields(n).model), port = ask.querySelector(".fieldport");
       ask.hidden = none && !graph.links.some(l=> l.to.node===n.id && l.to.port==="prompt");
-      if(port){ port.classList.toggle("disabled", none); port.title = none ? t("this model takes no instruction") : ""; }
+      if(port){
+        port.classList.toggle("disabled", none); port.title = none ? t("this model takes no instruction") : "";
+        if(typeof dblclickPortTabStop==="function") dblclickPortTabStop(port);   // Tab skips a socket that is off
+      }
     }
     const note = capNoteFor(n);
     n.el.querySelectorAll(".capnote").forEach(el=> el.remove());   // reset-then-repopulate, like refreshPortFills
