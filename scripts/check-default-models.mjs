@@ -1,22 +1,79 @@
+// What a fresh node starts on: the pinned model, and when that leaves the catalog the cheapest one that runs on an
+// untouched card. Rows are cut-down NanoGPT catalog entries (December 2026), read by the editor's own normAudio and normVideo.
 import assert from "node:assert/strict";
 import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 
-const pin = { image:"meta/muse-image/text-to-image", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite" };
+const pin = { image:"meta/muse-image/text-to-image", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
+  vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
+  remix:"minimax/music-cover", transcribe:"Whisper-Large-V3" };
+const audio = editorVM(["normAudio"], { audioPriceLabel:()=>"", EST:{ ttsChars:400 },
+  audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }).normAudio;
+const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
+  audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });
+const video = editorVM(["normVideo","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }).normVideo;
+const clip = (id, modality, usd, capabilities, more)=> video({ id, architecture:{ modality }, pricing:{ usd }, capabilities, ...more });
+const t2v = { text_to_video:true, image_to_video:true }, i2v = { image_to_video:true };
+const speak = { text_to_speech:true }, sing = { text_to_music:true }, hear = { speech_to_text:true }, voices = { voices:["alloy"] };
 const catalogs = {
-  image:[{ id:"new-super-resolution",gen:true,sortUsd:.025 }, {id:pin.image,gen:true,sortUsd:.011}],
-  video:[{id:"new-t2v",t2v:true},{id:"new-i2v",i2v:true},{id:pin.tvideo,t2v:true,i2v:true},{id:pin.ivideo,t2v:true,i2v:true}]
+  image:[{ id:"new-super-resolution", gen:true, inpaint:true, sortUsd:.025 }, { id:pin.image, gen:true, sortUsd:.011 }, { id:pin.inpaint, inpaint:true, sortUsd:.01 }],
+  video:[
+    // Cheaper or with a longer audio limit than the plain models below, but dear, or in need of a wire these cards have no port for.
+    clip("bytedance/seedance-2.6-flash", "text+image+video+audio->video", .8, { ...t2v, video_to_video:true, audio_input:true }, { description:"Animate a portrait with up to 120 seconds of audio." }),
+    clip("longcat-avatar-1.6", "image+audio->video", .02, { ...i2v, audio_input:true }, { description:"Animate one person from an image and speech audio. Clips are limited to 64 seconds of audio.",
+      supported_parameters:{ parameters:{ left_audio:{}, right_audio:{} } } }),
+    clip("kling-v2-avatar-standard", "image->video", .02, i2v, { tags:["avatar"] }),
+    clip("kling-v30-std-motion-control", "image+video->video", .02, i2v),
+    { id:"new-avatar", t2v:true, i2v:true, avatar:true, audioMax:8, sortUsd:.05 }, { id:"new-t2v", t2v:true, sortUsd:1.9 }, { id:"new-i2v", i2v:true, sortUsd:15 },
+    clip("cheap-t2v", "text->video", .1, { text_to_video:true }), clip("cheap-i2v", "image->video", .1, i2v), { id:"long-avatar", i2v:true, avatar:true, audioMax:120, sortUsd:.2 }, { id:"cheap-song-video", musicVideo:true, sortUsd:.01 },
+    { id:"cheap-upscaler", v2v:true, sortUsd:.01 }, { id:"maker/video-edit", v2v:true, sortUsd:.3 }, { id:"maker/video-edit-pro", v2v:true, sortUsd:2 },
+    ...[["tvideo","t2v"],["ivideo","i2v"],["vedit","v2v"],["lipsync","avatar"]].map(([type, flag])=>({ id:pin[type], [flag]:true, i2v:type!=="tvideo", sortUsd:.2 }))],
+  audio:[
+    row("zonos2", "text+audio->audio", ["text","audio"], speak, { per_generation:.0001 }),
+    row("chatterbox/text-to-speech", "text+audio->audio", ["text","audio"], speak, { per_thousand_chars:.0001 }, voices),
+    row("maker/voice-design", "text->audio", ["text"], speak, { per_thousand_chars:.0001 }),
+    row("maker/flash-tts-preview", "text->audio", ["text"], speak, { per_thousand_chars:.0001 }, voices),
+    row("maker/old-tts", "text->audio", ["text"], speak, { per_thousand_chars:.0001 }, voices, "Good voices. Will be retired when the maker shuts it down on Dec 18, 2026."),
+    row("maker/dear-tts", "text->audio", ["text"], speak, { per_thousand_chars:.1 }, voices),
+    row("maker/fair-tts", "text->audio", ["text"], speak, { per_thousand_chars:.01 }, voices),
+    row("mmaudio-v2", "text+video->audio", ["text","video"], {}, { per_second:.00001 }),
+    row("ACE-Step-1.5", "text->music", ["text"], sing, { per_second:.00001 }, {}, "Guide genre with style tags and required custom lyrics."),
+    row("yue2-3b/text-to-music", "text->music", ["text"], sing, { per_generation:.0001 }, { lyrics:{ required:true } }),
+    row("maker/v9/generate-song", "text->music", ["text"], sing, { per_generation:.0001 }),
+    row("maker/sound-effects/v3", "text->audio", ["text"], {}, { per_second:.00001 }),
+    row("maker/fair-music", "text->music", ["text"], sing, { per_generation:.02 }),
+    row("kotoba-stt", "audio->text", ["audio"], hear, { per_minute:.00001 }, { language_required:true }),
+    row("Elevenlabs-STT", "audio->text", ["audio"], hear, { per_minute:.00001 }),
+    row("maker/fair-stt", "audio->text", ["audio"], hear, { per_minute:.001 }),
+    row("yue2-3b/music-to-music", "text+audio->music", ["text","audio"], { audio_to_music:true }, { per_generation:.0001 }, { lyrics:{ required:true } }),
+    row("maker/extend-audio", "text+audio->audio", ["text","audio"], { audio_extension:true }, { per_second:.00001 }),
+    row("maker/fair-cover", "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.2 }),
+    row(pin.tts, "text->audio", ["text"], speak, { per_thousand_chars:.001 }, voices), row(pin.music, "text->music", ["text"], sing, { per_second:.0001 }),
+    row(pin.transcribe, "audio->text", ["audio"], hear, { per_minute:.0005 }), row(pin.remix, "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.15 }) ],
 };
-const NODE_TYPES = {
-  image:{modelKind:"image",modelFilter:"gen"}, tvideo:{modelKind:"video",modelFilter:"t2v"},
-  ivideo:{modelKind:"video",modelFilter:"i2v"}
-};
+const NODE_TYPES = Object.fromEntries([["image","image","gen"],["inpaint","image","inpaint"],["tvideo","video","t2v"],["ivideo","video","i2v"],["vedit","video","v2v"],
+  ["lipsync","video","avatar"],["tts","audio","tts"],["music","audio","music"],["remix","audio","remix"],["transcribe","audio","stt"],["llm","chat",""]]
+  .map(([type, modelKind, modelFilter])=>[type, { modelKind, modelFilter }]));
 const declaration = editorSource.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0];
-const { defModelFor } = editorVM(["defModelFor","imageDefaultOk","passesFilter"], {catalogs,NODE_TYPES},declaration);
-for (const expected of [pin,{image:"new-super-resolution",tvideo:"new-t2v",ivideo:"new-i2v"}]) {
-  for(const [type,id] of Object.entries(expected)){
-    assert.equal(defModelFor(type),id);
-    console.log(type,id);
-  }
-  for(const kind of Object.keys(catalogs)) catalogs[kind]=catalogs[kind].filter(m=>!Object.values(pin).includes(m.id));
+const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
+const { defModelFor, ensureModelForInput } = editorVM(["defModelFor","imageDefaultOk","passesFilter","ensureModelForInput"], { catalogs, NODE_TYPES, ...stubs }, declaration);
+const fallback = { image:"new-super-resolution", inpaint:"new-super-resolution", tvideo:"cheap-t2v", ivideo:"cheap-i2v", vedit:"maker/video-edit", lipsync:"long-avatar",
+  tts:"maker/fair-tts", music:"maker/fair-music", remix:"maker/fair-cover", transcribe:"maker/fair-stt" };
+for (const expected of [pin, fallback]) {
+  for (const [type, id] of Object.entries(expected)) { assert.equal(defModelFor(type), id, type); console.log(type, id); }
+  for (const kind of Object.keys(catalogs)) catalogs[kind] = catalogs[kind].filter(m=>!Object.values(pin).includes(m.id));
+}
+// Nothing fits: no model is better than one that cannot run. A short avatar still beats none.
+catalogs.audio = catalogs.audio.filter(m=>!m.id.includes("fair") && !m.id.includes("dear"));
+for (const type of ["tts","music","remix","transcribe"]) assert.equal(defModelFor(type), "", type+" must not start on a model that cannot run");
+catalogs.video = catalogs.video.filter(m=>m.id!=="long-avatar");
+assert.equal(defModelFor("lipsync"), "new-avatar");
+
+// A wire that the new card's model cannot take: its default when that fits, else the cheapest that does, never simply the newest.
+Object.assign(NODE_TYPES.llm, { imageInputs:"vision", audioInput:"audio_input", videoInput:"video_input" });
+catalogs.chat = [{ id:"default", vision:true, sortUsd:.1 }, { id:"dear", vision:true, audio_input:true, video_input:true, sortUsd:9 }, { id:"cheap", vision:true, audio_input:true, sortUsd:.05 }];
+for (const [input, id] of Object.entries({ image:"default", audio:"cheap", video:"dear" })) {
+  const n = { type:"llm", fields:{ model:"default" } };
+  ensureModelForInput(n, input);
+  assert.equal(n.fields.model, id, input+" into an LLM card");
 }
 console.log("ok");

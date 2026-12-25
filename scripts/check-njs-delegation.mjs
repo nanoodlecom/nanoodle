@@ -237,10 +237,11 @@ const VETO_GRAPHS = [
   }, ["image"]],
 ];
 
-function flaggedEngine(on, spy) {
+function flaggedEngine(on, spy, extend) {
   let captured;
   const app = loadEngine((ctx) => {
     captured = ctx;
+    if (extend) extend(ctx);
     ctx.URLSearchParams = URLSearchParams; // njsOn() parses location.search
     ctx.localStorage = ctx.sessionStorage = {
       getItem: (k) => (k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (on ? "1" : "0") : null),   // flag defaults ON, so "off" is the explicit "0" opt-out
@@ -857,6 +858,63 @@ const total = GRAPHS.length + VETO_GRAPHS.length;
   }
   failed += clfFail;
   if (!clfFail) console.log("✓ Anima/H3/qwen21 classifier + body shape lockstep (index.html ↔ play RUNTIME)");
+}
+
+// Settings a catalogued model does not list must not go out, on either engine: an aspect saved for another model, a
+// language the card filled in by itself, and an avatar run whose audio is longer than the model takes.
+{
+  const prev = { video: catalog.video.slice(), audio: catalog.audio.slice() };
+  const opts = (...values) => ({ type: "select", options: values.map((value) => ({ value })) });
+  const size = { ...opts("360p_16:9", "360p_9:16", "1080p_16:9", "1080p_9:16"), default: "1080p_16:9" };
+  catalog.video.push(
+    { id: "fixed-shape", supported_parameters: { parameters: { style: opts("anime") } } },
+    { id: "enum-shape", supported_parameters: { parameters: { aspect_ratio: { type: "string", enum: ["16:9", "9:16"] } } } },
+    { id: "sized", supported_parameters: { parameters: { size, duration: { type: "select", options: [{ value: "5" }, { value: "8", showWhen: { size: ["360p_16:9", "360p_9:16"] } }] } } } },
+    { id: "pixels", supported_parameters: { parameters: { size: { ...opts("1280*720", "720*1280"), default: "1280*720" } } } },
+    { id: "short-avatar", capabilities: { image_to_video: true, audio_input: true }, description: "Requires an image and an audio file. Supports up to 30 seconds; audio duration determines cost.", supported_parameters: { parameters: {} } });
+  catalog.audio.push({ id: "voice", supported_parameters: { language: { values: ["ar", "de"], autodetect_when_omitted: true } } });
+  const video = (fields) => ({ nodes: [node("v1", "tvideo", { prompt: "pan", ...fields })], links: [] });
+  const avatar = { nodes: [node("u1", "upload", { image: IMG }), node("a1", "aupload", { audio: "https://cdn.example/voice.mp3" }), node("l1", "lipsync", { model: "short-avatar" })],
+    links: [link("u1", "image", "l1", "image"), link("a1", "audio", "l1", "audio")] };
+  const clip = (seconds) => (ctx) => {
+    const wait = ctx.setTimeout;
+    ctx.setTimeout = (fn, ms) => (/fin\(null\)/.test(fn) ? 0 : wait(fn, ms));   // the length arrives before the reader gives up
+    ctx.__createElement = (tag) => tag === "audio" && { duration: seconds, removeAttribute() {}, load() {}, set src(url) { this.onloadedmetadata(); } };
+  };
+  // [name, graph, node type, body keys to see (null = must be absent) or null = nothing may be sent, page]
+  const cases = [
+    ["aspect saved on a model that lists none", video({ model: "fixed-shape", aspect: "9:16", duration: "5" }), "tvideo", { aspect_ratio: null, duration: "5" }],
+    ["aspect while the catalog is out of reach", video({ model: "fixed-shape", aspect: "9:16", duration: "5" }), "tvideo", { aspect_ratio: "9:16" }, "offline"],
+    ["aspect listed without options", video({ model: "enum-shape", aspect: "9:16", duration: "5" }), "tvideo", { aspect_ratio: "9:16" }],
+    ["combined size, untouched", video({ model: "sized", duration: "8" }), "tvideo", { size: "1080p_16:9", aspect_ratio: null, duration: "5" }],
+    ["combined size, saved as portrait", video({ model: "sized", aspect: "9:16", duration: "8" }), "tvideo", { size: "1080p_9:16", aspect_ratio: null, duration: "5" }],
+    ["combined size, saved in a shape it lacks", video({ model: "sized", aspect: "21:9" }), "tvideo", { size: "1080p_16:9", aspect_ratio: null }],
+    ["combined size in pixels, saved as portrait", video({ model: "pixels", aspect: "9:16" }), "tvideo", { size: "720*1280", aspect_ratio: null }],
+    ["combined size left from another model", video({ model: "pixels", aspect: "16:9", size: "360p_9:16" }), "tvideo", { size: "720*1280" }],
+    ["combined size, picked", video({ model: "sized", size: "360p_9:16", duration: "8" }), "tvideo", { size: "360p_9:16", duration: "8" }],
+    ["first language filled in by the card", { nodes: [node("s1", "tts", { model: "voice", prompt: "hi", language: "ar" })], links: [] }, "tts", { language: null }],
+    ["31 s of audio for a 30 s avatar", avatar, "lipsync", null, clip(31)],
+    ["30 s of audio for a 30 s avatar", avatar, "lipsync", { model: "short-avatar" }, clip(30.05)],
+    ["audio of unknown length", avatar, "lipsync", { model: "short-avatar" }],
+  ];
+  const body = (c) => typeof c.body === "string" ? JSON.parse(c.body) : c.body;
+  try {
+    for (const [name, graph, type, want, page] of cases) for (const on of [false, true]) {
+      calls.length = 0;
+      const rows = catalog.video;
+      if (page === "offline") catalog.video = [];
+      const spy = [], app = flaggedEngine(on, spy, typeof page === "function" && page), said = [];
+      await app.runGraph(app.materialize(structuredClone(graph)), { onStatus: (id, state, message) => said.push(message) }).catch((e) => said.push(e.message));
+      catalog.video = rows;
+      const sent = calls.filter(paid).map(body)[0], where = `${name} (${on ? "library" : "built-in"})`;
+      const wrong = want ? (!sent ? ["nothing sent: " + said.at(-1)] : Object.keys(want).filter((k) => (sent[k] ?? null) !== want[k]).map((k) => `${k} ${JSON.stringify(sent[k])}`))
+        : sent ? ["a paid request was sent"] : said.some((m) => /takes up to 30 s/.test(m)) ? [] : ["no reason given: " + said.at(-1)];
+      if (on && want && !spy.includes(type)) wrong.push("delegation did not engage");
+      if (wrong.length) { failed++; console.log(`✗ ${where}: ${wrong.join(", ")}`); } else console.log("✓ " + where);
+    }
+  } finally {
+    Object.assign(catalog, prev);
+  }
 }
 
 if (failed) {
