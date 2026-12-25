@@ -44,6 +44,7 @@ const SAME = [
   ["720 is 720p", says(" 720 "), "resolution", clip({ resolution: "480p" }), clip({ resolution: "720p" })],
   ["a seed with a line break", says("41\n"), "seed", image({ seed: "7" }), image({ seed: "41" })],
   ["an option of the model, in any case", says("High"), "modelOpts.quality", image({}), image({ modelOpts: { quality: "high" } })],
+  ["an option with a number in its name", says("inspire"), "modelOpts.fibo2_mode", edit({ model: "bria/fibo-2" }), edit({ model: "bria/fibo-2", modelOpts: { fibo2_mode: "inspire" } })],
   ["a number option", says("0.4"), "modelOpts.guidance", clip({}), clip({ modelOpts: { guidance: 0.4 } })],
   ["a voice by its name", says("Nova"), "voice", voice({ voice: "ash" }), voice({ voice: "nova" })],
   ["a speed in range", says("1.5"), "speed", voice({}), voice({ speed: "1.5" })],
@@ -106,7 +107,7 @@ function stub() {
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } },
       { id: "t/thinks", name: "thinks", capabilities: { reasoning: true }, architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
-    "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes), picture("t/wide", [["16:9", 0.01], ["1:1", 0.01]]), picture("t/framed", [["1k", 0.01]], { aspect_ratio: ["auto", "16:9", "1:1"] }),
+    "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes), picture("bria/fibo-2", [["auto", 0.04]]), picture("t/wide", [["16:9", 0.01], ["1:1", 0.01]]), picture("t/framed", [["1k", 0.01]], { aspect_ratio: ["auto", "16:9", "1:1"] }),
       picture("t/two", shapes, { max_output_images: 2 }), picture("t/four", shapes, { max_output_images: 4 }),
       picture("t/steps", [["1k", 0.01], ["2k", 0.02], ["4k", 0.04], ["960x960", 0.01]], { aspect_ratio: ["1:1", "16:9", "9:16"], output_format: ["png", "gif"] }), picture("t/names", [["square", 0.002], ["portrait_4_3", 0.006], ["portrait_16_9", 0.0045]])],
     "/api/v1/video-models": [{ id: "t/clip", name: "clip", object: "model", capabilities: { video_generation: true, text_to_video: true }, architecture: { input_modalities: ["text"], output_modalities: ["video"] }, pricing: { currency: "USD", per_second: 0.01 },

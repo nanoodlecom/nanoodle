@@ -582,6 +582,7 @@ I18N.fr = {
   "What’s new":"Nouveautés",
   "Workflow canvas":"Canevas du workflow",
   "image":"image",
+  "video":"vidéo",
   "source":"source",
   "seed":"graine",
   "variation":"variation",

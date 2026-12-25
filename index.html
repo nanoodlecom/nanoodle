@@ -2915,7 +2915,7 @@ const INPAINT_OK = new Set([
   "pruna-ai/p-image/edit", "pruna-ai/p-image/edit-lora",
   "kling-image-o1", "fal-ai/boogu-image/edit", "gemini-flash-edit", "flux-kontext",
   "imagineart/imagineart-2.0-edit-preview/image-to-image",
-  "ideogram/v4.5/edit", "ideogram/v4.6", "bria/fibo-2",   // by their entries in NanoGPT's list, not by that test: see OWN_MASK
+  "ideogram/v4.5/edit", "ideogram/v4.6", "bria/fibo-2",   // tried with a paid mask on 2026-12-25, see OWN_MASK
 ]);
 // Edit models that REQUIRE more than one input image, with the ROLE of each slot. The image catalog
 // exposes input_image_constraints.max_items but NO min_items anywhere (live-scanned 2026-07-31, all
@@ -5500,7 +5500,7 @@ function musicFileProblem(n, params, links, byId){
   for(const port of ["image","video"]){
     const key = musicFileKey(params, port); if(!key) continue;
     const from = links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-    if(from.length && from.every(src=> givesFile(src, links, byId) || drawn(src))) return t(MUSIC_LINK_ONLY[port]);
+    if(from.length && from.every(src=> givesFile(src, links, byId, drawn))) return t(MUSIC_LINK_ONLY[port]);
     if(!from.length && params[key].required===true && !String(n.fields.extraJson||"").includes('"'+key+'"')) return t(MUSIC_NEEDS).replace("{port}", t(port));
   }
   return "";
@@ -5523,11 +5523,11 @@ async function withMusicFiles(n, it, inp, extra){
   if(out.video_url && secs>0) out.duration = Math.max(secs, +params.video_min_duration || 0);
   return out;
 }
-// The seconds a Music step pays for. Sound for a video is never longer than the video.
+// The seconds a Music step pays for. Sound for a video is never longer than the video, nor shorter than withMusicFiles asks for.
 function musicSeconds(n, params, fields, up, measured){
   const clip = n.type==="music" && musicFileKey(params, "video") && up(n.id, "video");
-  if(!clip) return audioBilledSeconds(params, fields);
-  return Math.min(audioBilledSeconds(params, { ...fields, video_url:true }), measured(clip.type==="vupload" ? openedLink(clip) : clip.out?.video) || Infinity);
+  const secs = audioBilledSeconds(params, clip ? { ...fields, video_url:true } : fields);
+  return !clip || secs==null ? secs : Math.min(Math.max(secs, +params.video_min_duration || 0), measured(clip.type==="vupload" ? openedLink(clip) : clip.out?.video) || Infinity);
 }
 // One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
 // is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
@@ -6566,7 +6566,7 @@ function livePrice(kind, fields, nodeFilter, n){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
     if(imageOutputIsGif(fields)) return t("GIF · billed on tokens");
     const per = pricesWithOpts(it, fields.modelOpts, sourceArea(it.limit, fields, wiredPictureSize(n)));
-    const floor = matchFloor(fields), v = floor ?? per[fields.size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
+    const floor = matchFloor(fields), v = floor ?? per[pricedSize(n?.type, fields, wiredPictureSize(n)).size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
     if(v==null) return it.price||"";
     // A fixed_image_count model bills unit × N every single run, so "$0.020/img" is the headline lie
     // on the node chip — show what one Run actually costs, with the ×N that makes it.
@@ -6613,6 +6613,7 @@ function costsMore(it, fields, n){
     };
     if(wiredSettingDefs(n.type, kit.base(fields), kit.it, fields).some(d=> waiting.includes(d.port) && !d.idle && (d.onoff ? [true] : d.options ? d.options.map(o=> o[0]) : [d.max]).some(v=> dearer(d, v)))) return true;
   }
+  if(pricedSize(n?.type, fields, wiredPictureSize(n)).more) return true;
   return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url) || imageSettingCost(fields.model, fields.modelOpts).more;
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
@@ -6620,7 +6621,8 @@ function costsMore(it, fields, n){
 function pricesWithOpts(it, opts, src){
   return it?.optPricing ? imageSizePrices(imagePricing(it.optPricing, opts), it.resolutions || [], src).per : it?.sizePrices || {};
 }
-function wiredPictureSize(n){ const l = n && graph.links.find(l=> l.to.node===n.id && l.to.port==="image"); return l && byId(l.from.node)?._pictureSize; }
+// The size of the picture a step works on: the one on its wire, or the one added on an Inpaint card.
+function wiredPictureSize(n){ const l = n && graph.links.find(l=> l.to.node===n.id && l.to.port==="image"); return l ? byId(l.from.node)?._pictureSize : n?.type==="inpaint" && n.fields.image ? n._pictureSize : null; }
 function wiredPixels(n, it){ return sourceArea(pictureLimit(it), n?.fields || {}, wiredPictureSize(n))?.pixels; }
 function matchFloor(fields){
   const it = fields.matchSource && catItem("image", fields.model);
@@ -7371,14 +7373,28 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 // An optional input that was left empty brings nothing, so its wires don't count.
 const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-function givesFile(src, links, byId){
-  if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included
-    const into = (port)=> links.filter(l=> l.to.node===src.id && l.to.port===port).map(l=> byId(l.from.node)), clips = into("video"), above = links.filter(l=> l.to.node!==src.id);
-    return parseFloat(src.fields.start)>=0.01 && !into("start").length || clips.length>0 && clips.every(clip=> clip && givesFile(clip, above, byId));
+// made(step), if given: true for one whose result counts as a file too.
+function givesFile(src, links, byId, made){
+  const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
+  const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
+  if(src.type==="trimvideo") return parseFloat(src.fields.start)>=0.01 && !into(port=> port==="start").length || all(into(port=> port==="video"));   // a small MP4 that needs no cut goes on as it came, link included
+  if(src.type==="decide"){   // it hands on the picture it picked, or else its first, which can be any of them where a step before it may be passed over
+    const pictures = into(port=> /^img\d*$/.test(port)), first = Math.min(...pictures.map(l=> portIdx(l.to.port))), before = new Set(pictures.map(l=> l.from.node));
+    for(const id of before) for(const l of links) if(l.to.node===id) before.add(l.from.node);
+    const open = decideMode(src.fields)==="pick" || canPassOver(links.filter(l=> before.has(l.to.node)), byId);
+    return all(open ? pictures : pictures.filter(l=> portIdx(l.to.port)===first));
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+}
+// What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
+// read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
+function wiredLink(wire, links, byId, value){
+  const src = byId(wire.from.node), got = value(wire);
+  if(src?.type==="upload") return String(inputLink(src, "image")).trim() || got;
+  const from = got && src?.type==="decide" && links.find(l=> l.to.node===src.id && /^img\d*$/.test(l.to.port) && value(l)===got);
+  return from ? wiredLink(from, links, byId, value) : got;
 }
 const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
 const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
@@ -7507,7 +7523,7 @@ function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
 }
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
 function modelPortName(port){
-  const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
+  const [, word, i] = port.match(/^(.*?)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
     middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice", background_music:"background music" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
@@ -8112,7 +8128,7 @@ function fitImageOpts(opts, params, size){
   return out;
 }
 // Models that take the mask under a name of their own. NanoGPT's list names it, and says whether white or black marks the part to change.
-// The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
+// All three were tried with a paid mask on 2026-12-25. The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
 const OWN_MASK = {
   "ideogram/v4.5/edit":{ key:"mask_url", black:true },
   "ideogram/v4.6":{ key:"mask_url", black:true, without:["background"] },
@@ -8123,6 +8139,12 @@ function nameMask(body){
   const own = OWN_MASK[body.model]; if(!own) return;
   for(const key of ["aspect_ratio", ...(own.without || [])]) delete body[key];
   Object.assign(body, own.with, { size:"auto", [own.key]:body.maskDataUrl }); delete body.maskDataUrl;
+}
+// Ideogram 4.6 gives an edit the size of its picture, and one above 2K costs the 4K price. Which size of the price list counts for a
+// step, and more when that can't be told yet. picture: width and height of the source, once known.
+function pricedSize(type, fields, picture){
+  if(fields.model!=="ideogram/v4.6" || !(type==="inpaint" || type==="edit" && (fields.size || "auto")==="auto")) return { size:fields.size };
+  return picture ? { size:picture[0]*picture[1]>2048*2048 ? "4096x4096" : "auto" } : { size:"auto", more:true };
 }
 // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
 function imageSettingCost(id, opts){
@@ -8608,7 +8630,7 @@ function nodeUnitUsd(n){
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
     if(imageOutputIsGif(fields)) return null;
-    const u = matchFloor(fields) ?? imageUnitUsd(fields.model, fields.size, fields.modelOpts, wiredPictureSize(n)); if(u==null) return null;
+    const picture = wiredPictureSize(n), u = matchFloor(fields) ?? imageUnitUsd(fields.model, pricedSize(n.type, fields, picture).size, fields.modelOpts, picture); if(u==null) return null;
     // Price the images the run will ACTUALLY be billed for (genImage accrues unit×urls.length): fixed_image_count
     // models (midjourney/higgsfield) always return N regardless of the request; otherwise clamp the requested
     // variations to what the model can return, so a stale/over-set count can't inflate the estimate either.
@@ -13085,6 +13107,7 @@ async function showPictureSize(n){
   const full = small && await largePicture(small), size = full ? [full.w, full.h] : small && await pictureSize(small);
   if(shown()!==small) return;
   n._pictureSize = size;
+  updateNodePrice(n);
   for(const l of graph.links){ const dn = l.from.node===n.id && byId(l.to.node); if(dn) updateNodePrice(dn); }   // some models bill by area
   refreshRunEstimate();
   line.textContent = size ? madeSmaller(full) || size.join(" × ") : ""; line.hidden = !size;
@@ -18928,7 +18951,7 @@ async function runGroup(seedIds, ctx){
           if(l.to.node===id && l.to.port==="document") inp.document = wireValue(l);
         }
         if(t.fileInputs) for(const l of activeLinks){
-          if(l.to.node===id && t.fileInputs.includes(l.to.port)) inp[l.to.port] = wireValue(l);
+          if(l.to.node===id && t.fileInputs.includes(l.to.port)) inp[l.to.port] = wiredLink(l, graph.links, byId, wireValue);
         }
         // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
         // through withVideoWires, but ONLY those of the picked model. refusedWire already stopped a known model that
@@ -18942,7 +18965,7 @@ async function runGroup(seedIds, ctx){
           if(l.to.node===id && l.to.port==="image") inp.image = wireValue(l);
         }
         if(t.backgroundInput && videoTakesBackground(picked)) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || wireValue(l); }   // sent as a link
+          if(l.to.node===id && l.to.port==="background") inp.background = wiredLink(l, graph.links, byId, wireValue);
         }
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`

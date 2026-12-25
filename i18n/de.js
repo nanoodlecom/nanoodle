@@ -843,6 +843,7 @@ I18N.de = {
   "gap between frames (sec)":"Abstand zwischen Frames (Sek.)",
   "high":"hoch",
   "image":"Bild",
+  "video":"Video",
   "source":"Quelle",
   "last frame":"letztes Frame",
   "length (sec)":"Länge (Sek.)",

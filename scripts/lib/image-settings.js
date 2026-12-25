@@ -259,7 +259,7 @@ function fitImageOpts(opts, params, size){
   return out;
 }
 // Models that take the mask under a name of their own. NanoGPT's list names it, and says whether white or black marks the part to change.
-// The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
+// All three were tried with a paid mask on 2026-12-25. The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
 const OWN_MASK = {
   "ideogram/v4.5/edit":{ key:"mask_url", black:true },
   "ideogram/v4.6":{ key:"mask_url", black:true, without:["background"] },
@@ -270,6 +270,12 @@ function nameMask(body){
   const own = OWN_MASK[body.model]; if(!own) return;
   for(const key of ["aspect_ratio", ...(own.without || [])]) delete body[key];
   Object.assign(body, own.with, { size:"auto", [own.key]:body.maskDataUrl }); delete body.maskDataUrl;
+}
+// Ideogram 4.6 gives an edit the size of its picture, and one above 2K costs the 4K price. Which size of the price list counts for a
+// step, and more when that can't be told yet. picture: width and height of the source, once known.
+function pricedSize(type, fields, picture){
+  if(fields.model!=="ideogram/v4.6" || !(type==="inpaint" || type==="edit" && (fields.size || "auto")==="auto")) return { size:fields.size };
+  return picture ? { size:picture[0]*picture[1]>2048*2048 ? "4096x4096" : "auto" } : { size:"auto", more:true };
 }
 // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
 function imageSettingCost(id, opts){

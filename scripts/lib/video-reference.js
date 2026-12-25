@@ -548,14 +548,28 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 // An optional input that was left empty brings nothing, so its wires don't count.
 const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-function givesFile(src, links, byId){
-  if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included
-    const into = (port)=> links.filter(l=> l.to.node===src.id && l.to.port===port).map(l=> byId(l.from.node)), clips = into("video"), above = links.filter(l=> l.to.node!==src.id);
-    return parseFloat(src.fields.start)>=0.01 && !into("start").length || clips.length>0 && clips.every(clip=> clip && givesFile(clip, above, byId));
+// made(step), if given: true for one whose result counts as a file too.
+function givesFile(src, links, byId, made){
+  const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
+  const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
+  if(src.type==="trimvideo") return parseFloat(src.fields.start)>=0.01 && !into(port=> port==="start").length || all(into(port=> port==="video"));   // a small MP4 that needs no cut goes on as it came, link included
+  if(src.type==="decide"){   // it hands on the picture it picked, or else its first, which can be any of them where a step before it may be passed over
+    const pictures = into(port=> /^img\d*$/.test(port)), first = Math.min(...pictures.map(l=> portIdx(l.to.port))), before = new Set(pictures.map(l=> l.from.node));
+    for(const id of before) for(const l of links) if(l.to.node===id) before.add(l.from.node);
+    const open = decideMode(src.fields)==="pick" || canPassOver(links.filter(l=> before.has(l.to.node)), byId);
+    return all(open ? pictures : pictures.filter(l=> portIdx(l.to.port)===first));
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+}
+// What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
+// read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
+function wiredLink(wire, links, byId, value){
+  const src = byId(wire.from.node), got = value(wire);
+  if(src?.type==="upload") return String(inputLink(src, "image")).trim() || got;
+  const from = got && src?.type==="decide" && links.find(l=> l.to.node===src.id && /^img\d*$/.test(l.to.port) && value(l)===got);
+  return from ? wiredLink(from, links, byId, value) : got;
 }
 const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
 const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
@@ -684,7 +698,7 @@ function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
 }
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
 function modelPortName(port){
-  const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
+  const [, word, i] = port.match(/^(.*?)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
     middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice", background_music:"background music" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");

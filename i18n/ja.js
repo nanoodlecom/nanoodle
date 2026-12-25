@@ -842,6 +842,7 @@ I18N.ja = {
   "gap between frames (sec)":"フレーム間の間隔 (秒)",
   "high":"高",
   "image":"画像",
+  "video":"動画",
   "source":"ソース",
   "last frame":"最後のフレーム",
   "length (sec)":"長さ (秒)",

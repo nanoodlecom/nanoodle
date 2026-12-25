@@ -842,6 +842,7 @@ I18N.es = {
   "gap between frames (sec)":"intervalo entre fotogramas (seg)",
   "high":"alto",
   "image":"imagen",
+  "video":"vídeo",
   "source":"fuente",
   "last frame":"último fotograma",
   "length (sec)":"longitud (seg)",

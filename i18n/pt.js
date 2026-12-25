@@ -844,6 +844,7 @@ I18N.pt = {
   "gap between frames (sec)":"intervalo entre quadros (seg)",
   "high":"alto",
   "image":"imagem",
+  "video":"vídeo",
   "source":"fonte",
   "last frame":"último quadro",
   "length (sec)":"duração (seg)",
