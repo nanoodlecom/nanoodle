@@ -46,6 +46,81 @@ function videoTierUsd(p, f, dur, refOn, videoOn){
   return dur * rate;
 }
 
+// ---- Prices listed under the name of what they cover ----
+// Newer entries spell a rate out: price_per_second {480p, 1080p}, turbo_image_to_video_per_second,
+// without_audio_per_second_by_resolution, up_to_5s_by_resolution. This reads the one the run is billed at.
+// run: { dur, audio, image, video, refs, refVideos }: seconds, sound on, starts from a picture or a clip, wired
+// references. A wired clip counts as long as the new one. null: the entry has no such price.
+function videoListedUsd(p, f, run){
+  const o = f.modelOpts || {}, tier = String(o.variant || o.mode || p.default_mode || ""), dur = run.dur;
+  const rate = (v)=>{
+    if(!v || typeof v!=="object") return _num(v);
+    const modes = Object.values(v).every(x=> x && typeof x==="object");   // { precise: { 1080p: … }, creative: … }
+    return pickByRes(modes ? v[Object.values(o).find(x=> v[x])] || Object.values(v)[0] : v, f.resolution, p.default_resolution);
+  };
+  const byLength = (v)=>{ const all = Object.keys(v).sort((a,b)=> parseFloat(a)-parseFloat(b)); return v[all.find(k=> parseFloat(k)>=dur) || all[all.length-1]]; };
+  // The listed names that fit, narrowed by the words that describe this run.
+  const pick = (re)=>{
+    let keys = Object.keys(p).filter(k=> re.test(k));
+    for(const [word, on] of [["reference_video", run.refVideos>0], ["with_audio", run.audio], ["fast", tier==="fast"], ["turbo", tier==="turbo"], ["image_to_video", run.image]]){
+      const fit = keys.filter(k=> k.includes(word)===!!on); if(fit.length) keys = fit; }
+    return keys[0];
+  };
+  const least = (usd)=> usd==null ? null : Math.max(usd, _num(p.minimum) || 0);
+  const pictures = run.refs>0 && p.reference_to_video && p.reference_to_video.per_image_count;
+  if(pictures) return _num(pictures[Object.keys(pictures).find(k=> +k>=run.refs) || Object.keys(pictures).pop()]);
+  const clip = pick(/_per_duration$|^per_duration_by_resolution$|^with(out)?_audio$/), clips = clip && p[clip];
+  if(clips && typeof clips==="object") return least(/^\d+s?$/.test(Object.keys(clips)[0])
+    ? rate(byLength(clips)) : _num(byLength(pickObjByRes(clips, f.resolution, p.default_resolution) || {})));
+  const steps = Object.keys(p).filter(k=> /up_to_\d+s_by_resolution$/.test(k));
+  if(steps.length){ const top = (k)=> +/up_to_(\d+)s/.exec(k)[1]; return least(rate(p[steps.sort((a,b)=> top(a)-top(b)).find(k=> top(k)>=dur) || steps[steps.length-1]])); }
+  if(p.per_megapixel!=null && p.megapixels_by_resolution)
+    return _num(tier==="hdr" || videoLoraOn(f) ? p.hdr_or_lora_per_megapixel ?? p.per_megapixel : p.per_megapixel) * rate(p.megapixels_by_resolution) * (dur*(_num(f.fps) || _num(p.default_frames_per_second) || 24) + 1);
+  const minute = _num(p.pricePerMinute ?? p.base_price_per_minute);
+  if(minute!=null) return minute * Math.ceil(dur/60);
+  const key = pick(/^(?!.*(minimum|maximum|transition|source|input)).*per_(requested_)?second(_by_resolution|_by_mode_and_resolution)?$|^pricePerSecond$/);
+  const each = key ? rate(p[key]) : null; if(each==null) return null;
+  const secs = Math.max(_num(p.minimum_seconds ?? p.minimum_billable_duration) || 0, Math.min(dur, _num(p.maximum_seconds ?? p.maximum_billable_duration) || dur));
+  const source = run.video ? rate(p.source_video_per_second ?? p.input_video_per_second) : null;
+  if(source!=null && p.video_edit_billing) return least(source*secs);   // an edit is billed by the clip alone
+  const both = run.video && /\(source-video seconds \+ output/i.test(p.billing || "");
+  const floor = run.refVideos>0 ? rate(p[key.replace("output_per_second", "minimum_per_output_second")]) : run.video ? 2*(rate(p.minimum_per_second_by_resolution) || 0) : 0;
+  return least(Math.max(each*secs*(both ? 2 : 1) + (source || 0)*dur, (floor || 0)*secs));
+}
+
+// An edit can have a rate of its own, and so can wired references. A clip that goes in is often billed for its own
+// seconds too: its length isn't known before the run, so it counts as long as the new video.
+// clip: something is wired into the step's video port. f.refs and f.refVideos: how many references are wired.
+function videoJobUsd(p, f, dur, clip){
+  const at = (v)=> v && typeof v==="object" ? pickByRes(v, f.resolution, p.default_resolution) : _num(v);
+  const edit = clip && p.output_per_second==null && !/extend/i.test(String((f.modelOpts || {}).mode || "")) ? at(p.video_edit_per_second_by_resolution) : null;
+  if(edit!=null) return edit*dur*(/input plus output/i.test(p.video_edit_billing) ? 2 : 1);
+  if(!(f.refs>0 || f.refVideos>0) || p.lora && videoLoraOn(f)) return null;
+  const job = at(p.reference_mode && p.reference_mode.per_second);
+  if(job!=null || !f.refVideos) return job==null ? null : job*dur;
+  const counted = at(p.video_input_per_counted_second_by_resolution);
+  if(counted!=null) return counted*2*dur;
+  const own = "text_to_video_with_reference_video_", all = /reference video/i.test(p.formula || "") ? at(p.per_second) : null;
+  const input = all ?? at(p.reference_video_input_per_second ?? p[own+"input_per_second"] ?? p.input_video_per_second_by_resolution);
+  const output = all ?? at(p[own+"output_per_second"] ?? p.output_per_second ?? p.per_second_by_resolution);
+  return input==null || output==null ? null : Math.max(input+output, at(p[own+"minimum_per_output_second"]) || 0)*dur;
+}
+
+// The last resort for an entry nothing above understands: its lowest price. A name with "second" in it scales with
+// the length. A limit or a count (maximum_seconds, supported_durations, outputs) is not money.
+function genericScanUsd(p, dur){
+  let perSec=null, flat=null;
+  (function walk(o, key){
+    if(o==null) return;
+    if(typeof o==="number"){ if(o>0 && o<500){ if(/second|persec/i.test(key)) perSec=Math.min(perSec??Infinity,o); else flat=Math.min(flat??Infinity,o); } return; }
+    if(typeof o==="object") for(const k of Object.keys(o))
+      if(/per/i.test(k) || !/(durations?|seconds|minutes|outputs|frames|bytes|limits|multipliers?)$/i.test(k)) walk(o[k], k);
+  })(p, "");
+  if(perSec!=null) return perSec*dur;
+  if(flat!=null) return flat;
+  return null;
+}
+
 // ---- The extra inputs of a video step ----
 // A video model can take more than the picture or clip its step always sends: an end frame, reference pictures,
 // clips and sounds, a sound for the lips, a second voice, named people. Its catalog entry says which ones and under
@@ -190,6 +265,12 @@ function videoPorts(type, it, opts){
     if(!people || !showWhenOK({ [people]:"single" }, opts, it)) out.audio2 = { key:"right_audio", required:true };
   }
   return out;
+}
+// The wired references a price depends on: { refs: pictures and sounds, refVideos }. ports: the names of the wired ports.
+function videoRefCounts(type, it, opts, ports){
+  const takes = videoPorts(type, it, opts), used = ports.filter(p=> VIDEO_LIST_PORT_RE.test(p) && takes[videoPortWord(p)]);
+  const clips = used.filter(p=> videoPortType(p)==="video").length;
+  return { refs:used.length-clips, refVideos:clips };
 }
 // The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
 function videoRunPorts(type, it, opts){

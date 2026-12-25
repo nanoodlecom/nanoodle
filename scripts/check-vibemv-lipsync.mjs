@@ -201,6 +201,7 @@ const priceBundle = [
   extractFn(IDX, "videoLoraOn"),
   extractFn(IDX, "pricingMultiplier"),
   extractFn(IDX, "inputVideoSecondRate"),
+  videoRules,   // the shared block holds part of the price rules
   extractFn(IDX, "videoBaseUsd"),
   extractFn(IDX, "videoUnitUsd"),
   "globalThis.__p = { VIDEO_QUOTE_PER_SECOND, applyVideoQuotePricing, videoUnitUsd };",
