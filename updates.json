@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-25",
+    "text": "🎨 Make a QR code in your own colors. Press Open workflow, type your link in place of nanoodle.com, then choose a texture and a color for the code and for the background: pink wool, gold brick, slate on wood, or a photo of yours. Press Run. It’s free and there’s no sign-in. Scan it with your phone before you print it.",
+    "i18n": {
+      "es": "🎨 Haz un código QR con tus propios colores. Pulsa Abrir flujo, escribe tu enlace en lugar de nanoodle.com y elige una textura y un color para el código y para el fondo: lana rosa, ladrillo dorado, pizarra sobre madera o una foto tuya. Pulsa Ejecutar. Es gratis y no hace falta iniciar sesión. Escanéalo con tu teléfono antes de imprimirlo.",
+      "fr": "🎨 Créez un code QR à vos couleurs. Cliquez sur Ouvrir le workflow, saisissez votre lien à la place de nanoodle.com, puis choisissez une texture et une couleur pour le code et pour l’arrière-plan : laine rose, brique dorée, ardoise sur bois ou une de vos photos. Cliquez sur Exécuter. C’est gratuit et sans connexion. Scannez-le avec votre téléphone avant de l’imprimer.",
+      "de": "🎨 Mach einen QR-Code in deinen eigenen Farben. Klick auf „Workflow öffnen“, tipp deinen Link anstelle von nanoodle.com ein und wähl eine Textur und eine Farbe für den Code und für den Hintergrund: rosa Wolle, goldene Ziegel, Schiefer auf Holz oder ein Foto von dir. Klick auf „Ausführen“. Es ist kostenlos und geht ohne Anmeldung. Scanne ihn mit deinem Handy, bevor du ihn druckst.",
+      "pt": "🎨 Faça um código QR com as suas cores. Clique em Abrir fluxo, digite seu link no lugar de nanoodle.com e escolha uma textura e uma cor para o código e para o fundo: lã rosa, tijolo dourado, ardósia na madeira ou uma foto sua. Clique em Executar. É grátis e não precisa entrar na conta. Escaneie com o celular antes de imprimir.",
+      "ja": "🎨 好きな色でQRコードを作ってみましょう。「ワークフローを開く」を押し、nanoodle.comを自分のリンクに書き換えて、コードと背景の質感と色を選びます。ピンクのウール、金色のレンガ、木の上のスレート、自分の写真も使えます。「実行」を押すと完成です。無料で、サインインも不要です。印刷する前にスマホで読み取ってみてください。"
+    },
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAC_0WOwQ6CQAxE_2W8EgMSjdmrv-DNcIDdkmxYtwgoEMK_O0Sjp-m8zLRd8ILJEkR10sPcFngHA0uLBMPcCt2j4zzBnNIE80dGmDyl1l6CY3HBINPAbCyjqguyt3pnK6g2pH3UkW5be2Xu2W1rR9XwhRcN2hHt7CE7HyvSqrTNP9qG0scv_WXrWnIRrGvBOz422__F-gZlOSMk0gAAAA",
+    "media": {
+      "src": "updates-media/codes-in-your-colors.mp4",
+      "poster": "updates-media/codes-in-your-colors.webp",
+      "w": 720,
+      "h": 720
+    }
+  },
+  {
     "date": "2026-12-24",
     "text": "🔳 Grow your link into a QR code made of hedges. Press Open workflow, type your link in place of nanoodle.com, then press Run. Choose snow, marble, wood or velvet, or connect a picture to put the code on it. It’s free and there’s no sign-in. Scan it with your phone before you print it.",
     "i18n": {

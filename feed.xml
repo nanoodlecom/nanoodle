@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-24T00:00:00Z</updated>
+  <updated>2026-12-25T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-25:changelog/2026-12-25-f449cb06b14c</id>
+    <title type="text">🎨 Make a QR code in your own colors. Press Open workflow, type your link in place of nanoodle.com, then choose a texture and a color for the code and for the background: pink wool, gold brick, slate on wood, or a photo of yours. Press Run. It’s free and there’s no sign-in. Scan it with your phone before you print it.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-25-f449cb06b14c"/>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <content type="html">🎨 Make a QR code in your own colors. Press Open workflow, type your link in place of nanoodle.com, then choose a texture and a color for the code and for the background: pink wool, gold brick, slate on wood, or a photo of yours. Press Run. It’s free and there’s no sign-in. Scan it with your phone before you print it. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#g=H4sIAAAAAAAC_0WOwQ6CQAxE_2W8EgMSjdmrv-DNcIDdkmxYtwgoEMK_O0Sjp-m8zLRd8ILJEkR10sPcFngHA0uLBMPcCt2j4zzBnNIE80dGmDyl1l6CY3HBINPAbCyjqguyt3pnK6g2pH3UkW5be2Xu2W1rR9XwhRcN2hHt7CE7HyvSqrTNP9qG0scv_WXrWnIRrGvBOz422__F-gZlOSMk0gAAAA&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-24:changelog/2026-12-24-ef141fd45d03</id>
     <title type="text">🔳 Grow your link into a QR code made of hedges. Press Open workflow, type your link in place of nanoodle.com, then press Run. Choose snow, marble, wood or velvet, or connect a picture to put the code on it. It’s free and there’s no sign-in. Scan it with your phone before you print it.</title>
