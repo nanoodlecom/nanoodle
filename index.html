@@ -2156,6 +2156,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-dupload" data-kind="document" d="M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"/>
   <path id="step-drawing-splitsong" data-kind="audio" d="M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21"/>
   <path id="step-drawing-videosound" data-kind="video" d="M2 6H13V18H2ZM6 9.5L10 12L6 14.5ZM16 10V14M19 7V17M22 10V14"/>
+  <path id="step-drawing-overlayvideo" data-kind="video" d="M3 5H21V19H3ZM12 11H18V16H12Z"/>
   <path id="step-drawing-compare" data-kind="text" d="M6 3L18 9L6 15M6 20H18"/>
   <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
@@ -4136,7 +4137,7 @@ function assertDocumentFits(messages){   // the document was measured before the
 function documentPreview(url){
   const doc = documentParts(url); if(!doc) return url ? '<div class="docfile">' + esc(t("Couldn’t read this document. Choose the file again.")) + '</div>' : "";
   const text = documentText(doc), size = doc.data.length*0.75;
-  return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + (size<1048576 ? Math.max(1, Math.round(size/1024)) + " KB" : (size/1048576).toFixed(1) + " MB") + '</span>'
+  return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + fileSize(size) + '</span>'
     + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
 }
 
@@ -7332,7 +7333,7 @@ function givesFile(src, links, byId){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
 }
 const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
 const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
@@ -7352,6 +7353,54 @@ function linkProblem(n, it, links, byId){
   }
   const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
   return file ? linkOnlyText(n.type, file) : "";
+}
+// Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
+function overlayProblem(n, links, byId){
+  const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
+  return n.type!=="overlayvideo" ? "" : empty("video") ? t("Connect the video below.") : empty("top") ? t("Connect the video on top.") : "";
+}
+// What kind of 3D file this is ("glb", "fbx"…) by its first bytes, or "" when they don't tell. size: of the whole file.
+const MESH_STARTS = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
+  ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]];
+function meshKind(bytes, size){
+  const head = String.fromCharCode(...bytes.subarray(0, 400)), known = MESH_STARTS.find(([, start])=> start.test(head));
+  if(known) return known[0];
+  // A binary STL has no mark, but its size follows from its number of triangles.
+  return bytes.length>=84 && 84 + 50*new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true)===size ? "stl" : "";
+}
+// The start of a file kept as a data: address, and the size of all of it. null for another address.
+function dataStart(url, most){
+  const head = /^data:[^,]{0,200};base64,/.exec(url)?.[0], long = url.length - (head||"").length;
+  if(!head) return null;
+  try{ return { bytes:Uint8Array.from(atob(url.substr(head.length, most*4)), c=> c.charCodeAt(0)), size:long/4*3 - /=*$/.exec(url.slice(-2))[0].length }; }catch(e){ return null; }
+}
+// The start of what a 3D input holds, or null: a link, or a file that this page has yet to open.
+function meshStart(n, most){
+  const own = n._glbBytes;
+  return own ? { bytes:new Uint8Array(own, 0, Math.min(most*3, own.byteLength)), size:own.byteLength } : dataStart(String(n.fields.model || ""), most);
+}
+// What a 3D input holds ("glb", "fbx"…), or "". The file itself says so, else its name, the type in its data: address, or the ending of its link.
+function meshHeld(n){
+  const start = meshStart(n, 134), f = n.fields, held = String(f.model || f.url || ""), name = n._glbName || f.modelFile?.name || (/^data:/.test(held) ? "" : held);
+  const type = /^data:(?:model|application)\/(?:x-)?(gltf|ply|fbx|obj|stl)(-binary)?\b/i.exec(held);
+  return start && meshKind(start.bytes, start.size) || (/\.(glb|gltf|ply|fbx|obj|stl|usdz|3mf|blend)$/i.exec(String(name).split(/[?#]/)[0])?.[1] || (type?.[2] ? "glb" : type?.[1]) || "").toLowerCase();
+}
+const fileSize = (bytes)=> bytes<1048576 ? Math.max(1, Math.round(bytes/1024)) + " KB" : (bytes/1048576).toFixed(1) + " MB";
+const meshWord = (kind)=> kind==="gltf" ? "glTF" : kind.toUpperCase();
+// An OBJ names the file that has its colors near its top. That file stays behind.
+const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost.";
+function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
+// The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
+const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+// Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
+function meshProblem(n, links, byId){
+  const takes = meshTakes(n);
+  for(const l of takes.length ? links : []){
+    const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
+    if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || t(NODE_TYPES[n.type].title)).replace("{opens}", takes.map(meshWord).join(", "));
+  }
+  return "";
 }
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
@@ -7438,7 +7487,7 @@ const SETTING_WIRES = {
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
   music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
   tts:"voice language speed response_format", transcribe:"language",
-  trim:"start length", extractaudio:"start length", trimvideo:"start length",
+  trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
   llm:"temperature showThinking", resize:"width height",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
@@ -7447,15 +7496,16 @@ function isSettingPort(type, port){
 }
 // The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
 // the one of the keyboard, the real one or a short dash, right before the number.
-// null when there is none, more than one, or one of something else ("3 shots" is no length).
-function wiredNumber(text, time){
+// null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
+function wiredNumber(text, time, percent){
   const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
   if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
   const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
   if(all.length!==1) return null;
   const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
   const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
-  if(!isFinite(x) || /^\s*%/.test(rest)) return null;
+  if(!isFinite(x)) return null;
+  if(/^\s*%/.test(rest)) return percent ? x : null;
   const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
 }
@@ -7555,6 +7605,7 @@ function refusedOption(type, port, kit, opts){
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
 function wiredSettingDefs(type, base, it, fields){
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+  if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
   if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
@@ -7653,7 +7704,7 @@ function fillWiredSettings(type, fields, wired, kit){
       v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
-      v = wiredNumber(text, d.time);
+      v = wiredNumber(text, d.time, d.percent);
       if(v!=null) v = inLimits(v, d);
     }
     if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
@@ -8713,7 +8764,8 @@ function refreshWiredFileNotes(){
   for(const n of graph.nodes){
     if(n.type==="tts" && noteVoiceSample(n)) moved = true;
     if(typeof noteParts==="function" && noteParts(n)) moved = true;
-    if(!/^(combine|soundtrack|trimvideo|vlettering)$/.test(n.type) || !n.el) continue;
+    if(n.type==="mupload" && noteMesh(n)) moved = true;   // another model may open other files
+    if(!/^(combine|soundtrack|trimvideo|overlayvideo|vlettering)$/.test(n.type) || !n.el) continue;
     const shown = n.el.querySelector(".clearlost"), clear = graph.links.some(l=> l.to.node===n.id && /^vid(eo|\d+)$/.test(l.to.port) && clipMayBeClear(l));
     if(!shown===!clear) continue;
     moved = true;
@@ -9746,6 +9798,15 @@ async function loadFilmTools(){
   if(!engine?.MP4CAT) throw new Error("Couldn’t load Lettering. Check your connection and run it again.");
   return { lettering, film, engine };
 }
+// The nine places of an Overlay video. An exact position takes over from Place, so with both numbers set that control goes away.
+const OVERLAY_PLACES = [["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]];
+function refreshOverlayPlace(n){
+  const at = (port)=>{ const box = n.el.querySelector(`[data-f="${port}"]`); return box.value.trim()!=="" || !!box.closest(".wiredset"); };
+  const place = n.el.querySelector('[data-f="place"]').value;
+  n.el.querySelector("[data-spot]").hidden = at("x") && at("y");
+  n.el.querySelector('[data-f="x"]').placeholder = /left/.test(place) ? 0 : /right/.test(place) ? 100 : 50;   // what the place stands for
+  n.el.querySelector('[data-f="y"]').placeholder = /top/.test(place) ? 0 : /bottom/.test(place) ? 100 : 50;
+}
 // Where the code goes only matters once a picture is connected.
 function refreshQrCards(){
   for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
@@ -10124,15 +10185,15 @@ const NODE_TYPES = {
     }
   },
   mupload: {
-    em:"📦", title:"3D input", desc:"Upload a GLB, a self-contained glTF, or a Gaussian PLY", group:"Inputs",
-    kw:"glb gltf ply gaussian splat mesh upload import 3d file model",
+    em:"📦", title:"3D input", desc:"Upload a GLB, FBX, OBJ, STL, self-contained glTF or Gaussian PLY", group:"Inputs",
+    kw:"glb gltf ply fbx obj stl gaussian splat mesh upload import 3d file model",
     inputs:[], outputs:[{name:"model", type:"model3d"}], preview:"none",
     body:(n)=>`
-      <div class="uprev glb-stage" data-uprev data-glb-in>${(n.fields.model || n.fields.url || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name)) ? "" : `<span class="dim empt">${esc(t("no 3D file yet"))}<small>${esc(t("drop a .glb, .gltf or .ply"))}</small></span>`}</div>
+      <div class="uprev glb-stage" data-uprev data-glb-in>${(n.fields.model || n.fields.url || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name)) ? "" : `<span class="dim empt">${esc(t("no 3D file yet"))}<small>${esc(t("GLB, glTF, PLY, FBX, OBJ or STL"))}</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ <span>${esc(t("Upload 3D file"))}</span></button></div>
       <div><label>${esc(t("or a public link"))}</label><input type="url" data-mesh-link spellcheck="false" value="${esc(n.fields.url||"")}" placeholder="https://…/model.glb"/></div>
       <div class="fhint" data-mesh-note role="status" hidden></div>
-      <input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" hidden data-upfile/>
+      <input type="file" accept=".glb,.gltf,.ply,.fbx,.obj,.stl,model/gltf-binary,model/gltf+json,model/ply" hidden data-upfile/>
       <div class="acts" data-macts${(n.fields.model || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name))?"":" hidden"}><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>
       ${optFlagHtml(n)}`,
     mount: mountMupload,
@@ -10145,7 +10206,7 @@ const NODE_TYPES = {
       if(link && !/^https:\/\//i.test(link)) throw new Error(t("The link to the 3D file must start with https://"));
       if(link) return { model: ownLocalLink(link) };
       if(optNode(n)) return { model:"" };
-      throw new Error("no 3D file — drop a .glb, .gltf or .ply first");
+      throw new Error("no 3D file — add one, or a public link to it");
     }
   },
 
@@ -10789,6 +10850,8 @@ const NODE_TYPES = {
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
         extra.model_url = /^(blob:|examples\/)/.test(inp.model) ? await urlToDataUrl(inp.model) : inp.model;
+        if(/^data:/.test(extra.model_url) && videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) throw new Error(linkOnlyText("model3d", "model"));
+        if(/^meshy\//.test(n.fields.model)) extra.model_url = extra.model_url.replace(/^data:[^;,]*/, "data:application/octet-stream");   // Meshy refuses a file under its own type, such as model/gltf-binary
         if(lowPoly) extra.input_mode = "mesh";
       }else{
         if(mods.mesh && (!lowPoly || extra.input_mode==="mesh")) throw new Error("Connect a 3D file first.");
@@ -10954,6 +11017,38 @@ const NODE_TYPES = {
       const [M, engine] = await Promise.all([loadMediaTools(), loadNjsEngine()]);
       if(!engine?.MP4CAT) throw new Error("Couldn’t load the media tools. Check your connection and run it again.");
       return { video: await M.trimVideo(inp.video, n.fields, { mp4:engine.MP4CAT, signal:runSignal(n.id) }) };
+    }
+  },
+
+  overlayvideo: {
+    em:"🪟", title:"Overlay video", desc:"Lay one video over another: a cutout, or a small one in a corner", group:"Video",
+    kw:"overlay on top layer picture in picture pip corner presenter webcam cutout subject background composite place transparent webm green screen",
+    inputs:[{name:"video", type:"video", label:"video below"}, {name:"top", type:"video", label:"video on top"}],
+    outputs:[{name:"video", type:"video"}], preview:"video",
+    body:(n)=>`
+      <div data-spot><label>Place</label><select data-f="place">${optsHTML(OVERLAY_PLACES, n.fields.place||"bottom right")}</select></div>
+      <details${String(n.fields.x ?? "")+String(n.fields.y ?? "")!=="" ? " open" : ""}><summary>Exact position</summary>
+        <div class="two" style="align-items:end">
+          <div><label>Left to right (%)</label><input type="number" min="0" max="100" step="5" data-f="x" value="${esc(n.fields.x ?? "")}"/></div>
+          <div><label>Top to bottom (%)</label><input type="number" min="0" max="100" step="5" data-f="y" value="${esc(n.fields.y ?? "")}"/></div>
+        </div>
+      </details>
+      <div class="two">
+        <div><label>Size (%)</label><input type="number" min="1" max="400" step="5" data-f="scale" value="${esc(n.fields.scale ?? 30)}"/></div>
+        <div><label>Start (s)</label><input type="number" min="0" step="0.5" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
+      </div>
+      <div><label>When it ends</label><select data-f="ending">${optsHTML([["stay","Last picture stays"],["loop","It starts again"],["leave","It disappears"]], n.fields.ending||"stay")}</select></div>
+      <div><label>Sound</label><select data-f="sound">${optsHTML([["below","Video below"],["top","Video on top"],["both","Both"]], n.fields.sound||"below")}</select></div>
+      <div class="fhint">Free, on your device. 100% is the full width, for a cutout. The result is as long as the video below.</div>`,
+    mount:(n)=>{
+      n.el.addEventListener("input", e=>{ if(/^(x|y|place)$/.test(e.target.dataset?.f)) refreshOverlayPlace(n); });
+    },
+    async run(n, inp){
+      const tell = (k)=> setNodeProgress(n, t("putting the videos together…") + (k ? " "+Math.floor(k*100)+"%" : ""));
+      tell(0);
+      const [M, engine] = await Promise.all([loadMediaTools(), loadNjsEngine()]);
+      if(!engine?.MP4CAT) throw new Error("Couldn’t load the media tools. Check your connection and run it again.");
+      return { video: await M.overlayVideo(inp.video, inp.top, n.fields, { mp4:engine.MP4CAT, signal:runSignal(n.id), progress:tell }) };
     }
   },
 
@@ -12228,6 +12323,7 @@ function dressSettings(n){
       : "⚡ from "+names + (said ? ': "'+esc(said)+'"' : "") + (got && got.toLowerCase()!==text.toLowerCase() ? " → "+esc(got) : "")
         + (!def && text && !got ? "<br>"+esc(t("This model has no such setting, so the wire does nothing.")) : "");
   }
+  if(n.type==="overlayvideo") refreshOverlayPlace(n);
 }
 // Once the rows a refresh is building are there.
 const undressed = new Set();
@@ -13899,7 +13995,7 @@ function droppedFileKind(file){
   if(!file) return "";
   const name = String(file.name||"").toLowerCase();
   const type = String(file.type||"").toLowerCase();
-  if(/\.(gltf|ply)$/.test(name) || /^(model\/gltf\+json|model\/ply|application\/(x-)?ply)$/.test(type)) return "model3d";
+  if(/\.(gltf|ply|fbx|obj|stl)$/.test(name) || /^(model\/gltf\+json|model\/ply|application\/(x-)?ply)$/.test(type)) return "model3d";
   if(/\.glb$/.test(name) || type==="model/gltf-binary") return "model3d";
   if(/^image\//.test(type) || /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/.test(name)) return "image";
   return documentKind(name, type) ? "document" : "";
@@ -13925,11 +14021,8 @@ function readFileAsDataURL(file){
 // What kind of 3D file this is ("glb", "fbx"…), by its first bytes, else by the ending of its link. "" when neither says.
 async function meshFormatOf(source, signal){
   const file = source instanceof Blob ? source : /^data:/.test(source) ? new Blob([dataUrlToBytes(source)]) : await (await fetch(source, {signal})).blob();
-  const b = new Uint8Array(await file.slice(0, 400).arrayBuffer()), head = Array.from(b, c=> String.fromCharCode(c)).join("");
-  const known = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
-    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
+  const known = meshKind(new Uint8Array(await file.slice(0, 400).arrayBuffer()), file.size);
   if(known) return known;
-  if(b.length>=84 && 84 + 50*new DataView(b.buffer).getUint32(80, true)===file.size) return "stl";
   return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
 }
 // A 3D file on a host that lets no other page read it, or an app that may only read from nano-gpt.com.
@@ -14177,21 +14270,26 @@ function mountGlbStage(n, host, source, which, opts){
     if(host.isConnected) host.innerHTML = `<div class="glb-err">${esc(t("couldn’t load the 3D viewer"))}</div>`;
   });
 }
+// Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
+function meshLinkProblem(n, links, byId){
+  if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
+  const local = (src)=> src?.type==="build3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
+}
 function modelFileMime(name){
-  return /\.ply$/i.test(name) ? "model/ply" : /\.gltf$/i.test(name) ? "model/gltf+json" : "model/gltf-binary";
+  const kind = /\.(ply|fbx|obj|stl)$/i.exec(name)?.[1].toLowerCase();
+  return kind ? "model/"+kind : /\.gltf$/i.test(name) ? "model/gltf+json" : "model/gltf-binary";
 }
 function showUploadedModel(n,host,bytes){
   const name = n._glbName || n.fields.modelFile?.name || "model.glb";
-  if(modelFileMime(name)==="model/gltf-binary"){ mountGlbStage(n,host,bytes,"in"); return; }
+  const kind = meshHeld(n) || "glb";
+  if(kind==="glb"){ mountGlbStage(n,host,bytes,"in"); return; }
   releaseGlb(n,"in");
-  host.textContent=name;
+  host.innerHTML = `<div class="docfile" data-no-i18n><b>${esc(name)}</b> <span>${meshWord(kind)} · ${fileSize(bytes.byteLength)}</span></div>`;
 }
 function uploadedModelName(fields){
   if(fields.modelFile?.name) return fields.modelFile.name;
-  const value = String(fields.model || "");
-  if(/^data:model\/gltf\+json[;,]/i.test(value)) return "model.gltf";
-  if(/^data:(?:model|application)\/(?:x-)?ply[;,]/i.test(value)) return "model.ply";
-  return "model.glb";
+  return "model." + (meshHeld({ fields }) || "glb");
 }
 function glbDownloadUrl(n){
   if(n._glbBlob) return n._glbBlob;
@@ -14232,11 +14330,14 @@ function putGlbBytes(n, bytes, name){
 }
 // Under a 3D input: a file too large for a paid step is said now, not after Run.
 function noteMesh(n){
-  const link = n.el?.querySelector("[data-mesh-link]"), note = n.el?.querySelector("[data-mesh-note]"); if(!note) return;
+  const link = n.el?.querySelector("[data-mesh-link]"), note = n.el?.querySelector("[data-mesh-note]"); if(!note) return false;
   if(link!==document.activeElement) link.value = n.fields.url || "";
   const bytes = n._glbSize || n.fields.modelFile?.size || 0, paid = graph.links.some(l=> l.from.node===n.id && byId(l.to.node)?.type==="model3d");
-  note.hidden = !(paid && bytes*4/3 > PICTURE_ROOM);
-  note.textContent = note.hidden ? "" : t("This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.").replace("{size}", (bytes/1048576).toFixed(1));
+  const says = [paid && bytes*4/3 > PICTURE_ROOM && t("This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.").replace("{size}", (bytes/1048576).toFixed(1)),
+    meshLosesColors(n) && t(OBJ_COLORS), ...graph.links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node) && (meshLinkProblem(byId(l.to.node), [l], byId) || meshProblem(byId(l.to.node), [l], byId)))].filter(Boolean).join(" ");
+  const moved = says!==note.textContent;
+  note.hidden = !says; note.textContent = says;
+  return moved;
 }
 async function readUploadedModel(id, stub){
   if(!stub?.name) return null;
@@ -14273,7 +14374,7 @@ function showMupload(n){
       if(!n.el?.isConnected || n.fields.modelFile !== stub) return;
       const box = n.el.querySelector("[data-glb-in]");
       if(!box) return;
-      if(n._glbBytes) showUploadedModel(n, box, n._glbBytes);
+      if(n._glbBytes){ showUploadedModel(n, box, n._glbBytes); noteMesh(n); }
       else box.innerHTML = `<div class="glb-err">${esc(t("re-drop {name} to view").replace("{name}", stub.name))}</div>`;
     });
     return;
@@ -14287,7 +14388,7 @@ function mountMupload(n){
   const take = (f, x, y)=>{
     if(!f) return;
     if(!is3dFile(f)){
-      dropToast(x, y, "Choose a .glb, .gltf or .ply file");
+      dropToast(x, y, "Choose a GLB, glTF, PLY, FBX, OBJ or STL file");
       return;
     }
     f.arrayBuffer().then(buf=> putGlbBytes(n, buf, f.name)).catch(()=> dropToast(x, y, "couldn’t read that file"));
@@ -14400,7 +14501,7 @@ function addFiles(files, e){
     }
   });
   if(added.length) revealAddedNode(...added);
-  if(bad) dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a .glb, .gltf or .ply file.");
+  if(bad) dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a 3D file (GLB, glTF, PLY, FBX, OBJ or STL).");
 }
 
 // Inpaint node: a source image (uploaded/captured inline, OR wired in) with a mask over it (brushed
@@ -18329,7 +18430,7 @@ const WIRE_INPUT_FIELDS = {
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
+  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale x y start ending sound", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
   render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -18580,7 +18681,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof documentProblem==="function" ? ids : []){
-    const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links);
+    const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshLinkProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
     if(!problem) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
     return;
@@ -26919,6 +27020,7 @@ const EXAMPLE_STEP_TIPS = {
   "lipsync": "Watch the face while listening to the words. Do the mouth movements line up with the sound?",
   "music": "Check the style and any lyrics. Listen for the beat or phrase you want to use.",
   "tts": "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.",
+  "overlayvideo": "Watch the edges of the video on top. Does it cover something you need to see?",
   "trimvideo": "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.",
   "trim": "Set the start time and length. Listen for words or notes cut off at either end.",
   "transcribe": "Read the transcript while listening. Mark any words the model missed or changed.",
@@ -30789,6 +30891,8 @@ $("signout").onclick = ()=> setKey(null);
     combine:{ fields:{ dedup:"trim duplicate seam frame (true/false, default true)" }, note:"grows vid1, vid2, … video input ports" },
     soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)", keepSound:"true keeps the video's own sound under the new audio (default false)", videoVolume:"with keepSound: the video's own sound in % (default 100)", audioVolume:"with keepSound: the new audio in % (default 100)" }, note:"replaces the video's existing soundtrack unless keepSound is true" },
     mixaudio:{ fields:{ mode:"together (default) | sequence (one after another)", volume:"volume of audio in % (default 100)", volume2:"volume of audio2 in %; volume3 for audio3, …", start:"together: when audio starts, in seconds (default 0)", start2:"together: when audio2 starts; start3 for audio3, …" }, note:"Free, on the device. One sound from several: a voice over quiet music (music volume 20 to 30), or clips in a row. Wire the result into Soundtrack or an output. Before any model that takes audio (Avatar, Transcribe, Remix, LLM), put a trim step in between: a stereo mix over about 18 seconds is too large to send." },
+    overlayvideo:{ fields:{ place:"top left | top | top right | left | middle | right | bottom left | bottom | bottom right (default)", scale:"width of the video on top in % of the frame (default 30); 100 for a cutout that fills the frame", x:"exact position instead of place: 0 left edge, 50 middle, 100 right edge", y:"0 top edge, 50 middle, 100 bottom edge", start:"second at which it appears (default 0)", ending:"when it ends first: stay (its last picture, default) | loop | leave", sound:"below (default) | top | both" },
+      note:"Free, on the device. Two inputs: video is the one below and sets length and size, top lies on it. A transparent WebM from a background remover keeps its clear parts here. For two takes one after another use combine." },
     vlettering:{ main:"text", fields:{ text:"the words; an empty line starts a new page, [0:12] in front of a row sets its moment", finish:"patch|thread|inlay|neon|marquee|lightpen|fireflies|fire|fireworks|stardust|aurora|cloud|snow|koi|petals|train|candycane|swings|tiles|chrome|gold|glitch", font:"blank (the finish's own) | rounded | varsity | slab | serif | script | western | blackletter | retro", size:"large|medium|small", place:"top|middle|bottom", start:"arrive|there (already there in the first picture)", ending:"leave|stay|loop", duration:"seconds, blank = the sound's length or 5; a wired video decides itself", aspect:"blank (the shape of the video or picture behind, or 16:9) | 16:9|9:16|1:1|4:5, which crops what is behind", color:"#rrggbb for patch, thread and inlay", backgroundColor:"#rrggbb when nothing is behind" },
       note:"Free, on the device. Puts moving words over a wired video (its sound stays) or a background picture, or on a plain color. Wired audio replaces the sound and moves the letters. material works with patch, thread and inlay only." },
     lipsync:{ fields:{ model:"avatar model id (optional)", prompt:"optional direction (mood/movement)", resolution:"optional" }, note:"image + single audio → talking video; multi-speaker avatars are filtered out" },

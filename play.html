@@ -16406,6 +16406,7 @@ window.NoodleApp = (function () {
   "builds a whole browser game from an idea, plays it and repairs it":{es:"crea un juego de navegador completo a partir de una idea, lo juega y lo repara",fr:"crée un jeu de navigateur complet à partir d’une idée, y joue et le répare",de:"baut aus einer Idee ein ganzes Browserspiel, spielt es und repariert es",pt:"cria um jogo de navegador completo a partir de uma ideia, joga e conserta",ja:"アイデアからブラウザゲームを丸ごと作り、遊んで直す"},
   "Save layout":{es:"Guardar disposición",fr:"Enregistrer la disposition",de:"Aufteilung speichern",pt:"Salvar layout",ja:"レイアウトを保存"},
   "3D model":{es:"Modelo 3D",fr:"Modèle 3D",de:"3D-Modell",pt:"Modelo 3D",ja:"3Dモデル"},
+  "Build 3D":{es:"Construir 3D",fr:"Construire en 3D",de:"3D bauen",pt:"Construir 3D",ja:"3Dを作る"},
   "Drawing":{es:"Dibujo",fr:"Dessin",de:"Zeichnung",pt:"Desenho",ja:"絵"},
   "Improvements at most":{es:"Mejoras como máximo",fr:"Améliorations au maximum",de:"Höchstens so viele Verbesserungen",pt:"Máximo de melhorias",ja:"改善の上限"},
   "Not finished. Checks that failed: {n}. Run again or raise the improvements.":{es:"Sin terminar. Comprobaciones fallidas: {n}. Ejecuta otra vez o aumenta las mejoras.",fr:"Pas terminé. Vérifications en échec : {n}. Relancez ou augmentez le nombre d’améliorations.",de:"Nicht fertig. Nicht bestandene Prüfungen: {n}. Führ den Schritt noch einmal aus oder erlaub mehr Verbesserungen.",pt:"Não terminou. Verificações que falharam: {n}. Execute de novo ou aumente as melhorias.",ja:"未完成です。通らなかった確認：{n}。もう一度実行するか、改善の上限を上げてください。"},
@@ -16432,6 +16433,25 @@ window.NoodleApp = (function () {
   "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":{es:"No se pudo abrir un archivo en este enlace. Usa la dirección del propio archivo, no la de una página web.",fr:"Impossible d’ouvrir un fichier à ce lien. Utilisez l’adresse du fichier lui-même, pas celle d’une page web.",de:"Unter diesem Link ließ sich keine Datei öffnen. Nimm die Adresse der Datei selbst, nicht die einer Webseite.",pt:"Não foi possível abrir um arquivo neste link. Use o endereço do próprio arquivo, não o de uma página.",ja:"このリンクではファイルを開けませんでした。ウェブページではなく、ファイル自体のアドレスを使ってください。"},
   "This site doesn’t let the browser show the picture. Models can still open the link.":{es:"Este sitio no deja que el navegador muestre la imagen. Los modelos sí pueden abrir el enlace.",fr:"Ce site n’autorise pas le navigateur à afficher l’image. Les modèles peuvent quand même ouvrir le lien.",de:"Diese Website lässt den Browser das Bild nicht anzeigen. Modelle können den Link trotzdem öffnen.",pt:"Este site não deixa o navegador mostrar a imagem. Os modelos ainda conseguem abrir o link.",ja:"このサイトの画像はブラウザに表示できません。モデルはリンクを開けます。"},
   "or a public link":{es:"o un enlace público",fr:"ou un lien public",de:"oder ein öffentlicher Link",pt:"ou um link público",ja:"または公開リンク"},
+  "Overlay video":{es:"Superponer vídeo",fr:"Superposer une vidéo",de:"Video überlagern",pt:"Sobrepor vídeo",ja:"動画を重ねる"},
+  "Video below":{es:"Vídeo de debajo",fr:"Vidéo du dessous",de:"Video darunter",pt:"Vídeo de baixo",ja:"下の動画"},
+  "Video on top":{es:"Vídeo de encima",fr:"Vidéo du dessus",de:"Video darüber",pt:"Vídeo de cima",ja:"重ねる動画"},
+  "Both":{es:"Los dos",fr:"Les deux",de:"Beide",pt:"Os dois",ja:"両方"},
+  "When it ends":{es:"Cuando termina",fr:"Quand elle se termine",de:"Wenn es endet",pt:"Quando termina",ja:"終わったら"},
+  "Last picture stays":{es:"Se queda la última imagen",fr:"La dernière image reste",de:"Letztes Bild bleibt",pt:"A última imagem fica",ja:"最後の画像を残す"},
+  "It starts again":{es:"Vuelve a empezar",fr:"Elle recommence",de:"Es beginnt von vorn",pt:"Começa de novo",ja:"最初から繰り返す"},
+  "It disappears":{es:"Desaparece",fr:"Elle disparaît",de:"Es verschwindet",pt:"Desaparece",ja:"消える"},
+  "Left":{es:"Izquierda",fr:"À gauche",de:"Links",pt:"À esquerda",ja:"左"},
+  "Right":{es:"Derecha",fr:"À droite",de:"Rechts",pt:"À direita",ja:"右"},
+  "Sound":{es:"Sonido",fr:"Son",de:"Ton",pt:"Som",ja:"音声"},
+  "putting the videos together…":{es:"juntando los vídeos…",fr:"assemblage des vidéos…",de:"Videos werden zusammengesetzt…",pt:"juntando os vídeos…",ja:"動画を合成中…"},
+  "Connect the video below.":{es:"Conecta el vídeo de debajo.",fr:"Connectez la vidéo du dessous.",de:"Verbinde das Video, das darunter liegt.",pt:"Conecte o vídeo de baixo.",ja:"下の動画を接続してください。"},
+  "Connect the video on top.":{es:"Conecta el vídeo de encima.",fr:"Connectez la vidéo du dessus.",de:"Verbinde das Video, das darüber liegt.",pt:"Conecte o vídeo de cima.",ja:"重ねる動画を接続してください。"},
+  "Couldn’t read one of the videos. Use an MP4 file.":{es:"No se pudo leer uno de los vídeos. Usa un archivo MP4.",fr:"Impossible de lire l’une des vidéos. Utilisez un fichier MP4.",de:"Eines der Videos konnte nicht gelesen werden. Nimm eine MP4-Datei.",pt:"Não foi possível ler um dos vídeos. Use um arquivo MP4.",ja:"動画の 1 つを読み込めませんでした。MP4 ファイルを使ってください。"},
+  "This browser can’t lay one video over another. Use a current version of Chrome, Edge or Safari.":{es:"Este navegador no puede superponer vídeos. Usa una versión actual de Chrome, Edge o Safari.",fr:"Ce navigateur ne peut pas superposer des vidéos. Utilisez une version récente de Chrome, Edge ou Safari.",de:"Dieser Browser kann keine Videos überlagern. Nimm eine aktuelle Version von Chrome, Edge oder Safari.",pt:"Este navegador não consegue sobrepor vídeos. Use uma versão atual do Chrome, Edge ou Safari.",ja:"このブラウザーでは動画を重ねられません。Chrome、Edge、Safari の最新版を使ってください。"},
+  "Each video can be 10 minutes long at most. Shorten it with a Trim video step.":{es:"Cada vídeo puede durar 10 minutos como máximo. Acórtalo con un paso Recortar vídeo.",fr:"Chaque vidéo peut durer 10 minutes au plus. Raccourcissez-la avec une étape Rogner la vidéo.",de:"Jedes Video darf höchstens 10 Minuten lang sein. Kürze es mit einem Schritt „Video zuschneiden“.",pt:"Cada vídeo pode ter no máximo 10 minutos. Encurte-o com um passo Cortar vídeo.",ja:"動画はそれぞれ 10 分までです。「動画をトリム」ステップで短くしてください。"},
+  "The video on top starts after the other one has ended. Set an earlier start.":{es:"El vídeo de encima empieza cuando el otro ya ha terminado. Pon un inicio anterior.",fr:"La vidéo du dessus commence après la fin de l’autre. Choisissez un début plus tôt.",de:"Das Video darüber beginnt erst nach dem Ende des anderen. Stell einen früheren Start ein.",pt:"O vídeo de cima começa depois que o outro já terminou. Defina um início mais cedo.",ja:"重ねる動画は、下の動画が終わった後に始まります。開始を早めてください。"},
+  "This browser can’t write this sound. Keep the sound of the video below, or use a current version of Chrome or Edge.":{es:"Este navegador no puede guardar este sonido. Deja el sonido del vídeo de debajo o usa una versión actual de Chrome o Edge.",fr:"Ce navigateur ne peut pas écrire ce son. Gardez le son de la vidéo du dessous ou utilisez une version récente de Chrome ou Edge.",de:"Dieser Browser kann diesen Ton nicht schreiben. Behalte den Ton des Videos darunter oder nimm eine aktuelle Version von Chrome oder Edge.",pt:"Este navegador não consegue gravar este som. Mantenha o som do vídeo de baixo ou use uma versão atual do Chrome ou Edge.",ja:"このブラウザーではこの音声を書き出せません。下の動画の音声にするか、Chrome か Edge の最新版を使ってください。"},
   "Trim video":{es:"Recortar vídeo",fr:"Rogner la vidéo",de:"Video zuschneiden",pt:"Cortar vídeo",ja:"動画をトリム"},
   "Size":{es:"Tamaño",fr:"Taille",de:"Größe",pt:"Tamanho",ja:"サイズ"},
   "Small enough to send (3 MB)":{es:"Lo bastante pequeño para enviar (3 MB)",fr:"Assez petite pour l’envoi (3 Mo)",de:"Klein genug zum Senden (3 MB)",pt:"Pequeno o bastante para enviar (3 MB)",ja:"送信できる大きさ (3 MB)"},
@@ -16650,6 +16670,8 @@ window.NoodleApp = (function () {
   "Pictures sent at {size} to fit the size limit.":{es:"Imágenes enviadas a {size} para no superar el límite de tamaño.",fr:"Images envoyées en {size} pour respecter la limite de taille.",de:"Bilder mit {size} gesendet, damit sie unter der Größengrenze bleiben.",pt:"Imagens enviadas em {size} para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、画像を {size} で送信しました。"},
   "Used the first {used} s of {total} s of audio.":{es:"Se usaron los primeros {used} s de {total} s de audio.",fr:"Seules les {used} premières secondes sur {total} s d’audio ont été utilisées.",de:"Es wurden die ersten {used} s von {total} s Audio verwendet.",pt:"Foram usados os primeiros {used} s de {total} s de áudio.",ja:"音声 {total} 秒のうち、最初の {used} 秒を使用しました。"},
   "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.":{es:"Este archivo 3D es demasiado grande para enviarlo: {size} MB, y el límite es de unos 3 MB. Usa un archivo más pequeño o pon en la entrada 3D un enlace público al archivo.",fr:"Ce fichier 3D est trop volumineux pour être envoyé : {size} Mo, pour une limite d’environ 3 Mo. Utilisez un fichier plus petit, ou donnez à l’entrée 3D un lien public vers celui-ci.",de:"Diese 3D-Datei ist zu groß zum Senden: {size} MB, das Limit liegt bei etwa 3 MB. Nimm eine kleinere Datei oder gib dem 3D-Eingang einen öffentlichen Link darauf.",pt:"Este arquivo 3D é grande demais para enviar: {size} MB, e o limite é de cerca de 3 MB. Use um arquivo menor ou dê à entrada 3D um link público para ele.",ja:"この 3D ファイルは大きすぎて送れません（{size} MB、上限は約 3 MB）。小さいファイルを使うか、3D 入力に公開リンクを入れてください。"},
+  "This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.":{es:"Este archivo 3D es {format} y {node} acepta {opens}. Guárdalo como GLB o conviértelo antes con un paso Modelo 3D.",fr:"Ce fichier 3D est au format {format}, et {node} accepte {opens}. Enregistrez-le en GLB ou convertissez-le d’abord avec une étape Modèle 3D.",de:"Diese 3D-Datei ist {format}, und {node} nimmt {opens}. Speichere sie als GLB oder wandle sie zuerst mit einem Schritt „3D-Modell“ um.",pt:"Este arquivo 3D é {format}, e {node} aceita {opens}. Salve como GLB ou converta antes com um passo Modelo 3D.",ja:"この 3D ファイルは {format} で、{node}で使えるのは {opens} です。GLB で保存するか、先に「3Dモデル」ステップで変換してください。"},
+  "The colors of this OBJ are in another file, so they get lost.":{es:"Los colores de este OBJ están en otro archivo y se pierden.",fr:"Les couleurs de cet OBJ sont dans un autre fichier et sont perdues.",de:"Die Farben dieser OBJ stehen in einer anderen Datei und gehen verloren.",pt:"As cores deste OBJ estão em outro arquivo e se perdem.",ja:"この OBJ の色は別のファイルにあるため、失われます。"},
   "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.":{es:"Esta página no puede leer el archivo 3D de este enlace. Guarda el archivo y súbelo en una entrada 3D.",fr:"Cette page ne peut pas lire le fichier 3D derrière ce lien. Enregistrez le fichier, puis importez-le dans une entrée 3D.",de:"Diese Seite kann die 3D-Datei hinter diesem Link nicht lesen. Speichere die Datei und lade sie dann in einem 3D-Eingang hoch.",pt:"Esta página não consegue ler o arquivo 3D deste link. Salve o arquivo e envie-o em uma entrada 3D.",ja:"このページからは、リンク先の 3D ファイルを読み込めません。ファイルを保存してから、3D 入力にアップロードしてください。"},
   "This audio is too large to send. Use the Trim audio step to keep {n} seconds or less, then run again.":{es:"Este audio es demasiado grande para enviarlo. Usa el paso Recortar audio para dejarlo en {n} segundos o menos y ejecuta de nuevo.",fr:"Cet audio est trop volumineux pour être envoyé. Utilisez l’étape Rogner l’audio pour garder {n} secondes au maximum, puis relancez.",de:"Dieses Audio ist zu groß zum Senden. Kürze es mit dem Schritt „Audio zuschneiden“ auf höchstens {n} Sekunden und starte erneut.",pt:"Este áudio é grande demais para enviar. Use a etapa Cortar áudio para deixar {n} segundos ou menos e execute de novo.",ja:"この音声は大きすぎて送信できません。「音声をトリム」ステップで {n} 秒以下にしてから、もう一度実行してください。"},
   "These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip.":{es:"Estos archivos son demasiado grandes para enviarlos juntos (unos 4 MB). Usa menos imágenes o un clip más corto.",fr:"Ces fichiers sont trop volumineux pour être envoyés ensemble (environ 4 Mo). Utilisez moins d’images ou un clip plus court.",de:"Diese Dateien sind zusammen zu groß zum Senden (etwa 4 MB). Verwende weniger Bilder oder einen kürzeren Clip.",pt:"Estes arquivos são grandes demais para enviar juntos (cerca de 4 MB). Use menos imagens ou um clipe mais curto.",ja:"これらのファイルは合わせると大きすぎて送信できません（約4 MBまで）。画像を減らすか、短いクリップを使ってください。"},
@@ -18079,7 +18101,7 @@ window.NoodleApp = (function () {
     }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
   }
   const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
   const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
@@ -18099,6 +18121,54 @@ window.NoodleApp = (function () {
     }
     const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
     return file ? linkOnlyText(n.type, file) : "";
+  }
+  // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
+  function overlayProblem(n, links, byId){
+    const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
+    return n.type!=="overlayvideo" ? "" : empty("video") ? t("Connect the video below.") : empty("top") ? t("Connect the video on top.") : "";
+  }
+  // What kind of 3D file this is ("glb", "fbx"…) by its first bytes, or "" when they don't tell. size: of the whole file.
+  const MESH_STARTS = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
+    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]];
+  function meshKind(bytes, size){
+    const head = String.fromCharCode(...bytes.subarray(0, 400)), known = MESH_STARTS.find(([, start])=> start.test(head));
+    if(known) return known[0];
+    // A binary STL has no mark, but its size follows from its number of triangles.
+    return bytes.length>=84 && 84 + 50*new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true)===size ? "stl" : "";
+  }
+  // The start of a file kept as a data: address, and the size of all of it. null for another address.
+  function dataStart(url, most){
+    const head = /^data:[^,]{0,200};base64,/.exec(url)?.[0], long = url.length - (head||"").length;
+    if(!head) return null;
+    try{ return { bytes:Uint8Array.from(atob(url.substr(head.length, most*4)), c=> c.charCodeAt(0)), size:long/4*3 - /=*$/.exec(url.slice(-2))[0].length }; }catch(e){ return null; }
+  }
+  // The start of what a 3D input holds, or null: a link, or a file that this page has yet to open.
+  function meshStart(n, most){
+    const own = n._glbBytes;
+    return own ? { bytes:new Uint8Array(own, 0, Math.min(most*3, own.byteLength)), size:own.byteLength } : dataStart(String(n.fields.model || ""), most);
+  }
+  // What a 3D input holds ("glb", "fbx"…), or "". The file itself says so, else its name, the type in its data: address, or the ending of its link.
+  function meshHeld(n){
+    const start = meshStart(n, 134), f = n.fields, held = String(f.model || f.url || ""), name = n._glbName || f.modelFile?.name || (/^data:/.test(held) ? "" : held);
+    const type = /^data:(?:model|application)\/(?:x-)?(gltf|ply|fbx|obj|stl)(-binary)?\b/i.exec(held);
+    return start && meshKind(start.bytes, start.size) || (/\.(glb|gltf|ply|fbx|obj|stl|usdz|3mf|blend)$/i.exec(String(name).split(/[?#]/)[0])?.[1] || (type?.[2] ? "glb" : type?.[1]) || "").toLowerCase();
+  }
+  const fileSize = (bytes)=> bytes<1048576 ? Math.max(1, Math.round(bytes/1024)) + " KB" : (bytes/1048576).toFixed(1) + " MB";
+  const meshWord = (kind)=> kind==="gltf" ? "glTF" : kind.toUpperCase();
+  // An OBJ names the file that has its colors near its top. That file stays behind.
+  const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost.";
+  function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
+  // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
+  const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
+  const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+  // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
+  function meshProblem(n, links, byId){
+    const takes = meshTakes(n);
+    for(const l of takes.length ? links : []){
+      const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
+      if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || t(NODE_TYPES[n.type].title)).replace("{opens}", takes.map(meshWord).join(", "));
+    }
+    return "";
   }
   // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
   const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
@@ -18185,7 +18255,7 @@ window.NoodleApp = (function () {
     vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
     music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
     tts:"voice language speed response_format", transcribe:"language",
-    trim:"start length", extractaudio:"start length", trimvideo:"start length",
+    trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
     llm:"temperature showThinking", resize:"width height",
   };
   const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
@@ -18194,15 +18264,16 @@ window.NoodleApp = (function () {
   }
   // The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
   // the one of the keyboard, the real one or a short dash, right before the number.
-  // null when there is none, more than one, or one of something else ("3 shots" is no length).
-  function wiredNumber(text, time){
+  // null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
+  function wiredNumber(text, time, percent){
     const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
     if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
     const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
     if(all.length!==1) return null;
     const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
     const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
-    if(!isFinite(x) || /^\s*%/.test(rest)) return null;
+    if(!isFinite(x)) return null;
+    if(/^\s*%/.test(rest)) return percent ? x : null;
     const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
     return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
   }
@@ -18302,6 +18373,7 @@ window.NoodleApp = (function () {
   // base: those on the card, in this form. it: the catalog entry with the model's own options.
   function wiredSettingDefs(type, base, it, fields){
     if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+    if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
     if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
     const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
     if(image) out.push({ port:"seed", label:"Seed", int:true });
@@ -18400,7 +18472,7 @@ window.NoodleApp = (function () {
         v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
         if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
       }else if(text){
-        v = wiredNumber(text, d.time);
+        v = wiredNumber(text, d.time, d.percent);
         if(v!=null) v = inLimits(v, d);
       }
       if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
@@ -21378,7 +21450,7 @@ function imgExtra(n){
   function documentPreview(url){
     const doc = documentParts(url); if(!doc) return url ? '<div class="docfile">' + esc(t("Couldn’t read this document. Choose the file again.")) + '</div>' : "";
     const text = documentText(doc), size = doc.data.length*0.75;
-    return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + (size<1048576 ? Math.max(1, Math.round(size/1024)) + " KB" : (size/1048576).toFixed(1) + " MB") + '</span>'
+    return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + fileSize(size) + '</span>'
       + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
   }
 
@@ -22544,6 +22616,7 @@ const STEP_SYMBOLS = {
   "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
   "splitsong":["audio","M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21"],
   "videosound":["video","M2 6H13V18H2ZM6 9.5L10 12L6 14.5ZM16 10V14M19 7V17M22 10V14"],
+  "overlayvideo":["video","M3 5H21V19H3ZM12 11H18V16H12Z"],
   "compare":["text","M6 3L18 9L6 15M6 20H18"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
@@ -22967,6 +23040,16 @@ const STEP_SYMBOLS = {
         onProgress && onProgress("trimming the video…");
         const M = await loadMediaTools();
         return { video: await M.trimVideo(inp.video, n.fields, { mp4:window.NanoodleEngine.MP4CAT, load:fetchFile, signal:ABORT?.signal }) };
+      }
+    },
+    overlayvideo: {
+      em:"🪟", title:"Overlay video",
+      inputs:[{name:"video", type:"video"}, {name:"top", type:"video"}], outputs:[{name:"video", type:"video"}],
+      async run(n, inp, ctx, onProgress){
+        const tell = (k)=> onProgress && onProgress(t("putting the videos together…") + (k ? " "+Math.floor(k*100)+"%" : ""));
+        tell(0);
+        const M = await loadMediaTools();
+        return { video: await M.overlayVideo(inp.video, inp.top, n.fields, { mp4:window.NanoodleEngine.MP4CAT, load:fetchFile, signal:ABORT?.signal, progress:tell }) };
       }
     },
     vlettering: {
@@ -23668,7 +23751,7 @@ const PROMPT_CAPS = {
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
+    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale x y start ending sound", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
     render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -23887,7 +23970,7 @@ const PROMPT_CAPS = {
     }
     checkStopped();
     for(const id of ids){
-      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links);
+      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
       if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){
@@ -24234,6 +24317,7 @@ const PROMPT_CAPS = {
       return name[0].toUpperCase() + name.slice(1);
     }
     if(fed.type==="tts" && p==="audio") return "Voice sample";
+    if(fed.type==="overlayvideo") return p==="top" ? "Video on top" : "Video below";
     if(n.type!=="upload") return null;
     if(p==="endframe") return "End frame";
     if(p==="background") return "Background";
@@ -24423,6 +24507,14 @@ const PROMPT_CAPS = {
     trimvideo:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" },
               { f:"size", label:"Size", kind:"select", options:[["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], def:"send" }],
+    // An exact position takes over from Place. An app offers it when its author used it.
+    overlayvideo:[{ f:"place", label:"Place", kind:"select", options:[["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]], def:"bottom right", custom:(f, wired)=> ["x","y"].some(k=> String(f[k] ?? "")==="" && !wired(k)) },
+              { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.x ?? "")!=="" },
+              { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.y ?? "")!=="" },
+              { f:"scale", label:"Size (%)", kind:"number", min:1, max:400, step:"any", def:"30" },
+              { f:"start", label:"Start (s)", kind:"number", min:0, step:"0.1", def:"0" },
+              { f:"ending", label:"When it ends", kind:"select", options:[["stay","Last picture stays"],["loop","It starts again"],["leave","It disappears"]], def:"stay" },
+              { f:"sound", label:"Sound", kind:"select", options:[["below","Video below"],["top","Video on top"],["both","Both"]], def:"below" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1", def:"30" }],
     // A side of the code that its author changed can be changed here too. Its look has no more to say once both have a texture.
@@ -24510,7 +24602,7 @@ const PROMPT_CAPS = {
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (s.unless && s.unless.split(" ").includes(l.to.port))))) continue;
         if(s.cloth && !/^(patch|thread|inlay)$/i.test(n.fields.finish || "patch")) continue;
-        if(s.custom && !s.custom(n.fields)) continue;
+        if(s.custom && !s.custom(n.fields, port=> graph.links.some(l=> l.to.node===n.id && l.to.port===port))) continue;
         if(s.needs && !graph.links.some(l=> l.to.node===n.id && l.to.port===s.needs)) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)
@@ -25638,6 +25730,7 @@ const PROMPT_CAPS = {
     remix:  "remixes a source track — covers or extends it following a style/direction",
     tts:    "reads text aloud as speech",
     trimvideo:"cuts a video to length and makes it small enough to send",
+    overlayvideo:"lays one video over another, such as a cutout or a small picture in a corner",
     trim:   "trims an audio clip to a chosen start and length",
     extractaudio:"extracts the audio track from a video as a WAV clip",
     videosound:"makes sound that fits a video and puts it in; the video has to be a public link of up to 30 seconds",
@@ -25876,6 +25969,12 @@ const PROMPT_CAPS = {
     });
   }
 
+  // Under a 3D file in the form: its format and size when it isn't a GLB, and what its next step or its colors have against it.
+  function meshAbout(n){
+    const kind = meshHeld(n), file = meshStart(n, 1), g = STATE.graph;
+    const says = [kind && kind!=="glb" && file && meshWord(kind) + " · " + fileSize(file.size), meshLosesColors(n) && t(OBJ_COLORS), ...g.links.filter(l=> l.from.node===n.id).map(l=> meshProblem(g.byId(l.to.node), [l], g.byId))];
+    return says.filter(Boolean).map(s=> '<div class="muted">'+esc(s)+'</div>').join("");
+  }
   // ns ("in"=user input | "set"=optional setting) namespaces the element id and
   // the data-i index so renderInputs can wire each control back to the right list.
   // labelHtml (optional) overrides the visible <label> text with pre-built, already-
@@ -25897,8 +25996,8 @@ const PROMPT_CAPS = {
       ctrl = '<textarea id="'+id+'" '+di+' placeholder="'+esc(t(ph))+'">\n'+esc(cur||"")+'</textarea>';
     }
     else if(it.kind==="model3d")
-      ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'>'
-           + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '</div>';
+      ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,.fbx,.obj,.stl,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'>'
+           + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '<div data-mesh-about>'+meshAbout(it.node)+'</div></div>';
     else if(it.kind==="document"){
       const textOnly = isDocumentText(it.node, STATE.graph.links);
       ctrl = '<div class="imgin">'
@@ -25943,7 +26042,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|compare)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -26128,9 +26227,11 @@ const PROMPT_CAPS = {
             checkDirty(); return;
           }
           checkDirty();
-          const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
+          const own = it.kind==="model3d" && /\.(fbx|obj|stl)$/i.exec(f.name)?.[1].toLowerCase();   // no browser knows their kind
+          const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(own ? new Blob([f], { type:"model/"+own }) : f));
           if(el.files[0]!==f) return;
           it.node.fields[it.field] = url;
+          if(it.kind==="model3d") el.parentElement.querySelector("[data-mesh-about]").innerHTML = meshAbout(it.node);
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
           refreshWhenRows();
@@ -27758,7 +27859,7 @@ const PROMPT_CAPS = {
     "audio/mpeg":"mp3","audio/mp3":"mp3","audio/ogg":"ogg","audio/opus":"opus","audio/aac":"aac",
     "audio/flac":"flac","audio/wav":"wav","audio/x-wav":"wav","audio/webm":"weba",
     "video/mp4":"mp4","video/webm":"webm","video/ogg":"ogv","video/quicktime":"mov",
-    "model/gltf-binary":"glb","model/gltf+json":"gltf","model/ply":"ply","application/json":"json","image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/svg+xml":"svg"
+    "model/gltf-binary":"glb","model/gltf+json":"gltf","model/ply":"ply","model/fbx":"fbx","model/obj":"obj","model/stl":"stl","application/json":"json","image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/svg+xml":"svg"
   };
   function mimeExt(mime){ const t = String(mime||"").split(";")[0].trim().toLowerCase(); return MIME2EXT[t] || null; }
   function mediaExt(url, kind, mime){
@@ -28994,7 +29095,7 @@ function packLettering(source, fonts){
 }
 // vendor/media-tools goes into an app that uses it the same way.
 // The second line has the steps that only need it for a long sound (bytesToWavUrl).
-const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|trim|extractaudio|transcribe|tts|"
+const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|overlayvideo|trim|extractaudio|transcribe|tts|"
   + "lipsync|remix|tvideo|ivideo|vedit|endpoint|videosound)$");
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
@@ -30885,7 +30986,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && /^(lipsync|layout-to-render)$/.test(n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|overlayvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && /^(lipsync|layout-to-render)$/.test(n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*|look|background_music)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
