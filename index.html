@@ -16762,6 +16762,7 @@ const LINK_FILES = new Map();     // a public link this visit made → its file 
 const NEWEST = new Map();         // where a result is stored → the outputs that belong there now
 const keptShown = new Set();      // workspaces whose results came back in this visit
 let keptLoading = null;           // a run waits for this
+const keptChecks = new Map();     // a card whose kept result is a link → the check of that link. Only a run of this step waits for it
 const shaHex = async (data)=> Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", typeof data==="string" ? new TextEncoder().encode(data) : data)), b=> b.toString(16).padStart(2, "0")).join("");
 const sortedJson = (v)=> JSON.stringify(v, (_, x)=> x && typeof x==="object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b)=> a[0]<b[0] ? -1 : 1)) : x);
 // The settings of a card, without what nodeSig leaves out too.
@@ -16852,8 +16853,8 @@ function linkLoads({ keptLink:link, kind }){
   if(ends!=null && ends<Date.now()+10*60e3) return false;   // ten minutes are left for the steps that need it
   return new Promise(done=>{
     const el = kind==="image" ? new Image() : document.createElement(kind);
-    const end = (v)=>{ clearTimeout(timer); el.onload = el.onloadedmetadata = el.onerror = null; el.removeAttribute("src"); el.load?.(); done(v); };
-    const timer = setTimeout(end, 8000, null);
+    const end = (v)=>{ clearTimeout(timer); clearInterval(look); el.onload = el.onloadedmetadata = el.onerror = null; el.removeAttribute("src"); el.load?.(); done(v); };
+    const timer = setTimeout(end, 8000, null), look = setInterval(()=>{ if(el.naturalWidth) end(true); }, 100);   // its size is enough: a large picture can take long
     el.onload = el.onloadedmetadata = ()=> end(true); el.onerror = ()=> end(navigator.onLine ? false : null);
     el.preload = "metadata"; el.src = link;
   });
@@ -16878,7 +16879,7 @@ function packResult(type, out){
         return file;
       }));
       packed.set(v, (async ()=>{
-        const file = link ? await LINK_FILES.get(v).catch(e=>{ if(!e.closed || !kind) throw e; }) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)]);
+        const file = link ? await LINK_FILES.get(v).catch(e=>{ if(!e.closed || !kind || !/^https:/i.test(v)) throw e; }) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)]);
         if(!file){ linked = true; bytes += v.length; return { keptLink:v, kind }; }
         bytes += file.size;
         return { keptFile:file.size>RESULT_MAX ? file : await file.arrayBuffer(), type:file.type, ...(link ? !endpointUrlIsLocal(v) && { link:v } : /^data:/.test(v) ? { head:v.slice(0, v.indexOf(",")+1) } : {}) };
@@ -16969,51 +16970,37 @@ async function forgetWorkspaceResults(ws){
 }
 const returnWorkspaceResults = (rows)=> rows?.length && inResults("readwrite", s=>{ rows.forEach(r=> s.put(r)); }).catch(()=>{});
 // Puts the kept results of the workspace on screen back on the cards that have none, once in a visit. loaded: the workspace
-// that was just read from storage, which can happen twice (see restoreWorkspaceStorage).
+// that was just read from storage, which can happen twice (see restoreWorkspaceStorage). A result that is a link comes when
+// its own check is done: one slow server must not hold back the others.
 function showKeptResults(loaded){
   const ws = loaded || workspaceView()?.active, canvas = graph, key = getKey();
   let late = false;
   if(!ws || !loaded && keptShown.has(ws) || typeof indexedDB==="undefined" || !graph.nodes.length) return;
   keptShown.add(ws);
-  const job = (async ()=>{
-    const ready = [], checks = [], now = new Map(), steps = graph.nodes.filter(n=> !GIVES_FIELDS.test(n.type) && !MADE.has(n.out));
-    steps.forEach(n=> madeFrom(n, now));
-    const by = await accountPrint(key); let bytes = 0;
-    for(const n of steps){   // one at a time: a result can be large
-      const made = await madePrint(now.get(n.id)), row = await inResults("readonly", s=> s.index("made").get([ws+"|"+n.id, made]));
-      if(!row || n.type!==row.type || (row.by && row.by!==by) || graph!==canvas || (bytes += row.bytes)>SHOWN_KEPT) continue;
-      const files = new Map();
-      const back = unpackResult(row.out, files).then(out=>{ ready.push([row, out, files]); }, e=>{   // a link that is gone never comes back
-        if(e.gone) inResults("readwrite", s=>{ s.get(row.k).onsuccess = (e)=>{ if(e.target.result?.id===row.id) s.delete(row.k); }; }).catch(()=>{});
-      });
-      if(row.linked) checks.push(back); else await back;
+  const now = new Map(), placed = new Map(), checks = [];
+  const place = (found)=>{
+    const fresh = new Map();
+    for(const [row, out, files] of found){
+      const n = graph===canvas && getKey()===key && byId(row.node);   // not when the canvas was rebuilt meanwhile, or somebody else signed in
+      if(n && !MADE.has(n.out) && !(late && !row.linked && runningNodes.has(n.id))) fresh.set(n, [row, out]);
+      else for(const url of files.values()) url.then(v=>{ if(/^blob:/.test(v)){ URL.revokeObjectURL(v); FILE_LINKS.delete(v); } }, ()=>{});
     }
-    await Promise.all(checks);
-    const unused = (files)=>{ for(const url of files) url.then(v=>{ if(/^blob:/.test(v)){ URL.revokeObjectURL(v); FILE_LINKS.delete(v); } }, ()=>{}); };
-    if(graph!==canvas || getKey()!==key){   // the canvas was rebuilt meanwhile, or somebody else signed in
-      ready.forEach(([,, files])=> unused(files.values()));
-      if(graph!==canvas){ keptShown.delete(ws); showKeptResults(); }
-      return;
-    }
-    const placed = new Map();
-    for(const [row, out, files] of ready){
-      const n = byId(row.node);
-      if(n && !MADE.has(n.out) && !(late && runningNodes.has(n.id))) placed.set(n, [row, out]); else unused(files.values());
-    }
-    for(const [n, [row, out]] of placed){
+    for(const [n, [row, out]] of fresh){
       if(out.images?.[n.fields.sel]) out.image = out.images[n.fields.sel];
       n.out = out; delete n._sig;
       CARRIED.set(out, row.request); RESULT_ID.set(out, row.id);
       if(row.by) paidOutputCredentials.set(out, key);
       if(row.notes) SENT_NOTES.set(out, row.notes);
       if(row.glb) GLB_MADE.add(out);
+      placed.set(n, [row, out]);
     }
-    for(const [n, [row]] of placed){   // as it was when it was compared: a card may have been edited since
+    for(const [n, [row, out]] of placed){   // all of them: the step before one can come later. As it was when it was compared: a card may have been edited since
+      if(n.out!==out) continue;
       const made = now.get(n.id), uses = new Map(row.uses);
-      made.wires.forEach(w=>{ const has = byId(w.from)?.out; w.result = has && RESULT_ID.get(has)===uses.get(w.port+" "+w.from+" "+w.out) ? has : null; });   // null: the step before it was run again since
-      MADE.set(n.out, made);
+      made.wires.forEach(w=>{ const has = byId(w.from)?.out; w.result = has && RESULT_ID.get(has)===uses.get(w.port+" "+w.from+" "+w.out) ? has : null; });   // null: the step before it was run again since, or isn't back
+      MADE.set(out, made);
     }
-    for(const n of placed.keys()){
+    for(const n of fresh.keys()){
       showResult(n); setStatus(n, "done");
       for(const l of graph.links){
         const dn = l.from.node===n.id && byId(l.to.node); if(!dn) continue;
@@ -17022,7 +17009,27 @@ function showKeptResults(loaded){
         if(dn.type==="endpoint" && /^(mode|url)$/.test(l.to.port)) refreshEndpointUI(dn);
       }
     }
-    if(placed.size){ refreshRunEstimate(); redraw(); }
+    if(fresh.size){ refreshRunEstimate(); redraw(); }
+  };
+  const rebuilt = ()=>{ if(graph!==canvas){ keptShown.delete(ws); showKeptResults(); } };
+  const job = (async ()=>{
+    const ready = [], steps = graph.nodes.filter(n=> !GIVES_FIELDS.test(n.type) && !MADE.has(n.out));
+    steps.forEach(n=> madeFrom(n, now));
+    const by = await accountPrint(key); let bytes = 0;
+    for(const n of steps){   // one at a time: a result can be large
+      const made = await madePrint(now.get(n.id)), row = await inResults("readonly", s=> s.index("made").get([ws+"|"+n.id, made]));
+      if(!row || n.type!==row.type || (row.by && row.by!==by) || graph!==canvas || (bytes += row.bytes)>SHOWN_KEPT) continue;
+      const files = new Map(), back = unpackResult(row.out, files).then(out=> [[row, out, files]], e=>{   // a link that is gone never comes back
+        if(e.gone) inResults("readwrite", s=>{ s.get(row.k).onsuccess = (e)=>{ if(e.target.result?.id===row.id) s.delete(row.k); }; }).catch(()=>{});
+        return [];
+      });
+      if(!row.linked){ ready.push(...await back); continue; }
+      if(late && runningNodes.has(n.id)) continue;   // it didn't wait any longer
+      const check = back.then(found=>{ if(keptChecks.get(n)===check) keptChecks.delete(n); place(found); }).catch(()=>{});
+      keptChecks.set(n, check); checks.push(check);
+    }
+    place(ready);
+    if(graph===canvas) Promise.all(checks).then(rebuilt); else rebuilt();
   })().catch(()=>{});
   const wait = keptLoading = Promise.race([job, new Promise(r=> setTimeout(r, 5000)).then(()=>{ late = true; })]).then(()=>{ if(keptLoading===wait) keptLoading = null; });
 }
@@ -17030,7 +17037,8 @@ function showKeptResults(loaded){
 // request that made it, and what a step sends depends on its model: a text is cut to what the model takes, for example.
 const listWaits = {};
 function keptWait(n){
-  if(keptLoading) return keptLoading.then(()=> keptWait(n));
+  const first = keptLoading || keptChecks.get(n);
+  if(first) return first.then(()=> keptWait(n));
   const kind = NODE_TYPES[n.type]?.modelKind;
   if(!kind || catalogs[kind] || n._sig!=null || !CARRIED.has(n.out)) return null;
   return listWaits[kind] ||= (async ()=>{ for(let i = 0; i<80 && !catalogs[kind]; i++) await new Promise(r=> setTimeout(r, 100)); })();
@@ -26366,7 +26374,7 @@ async function fetchUpdates(){
   if(!Array.isArray(updatesCache)) updatesCache = [];
   return updatesCache;
 }
-// Same-origin thumbs only. index.html's CSP is img-src 'self' (plus data/blob/nano-gpt).
+// Same-origin thumbs only: opening the list asks no other server.
 const ART_SRC = /^articles-media\/[a-z0-9][a-z0-9._-]*\.(webp|png|jpg)$/;
 // Parse URLs before rendering: reject credentials, unsupported schemes and malformed hosts.
 function updSafeUrl(value){
