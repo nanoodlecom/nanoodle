@@ -62,6 +62,27 @@ export async function verifyQr(browser, { origin }){
     await card.getByLabel("Look").selectOption({ label:"Marble inlay" });
     await next(null); await holds(result, LINK);
     await shot(card, "editor");
+    // Other textures and colors. Two plain ones need no network, so this is quick, and the picture has exactly those colors.
+    const code = card.getByLabel("Code: Texture"), behind = card.getByLabel("Background: Texture"), look = card.getByLabel("Look"), fields = ()=> page.evaluate(id=>{ const { text, ...f } = byId(id).fields; return f; }, id);
+    assert.deepEqual([await code.inputValue(), await behind.inputValue()], ["blackMarble", "whiteMarble"], "the look's own materials show");
+    await code.selectOption({ label:"Plain color" }); await behind.selectOption({ label:"Plain color" });
+    await card.getByLabel("Code: Color").fill("#103a5e"); await card.getByLabel("Background: Color").fill("#fff3b0");
+    assert.equal(await look.inputValue(), "custom"); assert.deepEqual(await fields(), { look:"marble", codeTexture:"plain", backTexture:"plain", codeColor:"#103a5e", backColor:"#fff3b0" });
+    const hint = card.locator("[data-qr-hint]"), corner = async ()=>{ const p = await pixels(result); return [...Buffer.from(p.data, "base64").subarray(0, 3)]; };
+    await next(await result.getAttribute("src")); await holds(result, LINK);
+    assert.ok((await corner()).every((v, i)=> Math.abs(v - [255, 243, 176][i]) < 4), "the background has the chosen color"); await hint.getByText("Scan it with your phone before you print it.").waitFor();
+    await shot(card, "editor-own-colors");
+    await card.getByLabel("Background: Color").fill("#123c60"); await next(await result.getAttribute("src")); await holds(result, LINK);
+    await hint.getByText("The colors were too close to scan, so they were moved apart.").waitFor();
+    await card.getByLabel("Background: Color").fill("#000000"); await card.getByLabel("Code: Color").fill("#ffd23f"); await next(await result.getAttribute("src"));
+    await hint.getByText("Light on dark: some scanner apps can’t read this. Try yours first.").waitFor();
+    const back = card.locator(".qrside").nth(1).getByRole("button", { name:"Use the usual color" }); await back.click(); assert.equal(await back.isVisible(), false); assert.equal((await fields()).backColor, undefined);
+    await page.evaluate(()=> undo()); assert.equal((await fields()).backColor, "#000000", "one Undo brings a color back");
+    await look.selectOption({ label:"Marble inlay" }); assert.deepEqual(await fields(), { look:"marble" }, "a look starts again from itself"); assert.equal(await code.inputValue(), "blackMarble");
+    // All the textures: the Texture maker opens for this side and hands back a recipe.
+    await code.selectOption({ label:"More textures…" }); await page.locator("#texstudio[open]").waitFor(); await page.locator('#texstudio [data-tx="use"]:not([disabled])').click();
+    await page.locator("#texstudio[open]").waitFor({ state:"hidden" }); await page.waitForFunction(id=> byId(id).fields.codeTexture?.a>=0, id); assert.equal(await code.inputValue(), "own");
+    await look.selectOption({ label:"Marble inlay" });
     // On a picture, in the place that was chosen.
     const photo = await page.evaluate((id)=>{
       const c = Object.assign(document.createElement("canvas"), { width:800, height:800 }), g = c.getContext("2d"), sky = g.createLinearGradient(0, 0, 0, 800);

@@ -1437,9 +1437,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body input[type=checkbox]{ width:auto }
   .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
   .body [data-unwired][hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
-  .body .qrside{ display:flex; align-items:center; gap:.35rem }
+  .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
-  .body .qrside label{ flex:0 0 5.4rem; margin:0; overflow:hidden; text-overflow:ellipsis }
+  .body .qrside label{ flex:0 0 100% }
   .body .qrside select{ flex:1; min-width:0 }
   .body .qrside input[type=color]{ flex:0 0 34px; width:34px }
   .body .qrside button{ flex:none; width:24px; height:28px; padding:0; border:0; background:none; color:var(--muted); cursor:pointer; font-size:.95rem }
