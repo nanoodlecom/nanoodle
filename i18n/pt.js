@@ -688,6 +688,8 @@ I18N.pt = {
   "Holiday decorations":"Decorações festivas",
   "Hide holiday decorations":"Ocultar decorações festivas",
   "Show holiday decorations":"Mostrar decorações festivas",
+  "Hidden. Show again from ⋯":"Ocultas. Mostrar de novo em ⋯",
+  "Hidden. Show again at the top":"Ocultas. Mostrar de novo no topo",
   "Merry Christmas":"Feliz Natal",
   "Happy New Year":"Feliz Ano Novo",
   "Happy Valentine’s Day":"Feliz Dia de São Valentim",
