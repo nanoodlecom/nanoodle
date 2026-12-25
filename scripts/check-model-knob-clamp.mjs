@@ -777,7 +777,7 @@ vm.runInContext([
   }
 
   const njsIdx = block(IDX, "function njsRunFor(type, rn, inp, n){");
-  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\);/m.test(njsIdx)) {
+  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model, rn\.fields\)\);/m.test(njsIdx)) {
     fail("editor: njsRunFor no longer snaps leftover image and video dimensions before the library send");
   } else ok("editor: njsRunFor snaps leftover size on the default (njs) paid path");
 
