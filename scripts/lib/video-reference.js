@@ -465,6 +465,13 @@ function linkProblem(n, it, links, byId){
   const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
   return file ? linkOnlyText(n.type, file) : "";
 }
+// Songs that NanoGPT refuses without words (Mureka Extend Song, seen live on 2026-12-25), or "" when the words are there.
+const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
+function lyricsProblem(n, links, byId){
+  if(!/^(music|remix)$/.test(n.type) || !/\/(generate|extend)-song$|yue2-3b\/(text|music)-to-music$/i.test(n.fields.model||"")) return "";
+  if(String(n.fields.lyrics||"").trim() || /"lyrics"/.test(n.fields.extraJson||"")) return "";
+  return links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node))) ? "" : t(LYRICS_NEEDED);
+}
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
 // address to send: a public link where there is one, else the file. note(msg) reports what is left out.
 async function withVideoWires(type, it, opts, inp, link, note){

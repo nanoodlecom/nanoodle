@@ -33,7 +33,7 @@ const video = Object.entries(VIDEO).map(([id, [reads, parameters, more = {}]]) =
   architecture: { modality: reads + "->video" }, capabilities: { text_to_video: /^text(?!\+video$)/.test(reads), image_to_video: reads.includes("image"), video_to_video: reads.includes("video"), ...more.capabilities } }));
 const image = [["t/draw", "text", ["text-to-image"]], ["sam3-image", "text+image", ["segmentation", "mask", "image-to-image"]], ["flux-pro/v1/vto", "text+image", ["image-edit", "virtual-try-on"]], ["flux-pro/v1/erase", "image", ["image-edit", "inpainting"]]]
   .map(([id, reads, tags]) => ({ id, name: id, tags, pricing: { per_image: 0.01 }, supported_parameters: { max_input_images: 2 }, architecture: { modality: reads + "->image" }, capabilities: { image_generation: true, image_to_image: reads.includes("image") } }));
-const audio = [["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type: "string" } }], ["t/file-cover", {}], ["elevenlabs/audio-isolation", {}, { noise_reduction: true }]]
+const audio = [["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type: "string" } }], ["t/file-cover", {}], ["mureka-ai/mureka-v7.6/extend-song", {}], ["elevenlabs/audio-isolation", {}, { noise_reduction: true }]]
   .map(([id, supported_parameters, capabilities = { music_cover: true }]) => ({ id, name: id, pricing: { per_generation: 0.01 }, supported_parameters, architecture: { modality: "text+audio->audio" }, capabilities }));
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", SITE = "https://media.example.test/";
@@ -87,6 +87,9 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["tvideo", "t/far", ["memo > refaudio1"], {}, "{step}: “ref audio 1” only takes a file with a public web link. Connect one made by another step, or pick another model."],
   ["tvideo", "t/far", ["song > refaudio1"], {}, ""],
   ["lipsync", "t/two", ["file > image", "cut > audio", "song > audio2"], {}, "{step}: “left voice” only takes a file with a public web link. Connect one made by another step, or pick another model."],
+  ["remix", "mureka-ai/mureka-v7.6/extend-song", ["memo > audio"], {}, "{step}: This model needs lyrics. Type them in the Lyrics box or connect a text."],
+  ["remix", "mureka-ai/mureka-v7.6/extend-song", ["memo > audio"], { lyrics: "la la la" }, ""],
+  ["remix", "mureka-ai/mureka-v7.6/extend-song", ["memo > audio", "object > lyrics"], {}, ""],
   ["remix", "minimax/music-cover", ["memo > audio"], {}, "{step}: " + HOSTED],
   ["remix", "t/link-cover", ["cut > audio"], {}, "{step}: " + HOSTED],
   ["remix", "minimax/music-cover", ["song > audio"], {}, ""],
@@ -98,7 +101,7 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
 ];
 // A paid step writes the prompt, so a stop that comes too late shows as a request.
 const graphOf = ([type, model, wires, modelOpts], named) => {
-  const nodes = [{ id: "v", type, fields: { model, prompt: "walk", modelOpts } }], links = [], wire = (from, port, to) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node: "v", port: to } });
+  const nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...(type === "remix" ? modelOpts : { modelOpts }) } }], links = [], wire = (from, port, to) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node: "v", port: to } });
   wires.forEach((w, i) => {
     const [source, to] = w.split(" > "); if (source === "paid") return wire("paid", "text", to);
     const [kind, port, fields, fed] = SOURCES[source]; nodes.push({ id: "s" + i, type: kind, fields: { ...fields } }); wire("s" + i, port, to);

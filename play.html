@@ -16565,6 +16565,7 @@ window.NoodleApp = (function () {
   "no audio — wire an audio clip in, or paste a public link":{es:"no hay audio: conecta un clip de audio o pega un enlace público",fr:"pas d’audio — branchez un clip audio ou collez un lien public",de:"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",pt:"sem áudio — conecte um clipe de áudio ou cole um link público",ja:"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください"},
   "The public link must start with https://":{es:"El enlace público debe empezar por https://",fr:"Le lien public doit commencer par https://",de:"Der öffentliche Link muss mit https:// beginnen",pt:"O link público precisa começar com https://",ja:"公開リンクは https:// で始まる必要があります"},
   "Public link (when nothing is wired)":{es:"Enlace público (si no hay nada conectado)",fr:"Lien public (si rien n’est branché)",de:"Öffentlicher Link (wenn nichts verbunden ist)",pt:"Link público (quando nada está conectado)",ja:"公開リンク（何もつないでいないとき）"},
+  "This model needs lyrics. Type them in the Lyrics box or connect a text.":{es:"Este modelo necesita la letra. Escríbela en el cuadro Letra o conecta un texto.",fr:"Ce modèle a besoin de paroles. Écrivez-les dans le champ Paroles ou connectez un texte.",de:"Dieses Modell braucht einen Songtext. Schreib ihn in das Feld „Lyrics“ oder verbinde einen Text.",pt:"Este modelo precisa da letra. Escreva-a no campo Letra ou conecte um texto.",ja:"このモデルには歌詞が必要です。歌詞の欄に入力するか、テキストを接続してください。"},
   "This model needs a hosted track. Wire one from a Music step, or pick another model.":{es:"Este modelo necesita una pista alojada en línea. Conecta una desde un paso de Música o elige otro modelo.",fr:"Ce modèle a besoin d’une piste hébergée en ligne. Branchez-en une depuis une étape Musique ou choisissez un autre modèle.",de:"Dieses Modell braucht einen online gehosteten Track. Verbinde einen aus einem Musik-Schritt oder wähle ein anderes Modell.",pt:"Este modelo precisa de uma faixa hospedada on-line. Conecte uma de uma etapa de Música ou escolha outro modelo.",ja:"このモデルにはオンライン上のトラックが必要です。音楽ステップのトラックをつなぐか、別のモデルを選んでください。"},
   "The model sent no speaker names, so this is the plain text.":{es:"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",fr:"Le modèle n’a pas indiqué les locuteurs : voici le texte seul.",de:"Das Modell hat keine Sprecher angegeben, daher steht hier nur der Text.",pt:"O modelo não indicou os falantes, então este é o texto simples.",ja:"モデルから話者の情報が届かなかったため、テキストだけを表示しています。"},
   "The model sent no times, so this is the plain text.":{es:"El modelo no envió tiempos, así que este es el texto sin ellos.",fr:"Le modèle n’a pas envoyé d’horodatage : voici le texte seul.",de:"Das Modell hat keine Zeiten gesendet, daher steht hier nur der Text.",pt:"O modelo não enviou tempos, então este é o texto simples.",ja:"モデルから時刻が届かなかったため、テキストだけを表示しています。"},
@@ -17877,6 +17878,13 @@ window.NoodleApp = (function () {
     }
     const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
     return file ? linkOnlyText(n.type, file) : "";
+  }
+  // Songs that NanoGPT refuses without words (Mureka Extend Song, seen live on 2026-12-25), or "" when the words are there.
+  const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
+  function lyricsProblem(n, links, byId){
+    if(!/^(music|remix)$/.test(n.type) || !/\/(generate|extend)-song$|yue2-3b\/(text|music)-to-music$/i.test(n.fields.model||"")) return "";
+    if(String(n.fields.lyrics||"").trim() || /"lyrics"/.test(n.fields.extraJson||"")) return "";
+    return links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node))) ? "" : t(LYRICS_NEEDED);
   }
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
   // address to send: a public link where there is one, else the file. note(msg) reports what is left out.
@@ -20009,6 +20017,7 @@ function imgExtra(n){
     // Yue2 text-to-music / music-to-music both require lyrics (+ style via the prompt).
     if(/yue2-3b\/(?:text|music)-to-music$/i.test(String(model||"")) && (lyrics==null || String(lyrics).trim()===""))
       throw new Error(String(model) + " needs Lyrics — fill the Lyrics field (style is the prompt above).");
+    if(/\/extend-song$/i.test(String(model||"")) && !String(lyrics ?? "").trim()) throw new Error(t(LYRICS_NEEDED));
   }
   function audioApiMessage(body){
     try{
@@ -23752,7 +23761,7 @@ const PROMPT_CAPS = {
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));
     return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label) : "")
-      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId));
+      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId)));
   }
   const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note);
   async function modelAllowsBackground(model){
