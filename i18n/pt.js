@@ -1570,6 +1570,8 @@ I18N.pt = {
   "{setting} got “{value}” from its wire. Use one of these: {options}.":"{setting} recebeu “{value}” pelo fio. Use um destes valores: {options}.",
   "{setting} got “{value}” from its wire. Use one number from {min} to {max}.":"{setting} recebeu “{value}” pelo fio. Use um só número de {min} a {max}.",
   "{setting} got “{value}” from its wire. Use one number.":"{setting} recebeu “{value}” pelo fio. Use um só número.",
+  "A wire can’t set “{setting}” on this model. Remove that wire from the workflow.":"Um fio não pode definir “{setting}” neste modelo. Remova esse fio do fluxo.",
+  "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":"As configurações deste modelo não são conhecidas, então o valor do fio não pode ser usado. Verifique sua conexão ou escolha outro modelo.",
   "Fill this from another step":"Preencher a partir de outra etapa",
   "Fill “{setting}” from":"Preencher “{setting}” a partir de",
   "On the canvas":"Na tela",

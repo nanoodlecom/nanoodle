@@ -3465,18 +3465,14 @@ async function loadCatalog(kind){          // lazy callers (pickers, filters): r
   if(list) writeCatCache(kind, list);
   return catalogs[kind];
 }
-let decisionCatalogInflight = null;
+const catalogInflight = {};                // a second caller waits for the request on its way: a run can start before the first list is there
 function refreshCatalog(kind){             // boot SWR revalidate: always hit the network, update cache
-  if(kind==="decision" && decisionCatalogInflight) return decisionCatalogInflight;
-  const load = fetchCatalog(kind).then(list=>{
+  return catalogInflight[kind] ||= fetchCatalog(kind).then(list=>{
     if(!list) return false;
     catalogs[kind] = list; writeCatCache(kind, list);
     catalogFetchedAt[kind] = Date.now();
     return true;
-  });
-  if(kind!=="decision") return load;
-  decisionCatalogInflight = load.finally(()=>{ decisionCatalogInflight = null; });
-  return decisionCatalogInflight;
+  }).finally(()=>{ delete catalogInflight[kind]; });
 }
 // Long-lived tabs previously kept a boot-time catalog forever. NanoGPT ships new ids
 // daily (Grok 4.7, MiMo V2.6, H3 Singularity, …); without a stale revalidate the model
@@ -6845,17 +6841,18 @@ function optionShape(v){
   const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "").trim().toLowerCase()) || [];
   if(!rest || /^[\d.]+k$/.test(rest)) return null;
   const ratio = /^([\d.]+):([\d.]+)$/.exec(rest), d = ratio ? { ar:ratio[1]/ratio[2], px:null } : dimShape(rest);
-  return d && d.ar>0 && isFinite(d.ar) ? { ar:d.ar, px:d.px, tier } : null;
+  return d && d.ar>0 && isFinite(d.ar) ? { ar:d.ar, px:d.px, exact:!!d.explicitPixels, tier } : null;
 }
 const listsShapes = (options)=> new Set((options || []).map(o=> optionShape(o[0])).filter(Boolean).map(d=> d.ar.toFixed(2))).size>1;
 // The listed choice nearest to a shape, always on its own side: a portrait never becomes a landscape or a square. Of the
 // choices with that shape, the largest that is no bigger than the size asked for, else than the saved choice. A word such as
 // "landscape" never makes the picture bigger than the saved one while a smaller landscape is listed: bigger often costs more.
+// That goes by listed pixels only: how big "portrait_4_3" and "portrait_16_9" are is a guess.
 function shapedOption(options, want, saved){
   const side = ar=> Math.abs(ar-1)<0.02 ? 0 : ar>1 ? 1 : -1, was = optionShape(saved), px = want.px || was?.px;
   let fit = options.map(o=> ({ v:o[0], ...optionShape(o[0]) })).filter(o=> o.ar && side(o.ar)===side(want.ar));
   if(fit.some(o=> o.tier===(was?.tier || ""))) fit = fit.filter(o=> o.tier===(was?.tier || ""));   // the same resolution: the price stays
-  if(want.word && fit.every(o=> o.px)){
+  if(want.word && fit.every(o=> o.exact)){
     const most = Math.max(was?.px || 1024*1024, Math.min(...fit.map(o=> o.px)))*1.05;
     fit = fit.filter(o=> o.px<=most);
   }
@@ -6863,21 +6860,51 @@ function shapedOption(options, want, saved){
   const size = o=> !px || !o.px ? 0 : o.px<=px*1.05 ? px/o.px : 100*o.px/px;
   return fit.filter(o=> off(o)<=best+0.03).sort((a, b)=> size(a)-size(b) || off(a)-off(b))[0]?.v ?? null;
 }
+// The listed size step nearest to a number of pixels, a tie to the smaller: "1k", "1.5K", "4mp", or "1080p", which is a wide frame.
+function sizeStep(options, px){
+  const wide = options.some(o=> /^\d+p$/i.test(o[0])) ? 9/16 : 1, steps = [];
+  for(const [v] of options){
+    const [, x, by] = /^([\d.]+)(k|p|mp)$/i.exec(v) || [];
+    if(x>0) steps.push({ v, off:Math.abs(Math.log(px/(/^p/i.test(by) ? x*x*16/9 : /^k/i.test(by) ? (x*1024)**2*wide : x*2**20))), x:+x });
+  }
+  return steps.sort((a, b)=> a.off-b.off || a.x-b.x)[0]?.v ?? null;
+}
+// The choice a text names word for word, in any case, or null.
+function namedChoice(text, options){
+  const flat = v=> String(v).toLowerCase().replace(/[×*]/g, "x").replace(/[\s_]+|-(?!\d)/g, ""), s = flat(text);
+  return (options.find(o=> o[0]===text) || options.find(o=> flat(o[0])===s) || options.find(o=> flat(o[1])===s) || [null])[0];
+}
 // The listed choice a text means, or null. A number between two listed ones goes to the nearest, a tie to the lower.
 function wiredChoice(text, options, time, saved){
-  const flat = v=> String(v).toLowerCase().replace(/[×*]/g, "x").replace(/[\s_]+|-(?!\d)/g, ""), s = flat(text);
-  const same = options.find(o=> o[0]===text) || options.find(o=> flat(o[0])===s) || options.find(o=> flat(o[1])===s);
-  if(same) return same[0];
+  const same = namedChoice(text, options);
+  if(same!=null) return same;
   const num = o=> /^-?\d+(\.\d+)?\s*(s|sec|x|fps)?$/i.test(o[0]) ? parseFloat(o[0]) : null, nums = options.filter(o=> num(o)!=null);
   if(nums.length && options.every(o=> nums.includes(o) || /^(auto|source|original|default)$/i.test(o[0]))){
     const x = wiredNumber(text, time), off = o=> Math.abs(num(o)-x);
     return x==null ? null : [...nums].sort((a, b)=> off(a)-off(b) || num(a)-num(b))[0][0];
   }
-  const want = listsShapes(options) && wiredShape(text), shape = want && shapedOption(options, want, saved);
-  if(shape!=null && shape!==false) return shape;
+  const want = wiredShape(text), shape = want && listsShapes(options) ? shapedOption(options, want, saved) : null;
+  if(shape!=null) return shape;
   const words = String(text).toLowerCase().split(/[^a-z0-9.:]+/).filter(Boolean);   // "720", "in 720p"
   const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
-  return named.length===1 ? named[0][0] : null;
+  return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
+}
+// What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
+// switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+function wiredOption(type, it, key, opts){
+  const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
+  if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+  if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
+  if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+  const options = selOpts(d);
+  return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+}
+// Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
+// One that only other models have is left out, so that changing the model doesn't break the wire.
+function refusedOption(type, port, kit, opts){
+  const key = OPTION_WIRES.test(type) && kit.it && port.startsWith("modelOpts.") ? port.slice(10) : "", d = key && kit.it.params?.[key];
+  if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
+  return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
 }
 // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
@@ -6886,15 +6913,14 @@ function wiredSettingDefs(type, base, it, fields){
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
   if(!OPTION_WIRES.test(type) || !it) return out;
-  const job = image ? null : videoMode(type, it, opts)?.key, now = image ? { size:fields.size, ...opts } : opts;   // the job of a video model follows from its inputs
+  const now = image ? { size:fields.size, ...opts } : opts;
   for(const [key, d] of Object.entries(it.params || {})){
-    if(!d || typeof d!=="object" || d.hidden || key===job || key==="task") continue;
-    const options = selOpts(d), port = "modelOpts."+key, label = d.label || key, idle = !showWhenOK(d.showWhen, now, it), from = d.showWhen;
-    if(d.type==="number" || d.type==="integer") out.push({ port, label, min:d.min, max:d.max, int:d.type==="integer", idle, from });
-    else if(options.length>1 && /^(select|string|text)$/.test(d.type)) out.push({ port, label, options, idle, from });
+    const takes = wiredOption(type, it, key, opts);
+    if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
   }
   return out;
 }
+const unreadSetting = ()=> t("This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.");
 // What stops the step when the text on a wire fits nothing.
 function wiredSettingProblem(d, text){
   const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
@@ -6919,28 +6945,35 @@ function sureSettings(type, id, links, find){
 // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
 const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
 // Put the texts on the wires ({ port: text }) into fields, a copy of the step's own. kit is what the page knows of the model:
-// base(fields), its settings on the card (a size can change which lengths there are); it, its catalog entry; known, false for a
-// model the catalog doesn't have, which gets the text as it is.
-// Returns { bad: { port: message }, set: { port: [setting, value] } }. A setting the model doesn't have is left out of both.
+// base(fields), its settings on the card (a size can change which lengths there are); it, its catalog entry; elsewhere(key),
+// whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
+// Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
+// setting the model doesn't have is left out of both.
 function fillWiredSettings(type, fields, wired, kit){
   const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
   const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
   if(fields.modelOpts && typeof fields.modelOpts==="object") fields.modelOpts = { ...fields.modelOpts };
   for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
+    const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
+    if(refused){ bad[port] = refused; continue; }
     const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
-    let d = defs.find(d=> d.port===port);
-    // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn.
-    if(/^(size|aspect)$/.test(port) && !listsShapes(d?.options) && (!d || wiredShape(text))) d = shapeSetting(defs, port=> port in wired) || d;
-    const key = (d ? d.port : port).replace(/^modelOpts\./, ""), option = key!==(d ? d.port : port);
-    if(!d && kit.known || d?.idle || d?.locked) continue;
+    const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
+    let d = own, step = null;
+    // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that
+    // lists steps such as 1k and 2k keeps the step a text names, or the one nearest to its pixels.
+    if(/^(size|aspect)$/.test(port) && !listsShapes(own?.options) && (!own || (wiredShape(text) || source) && namedChoice(text, own.options)==null)){
+      const other = shapeSetting(defs, port=> port in wired);
+      if(other && (!own || !source || other.match!=null)){ d = other; step = own ? wiredChoice(text, own.options) : null; }
+    }
+    if(!d || d.idle || d.locked) continue;
+    const key = d.port.replace(/^modelOpts\./, ""), option = key!==d.port;
     let v = "";
-    if(d?.match!=null && /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text)){   // an edit in the shape of its picture
-      fields.matchSource = true; set[port] = [d.port, t("match source")];
+    if(d.match!=null && source){   // an edit in the shape of its picture
+      fields.matchSource = true; set[port] = [[d.port, t("match source")]];
       if(d.match) fields[key] = d.match;
       continue;
     }
-    if(text && !d) v = /^(duration|fps|num_samples|variations|speed|strength|repainting_\w+)$/.test(port) ? wiredNumber(text, port==="duration") ?? text : text;
-    else if(text && d.options){
+    if(text && d.options){
       v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
@@ -6952,7 +6985,7 @@ function fillWiredSettings(type, fields, wired, kit){
       }
     }
     if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
-    if(d?.match!=null && text) fields.matchSource = false;
+    if(d.match!=null && text) fields.matchSource = false;
     if(option){
       if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
       if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
@@ -6960,7 +6993,8 @@ function fillWiredSettings(type, fields, wired, kit){
       fields[key] = typeof v==="number" ? String(v) : v;
       if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
     }
-    if(v!=="") set[port] = [d ? d.port : port, String(v)];
+    if(step!=null) fields[own.port] = step;
+    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
   }
   // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
   const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
@@ -7322,11 +7356,11 @@ function settingKit(type, model){
   const base = (fields)=>{
     if(DIM_NODES[type]) return dimDefs(type, model, fields).filter(d=> !d.hidden).map(d=> ({ port:d.f, label:d.label, time:d.f==="duration", locked:d.locked, free:!d.known,
       match:d.auto ?? (d.shapes && ""), ...(d.type==="number" ? { min:d.min, max:d.max } : { options:d.options }) }));
-    if(type==="transcribe") return [{ port:"language", label:"language", options:["auto", ...(it?.langs || [])].map(v=> [v, v]), own:v=> !it?.langs?.length && !/\s/.test(v) }];
+    if(type==="transcribe") return [{ port:"language", label:"language", options:[...new Set(["auto", ...(it?.langs || [])])].map(v=> [v, v]), own:v=> !it?.langs?.length && !/\s/.test(v) }];
     return kind!=="audio" || !it ? [] : audioFields(type, it).filter(f=> /^(select|combo|number)$/.test(f.type)).map(f=> ({ port:f.id, label:f.label, time:/duration|_(start|end)$/.test(f.id),
-      ...(f.type==="number" ? { min:f.min, max:f.max, int:f.id==="seed" } : { options:(f.options || []).map(v=> [v, v || "Auto"]), own:f.type==="combo" && ownVoice }) }));
+      ...(f.type==="number" ? { min:f.min, max:f.max, int:f.id==="seed" } : { options:(f.options || []).map(v=> [v, v || "Auto"]), own:f.type==="combo" ? ownVoice : null }) }));
   };
-  return { base, known:!kind || !!it, it:kind==="audio" ? null : it };
+  return { base, known:!kind || !!it, it:kind==="audio" ? null : it, elsewhere:key=> catalogs[kind].some(m=> m.params && Object.hasOwn(m.params, key)) };
 }
 // What the wires into a card's settings say before a run: the texts that are known, and the settings still waiting for one.
 function wiredSettings(n){
@@ -7346,10 +7380,24 @@ function withKnownSettings(n, fields){
   fillWiredSettings(n.type, fields, known, settingKit(n.type, fields.model));
   return fields;
 }
-// A Choice or Text into a setting is known before the run. One that fits nothing stops it before any step is paid for.
-function wiredSettingTrouble(n){
-  const sure = sureSettings(n.type, n.id, graph.links, byId), plan = Object.keys(sure).length && plannedModel(n);
-  return plan ? Object.values(fillWiredSettings(n.type, { ...plan.fields }, sure, settingKit(n.type, plan.fields.model)).bad)[0] || "" : "";
+// What stops a run before any step is paid for: a wire that can't fill its setting, or a text from a Choice or Text that fits
+// nothing. { id, text } of the first, or null. A step whose model is not in a list yet is left for later (unlistedKinds).
+function wiredSettingTrouble(ids){
+  for(const id of ids){
+    const n = byId(id), plan = n && wiresSetting(n) && plannedModel(n), kit = plan && settingKit(n.type, plan.fields.model);
+    if(!kit?.known) continue;
+    const refused = graph.links.map(l=> l.to.node===id && refusedOption(n.type, l.to.port, kit, plan.fields.modelOpts)).find(Boolean);
+    const text = refused || Object.values(fillWiredSettings(n.type, { ...plan.fields }, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
+    if(text) return { id, text };
+  }
+  return null;
+}
+// The model lists a run needs before it can read the texts on wires into settings: not loaded, or an old copy without the model.
+function unlistedKinds(ids){
+  return [...new Set([...ids].map(byId).filter(n=> n && wiresSetting(n)).map(n=>{
+    const kind = NODE_TYPES[n.type].modelKind, plan = plannedModel(n);
+    return kind && !catalogFetchedAt[kind] && !(plan ? catItem(kind, plan.fields.model) : catalogs[kind]?.length) ? kind : "";
+  }).filter(Boolean))];
 }
 // fields.model with a Choice/Text wire applied, and the settings other wires fill — used by the card's ports and controls,
 // node price chips + "~$ to run".
@@ -10752,17 +10800,20 @@ function dressSettings(n){
   if(buildingPorts || !n?.el || !Object.hasOwn(SETTING_WIRES, n.type)) return;
   n.el.querySelectorAll(".setrow.lost").forEach(row=> row.remove());
   const wires = graph.links.filter(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port)), fields = effectiveModelFields(n), rows = settingRows(n, fields);
-  const { known } = wiredSettings(n), does = wires.length ? fillWiredSettings(n.type, { ...fields }, known, settingKit(n.type, fields.model)) : null;
-  // A shape drawn for a model that calls it aspect belongs to size on one that has it there (fillWiredSettings reads it so too).
-  const rowOf = port=> !rows.some(r=> r.port===port) && /^(size|aspect)$/.test(port) && shapeSetting(rows.map(r=> r.def || r), p=> wires.some(l=> l.to.port===p))?.port || port;
+  const { known } = wiredSettings(n), kind = NODE_TYPES[n.type].modelKind, has = port=> rows.some(r=> r.port===port);
+  const does = wires.length && (!kind || catalogs[kind]?.length) ? fillWiredSettings(n.type, { ...fields }, known, settingKit(n.type, fields.model)) : { bad:{}, set:{} };
+  // A wire shows where its value goes. A shape drawn to size fills aspect on a model that has it there, "1024x1024" may fill both.
+  const fills = port=> (does.set[port] || []).map(s=> s[0]).filter(has);
+  const rowOf = port=> fills(port).includes(port) ? port : fills(port)[0] || !has(port) && /^(size|aspect)$/.test(port) && shapeSetting(rows.map(r=> r.def || r), p=> wires.some(l=> l.to.port===p))?.port || port;
   for(const port of new Set(wires.map(l=> l.to.port))) if(!rows.some(r=> r.port===rowOf(port))){   // the model has no such control: keep the wire in sight, so it can go
     const lost = document.createElement("div");
-    lost.className = "setrow lost"; lost.innerHTML = "<label>"+esc(t(port.replace("modelOpts.", "").replace(/_/g, " ")))+"</label>";
+    const key = port.replace(/^modelOpts\.|^num_/, ""), name = AUDIO_PARAMS[n.type]?.find(p=> p.id===key)?.label || key.replace(/_/g, " ");
+    lost.className = "setrow lost"; lost.innerHTML = "<label>"+esc(t(name))+"</label>";
     n.el.querySelector(".body").insertBefore(lost, n.el.querySelector(".body > .result"));
     rows.push({ port, row:lost });
   }
   for(const { port:shown, def, row } of rows){
-    const here = wires.filter(l=> rowOf(l.to.port)===shown), port = here[0]?.to.port || shown, quiet = here.length===1 && quietWire(here[0]), on = here.length>0 && !quiet;
+    const main = wires.filter(l=> rowOf(l.to.port)===shown), here = main.length ? main : wires.filter(l=> fills(l.to.port).includes(shown)), port = here[0]?.to.port || shown, quiet = here.length===1 && quietWire(here[0]), on = here.length>0 && !quiet;
     let socket = row.querySelector(":scope > .setport"), chip = row.querySelector(":scope > .wire-chip"), plug = row.querySelector(":scope > .setplug");
     row.classList.add("setrow"); row.classList.toggle("wiredset", on);
     row.querySelectorAll("select, input").forEach(el=>{ if(on) el.disabled = true; else if(el.dataset.wireoff) el.disabled = false; if(on) el.dataset.wireoff = "1"; else delete el.dataset.wireoff; });
@@ -10774,22 +10825,23 @@ function dressSettings(n){
       plug.addEventListener("click", ()=> openSettingMenu(n, shown, row));
       row.append(plug);
     }
+    if(plug) plug.hidden = !here.length && wires.some(l=> l.to.port===shown);   // its wire fills another setting: here the control decides
     if(!here.length){
       if(socket && !socket.classList.contains("offer")) socket.remove();
       chip?.remove();
       continue;
     }
-    if(socket && socket.dataset.port!==port){ socket.remove(); socket = null; }
-    if(!socket) socket = settingSocket(n, port, row);
-    socket.classList.remove("offer"); socket.classList.add("filled");
+    if(socket && (socket.dataset.port!==port || !main.length)){ socket.remove(); socket = null; }
+    if(!socket && main.length) socket = settingSocket(n, port, row);   // a wire that fills two settings ends at one of them
+    socket?.classList.remove("offer"); socket?.classList.add("filled");
     row.closest("details")?.setAttribute("open", "");
     if(!chip){ chip = document.createElement("span"); row.append(chip); }
     const names = here.map(l=>{ const src = byId(l.from.node); return "<b>"+esc(src?.name?.trim() || t(NODE_TYPES[src?.type]?.title || "source"))+"</b>"; }).join(" / ");
-    const text = known[port]!=null ? String(known[port]).trim().replace(/\s+/g, " ") : "", said = text.length>32 ? text.slice(0, 32)+"…" : text, got = does.set[port], bad = does.bad[port];
+    const text = known[port]!=null ? String(known[port]).trim().replace(/\s+/g, " ") : "", said = text.length>32 ? text.slice(0, 32)+"…" : text, got = does.set[port]?.find(s=> s[0]===shown)?.[1], bad = does.bad[port];
     chip.hidden = false; chip.className = "wire-chip" + (quiet || bad || !def ? " note" : "") + (bad ? " bad" : "");
     chip.innerHTML = quiet ? "⚡ "+esc(t(quiet==="blank" ? "{name} is empty, so what is set here is used." : "{name} only controls whether this step runs.")).replace("{name}", ()=> names)
       : bad ? esc(bad)
-      : "⚡ from "+names + (said ? ': "'+esc(said)+'"' : "") + (got && got[1].toLowerCase()!==text.toLowerCase() || got && got[0]!==shown ? " → "+esc((got[0]!==shown ? t(got[0])+" " : "")+got[1]) : "")
+      : "⚡ from "+names + (said ? ': "'+esc(said)+'"' : "") + (got && got.toLowerCase()!==text.toLowerCase() ? " → "+esc(got) : "")
         + (!def && text && !got ? "<br>"+esc(t("This model has no such setting, so the wire does nothing.")) : "");
   }
 }
@@ -10815,7 +10867,7 @@ function refreshWiredSettings(n){
 function offerSettingSockets(from){
   const open = [];   // look first, then add: a socket added in between makes the browser lay the page out again
   for(const n of graph.nodes) if(n.el && n.id!==from && Object.hasOwn(SETTING_WIRES, n.type) && !wouldCycle(from, n.id))
-    for(const { port, row } of settingRows(n)) if(row.offsetParent && !row.querySelector(":scope > .setport")) open.push([n, port, row]);
+    for(const { port, row } of settingRows(n)) if(row.offsetParent && !row.querySelector(":scope > .setport") && !row.querySelector(":scope > .setplug")?.hidden) open.push([n, port, row]);
   for(const at of open) settingSocket(...at).classList.add("offer");
 }
 function endSettingOffer(){ document.querySelectorAll(".setport.offer").forEach(socket=> socket.remove()); }
@@ -16541,10 +16593,9 @@ async function runGroup(seedIds, ctx){
     new Set([...seedSet, to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", refused); });
     return;
   }
-  for(const id of typeof wiredSettingTrouble==="function" ? ids : []){
-    const wrong = wiredSettingTrouble(byId(id));
-    if(!wrong) continue;
-    new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", wrong); });
+  const wrong = typeof wiredSettingTrouble==="function" && wiredSettingTrouble(ids);
+  if(wrong){
+    new Set([...seedSet, wrong.id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", wrong.text); });
     return;
   }
   for(const id of typeof missingVideoInput==="function" ? ids : []){
@@ -16582,6 +16633,15 @@ async function runGroup(seedIds, ctx){
       catch(err){ asked.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
       if(ctl.signal.aborted){ asked.forEach(id=> setStopped(byId(id))); return; }
       if(stop){ asked.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
+    }
+    // How the text on a wire into a setting reads depends on the model: wait for its list, and stop when it doesn't come.
+    const unlisted = typeof unlistedKinds==="function" ? unlistedKinds(ids) : [];
+    if(unlisted.length){
+      seedSet.forEach(id=> setStatus(byId(id), "run"));
+      await Promise.all(unlisted.map(kind=> refreshCatalog(kind).catch(()=>false)));
+      if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
+      const stop = unlistedKinds(ids).length ? { text:unreadSetting() } : wiredSettingTrouble(ids);
+      if(stop){ new Set([...seedSet, stop.id]).forEach(id=>{ if(byId(id)) setStatus(byId(id), "error", stop.text); }); return; }
     }
     const { order, cyclic } = topoOrder(ids);
     let branches = null;
@@ -28862,6 +28922,13 @@ $("signout").onclick = ()=> setKey(null);
       // A URL wire can carry a path that is joined to the typed host, and a 3D model is no model id.
       else if(old && wire && !(v==="" || v==null) && source(wire.from)?.type==="text" && !(n.type==="endpoint" && k==="url"))
         errs.push(`${end} gets its value from the wire ${wire.from} → ${end}, which wins over the field, so the new value does nothing. Change node ${wire.from.replace(/\.[^.]*$/, "")} instead, or remove that wire as well`);
+    }
+    // A new wire into a model option that isn't there, or that a wire can't fill, would carry nothing.
+    for(const { to } of next.links){
+      const [, id, key] = /^([^.]+)\.modelOpts\.(.+)$/.exec(to) || [], n = key && now.get(id);
+      if(!n || prev.links?.some(l=> l.to===to) || next.links.some(l=> l.to===id+".model") || !isSettingPort(n.type, "modelOpts."+key)) continue;
+      const { it } = settingKit(n.type, n.fields?.model), takes = key=> wiredOption(n.type, it, key, n.fields.modelOpts);
+      if(it && !takes(key)) errs.push(`${to} is no option of ${n.fields.model} that a wire can fill. It has: ${Object.keys(it.params || {}).filter(takes).join(", ") || "none"}`);
     }
     return errs;
   }

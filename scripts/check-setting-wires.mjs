@@ -19,7 +19,8 @@ const says = (text) => node("c", "text", { text });
 
 const image = (fields) => node("v", "image", { model: "t/pixels", prompt: "a hill", ...fields }), ratios = (fields) => image({ model: "t/ratios", ...fields });
 const clip = (fields) => node("v", "tvideo", { model: "t/clip", prompt: "waves", ...fields }), voice = (fields) => node("v", "tts", { model: "t/voice", prompt: "hello", ...fields });
-const edit = (fields) => node("v", "edit", { model: "t/edit", prompt: "add snow", ...fields });
+const edit = (fields) => node("v", "edit", { model: "t/edit", prompt: "add snow", ...fields }), steps = (fields) => image({ model: "t/steps", ...fields });
+const names = (fields) => image({ model: "t/names", ...fields });
 
 // [what it shows, the source, the port, the step as it is saved, the step with the same value set by hand]
 const SAME = [
@@ -28,6 +29,13 @@ const SAME = [
   ["landscape is 16:9 where the model has it", pick("landscape"), "size", ratios({ size: "1:1" }), ratios({ size: "16:9" })],
   ["the same word sets the aspect of a video", pick("portrait"), "aspect", clip({ aspect: "16:9" }), clip({ aspect: "9:16" })],
   ["a shape drawn for aspect reaches a model that calls it size", says("9:16\n"), "aspect", ratios({ size: "1:1" }), ratios({ size: "9:16" })],
+  ["on a model with size steps and an aspect, a shape for size sets the aspect", pick("portrait"), "size", steps({ size: "4k", aspect: "1:1" }), steps({ size: "4k", aspect: "9:16" })],
+  ["pixels set the nearest step too", says("1024x1024"), "size", steps({ size: "4k", aspect: "16:9" }), steps({ size: "1k", aspect: "1:1" })],
+  ["also a larger one", says("2160 x 3840"), "size", steps({ size: "1k", aspect: "1:1" }), steps({ size: "2k", aspect: "9:16" })],
+  ["and so does a step in the text", says("2K, portrait"), "size", steps({ size: "4k", aspect: "1:1" }), steps({ size: "2k", aspect: "9:16" })],
+  ["pixels that are listed go to size alone", says("960x960"), "size", steps({ size: "4k", aspect: "16:9" }), steps({ size: "960x960", aspect: "16:9" })],
+  ["pixels for a resolution", says("1920x1080"), "resolution", clip({ resolution: "480p" }), clip({ resolution: "1080p" })],
+  ["a named size goes by its shape, as its pixels are a guess", pick("portrait"), "size", names({ size: "square" }), names({ size: "portrait_16_9" })],
   ["a length with its unit", says("8 seconds"), "duration", clip({ duration: "4" }), clip({ duration: "8" })],
   ["between two lengths a tie goes to the shorter one", says("5s"), "duration", clip({ duration: "8" }), clip({ duration: "4" })],
   ["a longer one than there is goes to the longest", says("about 30 seconds."), "duration", clip({ duration: "4" }), clip({ duration: "8" })],
@@ -40,7 +48,8 @@ const SAME = [
   ["the shape of an edit", pick("landscape"), "size", edit({ size: "1:1", matchSource: true }), edit({ size: "16:9", matchSource: false })],
   ["an empty text leaves the setting to the model", says(" "), "modelOpts.quality", image({ modelOpts: { quality: "high" } }), image({})],
   ["an optional empty text leaves the saved value", node("c", "text", { text: "", optional: true }), "duration", clip({ duration: "8" }), clip({ duration: "8" })],
-  ["a setting the model doesn't have is left out", pick("portrait"), "modelOpts.style", clip({}), clip({})],
+  ["a file type in capitals", says("WAV"), "response_format", voice({}), voice({ response_format: "wav" })],
+  ["an option that only another model has is left out", pick("portrait"), "modelOpts.style", clip({}), clip({})],
   ["a model id with a line break", says("t/ratios\n"), "model", image({ size: "1:1" }), ratios({ size: "1:1" })],
 ].map(([what, from, port, saved, hand]) => {
   const more = saved.type === "edit" ? [node("p", "upload", { image: PIC })] : [], wires = more.length ? ["p.image > v.image"] : [];
@@ -53,6 +62,10 @@ const STOP = [
   ["a wrong word from a Choice stops the run before anything is paid", graph([pick("diagonal", "diagonal\nportrait"), other, clip({})], "c.text > v.aspect"), ["v", "o"], 0, /Aspect got “diagonal” from its wire\. Use one of these: 16:9, 9:16\./],
   ["so does a voice nobody has", graph([says("a deep voice"), voice({})], "c.text > v.voice"), ["v"], 0, /Use one of these: alloy, ash, nova/],
   ["two numbers are no length", graph([asks, other, clip({})], "m.text > v.duration"), ["v", "o"], 2, /Duration got “3 shots of 5 seconds” from its wire\. Use one of these: 4, 6, 8\./],
+  ["so does a file type that isn't there", graph([says("ogg"), voice({}), other], "c.text > v.response_format"), ["v", "o"], 0, /Format got “ogg” from its wire\. Use one of these: mp3, opus/],
+  ["an LLM's answer stops that step alone", graph([asks, voice({}), other], "m.text > v.response_format"), ["v", "o"], 2, /Format got “3 shots of 5 seconds” from its wire/],
+  ["a wire can't flip a switch", graph([asks, clip({})], "m.text > v.modelOpts.sound"), ["v"], 0, /A wire can’t set “Sound” on this model/],
+  ["or fill an option no model has", graph([says("high"), clip({})], "c.text > v.modelOpts.qualty"), ["v"], 0, /A wire can’t set “qualty” on this model/],
   ["a range is named by its ends", graph([says("fast"), voice({})], "c.text > v.speed"), ["v"], 0, /Use one number from 0\.25 to 2\./],
 ];
 const ONE_FOR_ALL = graph([pick("portrait"), { ...image({ size: "1024x1024" }), id: "i" }, clip({ aspect: "16:9", duration: "8" })], "c.text > i.size", "c.text > v.aspect");
@@ -63,9 +76,11 @@ function stub() {
   const list = (label, values, unit = "") => ({ type: "select", label, default: values[0], options: values.map((v) => ({ value: v, label: v + unit })) }), shapes = ["1:1", "16:9", "9:16"].map((s) => [s, 0.01]);
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
-    "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes)],
+    "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes),
+      picture("t/steps", [["1k", 0.01], ["2k", 0.02], ["4k", 0.04], ["960x960", 0.01]], { aspect_ratio: ["1:1", "16:9", "9:16"], output_format: ["png", "gif"] }), picture("t/names", [["square", 0.002], ["portrait_4_3", 0.006], ["portrait_16_9", 0.0045]])],
     "/api/v1/video-models": [{ id: "t/clip", name: "clip", object: "model", capabilities: { video_generation: true, text_to_video: true }, architecture: { input_modalities: ["text"], output_modalities: ["video"] }, pricing: { currency: "USD", per_second: 0.01 },
-      supported_parameters: { parameters: { resolution: list("Resolution", ["480p", "720p", "1080p"]), aspect_ratio: list("Aspect", ["16:9", "9:16"]), duration: list("Duration", ["4", "6", "8"], " seconds"), guidance: { type: "number", label: "Guidance", min: 0, max: 1, default: 0.5 } } } }],
+      supported_parameters: { parameters: { resolution: list("Resolution", ["480p", "720p", "1080p"]), aspect_ratio: list("Aspect", ["16:9", "9:16"]), duration: list("Duration", ["4", "6", "8"], " seconds"), guidance: { type: "number", label: "Guidance", min: 0, max: 1, default: 0.5 }, sound: { type: "switch", label: "Sound", default: true } } } },
+      { id: "t/other-clip", name: "other", object: "model", capabilities: { video_generation: true, text_to_video: true }, architecture: { input_modalities: ["text"], output_modalities: ["video"] }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { style: list("Style", ["film", "drawing"]) } } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio", input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_thousand_chars: 0.01 }, supported_parameters: { voices: ["alloy", "ash", "nova"] } }],
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 } }],
   };
@@ -75,8 +90,10 @@ function stub() {
     const u = new URL(String(input.url || input), location.href), path = u.pathname;
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
+    if (lists[path] && localStorage.getItem("no_lists")) throw new TypeError("Failed to fetch");
     if ((opt.method || "GET") === "GET") return path.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[path] || [] });
     if (!/generate-video|images\/|chat\/completions|audio\//.test(path)) return json({});
+    if (window.reply) window.asked = opt.body;
     if (window.reply) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: window.reply }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
     window.posts.push({ path, ...JSON.parse(opt.body) });
     if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
@@ -149,14 +166,45 @@ await withPage(stub, async ({ open, run, until }) => {
   await run(`applyGraphData(${JSON.stringify(graph([asks, clip({})], "m.text > v.duration"))}), 0`); await rest(400);
   ok(/depends on a wire/.test(await run(`$("runest").textContent`)), "a length only an LLM knows makes the estimate depend on it: " + await run(`$("runest").textContent`));
 
+  // A shape for size fills aspect on a model with size steps: the card shows it there and closes that control, not the size.
+  const both = async (text) => {
+    await run(`applyGraphData(${JSON.stringify(graph([says(text), steps({ size: "4k", aspect: "1:1" })], "c.text > v.size"))}), 0`); await rest();
+    const at = (port) => run(`(() => { const w = ${row("v", port)}; return "${port}" + (w.querySelector("select").disabled ? " off " : " on ") + (w.querySelector(".setport") ? "socket " : "") + (w.querySelector(".wire-chip")?.textContent || ""); })()`);
+    return await at("size") + " / " + await at("aspect");
+  };
+  c = await both("portrait");
+  ok(/^size on  \/ aspect off socket ⚡ from Text: "portrait" → 9:16$/.test(c), "a shape wired to size closes the aspect it fills: " + c);
+  c = await both("1024x1024");
+  ok(/^size off socket .* → 1k \/ aspect off .* → 1:1$/.test(c), "pixels close both: " + c);
+  c = await both("2k");
+  ok(/^size off socket .*"2k" \/ aspect on $/.test(c), "a size step leaves the aspect open: " + c);
+
+  // A text is read by the list of the model. Before it has loaded a run waits for it, and without it nothing is sent.
+  const late = JSON.stringify(graph([pick("portrait"), ratios({ size: "1:1" })], "c.text > v.size"));
+  const unlisted = () => run(`catalogs.image = null, catalogFetchedAt.image = 0, inEditor(${late}, ["v"])`);
+  c = await unlisted();
+  ok(/"size":"9:16"/.test(c), "a run waits for the model list: " + c);
+  await run(`localStorage.setItem("no_lists", "1")`);
+  c = JSON.parse(await unlisted());
+  ok(!c.posts.length && /This model’s settings are not known/.test(c.note), "without the list nothing is sent: " + JSON.stringify(c));
+  await run(`localStorage.removeItem("no_lists"), refreshCatalog("image").then(() => 0)`);
+
   // Describe changes can draw such a wire, also into an option of the model.
-  const rows = "+v.size <- c.text\n+v.modelOpts.quality <- q.text";
-  await run(`applyGraphData(${JSON.stringify(graph([pick("portrait"), node("q", "text", { text: "high" }), image({})]))}); window.reply = ${JSON.stringify("```diff\n--- a/noodle-graph.txt\n+++ b/noodle-graph.txt\n@@\n" + rows + "\n```")}; { const box = document.querySelector("#describegoal"); box.value = "one shape"; box.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#describego").click(); } 0`);
-  await until(`/[✓⚠]/.test(document.querySelector("#describestatus").textContent)`, 8000);
-  c = await run(`window.reply = null, graph.links.map((l) => l.from.node + " > " + l.to.node + "." + l.to.port).join()`);
-  ok(c === "c > v.size,q > v.modelOpts.quality", "Describe changes: " + c + " " + await run(`document.querySelector("#describestatus").textContent`));
+  const describe = async (rows) => {
+    await run(`applyGraphData(${JSON.stringify(graph([pick("portrait"), node("q", "text", { text: "high" }), image({})]))}); window.reply = ${JSON.stringify("```diff\n--- a/noodle-graph.txt\n+++ b/noodle-graph.txt\n@@\n" + rows + "\n```")}; { const box = document.querySelector("#describegoal"); box.value = "one shape"; box.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#describego").click(); } 0`);
+    await until(`/[✓⚠]/.test(document.querySelector("#describestatus").textContent)`, 8000);
+    return run(`window.reply = null, graph.links.map((l) => l.from.node + " > " + l.to.node + "." + l.to.port).join() + " " + document.querySelector("#describestatus").textContent`);
+  };
+  c = await describe("+v.size <- c.text\n+v.modelOpts.quality <- q.text");
+  ok(c.startsWith("c > v.size,q > v.modelOpts.quality "), "Describe changes: " + c);
+  c = await describe("+v.modelOpts.qualty <- q.text");
+  ok(c.startsWith(" ") && /v\.modelOpts\.qualty is no option of t\/pixels that a wire can fill\. It has: quality/.test(await run("window.asked")), "and hears about a name that isn't there: " + c);
 
   await open("/play.html", "!!window.NoodleApp?.runGraph");
+  await run(`localStorage.setItem("no_lists", "1")`);
+  c = JSON.parse(await run(`inPlayer(${late}, ["v"])`));
+  ok(!c.posts.length && /This model’s settings are not known/.test(c.note), "an app without the model list sends nothing: " + JSON.stringify(c));
+  await run(`localStorage.removeItem("no_lists")`);
   await everyRun("player", "inPlayer");
   const names = JSON.parse(await run(`JSON.stringify([NoodleApp.deriveInputs(NoodleApp.materialize(${JSON.stringify(ONE_FOR_ALL)})), NoodleApp.deriveSettings(NoodleApp.materialize(${JSON.stringify(ONE_FOR_ALL)}))].map((list) => list.map((x) => (x.node?.id ?? x.id) + "." + (x.field ?? x.key ?? ""))))`));
   ok(names[0].some((x) => x.startsWith("c.")) && names[1].includes("v.duration") && !names[1].includes("v.aspect") && !names[1].includes("i.size"), "an app asks for the Choice and not for the settings it drives: " + JSON.stringify(names));
@@ -170,8 +218,16 @@ await withPage(stub, async ({ open, run, until }) => {
   const inputs = () => run(`[...document.querySelectorAll("#app-inputs .field")].filter((f) => !f.hidden && f.style.display !== "none").map((f) => f.querySelector("label")?.textContent.trim()).join()`);
   await until(`[...document.querySelectorAll("#app-inputs .field")].some((f) => f.style.display === "none")`, 8000).catch(() => {});
   ok(/Image prompt.*Variations.*Seed/.test(await inputs()) && !/size|aspect/i.test(await inputs()), "nor for the size of a model that takes the wired shape there: " + await inputs());
+  const shapes = async (text) => { await app(graph([says(text), steps({ size: "4k", aspect: "1:1" })], "c.text > v.size")); await rest(200); return inputs(); };
+  ok(!/aspect/i.test(await shapes("portrait")) && /aspect/i.test(await shapes("2k")), "an app asks for the aspect only when the wire into size leaves it open");
+  const gif = await app(graph([says("gif"), steps({}), { ...ratios({}), id: "w" }], "c.text > v.modelOpts.output_format"));
+  ok(/unknown GIF/.test(gif), "an app's price says that a wired GIF has none: " + gif);
   const known = await app(graph([says("8 seconds"), clip({ duration: "4" })], "c.text > v.duration")), waits = await app(graph([asks, clip({ duration: "4" })], "m.text > v.duration")), hand = await app(graph([clip({ duration: "8" })]));
   ok(known === hand && /depends on an earlier step/.test(waits), `an app's price follows a length that is known and says when it isn't: ${known} ${hand} ${waits}`);
+  await app(graph([says("long"), clip({})], "c.text > v.duration"));
+  await run(`document.querySelector("#app-run").click()`); await until(`/from its wire/.test(document.querySelector("#app-status").textContent)`, 8000);
+  c = await run(`document.querySelector("#app-status").textContent`);
+  ok(/Duration got “long”/.test(c) && !/Done/.test(c), "an app says why it didn't start, not that it is done: " + c);
 }).catch((e) => ok(false, e.message));
 
 console.log(failed ? `✗ setting-wires: ${failed} of ${passed + failed} failed` : `✓ setting-wires: a wired setting sends what the same setting sends by hand, and a wrong one stops its step, in the editor, the player and both engines (${passed} checks)`);

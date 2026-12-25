@@ -1570,6 +1570,8 @@ I18N.de = {
   "{setting} got “{value}” from its wire. Use one of these: {options}.":"{setting} bekam „{value}“ über die Leitung. Nimm einen dieser Werte: {options}.",
   "{setting} got “{value}” from its wire. Use one number from {min} to {max}.":"{setting} bekam „{value}“ über die Leitung. Nimm eine einzelne Zahl von {min} bis {max}.",
   "{setting} got “{value}” from its wire. Use one number.":"{setting} bekam „{value}“ über die Leitung. Nimm eine einzelne Zahl.",
+  "A wire can’t set “{setting}” on this model. Remove that wire from the workflow.":"Eine Leitung kann „{setting}“ bei diesem Modell nicht einstellen. Entferne diese Leitung aus dem Workflow.",
+  "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":"Die Einstellungen dieses Modells sind nicht bekannt, deshalb lässt sich der Wert aus der Leitung nicht verwenden. Prüfe deine Verbindung oder wähle ein anderes Modell.",
   "Fill this from another step":"Aus einem anderen Schritt füllen",
   "Fill “{setting}” from":"„{setting}“ füllen aus",
   "On the canvas":"Auf der Fläche",

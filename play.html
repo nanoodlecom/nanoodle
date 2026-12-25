@@ -16593,6 +16593,8 @@ window.NoodleApp = (function () {
   "{setting} got “{value}” from its wire. Use one of these: {options}.":{es:"{setting} recibió «{value}» por su cable. Usa uno de estos valores: {options}.",fr:"{setting} a reçu « {value} » par son fil. Utilisez l’une de ces valeurs : {options}.",de:"{setting} bekam „{value}“ über die Leitung. Nimm einen dieser Werte: {options}.",pt:"{setting} recebeu “{value}” pelo fio. Use um destes valores: {options}.",ja:"{setting}に「{value}」が届きました。次のどれかを使ってください: {options}"},
   "{setting} got “{value}” from its wire. Use one number from {min} to {max}.":{es:"{setting} recibió «{value}» por su cable. Usa un solo número entre {min} y {max}.",fr:"{setting} a reçu « {value} » par son fil. Utilisez un seul nombre entre {min} et {max}.",de:"{setting} bekam „{value}“ über die Leitung. Nimm eine einzelne Zahl von {min} bis {max}.",pt:"{setting} recebeu “{value}” pelo fio. Use um só número de {min} a {max}.",ja:"{setting}に「{value}」が届きました。{min}から{max}までの数字を1つ使ってください。"},
   "{setting} got “{value}” from its wire. Use one number.":{es:"{setting} recibió «{value}» por su cable. Usa un solo número.",fr:"{setting} a reçu « {value} » par son fil. Utilisez un seul nombre.",de:"{setting} bekam „{value}“ über die Leitung. Nimm eine einzelne Zahl.",pt:"{setting} recebeu “{value}” pelo fio. Use um só número.",ja:"{setting}に「{value}」が届きました。数字を1つだけ使ってください。"},
+  "A wire can’t set “{setting}” on this model. Remove that wire from the workflow.":{es:"Un cable no puede fijar «{setting}» en este modelo. Quita ese cable del flujo.",fr:"Un câble ne peut pas régler « {setting} » sur ce modèle. Retirez ce câble du workflow.",de:"Eine Leitung kann „{setting}“ bei diesem Modell nicht einstellen. Entferne diese Leitung aus dem Workflow.",pt:"Um fio não pode definir “{setting}” neste modelo. Remova esse fio do fluxo.",ja:"このモデルの「{setting}」は配線では設定できません。その配線をワークフローから外してください。"},
+  "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":{es:"No se conocen los ajustes de este modelo, así que no se puede usar el valor del cable. Revisa tu conexión o elige otro modelo.",fr:"Les réglages de ce modèle ne sont pas connus, donc la valeur du câble ne peut pas être utilisée. Vérifiez votre connexion ou choisissez un autre modèle.",de:"Die Einstellungen dieses Modells sind nicht bekannt, deshalb lässt sich der Wert aus der Leitung nicht verwenden. Prüfe deine Verbindung oder wähle ein anderes Modell.",pt:"As configurações deste modelo não são conhecidas, então o valor do fio não pode ser usado. Verifique sua conexão ou escolha outro modelo.",ja:"このモデルの設定がわからないため、配線の値を使えません。接続を確認するか、別のモデルを選んでください。"},
   "depends on an earlier step":{es:"depende de un paso anterior",fr:"dépend d’une étape précédente",de:"hängt von einem früheren Schritt ab",pt:"depende de uma etapa anterior",ja:"前のステップで変わります"},
   "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the saved value.":{es:"Un paso anterior fija la duración, el tamaño u otro ajuste. Hasta que se ejecute, la estimación usa el valor guardado.",fr:"Une étape précédente fixe la durée, la taille ou un autre réglage. Tant qu’elle n’a pas été exécutée, l’estimation utilise la valeur enregistrée.",de:"Ein früherer Schritt legt Länge, Größe oder eine andere Einstellung fest. Bis er gelaufen ist, rechnet die Schätzung mit dem gespeicherten Wert.",pt:"Uma etapa anterior define a duração, o tamanho ou outro ajuste. Até ela ser executada, a estimativa usa o valor salvo.",ja:"長さやサイズなどの設定は前のステップが決めます。実行されるまでは、保存した値で見積もります。"},
   "size":{es:"tamaño",fr:"taille",de:"Größe",pt:"tamanho",ja:"サイズ"},
@@ -17785,17 +17787,18 @@ window.NoodleApp = (function () {
     const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "").trim().toLowerCase()) || [];
     if(!rest || /^[\d.]+k$/.test(rest)) return null;
     const ratio = /^([\d.]+):([\d.]+)$/.exec(rest), d = ratio ? { ar:ratio[1]/ratio[2], px:null } : dimShape(rest);
-    return d && d.ar>0 && isFinite(d.ar) ? { ar:d.ar, px:d.px, tier } : null;
+    return d && d.ar>0 && isFinite(d.ar) ? { ar:d.ar, px:d.px, exact:!!d.explicitPixels, tier } : null;
   }
   const listsShapes = (options)=> new Set((options || []).map(o=> optionShape(o[0])).filter(Boolean).map(d=> d.ar.toFixed(2))).size>1;
   // The listed choice nearest to a shape, always on its own side: a portrait never becomes a landscape or a square. Of the
   // choices with that shape, the largest that is no bigger than the size asked for, else than the saved choice. A word such as
   // "landscape" never makes the picture bigger than the saved one while a smaller landscape is listed: bigger often costs more.
+  // That goes by listed pixels only: how big "portrait_4_3" and "portrait_16_9" are is a guess.
   function shapedOption(options, want, saved){
     const side = ar=> Math.abs(ar-1)<0.02 ? 0 : ar>1 ? 1 : -1, was = optionShape(saved), px = want.px || was?.px;
     let fit = options.map(o=> ({ v:o[0], ...optionShape(o[0]) })).filter(o=> o.ar && side(o.ar)===side(want.ar));
     if(fit.some(o=> o.tier===(was?.tier || ""))) fit = fit.filter(o=> o.tier===(was?.tier || ""));   // the same resolution: the price stays
-    if(want.word && fit.every(o=> o.px)){
+    if(want.word && fit.every(o=> o.exact)){
       const most = Math.max(was?.px || 1024*1024, Math.min(...fit.map(o=> o.px)))*1.05;
       fit = fit.filter(o=> o.px<=most);
     }
@@ -17803,21 +17806,51 @@ window.NoodleApp = (function () {
     const size = o=> !px || !o.px ? 0 : o.px<=px*1.05 ? px/o.px : 100*o.px/px;
     return fit.filter(o=> off(o)<=best+0.03).sort((a, b)=> size(a)-size(b) || off(a)-off(b))[0]?.v ?? null;
   }
+  // The listed size step nearest to a number of pixels, a tie to the smaller: "1k", "1.5K", "4mp", or "1080p", which is a wide frame.
+  function sizeStep(options, px){
+    const wide = options.some(o=> /^\d+p$/i.test(o[0])) ? 9/16 : 1, steps = [];
+    for(const [v] of options){
+      const [, x, by] = /^([\d.]+)(k|p|mp)$/i.exec(v) || [];
+      if(x>0) steps.push({ v, off:Math.abs(Math.log(px/(/^p/i.test(by) ? x*x*16/9 : /^k/i.test(by) ? (x*1024)**2*wide : x*2**20))), x:+x });
+    }
+    return steps.sort((a, b)=> a.off-b.off || a.x-b.x)[0]?.v ?? null;
+  }
+  // The choice a text names word for word, in any case, or null.
+  function namedChoice(text, options){
+    const flat = v=> String(v).toLowerCase().replace(/[×*]/g, "x").replace(/[\s_]+|-(?!\d)/g, ""), s = flat(text);
+    return (options.find(o=> o[0]===text) || options.find(o=> flat(o[0])===s) || options.find(o=> flat(o[1])===s) || [null])[0];
+  }
   // The listed choice a text means, or null. A number between two listed ones goes to the nearest, a tie to the lower.
   function wiredChoice(text, options, time, saved){
-    const flat = v=> String(v).toLowerCase().replace(/[×*]/g, "x").replace(/[\s_]+|-(?!\d)/g, ""), s = flat(text);
-    const same = options.find(o=> o[0]===text) || options.find(o=> flat(o[0])===s) || options.find(o=> flat(o[1])===s);
-    if(same) return same[0];
+    const same = namedChoice(text, options);
+    if(same!=null) return same;
     const num = o=> /^-?\d+(\.\d+)?\s*(s|sec|x|fps)?$/i.test(o[0]) ? parseFloat(o[0]) : null, nums = options.filter(o=> num(o)!=null);
     if(nums.length && options.every(o=> nums.includes(o) || /^(auto|source|original|default)$/i.test(o[0]))){
       const x = wiredNumber(text, time), off = o=> Math.abs(num(o)-x);
       return x==null ? null : [...nums].sort((a, b)=> off(a)-off(b) || num(a)-num(b))[0][0];
     }
-    const want = listsShapes(options) && wiredShape(text), shape = want && shapedOption(options, want, saved);
-    if(shape!=null && shape!==false) return shape;
+    const want = wiredShape(text), shape = want && listsShapes(options) ? shapedOption(options, want, saved) : null;
+    if(shape!=null) return shape;
     const words = String(text).toLowerCase().split(/[^a-z0-9.:]+/).filter(Boolean);   // "720", "in 720p"
     const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
-    return named.length===1 ? named[0][0] : null;
+    return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
+  }
+  // What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
+  // switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+  function wiredOption(type, it, key, opts){
+    const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
+    if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+    if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
+    if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+    const options = selOpts(d);
+    return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+  }
+  // Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
+  // One that only other models have is left out, so that changing the model doesn't break the wire.
+  function refusedOption(type, port, kit, opts){
+    const key = OPTION_WIRES.test(type) && kit.it && port.startsWith("modelOpts.") ? port.slice(10) : "", d = key && kit.it.params?.[key];
+    if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
+    return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
   }
   // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
   // base: those on the card, in this form. it: the catalog entry with the model's own options.
@@ -17826,15 +17859,14 @@ window.NoodleApp = (function () {
     const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
     if(image) out.push({ port:"seed", label:"Seed", int:true });
     if(!OPTION_WIRES.test(type) || !it) return out;
-    const job = image ? null : videoMode(type, it, opts)?.key, now = image ? { size:fields.size, ...opts } : opts;   // the job of a video model follows from its inputs
+    const now = image ? { size:fields.size, ...opts } : opts;
     for(const [key, d] of Object.entries(it.params || {})){
-      if(!d || typeof d!=="object" || d.hidden || key===job || key==="task") continue;
-      const options = selOpts(d), port = "modelOpts."+key, label = d.label || key, idle = !showWhenOK(d.showWhen, now, it), from = d.showWhen;
-      if(d.type==="number" || d.type==="integer") out.push({ port, label, min:d.min, max:d.max, int:d.type==="integer", idle, from });
-      else if(options.length>1 && /^(select|string|text)$/.test(d.type)) out.push({ port, label, options, idle, from });
+      const takes = wiredOption(type, it, key, opts);
+      if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
     }
     return out;
   }
+  const unreadSetting = ()=> t("This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.");
   // What stops the step when the text on a wire fits nothing.
   function wiredSettingProblem(d, text){
     const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
@@ -17859,28 +17891,35 @@ window.NoodleApp = (function () {
   // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
   const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
   // Put the texts on the wires ({ port: text }) into fields, a copy of the step's own. kit is what the page knows of the model:
-  // base(fields), its settings on the card (a size can change which lengths there are); it, its catalog entry; known, false for a
-  // model the catalog doesn't have, which gets the text as it is.
-  // Returns { bad: { port: message }, set: { port: [setting, value] } }. A setting the model doesn't have is left out of both.
+  // base(fields), its settings on the card (a size can change which lengths there are); it, its catalog entry; elsewhere(key),
+  // whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
+  // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
+  // setting the model doesn't have is left out of both.
   function fillWiredSettings(type, fields, wired, kit){
     const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
     const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
     if(fields.modelOpts && typeof fields.modelOpts==="object") fields.modelOpts = { ...fields.modelOpts };
     for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
+      const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
+      if(refused){ bad[port] = refused; continue; }
       const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
-      let d = defs.find(d=> d.port===port);
-      // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn.
-      if(/^(size|aspect)$/.test(port) && !listsShapes(d?.options) && (!d || wiredShape(text))) d = shapeSetting(defs, port=> port in wired) || d;
-      const key = (d ? d.port : port).replace(/^modelOpts\./, ""), option = key!==(d ? d.port : port);
-      if(!d && kit.known || d?.idle || d?.locked) continue;
+      const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
+      let d = own, step = null;
+      // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that
+      // lists steps such as 1k and 2k keeps the step a text names, or the one nearest to its pixels.
+      if(/^(size|aspect)$/.test(port) && !listsShapes(own?.options) && (!own || (wiredShape(text) || source) && namedChoice(text, own.options)==null)){
+        const other = shapeSetting(defs, port=> port in wired);
+        if(other && (!own || !source || other.match!=null)){ d = other; step = own ? wiredChoice(text, own.options) : null; }
+      }
+      if(!d || d.idle || d.locked) continue;
+      const key = d.port.replace(/^modelOpts\./, ""), option = key!==d.port;
       let v = "";
-      if(d?.match!=null && /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text)){   // an edit in the shape of its picture
-        fields.matchSource = true; set[port] = [d.port, t("match source")];
+      if(d.match!=null && source){   // an edit in the shape of its picture
+        fields.matchSource = true; set[port] = [[d.port, t("match source")]];
         if(d.match) fields[key] = d.match;
         continue;
       }
-      if(text && !d) v = /^(duration|fps|num_samples|variations|speed|strength|repainting_\w+)$/.test(port) ? wiredNumber(text, port==="duration") ?? text : text;
-      else if(text && d.options){
+      if(text && d.options){
         v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
         if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
       }else if(text){
@@ -17892,7 +17931,7 @@ window.NoodleApp = (function () {
         }
       }
       if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
-      if(d?.match!=null && text) fields.matchSource = false;
+      if(d.match!=null && text) fields.matchSource = false;
       if(option){
         if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
         if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
@@ -17900,7 +17939,8 @@ window.NoodleApp = (function () {
         fields[key] = typeof v==="number" ? String(v) : v;
         if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
       }
-      if(v!=="") set[port] = [d ? d.port : port, String(v)];
+      if(step!=null) fields[own.port] = step;
+      if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
     }
     // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
     const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
@@ -18261,12 +18301,19 @@ window.NoodleApp = (function () {
     });
     return null;
   }
+  // What the wires into a step's settings say before a run: the texts that are known, and the settings still waiting for one
+  // (twin of the editor's wiredSettings).
+  function wiredSettingsPlay(n){
+    const known = {}, waiting = [], links = (STATE && STATE.graph && STATE.graph.links) || [];
+    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+      const v = wiredFieldValuePlay(n, to.port);
+      if(String(v).indexOf("<wired ")===0) waiting.push(to.port); else if(v!=null) known[to.port] = v;
+    }
+    return { known, waiting };
+  }
   // The fields with the wired settings that are known before the run (twin of the editor's withKnownSettings).
   async function withKnownSettingsPlay(n, f){
-    const known = {}, links = (STATE && STATE.graph && STATE.graph.links) || [];
-    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port)){
-      const v = wiredFieldValuePlay(n, to.port); if(v!=null && String(v).indexOf("<wired ")!==0) known[to.port] = v;
-    }
+    const { known } = wiredSettingsPlay(n);
     if(Object.keys(known).length) fillWiredSettings(n.type, f = { ...f }, known, await settingKitPlay(n.type, f.model));
     return f;
   }
@@ -18337,6 +18384,7 @@ window.NoodleApp = (function () {
   async function refreshRunCost(){
     if(!STATE || !STATE.graph) return;
     const token = ++_runCostToken;
+    if(typeof hideWiredShapes==="function") hideWiredShapes().catch(()=>{});
     const nodes = STATE.graph.nodes.filter(n=> SETTING_MODEL_KIND[n.type]);
     let usd=0, priced=0, unpriced=0, exact=true, videoUnknown=false;
     for(const n of nodes){
@@ -18359,9 +18407,9 @@ window.NoodleApp = (function () {
     COST.branchEstimate = STATE.graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && STATE.graph.byId(l.from.node)?.fields?.branch===true);
     // gifUnknown rides on the forecast so paintRunCost stays extractable (check-run-gating lifts it alone).
     // An earlier step still has to bring a setting that decides the price (twin of the editor's priceWaits).
-    const waits = typeof isSettingPort==="function" && nodes.some(n=> STATE.graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port)
-      && !/^(seed|voice|language|speed|response_format|start|length)$/.test(l.to.port) && String(wiredFieldValuePlay(n, l.to.port)).indexOf("<wired ")===0));
-    _runCost = { usd:usd, priced:priced, unpriced:unpriced, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown: graphHasGifImageNodesPlay(), branching: COST.branchEstimate, waits:waits };
+    const waits = typeof wiredSettingsPlay==="function" && nodes.some(n=> wiredSettingsPlay(n).waiting.some(port=> !/^(seed|voice|language|speed|response_format|start|length)$/.test(port)));
+    const gifUnknown = await graphHasGifImageNodesPlay(); if(token !== _runCostToken) return;
+    _runCost = { usd:usd, priced:priced, unpriced:unpriced, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown:gifUnknown, branching: COST.branchEstimate, waits:waits };
     paintRunCost();
   }
   // Paint the "~$X /run" chip from the last forecast, scaled by the selected RUNS
@@ -18400,12 +18448,13 @@ window.NoodleApp = (function () {
     return el;
   }
 
-  function graphHasGifImageNodesPlay(){
+  async function graphHasGifImageNodesPlay(){
     const g = STATE && STATE.graph; if(!g || !g.nodes) return false;
-    return g.nodes.some(function(n){
-      if(SETTING_MODEL_KIND[n.type]!=="image") return false;
-      return imageOutputIsGif(effectiveModelFieldsPlay(n));
-    });
+    for(const n of g.nodes) if(SETTING_MODEL_KIND[n.type]==="image"){
+      const f = effectiveModelFieldsPlay(n);
+      if(imageOutputIsGif(typeof withKnownSettingsPlay==="function" ? await withKnownSettingsPlay(n, f) : f)) return true;
+    }
+    return false;
   }
 
   /* ---------- mdl (verbatim) ---------- */
@@ -22359,12 +22408,15 @@ const PROMPT_CAPS = {
     if(invalidWire) throw new Error(invalidWire);
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
-    if(typeof settingKitPlay==="function") for(const id of ids){   // known before the run and fits nothing: stop before any step is paid for
-      const n = byId(id), sure = sureSettings(n.type, id, graph.links, byId), wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
-      if(!Object.keys(sure).length || wire && (!/^(choice|text)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id))) continue;
+    if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
+      const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
+      const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
+      const later = wire && (!/^(choice|text)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id));   // an earlier step names the model
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
-      if(wire) await fitWiredModel(rn);
-      const wrong = Object.values(fillWiredSettings(n.type, rn.fields, sure, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
+      if(wire && !later) await fitWiredModel(rn);
+      const kit = await settingKitPlay(n.type, rn.fields.model);
+      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts)).find(Boolean)
+        || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
     const runOutputs = new Map();
@@ -23720,13 +23772,16 @@ const PROMPT_CAPS = {
   async function settingKitPlay(type, model){
     const kind = SETTING_MODEL_KIND[type], raw = kind ? await loadCatalogRaw(kind) : [], m = raw.find(m=> m?.id===model) || null;
     const sp = m?.supported_parameters || {}, pr = m?.pricing || {}, known = !kind || !!m;
-    const list = (values)=> values?.length ? { options:values.map(v=> [String(v), String(v) || "Auto"]) } : null;
+    const listed = !kind || raw.length>0, elsewhere = (key)=> raw.some(m=>{ const sp = m?.supported_parameters || {}; return Object.hasOwn(kind==="video" ? sp.parameters || sp : imageParams(sp), key); });
+    const list = (values)=> values?.length ? { options:[...new Set(values)].map(v=> [String(v), String(v) || "Auto"]) } : null;
     const count = (max, min)=> max>1 ? list(Array.from({ length:max-min+1 }, (_, i)=> min+i)) : null;
     const samples = pr.multiplier_max!=null ? count(Math.round(+pr.multiplier_max), Math.max(1, Math.round(+(pr.multiplier_min ?? 1)))) : null;
-    const defs = (has)=> Object.entries(has).filter(([, d])=> d).map(([port, d])=> ({ port, label:port.replace(/_/g, " "), time:/duration|_(start|end)$/.test(port), ...d }));
+    // A setting goes by the name on its control, not by its key.
+    const names = { response_format:"Format", num_samples:"Samples", music_mode:"What to do with the track", strength:"Strength", repainting_start:"Repaint or extend from (sec)", repainting_end:"Repaint or extend to (sec)" };
+    const defs = (has)=> Object.entries(has).filter(([, d])=> d).map(([port, d])=> ({ port, label:names[port] || port, time:/duration|_(start|end)$/.test(port), ...d }));
     if(type==="transcribe"){
       const langs = sp.supported_languages || [];
-      return { known, it:null, base:()=> defs({ language:{ ...list(["auto", ...langs]), own:v=> !langs.length && !/\s/.test(v) } }) };
+      return { listed, known, it:null, base:()=> defs({ language:{ ...list(["auto", ...langs]), own:v=> !langs.length && !/\s/.test(v) } }) };
     }
     if(kind==="audio"){
       const lang = sp.language?.values || [], files = sp.output_format?.values || sp.upload_audio_format?.options?.map(o=> o?.value ?? o) || ["mp3","opus","aac","flac","wav","pcm"];
@@ -23735,7 +23790,7 @@ const PROMPT_CAPS = {
       const has = { voice:sp.voices?.length && { ...list(sp.voices), own:ownVoice }, language:lang.length && list(lang.some(v=> /^(auto|)$/i.test(v)) ? lang : ["", ...lang]),
         speed:{ min:0.25, max:2 }, seed:{ int:true }, response_format:list(files), duration:sp.min_duration!=null && sp.max_duration!=null && { min:sp.min_duration, max:sp.max_duration },
         [pr.multiplier_parameter || ""]:samples, music_mode:range(sp.music_mode), strength:range(sp.strength), repainting_start:range(sp.repainting_start), repainting_end:range(sp.repainting_end) };
-      return { known, it:null, base:()=> m ? defs(has) : [] };
+      return { listed, known, it:null, base:()=> m ? defs(has) : [] };
     }
     const base = (fields)=>{
       const pack = dimOptionsFromItem(type, m, fields), has = {};
@@ -23745,7 +23800,7 @@ const PROMPT_CAPS = {
       else if(type==="image" && !(sp.fixed_image_count>1)) has.variations = count(sp.max_output_images || 1, 1);
       return defs(has);
     };
-    return { base, known, it:!m ? null : kind==="video" ? videoEntry(m) : kind==="image" ? { params:imageParams(sp) } : null };
+    return { base, listed, known, elsewhere, it:!m ? null : kind==="video" ? videoEntry(m) : kind==="image" ? { params:imageParams(sp) } : null };
   }
   // Best-effort: rewrite each dimension <select> from the chosen model's live catalog options. Never
   // blocks the run; an absent/empty catalog just leaves the fallback options in place.
@@ -23757,18 +23812,19 @@ const PROMPT_CAPS = {
     if(shapes.auto && it.node.fields.matchSource && was!==shapes.auto){ it.node.fields[it.field] = shapes.auto; checkDirty(it, was); }
     return shapes.list.length ? '<option value="match_source">'+esc(t("match source"))+'</option>' : "";
   }
-  // A wire into aspect fills the size of a model that has its shapes there, and the other way round: no input for that one either.
+  // A setting that a wire into size or aspect decides is no input. A shape drawn to size fills aspect on a model that has it
+  // there, and "1024x1024" fills both: while the text is not known, neither is one.
   async function hideWiredShapes(){
     for(const n of new Set((STATE.settings || []).map(it=> it.node))){
       const ports = STATE.graph.links.filter(l=> l.to.node===n.id && /^(size|aspect)$/.test(l.to.port) && isSettingPort(n.type, l.to.port)).map(l=> l.to.port);
       if(!ports.length) continue;
       const f = effectiveModelFieldsPlay(n), kit = await settingKitPlay(n.type, f.model), defs = wiredSettingDefs(n.type, kit.base(f), kit.it, f);
-      const taken = !defs.some(d=> ports.includes(d.port)) && shapeSetting(defs, port=> ports.includes(port))?.port;
-      STATE.settings.forEach((it, i)=>{ const row = it.node===n && /^(size|aspect|resolution)$/.test(it.field) && document.getElementById("set_"+i)?.closest(".field"); if(row) row.style.display = it.field===taken ? "none" : ""; });
+      const { known, waiting } = wiredSettingsPlay(n), { set } = fillWiredSettings(n.type, { ...f }, known, kit);
+      const taken = ports.flatMap(port=> !waiting.includes(port) ? (set[port] || []).map(s=> s[0]) : listsShapes(defs.find(d=> d.port===port)?.options) ? [] : [shapeSetting(defs, port=> ports.includes(port))?.port]);
+      STATE.settings.forEach((it, i)=>{ const row = it.node===n && /^(size|aspect|resolution)$/.test(it.field) && document.getElementById("set_"+i)?.closest(".field"); if(row) row.style.display = taken.includes(it.field) ? "none" : ""; });
     }
   }
   function fillDimLists(){
-    if(typeof hideWiredShapes==="function") hideWiredShapes().catch(()=>{});
     (STATE.settings || []).forEach((it,i)=>{
       // Variations is a lie on a fixed_image_count model: it returns (and bills) N whatever the box
       // says. Pin the box to N, disable it, and say so — same catalog-driven rewrite as the size
@@ -24782,7 +24838,7 @@ const PROMPT_CAPS = {
   // a lane is still spinning up with nothing to show yet.
   function peekBtnHtml(L){
     const nres = L.res ? Object.keys(L.res).length : 0;
-    if(!nres && !(L.endAt>0)) return "";
+    if(!nres && !(L.endAt>0 && L.order?.length)) return "";
     // Honest label: this chip opens the steps sheet and counts run STEPS (nodes that
     // produced output), NOT the visible result cards in #app-output (which stack across
     // runs/history). Calling it "results" collided with that card stack; "steps" doesn't.
@@ -24799,7 +24855,7 @@ const PROMPT_CAPS = {
           + '<b class="prog-node">' + esc(stepLabel(nowId)) + '</b>'
           + '<span class="prog-msg">' + esc(t(cur.msg || "working…")) + '</span>'
           + '<span class="prog-el">' + fmtClock(Date.now()-(cur.t0 || L.curT0)) + '</span></div>';
-    } else if(st.finished){
+    } else if(st.finished && (st.total || L.stopped)){   // a run refused before its first step is not done
       now = L.stopped
         ? '<div class="prog-now">' + t("⏹ stopped") + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>'
         : st.errs
@@ -26197,9 +26253,9 @@ const PROMPT_CAPS = {
       statusLine("__lowbal__","warn", t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}",()=>fmtUsd(COST.balance)).replace("{usd}",()=>fmtUsd(_forecast)));
     }
     // Twin of the editor's warnGifUnknownCost: still-image catalog price is not the GIF bill.
-    if(graphHasGifImageNodesPlay()){
-      statusLine("__gifcost__","warn", t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill"));
-    }
+    graphHasGifImageNodesPlay().then(gif=>{
+      if(gif) statusLine("__gifcost__","warn", t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill"));
+    });
     const outIds = new Set(STATE.outputs.map(n=>n.id));
 
     // One worker per lane. A worker runs the graph once, then — while "keep

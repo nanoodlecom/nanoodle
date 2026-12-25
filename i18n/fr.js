@@ -1570,6 +1570,8 @@ I18N.fr = {
   "{setting} got “{value}” from its wire. Use one of these: {options}.":"{setting} a reçu « {value} » par son fil. Utilisez l’une de ces valeurs : {options}.",
   "{setting} got “{value}” from its wire. Use one number from {min} to {max}.":"{setting} a reçu « {value} » par son fil. Utilisez un seul nombre entre {min} et {max}.",
   "{setting} got “{value}” from its wire. Use one number.":"{setting} a reçu « {value} » par son fil. Utilisez un seul nombre.",
+  "A wire can’t set “{setting}” on this model. Remove that wire from the workflow.":"Un câble ne peut pas régler « {setting} » sur ce modèle. Retirez ce câble du workflow.",
+  "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":"Les réglages de ce modèle ne sont pas connus, donc la valeur du câble ne peut pas être utilisée. Vérifiez votre connexion ou choisissez un autre modèle.",
   "Fill this from another step":"Remplir depuis une autre étape",
   "Fill “{setting}” from":"Remplir « {setting} » depuis",
   "On the canvas":"Sur le canevas",

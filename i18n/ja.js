@@ -1570,6 +1570,8 @@ I18N.ja = {
   "{setting} got “{value}” from its wire. Use one of these: {options}.":"{setting}に「{value}」が届きました。次のどれかを使ってください: {options}",
   "{setting} got “{value}” from its wire. Use one number from {min} to {max}.":"{setting}に「{value}」が届きました。{min}から{max}までの数字を1つ使ってください。",
   "{setting} got “{value}” from its wire. Use one number.":"{setting}に「{value}」が届きました。数字を1つだけ使ってください。",
+  "A wire can’t set “{setting}” on this model. Remove that wire from the workflow.":"このモデルの「{setting}」は配線では設定できません。その配線をワークフローから外してください。",
+  "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":"このモデルの設定がわからないため、配線の値を使えません。接続を確認するか、別のモデルを選んでください。",
   "Fill this from another step":"別のステップから入れる",
   "Fill “{setting}” from":"「{setting}」に入れるもの",
   "On the canvas":"キャンバス上",
