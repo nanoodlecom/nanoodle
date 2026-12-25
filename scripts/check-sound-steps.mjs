@@ -3,8 +3,9 @@
  * The sound steps in the real editor and the real player: Transcribe, Soundtrack, Trim audio, Extract audio and
  * Remix audio.
  * Each graph runs four times in one page, twice with the built-in senders and twice with the bundled library, and the
- * check looks at what is sent and what comes back. Skipped when no browser is found. No key and no paid call: every
- * reply is written here.
+ * check looks at what is sent and what comes back. The pages are served with their security policy from _headers,
+ * which stops things a plain server allows, such as fetching a data: link. Skipped when no browser is found. No key
+ * and no paid call: every reply is written here.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -67,33 +68,36 @@ function stub() {
   const remix = (id, params = {}) => ({ id, name: id, object: "model", capabilities: { audio_to_music: true }, architecture: { modality: "text+audio->audio", input_modalities: ["text", "audio"], output_modalities: ["audio"] }, pricing: { per_generation: 0.01, currency: "USD" }, supported_parameters: params });
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } },
-      { id: "t/eyes", name: "eyes", capabilities: { video_input: true }, architecture: { input_modalities: ["text", "video"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
+      { id: "t/eyes", name: "eyes", capabilities: { video_input: true, vision: true }, architecture: { input_modalities: ["text", "image", "video"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [], "/api/v1/video-models": [],
-    "/api/v1/audio-models": [stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
+    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", object: "model", category: "audio_tts", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio" }, pricing: { per_thousand_chars: 0.01, currency: "USD" }, supported_parameters: {} }, stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
       stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("t/who", { response_formats: ["json"] }, { diarization: true }),
       remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
   };
   const real = window.fetch, json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...headers } });
+  const sound48 = () => new Response(Uint8Array.from(atob(P.stereo.split(",")[1]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "audio/wav" } });
   window.sends = []; let jobs = 0; const checks = {};
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href), method = opt.method || "GET";
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
-    if (u.hostname === "media.example.test") { sends.push({ path: "download " + u.pathname }); if (/\.wav$/.test(u.pathname)) return new Response(await (await real(P.stereo)).blob()); throw new TypeError("Failed to fetch"); }
+    if (u.hostname === "media.example.test") { sends.push({ path: "download " + u.pathname }); if (/\.wav$/.test(u.pathname)) return sound48(); if (/dead/.test(u.pathname)) return new Response("<h1>Not found</h1>", { status: 404, headers: { "Content-Type": "text/html" } }); if (/page/.test(u.pathname)) return new Response("<h1>Sign in to listen</h1>", { headers: { "Content-Type": "text/html" } }); throw new TypeError("Failed to fetch"); }
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (method === "GET") return json({ data: lists[u.pathname] || [] });
     if (!/transcri|chat\/completions|audio\/speech/.test(u.pathname)) return json({});
     const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), file = body.file;
-    if (file) body.file = { type: file.type, bytes: file.size };
+    if (file) body.file = { type: file.type, name: file.name, bytes: file.size };
     sends.push({ path: u.pathname, form, body, chars: form ? 0 : opt.body.length });
+    if (body.model === "t/voice") return sound48();
+    if (/chat/.test(u.pathname)) return json({ choices: [{ message: { content: "a picture" } }] });
     if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 21) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
     if (u.pathname === "/api/transcribe/status") {   // the first check waits, the second is refused, the third has the text
       const n = checks[body.runId] = (checks[body.runId] || 0) + 1;
       if (/^who/.test(body.runId)) return json({ status: "completed", transcription: "Hello everyone. Hi there!", ...(body.diarize === true ? { diarization: { segments: [{ speaker: "speaker_0", text: "Hello everyone.", start: 0.5, end: 1.5 }, { speaker: "speaker_1", text: "Hi there!", start: 2, end: 3 }] } } : {}) });
       if (/^fail/.test(body.runId)) return json({ data: { status: "FAILED", error: "no speech found" } });
-      return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "unknown job" }, 404)
+      return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "not now" }, 401)
         : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
     }
-    if (/refused/.test(body.file_url)) return json({ error: { message: "could not open the link" } }, 400);
+    if (/refused|dead|page/.test(body.file_url)) return json({ error: { message: "could not open the link" } }, 400);
     if (/^t\/(job|fail|who)$/.test(body.model)) return json({ status: "pending", run_id: body.model.slice(2) + ++jobs, request_id: "x" }, 202);
     if (body.model === "t/lines") return json({ text: "Hello there. Bye.", segments: [{ id: 0, start: 0.5, end: 1.24, text: " Hello there." }, { id: 1, start: 3661, end: 3662.5, text: " Bye." }], duration: 3663 });
     if (body.language === "nospeakers") return json({ text: "who knows", words: [{ word: "who", start: 0, end: 1 }, { word: "knows", start: 1, end: 2 }], duration: 2 });
@@ -102,7 +106,7 @@ function stub() {
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
 
-  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", picture: "https://media.example.test/picture.png", hidden: "https://media.example.test/hidden.mp4", big: "data:video/mp4;base64," + "A".repeat(5e6), stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2) };
+  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", dead: "https://media.example.test/dead.mp3", page: "https://media.example.test/page.mp3", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", picture: "https://media.example.test/picture.png", hidden: "https://media.example.test/hidden.mp4", big: "data:video/mp4;base64," + "A".repeat(5e6), webm: "data:audio/webm;codecs=opus;base64," + btoa("a recording"), stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2) };
   window.wavOf = async (u) => { if (!/^blob:/.test(u || "")) return ""; const v = new DataView(await (await real(u)).arrayBuffer()), rate = v.getUint32(24, true), ch = v.getUint16(22, true); return [rate, ch, Math.round((v.byteLength - 44) / 2 / ch / rate * 1000) / 1000].join(" "); };
   const wav = (secs, rate, channels) => {
     const b = new Uint8Array(44 + secs * rate * channels * 2), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
@@ -131,10 +135,12 @@ function stub() {
 
 async function browser() {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4" };
+  const headers = readFileSync(join(ROOT, "_headers"), "utf8"), policy = (path) => headers.split(`\n${path}\n  Content-Security-Policy: `)[1]?.split("\n")[0];
+  ok(["/", "/play.html"].every((path) => /connect-src 'self' blob:/.test(policy(path)) && !/connect-src[^;]* data:/.test(policy(path))), "_headers gives both pages a policy that stops fetching a data: link");
   const server = createServer((req, res) => {
     const path = new URL(req.url, "http://x").pathname, file = resolve(ROOT, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(ROOT + sep) || path === "/sw.js") return res.writeHead(404).end();
-    try { const body = readFileSync(file); res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" }).end(body); } catch { res.writeHead(404).end(); }
+    try { const body = readFileSync(file); res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream", ...(policy(path) ? { "Content-Security-Policy": policy(path) } : {}) }).end(body); } catch { res.writeHead(404).end(); }
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const origin = "http://localhost:" + server.address().port, profile = mkdtempSync(join(tmpdir(), "nanoodle-sound-"));
@@ -171,7 +177,8 @@ async function browser() {
     const CASES = [
       hear("plain", "t/plain"), hear("job", "t/job"), hear("fail", "t/fail"),
       ["cut", "trim", { start: 0, length: 1 }, { audio: "stereo" }], hear("cutjob", "t/job", "cut:audio"),
-      hear("linked", "t/plain", "long"), hear("linkjob", "t/job", "long"), hear("refused", "t/plain", "refused"),
+      hear("linked", "t/plain", "long"), hear("linkjob", "t/job", "long"), hear("refused", "t/plain", "refused"), hear("dead", "t/plain", "dead"), hear("page", "t/plain", "page"),
+      ["spoken", "tts", { model: "t/voice", prompt: "spoken" }, {}], hear("echo", "t/plain", "spoken:audio"), hear("recorded", "t/plain", "webm"),
       ["pasted", "transcribe", { model: "t/plain", language: "pasted", url: "https://media.example.test/pasted.mp3" }, {}],
       ["badlink", "transcribe", { model: "t/plain", language: "badlink", url: "http://media.example.test/a.mp3" }, {}],
       hear("times", "t/lines", "stereo", { output: "times" }), hear("srt", "t/lines", "long", { output: "srt" }), hear("textonly", "t/lines", "stereo", { output: "text" }),
@@ -191,6 +198,7 @@ async function browser() {
       ["stills", "vframes", { frames: 1 }, { video: "hidden" }], ["joined", "combine", {}, { vid1: "hidden", vid2: "clip" }], ["resized", "resize", { mode: "fit", width: 9, height: 9 }, { image: "picture" }],
       ["watched", "llm", { model: "t/eyes", prompt: "watched" }, { video: "big" }], ["silent", "extractaudio", { start: 0, length: "" }, { video: "big" }],
       ["render", "render3d", { mode: "image" }, {}], ["used", "llm", { model: "t/eyes", prompt: "used" }, { video: "render:video" }],
+      ["both", "llm", { model: "t/eyes", prompt: "both" }, { img1: "render:image", video: "render:video" }],
     ];
     const check = (where, round, sends, view) => {
       const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id))} ${JSON.stringify(view[id]).slice(0, 400)})`;
@@ -200,12 +208,15 @@ async function browser() {
       const first = round % 2 === 1;
       for (const id of ["job", "cutjob", "linkjob"]) {
         ok(of(id).length === (first ? 1 : 0), "a job is submitted once and picked up by the next run" + say(id));
-        ok(first ? /HTTP 404/.test(view[id].error) && /won’t pay twice/.test(view[id].error) : view[id].text === "words from the job", "a job ends in its text, or says that a new run costs nothing" + say(id));
+        ok(first ? /HTTP 401/.test(view[id].error) && /won’t pay twice/.test(view[id].error) : view[id].text === "words from the job", "a job ends in its text, or says that a new run costs nothing" + say(id));
       }
       ok(of("fail").length === 1 && /no speech found/.test(view.fail.error), "a failed job shows the reason, and a new run starts a new job" + say("fail"));
       for (const [id, file] of [["linked", "three-hours"], ["pasted", "pasted"]]) ok(of(id).length === 1 && !of(id)[0].form && of(id)[0].body.file_url === `https://media.example.test/${file}.mp3` && view[id].text === "plain words", "a link is sent as a link" + say(id));
+      ok(sends.filter((s) => s.body?.model === "t/voice").length === 1 && of("echo").length === 1 && of("echo")[0].body.file.bytes === 384044 && view.echo.text === "plain words", "a Speech step's clip is uploaded" + say("echo"));
+      ok(of("recorded").length === 1 && of("recorded")[0].body.file.type === "audio/webm" && of("recorded")[0].body.file.name === "audio.webm" && view.recorded.text === "plain words", "a recording keeps its type" + say("recorded"));
       ok(!sends.some((s) => /download .*(three-hours|pasted)/.test(s.path)), "a link that NanoGPT opens is not downloaded here" + say("linked"));
       ok(of("refused").map((s) => s.form).join() === "false,true" && view.refused.text === "plain words", "a link NanoGPT can't open is uploaded instead" + say("refused"));
+      for (const id of ["dead", "page"]) ok(of(id).length === 1 && /could not open the link/.test(view[id].error), "a web page is not uploaded as audio, and NanoGPT's reason is shown" + say(id));
       ok(!of("badlink").length && /The public link must start with https:/.test(view.badlink.error), "a pasted link that isn't https stops before anything is sent" + say("badlink"));
       const asked = (id) => { const { file, file_url, model, language, ...rest } = of(id)[0]?.body || {}; return JSON.stringify(rest); };
       const said = (id, text, request) => ok(of(id).length === 1 && view[id].text === text && asked(id) === JSON.stringify(request), `${id}: the output and the request` + say(id));
@@ -235,13 +246,17 @@ async function browser() {
       ok(/couldn’t download this file/.test(view.resized.error), "a picture the browser can't download says so" + say("resized"));
       ok(/video is too large/.test(view.watched.error) && !/Trim/.test(view.watched.error), "a video too large for a chat model isn't sent to Trim" + say("watched"));
       ok(/no sound/.test(view.silent.error), "a video without sound" + say("silent"));
-      ok(/set to Still image/.test(view.used.error) && !sends.some((s) => /chat/.test(s.path)), "a 3D picture wired as a video stops before anything is sent" + say("used"));
+      const chats = sends.filter((s) => /chat/.test(s.path)).map((s) => JSON.stringify(s.body));
+      ok(/set to Still image/.test(view.used.error) && !chats.some((c) => c.includes('"used"')), "a 3D picture wired as a video stops before anything is sent" + say("used"));
+      ok(chats.length === 1 && chats[0].includes('"both"') && /image_url/.test(chats[0]) && !/video/.test(chats[0]) && view.both.text === "a picture", "a 3D step whose picture is wired too still runs" + say("both"));
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };
     const results = async (where, start, look) => {
       for (let round = 1; round <= 4; round++) {
         if (round === 3) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
-        await run(start); check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
+        await run(start);
+        ok(await run(`localStorage.getItem("ngpt_key") === "offline-key"`), `a refused status check keeps the key (${where}, run ${round})`);
+        check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
       }
     };
     const ids = JSON.stringify(CASES.map((c) => c[0])), graph = JSON.stringify(CASES);

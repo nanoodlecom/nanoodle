@@ -14275,8 +14275,10 @@ function invalidWireMessage(links, byId, ids){
   return null;
 }
 // Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+// With both outputs wired into one step, that step gets the picture.
 function stillRenderMessage(links, id, nodeOf, outOf){
-  const still = links.some(l=> l.to.node===id && l.from.port==="video" && nodeOf(l.from.node)?.type==="render3d" && outOf(l.from.node)?.image);
+  const wired = (src, port)=> links.some(l=> l.to.node===id && l.from.node===src && l.from.port===port);
+  const still = links.some(({from})=> wired(from.node, "video") && !wired(from.node, "image") && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image);
   return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
 }
 function competingInputMessage(links, include){
@@ -16124,10 +16126,18 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
 }
 const sleep = (ms)=> new Promise(res=> setTimeout(res, ms));
 // A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
+// A data URL is decoded, because the site's connect-src disallows fetch(data:...). A dead link's error page is not a clip.
 async function transcriptForm(audioUrl, fields, signal){
   let blob;
-  try{ blob = await (await fetch(audioUrl, {signal})).blob(); }
-  catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
+  try{
+    if(audioUrl.startsWith("data:")) blob = new Blob([dataUrlToBytes(audioUrl)], { type:audioUrl.slice(5).split(/[;,]/)[0] });
+    else{
+      const r = await fetch(audioUrl, {signal});
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      blob = await r.blob();
+      if(/html|json/i.test(blob.type)) throw new Error(blob.type);
+    }
+  }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
   if(blob.size > 3.5*1024*1024)
     throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
   const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
