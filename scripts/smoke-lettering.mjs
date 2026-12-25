@@ -163,13 +163,13 @@ export async function verifyLetteringWires(browser, { origin }){
         for(const [p, kind] of Object.entries(also)){ const m = addNode(media[kind][0], 40, 500, media[kind][1]); extra.push(m.id); connect(m.id, kind, n.id, p); }
         const offered = !!n.el.querySelector(`.port[data-dir="in"][data-port="${port}"]`), joined = connect("word", "image", n.id, port);
         await runGroup([n.id]);
-        const out = { offered, joined, status:n.el.dataset.status, image:n.out?.image || "", says:n.el.innerText.slice(0, 600) };
+        const out = { offered, joined, status:n.el.dataset.status, made:n.out?.image || n.out?.video || "", says:n.el.innerText.slice(0, 600) };
         for(const id of [n.id, ...extra]) removeNode(id);
         return out;
       }, { type, port, fields, also });
       const what = type + "." + port + ": " + to.says;
       assert.ok(to.offered && to.joined, "the port takes the wire. " + what);
-      if(free) assert.ok(to.status==="done" && /^data:image\//.test(to.image) && !sent.length, "it makes a new picture on the device. " + what);
+      if(free) assert.ok(to.status==="done" && /^(data:image\/|blob:)/.test(to.made) && !sent.length, "it makes a new picture or film on the device. " + what);
       else if(reads) assert.ok(sent.some(body=> /data:image\/\w+;base64,[\w+/]{6000}/.test(body.replaceAll("\\/", "/"))), "it sends the picture, resized. " + what);
       else assert.ok(sent.some(body=> body.replaceAll("\\/", "/").includes(bytes)), "it sends the picture as drawn. " + what);
     }
