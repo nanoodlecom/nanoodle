@@ -2,7 +2,8 @@
 /**
  * The 3D model step, for every kind of model the catalog lists: what a finished job returned is kept and can be wired on,
  * whether or not there is a mesh in it, every wired picture is sent under the name the model lists,
- * every list setting can be set, and a step that feeds Render 3D or Slice 3D asks for a file they can open.
+ * every list setting can be set, a step that feeds Render 3D or Slice 3D asks for a file they can open, and a 3D file too large
+ * to send is said to be the problem and can be given as a public link.
  * Runs the real editor in Chrome against a saved copy of the 3D model list, each graph twice on the built-in senders and
  * twice on the bundled library, and looks at what it sends. No key, no paid call: every reply is written here.
  */
@@ -21,7 +22,10 @@ for (const line of ["back view", "left view", "right view", "top view", "bottom 
   "Connect the {side} too. This model takes the views in a fixed order.", "This model takes a 3D file or several pictures, not both. Remove one of them.",
   "one per line, or a JSON list", "There is a mistake in the JSON of “{setting}”.",
   "This step will export GLB, because {node} can’t open other formats.", "{format} file ready. The preview opens GLB only. Save the file to open it in a 3D program.",
-  "This 3D file is {format}, and this step opens {opens}. Set the step that made it to export GLB, then run it again.",
+  "This 3D file is {format}, and this step opens {opens}. Use a GLB file, or set the step that made it to export GLB.",
+  "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.", "The link to the 3D file must start with https://",
+  "This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.",
+  "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.",
   "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire."])
   ok(inAllLanguages(line), "translated: " + line);
 
@@ -234,6 +238,31 @@ async function browser() {
       HTMLAnchorElement.prototype.click = click; return names.join(); })()`);
     ok(saved === "noodle-1.fbx,noodle-1.glb,noodle-1.stl", "Save names the file by what is in it: " + saved);
 
+    // A 3D file over the send limit, and the public link that takes its place.
+    await load({ rig: step("hyper3d/rigging", { model: "mesh" }), dress: step("tripo3d/texture", { model: "mesh", image: "photo" }) });
+    await run(`document.querySelectorAll("dialog[open]").forEach((d) => d.close()), 0`);
+    const link = (id, value) => run(`{ const el = byId("${id}").el.querySelector("[data-mesh-link]"); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event("change")); }`);
+    const input = (id) => run(`(() => { const n = byId("${id}"), note = n.el.querySelector("[data-mesh-note]"); return { note: note.hidden ? "" : note.textContent, link: n.el.querySelector("[data-mesh-link]").value, file: !!(n._glbBytes || n.fields.modelFile), shown: n.el.querySelector("[data-glb-in]").textContent }; })()`);
+    ok((await input("rig_model")).note === "", "a small 3D file has no warning");
+    await run(`for (const id of ["rig_model", "dress_model"]) putGlbBytes(byId(id), new Uint8Array(4e6).buffer, "big.glb"); 0`);
+    ok(/^This file is 3\.8 MB\. .* paste a public link/.test((await input("rig_model")).note), "a 3D file too large for the paid step it feeds is said at once: " + (await input("rig_model")).note);
+    for (const engine of ["0", "0", "1", "1"]) for (const id of ["rig", "dress"]) {
+      got = await run(`playSteps(["${id}"], "${engine}")`);
+      ok(!got.posts.length && /This 3D file is too large to send: 3\.8 MB/.test(got.cards[id].error), `the ${id} step blames the 3D file, not a picture (engine ${engine}): ` + got.cards[id].error);
+    }
+    await link("rig_model", "https://files.example.test/big.fbx?sig=1");
+    let given = await input("rig_model"); ok(!given.note && !given.file && given.shown === "big.fbx", "a link takes the place of the file: " + JSON.stringify(given));
+    await run("applyGraphData(JSON.parse(JSON.stringify(serializeGraph()))), 0");
+    for (const engine of ["0", "0", "1", "1"]) { got = await run(`playSteps(["rig"], "${engine}")`); ok(got.posts.length === 1 && got.posts[0].model_url === "https://files.example.test/big.fbx?sig=1", "the link is kept in the workflow and sent as it is: " + JSON.stringify([got.posts, got.cards.rig.error])); }
+    await link("rig_model", "files/big.glb"); got = await run(`playSteps(["rig"], "0")`);
+    ok(!got.posts.length && /must start with https/.test(got.cards.rig_model.error), "a link that isn't one stops the run: " + got.cards.rig_model.error);
+    await run(`putGlbBytes(byId("rig_model"), new Uint8Array(4e3).buffer, "small.glb"), 0`);
+    given = await input("rig_model"); ok(given.file && !given.link && !given.note, "a new file takes the place of the link: " + JSON.stringify(given));
+    await load({ show: ["render3d", {}, { model: "mesh" }], cut: ["slice-3d", {}, { model: "mesh" }] });
+    for (const id of ["show_model", "cut_model"]) await link(id, "https://files.example.test/big.glb");
+    got = await run(`playSteps(["show", "cut"], "0")`);
+    for (const id of ["show", "cut"]) ok(/can’t read the 3D file behind this link/.test(got.cards[id].error), `a link the page can't read is said to be the problem (${id}): ` + got.cards[id].error);
+
     // Settings that hold a list, and a prompt whose description happens to mention a link.
     await load({ rig: step("hyper3d/rigging", { model: "mesh" }, { animation_presets: ["walk"] }), low: step("hyper3d/lowpoly", { image: "photo" }), big: step("meshy/v7.5", { image: "photo" }), t3: step("meshy/t3-preview", { image: "photo" }) });
     ok(await run(`["animation_presets", "animation_urls", "hierarchy"].map((k) => byId("rig").el.querySelector('textarea[data-of="' + k + '"]')?.value).join("|")`) === "walk||", "a rig's lists are shown, and a saved one is kept");
@@ -250,6 +279,16 @@ async function browser() {
     }
     await type("rig", "hierarchy", '[{"name":'); got = await run(`playSteps(["rig"], "0")`);
     ok(!got.posts.length && /mistake in the JSON of “Custom bone hierarchy”/.test(got.cards.rig.error), "a slip in the JSON stops the step before it is paid for: " + got.cards.rig.error);
+
+    // The same 3D input in the player.
+    await send("Page.navigate", { url: origin + "/play.html" });
+    await until(`location.pathname === "/play.html" && document.readyState === "complete" && !!window.NoodleApp`);
+    const app = (fields, next) => run(`(async () => { const g = NoodleApp.materialize(${JSON.stringify({ v: 1, nodes: [{ id: "a", type: "mupload", x: 0, y: 0, fields }, ...(next ? [{ id: "b", type: next, x: 0, y: 0, fields: {} }] : [])], links: next ? [{ id: "l", from: { node: "a", port: "model" }, to: { node: "b", port: "model" } }] : [] })}), said = []; await NoodleApp.runGraph(g, { onStatus: (id, state, text) => { if (state === "error") said.push(text); } }); return { model: g.nodes[0].out.model, said: said.join() }; })()`);
+    const far = "https://files.example.test/big.glb";
+    ok((await app({ model: "", url: far })).model === far, "an app uses the link of a 3D input");
+    ok((await app({ model: "data:model/gltf-binary;base64,AAAA", url: far })).model.startsWith("data:"), "a file picked in an app wins over the link");
+    ok(/no 3D file/.test((await app({ model: "" })).said), "an app still asks for a file when there is no link either");
+    for (const type of ["render3d", "slice-3d"]) { got = await app({ model: "", url: far }, type); ok(/can’t read the 3D file behind this link/.test(got.said), `an app that can't read a link says so (${type}): ` + got.said); }
   } catch (e) { ok(false, e.message); }
   finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 }

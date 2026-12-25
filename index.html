@@ -7787,8 +7787,10 @@ const NODE_TYPES = {
     kw:"glb gltf ply gaussian splat mesh upload import 3d file model",
     inputs:[], outputs:[{name:"model", type:"model3d"}], preview:"none",
     body:(n)=>`
-      <div class="uprev glb-stage" data-uprev data-glb-in>${(n.fields.model || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name)) ? "" : `<span class="dim empt">${esc(t("no 3D file yet"))}<small>${esc(t("drop a .glb, .gltf or .ply"))}</small></span>`}</div>
+      <div class="uprev glb-stage" data-uprev data-glb-in>${(n.fields.model || n.fields.url || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name)) ? "" : `<span class="dim empt">${esc(t("no 3D file yet"))}<small>${esc(t("drop a .glb, .gltf or .ply"))}</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ <span>${esc(t("Upload 3D file"))}</span></button></div>
+      <div><label>${esc(t("or a public link"))}</label><input type="url" data-mesh-link spellcheck="false" value="${esc(n.fields.url||"")}" placeholder="https://…/model.glb"/></div>
+      <div class="fhint" data-mesh-note role="status" hidden></div>
       <input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" hidden data-upfile/>
       <div class="acts" data-macts${(n.fields.model || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name))?"":" hidden"}><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>
       ${optFlagHtml(n)}`,
@@ -7798,6 +7800,9 @@ const NODE_TYPES = {
       if(!source.fields.model) await restoreUploadedModel(source);
       if(source._glbBytes || source._glbBlob) return { model: glbDownloadUrl(source) };
       if(n.fields.model) return { model: n.fields.model };
+      const link = String(n.fields.url || "").trim();
+      if(link && !/^https:\/\//i.test(link)) throw new Error(t("The link to the 3D file must start with https://"));
+      if(link) return { model: link };
       if(optNode(n)) return { model:"" };
       throw new Error("no 3D file — drop a .glb, .gltf or .ply first");
     }
@@ -9522,6 +9527,8 @@ function wiredPictures(n, inp){
 }
 // The step's inputs with every picture it will send made to fit, next to its text and any local sound,
 // clip or mesh. An avatar is left out: fitPortrait weighs its picture against the audio of each attempt.
+// A 3D file can't be made smaller here, so it is the one to blame, whatever pictures go with it. size: its characters in the request.
+const meshTooLarge = (size)=> t("This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.").replace("{size}", (size*0.75/1048576).toFixed(1));
 async function withFittedPictures(n, inp){
   n._sent = null;   // the notes of an earlier run
   if(!PICTURE_PORTS[n.type]) return inp;
@@ -9532,17 +9539,19 @@ async function withFittedPictures(n, inp){
   if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light)) return inp;   // the usual case: nothing to do
   const sent = await sentPictures(n, out);
   if(!sent.length) return inp;
-  let room = PICTURE_ROOM - textWeight(n.fields);
+  let room = PICTURE_ROOM - textWeight(n.fields), mesh = 0;
   for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
   for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""]]){
     if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
     // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
-    if(isLocalMedia(out[k]) || linked && k==="audio") room -= (await urlToDataUrl(out[k]).catch(()=> "")).length;
+    const size = isLocalMedia(out[k]) || linked && k==="audio" ? (await urlToDataUrl(out[k]).catch(()=> "")).length : 0;
+    room -= size;
+    if(k==="model") mesh = size;
   }
   const mask = n.type==="inpaint" && (out.mask!=null ? out.mask : n.fields.mask);
   if(mask) room -= (await maskToSource(mask, sent[0].url)).length;
   const fitted = await fitPictures(sent.map(p=> p.url), room);
-  if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+  if(!fitted) throw new Error(mesh ? meshTooLarge(mesh) : t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
   notePictures(n, fitted);
   for(const k in out) if(Array.isArray(out[k])) out[k] = out[k].slice();   // the list belongs to the step it came from
   sent.forEach((p, i)=>{ if(Array.isArray(out[p.port])) out[p.port][p.i] = fitted[i].url; else out[p.port] = fitted[i].url; });
@@ -10784,13 +10793,15 @@ async function meshFormatOf(source, signal){
   if(b.length>=84 && 84 + 50*new DataView(b.buffer).getUint32(80, true)===file.size) return "stl";
   return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
 }
+// A 3D file on a host that lets no other page read it, or an app that may only read from nano-gpt.com.
+const unreadMesh = (url, e)=> /^https?:/i.test(url) && /Failed to fetch|Load failed|NetworkError|couldn't download media/i.test(e?.message || "") ? new Error(t("This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.")) : e;
 // Render 3D and Slice 3D open GLB, glTF and, for slices, PLY. When one fails on another kind of file, the message names that kind.
 async function openMesh(source, opens, signal, work){
   try{ return await work(); }
   catch(e){
     const format = signal?.aborted ? "" : await meshFormatOf(source, signal).catch(()=> "");
-    if(!format || opens.includes(format)) throw e;
-    throw new Error(t("This 3D file is {format}, and this step opens {opens}. Set the step that made it to export GLB, then run it again.")
+    if(!format || opens.includes(format)) throw unreadMesh(source, e);
+    throw new Error(t("This 3D file is {format}, and this step opens {opens}. Use a GLB file, or set the step that made it to export GLB.")
       .replace("{format}", format.toUpperCase()).replace("{opens}", opens.map(x=> x==="gltf" ? "glTF" : x.toUpperCase()).join(", ")));
   }
 }
@@ -11036,6 +11047,7 @@ function putGlbBytes(n, bytes, name){
     return;
   }
   storeUploadedModel(n, buf, name);
+  delete n.fields.url;   // one 3D file at a time
   if(n._glbBlob){ try{ URL.revokeObjectURL(n._glbBlob); }catch(_){} }
   n._glbBlob = URL.createObjectURL(new Blob([buf], {type:modelFileMime(n._glbName)}));
   delete n._sig;
@@ -11043,7 +11055,16 @@ function putGlbBytes(n, bytes, name){
   const acts = n.el && n.el.querySelector("[data-macts]");
   if(acts) acts.hidden = false;
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs(n);
+  noteMesh(n);
   save();
+}
+// Under a 3D input: a file too large for a paid step is said now, not after Run.
+function noteMesh(n){
+  const link = n.el?.querySelector("[data-mesh-link]"), note = n.el?.querySelector("[data-mesh-note]"); if(!note) return;
+  if(link!==document.activeElement) link.value = n.fields.url || "";
+  const bytes = n._glbSize || n.fields.modelFile?.size || 0, paid = graph.links.some(l=> l.from.node===n.id && byId(l.to.node)?.type==="model3d");
+  note.hidden = !(paid && bytes*4/3 > PICTURE_ROOM);
+  note.textContent = note.hidden ? "" : t("This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.").replace("{size}", (bytes/1048576).toFixed(1));
 }
 async function readUploadedModel(id, stub){
   if(!stub?.name) return null;
@@ -11086,6 +11107,7 @@ function showMupload(n){
     return;
   }
   if(typeof n.fields.model==="string" && n.fields.model) mountGlbStage(n, host, n.fields.model, "in", { allowRemote:false });
+  else if(n.fields.url) host.textContent = String(n.fields.url).split(/[?#]/)[0].split("/").pop() || n.fields.url;   // only its name: a shared workflow must not fetch a link by itself
 }
 function mountMupload(n){
   const el = n.el;
@@ -11121,7 +11143,22 @@ function mountMupload(n){
   const href = ()=> glbDownloadUrl(n);
   if(dl) dl.addEventListener("click", e=>{ e.stopPropagation(); const u = href(); if(u) downloadUrl(u, n._glbName || n.fields.modelFile?.name || glbFilename(n)); });
   if(op) op.addEventListener("click", e=>{ e.stopPropagation(); const u = href(); if(u) openUrl(u); });
+  const link = el.querySelector("[data-mesh-link]");
+  link.addEventListener("pointerdown", e=> e.stopPropagation());
+  link.addEventListener("change", ()=>{
+    pushUndo();
+    n.fields.url = link.value.trim();
+    if(n.fields.url){   // it takes the place of the uploaded file
+      releaseGlb(n, "in");
+      if(n._glbBlob) URL.revokeObjectURL(n._glbBlob);
+      delete n._glbBytes; delete n._glbBlob; delete n._glbName; delete n._glbSize; delete n.fields.modelFile;
+      n.fields.model = "";
+    }else delete n.fields.url;
+    delete n._sig;
+    rerenderNode(n); save();
+  });
   showMupload(n);
+  noteMesh(n);
 }
 function canvasDropPoint(e){
   const ed = editor.getBoundingClientRect();
@@ -11945,6 +11982,7 @@ function removeLink(id){
   if(tn?.type==="model3d") refreshModel3dPorts(tn);
   const fn = l && byId(l.from.node);
   if(fn?.type==="model3d" && fn!==tn) refreshModel3dPorts(fn);   // a port kept only for this wire goes with it
+  if(fn?.type==="mupload") noteMesh(fn);
   save();
 }
 function refreshPortFills(){
@@ -12423,7 +12461,9 @@ function connect(fromNode, fromPort, toNode, toPort){
   // lands, or dest/req still show the pre-wire target (typeof guard: check harnesses
   // extract connect() alone, without the endpoint UI)
   if(typeof refreshEndpointUI==="function" && tn?.type==="endpoint") refreshEndpointUI(tn);
-  for(const x of [tn, byId(fromNode)]) if(x?.type==="model3d") refreshModel3dPorts(x);   // a 3D step's note depends on what it feeds
+  const fn = byId(fromNode);
+  for(const x of [tn, fn]) if(x?.type==="model3d") refreshModel3dPorts(x);   // a 3D step's note depends on what it feeds
+  if(fn?.type==="mupload") noteMesh(fn);
   save();
   return true;
 }
@@ -15321,6 +15361,7 @@ const CTX = {
     if(!runId){
       const payload = JSON.stringify(body);
       if(payload.length > MEDIA_INLINE_MAX){
+        if(/^data:/.test(body.model_url)) throw new Error(meshTooLarge(body.model_url.length));
         if(opts.mediaKind==="model3d")
           throw new Error("This 3D photo is a bit large (~4 MB max). nanoodle sends it inline rather than uploading it, so NanoGPT's edge won't accept it. Use a smaller photo.");
         throw new Error("This audio/video is a bit large (~4 MB max). nanoodle sends media inline rather than uploading it (no S3 here), so NanoGPT's edge won't accept it. Use a shorter clip — the ✂️ Trim node can cut audio down to size.");
@@ -26233,7 +26274,7 @@ $("signout").onclick = ()=> setKey(null);
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
   const DESC_FIELDS = {
     text:{ main:"text", fields:{ text:"the literal string" } },
-    upload:{ fields:{} }, aupload:{ fields:{} }, vupload:{ fields:{} }, mupload:{ fields:{} },
+    upload:{ fields:{} }, aupload:{ fields:{} }, vupload:{ fields:{} }, mupload:{ fields:{ url:"public https link to a 3D file (any size), used when nothing is uploaded" } },
     model3d:{ main:"prompt", fields:{
       model:"3D model id (optional; default tripo3d/v2.5). Use a text+image model when only a prompt is wired",
       prompt:"prompt when the model accepts text",
