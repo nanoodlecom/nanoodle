@@ -14368,6 +14368,8 @@ window.NoodleApp = (function () {
   "Picture sent at {size} to fit the size limit.":{es:"Imagen enviada a {size} para no superar el límite de tamaño.",fr:"Image envoyée en {size} pour respecter la limite de taille.",de:"Bild mit {size} gesendet, damit es unter der Größengrenze bleibt.",pt:"Imagem enviada em {size} para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、画像を {size} で送信しました。"},
   "Pictures sent at {size} to fit the size limit.":{es:"Imágenes enviadas a {size} para no superar el límite de tamaño.",fr:"Images envoyées en {size} pour respecter la limite de taille.",de:"Bilder mit {size} gesendet, damit sie unter der Größengrenze bleiben.",pt:"Imagens enviadas em {size} para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、画像を {size} で送信しました。"},
   "Used the first {used} s of {total} s of audio.":{es:"Se usaron los primeros {used} s de {total} s de audio.",fr:"Seules les {used} premières secondes sur {total} s d’audio ont été utilisées.",de:"Es wurden die ersten {used} s von {total} s Audio verwendet.",pt:"Foram usados os primeiros {used} s de {total} s de áudio.",ja:"音声 {total} 秒のうち、最初の {used} 秒を使用しました。"},
+  "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.":{es:"Este archivo 3D es demasiado grande para enviarlo: {size} MB, y el límite es de unos 3 MB. Usa un archivo más pequeño o pon en la entrada 3D un enlace público al archivo.",fr:"Ce fichier 3D est trop volumineux pour être envoyé : {size} Mo, pour une limite d’environ 3 Mo. Utilisez un fichier plus petit, ou donnez à l’entrée 3D un lien public vers celui-ci.",de:"Diese 3D-Datei ist zu groß zum Senden: {size} MB, das Limit liegt bei etwa 3 MB. Nimm eine kleinere Datei oder gib dem 3D-Eingang einen öffentlichen Link darauf.",pt:"Este arquivo 3D é grande demais para enviar: {size} MB, e o limite é de cerca de 3 MB. Use um arquivo menor ou dê à entrada 3D um link público para ele.",ja:"この 3D ファイルは大きすぎて送れません（{size} MB、上限は約 3 MB）。小さいファイルを使うか、3D 入力に公開リンクを入れてください。"},
+  "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.":{es:"Esta página no puede leer el archivo 3D de este enlace. Guarda el archivo y súbelo en una entrada 3D.",fr:"Cette page ne peut pas lire le fichier 3D derrière ce lien. Enregistrez le fichier, puis importez-le dans une entrée 3D.",de:"Diese Seite kann die 3D-Datei hinter diesem Link nicht lesen. Speichere die Datei und lade sie dann in einem 3D-Eingang hoch.",pt:"Esta página não consegue ler o arquivo 3D deste link. Salve o arquivo e envie-o em uma entrada 3D.",ja:"このページからは、リンク先の 3D ファイルを読み込めません。ファイルを保存してから、3D 入力にアップロードしてください。"},
   "This audio is too large to send. Use the Trim audio step to keep {n} seconds or less, then run again.":{es:"Este audio es demasiado grande para enviarlo. Usa el paso Recortar audio para dejarlo en {n} segundos o menos y ejecuta de nuevo.",fr:"Cet audio est trop volumineux pour être envoyé. Utilisez l’étape Rogner l’audio pour garder {n} secondes au maximum, puis relancez.",de:"Dieses Audio ist zu groß zum Senden. Kürze es mit dem Schritt „Audio zuschneiden“ auf höchstens {n} Sekunden und starte erneut.",pt:"Este áudio é grande demais para enviar. Use a etapa Cortar áudio para deixar {n} segundos ou menos e execute de novo.",ja:"この音声は大きすぎて送信できません。「音声をトリム」ステップで {n} 秒以下にしてから、もう一度実行してください。"},
   "These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip.":{es:"Estos archivos son demasiado grandes para enviarlos juntos (unos 4 MB). Usa menos imágenes o un clip más corto.",fr:"Ces fichiers sont trop volumineux pour être envoyés ensemble (environ 4 Mo). Utilisez moins d’images ou un clip plus court.",de:"Diese Dateien sind zusammen zu groß zum Senden (etwa 4 MB). Verwende weniger Bilder oder einen kürzeren Clip.",pt:"Estes arquivos são grandes demais para enviar juntos (cerca de 4 MB). Use menos imagens ou um clipe mais curto.",ja:"これらのファイルは合わせると大きすぎて送信できません（約4 MBまで）。画像を減らすか、短いクリップを使ってください。"},
   "couldn’t read that image":{es:"no se pudo leer esa imagen",fr:"impossible de lire cette image",de:"Bild konnte nicht gelesen werden",pt:"não foi possível ler essa imagem",ja:"画像を読み込めませんでした"},
@@ -16071,6 +16073,8 @@ function imgExtra(n){
       return await pollTranscript(model, job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
     }
   }; }
+  // A 3D file on a host that lets no other page read it, or an app that may only read from nano-gpt.com.
+  const unreadMesh = (url, e)=> /^https?:/i.test(url) && /Failed to fetch|Load failed|NetworkError|couldn't download media/i.test(e?.message || "") ? new Error(t("This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.")) : e;
   // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
   // Generated music/video come back as URLs on the provider's media CDN, which serves them for
   // playback but sends no CORS headers — the browser can play them yet can't fetch their bytes to
@@ -17274,7 +17278,7 @@ return "image/png";
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
   const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
-  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
+  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^(image\d*|reference)$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
   const isPicture = (u)=> /^data:image\//.test(u);
@@ -17351,6 +17355,8 @@ return "image/png";
   }
   // The step's inputs with every picture it will send made to fit, next to its text and any local sound,
   // clip or mesh. An avatar is left out: fitPortrait weighs its picture against the audio of each attempt.
+  // A 3D file can't be made smaller here, so it is the one to blame, whatever pictures go with it. size: its characters in the request.
+  const meshTooLarge = (size)=> t("This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.").replace("{size}", (size*0.75/1048576).toFixed(1));
   async function withFittedPictures(n, inp){
     n._sent = null;   // the notes of an earlier run
     if(!PICTURE_PORTS[n.type]) return inp;
@@ -17361,17 +17367,19 @@ return "image/png";
     if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light)) return inp;   // the usual case: nothing to do
     const sent = await sentPictures(n, out);
     if(!sent.length) return inp;
-    let room = PICTURE_ROOM - textWeight(n.fields);
+    let room = PICTURE_ROOM - textWeight(n.fields), mesh = 0;
     for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
     for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""]]){
       if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
       // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
-      if(isLocalMedia(out[k]) || linked && k==="audio") room -= (await urlToDataUrl(out[k]).catch(()=> "")).length;
+      const size = isLocalMedia(out[k]) || linked && k==="audio" ? (await urlToDataUrl(out[k]).catch(()=> "")).length : 0;
+      room -= size;
+      if(k==="model") mesh = size;
     }
     const mask = n.type==="inpaint" && (out.mask!=null ? out.mask : n.fields.mask);
     if(mask) room -= (await maskToSource(mask, sent[0].url)).length;
     const fitted = await fitPictures(sent.map(p=> p.url), room);
-    if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+    if(!fitted) throw new Error(mesh ? meshTooLarge(mesh) : t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
     notePictures(n, fitted);
     for(const k in out) if(Array.isArray(out[k])) out[k] = out[k].slice();   // the list belongs to the step it came from
     sent.forEach((p, i)=>{ if(Array.isArray(out[p.port])) out[p.port][p.i] = fitted[i].url; else out[p.port] = fitted[i].url; });
@@ -18183,7 +18191,7 @@ const STEP_SYMBOLS = {
     },
     mupload: {
       em:"📦", title:"3D input", inputs:[], outputs:[{name:"model",type:"model3d"}],
-      run:n=>window.NanoodleEngine.RUNNERS.mupload(n)
+      run:n=>window.NanoodleEngine.RUNNERS.mupload(n.fields.model || !n.fields.url ? n : { ...n, fields:{ ...n.fields, model:n.fields.url } })   // a file, else the public link
     },
     choice: {
       em:"🔘", title:"Choice", inputs:[], outputs:[{name:"text", type:"text"}],
@@ -18337,7 +18345,7 @@ const STEP_SYMBOLS = {
       em:"🧩", title:"Slice 3D",
       inputs:[{name:"model",type:"model3d"},{name:"paletteImage",type:"image"}],
       outputs:[{name:"sheet",type:"image"},{name:"layout",type:"text"},{name:"image",type:"image"}],
-      run:(n,inp)=>window.NanoodleEngine.RUNNERS["slice-3d"](n,inp,{signal:ABORT?.signal})
+      run:(n,inp)=>window.NanoodleEngine.RUNNERS["slice-3d"](n,inp,{signal:ABORT?.signal}).catch(e=>{ throw unreadMesh(inp.model, e); })
     },
     render3d: {
       em:"🧊", title:"Render 3D",
@@ -18352,7 +18360,7 @@ const STEP_SYMBOLS = {
           throw new Error("Could not load the Render 3D scene. Reopen the app online or export it again.");
         }
         return local.render3d(inp.model, n.fields, {decodeData:window.NanoodleEngine?.dataUrlBytes,
-          mp4Writer:window.NanoodleEngine.MP4CAT.writer, signal, progress:onProgress || (()=>{}), createScene});
+          mp4Writer:window.NanoodleEngine.MP4CAT.writer, signal, progress:onProgress || (()=>{}), createScene}).catch(e=>{ throw unreadMesh(inp.model, e); });
       }
     },
     "sprite-stack-render": {
@@ -20899,7 +20907,8 @@ const PROMPT_CAPS = {
       ctrl = '<textarea id="'+id+'" '+di+' placeholder="'+esc(t(ph))+'">\n'+esc(cur||"")+'</textarea>';
     }
     else if(it.kind==="model3d")
-      ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'></div>';
+      ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'>'
+           + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '</div>';
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
            + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
@@ -23960,7 +23969,7 @@ function previewCspForGraph(graph){
   // here logs a policy error even on previews without a custom endpoint.
   const extra = ["http://127.0.0.1:*", "http://localhost:*"];
   ((graph && graph.nodes) || []).forEach(n=>{
-    if(!n || n.type!=="endpoint") return;
+    if(!n || n.type!=="endpoint" && n.type!=="mupload") return;   // a 3D input's public link is read in the page
     try{
       const u = new URL(String(n.fields && n.fields.url || "").trim());
       if(u.protocol==="http:" || u.protocol==="https:") extra.push(u.origin);

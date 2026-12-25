@@ -63,6 +63,7 @@ const ctx = {
   mountComment: () => {},
   mountEndpoint: () => {},
   endpointOutPort: () => ({ name: "text", type: "text" }),
+  model3dOutputPorts: () => [{ name: "model", type: "model3d" }],
   endpointRouted: (n) => n,
   runEndpoint: () => {},
   runSpriteNode: () => {},

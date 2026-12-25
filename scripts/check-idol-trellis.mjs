@@ -24,9 +24,9 @@ const ctx = vm.createContext({
   NODE_TYPES: { model3d: { modelKind: "model3d", preview: "model3d" } },
   graph: { nodes: [], links: [] },
   effectiveModelFields: n => n.effective || n.fields,
-  releaseGlb() {},
+  releaseGlb() {}, refreshModel3dOutputs() {}, refreshModel3dNote() {}, showModel3dFiles() {},
 });
-vm.runInContext(["fmtUsdPlain", "model3dPriceLabels", "norm3d", "model3dStatusUrl", "isSplatOutput", "glbFilename", "glbPreviewUrl", "refreshSliceOutputs", "showResult", "imageOutputIsGif", "nodeUnitUsd", "workflowCost"].map(fn).join("\n"), ctx);
+vm.runInContext(["fmtUsdPlain", "model3dPriceLabels", "norm3d", "model3dStatusUrl", "isSplatOutput", "glbFilename", "fileExt", "fileKind", "glbPreviewUrl", "refreshSliceOutputs", "showResult", "imageOutputIsGif", "nodeUnitUsd", "workflowCost"].map(fn).join("\n"), ctx);
 const trellis = ctx.norm3d(catalog.find(m => m.id.includes("trellis-2")));
 ctx.catItem = (_kind, id) => id === trellis.id ? trellis : null;
 for (const [resolution, base] of [[512, 0.1], [1024, 0.2], [1536, 0.4]]) {
