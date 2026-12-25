@@ -7294,12 +7294,6 @@ function meshProblem(n, links, byId){
   }
   return "";
 }
-// Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
-function meshLinkProblem(n, links, byId){
-  if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> src?.type==="build3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
-  return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
-}
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
 function lyricsProblem(n, links, byId){
@@ -13889,6 +13883,12 @@ function mountGlbStage(n, host, source, which, opts){
   }).catch(()=>{
     if(host.isConnected) host.innerHTML = `<div class="glb-err">${esc(t("couldn’t load the 3D viewer"))}</div>`;
   });
+}
+// Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
+function meshLinkProblem(n, links, byId){
+  if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
+  const local = (src)=> src?.type==="build3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
   const kind = /\.(ply|fbx|obj|stl)$/i.exec(name)?.[1].toLowerCase();
