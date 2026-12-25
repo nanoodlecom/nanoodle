@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { runRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -75,6 +76,7 @@ const ctx = {
   t: (s) => s,
 };
 vm.createContext(ctx);
+vm.runInContext(runRules, ctx);
 
 const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
@@ -247,6 +249,7 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   });
   const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve"];
   vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
+  ctx.byId=()=>null;
   const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
   ctx.openQuickAdd(1198,230,origin);
   function passed(condition,name){ if(!condition) throw new Error(name); console.log("✓",name); }

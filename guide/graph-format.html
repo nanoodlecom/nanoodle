@@ -156,6 +156,8 @@
         <code>1024x1024</code> sets both. A text that fits nothing stops the step before it sends anything. A setting the model
         doesn’t have is ignored. A switch, a free text or a name that no model has stops the run before it starts. These wires work in the editor and in apps. The command-line runners don’t
         read them this way yet.</li>
+        <li><strong>Run only if.</strong> Every step that runs also has an input named <code>runIf</code>. It decides
+        whether the step runs, and nothing else. <a href="#run-only-if">See how to use it</a>.</li>
       </ul>
 
       <h2 id="node-types">Node types</h2>
@@ -163,7 +165,7 @@
       or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
-      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Document input and Split text run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample.</p>
+      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Document input and Split text run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample. They don’t know <a href="#run-only-if"><code>runIf</code></a> either.</p>
       <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
       connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
       feeds the <code>sheet</code> input of Sprite stack render.</p>
@@ -242,6 +244,23 @@
       leaves a prompt you typed in the next step as it is. The two routes can end in one input.</p>
       <p>Check the <a href="/guide/run-headless#what-runs-where">executor requirements</a>
       before running media workflows. Some editor features depend on the version you installed.</p>
+
+      <h2 id="run-only-if">Run a step only if</h2>
+      <p>A <code>yes</code> or <code>no</code> wire into a prompt brings the text that Decide judged, and that text replaces
+      the prompt you typed. When each side has its own typed prompt, wire the answer into <code>runIf</code> instead.
+      That input only decides whether the step runs. It leaves every field as it is. Steps without a text input,
+      such as Combine videos, Mix audio and Resize, have it too.</p>
+      <p>In the editor, drag <code>yes</code> or <code>no</code> onto the top of a card. You can also select the card and
+      press <strong>run only if</strong> beside its name. The card then says what it waits for, such as
+      “runs only if: Decide yes”. The Text, Choice and upload steps have no such input.</p>
+      <ul>
+        <li>With several wires into <code>runIf</code>, one open wire is enough. To ask for two answers, let the second
+        Decide itself run only if the first says yes.</li>
+        <li>The other inputs keep their own rule. If the step that feeds one of them didn’t run, this step doesn’t either.</li>
+        <li>A step that didn’t run passes nothing on, so the steps after it stay off as well. You pay for none of them.</li>
+        <li>In a workflow file, any output can go into <code>runIf</code>. It is open when something comes through. An
+        optional Text that is left empty keeps the step from running.</li>
+      </ul>
 
       <h2>Uploads and published samples</h2>
       <p>A local file can contain your uploads. Review it before sharing. An example may instead
