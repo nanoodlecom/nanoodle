@@ -342,8 +342,10 @@ async function browser() {
 
     // A file that is not a picture is refused where the eyes are, also on a screen too short for the dialog's heading.
     await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: false });
-    await run(`(()=>{ const d = new DataTransfer(); d.items.add(new File(["x"], "a.txt", {type:"text/plain"})); document.querySelector("#texstudio .txview").dispatchEvent(new DragEvent("drop", {bubbles:true, cancelable:true, dataTransfer:d})); })()`);
-    ok(await run(`(()=>{ const e = [...document.querySelectorAll('#texstudio p')].find(p=> /isn’t a picture/.test(p.textContent) && !p.classList.contains('vh')); if(!e) return false; const r = e.getBoundingClientRect(), v = document.querySelector('#texstudio .tx-frame').getBoundingClientRect(); return r.width > 100 && r.height > 10 && r.top >= v.top && r.bottom <= v.bottom; })()`) && /isn’t a picture/.test(await q("[data-tx=say]")), "a file that is not a picture is refused in words over the preview");
+    await run(`(()=>{ const d = new DataTransfer(); d.items.add(new File(["x"], "a.txt", {type:"text/plain"})); document.querySelector("#texstudio .txview").dispatchEvent(new DragEvent("drop", {bubbles:true, cancelable:true, dataTransfer:d}));
+      // Looked at in the same moment: a drawing that ends right after it says so in the same place.
+      window.refused = document.querySelector("#texstudio [data-tx=say]").textContent; })()`);
+    ok(await run(`(()=>{ const e = [...document.querySelectorAll('#texstudio p')].find(p=> /isn’t a picture/.test(p.textContent) && !p.classList.contains('vh')); if(!e) return false; const r = e.getBoundingClientRect(), v = document.querySelector('#texstudio .tx-frame').getBoundingClientRect(); return r.width > 100 && r.height > 10 && r.top >= v.top && r.bottom <= v.bottom; })()`) && /isn’t a picture/.test(await run("refused")), "a file that is not a picture is refused in words over the preview");
     await send("Emulation.clearDeviceMetricsOverride");
 
     // Reopened on a blend, the shelf changes the partner, as it did when the partner was picked.

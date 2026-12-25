@@ -54,6 +54,14 @@ for (const file of ["index.html", "play.html"]) {
   ok(/^This video .*Trim video step\.$/.test(say("video", "audio")) && /^This audio .*Trim audio/.test(say("audio", "image")) && /^These pictures/.test(say("image", "image", "audio")), file + " names what makes a request too large");
 }
 
+// What Trim and Extract audio write for each step that takes sound. A new step that works in the browser belongs in the last row.
+for (const file of ["index.html", "play.html"]) {
+  const page = readFileSync(join(ROOT, file), "utf8"), from = page.indexOf("function withSoundUse("), use = vm.runInNewContext("(" + /[^]*?\n *\}\n/.exec(page.slice(from))[0] + ")");
+  const sound = (type) => use({ id: "cut", fields: {} }, [{ from: { node: "cut" }, to: { node: "next" } }], () => ({ type })).fields.sound;
+  for (const [want, ...types] of [[16000, "transcribe", "llm", "lipsync"], ["fit", "cleanvoice", "endpoint", "game", "remix"], ["full", "trim", "soundtrack", "mixaudio", "vlettering"]])
+    for (const type of types) ok(sound(type) === want, `${file}: a sound cut for ${type} is ${sound(type)}, not ${want}`);
+}
+
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
 if (!chrome) console.log("⊘ sound-steps: no Chrome, so only the texts were checked");
@@ -195,6 +203,7 @@ async function browser() {
       ["heard", "trim", { start: 0.5, length: 1 }, { audio: "stereo" }], ["heardcut", "trim", { start: 0, length: 0.5 }, { audio: "heard:audio" }],
       ["short", "trim", { start: 0, length: 1 }, { audio: "stereo" }], ["short2", "remix", { model: "t/remix", prompt: "short2" }, { audio: "short:audio" }],
       ["large", "trim", { start: 0, length: 40 }, { audio: "minute" }], ["large2", "remix", { model: "t/remix", prompt: "large2" }, { audio: "large:audio" }],
+      ["bed", "trim", { start: 0, length: 40 }, { audio: "minute" }], ["mixed", "mixaudio", {}, { audio: "bed:audio" }],   // the same length into a step that works in the browser
       ["pulled", "extractaudio", { start: 0, length: "" }, { video: "clip" }], ["pulled2", "extractaudio", { start: 0, length: "" }, { video: "clip" }], hear("said", "t/plain", "pulled2:audio"),
       // A model that lists audio_url and modes ("cover" is out of range on purpose), and one that lists nothing ("short2").
       ["cover", "remix", { model: "t/modes", prompt: "cover", strength: 7, repainting_start: 5 }, { audio: "song" }], ["patch", "remix", { model: "t/modes", prompt: "patch", music_mode: "repaint", repainting_start: 5, repainting_end: 9 }, { audio: "song" }],
@@ -246,7 +255,7 @@ async function browser() {
       // The editor's card goes back to Text as soon as the model is known. An app keeps what it was given, so the run stops.
       if (where === "editor") said("gated", "plain words", {}); else ok(!of("gated").length && /can’t return that output/.test(view.gated.error), "an output the model doesn't list stops before anything is sent" + say("gated"));
       // "rate channels seconds", from the WAV header.
-      const wavs = { heard: "48000 2 1", heardcut: "48000 2 0.5", cut: "16000 1 1", short: "48000 2 1", large: "16000 1 40", pulled2: "16000 1 1" };
+      const wavs = { heard: "48000 2 1", heardcut: "48000 2 0.5", cut: "16000 1 1", short: "48000 2 1", large: "16000 1 40", bed: "24000 2 40", pulled2: "16000 1 1" };
       for (const id in wavs) ok(view[id].wav === wavs[id], `${id} is written as ${wavs[id]}` + say(id));
       ok(/^(44100|48000) 1 1(\.0\d*)?$/.test(view.pulled.wav), "Extract audio keeps the video's sound as it is" + say("pulled"));
       const large = sends.find((s) => s.body?.input === "large2"); ok(large && large.chars < 4.4 * 1024 * 1024, `a long clip is sent small enough (${large?.chars})`);
@@ -298,6 +307,8 @@ async function browser() {
     const picker = () => run(`(() => { const pick = byId("empty").el.querySelector('[data-pfsel="voice"]'), drawn = document.querySelector("#wires").innerHTML; redraw(); return [pick.disabled, pick.parentElement.querySelector("[data-samplenote]")?.textContent, drawn === document.querySelector("#wires").innerHTML ? "" : "wires left behind"].join(); })()`);
     const locked = [await picker()]; for (const audio of ["P.stereo", '""']) { await run(`byId("none").fields.audio = ${audio}, save(), 0`); locked.push(await picker()); }
     ok(locked.join("|") === "false,,|true,The voice sample is used instead.,|false,,", `the card locks the voice only while a sample replaces it (${locked.join("|")})`);
+    const noted = await run(`(() => { byId("none").fields.audio = P.stereo; const t = addNode("text", 0, 0, { text: "ben" }); connect(t.id, "text", "empty", "voice"); redraw(); const note = byId("empty").el.querySelector("[data-samplenote]"), seen = !!note?.offsetParent; graph.links.filter((l) => l.from.node === t.id).forEach((l) => removeLink(l.id)); byId("none").fields.audio = ""; save(); return seen; })()`);
+    ok(noted, "and says so beside a voice that comes over a wire");
 
     await open("/play.html", "!!window.NoodleApp?.runGraph");
     await run(`window.app = NoodleApp.materialize(graphs(${graph})), window.small = NoodleApp.materialize(graphs(${JSON.stringify(refusals)})), NoodleApp.${still}`);

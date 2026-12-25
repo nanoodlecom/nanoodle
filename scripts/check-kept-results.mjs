@@ -181,6 +181,18 @@ async function visits({ run, until, open, send, origin }) {
   ok(await tabs() === one && late.done === seen.done && seen.done === PAID.join(), `then the saved one takes its place, with its results (${await tabs()}, ${late.done}, was ${seen.done})`);
   await run(`localStorage.removeItem("slowdb"), 0`); await load(GRAPH);
 
+  // Fields from Split text and a wire into a setting: what they bring counts as what a result was made from.
+  const cut = (speed) => ({ v: 1, nodes: [node("doc", "dupload", { document: "data:text/plain;name=film.txt;base64," + btoa(JSON.stringify({ line: "a fox", link: "https://media.example.test/9" })) }), node("cut", "split", { names: "line\nlink" }), node("speed", "text", { text: speed }), node("voice", "tts", { model: "t/voice", prompt: "" }), node("heard", "transcribe", { model: "t/ears" })],
+    links: [wire("doc", "text", "cut", "text"), wire("cut", "line", "voice", "prompt"), wire("speed", "text", "voice", "speed"), wire("voice", "audio", "heard", "audio")] });
+  await load(cut("1.5")); ok(kinds(await again()) === "voice,heard", "a document, Split text and a wired speed: every paid step runs"); await run("settled()");
+  seen = await visit(); ok(seen.done === "cut,voice,heard", `their results are back (${seen.done})`);
+  ok(await run("byId('cut').out.link") === "https://media.example.test/9", "a web address taken from the text is still a text");
+  ok(!/doc/.test(await run("stored()")), "the document is not stored a second time");
+  ok(kinds(await again()) === "heard", "only the last step is bought");
+  await change("speed", "text", "1.25"); seen = await visit(); ok(seen.done === "cut", `another value on the wire: the voice is not shown (${seen.done})`);
+  ok(kinds(await again()) === "voice,heard", "and is bought again");
+  await load(GRAPH); await again();
+
   // The oldest make room.
   await run("trimResults(1700), settled()");
   const left = (await run("stored()")).split(","); ok(left.length > 0 && left.length < 8, `the oldest results make room (${left})`);

@@ -172,7 +172,7 @@ const ctx = {
   // DOM / UI touchpoints — no-ops (persistence logic doesn't depend on their effects)
   world: { innerHTML: "", style: { transform: "", setProperty() {} } },
   applyWorld() {}, buildNodeEl() {}, redraw() {}, refreshPortFills() {}, refreshAllPrices() {},
-  recompactImageLinks() {}, refreshImageInputs() {}, recompactVideoLinks() {}, refreshVideoInputs() {},
+  recompactImageLinks() {}, refreshImageInputs() {}, recompactVideoLinks() {}, refreshVideoInputs() {}, refreshDocumentInput() {},
   recompactRefLinks() {}, refreshRefInputs() {}, updateNodePrice() {},
   refreshRunEstimate() {}, refreshPromptCaps() {}, syncUndoBtn() {}, flash() {},
   toast(message, kind) { notices.push({ message, kind }); },

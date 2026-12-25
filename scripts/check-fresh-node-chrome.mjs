@@ -14,7 +14,7 @@ for(const {type} of nodes){
   assert.match(html,/class="node-name"[^>]*placeholder="name…"/);
   const hint=type==="text" ? /optional input/ : /blank = random/;
   assert.match(html,hint);
-  const body=html.replace(/<details><summary>Model options<\/summary>[\s\S]*?<\/details>/g,"");
+  const body=html.replace(/<details><summary>(?:Model|Input) options<\/summary>[\s\S]*?<\/details>/g,"");
   assert.doesNotMatch(body,hint);
   console.log(type,"dot: hidden","placeholder: name…","hints top-level: 0");
 }

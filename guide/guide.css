@@ -74,6 +74,7 @@ strong{ color:var(--ink); }
 .wire-key a[href$="?type=audio"]{ --wire:var(--nano-color-audio-port) }
 .wire-key a[href$="?type=model3d"]{ --wire:var(--nano-color-model3d-port) }
 .wire-key [data-type="game"]{ --wire:var(--nano-color-game-port,#ffa94d) }
+.wire-key [data-type="document"]{ --wire:var(--nano-color-document-port,#ead9b5) }
 
 code{ background:var(--panel2); border:1px solid var(--line); border-radius:.35rem;
       padding:.08rem .35rem; font:.86em/1.5 var(--nano-font-mono); color:var(--cyan); }
@@ -300,6 +301,7 @@ main > .medium-label{ margin-bottom:.75rem; }
 .medium-label[data-type="image"],.card[data-symbol="image"]{ --guide-icon:url("/brand/nanoodle-v1.2.0/type-image.svg") }
 .medium-label[data-type="model3d"],.card[data-symbol="model3d"]{ --guide-icon:url("/brand/nanoodle-v1.2.0/type-model3d.svg") }
 .medium-label[data-type="game"],.card[data-symbol="game"]{ --guide-icon:url("/guide/type-game.svg") }
+.medium-label[data-type="document"],.card[data-symbol="document"]{ --guide-icon:url("/guide/type-document.svg") }
 .medium-label[data-type="video"],.card[data-symbol="video"]{ --guide-icon:url("/brand/nanoodle-v1.2.0/type-video.svg") }
 .medium-label[data-type="audio"],.card[data-symbol="audio"]{ --guide-icon:url("/brand/nanoodle-v1.2.0/type-audio.svg") }
 .card[data-symbol="workflow"]{ --guide-icon:url("/brand/nanoodle-v1.2.0/action-workflow.svg") }

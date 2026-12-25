@@ -156,7 +156,7 @@ try {
     "editor chip labels GIF graphs as subtotal + unknown GIF");
   ok(/gifUnknown[\s\S]*?subtotal \+ unknown GIF[\s\S]*?t\("to run"\)/.test(IDX.slice(IDX.indexOf("function refreshRunEstimate("), IDX.indexOf("function refreshRunEstimate(")+2400)),
     "editor uses subtotal label when GIF unknown (not plain 'to run')");
-  ok(/gifUnknown: graphHasGifImageNodesPlay\(\)/.test(PLAY),
+  ok(/const gifUnknown = await graphHasGifImageNodesPlay\(\)[\s\S]{0,300}_runCost = \{[^}]*gifUnknown/.test(PLAY),
     "play refreshRunCost stamps gifUnknown on the forecast");
   ok(/const gifUnknown = !!rc\.gifUnknown;/.test(PLAY),
     "play paintRunCost reads gifUnknown from the forecast (harness-extractable)");

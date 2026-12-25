@@ -16584,12 +16584,55 @@ window.NoodleApp = (function () {
   "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
   "Separator between the two texts":{es:"Separador entre los dos textos",fr:"Séparateur entre les deux textes",de:"Trennzeichen zwischen den beiden Texten",pt:"Separador entre os dois textos",ja:"2つのテキストの区切り文字"},
   "No separator":{es:"Sin separador",fr:"Aucun séparateur",de:"Kein Trennzeichen",pt:"Sem separador",ja:"区切りなし"},
+  "This document is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file.":{es:"Este documento es demasiado grande para enviarlo: {size} MB, y el límite es de unos 3 MB. Usa un archivo más pequeño.",fr:"Ce document est trop volumineux pour être envoyé : {size} Mo, pour une limite d’environ 3 Mo. Utilisez un fichier plus petit.",de:"Dieses Dokument ist zu groß zum Senden: {size} MB, erlaubt sind etwa 3 MB. Nimm eine kleinere Datei.",pt:"Este documento é grande demais para enviar: {size} MB, e o limite é de cerca de 3 MB. Use um arquivo menor.",ja:"このドキュメントは大きすぎて送信できません（{size} MB、上限は約3 MB）。小さいファイルを使ってください。"},
+  "Choose a PDF, .txt, .md or .csv file.":{es:"Elige un archivo PDF, .txt, .md o .csv.",fr:"Choisissez un fichier PDF, .txt, .md ou .csv.",de:"Wähle eine PDF-, .txt-, .md- oder .csv-Datei.",pt:"Escolha um arquivo PDF, .txt, .md ou .csv.",ja:"PDF、.txt、.md、.csv のファイルを選択してください。"},
+  "Choose a .txt, .md or .csv file.":{es:"Elige un archivo .txt, .md o .csv.",fr:"Choisissez un fichier .txt, .md ou .csv.",de:"Wähle eine .txt-, .md- oder .csv-Datei.",pt:"Escolha um arquivo .txt, .md ou .csv.",ja:".txt、.md、.csv のファイルを選択してください。"},
+  "This file is empty.":{es:"Este archivo está vacío.",fr:"Ce fichier est vide.",de:"Diese Datei ist leer.",pt:"Este arquivo está vazio.",ja:"このファイルは空です。"},
+  "Couldn’t read this document. Choose the file again.":{es:"No se pudo leer este documento. Vuelve a elegir el archivo.",fr:"Impossible de lire ce document. Choisissez à nouveau le fichier.",de:"Dieses Dokument konnte nicht gelesen werden. Wähle die Datei noch einmal.",pt:"Não foi possível ler este documento. Escolha o arquivo de novo.",ja:"このドキュメントを読み込めませんでした。ファイルを選び直してください。"},
+  "A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file.":{es:"Un PDF no da texto. Conecta «documento» a un paso LLM o usa un archivo .txt, .md o .csv.",fr:"Un PDF ne donne pas de texte. Reliez « document » à une étape LLM ou utilisez un fichier .txt, .md ou .csv.",de:"Eine PDF-Datei liefert keinen Text. Verbinde „Dokument“ mit einem LLM-Schritt oder nimm eine .txt-, .md- oder .csv-Datei.",pt:"Um PDF não gera texto. Ligue “documento” a uma etapa LLM ou use um arquivo .txt, .md ou .csv.",ja:"PDFからはテキストが出ません。「ドキュメント」をLLMステップにつなぐか、.txt、.md、.csv のファイルを使ってください。"},
+  "This step would send more than about 4 MB. Use a smaller document, or fewer files next to it.":{es:"Este paso enviaría más de unos 4 MB. Usa un documento más pequeño o menos archivos junto a él.",fr:"Cette étape enverrait plus d’environ 4 Mo. Utilisez un document plus petit ou moins de fichiers avec lui.",de:"Dieser Schritt würde mehr als etwa 4 MB senden. Nimm ein kleineres Dokument oder weniger Dateien dazu.",pt:"Esta etapa enviaria mais de cerca de 4 MB. Use um documento menor ou menos arquivos junto dele.",ja:"このステップの送信量が約4 MBを超えます。小さいドキュメントを使うか、一緒に送るファイルを減らしてください。"},
+  "Document":{es:"Documento",fr:"Document",de:"Dokument",pt:"Documento",ja:"ドキュメント"},
+  "no document — upload one first":{es:"sin documento — sube uno primero",fr:"aucun document — importez-en un d’abord",de:"kein Dokument — lade zuerst eins hoch",pt:"sem documento — envie um primeiro",ja:"ドキュメントなし — 先にアップロードしてください"},
+  "{model} can’t read documents. Pick another model.":{es:"{model} no puede leer documentos. Elige otro modelo.",fr:"{model} ne peut pas lire de documents. Choisissez un autre modèle.",de:"{model} kann keine Dokumente lesen. Wähle ein anderes Modell.",pt:"{model} não consegue ler documentos. Escolha outro modelo.",ja:"{model} はドキュメントを読めません。別のモデルを選んでください。"},
+  "couldn’t read that file":{es:"no se pudo leer ese archivo",fr:"impossible de lire ce fichier",de:"diese Datei konnte nicht gelesen werden",pt:"não foi possível ler esse arquivo",ja:"そのファイルを読み込めませんでした"},
+  "Type at least one name.":{es:"Escribe al menos un nombre.",fr:"Saisissez au moins un nom.",de:"Gib mindestens einen Namen ein.",pt:"Digite pelo menos um nome.",ja:"名前を1つ以上入力してください。"},
+  "There is no text to split.":{es:"No hay texto que dividir.",fr:"Il n’y a pas de texte à découper.",de:"Es gibt keinen Text zum Aufteilen.",pt:"Não há texto para dividir.",ja:"分割するテキストがありません。"},
+  "The JSON in this text is cut off or broken. Run the step it comes from again, or ask for a shorter answer.":{es:"El JSON de este texto está cortado o dañado. Vuelve a ejecutar el paso del que viene o pide una respuesta más corta.",fr:"Le JSON de ce texte est coupé ou abîmé. Relancez l’étape dont il vient ou demandez une réponse plus courte.",de:"Das JSON in diesem Text ist abgeschnitten oder fehlerhaft. Führe den Schritt, aus dem es kommt, noch einmal aus oder bitte um eine kürzere Antwort.",pt:"O JSON deste texto está cortado ou com erro. Execute de novo a etapa de onde ele vem ou peça uma resposta mais curta.",ja:"このテキストのJSONは途中で切れているか、壊れています。出力元のステップをもう一度実行するか、短い回答を求めてください。"},
+  "There is no line {n} in this list of {count}.":{es:"Esta lista de {count} no tiene la línea {n}.",fr:"Il n’y a pas de ligne {n} dans cette liste de {count}.",de:"Diese Liste mit {count} Einträgen hat keine Zeile {n}.",pt:"Esta lista de {count} não tem a linha {n}.",ja:"この{count}行のリストに{n}行目はありません。"},
+  "This text has no JSON in it, so there is no “{name}”. Set the LLM’s output format to JSON, or type line numbers.":{es:"Este texto no contiene JSON, así que no hay «{name}». Pon el formato de salida del LLM en JSON o escribe números de línea.",fr:"Ce texte ne contient pas de JSON, donc pas de « {name} ». Réglez le format de sortie du LLM sur JSON ou saisissez des numéros de ligne.",de:"Dieser Text enthält kein JSON, also auch kein „{name}“. Stelle das Ausgabeformat des LLM auf JSON oder gib Zeilennummern ein.",pt:"Este texto não contém JSON, então não há “{name}”. Defina o formato de saída do LLM como JSON ou digite números de linha.",ja:"このテキストにはJSONがないため、「{name}」が見つかりません。LLMの出力形式をJSONにするか、行番号を入力してください。"},
+  "There is no “{name}” in this text. It has: {names}":{es:"No hay «{name}» en este texto. Contiene: {names}",fr:"Il n’y a pas de « {name} » dans ce texte. Il contient : {names}",de:"In diesem Text gibt es kein „{name}“. Vorhanden: {names}",pt:"Não há “{name}” neste texto. Ele tem: {names}",ja:"このテキストに「{name}」はありません。あるもの: {names}"},
   "Choose a video.":{es:"Elige un vídeo.",fr:"Choisissez une vidéo.",de:"Wähle ein Video.",pt:"Escolha um vídeo.",ja:"動画を選択してください。"},
   "Choose an audio file.":{es:"Elige un archivo de audio.",fr:"Choisissez un fichier audio.",de:"Wähle eine Audiodatei.",pt:"Escolha um arquivo de áudio.",ja:"音声ファイルを選択してください。"},
   "Animation clip":{es:"Clip de animación",fr:"Clip d’animation",de:"Animationsclip",pt:"Clipe de animação",ja:"アニメーションクリップ"},
   "First clip":{es:"Primer clip",fr:"Premier clip",de:"Erster Clip",pt:"Primeiro clipe",ja:"最初のクリップ"},
   "person":{es:"persona",fr:"personne",de:"Person",pt:"pessoa",ja:"人物"},
   "garment":{es:"prenda",fr:"vêtement",de:"Kleidungsstück",pt:"peça de roupa",ja:"衣服"},
+  "{setting} got “{value}” from its wire. Use one of these: {options}.":{es:"{setting} recibió «{value}» por su cable. Usa uno de estos valores: {options}.",fr:"{setting} a reçu « {value} » par son fil. Utilisez l’une de ces valeurs : {options}.",de:"{setting} bekam „{value}“ über die Leitung. Nimm einen dieser Werte: {options}.",pt:"{setting} recebeu “{value}” pelo fio. Use um destes valores: {options}.",ja:"{setting}に「{value}」が届きました。次のどれかを使ってください: {options}"},
+  "{setting} got “{value}” from its wire. Use one number from {min} to {max}.":{es:"{setting} recibió «{value}» por su cable. Usa un solo número entre {min} y {max}.",fr:"{setting} a reçu « {value} » par son fil. Utilisez un seul nombre entre {min} et {max}.",de:"{setting} bekam „{value}“ über die Leitung. Nimm eine einzelne Zahl von {min} bis {max}.",pt:"{setting} recebeu “{value}” pelo fio. Use um só número de {min} a {max}.",ja:"{setting}に「{value}」が届きました。{min}から{max}までの数字を1つ使ってください。"},
+  "{setting} got “{value}” from its wire. Use one number.":{es:"{setting} recibió «{value}» por su cable. Usa un solo número.",fr:"{setting} a reçu « {value} » par son fil. Utilisez un seul nombre.",de:"{setting} bekam „{value}“ über die Leitung. Nimm eine einzelne Zahl.",pt:"{setting} recebeu “{value}” pelo fio. Use um só número.",ja:"{setting}に「{value}」が届きました。数字を1つだけ使ってください。"},
+  "A wire can’t set “{setting}” on this model. Remove that wire from the workflow.":{es:"Un cable no puede fijar «{setting}» en este modelo. Quita ese cable del flujo.",fr:"Un câble ne peut pas régler « {setting} » sur ce modèle. Retirez ce câble du workflow.",de:"Eine Leitung kann „{setting}“ bei diesem Modell nicht einstellen. Entferne diese Leitung aus dem Workflow.",pt:"Um fio não pode definir “{setting}” neste modelo. Remova esse fio do fluxo.",ja:"このモデルの「{setting}」は配線では設定できません。その配線をワークフローから外してください。"},
+  "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":{es:"No se conocen los ajustes de este modelo, así que no se puede usar el valor del cable. Revisa tu conexión o elige otro modelo.",fr:"Les réglages de ce modèle ne sont pas connus, donc la valeur du câble ne peut pas être utilisée. Vérifiez votre connexion ou choisissez un autre modèle.",de:"Die Einstellungen dieses Modells sind nicht bekannt, deshalb lässt sich der Wert aus der Leitung nicht verwenden. Prüfe deine Verbindung oder wähle ein anderes Modell.",pt:"As configurações deste modelo não são conhecidas, então o valor do fio não pode ser usado. Verifique sua conexão ou escolha outro modelo.",ja:"このモデルの設定がわからないため、配線の値を使えません。接続を確認するか、別のモデルを選んでください。"},
+  "depends on an earlier step":{es:"depende de un paso anterior",fr:"dépend d’une étape précédente",de:"hängt von einem früheren Schritt ab",pt:"depende de uma etapa anterior",ja:"前のステップで変わります"},
+  "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the saved value.":{es:"Un paso anterior fija la duración, el tamaño u otro ajuste. Hasta que se ejecute, la estimación usa el valor guardado.",fr:"Une étape précédente fixe la durée, la taille ou un autre réglage. Tant qu’elle n’a pas été exécutée, l’estimation utilise la valeur enregistrée.",de:"Ein früherer Schritt legt Länge, Größe oder eine andere Einstellung fest. Bis er gelaufen ist, rechnet die Schätzung mit dem gespeicherten Wert.",pt:"Uma etapa anterior define a duração, o tamanho ou outro ajuste. Até ela ser executada, a estimativa usa o valor salvo.",ja:"長さやサイズなどの設定は前のステップが決めます。実行されるまでは、保存した値で見積もります。"},
+  "size":{es:"tamaño",fr:"taille",de:"Größe",pt:"tamanho",ja:"サイズ"},
+  "variations":{es:"variaciones",fr:"variations",de:"Variationen",pt:"variações",ja:"バリエーション"},
+  "Seed":{es:"Semilla",fr:"Seed",de:"Seed",pt:"Seed",ja:"シード"},
+  "aspect":{es:"proporción",fr:"format",de:"Seitenverhältnis",pt:"proporção",ja:"アスペクト比"},
+  "resolution":{es:"resolución",fr:"résolution",de:"Auflösung",pt:"resolução",ja:"解像度"},
+  "duration":{es:"duración",fr:"durée",de:"Dauer",pt:"duração",ja:"長さ"},
+  "samples":{es:"muestras",fr:"échantillons",de:"Varianten",pt:"amostras",ja:"サンプル数"},
+  "Duration (sec)":{es:"Duración (seg)",fr:"Durée (s)",de:"Dauer (Sek.)",pt:"Duração (seg)",ja:"長さ (秒)"},
+  "Format":{es:"Formato",fr:"Format",de:"Format",pt:"Formato",ja:"形式"},
+  "Samples":{es:"Muestras",fr:"Échantillons",de:"Varianten",pt:"Amostras",ja:"サンプル数"},
+  "What to do with the track":{es:"Qué hacer con la pista",fr:"Que faire de la piste",de:"Was mit dem Track geschehen soll",pt:"O que fazer com a faixa",ja:"トラックの使い方"},
+  "Strength":{es:"Intensidad",fr:"Intensité",de:"Stärke",pt:"Intensidade",ja:"強さ"},
+  "Repaint or extend from (sec)":{es:"Rehacer o extender desde (s)",fr:"Refaire ou prolonger à partir de (s)",de:"Neu erzeugen oder verlängern ab (Sek.)",pt:"Refazer ou estender a partir de (s)",ja:"作り直し・延長の開始（秒）"},
+  "Repaint or extend to (sec)":{es:"Rehacer o extender hasta (s)",fr:"Refaire ou prolonger jusqu’à (s)",de:"Neu erzeugen oder verlängern bis (Sek.)",pt:"Refazer ou estender até (s)",ja:"作り直し・延長の終了（秒）"},
+  "Speed":{es:"Velocidad",fr:"Vitesse",de:"Geschwindigkeit",pt:"Velocidade",ja:"速度"},
+  "Voice":{es:"Voz",fr:"Voix",de:"Stimme",pt:"Voz",ja:"声"},
+  "language":{es:"idioma",fr:"langue",de:"Sprache",pt:"idioma",ja:"言語"},
+  "start (sec)":{es:"inicio (seg)",fr:"début (s)",de:"Start (Sek.)",pt:"início (seg)",ja:"開始 (秒)"},
+  "length (sec)":{es:"longitud (seg)",fr:"durée (s)",de:"Länge (Sek.)",pt:"duração (seg)",ja:"長さ (秒)"},
   "match source":{es:"como la imagen original",fr:"comme l’image source",de:"wie das Quellbild",pt:"como a imagem original",ja:"元の画像に合わせる"},
   "product":{es:"producto",fr:"produit",de:"Produkt",pt:"produto",ja:"商品"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
@@ -17723,6 +17766,217 @@ window.NoodleApp = (function () {
       presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
     return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
   }
+  // ---------- a text wire into a setting ----------
+  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
+  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+  // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
+  // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
+  // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
+  const SETTING_WIRES = {
+    image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
+    tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
+    vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
+    music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+    tts:"voice language speed response_format", transcribe:"language",
+    trim:"start length", extractaudio:"start length", trimvideo:"start length",
+  };
+  const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
+  function isSettingPort(type, port){
+    return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
+  }
+  // The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
+  // null when there is none, more than one, or one of something else ("3 shots" is no length).
+  function wiredNumber(text, time){
+    const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
+    if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
+    const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
+    if(all.length!==1) return null;
+    const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
+    const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
+    if(!isFinite(x) || /^\s*%/.test(rest)) return null;
+    const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
+    return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
+  }
+  // The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
+  // word }. null when it names none, or more than one.
+  const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
+  function wiredShape(text){
+    const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d+(?:\.\d+)?)\s*([:\/x×*])\s*(\d+(?:\.\d+)?)/g)];
+    if(all.length){
+      const [, a, by, b] = all[0], ar = a/b;
+      return all.length===1 && ar>=0.25 && ar<=4 ? { ar, px: /[x×*]/.test(by) && +a>=64 && +b>=64 ? a*b : null } : null;
+    }
+    const words = s.match(/[a-z]+/g) || [], asked = [...new Set(words.filter(w=> Object.hasOwn(SHAPE_WORDS, w)).map(w=> SHAPE_WORDS[w]))];
+    return asked.length===1 && words.length<4 ? { ar:asked[0], px:null, word:true } : null;
+  }
+  // The shape of a listed choice: "9:16", "1024x1536", "portrait_16_9", "720p_9:16" (tier 720p). 1k and 2k are sizes, not shapes.
+  function optionShape(v){
+    const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "").trim().toLowerCase()) || [];
+    if(!rest || /^[\d.]+k$/.test(rest)) return null;
+    const ratio = /^([\d.]+):([\d.]+)$/.exec(rest), d = ratio ? { ar:ratio[1]/ratio[2], px:null } : dimShape(rest);
+    return d && d.ar>0 && isFinite(d.ar) ? { ar:d.ar, px:d.px, exact:!!d.explicitPixels, tier } : null;
+  }
+  const listsShapes = (options)=> new Set((options || []).map(o=> optionShape(o[0])).filter(Boolean).map(d=> d.ar.toFixed(2))).size>1;
+  // The listed choice nearest to a shape, always on its own side: a portrait never becomes a landscape or a square. Of the
+  // choices with that shape, the largest that is no bigger than the size asked for, else than the saved choice. A word such as
+  // "landscape" never makes the picture bigger than the saved one while a smaller landscape is listed: bigger often costs more.
+  // That goes by listed pixels only: how big "portrait_4_3" and "portrait_16_9" are is a guess.
+  function shapedOption(options, want, saved){
+    const side = ar=> Math.abs(ar-1)<0.02 ? 0 : ar>1 ? 1 : -1, was = optionShape(saved), px = want.px || was?.px;
+    let fit = options.map(o=> ({ v:o[0], ...optionShape(o[0]) })).filter(o=> o.ar && side(o.ar)===side(want.ar));
+    if(fit.some(o=> o.tier===(was?.tier || ""))) fit = fit.filter(o=> o.tier===(was?.tier || ""));   // the same resolution: the price stays
+    if(want.word && fit.every(o=> o.exact)){
+      const most = Math.max(was?.px || 1024*1024, Math.min(...fit.map(o=> o.px)))*1.05;
+      fit = fit.filter(o=> o.px<=most);
+    }
+    const off = o=> Math.abs(Math.log(o.ar/want.ar)), best = Math.min(...fit.map(off));
+    const size = o=> !px || !o.px ? 0 : o.px<=px*1.05 ? px/o.px : 100*o.px/px;
+    return fit.filter(o=> off(o)<=best+0.03).sort((a, b)=> size(a)-size(b) || off(a)-off(b))[0]?.v ?? null;
+  }
+  // The listed size step nearest to a number of pixels, a tie to the smaller: "1k", "1.5K", "4mp", or "1080p", which is a wide frame.
+  function sizeStep(options, px){
+    const wide = options.some(o=> /^\d+p$/i.test(o[0])) ? 9/16 : 1, steps = [];
+    for(const [v] of options){
+      const [, x, by] = /^([\d.]+)(k|p|mp)$/i.exec(v) || [];
+      if(x>0) steps.push({ v, off:Math.abs(Math.log(px/(/^p/i.test(by) ? x*x*16/9 : /^k/i.test(by) ? (x*1024)**2*wide : x*2**20))), x:+x });
+    }
+    return steps.sort((a, b)=> a.off-b.off || a.x-b.x)[0]?.v ?? null;
+  }
+  // The choice a text names word for word, in any case, or null.
+  function namedChoice(text, options){
+    const flat = v=> String(v).toLowerCase().replace(/[×*]/g, "x").replace(/[\s_]+|-(?!\d)/g, ""), s = flat(text);
+    return (options.find(o=> o[0]===text) || options.find(o=> flat(o[0])===s) || options.find(o=> flat(o[1])===s) || [null])[0];
+  }
+  // The listed choice a text means, or null. A number between two listed ones goes to the nearest, a tie to the lower.
+  function wiredChoice(text, options, time, saved){
+    const same = namedChoice(text, options);
+    if(same!=null) return same;
+    const num = o=> /^-?\d+(\.\d+)?\s*(s|sec|x|fps)?$/i.test(o[0]) ? parseFloat(o[0]) : null, nums = options.filter(o=> num(o)!=null);
+    if(nums.length && options.every(o=> nums.includes(o) || /^(auto|source|original|default)$/i.test(o[0]))){
+      const x = wiredNumber(text, time), off = o=> Math.abs(num(o)-x);
+      return x==null ? null : [...nums].sort((a, b)=> off(a)-off(b) || num(a)-num(b))[0][0];
+    }
+    const want = wiredShape(text), shape = want && listsShapes(options) ? shapedOption(options, want, saved) : null;
+    if(shape!=null) return shape;
+    const words = String(text).toLowerCase().split(/[^a-z0-9.:]+/).filter(Boolean);   // "720", "in 720p"
+    const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
+    return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
+  }
+  // What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
+  // switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+  function wiredOption(type, it, key, opts){
+    const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
+    if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+    if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
+    if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+    const options = selOpts(d);
+    return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+  }
+  // Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
+  // One that only other models have is left out, so that changing the model doesn't break the wire.
+  function refusedOption(type, port, kit, opts){
+    const key = OPTION_WIRES.test(type) && kit.it && port.startsWith("modelOpts.") ? port.slice(10) : "", d = key && kit.it.params?.[key];
+    if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
+    return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
+  }
+  // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+  // base: those on the card, in this form. it: the catalog entry with the model's own options.
+  function wiredSettingDefs(type, base, it, fields){
+    if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+    const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
+    if(image) out.push({ port:"seed", label:"Seed", int:true });
+    if(!OPTION_WIRES.test(type) || !it) return out;
+    const now = image ? { size:fields.size, ...opts } : opts;
+    for(const [key, d] of Object.entries(it.params || {})){
+      const takes = wiredOption(type, it, key, opts);
+      if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+    }
+    return out;
+  }
+  const unreadSetting = ()=> t("This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.");
+  // What stops the step when the text on a wire fits nothing.
+  function wiredSettingProblem(d, text){
+    const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
+    const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
+    const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
+    const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+      : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
+    const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
+    return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
+  }
+  // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+  function sureSettings(type, id, links, find){
+    const out = {};
+    for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
+      if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
+      const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+      const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
+      if(String(text ?? "").trim()) out[l.to.port] = text;
+    }
+    return out;
+  }
+  // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
+  const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
+  // Put the texts on the wires ({ port: text }) into fields, a copy of the step's own. kit is what the page knows of the model:
+  // base(fields), its settings on the card (a size can change which lengths there are); it, its catalog entry; elsewhere(key),
+  // whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
+  // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
+  // setting the model doesn't have is left out of both.
+  function fillWiredSettings(type, fields, wired, kit){
+    const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
+    const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
+    if(fields.modelOpts && typeof fields.modelOpts==="object") fields.modelOpts = { ...fields.modelOpts };
+    for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
+      const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
+      if(refused){ bad[port] = refused; continue; }
+      const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
+      const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
+      let d = own, step = null;
+      // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that
+      // lists steps such as 1k and 2k keeps the step a text names, or the one nearest to its pixels.
+      if(/^(size|aspect)$/.test(port) && !listsShapes(own?.options) && (!own || (wiredShape(text) || source) && namedChoice(text, own.options)==null)){
+        const other = shapeSetting(defs, port=> port in wired);
+        if(other && (!own || !source || other.match!=null)){ d = other; step = own ? wiredChoice(text, own.options) : null; }
+      }
+      if(!d || d.idle || d.locked) continue;
+      const key = d.port.replace(/^modelOpts\./, ""), option = key!==d.port;
+      let v = "";
+      if(d.match!=null && source){   // an edit in the shape of its picture
+        fields.matchSource = true; set[port] = [[d.port, t("match source")]];
+        if(d.match) fields[key] = d.match;
+        continue;
+      }
+      if(text && d.options){
+        v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
+        if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
+      }else if(text){
+        v = wiredNumber(text, d.time);
+        if(v!=null){
+          if(d.int) v = Math.round(v);
+          if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
+          if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
+        }
+      }
+      if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
+      if(d.match!=null && text) fields.matchSource = false;
+      if(option){
+        if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
+        if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
+      }else{
+        fields[key] = typeof v==="number" ? String(v) : v;
+        if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
+      }
+      if(step!=null) fields[own.port] = step;
+      if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+    }
+    // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
+    const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
+    for(let gone = true; gone;){
+      const idle = Object.keys(opts).filter(key=> !showWhenOK(kit.it?.params?.[key]?.showWhen, image ? { size:fields.size, ...opts } : opts, kit.it));
+      idle.forEach(key=> delete opts[key]); gone = idle.length>0;
+    }
+    return { bad, set };
+  }
   /* === VIDEO-REFERENCE-END === */
   function inputVideoSecondRate(pricing, fields, ctx){
     const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
@@ -18049,7 +18303,8 @@ window.NoodleApp = (function () {
   }
   // true when an image node's model has no per_image price (block-billed Topaz): its forecast is a floor
   async function imageFloorPricedPlay(n){
-    const f = effectiveModelFieldsPlay(n), m = f && f.model ? await rawCatItem("image", f.model) : null;
+    let f = effectiveModelFieldsPlay(n); if(typeof withKnownSettingsPlay==="function") f = await withKnownSettingsPlay(n, f);
+    const m = f && f.model ? await rawCatItem("image", f.model) : null;
     const per = imageAreaPricing(m).per_image;
     return !!m && (!(per && Object.keys(per).length) || matchFloorPlay(f, m)!=null);
   }
@@ -18073,11 +18328,29 @@ window.NoodleApp = (function () {
     });
     return null;
   }
+  // What the wires into a step's settings say before a run: the texts that are known, and the settings still waiting for one
+  // (twin of the editor's wiredSettings).
+  function wiredSettingsPlay(n){
+    const known = {}, waiting = [], links = (STATE && STATE.graph && STATE.graph.links) || [];
+    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+      const v = wiredFieldValuePlay(n, to.port);
+      if(String(v).indexOf("<wired ")===0) waiting.push(to.port); else if(v!=null) known[to.port] = v;
+    }
+    return { known, waiting };
+  }
+  // The fields with the wired settings that are known before the run (twin of the editor's withKnownSettings).
+  async function withKnownSettingsPlay(n, f){
+    const { known } = wiredSettingsPlay(n);
+    if(Object.keys(known).length) fillWiredSettings(n.type, f = { ...f }, known, await settingKitPlay(n.type, f.model));
+    return f;
+  }
   async function nodeUnitUsdPlay(n){
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
     const f = effectiveModelFieldsPlay(n);
     if(kind==="video" && f!==n.fields) await fitWiredModel({ ...n, fields:f });   // price what the run will send
     if(kind==="image" && f!==n.fields) await dropOldImageOpts({ ...n, fields:f }, n.fields.model);
+    const set = typeof withKnownSettingsPlay==="function" && !n.settled ? await withKnownSettingsPlay(n, f) : f;
+    if(set!==f) return nodeUnitUsdPlay({ ...n, fields:set, settled:true });
     const id = kind==="decision" ? decideModelId(f?.model) || DECIDE_DEFAULT_MODEL : f?.model; if(!id) return null;
     const m = await rawCatItem(kind, id); if(!m) return null;
     const pricing = kind==="image" ? imageAreaPricing(m) : applyVideoQuotePricing(id, m.pricing);
@@ -18138,6 +18411,7 @@ window.NoodleApp = (function () {
   async function refreshRunCost(){
     if(!STATE || !STATE.graph) return;
     const token = ++_runCostToken;
+    if(typeof hideWiredShapes==="function") hideWiredShapes().catch(()=>{});
     const nodes = STATE.graph.nodes.filter(n=> SETTING_MODEL_KIND[n.type]);
     let usd=0, priced=0, unpriced=0, exact=true, videoUnknown=false;
     for(const n of nodes){
@@ -18159,7 +18433,10 @@ window.NoodleApp = (function () {
     COST.estUsd = priced ? usd : null;   // PER-RUN (one lane) forecast — the pre-flight guard scales it by RUNS_N
     COST.branchEstimate = STATE.graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && STATE.graph.byId(l.from.node)?.fields?.branch===true);
     // gifUnknown rides on the forecast so paintRunCost stays extractable (check-run-gating lifts it alone).
-    _runCost = { usd:usd, priced:priced, unpriced:unpriced, exact:exact, videoUnknown:videoUnknown, gifUnknown: graphHasGifImageNodesPlay(), branching: COST.branchEstimate };
+    // An earlier step still has to bring a setting that decides the price (twin of the editor's priceWaits).
+    const waits = typeof wiredSettingsPlay==="function" && nodes.some(n=> wiredSettingsPlay(n).waiting.some(port=> !/^(seed|voice|language|speed|response_format|start|length)$/.test(port)));
+    const gifUnknown = await graphHasGifImageNodesPlay(); if(token !== _runCostToken) return;
+    _runCost = { usd:usd, priced:priced, unpriced:unpriced, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown:gifUnknown, branching: COST.branchEstimate, waits:waits };
     paintRunCost();
   }
   // Paint the "~$X /run" chip from the last forecast, scaled by the selected RUNS
@@ -18178,11 +18455,12 @@ window.NoodleApp = (function () {
     const gifUnknown = !!rc.gifUnknown;
     el.hidden = false;
     el.innerHTML = (rc.priced ? '<span class="rc-amt">' + (rc.exact?"":"~") + fmtUsd(total) + '</span>' : '')
-      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.branching ? "all branches" : "/run")) + (n>1 ? " · " + n + "×" : "") + '</span>';
+      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (n>1 ? " · " + n + "×" : "") + '</span>';
     var tip = "Estimated cost each time you press Run — " + rc.priced + " paid step" + (rc.priced!==1?"s":"");
     if(n>1) tip += ", run " + n + " times per press (" + fmtUsd(rc.usd) + " each)";
     if(rc.unpriced) tip += ", plus " + rc.unpriced + " with no listed price";
     if(gifUnknown) tip += ". GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill";
+    if(rc.waits) tip += ". " + t("An earlier step sets the length, size or another setting. Until it has run, the estimate uses the saved value.");
     if(rc.branching) tip += ". " + t("The estimate includes all branches. You pay for the steps that run.");
     tip += rc.exact ? "." : ". Video, text and audio are estimates; the real cost depends on length and tokens.";
     el.title = tip;
@@ -18197,12 +18475,13 @@ window.NoodleApp = (function () {
     return el;
   }
 
-  function graphHasGifImageNodesPlay(){
+  async function graphHasGifImageNodesPlay(){
     const g = STATE && STATE.graph; if(!g || !g.nodes) return false;
-    return g.nodes.some(function(n){
-      if(SETTING_MODEL_KIND[n.type]!=="image") return false;
-      return imageOutputIsGif(effectiveModelFieldsPlay(n));
-    });
+    for(const n of g.nodes) if(SETTING_MODEL_KIND[n.type]==="image"){
+      const f = effectiveModelFieldsPlay(n);
+      if(imageOutputIsGif(typeof withKnownSettingsPlay==="function" ? await withKnownSettingsPlay(n, f) : f)) return true;
+    }
+    return false;
   }
 
   /* ---------- mdl (verbatim) ---------- */
@@ -19030,7 +19309,7 @@ function imgExtra(n){
   // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
   function withSoundUse(n, links, byId){
     const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
-    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack|mixaudio|vlettering)$/.test(u)) ? "fit" : "full";
     return { ...n, fields:{ ...n.fields, sound } };
   }
   // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
@@ -19912,6 +20191,154 @@ function imgExtra(n){
     return { type:"input_audio", input_audio:{ data, format:fmt } };
   }
 
+  /* ---------- documents ----------
+     A Document input keeps its file as data:<type>;name=<file name>;base64,<bytes>. A PDF goes to a chat model as a file part.
+     A text file is kept as UTF-8. Its text also leaves through the "text" output, for any step and any model. */
+  const DOCUMENT_TYPES = { pdf:"application/pdf", txt:"text/plain", md:"text/markdown", csv:"text/csv" };
+  const DOCUMENT_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest of the request is for the prompt and the JSON around the file
+  const documentAccept = (textOnly)=> Object.keys(DOCUMENT_TYPES).filter(k=> !textOnly || k!=="pdf").map(k=> "." + k + "," + DOCUMENT_TYPES[k]).join();
+  const documentName = (name)=> [...String(name||"").split(/[\\/]/).pop().replace(/\p{C}/gu, "").trim()].slice(-100).join("");   // never the folders it came from
+  const documentTooLarge = (bytes)=> new Error(t("This document is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file.").replace("{size}", (bytes/1048576).toFixed(1)));
+  const isDocumentText = (n, links)=> links.some(l=> l.from.node===n.id && l.from.port==="text");
+  function documentKind(name, type){
+    const kinds = Object.keys(DOCUMENT_TYPES), end = String(name||"").toLowerCase().split(".").pop();
+    return kinds.includes(end) ? end : kinds.find(k=> DOCUMENT_TYPES[k]===type) || "";
+  }
+  // { kind, name, data } of a kept document, or null when it can't be read, as in a file edited by hand.
+  function documentParts(url){
+    const m = /^data:([^;,]+)([^,]*);base64,/i.exec(url), kind = m && documentKind("", m[1].toLowerCase());
+    if(!kind) return null;
+    const data = url.slice(m[0].length);
+    try{ if(!atob(data)) return null; }catch(e){ return null; }
+    let name = (/;name=([^;]*)/i.exec(m[2]) || [])[1] || "";
+    try{ name = decodeURIComponent(name); }catch(e){ name = ""; }
+    return { kind, name:documentName(name) || "document." + kind, data };
+  }
+  const documentText = (doc)=> doc.kind==="pdf" ? null : new TextDecoder().decode(Uint8Array.from(atob(doc.data), c=> c.charCodeAt(0)));
+  // A chosen file as it is kept, or an error that says what is wrong with it.
+  async function readDocument(file, textOnly){
+    const kind = documentKind(file.name, file.type), wrong = ()=> new Error(t(textOnly ? "Choose a .txt, .md or .csv file." : "Choose a PDF, .txt, .md or .csv file."));
+    if(!kind || textOnly && kind==="pdf") throw wrong();
+    if(file.size*4/3 > DOCUMENT_ROOM) throw documentTooLarge(file.size);
+    let bytes = new Uint8Array(await file.arrayBuffer());
+    if(kind==="pdf"){ if(!new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-")) throw wrong(); }
+    else{   // older programs save other alphabets than UTF-8
+      let text;
+      try{ text = new TextDecoder(bytes[0]===0xFF && bytes[1]===0xFE ? "utf-16le" : bytes[0]===0xFE && bytes[1]===0xFF ? "utf-16be" : "utf-8", { fatal:true }).decode(bytes); }
+      catch(e){ text = new TextDecoder("windows-1252").decode(bytes); }
+      if(text.includes("\0")) throw wrong();
+      if(!text.trim()) throw new Error(t("This file is empty."));
+      bytes = new TextEncoder().encode(text);
+    }
+    const data = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(String(fr.result).split(",")[1]); fr.onerror = ()=> rej(new Error(t("couldn’t read that file"))); fr.readAsDataURL(new Blob([bytes])); });
+    const url = "data:" + DOCUMENT_TYPES[kind] + ";name=" + encodeURIComponent(documentName(file.name)) + ";base64," + data;
+    if(url.length > DOCUMENT_ROOM) throw documentTooLarge(bytes.length);
+    return url;
+  }
+  // Why a run can't use the file on this step, or "". Asked before anything is paid.
+  function documentProblem(n, links){
+    const url = n.type==="dupload" && n.fields.document, doc = url && documentParts(url);
+    if(!url) return "";
+    if(!doc) return t("Couldn’t read this document. Choose the file again.");
+    if(url.length > DOCUMENT_ROOM) return documentTooLarge(doc.data.length*0.75).message;
+    return doc.kind==="pdf" && isDocumentText(n, links) ? t("A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file.") : "";
+  }
+  // The document on a chat step: a PDF as a file part, a text file as text under the prompt.
+  function withDocument(prompt, url){
+    const doc = documentParts(url), text = doc && documentText(doc);
+    if(!doc) throw new Error(t("Couldn’t read this document. Choose the file again."));
+    return text!=null ? { prompt:prompt + "\n\n" + doc.name + ":\n" + text, file:null }
+      : { prompt, file:{ type:"file", file:{ filename:doc.name, file_data:"data:" + DOCUMENT_TYPES[doc.kind] + ";base64," + doc.data } } };
+  }
+  function assertDocumentFits(messages){   // the document was measured before the run, but not what goes with it
+    if(new Blob([JSON.stringify(messages)]).size > MEDIA_INLINE_MAX) throw new Error(t("This step would send more than about 4 MB. Use a smaller document, or fewer files next to it."));
+  }
+  // The card and the app show the file's name and size, and how a text file starts.
+  function documentPreview(url){
+    const doc = documentParts(url); if(!doc) return url ? '<div class="docfile">' + esc(t("Couldn’t read this document. Choose the file again.")) + '</div>' : "";
+    const text = documentText(doc), size = doc.data.length*0.75;
+    return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + (size<1048576 ? Math.max(1, Math.round(size/1024)) + " KB" : (size/1048576).toFixed(1) + " MB") + '</span>'
+      + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
+  }
+
+  /* ---------- Split text: fields of a JSON answer, or lines of a list ---------- */
+  const SPLIT_MAX = 8;
+  // One output per name. Quotes and backslashes are left out, so a name can also be a port in the page.
+  const splitNames = (f)=> [...new Set(String(f.names ?? "title\nprompt").split("\n").map(s=> s.replace(/["\\]/g, "").trim()).filter(Boolean))].slice(0, SPLIT_MAX);
+  // Where the object or list that starts at i ends, or 0.
+  function jsonEnd(text, i){
+    for(let depth=0, quoted=false; i<text.length; i++){
+      const c = text[i];
+      if(quoted){ if(c==="\\") i++; else if(c==='"') quoted = false; }
+      else if(c==='"') quoted = true;
+      else if(c==="{" || c==="[") depth++;
+      else if((c==="}" || c==="]") && --depth===0) return i+1;
+    }
+    return 0;
+  }
+  // Is this bracket the start of an object or a list, and not one in a sentence? Keys without quotes and comments count: that is JSON gone wrong.
+  const JSON_START = /^[[\s]{0,99}(?:["']|\/[/*]|\{\s{0,99}(?:["']|\/[/*]|[\w$-]{1,99}\s{0,9}:))/;
+  // The JSON in an answer: the whole text, or the first object or list between the words around it. A bare [1] or [ ] is not one.
+  // JSON that can't be read ends the search as broken, or a part of it would pass for the answer.
+  function findJson(text){
+    const read = (s)=>{ try{ const v = JSON.parse(s); return v && typeof v==="object" ? v : null; }catch(e){ return null; } };
+    const all = read(text);
+    if(all) return { value:all, whole:true };
+    for(let i=text.search(/[{[]/), tries=0; i>=0 && i<text.length && tries<100; i++){
+      if(text[i]!=="{" && text[i]!=="[") continue;
+      tries++;
+      const end = jsonEnd(text, i), value = end && read(text.slice(i, end)), ownLine = !text.slice(text.lastIndexOf("\n", i) + 1, i).trim();
+      if(value && (Array.isArray(value) ? value.some(v=> v && typeof v==="object" || typeof v==="string") : Object.keys(value).length)) return { value, ownLine };
+      if(!value && JSON_START.test(text.slice(i, i+400))) return { broken:true, ownLine };
+    }
+    return null;
+  }
+  // The names that can be typed, each with a value behind it.
+  function jsonPaths(value, at="", out=[]){
+    for(const [k, v] of Object.entries(value)){
+      if(out.length>12) break;
+      if(v && typeof v==="object") jsonPaths(v, at + k + ".", out);
+      else if(v!=null) out.push(at || !Array.isArray(value) ? at + k : String(+k + 1));
+    }
+    return out;
+  }
+  function splitValue(json, lines, name){
+    const own = (v, k)=> v && typeof v==="object" && (!Array.isArray(v) || /^\d+$/.test(k)) && Object.hasOwn(v, k) ? v[k] : null;
+    // A number counts the items of a JSON list or the lines of a plain one, where 1 is the first. In an object it can be a name like any other.
+    const list = !/^\d+$/.test(name) ? null : !json ? lines : Array.isArray(json.value) ? json.value : json.whole || own(json.value, name)!=null ? null : lines;
+    const v = list ? list[name - 1] : json && (own(json.value, name) ?? name.split(".").reduce(own, json.value));
+    if(v!=null) return typeof v==="object" ? JSON.stringify(v) : String(v);
+    if(list) throw new Error(t("There is no line {n} in this list of {count}.").replace("{n}", name).replace("{count}", list.length));
+    if(!json) throw new Error(t("This text has no JSON in it, so there is no “{name}”. Set the LLM’s output format to JSON, or type line numbers.").replace("{name}", ()=> name));
+    const has = jsonPaths(json.value);
+    throw new Error(t("There is no “{name}” in this text. It has: {names}").replace("{name}", ()=> name).replace("{names}", ()=> has.length ? has.slice(0, 12).join(", ") + (has.length>12 ? " …" : "") : "{}"));
+  }
+  function runSplit(n, inp){
+    const names = splitNames(n.fields), empty = n.fields.missing==="empty";
+    if(!names.length) throw new Error(t("Type at least one name."));
+    const fence = /^\s*\x60{3,}[^\x60{[]*$/, mark = /^\s*(?:[-*•]|\d{1,3}[.)])\s+/, filled = (list)=> list.filter(s=> s.trim() && !fence.test(s));
+    const all = String(inp.text ?? "").split(/\r?\n/), at = all.findIndex(s=> fence.test(s));
+    if(!filled(all).length && !empty) throw new Error(t("There is no text to split."));
+    // An answer in a code fence counts without the words around it. A fence after a bullet or a number is part of that list.
+    let rows = all;
+    if(at>=0 && !all.slice(0, at).some(s=> mark.test(s))){
+      const rest = all.slice(at + 1), close = /\x60{3,}\s*$/, end = rest.findIndex(s=> close.test(s)), inside = (end<0 ? rest : rest.slice(0, end + 1)).map(s=> s.replace(close, ""));
+      if(filled(inside).length) rows = inside;
+    }
+    const marked = filled(rows).filter(s=> mark.test(s));
+    const lines = (marked.length>1 ? marked : filled(rows)).map(s=> s.replace(mark, "").trim());   // in a list with bullets or numbers, the words around it don't count
+    const near = findJson(rows.join("\n").trim()), json = near || (rows===all ? null : findJson(all.join("\n")));
+    const inItem = near && !near.whole && !near.ownLine && marked.length>1 && !(near.value && !Array.isArray(near.value));   // a list quoted in one line of a list
+    return Object.fromEntries(names.map(name=>{
+      const from = !/^\d+$/.test(name) ? json : inItem ? null : near;
+      if(from?.broken) throw new Error(t("The JSON in this text is cut off or broken. Run the step it comes from again, or ask for a shorter answer."));   // also when a missing name may be empty: here none was looked for
+      try{ return [name, splitValue(from, lines, name)]; }
+      catch(e){ if(empty) return [name, ""]; throw e; }
+    }));
+  }
+  // What the card and an app show: every value under its name.
+  const splitSummary = (out)=>{ const all = Object.entries(out || {}); return all.length===1 ? all[0][1] : all.map(([k, v])=> k + ":\n" + v).join("\n\n"); };
+
   // Sniff an image's format from its base64 magic bytes so a data: URL's MIME is honest (verbatim, index.html).
   function b64ImageMime(b64){
     if(b64.startsWith("/9j/"))  return "image/jpeg";
@@ -20120,7 +20547,7 @@ return "image/png";
       if(edge && edge<Math.max(size[0], size[1])) Object.assign(p, await encodePicture(p.url, PICTURE_ROOM, edge) || {});
     }
     const sounds = Object.keys(out).filter(k=> k!=="audio" && isVideoExtraPort(n.type, k) && /audio|video/.test(videoPortType(k))).map(k=> [k,""]);   // reference clips and sounds
-    for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""], ...sounds]){
+    for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["document","pdf_upload"], ["model",""], ...sounds]){
       if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
       // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
       const size = isLocalMedia(out[k]) || linked && k==="audio" ? (await urlToDataUrl(out[k]).catch(()=> "")).length : 0;
@@ -20970,6 +21397,8 @@ const STEP_SYMBOLS = {
   "endpoint":["text","M7 3V8M15 3V8M4 8H18V10A7 7 0 0 1 4 10ZM11 17V18Q11 21 14 21H21"],
   "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
   "game":["game","M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"],
+  "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
+  "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
 };
@@ -20979,7 +21408,7 @@ const STEP_SYMBOLS = {
   function stepSymbol(node){
     if(!node || !Object.hasOwn(STEP_SYMBOLS,node.type)) return "";
     const entry=STEP_SYMBOLS[node.type];
-    const ink={text:"#7c8cff",image:"#ff79c6",audio:"#3ddc97",video:"#5ad1e6",model3d:"#a78bfa",game:"#ffa94d",note:"#ffcf6b"};
+    const ink={text:"#7c8cff",image:"#ff79c6",audio:"#3ddc97",video:"#5ad1e6",model3d:"#a78bfa",game:"#ffa94d",document:"#ead9b5",note:"#ffcf6b"};
     const kind=primaryOutputPort(node).type || entry[0];
     return '<svg aria-hidden="true" class="step-symbol" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" style="vertical-align:-.24em" stroke="'+ink[kind]+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+entry[1]+'"/></svg>';
   }
@@ -21012,6 +21441,14 @@ const STEP_SYMBOLS = {
       em:"📹", title:"Video input", inputs:[], outputs:[{name:"video", type:"video"}],
       async run(n){ if(!n.fields.video && !n.fields.url){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await inputMedia(n, "video") }; }
     },
+    dupload: {
+      em:"📄", title:"Document input", inputs:[], outputs:[{name:"document", type:"document"},{name:"text", type:"text"}],
+      async run(n){
+        if(!n.fields.document){ if(optNode(n)) return { document:"", text:"" }; throw new Error("no document — upload one first"); }
+        const doc = documentParts(n.fields.document), text = doc && documentText(doc);
+        return text==null ? { document:n.fields.document } : { document:n.fields.document, text };
+      }
+    },
     mupload: {
       em:"📦", title:"3D input", inputs:[], outputs:[{name:"model",type:"model3d"}],
       run:n=>window.NanoodleEngine.RUNNERS.mupload({ ...n, fields:{ ...n.fields, model:ownLocalLink(n.fields.model || n.fields.url) } })   // a file, else the public link
@@ -21034,12 +21471,20 @@ const STEP_SYMBOLS = {
         return { text: [inp.a, inp.b].filter(v=>v!=null && v!=="").join(sep) };
       }
     },
+    split: {
+      em:"✂️", title:"Split text", inputs:[{name:"text", type:"text"}], outputs:(n)=> splitNames(n.fields).map(name=> ({ name, type:"text", own:true })),
+      run: async (n, inp)=> runSplit(n, inp)
+    },
     llm: {
-      em:"🧠", title:"LLM", inputs:[], imageInputs:"vision", audioInput:"audio_input", videoInput:"video_input", outputs:[{name:"text", type:"text"}],
+      em:"🧠", title:"LLM", inputs:[], imageInputs:"vision", audioInput:"audio_input", videoInput:"video_input", documentInput:"pdf_upload", outputs:[{name:"text", type:"text"}],
       async run(n, inp, ctx, onProgress){
-        const prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
+        let prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim(), file = null;
         if(!prompt) throw new Error("no prompt");
         const model = mdl(n);
+        if(inp.document){
+          await assertReadsDocuments(model);
+          ({ prompt, file } = withDocument(prompt, inp.document));
+        }
         // Wired image ports: a text-only chat model can't see the pictures and NanoGPT still
         // bills the image tokens, so drop them for a KNOWN text-only model and note it — mirrors
         // the editor's modelSupportsImages gate (permissive for typed-in/offline ids, so only a
@@ -21068,9 +21513,10 @@ const STEP_SYMBOLS = {
         }
         const messages = [];
         if((n.fields.system||"").trim()) messages.push({role:"system", content:n.fields.system.trim()});
-        messages.push((imgs.length || aud || vid)
-          ? { role:"user", content:[{type:"text", text:prompt}, ...imgs.map(url=>({type:"image_url", image_url:{url}})), ...(aud?[aud]:[]), ...(vid?[vid]:[])] }
+        messages.push((imgs.length || aud || vid || file)
+          ? { role:"user", content:[{type:"text", text:prompt}, ...imgs.map(url=>({type:"image_url", image_url:{url}})), ...(aud?[aud]:[]), ...(vid?[vid]:[]), ...(file?[file]:[])] }
           : { role:"user", content:prompt });
+        if(inp.document) assertDocumentFits(messages);
         // JSON output-format is only honored by structured_output models; on others response_format
         // json_object returns empty content (finish_reason tool_calls) yet still bills, so strip the baked
         // knob for a KNOWN-incapable model. The format can be baked into an exported graph or the model
@@ -21535,7 +21981,7 @@ const STEP_SYMBOLS = {
   // meaningless (no model call). Twin of index.html's isInputKind — explicit set
   // because this runtime NODE_TYPES has no group:"Inputs" field. Do NOT use
   // "empty inputs": Image / LLM / Music also have inputs:[] but they generate.
-  const INPUT_KINDS = { text:1, upload:1, aupload:1, vupload:1, mupload:1, choice:1, comment:1 };
+  const INPUT_KINDS = { text:1, upload:1, aupload:1, vupload:1, mupload:1, dupload:1, choice:1, comment:1 };
   function isInputKind(type){
     if(Object.hasOwn(INPUT_KINDS, type)) return true;
     const t = NODE_TYPES[type];
@@ -21922,7 +22368,8 @@ const PROMPT_CAPS = {
     if(type==="edit" && IMG_INPUT_ROLES[rn.fields.model]) return null;
     // LLM video port (video_input models): the library's llm runner has no video_url part yet, so a
     // delegated run would silently drop the wired clip. Stay built-in whenever a video is wired.
-    if(type==="llm" && inp && inp.video) return null;
+    // The same goes for a document.
+    if(type==="llm" && inp && (inp.video || inp.document)) return null;
     // Sound-effect models (Mirelo SFX 2.0 num_samples, number-range duration, upload_audio_format) stay
     // built-in — twin of the editor's veto; the library's videoDims / audioParams don't send those knobs
     // yet. Sync id/name check (this gate can't await the catalog).
@@ -22035,8 +22482,8 @@ const PROMPT_CAPS = {
   // Known field overrides, including runtime settings in hand-authored workflows
   // that do not have an inline socket in every canvas view.
   const WIRE_INPUT_FIELDS = {
-    text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model",
-    join:"sep", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+    text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
+    join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
     vision:"model q", decide:"model mode question options levels gate",
     image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
     edit:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
@@ -22069,9 +22516,11 @@ const PROMPT_CAPS = {
     if(isVideoExtraPort(n.type, port)) return true;
     if(t.audioInput && port==="audio") return true;
     if(t.videoInput && port==="video") return true;
+    if(t.documentInput && port==="document") return true;
     if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
     if(t.charInput && port==="image") return true;
     if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
+    if(typeof isSettingPort==="function" && isSettingPort(n.type, port)) return true;
     return Object.hasOwn(WIRE_INPUT_FIELDS, n.type) && WIRE_INPUT_FIELDS[n.type].split(" ").includes(port);
   }
   function invalidWireMessage(links, byId, ids){
@@ -22162,16 +22611,16 @@ const PROMPT_CAPS = {
     }
     return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
   }
-  // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
+  // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step or Document input
   // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
   // just says whether the step runs. For another Decide such an answer is no text to judge or pass on.
   // mode is a custom endpoint's: its text input stands in for the prompt, except in JSON mode, which has no prompt box.
   function typedFieldStays(n, l, src, out, mode){
     const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
-    if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
+    if(/^(text|dupload)$/.test(src.type) && l.from.port==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
     if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
     const typed = n.fields?.[port];
-    return (n.type==="decide" && port==="text") || (typeof typed==="string" && !!typed.trim());
+    return (n.type==="decide" && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
     return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
@@ -22195,14 +22644,6 @@ const PROMPT_CAPS = {
     if(!node) return null;
     const type = typeof node.type==="string" && node.type ? node.type : "(missing type)";
     return 'Unsupported node type "' + type + '" (node ' + node.id + '). Open the workflow in a version of nanoodle that supports it.';
-  }
-  // The model a step will run with: typed, or named by a Text or Choice step. null when an earlier step still has to name it.
-  async function plannedModel(graph, n){
-    const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model"); if(!links.length) return n.fields.model;
-    const src = links.length===1 && graph.byId(links[0].from.node);
-    if(!/^(text|choice)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id)) return null;
-    const out = await NODE_TYPES[src.type].run(src).catch(()=> null);
-    return out && (typedFieldStays(n, links[0], src, out) ? n.fields.model : out.text.trim());
   }
   async function runGraph(graph, opts){
     opts = opts || {};
@@ -22230,6 +22671,26 @@ const PROMPT_CAPS = {
       if(bad) throw new Error(bad);
     }
     checkStopped();
+    if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
+      const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
+      const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
+      const later = wire && (!/^(choice|text)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id));   // an earlier step names the model
+      const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
+      if(wire && !later) await fitWiredModel(rn);
+      const kit = await settingKitPlay(n.type, rn.fields.model);
+      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts)).find(Boolean)
+        || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
+      if(wrong) throw new Error(displayName(n) + ": " + wrong);
+    }
+    for(const id of ids){
+      const problem = documentProblem(byId(id), graph.links.filter(l=> ids.has(l.to.node)));
+      if(problem) throw new Error(problem);
+    }
+    for(const {from, to} of graph.links){
+      const model = to.port==="document" && ids.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
+      if(model) await assertReadsDocuments(model);
+      checkStopped();
+    }
     const runOutputs = new Map();
     const wireValue = (l)=>{
       const out = runOutputs.get(l.from.node);
@@ -22333,6 +22794,9 @@ const PROMPT_CAPS = {
         if(t.videoInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="video") inp.video = wireValue(l);
         }
+        if(t.documentInput) for(const l of activeLinks){
+          if(l.to.node===id && l.to.port==="document") inp.document = wireValue(l);
+        }
         // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
         // through withVideoWires (twin of the editor), which re-checks the model in case of a runtime swap.
         for(const l of activeLinks){
@@ -22352,7 +22816,7 @@ const PROMPT_CAPS = {
         // a wired field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode: path segments (/post) must ride inp for endpointResolveTarget
         // to join onto the typed host — twin of index.html runGroup (gallery $0 httpbingo echo).
-        const fieldOverrides = Object.create(null);
+        const fieldOverrides = Object.create(null), settings = {};
         for(const l of activeLinks){
           if(l.to.node!==id || t.inputs.some(p=>p.name===l.to.port)) continue;
           if(n.type==="decide" && l.to.port==="branch") continue;
@@ -22362,6 +22826,7 @@ const PROMPT_CAPS = {
           if(t.meshInputs && MESH_PORT_RE.test(l.to.port)) continue;
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
+          if(t.documentInput && l.to.port==="document") continue;
           if(isVideoExtraPort(n.type, l.to.port)) continue;            // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
           if((t.backgroundInput && l.to.port==="background") || (t.keyframeInput && l.to.port==="keyframe")) continue;
@@ -22371,8 +22836,8 @@ const PROMPT_CAPS = {
             inp[l.to.port] = v;
             continue;
           }
-          fieldOverrides[l.to.port] = v;
-          if(l.to.port==="language") fieldOverrides.languagePicked = v;   // a wired language is a choice (spokenLanguage)
+          if(typeof isSettingPort==="function" && isSettingPort(n.type, l.to.port)) settings[l.to.port] = v;
+          else fieldOverrides[l.to.port] = v;
         }
         let rn = { ...n, fields:{...n.fields, ...fieldOverrides} };
         if(fieldOverrides.model!=null) rn.fields.model = String(fieldOverrides.model).trim();
@@ -22392,6 +22857,10 @@ const PROMPT_CAPS = {
           if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
           if(fieldOverrides.model!=null) await fitWiredModel(rn);
           if(fieldOverrides.modelOpts==null) await dropOldImageOpts(rn, n.fields.model);
+          if(Object.keys(settings).length){   // read as the control would hold them; a text that fits nothing stops this step alone
+            const wrong = Object.values(fillWiredSettings(n.type, rn.fields, settings, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
+            if(wrong) throw new Error(wrong);
+          }
           if(VIDEO_EXTRA_PORTS[n.type]){
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp);
             if(bad) throw new Error(bad);
@@ -22528,6 +22997,7 @@ const PROMPT_CAPS = {
     aupload:[{ f:"audio",  label:"Audio",        kind:"audio" }],
     vupload:[{ f:"video",  label:"Video",        kind:"video" }],
     mupload:[{ f:"model",  label:"3D file",      kind:"model3d" }],
+    dupload:[{ f:"document", label:"Document",   kind:"document" }],
     llm:    [{ f:"prompt", label:"Prompt",       kind:"textarea" },
              { f:"system", label:"System prompt", kind:"textarea", optional:true, def:"You are a helpful, concise assistant." }],
     image:  [{ f:"prompt", label:"Image prompt", kind:"textarea" }],
@@ -22890,6 +23360,19 @@ const PROMPT_CAPS = {
     if(n.type==="vision" && m.capabilities && !m.capabilities.vision)
       throw new Error(t("{model} can’t see pictures. Pick another model.").replace("{model}", function(){ return m.name || id; }));
   }
+  // The model a step will use, or "" while an earlier step still has to name it: then the step asks for itself. See plannedModel in index.html.
+  async function plannedModel(graph, n){
+    const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model"), src = links.length===1 && graph.byId(links[0].from.node);
+    if(!links.length) return n.fields.model;
+    if(!src || !/^(choice|text)$/.test(src.type) || graph.links.some(l=> l.to.node===src.id)) return "";
+    const out = await NODE_TYPES[src.type].run(src, {}).catch(()=> null);   // a Choice without options says so in the run
+    return !out ? "" : typedFieldStays(n, links[0], src, out) ? n.fields.model : out.text.trim();
+  }
+  async function assertReadsDocuments(id){
+    if(await chatModelCan(id, "pdf_upload")) return;
+    const m = await rawCatItem("chat", id);
+    throw new Error(t("{model} can’t read documents. Pick another model.").replace("{model}", function(){ return m && m.name || id; }));
+  }
   // Chat models that take NO temperature (index.html TEMP_LOCKED — keep in lockstep): OpenAI's
   // reasoning line (gpt-5 family + o-series) rejects any non-default value and NanoGPT strips the
   // param before forwarding (live-verified 2026-07-21), so a Temperature knob on these is a dead
@@ -23103,7 +23586,8 @@ const PROMPT_CAPS = {
       return !!wiredLinks && r.every((_,i)=> wiredLinks.some(l=> l.to.node===node.id && l.to.port===(i ? "image"+(i+1) : "image"))); };
     const needsVision = type==="decide" && decideNeedsVision(node?.fields, !!node && !!wiredLinks?.some(l=> l.to.node===node.id && IMG_PORT_RE.test(l.to.port)));
     if(type==="decide" && !raw.length) return [{ id:DECIDE_DEFAULT_MODEL, name:"PPLX Decider v1.2 (fallback; live list unavailable)" }];
-    const pool = raw.filter(m=> m && m.id && modelSuits(type, m) && roleFits(m.id)
+    const document = type==="llm" && !!node && !!wiredLinks?.some(l=> l.to.node===node.id && l.to.port==="document");
+    const pool = raw.filter(m=> m && m.id && modelSuits(type, m) && roleFits(m.id) && (!document || m.capabilities?.pdf_upload)
       && (!needsVision || m.decision_input?.image_input===true));
     // Preserve each item's index in the raw (API) list before filtering so audio can reverse
     // oldest-first family order the same way the editor does.
@@ -23536,10 +24020,9 @@ const PROMPT_CAPS = {
   // another one, only what that one declares stays (twin of the editor's dropOldImageOpts). A model missing from the
   // catalog keeps them all, and going back to the author's model brings them back. was = the model before.
   async function dropOldImageOpts(n, was){
-    const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
-    if(!made) return;
     await keepAutoShape(n.type, n.fields, was);
-    if(!made.modelOpts) return;
+    const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
+    if(!made?.modelOpts) return;
     const id = n.fields.model, m = id===made.model ? null : await rawCatItem("image", id).catch(()=> null);
     if(n.fields.model===id) n.fields.modelOpts = m ? fitImageOpts(made.modelOpts, imageParams(m.supported_parameters), n.fields.size) : made.modelOpts;
   }
@@ -23577,6 +24060,40 @@ const PROMPT_CAPS = {
     }
     n.fields.modelOpts = cur;
   }
+  // What the app knows of a model's settings, for a wire that fills one (twin of the editor's settingKit, see fillWiredSettings).
+  async function settingKitPlay(type, model){
+    const kind = SETTING_MODEL_KIND[type], raw = kind ? await loadCatalogRaw(kind) : [], m = raw.find(m=> m?.id===model) || null;
+    const sp = m?.supported_parameters || {}, pr = m?.pricing || {}, known = !kind || !!m;
+    const listed = !kind || raw.length>0, elsewhere = (key)=> raw.some(m=>{ const sp = m?.supported_parameters || {}; return Object.hasOwn(kind==="video" ? sp.parameters || sp : imageParams(sp), key); });
+    const list = (values)=> values?.length ? { options:[...new Set(values)].map(v=> [String(v), String(v) || "Auto"]) } : null;
+    const count = (max, min)=> max>1 ? list(Array.from({ length:max-min+1 }, (_, i)=> min+i)) : null;
+    const samples = pr.multiplier_max!=null ? count(Math.round(+pr.multiplier_max), Math.max(1, Math.round(+(pr.multiplier_min ?? 1)))) : null;
+    // A setting goes by the name on its control, not by its key.
+    const names = { response_format:"Format", num_samples:"Samples", music_mode:"What to do with the track", strength:"Strength", repainting_start:"Repaint or extend from (sec)", repainting_end:"Repaint or extend to (sec)" };
+    const defs = (has)=> Object.entries(has).filter(([, d])=> d).map(([port, d])=> ({ port, label:names[port] || port, time:/duration|_(start|end)$/.test(port), ...d }));
+    if(type==="transcribe"){
+      const langs = sp.supported_languages || [];
+      return { listed, known, it:null, base:()=> defs({ language:{ ...list(["auto", ...langs]), own:v=> !langs.length && !/\s/.test(v) } }) };
+    }
+    if(kind==="audio"){
+      const lang = sp.language?.values || [], files = sp.output_format?.values || sp.upload_audio_format?.options?.map(o=> o?.value ?? o) || ["mp3","opus","aac","flac","wav","pcm"];
+      const ownVoice = v=> !/\s/.test(v) && !raw.some(m=> m?.supported_parameters?.voices?.includes(v));
+      const range = (d)=> Array.isArray(d) ? list(d.filter(v=> v!=="text")) : d ? { min:d.min, max:d.max } : null;
+      const has = { voice:sp.voices?.length && { ...list(sp.voices), own:ownVoice }, language:lang.length && list(lang.some(v=> /^(auto|)$/i.test(v)) ? lang : ["", ...lang]),
+        speed:{ min:0.25, max:2 }, seed:{ int:true }, response_format:list(files), duration:sp.min_duration!=null && sp.max_duration!=null && { min:sp.min_duration, max:sp.max_duration },
+        [pr.multiplier_parameter || ""]:samples, music_mode:range(sp.music_mode), strength:range(sp.strength), repainting_start:range(sp.repainting_start), repainting_end:range(sp.repainting_end) };
+      return { listed, known, it:null, base:()=> m ? defs(has) : [] };
+    }
+    const base = (fields)=>{
+      const pack = dimOptionsFromItem(type, m, fields), has = {};
+      for(const port of ["size", "aspect", "resolution", "duration", "fps"]) if(pack[port]) has[port] = port==="duration" && pack.durationRange || { options:pack[port].filter(o=> o[0]!=="") };
+      if(has[pack.shapeField] && (pack.auto || pack.list.length)) has[pack.shapeField].match = pack.auto || "";   // "match source"
+      if(kind==="video") has[pr.multiplier_parameter || ""] = samples;
+      else if(type==="image" && !(sp.fixed_image_count>1)) has.variations = count(sp.max_output_images || 1, 1);
+      return defs(has);
+    };
+    return { base, listed, known, elsewhere, it:!m ? null : kind==="video" ? videoEntry(m) : kind==="image" ? { params:imageParams(sp) } : null };
+  }
   // Best-effort: rewrite each dimension <select> from the chosen model's live catalog options. Never
   // blocks the run; an absent/empty catalog just leaves the fallback options in place.
   // "match source" on the control that holds the shape of an edit (twin of the editor's refreshDims).
@@ -23586,6 +24103,18 @@ const PROMPT_CAPS = {
     const was = it.node.fields[it.field];
     if(shapes.auto && it.node.fields.matchSource && was!==shapes.auto){ it.node.fields[it.field] = shapes.auto; checkDirty(it, was); }
     return shapes.list.length ? '<option value="match_source">'+esc(t("match source"))+'</option>' : "";
+  }
+  // A setting that a wire into size or aspect decides is no input. A shape drawn to size fills aspect on a model that has it
+  // there, and "1024x1024" fills both: while the text is not known, neither is one.
+  async function hideWiredShapes(){
+    for(const n of new Set((STATE.settings || []).map(it=> it.node))){
+      const ports = STATE.graph.links.filter(l=> l.to.node===n.id && /^(size|aspect)$/.test(l.to.port) && isSettingPort(n.type, l.to.port)).map(l=> l.to.port);
+      if(!ports.length) continue;
+      const f = effectiveModelFieldsPlay(n), kit = await settingKitPlay(n.type, f.model), defs = wiredSettingDefs(n.type, kit.base(f), kit.it, f);
+      const { known, waiting } = wiredSettingsPlay(n), { set } = fillWiredSettings(n.type, { ...f }, known, kit);
+      const taken = ports.flatMap(port=> !waiting.includes(port) ? (set[port] || []).map(s=> s[0]) : listsShapes(defs.find(d=> d.port===port)?.options) ? [] : [shapeSetting(defs, port=> ports.includes(port))?.port]);
+      STATE.settings.forEach((it, i)=>{ const row = it.node===n && /^(size|aspect|resolution)$/.test(it.field) && document.getElementById("set_"+i)?.closest(".field"); if(row) row.style.display = taken.includes(it.field) ? "none" : ""; });
+    }
   }
   function fillDimLists(){
     (STATE.settings || []).forEach((it,i)=>{
@@ -23818,7 +24347,9 @@ const PROMPT_CAPS = {
     upload: "an image the user uploads",
     aupload:"an audio clip the user uploads",
     vupload:"a video clip the user uploads",
+    dupload:"a PDF or text file the user uploads",
     join:   "joins two pieces of text into one",
+    split:  "takes fields out of a JSON answer, or lines out of a list",
     llm:    "writes text from a prompt",
     image:  "generates an image from a text prompt",
     edit:   "edits an existing image following an instruction",
@@ -24085,6 +24616,12 @@ const PROMPT_CAPS = {
     else if(it.kind==="model3d")
       ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'>'
            + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '</div>';
+    else if(it.kind==="document"){
+      const textOnly = isDocumentText(it.node, STATE.graph.links);
+      ctrl = '<div class="imgin">'
+           + '<div class="file-prev" data-prev="'+id+'">'+(documentPreview(cur) || documentHint(textOnly))+'</div>'
+           + '<input type="file" accept="'+documentAccept(textOnly)+'" id="'+id+'" '+di+'></div>';
+    }
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
            + '<div class="file-prev" data-prev="'+id+'">'+(link ? linkName(link) : cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
@@ -24157,6 +24694,7 @@ const PROMPT_CAPS = {
     const labText = (labelHtml != null) ? labelHtml : esc(t(separator ? "Separator between the two texts" : it.label));
     return '<div class="field"'+(it.kind==="select" && !(it.options||[]).length ? ' hidden' : '')+'><label for="'+id+'">'+tag+labText+'</label>'+ctrl+'</div>';
   }
+  const documentHint = textOnly=> '<span class="muted">'+esc(t(textOnly ? "Choose a .txt, .md or .csv file." : "Choose a PDF, .txt, .md or .csv file."))+'</span>';
   // resolve a control's (ns, index) back to its live item in STATE
   function itemAt(el){ return (el.dataset.ns==="set" ? STATE.settings : STATE.inputs)[+el.dataset.i]; }
   // A read-only sticky note the workflow author left (comment node) — rendered in the app
@@ -24292,6 +24830,19 @@ const PROMPT_CAPS = {
             el.value=""; it.node.fields[it.field]=""; checkDirty();
             statusLine(warning,"error",t("Choose a 3D file up to 32 MB."));
             return;
+          }
+          if(it.kind==="document"){
+            const textOnly = isDocumentText(it.node, STATE.graph.links), prev = box.querySelector('[data-prev="'+el.id+'"]');
+            try{
+              const url = await readDocument(f, textOnly);
+              if(el.files[0]!==f) return;
+              it.node.fields[it.field] = url; prev.innerHTML = documentPreview(url);
+            }catch(e){
+              if(el.files[0]!==f) return;
+              el.value = ""; it.node.fields[it.field] = ""; prev.innerHTML = documentHint(textOnly);   // no run with the file chosen before
+              statusLine(warning, "error", e.message);
+            }
+            checkDirty(); return;
           }
           checkDirty();
           const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
@@ -24610,7 +25161,7 @@ const PROMPT_CAPS = {
   // a lane is still spinning up with nothing to show yet.
   function peekBtnHtml(L){
     const nres = L.res ? Object.keys(L.res).length : 0;
-    if(!nres && !(L.endAt>0)) return "";
+    if(!nres && !(L.endAt>0 && L.order?.length)) return "";
     // Honest label: this chip opens the steps sheet and counts run STEPS (nodes that
     // produced output), NOT the visible result cards in #app-output (which stack across
     // runs/history). Calling it "results" collided with that card stack; "steps" doesn't.
@@ -24627,7 +25178,7 @@ const PROMPT_CAPS = {
           + '<b class="prog-node">' + esc(stepLabel(nowId)) + '</b>'
           + '<span class="prog-msg">' + esc(t(cur.msg || "working…")) + '</span>'
           + '<span class="prog-el">' + fmtClock(Date.now()-(cur.t0 || L.curT0)) + '</span></div>';
-    } else if(st.finished){
+    } else if(st.finished && (st.total || L.stopped)){   // a run refused before its first step is not done
       now = L.stopped
         ? '<div class="prog-now">' + t("⏹ stopped") + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>'
         : st.errs
@@ -24875,8 +25426,8 @@ const PROMPT_CAPS = {
   // Returns null when the node produced nothing renderable on its primary port.
   function resultCard(n, badge){
     if(n.type==="vframes") return vframesCard(n, badge);
-    const out = n.out || {};
-    let port = primaryOutputPort(n);
+    const split = n.type==="split" && n.out, out = split ? { text:splitSummary(split) } : n.out || {};
+    let port = split ? { name:"text", type:"text" } : primaryOutputPort(n);
     // ⚖️ Decide pick: the winning image IS the result; its "image N" answer rides as a caption below.
     const decidePick = n.type==="decide" && out.decision && out.decision.mode==="pick" && !!out.image;
     if(decidePick) port = { name:"image", type:"image" };
@@ -24898,6 +25449,7 @@ const PROMPT_CAPS = {
     else if(port.type==="game") media = gameStageHTML(out);
     else if(craft) media = craftStageHTML(out);
     else if(port.type==="model3d") media = '<div class="text">'+esc(t("3D model"))+'</div>';
+    else if(port.type==="document") media = documentPreview(val);
     else if(port.type==="audio") media = '<audio src="'+esc(val)+'" controls preload="metadata"></audio>';
     else media = '<div class="text">'+esc(typeof val==="string"?val:JSON.stringify(val,null,2))+'</div>';
     if(decidePick) media += '<div class="text">'+esc(String(out.text||""))+'</div>';
@@ -24955,7 +25507,7 @@ const PROMPT_CAPS = {
     // Long text output clamps to ~12 lines with a Show more / Show less toggle. The nd-text marker
     // carries max-height via #app-output-scoped css (and twin rules under #noodle-steps), so the
     // clamp is live BEFORE we measure overflow — including intermediate steps in the run sheet.
-    if(port.type!=="image" && port.type!=="video" && port.type!=="audio"){
+    if(port.type!=="image" && port.type!=="video" && port.type!=="audio" && port.type!=="document"){
       card.classList.add("nd-text"); applyTextClamp(card);
       // One-tap copy for text/LLM intermediates (media already has Download).
       const crow = document.createElement("div"); crow.className = "dlrow";
@@ -25212,8 +25764,8 @@ const PROMPT_CAPS = {
   function rememberLiveOut(n){
     if(!n || !n.id) return;
     var port = primaryOutputPort(n);
-    var val = n.out && n.out[port.name];
-    if(val==null) return;
+    var val = n.type==="split" && n.out ? splitSummary(n.out) : n.out && n.out[port.name];
+    if(val==null || port.type==="document") return;   // someone's own file stays out of the link
     var entry = { id:n.id, type:n.type, port:port.name||"out", ptype:port.type||"text", v:null };
     if(port.type==="image"){
       entry.v = (typeof val==="string") ? val : null;
@@ -26026,9 +26578,9 @@ const PROMPT_CAPS = {
       statusLine("__lowbal__","warn", t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}",()=>fmtUsd(COST.balance)).replace("{usd}",()=>fmtUsd(_forecast)));
     }
     // Twin of the editor's warnGifUnknownCost: still-image catalog price is not the GIF bill.
-    if(graphHasGifImageNodesPlay()){
-      statusLine("__gifcost__","warn", t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill"));
-    }
+    graphHasGifImageNodesPlay().then(gif=>{
+      if(gif) statusLine("__gifcost__","warn", t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill"));
+    });
     const outIds = new Set(STATE.outputs.map(n=>n.id));
 
     // One worker per lane. A worker runs the graph once, then — while "keep
@@ -26607,7 +27159,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, publicLink, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -26673,6 +27225,10 @@ const RUNTIME_WIDGET_CSS =
    would show the sentence as unstyled body text next to a control with no sign it's locked. */
 .field .fhint{ font-size:.75rem; color:var(--dim); margin-top:.3rem; }
 .field input:disabled, .field select:disabled{ opacity:.65; cursor:not-allowed; }
+/* a document's name, size and first lines */
+.docfile{ margin:.2rem 0 .5rem; line-height:1.4; overflow-wrap:anywhere; }
+.docfile span, .docfile p{ color:var(--dim); }
+.docfile p{ margin:.3rem 0 0; max-height:4.2em; overflow:hidden; white-space:pre-wrap; font-size:.85rem; }
 /* optional inputs — collapsed, pre-filled disclosure under the mandatory fields */
 .opt{ border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
 .opt > summary{ list-style:none; cursor:pointer; user-select:none; display:flex; align-items:center; gap:.5rem;
@@ -29021,7 +29577,8 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="tts" && APP_STATE.graph.links.some(l=>l?.to?.node===n.id && l.to.port==="audio")));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
+      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
@@ -29189,10 +29746,11 @@ const portSymbols = {
   "video": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z",
   "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
   "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22",
-  "game": "M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"
+  "game": "M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1",
+  "document": "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"
 };
 // END PORT SYMBOLS
-const IO_CHIP = { text:"Text", image:"Image", video:"Video", audio:"Audio", model3d:"3D model", game:"Game" };
+const IO_CHIP = { text:"Text", image:"Image", video:"Video", audio:"Audio", model3d:"3D model", game:"Game", document:"Document" };
 // the workflow's user-facing input types and final output types, for the list rows
 function workflowIO(graph){
   try{
@@ -29252,7 +29810,7 @@ function renderAppsBtn(){ $("myapps").style.display = loadApps().length ? "" : "
 function chipHtml(types){
   return types.map(kind=>{
     if(!Object.hasOwn(portSymbols,kind)) return '<span class="am-chip">'+esc(kind)+'</span>';
-    const path = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--nano-color-'+kind+'-port)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+portSymbols[kind]+'"/></svg>';
+    const path = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--nano-color-'+kind+'-port,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+portSymbols[kind]+'"/></svg>';
     return '<span class="am-chip">'+path+' '+esc(IO_CHIP[kind])+'</span>';
   }).join(" ");
 }
@@ -29663,7 +30221,7 @@ function finishSignIn(){
    ====================================================================== */
 // Uploaded media inputs are the sharer's own data — blank them out of any graph
 // that leaves this machine (share links, exported HTML). Local sessions keep them.
-const UPLOAD_FIELD = { upload:"image", aupload:"audio", vupload:"video" };
+const UPLOAD_FIELD = { upload:"image", aupload:"audio", vupload:"video", dupload:"document" };
 function shareableGraph(g){
   g = g || { nodes:[], links:[] };
   const types = window.NoodleApp?.NODE_TYPES || {};
@@ -30241,7 +30799,7 @@ function agentStepIds(graph, initial, running){
   try{ ordered = engine.topoSort(engine.materialize(graph)); }
   catch{ ordered = graph.nodes; } // Inspect remains available for invalid graphs.
   const steps = ordered.filter(n=>used.has(n.id) && engine.NODE_TYPES[n.type]?.outputs?.length
-    && !["upload","vupload","aupload","mupload","endpoint"].includes(n.type)
+    && !["upload","vupload","aupload","mupload","dupload","endpoint"].includes(n.type)
     && /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,79}$/.test(n.id));
   if(initial){
     panel.open = false;
