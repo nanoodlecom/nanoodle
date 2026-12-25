@@ -14330,6 +14330,29 @@ window.NoodleApp = (function () {
   "Type some words first.":{es:"Primero escribe unas palabras.",fr:"Saisissez d’abord des mots.",de:"Gib zuerst Wörter ein.",pt:"Digite algumas palavras primeiro.",ja:"先に言葉を入力してください。"},
   "That’s too many letters. Use up to 120 on at most 6 lines.":{es:"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",fr:"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",de:"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",pt:"São letras demais. Use até 120 em no máximo 6 linhas.",ja:"文字が多すぎます。120文字以内、6行以内にしてください。"},
   "Couldn’t load the font. Check your connection and run it again.":{es:"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger la police. Vérifiez votre connexion et relancez.",de:"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",ja:"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。"},
+  "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":{es:"La transcripción sigue en curso en NanoGPT. Vuelve a ejecutar este paso para consultar el mismo trabajo. No pagarás dos veces.",fr:"La transcription est toujours en cours chez NanoGPT. Relancez cette étape pour vérifier la même tâche. Vous ne paierez pas deux fois.",de:"Die Transkription läuft bei NanoGPT noch. Starte diesen Schritt erneut, um denselben Auftrag abzufragen. Du zahlst nicht doppelt.",pt:"A transcrição ainda está em andamento na NanoGPT. Execute esta etapa de novo para consultar o mesmo trabalho. Você não paga duas vezes.",ja:"NanoGPT で文字起こしがまだ続いています。このステップをもう一度実行すると、同じジョブを確認します。二重に課金されることはありません。"},
+  "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":{es:"No se pudo comprobar la transcripción (HTTP {status}). Vuelve a ejecutar este paso: consulta el mismo trabajo y no pagas dos veces.",fr:"Impossible de vérifier la transcription (HTTP {status}). Relancez cette étape : elle vérifie la même tâche, vous ne payez pas deux fois.",de:"Die Transkription konnte nicht geprüft werden (HTTP {status}). Starte diesen Schritt erneut: Er fragt denselben Auftrag ab, du zahlst nicht doppelt.",pt:"Não foi possível verificar a transcrição (HTTP {status}). Execute esta etapa de novo: ela consulta o mesmo trabalho, e você não paga duas vezes.",ja:"文字起こしの状態を確認できませんでした（HTTP {status}）。このステップをもう一度実行してください。同じジョブを確認するので、二重に課金されることはありません。"},
+  "transcribing…":{es:"transcribiendo…",fr:"transcription en cours…",de:"wird transkribiert…",pt:"transcrevendo…",ja:"文字起こし中…"},
+  "no audio — wire an audio clip in, or paste a public link":{es:"no hay audio: conecta un clip de audio o pega un enlace público",fr:"pas d’audio — branchez un clip audio ou collez un lien public",de:"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",pt:"sem áudio — conecte um clipe de áudio ou cole um link público",ja:"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください"},
+  "The public link must start with https://":{es:"El enlace público debe empezar por https://",fr:"Le lien public doit commencer par https://",de:"Der öffentliche Link muss mit https:// beginnen",pt:"O link público precisa começar com https://",ja:"公開リンクは https:// で始まる必要があります"},
+  "Public link (when nothing is wired)":{es:"Enlace público (si no hay nada conectado)",fr:"Lien public (si rien n’est branché)",de:"Öffentlicher Link (wenn nichts verbunden ist)",pt:"Link público (quando nada está conectado)",ja:"公開リンク（何もつないでいないとき）"},
+  "This model needs a hosted track. Wire one from a Music step, or pick another model.":{es:"Este modelo necesita una pista alojada en línea. Conecta una desde un paso de Música o elige otro modelo.",fr:"Ce modèle a besoin d’une piste hébergée en ligne. Branchez-en une depuis une étape Musique ou choisissez un autre modèle.",de:"Dieses Modell braucht einen online gehosteten Track. Verbinde einen aus einem Musik-Schritt oder wähle ein anderes Modell.",pt:"Este modelo precisa de uma faixa hospedada on-line. Conecte uma de uma etapa de Música ou escolha outro modelo.",ja:"このモデルにはオンライン上のトラックが必要です。音楽ステップのトラックをつなぐか、別のモデルを選んでください。"},
+  "The model sent no speaker names, so this is the plain text.":{es:"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",fr:"Le modèle n’a pas indiqué les locuteurs : voici le texte seul.",de:"Das Modell hat keine Sprecher angegeben, daher steht hier nur der Text.",pt:"O modelo não indicou os falantes, então este é o texto simples.",ja:"モデルから話者の情報が届かなかったため、テキストだけを表示しています。"},
+  "The model sent no times, so this is the plain text.":{es:"El modelo no envió tiempos, así que este es el texto sin ellos.",fr:"Le modèle n’a pas envoyé d’horodatage : voici le texte seul.",de:"Das Modell hat keine Zeiten gesendet, daher steht hier nur der Text.",pt:"O modelo não enviou tempos, então este é o texto simples.",ja:"モデルから時刻が届かなかったため、テキストだけを表示しています。"},
+  "This model can’t return that output. Choose Text or another model.":{es:"Este modelo no puede dar esa salida. Elige Texto u otro modelo.",fr:"Ce modèle ne peut pas fournir cette sortie. Choisissez Texte ou un autre modèle.",de:"Dieses Modell kann diese Ausgabe nicht liefern. Wähle Text oder ein anderes Modell.",pt:"Este modelo não oferece essa saída. Escolha Texto ou outro modelo.",ja:"このモデルではその出力を選べません。テキストか別のモデルを選んでください。"},
+  "Text with speakers":{es:"Texto con hablantes",fr:"Texte avec locuteurs",de:"Text mit Sprechern",pt:"Texto com falantes",ja:"話者付きテキスト"},
+  "Subtitles (SRT)":{es:"Subtítulos (SRT)",fr:"Sous-titres (SRT)",de:"Untertitel (SRT)",pt:"Legendas (SRT)",ja:"字幕（SRT）"},
+  "Text with times":{es:"Texto con tiempos",fr:"Texte avec horodatage",de:"Text mit Zeiten",pt:"Texto com tempos",ja:"時刻付きテキスト"},
+  "Text":{es:"Texto",fr:"Texte",de:"Text",pt:"Texto",ja:"テキスト"},
+  "Output":{es:"Salida",fr:"Sortie",de:"Ausgabe",pt:"Saída",ja:"出力"},
+  "Render 3D is set to Still image. Set its Output to Video to use its video.":{es:"Render 3D está en «Still image». Cambia su Salida a Vídeo para usar su video.",fr:"Render 3D est réglé sur « Still image ». Mettez sa Sortie sur Vidéo pour utiliser sa vidéo.",de:"Render 3D steht auf „Still image“. Stelle den Ausgang auf Video, um das Video zu nutzen.",pt:"O Render 3D está em “Still image”. Mude a Saída para Vídeo para usar o vídeo dele.",ja:"Render 3Dは「Still image」に設定されています。動画を使うには、出力を動画に変えてください。"},
+  "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":{es:"No se encontró en este video ningún sonido que el navegador pueda leer. Si lo hizo un paso de video, revisa su opción de audio.",fr:"Aucun son lisible par le navigateur dans cette vidéo. Si une étape vidéo l’a créée, vérifiez son option audio.",de:"In diesem Video ist kein Ton, den der Browser lesen kann. Wenn ein Video-Schritt es erstellt hat, prüfe dessen Audio-Option.",pt:"Não há neste vídeo nenhum som que o navegador consiga ler. Se uma etapa de vídeo o criou, confira a opção de áudio dela.",ja:"この動画に、ブラウザーで読み取れる音声が見つかりませんでした。動画ステップで作った場合は、そのステップの音声設定を確認してください。"},
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Usa un clip más corto o más pequeño, o envía imágenes desde un paso «Vídeo → fotogramas».",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Utilisez un clip plus court ou plus petit, ou envoyez des images depuis une étape « Vidéo → images ».",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Nimm einen kürzeren oder kleineren Clip oder sende Bilder aus einem Schritt „Video → Frames“.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Use um clipe mais curto ou menor, ou envie imagens de uma etapa “Vídeo → quadros”.",ja:"この動画は大きすぎて送れません（上限は約4MB）。短いか小さい動画を使うか、「動画 → フレーム」のステップの画像を送ってください。"},
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Usa un clip más corto o más pequeño.",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Utilisez un clip plus court ou plus petit.",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Nimm einen kürzeren oder kleineren Clip.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Use um clipe mais curto ou menor.",ja:"この動画は大きすぎて送れません（上限は約4MB）。短いか小さい動画を使ってください。"},
+  "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":{es:"Estas imágenes son demasiado grandes para enviarlas (unos 4 MB como máximo). Usa menos imágenes o más pequeñas.",fr:"Ces images sont trop volumineuses pour être envoyées (environ 4 Mo maximum). Utilisez moins d’images ou des images plus petites.",de:"Diese Bilder sind zu groß zum Senden (höchstens etwa 4 MB). Nimm weniger oder kleinere Bilder.",pt:"Estas imagens são grandes demais para enviar (cerca de 4 MB no máximo). Use menos imagens ou imagens menores.",ja:"これらの画像は大きすぎて送れません（上限は約4MB）。枚数を減らすか、小さい画像を使ってください。"},
+  "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":{es:"Este audio es demasiado grande para enviarlo (unos 4 MB como máximo). Acórtalo con un paso de Recortar audio.",fr:"Cet audio est trop volumineux pour être envoyé (environ 4 Mo maximum). Raccourcissez-le avec une étape Rogner l’audio.",de:"Dieses Audio ist zu groß zum Senden (höchstens etwa 4 MB). Kürze es mit einem Schritt „Audio zuschneiden“.",pt:"Este áudio é grande demais para enviar (cerca de 4 MB no máximo). Encurte-o com uma etapa de Cortar áudio.",ja:"この音声は大きすぎて送れません（上限は約4MB）。「音声をトリム」のステップで短くしてください。"},
+  "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":{es:"El navegador no pudo descargar este archivo. Puede que el sitio donde está no lo permita. Guarda el archivo y añádelo con un paso de carga.",fr:"Le navigateur n’a pas pu télécharger ce fichier. Le site qui l’héberge ne l’autorise peut-être pas. Enregistrez le fichier et ajoutez-le avec une étape d’import.",de:"Der Browser konnte diese Datei nicht herunterladen. Die Website, auf der sie liegt, erlaubt das vielleicht nicht. Speichere die Datei und füge sie mit einem Upload-Schritt hinzu.",pt:"O navegador não conseguiu baixar este arquivo. O site onde ele está pode não permitir isso. Salve o arquivo e adicione-o com uma etapa de envio.",ja:"ブラウザーでこのファイルをダウンロードできませんでした。置かれているサイトが許可していない可能性があります。ファイルを保存し、アップロードのステップで追加してください。"},
+  "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.":{es:"El enlace de este archivo ya no funciona. Puede que haya caducado. Si guardaste una copia, añádela con un paso de carga.",fr:"Le lien de ce fichier ne fonctionne plus. Il a peut-être expiré. Si vous avez gardé une copie, ajoutez-la avec une étape d’import.",de:"Der Link zu dieser Datei funktioniert nicht mehr. Er ist vielleicht abgelaufen. Wenn du eine Kopie gespeichert hast, füge sie mit einem Upload-Schritt hinzu.",pt:"O link deste arquivo não funciona mais. Ele pode ter expirado. Se você salvou uma cópia, adicione-a com uma etapa de envio.",ja:"このファイルのリンクは使えなくなっています。期限切れの可能性があります。保存したコピーがあれば、アップロードのステップで追加してください。"},
   "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
   "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
@@ -14644,7 +14667,8 @@ window.NoodleApp = (function () {
     const headers = Object.assign({}, opts.headers, { Authorization:"Bearer "+k });
     if(opts.redirect!=="manual") headers["x-api-key"] = k;
     const r = await fetch(url, Object.assign({}, opts, { headers, signal }));
-    if(opts.method === "POST") flagAuth(r.status, k);   // generation POSTs only; catalog/status/content reads never sign out
+    // generation POSTs only; catalog/status/content reads never sign out, and a transcription is checked with a POST
+    if(opts.method === "POST" && !url.endsWith("/api/transcribe/status")) flagAuth(r.status, k);
     return r;
   }
   // ask the parent to make the call; get back a minimal fetch-Response shim.
@@ -15873,12 +15897,12 @@ function imgExtra(n){
       let runId = accepted?.runId;
       if(!runId){
         if(payload.length > MEDIA_INLINE_MAX)
-          throw new Error("This audio/video is a bit large (~4 MB max). nanoodle sends media inline rather than uploading it (no S3 here), so NanoGPT's edge won't accept it. Use a shorter clip — the ✂️ Trim node can cut audio down to size.");
+          throw mediaTooLargeError(payload);
         let r;
         try{ r = await send(NANOGPT + "/api/generate-video", {method:"POST", headers:authHeaders(), body:payload}); }
         catch(e){
           if(e?.code==="credential-changed" || e?.name==="AbortError") throw e;
-          throw new Error("couldn't reach the video API — if the source media is large it may have been rejected for size before CORS applies. Try a shorter clip (the ✂️ Trim node can cut audio down). (" + (e.message||e) + ")"); }
+          throw new Error("couldn't reach the video API (" + (e.message||e) + ")"); }
         if(!r.ok) throw httpRunError(r.status, await r.text());
         const j = await r.json(); onCost(costWithHeaders(j, r));
         runId = j.runId || j.id;
@@ -16018,33 +16042,33 @@ function imgExtra(n){
       }
       return URL.createObjectURL(blob);
     },
-    // speech→text: multipart upload to /api/v1/audio/transcriptions. Multipart can't ride the
-    // parent-proxied apiFetch (it serializes bodies as strings), so the in-editor preview can't
-    // run it — it works in the editor and in exported/standalone apps where auth is local.
-    async transcribe(model, audioUrl, language){
+    // speech→text at /api/v1/audio/transcriptions. NanoGPT opens an https link itself, so a long hosted
+    // recording is sent as a link; a clip that lives in this browser goes up as a file (transcriptForm).
+    // Multipart can't ride the parent-proxied apiFetch (it serializes bodies as strings), so the in-editor
+    // preview can't run it — it works in the editor and in exported/standalone apps where auth is local.
+    // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO, so an unchanged
+    // re-run asks for the same job again and does not pay for a second one. The key is what was sent,
+    // not runKey: runKey holds the clip's blob: link, and Trim makes a new link on every run.
+    async transcribe(model, audioUrl, language, output, onProgress){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
-      let blob, status = 0;
-      try{ const r = await fetch(audioUrl); blob = await r.blob(); if(!r.ok) status = r.status; }
-      catch(e){ throw mediaFetchError(audioUrl, e); }
-      if(status) throw mediaRefusedError(audioUrl, status);   // an error page is not the clip
-      if(blob.size > 3.5*1024*1024)
-        throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
-      const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
-      const fd = new FormData();
-      fd.append("file", blob, "audio." + ext);    // OpenAI-compatible endpoint: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
-      fd.append("model", model);
-      if(language) fd.append("language", language);
-      const r = await send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body:fd});
+      const m = await rawCatItem("audio", model).catch(()=>null), sp = m && m.supported_parameters;
+      const fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, sp, m && m.capabilities && m.capabilities.diarization) };
+      const link = /^https:/i.test(audioUrl) && sp?.supports_remote_url!==false;
+      const form = link ? null : await transcriptForm(audioUrl, fields, signal);
+      const jobKey = "transcribe " + videoSig(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
+      const pend = PENDING_AUDIO.get(jobKey);
+      if(pend) return await pollTranscript(model, pend.job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
+      const upload = body=> send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body});
+      let r = await (link ? send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", headers:authHeaders(), body:JSON.stringify({ ...fields, file_url:audioUrl })}) : upload(form));
+      // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
+      if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
       if(!r.ok) throw httpRunError(r.status, await r.text());
       const j = await r.json();
-      const c = costFromJson(j);   // endpoint returns {text, language, duration} with no cost → estimate from duration × catalog per_minute
-      if(c.usd==null){ const est = await estTranscribeUsd(model, +j.duration); if(est!=null){ c.usd = est; c.estimate = true; } }
-      onCost(c);
-      const txt = j.transcription != null ? j.transcription
-                : j.text != null ? j.text
-                : (j.data && (j.data.transcription != null ? j.data.transcription : j.data.text));
-      if(txt==null) throw new Error("no transcription in response");
-      return txt;
+      const job = transcriptJob({ ...fields, ...j });
+      if(!job){ onCost(await transcriptCost(j, model)); return j; }
+      if(job.cost!=null) onCost(costFromJson(j));   // a reply without a price is counted when the job is done
+      PENDING_AUDIO.set(jobKey, { job });
+      return await pollTranscript(model, job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
     }
   }; }
   // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
@@ -16052,9 +16076,19 @@ function imgExtra(n){
   // playback but sends no CORS headers — the browser can play them yet can't fetch their bytes to
   // edit (trim/inline). A raw cross-origin fetch throws a bare "Failed to fetch"; make it actionable.
   function mediaFetchError(url, e){
-    if(/^https?:/.test(url))
-      return new Error("couldn’t download that generated clip to edit it — the provider’s media CDN blocks in-browser downloads (CORS). Shorten it at the source node instead (e.g. lower the Music node’s length), or use a 🗣️ Speech node, whose audio nanoodle can trim. (" + (e.message||e) + ")");
-    return new Error("could not read media (" + (e.message||e) + ")");
+    const why = " (" + (e.message||e) + ")";
+    if(!/^https?:/.test(url)) return new Error("could not read media" + why);
+    return new Error(t(/HTTP \d/.test(why) ? "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step."
+      : "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.") + why);
+  }
+  // A request over the send limit, named after what fills it. Only sound can be cut here (Trim audio).
+  function mediaTooLargeError(payload){
+    const size = { video:0, audio:0, image:0 };
+    for(const m of payload.matchAll(/"data:(audio|video|image)\/[^"]*/g)) size[m[1]] += m[0].length;
+    const most = Object.keys(size).reduce((a, b)=> size[b] > size[a] ? b : a);
+    return new Error(t(most==="audio" ? "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step."
+      : most==="image" ? "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures."
+      : "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip."));
   }
   function mediaRefusedError(url, status){
     return new Error(t("Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.")
@@ -16081,13 +16115,21 @@ function imgExtra(n){
   // so an opaque hop throws instead of reporting success. Video and audio paths
   // that kept the job say a retry only downloads; an image says a new run is a
   // new paid request. The key never goes
-  // to nanoodle.com. A direct 200 under the cap is inlined as a data URL, and a
-  // chunked body is cancelled once it would pass the cap. data:, blob:, and ordinary
-  // http(s) URLs pass through with no fetch. Errors use the path only — never the
-  // API key or a presigned query string.
+  // to nanoodle.com. A signed content link (expires + sig) needs no key, so it is not
+  // fetched here either. A direct 200 that fits a request becomes a data URL; a larger
+  // file stays in the page as a blob, and the step it is sent on to checks the size.
+  // data:, blob:, and ordinary http(s) URLs pass through with no fetch. Errors use the
+  // path only — never the API key or a presigned query string.
   // No backticks: play.html's copy lives inside the String.raw RUNTIME_JS.
   function isContentApiPath(pathname){
     return pathname==="/api" || pathname.startsWith("/api/") || pathname==="/v1" || pathname.startsWith("/v1/");
+  }
+  // NanoGPT signs the video links its status replies carry. For a day such a link opens with
+  // no key, for preview, download and the next step alike. Pictures are left out: this site
+  // may only show them from nano-gpt.com itself, not from where a link leads.
+  function isSignedContentLink(u){
+    return /\/content\/?$/.test(u.pathname) && !/\/images\//.test(u.pathname)
+      && !!u.searchParams.get("sig") && Number(u.searchParams.get("expires"))*1000 > Date.now();
   }
   function contentApiBase(baseUrl){
     var base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
@@ -16172,53 +16214,19 @@ function imgExtra(n){
     if(bearer) headers.Authorization = bearer;
     return headers;
   }
-  // A missing content-length used to pull the whole stream into memory before the
-  // size check. Chunked reads cancel once the next chunk would exceed the cap.
-  async function readCappedContentBody(r, mime, apiKey, signal){
-    var body = r && r.body;
-    if(body && typeof body.getReader==="function"){
-      var reader = body.getReader();
-      var chunks = [];
-      var total = 0;
-      try{
-        for(;;){
-          var step;
-          try{ step = await reader.read(); }
-          catch(e){
-            if(e && (e.name==="AbortError" || e.code==="aborted")) throw e;
-            if(signal && signal.aborted) throw e;
-            var detail = scrubContentSecrets(e && e.message, apiKey);
-            throw new Error("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
-          }
-          if(step.done) break;
-          var value = step.value instanceof Uint8Array ? step.value : new Uint8Array(step.value || []);
-          if(contentDataUrlWouldExceed(total + value.byteLength, mime)){
-            try{ await reader.cancel(); }catch(e2){ /* drop the unread tail */ }
-            throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-          }
-          chunks.push(value);
-          total += value.byteLength;
-        }
-      }finally{
-        try{ reader.releaseLock(); }catch(e3){ /* already released by cancel */ }
-      }
-      var out = new Uint8Array(total);
-      var off = 0;
-      for(var i=0;i<chunks.length;i++){ out.set(chunks[i], off); off += chunks[i].byteLength; }
-      return out;
+  // The finished file. It is paid for, so its size never matters here: a request has a limit, a download has none.
+  async function readContentFile(r, apiKey, signal){
+    var blob;
+    try{ blob = await r.blob(); }
+    catch(e){
+      if(e && (e.name==="AbortError" || e.code==="aborted")) throw e;
+      if(signal && signal.aborted) throw e;
+      var detail = scrubContentSecrets(e && e.message, apiKey);
+      throw new Error("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
     }
-    var bytes;
-    try{ bytes = new Uint8Array(await r.arrayBuffer()); }
-    catch(e4){
-      if(e4 && (e4.name==="AbortError" || e4.code==="aborted")) throw e4;
-      if(signal && signal.aborted) throw e4;
-      var detail4 = scrubContentSecrets(e4 && e4.message, apiKey);
-      throw new Error("couldn't fetch provider media" + (detail4 ? " (" + detail4 + ")" : ""));
-    }
-    if(contentDataUrlWouldExceed(bytes.length, mime)){
-      throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-    }
-    return bytes;
+    var mime = contentResponseMime(r) || sniffContentMime(new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
+    if(contentDataUrlWouldExceed(blob.size, mime)) return URL.createObjectURL(blob.slice(0, blob.size, mime));
+    return contentBytesToDataUrl(new Uint8Array(await blob.arrayBuffer()), mime);
   }
   function contentFetchForEngine(u, init){
     init = init || {};
@@ -16266,6 +16274,7 @@ function imgExtra(n){
         return s;
       }
     }catch(e){ return s; }
+    if(isSignedContentLink(start)) return start.href;
     var doFetch = opts.fetch || fetch;
     if(!doFetch) throw new Error("couldn't fetch provider media: no fetch available");
     var apiKey = opts.apiKey || "";
@@ -16298,7 +16307,7 @@ function imgExtra(n){
         var next;
         try{ next = new URL(loc, current); }
         catch(e2){ throw new Error("provider media redirect had no usable location"); }
-        if(next.origin!==origin || !isContentApiPath(next.pathname)) return next.href;
+        if(next.origin!==origin || !isContentApiPath(next.pathname) || isSignedContentLink(next)) return next.href;
         current = next.href;
         continue;
       }
@@ -16317,15 +16326,7 @@ function imgExtra(n){
         var snippet = scrubContentSecrets(raw, apiKey);
         throw new Error("couldn't fetch provider media (HTTP " + status + ")" + (snippet ? ": " + snippet : ""));
       }
-      var mimeHeader = contentResponseMime(r);
-      var declared = Number(r.headers && r.headers.get && r.headers.get("content-length"));
-      if(Number.isFinite(declared) && declared>=0 && contentDataUrlWouldExceed(declared, mimeHeader)){
-        await drainContentBody(r);
-        throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-      }
-      var bytes = await readCappedContentBody(r, mimeHeader, apiKey, opts.signal);
-      var mime = mimeHeader || sniffContentMime(bytes);
-      return contentBytesToDataUrl(bytes, mime);
+      return await readContentFile(r, apiKey, opts.signal);
     }
     throw new Error("provider media redirect did not resolve to a fetchable file");
   }
@@ -16360,73 +16361,78 @@ function imgExtra(n){
   }
   // audio trimming (no libraries — Web Audio decode + manual RIFF encoder, same spirit as the
   // Combine node). Used by the Trim node and lipsync's auto-fit when a clip exceeds the model's cap.
-  function encodeWavMono(samples, sampleRate){
-    const n = samples.length, dataLen = n*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
+  // The sound a Trim or Extract audio step should write, from the steps its wires lead to. Speech steps get 16 kHz mono,
+  // which is what they listen to and is small to send. Any other step that sends the clip gets the full sound when it
+  // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
+  function withSoundUse(n, links, byId){
+    const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+    return { ...n, fields:{ ...n.fields, sound } };
+  }
+  // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
+  function encodeWav(buf){
+    const n = buf.length, ch = buf.numberOfChannels, rate = buf.sampleRate, dataLen = n*ch*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
     const ws = (o,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(o+i, s.charCodeAt(i)); };
     ws(0,"RIFF"); dv.setUint32(4, 36+dataLen, true); ws(8,"WAVE");
-    ws(12,"fmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true);
-    dv.setUint16(22,1,true); dv.setUint32(24,sampleRate,true);
-    dv.setUint32(28, sampleRate*2, true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+    ws(12,"fmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true);                 // PCM
+    dv.setUint16(22,ch,true); dv.setUint32(24,rate,true);
+    dv.setUint32(28, rate*ch*2, true); dv.setUint16(32,ch*2,true); dv.setUint16(34,16,true);
     ws(36,"data"); dv.setUint32(40,dataLen,true);
-    let off = 44;
-    for(let i=0;i<n;i++){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); off += 2; }
+    for(let c=0;c<ch;c++){
+      const samples = buf.getChannelData(c);
+      for(let i=0, off=44+c*2; i<n; i++, off+=ch*2){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); }
+    }
     return new Blob([ab], {type:"audio/wav"});
   }
-  // decode any audio url, slice [start,start+len]s, re-render to MONO at the target Hz (downmix +
-  // resample in one OfflineAudioContext pass), return a blob: url. mono keeps a 30s clip inlinable.
-  // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
-  async function trimAudioToWavUrl(url, start, len, rate, onLength){
+  // Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
+  // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
+  // the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
+  // error for the caller (unsupported audio vs. a silent video with no audio track).
+  async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
     rate = rate || 24000;
     const AC = window.AudioContext || window.webkitAudioContext;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
-    let arr;
-    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
-    catch(e){ throw mediaFetchError(url, e); }
-    const dec = new AC();
-    let src;
+    // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
+    const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
+    let dec, src;
+    try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
     try{ src = await dec.decodeAudioData(arr); }
-    catch(e){ throw new Error("couldn’t decode that audio for trimming (unsupported format?)"); }
+    catch(e){ throw new Error(decodeFail); }
     finally{ try{ dec.close(); }catch(e){} }
     const dur = src.duration;
     if(onLength) onLength(dur);
     if((start||0) >= dur)
       throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
     const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
-    const take = Math.max(0.05, Math.min(len>0 ? len : 30, dur - s));
-    const off = new OAC(1, Math.max(1, Math.floor(take*rate)), rate);
+    const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
+    let ch = 1;
+    if(rate==="full" || rate==="fit"){
+      const full = Math.min(2, src.numberOfChannels);
+      if(rate==="fit" && take*src.sampleRate*full*2*4/3 > PICTURE_ROOM) rate = 16000;
+      else { rate = src.sampleRate; ch = full; }
+    }
+    const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
     const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
     node.start(0, s, take);
-    const rendered = await off.startRendering();
-    return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
+    return URL.createObjectURL(encodeWav(await off.startRendering()));
+  }
+  // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
+  async function trimAudioToWavUrl(url, start, len, rate, onLength){
+    let arr;
+    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
+    catch(e){ throw mediaFetchError(url, e); }
+    return bytesToWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
   }
   // Extract-audio node: fetch a video's container bytes and let decodeAudioData demux the audio track
   // out (Chrome demuxes mp4/webm/mov audio). A silent (generated) clip has no track and throws. On the
   // sealed /play frame the CDN bytes of a REMOTE clip can't be fetched (connect-src) — mediaFetchError
   // explains that; an uploaded (blob/data) clip works fine, which is the real use of this node.
   async function extractAudioToWavUrl(url, start, len, rate){
-    rate = rate || 24000;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
     let arr;
     try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
     catch(e){ throw mediaFetchError(url, e); }
-    const dec = new AC();
-    let src;
-    try{ src = await dec.decodeAudioData(arr); }
-    catch(e){ throw new Error("this video is silent — generated videos usually have no audio track to extract"); }
-    finally{ try{ dec.close(); }catch(e){} }
-    const dur = src.duration;
-    if((start||0) >= dur)
-      throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
-    const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
-    const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
-    const off = new OAC(1, Math.max(1, Math.floor(take*rate)), rate);
-    const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
-    node.start(0, s, take);
-    const rendered = await off.startRendering();
-    return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
+    return bytesToWavUrl(arr, start, len, rate, t("Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option."));
   }
   const MAX_FRAMES = 48;
   // Highest frameN output port wired OUT of a vframes node. fields.frames is SHAPE-affecting:
@@ -16465,7 +16471,9 @@ function imgExtra(n){
     // A standalone (un-sandboxed) export can still fetch a blob for smoother seeking; the sandbox streams
     // (range requests are supported, so seeking still works). Try the blob, fall back to the raw URL.
     try{
-      const blob = await (await fetch(url)).blob();
+      const r = await fetch(url);
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      const blob = await r.blob();
       const o = URL.createObjectURL(blob);
       return { src:o, revoke:()=> URL.revokeObjectURL(o) };
     }catch(e){ return { src:url, revoke:null }; }
@@ -16534,18 +16542,18 @@ function imgExtra(n){
   // Soundtrack node (twin of index.html): mux ONE audio track onto a (usually silent) video by
   // re-recording the video's frames plus a single <audio> element mixed through Web Audio. The video's
   // end bounds the recording, so the audio is trimmed to the video's length; loop repeats a short
-  // track, else the keep-alive source holds the track open (trailing silence). A provider-CDN song has
-  // no CORS, so its bytes can't be captured untainted (silent track) — refuse it with the way out.
+  // track, else the keep-alive source holds the track open (trailing silence). Some provider-CDN songs
+  // have no CORS, so their bytes can't be captured untainted (silent track): when the track doesn't load,
+  // say so with the way out.
   // No backticks (RUNTIME_JS is a String.raw template).
   async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
-    if(/^https?:/.test(audioUrl))
-      throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
+    const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
     const vh = await toLocalMediaUrl(videoUrl);
-    const ah = await toLocalMediaUrl(audioUrl);
-    let ac = null, vid = null, el = null;
+    let ah = null, ac = null, vid = null, el = null;
     try{
+      ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
       const timed = await window.NanoodleEngine.tryTimedSoundtrack(vh.src, ah.src, loop, ABORT?.signal);
       if(timed) return timed;
       const mime = pickVideoMime();
@@ -16565,7 +16573,7 @@ function imgExtra(n){
       // truncates the video) and so a short, non-looped track leaves trailing silence, not a stall.
       const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
       el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
-      await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(new Error("could not load the audio clip")); el.load(); });
+      await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(ah.src) ? blocked() : new Error("could not load the audio clip")); el.load(); });
       try{ ac.createMediaElementSource(el).connect(dest); }
       catch(e){ throw new Error("could not route the audio for muxing"); }
       vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.crossOrigin = "anonymous"; vid.preload = "auto"; vid.src = vh.src;
@@ -16596,9 +16604,139 @@ function imgExtra(n){
     } finally {
       if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch(e){} }
       if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch(e){} }
-      vh.revoke && vh.revoke(); ah.revoke && ah.revoke();
+      vh.revoke && vh.revoke(); ah?.revoke?.();
       try{ ac && ac.close(); }catch(e){}
     }
+  }
+  // A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
+  // A data URL is decoded, because the site's connect-src disallows fetch(data:...). A dead link's error page is not a clip.
+  async function transcriptForm(audioUrl, fields, signal){
+    let blob;
+    try{
+      if(audioUrl.startsWith("data:")) blob = new Blob([window.NanoodleEngine.dataUrlBytes(audioUrl).bytes], { type:audioUrl.slice(5).split(/[;,]/)[0] });
+      else{
+        const r = await fetch(audioUrl, {signal});
+        if(!r.ok) throw new Error("HTTP " + r.status);
+        blob = await r.blob();
+        if(/html|json/i.test(blob.type)) throw new Error(blob.type);
+      }
+    }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
+    if(blob.size > 3.5*1024*1024)
+      throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+    const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
+    const fd = new FormData();
+    fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
+    for(const f in fields) if(Array.isArray(fields[f])) fields[f].forEach(v=> fd.append(f + "[]", v)); else fd.append(f, fields[f]);
+    return fd;
+  }
+  // Transcribe's audio: the wired clip, else the pasted link.
+  function transcriptSource(inp, f){
+    const link = String(f.url||"").trim();
+    if(!inp.audio && link && !/^https:\/\/\S+$/i.test(link)) throw new Error(t("The public link must start with https://"));
+    return inp.audio || link;
+  }
+  // The job in a transcription reply, or null when the reply is the transcript. v1 says run_id, the older route runId.
+  function transcriptJob(j){
+    const runId = j && (j.run_id || j.runId);
+    if(!runId || (j.transcription ?? j.text)!=null) return null;
+    const job = { runId };
+    for(const k of ["cost","paymentSource","isApiRequest","fileName","fileSize","chargedDuration","diarize"]) if(j[k]!=null) job[k] = j[k];
+    return job;
+  }
+  // What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
+  const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
+  function transcriptOutputs(sp, tellsSpeakers){
+    const timed = (sp?.response_formats || []).includes("verbose_json");
+    return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
+  }
+  function transcriptFields(output, sp, tellsSpeakers){
+    if(!output || output==="text") return {};
+    if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+    const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
+    const verbose = !sp || transcriptOutputs(sp).includes("times");
+    return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
+  }
+  // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
+  function transcriptLines(j, bySpeaker){
+    const d = [j, j.data, j.metadata].find(x=> x && (x.segments?.length || x.words?.length || x.diarization)) || j;   // a finished job keeps them in metadata
+    const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
+    const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
+    const words = read(d.words), parts = [d.diarization?.segments, d.segments].map(read).find(l=> l.length && (!bySpeaker || l.some(x=> x.who!=null)));
+    if(parts) return parts;
+    const lines = [];
+    for(const w of words){
+      const last = lines.at(-1);
+      if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
+        last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+        last.end = w.end;
+      }else lines.push({ ...w });
+    }
+    return lines;
+  }
+  // The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
+  function transcriptText(n, j, output){
+    const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+    if(output && output!=="text"){
+      const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
+      if(output==="speakers" && lines.some(l=> l.who!=null)){
+        const names = [], out = [];
+        for(const l of lines){
+          if(!names.includes(l.who)) names.push(l.who);
+          const last = out.at(-1), name = "Speaker " + (names.indexOf(l.who)+1);
+          if(last && last.name===name) last.text += " " + l.text; else out.push({ name, text:l.text });
+        }
+        return out.map(o=> o.name + ": " + o.text).join("\n");
+      }
+      if(output!=="speakers" && lines.length && lines.every(l=> isFinite(l.start))){
+        const clock = s=>{ const ms = Math.round(s*1000); return [Math.floor(ms/3600000), Math.floor(ms/60000)%60, Math.floor(ms/1000)%60, ms%1000]; };
+        const stamp = s=>{ const [h, m, sec, ms] = clock(s); return pad(h,2) + ":" + pad(m,2) + ":" + pad(sec,2) + "," + pad(ms,3); };
+        if(output==="srt") return lines.map((l, i)=> (i+1) + "\n" + stamp(l.start) + " --> " + stamp(isFinite(l.end) ? l.end : lines[i+1]?.start ?? l.start+3) + "\n" + l.text).join("\n\n") + "\n";
+        return lines.map(l=>{ const [h, m, sec] = clock(l.start); return "[" + (h ? h + ":" + pad(m,2) : m) + ":" + pad(sec,2) + "] " + l.text; }).join("\n");
+      }
+      if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
+    }
+    if(txt==null) throw new Error("no transcription in response");
+    return txt;
+  }
+  // The endpoint returns {text, language, duration} with no cost → estimate from duration × catalog per_minute.
+  async function transcriptCost(j, model){
+    const c = costFromJson(j), meta = j.metadata || {};
+    const secs = j.duration!=null ? +j.duration : (meta.chargedDuration ?? meta.actualDuration)*60;   // a finished job counts in minutes
+    if(c.usd==null){ const est = await estTranscribeUsd(model, secs); if(est!=null){ c.usd = est; c.estimate = true; } }
+    return c;
+  }
+  // Ask for an accepted transcription job until it ends (docs: allow 30 minutes, wait as long as the reply says,
+  // never submit again). Stop, a lost connection and a refused status check all leave the job in PENDING_AUDIO.
+  async function pollTranscript(model, job, onProgress, jobKey, sig, PENDING_AUDIO, credential, onCost){
+    const t0 = Date.now();
+    let wait = 3;
+    while(Date.now()-t0 < 1800000){
+      await sleep(wait*1000);
+      if(sig?.aborted) throw abortError();
+      let r = null, s = null;
+      try{
+        r = await apiFetch(NANOGPT + "/api/transcribe/status", {method:"POST", headers:authHeaders(), body:JSON.stringify(job), signal:sig}, credential);
+        if(r.ok) s = await r.json();
+      }catch(e){ if(e?.name==="AbortError" || e?.code==="credential-changed") throw e; }
+      if(sig?.aborted) throw abortError();
+      wait = Math.min(60, Math.max(3, parseFloat(r?.headers.get("retry-after") || r?.headers.get("x-poll-after")) || 0));
+      if(r && !r.ok && r.status<500 && ![408,429].includes(r.status))
+        throw new Error(t("Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.").replace("{status}", r.status));
+      const st = String(s?.status==="completed" ? s.status : s?.data?.status || s?.status || "").toLowerCase();
+      if(st==="completed"){
+        if(job.cost==null) onCost(await transcriptCost(s, model)); else applyPollBalance(s, r, false, credential);
+        PENDING_AUDIO.delete(jobKey);
+        return s;
+      }
+      if(["error","failed","canceled","cancelled"].includes(st)){
+        PENDING_AUDIO.delete(jobKey);
+        applyPollBalance(s, r, true, credential);
+        const why = s.data?.error || s.error;
+        throw new Error("transcription failed: " + (why?.message || why || st));
+      }
+      onProgress && onProgress(Date.now()-t0);
+    }
+    throw new Error(t("The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice."));
   }
   // async audio (music / some TTS): submit returns {status:"pending", runId} → poll /api/tts/status until completed.
   // runKey + bodySig: the job is stashed in PENDING_AUDIO so a re-run resumes without re-charging.
@@ -16703,6 +16841,11 @@ function imgExtra(n){
       { id:"duration",        type:"number",   applies:"cat:secduration" },
       // Yue2 music-to-music catalogs output_format. Other remixers must not send a stale response_format.
       { id:"response_format", type:"select",   default:"mp3", applies:"cat:outputformat" },
+      // ACE-Step XL lists what it can do with a track, and the numbers for it
+      { id:"music_mode",       type:"select",  applies:"cat:listed" },
+      { id:"strength",         type:"number",  applies:"cat:listed" },
+      { id:"repainting_start", type:"number",  applies:"cat:listed" },
+      { id:"repainting_end",   type:"number",  applies:"cat:listed" },
     ],
   };
   // Faithful to collectAudioParams(): only-when-nonempty, omit defaults, then merge extraJson verbatim.
@@ -16752,6 +16895,7 @@ function imgExtra(n){
       if(f.applies==="cat:multiplier") return !!multKey;   // needs the catalog to know the wire key
       if(f.applies==="cat:song") return !isSfx;
       if(!f.applies || !sp) return true;   // untagged param, or no catalog → send-everything fallback
+      if(f.applies==="cat:listed") return sp[f.id]!=null;
       if(f.applies==="cat:duration") return sp.min_duration!=null && sp.max_duration!=null;
       if(f.applies==="cat:secduration") return sp.min_duration!=null && sp.max_duration!=null && +(((m||{}).pricing||{}).per_second)>0;   // duration is a real output knob only when it's what's billed
       if(f.applies==="cat:gencount") return !!sp.generation_count_parameter;
@@ -16795,7 +16939,9 @@ function imgExtra(n){
           continue;
         }
       }
+      if(f.applies==="cat:listed" && sp && Array.isArray(sp[f.id]) && !sp[f.id].includes(v)) continue;
       if(f.type==="number"){ let num=Number(v); if(isNaN(num)) continue;
+        if(f.applies==="cat:listed" && sp) num = Math.min(sp[f.id].max ?? num, Math.max(sp[f.id].min ?? num, num));
         if(f.applies==="cat:gencount") num=1;   // never request more songs than the node can surface (one) — mirrors the editor's collectAudioParams clamp
         if((f.applies==="cat:duration" || f.applies==="cat:secduration") && sp){   // twin of the editor: clamp to the catalog range before POST
           if(sp.min_duration!=null && isFinite(+sp.min_duration)) num = Math.max(+sp.min_duration, num);
@@ -16840,20 +16986,33 @@ function imgExtra(n){
       throw new Error("source audio is too large to inline (~4 MB send limit) — shorten it with the Trim node, or chain straight from a Music node");
     return du;
   }
+  // Put the source track under the name the model reads. Most read audio. A catalog entry that lists audio_url takes a
+  // link there, and so does music-cover. A model with modes must be told what to do with the track: without a mode it
+  // could write a new song from the text alone.
+  function addRemixTrack(model, sp, extra, source){
+    const listed = !!sp?.audio_url, cover = String(model).trim().toLowerCase()==="minimax/music-cover";
+    const typed = (listed || cover) && String(extra.audio_url||"").trim();
+    const link = typed ? extra.audio_url : /^https?:/i.test(source) && source;
+    if(listed && !link) throw new Error(t("This model needs a hosted track. Wire one from a Music step, or pick another model."));
+    if((listed || cover) && link){
+      extra.audio_url = link;
+      delete extra.audio;
+    }else extra.audio = source;
+    const modes = Array.isArray(sp?.music_mode) ? sp.music_mode.filter(m=> m!=="text") : [];
+    if(modes.length && !extra.music_mode) extra.music_mode = modes[0];
+    if(extra.music_mode==="cover"){ delete extra.repainting_start; delete extra.repainting_end; }
+    return extra;
+  }
   async function remixRun(n, inp, ctx, onProgress){
     if(!inp.audio) throw new Error("no audio — wire a source track into the audio port");
     const text = (inp.text != null ? inp.text : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
     if(!text) throw new Error("no prompt — describe the cover / extension first");
     const model = mdl(n);
     const extra = await collectAudioParams(n);
-    const cover = String(model).trim().toLowerCase() === "minimax/music-cover";
-    const manual = cover && extra.audio_url != null && String(extra.audio_url).trim() !== "";
+    const m = await rawCatItem("audio", model).catch(()=>null), sp = m && m.supported_parameters;
+    const manual = (sp?.audio_url || /^minimax\/music-cover$/i.test(model.trim())) && String(extra.audio_url||"").trim();
     const source = manual ? extra.audio_url : await remixSourceAudio(inp.audio, ctx.resolveMedia);
-    if(cover && (manual || /^https?:/i.test(source))){
-      extra.audio_url = source;
-      delete extra.audio;
-    }else extra.audio = source;
-    return { audio: await ctx.genAudio(model, text, extra,
+    return { audio: await ctx.genAudio(model, text, addRemixTrack(model, sp, extra, source),
       (q,ms)=> onProgress && onProgress("generating audio… " + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""))) };
   }
   /* =====================================================================
@@ -17009,7 +17168,7 @@ function imgExtra(n){
   function videoInputPart(url){
     if(typeof url!=="string" || !url) return null;
     if(!/^https:/i.test(url) && url.length > MEDIA_INLINE_MAX)
-      throw new Error("video clip is too large to inline (~4 MB send limit) — shorten it with the ✂️ Trim node first");
+      throw new Error(t("This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step."));
     return { type:"video_url", video_url:{ url } };
   }
   function audioInputPart(url){
@@ -17096,7 +17255,9 @@ return "image/png";
           res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
         }catch(e){ rej(e); }
       };
-      img.onerror = ()=> rej(new Error("couldn’t read that image to resize"));
+      const linked = /^https?:/i.test(dataUrl);
+      if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
+      img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
       img.src = dataUrl;
     });
   }
@@ -17112,7 +17273,7 @@ return "image/png";
   const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
-  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
+  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
   const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
@@ -18446,7 +18607,7 @@ const STEP_SYMBOLS = {
         const start = parseFloat(n.fields.start) || 0;
         const length = parseFloat(n.fields.length);
         onProgress && onProgress("trimming audio…");
-        return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, 16000) };
+        return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, n.fields.sound || "full") };
       }
     },
     extractaudio: {
@@ -18458,15 +18619,18 @@ const STEP_SYMBOLS = {
         const lenRaw = parseFloat(n.fields.length);
         const length = (Number.isFinite(lenRaw) && lenRaw>0) ? lenRaw : 0;   // blank ⇒ genuinely whole clip (0 ⇒ dur-start locally); over-limit clips are flagged at send time by Transcribe/LLM, which point at Trim
         onProgress && onProgress("extracting audio…");
-        return { audio: await extractAudioToWavUrl(inp.video, start, length, 16000) };
+        return { audio: await extractAudioToWavUrl(inp.video, start, length, n.fields.sound || "full") };
       }
     },
     transcribe: {
       em:"🎙️", title:"Transcribe",
       inputs:[{name:"audio", type:"audio"}], outputs:[{name:"text", type:"text"}],
-      async run(n, inp, ctx){
-        if(!inp.audio) throw new Error("no audio input");
-        return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim()) };
+      async run(n, inp, ctx, onProgress){
+        const audio = transcriptSource(inp, n.fields);
+        if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
+        const reply = await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(), n.fields.output,
+          ms=> onProgress && onProgress(t("transcribing…") + " " + Math.round(ms/1000) + "s"));
+        return { text: transcriptText(n, reply, n.fields.output) };
       }
     },
     cleanvoice: {
@@ -18735,7 +18899,8 @@ const PROMPT_CAPS = {
      the keyless x402 flow — both fall back to the built-in runners.
      No backticks (RUNTIME_JS is a String.raw template).
      ===================================================================== */
-  const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1, transcribe:1 };
+  // Transcribe stays built-in: the library doesn't wait for a transcription job yet, so it would lose one that is already paid for.
+  const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
   function njsOn(){
     try{
       const q = new URLSearchParams(location.search).get("engine");
@@ -18850,7 +19015,6 @@ const PROMPT_CAPS = {
             throw apiMsg ? new Error(apiMsg) : e;
           }));
       },
-      transcribe: (model, audioUrl, language)=> client.transcribe(model, audioUrl, language, io),
       fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
       resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
       fetch: send,
@@ -18931,6 +19095,12 @@ const PROMPT_CAPS = {
       if(type==="music" || type==="remix"){
         const am = await rawCatItem("audio", mdl(rn)), asp = (am && am.supported_parameters) || {}, adn = parseFloat(rn.fields.duration);
         if(isFinite(adn) && asp.min_duration!=null && asp.max_duration!=null) rn.fields.duration = Math.min(+asp.max_duration, Math.max(+asp.min_duration, adn));
+      }
+      // The library always sends the track as audio, and knows no modes.
+      const remixSp = type==="remix" && (await rawCatItem("audio", mdl(rn)))?.supported_parameters;
+      if(remixSp && remixSp.audio_url){
+        const sendAudio = ctx.audio, extra = await collectAudioParams(rn);
+        ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio));
       }
       if(type==="tts"){
         const am = await rawCatItem("audio", mdl(rn));
@@ -19044,6 +19214,14 @@ const PROMPT_CAPS = {
       }
     }
     return null;
+  }
+  // Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+  // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
+  function stillRenderMessage(links, id, nodeOf, outOf){
+    const here = links.filter(l=> l.to.node===id);
+    const still = here.some(({from, to})=> from.port==="video" && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image
+      && !here.some(l=> l.from.node===from.node ? l.from.port==="image" : l.to.port===to.port && outOf(l.from.node)?.[l.from.port]!=null));
+    return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
   }
   function competingInputMessage(links, include){
     const destinations = new Map();
@@ -19213,6 +19391,7 @@ const PROMPT_CAPS = {
           const byGate = activeDeps.some(d=> gated.has(d)) && activeDeps.every(d=> !failed.has(d) || gated.has(d));
           failed.add(id); if(byGate) gated.add(id);
           onStatus && onStatus(id, "skip", byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"); return; }
+        const still = stillRenderMessage(activeLinks, id, byId, src=> runOutputs.get(src));
         const other = endpointGaveOther(activeLinks.filter(l=> l.to.node===id), byId, src=> runOutputs.get(src));
         if(other){
           // Fine when another step takes what the endpoint did return. Otherwise nothing comes of this run, so the page says why.
@@ -19221,7 +19400,7 @@ const PROMPT_CAPS = {
           onStatus && onStatus(id, used ? "skip" : "error", noPortMessage(other, byId)); return;
         }
         activeLinks = activeLinks.filter(l=> l.to.node===id && wireValue(l)!=null);
-        const conflict = competingInputMessage(activeLinks, ()=>true);
+        const conflict = still || competingInputMessage(activeLinks, ()=>true);
         if(conflict){
           failed.add(id); nodeErrors++;
           onStatus && onStatus(id, "error", conflict);
@@ -19307,6 +19486,7 @@ const PROMPT_CAPS = {
           const floor = wiredFramesFloor(graph, id);
           if(floor > (parseInt(rn.fields.frames,10)||1)) rn = { ...rn, fields:{ ...rn.fields, frames:floor } };
         }
+        if(/^(trim|extractaudio)$/.test(n.type)) rn = withSoundUse(rn, graph.links, byId);
         let resolveWork, work, workKey;
         let resultForWaiters = null, p = null;
         let nodeCost = 0, nodeKnown = false, didGen = false;
@@ -19632,7 +19812,9 @@ const PROMPT_CAPS = {
               { f:"speed", label:"Speed", kind:"number", min:0, step:"0.1", def:"1" },
               { f:"instructions", label:"Voice instructions", kind:"textarea" }],
     transcribe:[{ f:"model", label:"Model", kind:"model" },
-              { f:"language", label:"Language", kind:"text", def:"auto" }],
+              { f:"language", label:"Language", kind:"text", def:"auto" },
+              { f:"output", label:"Output", kind:"select", options:TRANSCRIPT_OUTPUTS, def:"text" },   // fillLangLists keeps what the model can return
+              { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     cleanvoice:[{ f:"model", label:"Model", kind:"model" },
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
@@ -19823,10 +20005,11 @@ const PROMPT_CAPS = {
       case "tts":        return !!c.text_to_speech || m.category==="audio_tts";
       case "music":      { const am = mod.split("->")[0].split("+");   // cover/extend models are text+audio-> and demand a source track — keep them out of a plain Music swap
                            // verb guard mirrors editor normAudio.usable: cover/extend/clone ids would leak in via modality alone
-                           const usable = !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(m.id||"");
+                           const usable = !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(m.id||"") && !c.podcast_generation;
                            const dead = /^(Elevenlabs-Music-V1|ACE-Step-v1\.5-Base)$/i.test(m.id||"");
                            return usable && !dead && am.includes("text") && !am.includes("audio") && /audio|music/.test(out) && !(c.text_to_speech || m.category==="audio_tts"); }
-      case "remix":      return !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting);   // mirrors the editor's normAudio remix flag
+      case "remix":      return !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting
+                           || (m.category==="audio_processing" && /^text\+audio->audio/.test(mod)));   // mirrors the editor's normAudio remix flag
       case "transcribe": return (!!c.speech_to_text || m.category==="audio_stt") && !/clone/i.test(m.id||"");
       case "cleanvoice": return !!c.noise_reduction;   // mirrors the editor's normAudio denoise flag
       default:           return !isDecisionRaw(m);   // llm — any chat model (decision models answer typed questions only, never chat)
@@ -20443,9 +20626,19 @@ const PROMPT_CAPS = {
   // the text input in place.
   function fillLangLists(){
     (STATE.settings || []).forEach((it,i)=>{
-      const speech = it.node.type==="tts";
+      const speech = it.node.type==="tts", model = it.node.fields.model;
+      if(it.node.type==="transcribe" && it.field==="output"){   // offer what this model can return, like the editor
+        rawCatItem("audio", model).then(m=>{
+          const el = document.getElementById("set_"+i), was = it.node.fields.output;
+          if(!m || !el || it.node.fields.model!==model) return;
+          const outputs = transcriptOutputs(m.supported_parameters, m.capabilities && m.capabilities.diarization);
+          if(was && !outputs.includes(was)){ it.node.fields.output = "text"; checkDirty(it, was); }
+          el.innerHTML = TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(o=> '<option value="'+o[0]+'"'+(o[0]===(it.node.fields.output||"text")?" selected":"")+'>'+esc(t(o[1]))+'</option>').join("");
+          const row = el.closest(".field"); if(row) row.hidden = outputs.length<2;
+        }).catch(()=>{});
+        return;
+      }
       if((!speech && it.node.type!=="transcribe") || it.field!=="language") return;
-      const model = it.node.fields.model;
       rawCatItem("audio", model).then(m=>{
         if(it.node.fields.model!==model) return;
         const el = document.getElementById("set_"+i); if(!el) return;
@@ -24125,13 +24318,10 @@ function scrubBridgeDetail(text, apiKey){
   s = s.replace(/\s+/g, " ").trim();
   return s.slice(0, 160);
 }
-// Content reads used to copy the whole response into one buffer, then notice it
-// was too big to inline. Count as the bytes arrive and cancel the rest.
-const BRIDGE_INLINE_CAP = 4.4 * 1024 * 1024;
-function bridgeInlineWouldOverflow(byteLength, mime){
-  const prefix = ("data:" + (mime || "application/octet-stream") + ";base64,").length;
-  return prefix + Math.ceil(Math.max(0, byteLength) / 3) * 4 > BRIDGE_INLINE_CAP;
-}
+// A finished file can be far over what a request may carry, so the send limit is not checked here.
+// This cap only keeps a runaway reply out of memory: count as the bytes arrive and cancel the rest.
+const BRIDGE_READ_CAP = 256 * 1024 * 1024;
+const BRIDGE_READ_REFUSAL = "provider media is over 256 MB, so the preview bridge stopped reading";
 function bridgeMime(response){
   const raw = response && response.headers && response.headers.get && response.headers.get("content-type");
   return String(raw || "").split(";")[0].trim();
@@ -24145,11 +24335,10 @@ async function readBridgeBody(response, kind){
     try{ if(response.body && response.body.cancel) await response.body.cancel(); }catch(_){}
     return new ArrayBuffer(0);
   }
-  const mime = bridgeMime(response);
   const declared = Number(response && response.headers && response.headers.get && response.headers.get("content-length"));
-  if(Number.isFinite(declared) && declared >= 0 && bridgeInlineWouldOverflow(declared, mime)){
+  if(declared > BRIDGE_READ_CAP){
     try{ if(response.body && response.body.cancel) await response.body.cancel(); }catch(_){}
-    throw new Error("provider media is over the inline cap, so the preview bridge stopped reading");
+    throw new Error(BRIDGE_READ_REFUSAL);
   }
   const stream = response && response.body;
   if(stream && typeof stream.getReader === "function"){
@@ -24161,9 +24350,9 @@ async function readBridgeBody(response, kind){
         const step = await reader.read();
         if(step.done) break;
         const value = step.value instanceof Uint8Array ? step.value : new Uint8Array(step.value || []);
-        if(bridgeInlineWouldOverflow(total + value.byteLength, mime)){
+        if(total + value.byteLength > BRIDGE_READ_CAP){
           try{ await reader.cancel(); }catch(_){}
-          throw new Error("provider media is over the inline cap, so the preview bridge stopped reading");
+          throw new Error(BRIDGE_READ_REFUSAL);
         }
         parts.push(value);
         total += value.byteLength;
@@ -24179,8 +24368,7 @@ async function readBridgeBody(response, kind){
   let buf;
   try{ buf = await response.arrayBuffer(); }
   catch(_){ return new ArrayBuffer(0); }
-  if(bridgeInlineWouldOverflow(buf.byteLength, mime))
-    throw new Error("provider media is over the inline cap, so the preview bridge stopped reading");
+  if(buf.byteLength > BRIDGE_READ_CAP) throw new Error(BRIDGE_READ_REFUSAL);
   return buf;
 }
 // A switched account never receives the prior response body. Preserve only the

@@ -62,7 +62,7 @@ const CASES = [
   ["JSON mode has no prompt box, so the answer itself is the text, also when a Choice picks the mode",
     graph([pic, ask("d", "yes?"), node("c", "choice", { options: "json", selected: "json" }), own("v", "chat", "json")], "pic.image > d.img1", "d.yes > v.text", "c.text > v.mode"), "v", (_, n, got) => got.own[0].text === "yes"],
   ["Transcribe never uploads the error page of a refused link",
-    REFUSED, "v", (_, n, got) => n === 1 && got.status === "error" && /403/.test(got.note)],
+    REFUSED, "v", (posts, n, got) => posts.every((p) => !p.upload) && got.status === "error" && /403/.test(got.note)],
   ["a clip made on this page reaches your own server as the clip, with its real format",
     graph([own("a", "audio", "clip"), own("v", "chat", "chat")], "a.audio > v.audio"), "v", (_, n, got) => n === 0 && got.own[1].messages[0].content[1].input_audio.format === "ogg" && atob(got.own[1].messages[0].content[1].input_audio.data) === "OggS"],
   ["in the other modes too",
@@ -134,6 +134,7 @@ function stub() {
     if (!/generate-video|images\/|chat\/completions|audio\//.test(path)) return json({});
     if (window.reply) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: window.reply }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
     window.posts.push(typeof opt.body === "string" ? JSON.parse(opt.body) : { upload: path });
+    if (window.posts.at(-1).file_url) return json({ error: { message: "Unable to download the media URL (HTTP 403)." } }, 400);   // NanoGPT's own words, free of charge
     if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
     if (/chat/.test(path)) return json({ choices: [{ message: { content: "the answer", reasoning: "plan first\n```\n\nthen write" } }], usage: {} });
     return json(/images/.test(path) ? { data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 } : { url: "https://media.test/sound.mp3", cost: 0 });

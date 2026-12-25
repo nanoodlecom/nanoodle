@@ -40,7 +40,7 @@ const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
 const declaresWireInputSrc = extractFn(SRC, "declaresWireInput");
 const invalidWireMessageSrc = extractFn(SRC, "invalidWireMessage");
-const inputConflictSrc = ["competingInputMessage", "guaranteedWireOutput", "unconditionalInputConflict"]
+const inputConflictSrc = ["stillRenderMessage", "competingInputMessage", "guaranteedWireOutput", "unconditionalInputConflict"]
   .map(name => extractFn(SRC, name)).join("\n");
 const wireInputFieldsSrc = SRC.match(/^const WIRE_INPUT_FIELDS = \{[\s\S]*?^};/m)[0];
 const isPaidNanoTypeSrc = extractFn(SRC, "isPaidNanoType");

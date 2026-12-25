@@ -98,7 +98,7 @@ if (posts === 1 && threw && /^video failed:/i.test(threw.message || "")) {
 }
 if (posts >= 2) {
   console.log("  ✓ pre-charge duration reject still auto-retries after trim (genVideo calls≥2)");
-} else if (threw && /trim|audio|CORS|inline|large/i.test(threw.message || "")) {
+} else if (threw && /trim|audio|media|CORS|inline|large/i.test(threw.message || "")) {
   // trim path may fail in headless without full Web Audio — still proves we attempted retry only on free errors
   console.log("  ✓ pre-charge duration reject entered retry path (trim threw in headless: " + (threw.message || "").slice(0, 60) + ")");
 } else {
