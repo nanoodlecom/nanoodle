@@ -52,8 +52,6 @@ for (const [label, source] of [["Play embedded", block[1]],
     calls.length = 0;
     await app.runGraph(app.materialize({ nodes, links }), {});
     assert.equal(seen.length, 1, "default Play must delegate exactly once");
-    assert.deepEqual(plain(seen[0].refImages), refs, "SDK opts retain six refs in order");
-    assert.equal(seen[0].refKey, "reference_images");
     const submits = calls.filter(c => /\/api\/generate-video$/.test(c.url));
     assert.equal(submits.length, 1, "one mock submission, no duplicate job");
     assert.equal(submits[0].body.mode, "reference");

@@ -1229,6 +1229,303 @@
  ],
  "videoTiers": [
   {
+   "id": "kling-v30-std",
+   "shape": "the audio switch is called sound",
+   "pricing": {"currency": "USD", "per_duration": {"3": 0.252, "4": 0.336, "5": 0.42, "6": 0.504, "7": 0.588, "8": 0.672, "9": 0.756, "10": 0.84, "11": 0.924, "12": 1.008, "13": 1.092, "14": 1.176, "15": 1.26}, "unit": "per_video", "audio_multiplier": 1.5},
+   "cases": [
+    { "desc": "silent", "fields": {"duration": "5"}, "expect": 0.42 },
+    { "desc": "sound", "fields": {"duration": "5", "modelOpts": {"sound": true}}, "expect": 0.63 }
+   ]
+  },
+  {
+   "id": "grok-imagine-video",
+   "shape": "a dearer rate above 480p",
+   "pricing": {"currency": "USD", "per_second": 0.05, "high_resolution_per_second": 0.07, "image_input_fee": 0.002, "default_duration": 6, "max_duration": 15, "supported_durations": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]},
+   "cases": [
+    { "desc": "480p", "fields": {"duration": "6", "resolution": "480p"}, "expect": 0.3 },
+    { "desc": "720p", "fields": {"duration": "6", "resolution": "720p"}, "expect": 0.42 }
+   ]
+  },
+  {
+   "id": "google/gemini-omni-flash",
+   "shape": "a rate for each start",
+   "pricing": {"currency": "USD", "per_second_by_mode": {"text_to_video": 0.13, "image_to_video": 0.14, "reference_to_video": 0.16, "video_edit": 0.16}, "default_duration": 8, "supported_durations": [3, 4, 5, 6, 7, 8, 9, 10]},
+   "cases": [
+    { "desc": "from a picture", "fields": {"duration": "8"}, "nodeFilter": "i2v", "expect": 1.12 }
+   ]
+  },
+  {
+   "id": "kling/v4.5-preview",
+   "shape": "a table under price_per_second; the limits in seconds are not rates",
+   "pricing": {"currency": "USD", "unit": "video_second", "minimum_seconds": 3, "maximum_seconds": 45, "price_per_second": {"480p": 0.066, "1080p": 0.246, "draft_to_video_1080p": 0.246}, "default_provider": "fal"},
+   "cases": [
+    { "desc": "10 s at 1080p", "fields": {"resolution": "1080p", "duration": "10"}, "expect": 2.46 },
+    { "desc": "5 s at 480p", "fields": {"resolution": "480p", "duration": "5"}, "expect": 0.33 }
+   ]
+  },
+  {
+   "id": "recast-pro",
+   "shape": "price_per_second, billed for at least 5 s",
+   "pricing": {"currency": "USD", "unit": "video_second", "duration_basis": "max_source_output", "rounding": "ceil_whole_seconds", "price_per_second": {"480p": 0.12, "720p": 0.24, "1080p": 0.48}, "reference_photos_free": true, "failed_requests_free": true, "minimum_seconds": 5, "maximum_seconds": 45, "reservation_seconds": 45},
+   "cases": [
+    { "desc": "720p", "fields": {"resolution": "720p"}, "expect": 1.2 }
+   ]
+  },
+  {
+   "id": "pixverse/swap",
+   "shape": "one price up to 5 s, another up to 10 s",
+   "pricing": {"currency": "USD", "unit": "USD/video_clip", "up_to_5s_by_resolution": {"360p": 0.15, "540p": 0.15, "720p": 0.2}, "over_5s_up_to_10s_by_resolution": {"360p": 0.3, "540p": 0.3, "720p": 0.4}, "maximum_duration_seconds": 10, "minimum": 0.15},
+   "cases": [
+    { "desc": "720p", "fields": {"resolution": "720p"}, "expect": 0.2 },
+    { "desc": "720p 8 s", "fields": {"resolution": "720p", "duration": 8}, "expect": 0.4 }
+   ]
+  },
+  {
+   "id": "veed/subtitles",
+   "shape": "base_price_per_minute",
+   "pricing": {"currency": "USD", "unit": "USD/input_video_second", "base_price_per_minute": 0.1, "above_1080p_multiplier": 2, "dynamic_preset_multiplier": 2, "translation_surcharge_per_minute": 0.2, "minimum_billable_seconds": 60, "maximum_billable_seconds": 600, "minimum": 0.1},
+   "cases": [
+    { "desc": "one minute", "fields": {}, "expect": 0.1 }
+   ]
+  },
+  {
+   "id": "ltx-2.3-quality",
+   "shape": "per_megapixel x size x frames",
+   "pricing": {"currency": "USD", "per_megapixel": 0.002408, "hdr_or_lora_per_megapixel": 0.002708, "megapixels_by_resolution": {"auto": 1.048576, "landscape_16_9": 0.9216, "portrait_16_9": 0.9216, "landscape_4_3": 0.786432, "portrait_4_3": 0.786432, "square_hd": 1.048576, "square": 0.262144, "480p": 0.3072, "720p": 0.9216, "1080p": 2.0736, "4k+": 8.2944}, "default_duration": 6, "default_resolution": "landscape_16_9", "default_frames_per_second": 24, "default_num_frames": 145},
+   "cases": [
+    { "desc": "6 s", "fields": {"resolution": "landscape_16_9", "duration": "6"}, "expect": 0.321785856 }
+   ]
+  },
+  {
+   "id": "bytedance-seedance-2-0-mini",
+   "shape": "a rate for each variant and start",
+   "pricing": {"currency": "USD", "standard_text_to_video_per_second": {"720p": 0.12, "1080p": 0.3}, "standard_text_to_video_with_reference_video_input_per_second": {"720p": 0.075, "1080p": 0.1875}, "standard_text_to_video_with_reference_video_output_per_second": {"720p": 0.075, "1080p": 0.1875}, "standard_text_to_video_with_reference_video_minimum_per_output_second": {"720p": 0.24, "1080p": 0.6}, "standard_image_to_video_per_second": {"720p": 0.12, "1080p": 0.3}, "turbo_text_to_video_per_second": {"720p": 0.14, "1080p": 0.15}, "turbo_text_to_video_with_reference_video_input_per_second": {"720p": 0.0375, "1080p": 0.0375}, "turbo_text_to_video_with_reference_video_output_per_second": {"720p": 0.0575, "1080p": 0.0775}, "turbo_text_to_video_with_reference_video_minimum_per_output_second": {"720p": 0.11, "1080p": 0.12}, "turbo_image_to_video_per_second": {"720p": 0.14, "1080p": 0.15}, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    { "desc": "standard", "fields": {"resolution": "720p", "duration": "5"}, "expect": 0.6 },
+    { "desc": "turbo from a picture", "fields": {"resolution": "1080p", "duration": "5", "modelOpts": {"variant": "turbo"}}, "nodeFilter": "i2v", "expect": 0.75 },
+    { "desc": "reference clip: never below the minimum", "fields": {"resolution": "720p", "duration": "5", "refVideos": 1}, "expect": 1.2 }
+   ]
+  },
+  {
+   "id": "wan-26-flash",
+   "shape": "with and without sound",
+   "pricing": {"currency": "USD", "with_audio_per_second_by_resolution": {"720p": 0.05, "1080p": 0.075}, "without_audio_per_second_by_resolution": {"720p": 0.025, "1080p": 0.0375}, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    { "desc": "silent", "fields": {"resolution": "1080p", "duration": "5"}, "expect": 0.1875 },
+    { "desc": "sound", "fields": {"resolution": "1080p", "duration": "5", "modelOpts": {"generate_audio": true}}, "expect": 0.375 }
+   ]
+  },
+  {
+   "id": "wan-26-reference-to-video-flash",
+   "shape": "a price for each size and length",
+   "pricing": {"currency": "USD", "with_audio": {"720p": {"5": 0.45, "10": 0.9}, "1080p": {"5": 0.72, "10": 1.44}}, "without_audio": {"720p": {"5": 0.225, "10": 0.45}, "1080p": {"5": 0.36, "10": 0.72}}, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    { "desc": "sound, 10 s", "fields": {"resolution": "1080p", "duration": "10", "modelOpts": {"generate_audio": true}}, "expect": 1.44 }
+   ]
+  },
+  {
+   "id": "minimax/h3-hyper",
+   "shape": "a price for each length",
+   "pricing": {"currency": "USD", "unit": "USD/clip", "outputs": 1, "resolution": "768p", "generated_audio": "required", "duration_meter": "requested_whole_seconds", "min_duration": 4, "max_duration": 15, "text_to_video_per_duration": {"4": 0.1, "5": 0.13, "6": 0.16, "7": 0.2, "8": 0.23, "9": 0.27, "10": 0.31, "11": 0.35, "12": 0.4, "13": 0.45, "14": 0.5, "15": 0.55}, "image_to_video_per_duration": {"4": 0.11, "5": 0.15, "6": 0.18, "7": 0.22, "8": 0.26, "9": 0.3, "10": 0.35, "11": 0.4, "12": 0.45, "13": 0.5, "14": 0.56, "15": 0.62}, "first_last_frame_per_duration": {"4": 0.11, "5": 0.15, "6": 0.18, "7": 0.22, "8": 0.26, "9": 0.3, "10": 0.35, "11": 0.4, "12": 0.45, "13": 0.5, "14": 0.56, "15": 0.62}, "reference_to_video": {"duration": 6, "per_image_count": {"1": 0.11, "3": 0.1736}, "video_references": false, "audio_references": false}},
+   "cases": [
+    { "desc": "6 s from text", "fields": {"duration": "6"}, "expect": 0.16 },
+    { "desc": "6 s from a picture", "fields": {"duration": "6"}, "nodeFilter": "i2v", "expect": 0.18 }
+   ]
+  },
+  {
+   "id": "bytedance-seedance-2-0-video-edit-turbo",
+   "shape": "the source clip and the new clip each have a rate",
+   "pricing": {"currency": "USD", "source_video_per_second": 0.075, "output_per_second_by_resolution": {"720p": 0.095, "1080p": 0.115}, "minimum_per_second_by_resolution": {"720p": 0.095, "1080p": 0.105}, "default_resolution": "720p"},
+   "cases": [
+    { "desc": "5 s", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 0.95 }
+   ]
+  },
+  {
+   "id": "copycat/interview",
+   "shape": "fixed_per_request on top of the seconds",
+   "pricing": {"currency": "USD", "unit": "USD/requested_second", "fixed_per_request": 0.7, "per_second_by_resolution": {"480p": 0.05, "720p": 0.1, "1080p": 0.2}, "minimum_billable_duration": 8, "maximum_billable_duration": 60, "default_resolution": "720p", "default_duration": 15},
+   "cases": [
+    { "desc": "15 s", "fields": {"resolution": "720p", "duration": "15"}, "expect": 2.2 }
+   ]
+  },
+  {
+   "id": "kling-4.0",
+   "shape": "a reference clip counts too",
+   "pricing": {"currency": "USD", "available": true, "per_second_by_resolution": {"720p": 0.1727, "1080p": 0.2585}, "video_input_per_counted_second_by_resolution": {"720p": 0.1034, "1080p": 0.1551}, "minimum": 0.5181},
+   "cases": [
+    { "desc": "no clip", "fields": {"resolution": "1080p", "duration": "5"}, "expect": 1.2925 },
+    { "desc": "clip", "fields": {"resolution": "1080p", "duration": "5", "refVideos": 1}, "expect": 1.551 }
+   ]
+  },
+  {
+   "id": "wan-2.7-video",
+   "shape": "an edit has a rate of its own",
+   "pricing": {"currency": "USD", "per_second_by_resolution": {"720p": 0.1, "1080p": 0.15}, "video_edit_per_second_by_resolution": {"720p": 0.2, "1080p": 0.3}, "mode_billing": {"text_to_video": "generated output seconds", "image_to_video": "generated output seconds", "reference_to_video_image_only": "5 reference seconds plus generated output seconds", "reference_to_video_with_video": "5 reference seconds plus generated output seconds", "video_edit": "generated output seconds"}, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    { "desc": "text", "fields": {"resolution": "720p", "duration": "5"}, "expect": 0.5 },
+    { "desc": "edit", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "nodeFilter": "v2v", "expect": 1.0 }
+   ]
+  },
+  {
+   "id": "kling-4.0",
+   "shape": "Video edit: an edit also counts the clip's seconds, a longer clip only the new ones",
+   "pricing": {"currency": "USD", "available": true, "per_second_by_resolution": {"720p": 0.1727, "1080p": 0.2585}, "video_input_per_counted_second_by_resolution": {"720p": 0.1034, "1080p": 0.1551}, "minimum": 0.5181, "note": "Video reference/edit: output seconds plus max(output seconds, combined input-video seconds capped at 30 and rounded up to the next whole second). Reference audio is not charged. Extension charges only new seconds. Input-video duration is verified before billing."},
+   "cases": [
+    {"desc": "edit, (5 + 5) x 0.1551", "fields": {"resolution": "1080p", "duration": "5", "modelOpts": {"mode": "video-edit"}}, "videoWired": true, "expect": 1.551},
+    {"desc": "extend, 5 x 0.2585", "fields": {"resolution": "1080p", "duration": "5", "modelOpts": {"mode": "video-extend"}}, "videoWired": true, "expect": 1.2925},
+    {"desc": "two clips, capped at 30: (20 + 30) x 0.1034", "fields": {"resolution": "720p", "duration": "20", "modelOpts": {"mode": "reference-to-video"}, "refVideos": 2}, "expect": 5.17}
+   ]
+  },
+  {
+   "id": "pixverse-v7",
+   "shape": "Video edit: the clip is a reference video, and its seconds are added",
+   "pricing": {"currency": "USD", "unit": "USD/billed_second", "per_second": {"480p": 0.04, "720p": 0.08, "1080p": 0.16, "2k": 0.3}, "providers": {"auto": {"per_second": {"480p": 0.04, "720p": 0.08, "1080p": 0.16, "2k": 0.3}, "zero_data_retention": false}, "fal": {"per_second": {"480p": 0.03552, "720p": 0.07104, "1080p": 0.14208, "2k": 0.2664}, "modes": ["text-to-video", "image-to-video"], "zero_data_retention": false}}, "minimum_billable_duration": 3, "maximum_billable_duration": 60, "default_duration": 5, "default_resolution": "720p", "default_generate_audio": true, "formula": "(requested duration in seconds + ceil(sum of reference video durations in seconds)) * resolution rate", "billing": "Per billed second: 480p $0.04/s, 720p $0.08/s, 1080p $0.16/s, 2k $0.30/s (whole seconds, 3-60; default 5s at 720p costs $0.40). Reference videos add ceil(total reference video seconds) up to 30s total. Native audio, reference images, reference audio, aspect ratio, and seed add nothing."},
+   "cases": [
+    {"desc": "(5 + 5) x 0.08", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 0.8},
+    {"desc": "(20 + 20) x 0.16, two wired: capped at 30", "fields": {"resolution": "1080p", "duration": "20", "refVideos": 2}, "expect": 8.0}
+   ]
+  },
+  {
+   "id": "alibaba/happy-wan",
+   "shape": "Video edit: clips bill at the output rate",
+   "pricing": {"currency": "USD", "unit": "USD/second", "per_second_by_resolution": {"480p": 0.05, "720p": 0.1, "1080p": 0.2}, "input_video_per_second_by_resolution": {"480p": 0.05, "720p": 0.1, "1080p": 0.2}, "motion_control_per_second_by_resolution": {"480p": 0.1, "720p": 0.2, "1080p": 0.4}, "talking_avatar_per_second_by_resolution": {"480p": 0.05, "720p": 0.1}, "minimum_billable_duration": 2, "maximum_billable_duration": 45, "default_duration": 5, "default_resolution": "720p", "billing": "Public list pricing: $0.05/s (480p), $0.10/s (720p), $0.20/s (1080p) for 2–45s text-to-video, image-to-video, reference-to-video, edit, and extend; input/reference videos bill at 100% of the output rate. Motion control bills $0.10/$0.20/$0.40 per source video second (2–45s). Talking avatar (480p/720p) bills $0.05/$0.10 per audio second (2–45s; longer audio trimmed to 45s). Native audio, reference images, and reference audio add nothing."},
+   "cases": [
+    {"desc": "(5 + 5) x 0.1", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 1.0},
+    {"desc": "and one reference clip, (5 + 5 + 5) x 0.1", "fields": {"resolution": "720p", "duration": "5", "refVideos": 1}, "videoWired": true, "expect": 1.5},
+    {"desc": "motion control, 5 x 0.4", "fields": {"resolution": "1080p", "duration": "5", "modelOpts": {"mode": "motion-control"}}, "videoWired": true, "expect": 2.0}
+   ]
+  },
+  {
+   "id": "alibaba/happy-wan/prime",
+   "shape": "Video edit: clips bill at a rate of their own",
+   "pricing": {"currency": "USD", "unit": "USD/second", "per_second_by_resolution": {"480p": 0.068, "720p": 0.14, "1080p": 0.28}, "input_video_per_second_by_resolution": {"480p": 0.0408, "720p": 0.084, "1080p": 0.168}, "motion_control_per_second_by_resolution": {"480p": 0.112, "720p": 0.224, "1080p": 0.448}, "talking_avatar_per_second_by_resolution": {"480p": 0.07, "720p": 0.14}, "minimum_billable_duration": 2, "maximum_billable_duration": 45, "default_duration": 5, "default_resolution": "720p", "billing": "Public list pricing: $0.068/s (480p), $0.14/s (720p), $0.28/s (1080p) for 2–45s text-to-video, image-to-video, reference-to-video, edit, and extend; input/reference videos bill at 60% of the output rate ($0.0408/$0.084/$0.168/s). Motion control bills $0.112/$0.224/$0.448 per source video second (2–45s). Talking avatar (480p/720p) bills $0.07/$0.14 per audio second (2–45s; longer audio trimmed to 45s). Native audio, reference images, and reference audio add nothing."},
+   "cases": [
+    {"desc": "5 x 0.14 + 5 x 0.084", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 1.12},
+    {"desc": "motion control, 5 x 0.224", "fields": {"resolution": "720p", "duration": "5", "modelOpts": {"mode": "motion-control"}}, "videoWired": true, "expect": 1.12}
+   ]
+  },
+  {
+   "id": "bytedance/seedance-2.6",
+   "shape": "Video edit: each job has a table",
+   "pricing": {"currency": "USD", "unit": "second", "audio_included": true, "min_duration": 4, "max_duration": 30, "per_second_by_resolution": {"720p": 0.38, "1080p": 0.95, "4k": 1.52}, "with_video_reference": {"per_second_by_resolution": {"720p": 0.23, "1080p": 0.575, "4k": 0.92}, "billing": "output + max(ceil(2 * output / 3), ceil(sum(max(2, clip))))", "max_reference_seconds": 30}, "video_extend": {"per_second_by_resolution": {"720p": 0.23, "1080p": 0.575, "4k": 0.92}, "billing": "new + max(ceil(2 * new / 3), min(30, ceil(source)))"}, "video_edit": {"per_second_by_resolution": {"720p": 0.46, "1080p": 1.15, "4k": 1.84}, "billing": "max(4, ceil(source))"}, "motion_control": {"per_second_by_resolution": {"720p": 0.46, "1080p": 1.15}, "billing": "max(4, ceil(source))"}, "talking_avatar": {"per_second_by_resolution": {"720p": 0.46}, "billing": "max(4, ceil(audio))", "max_duration": 120}},
+   "cases": [
+    {"desc": "edit, 5 x 0.46", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 2.3},
+    {"desc": "extend at 4k, (5 + 5) x 0.92", "fields": {"resolution": "4k", "duration": "5", "modelOpts": {"mode": "video-extend"}}, "videoWired": true, "expect": 9.2},
+    {"desc": "motion control at 1080p, 5 x 1.15", "fields": {"resolution": "1080p", "duration": "5", "modelOpts": {"mode": "motion-control"}}, "videoWired": true, "expect": 5.75},
+    {"desc": "references, (5 + 5) x 0.23", "fields": {"resolution": "720p", "duration": "5", "modelOpts": {"mode": "reference-to-video"}}, "videoWired": true, "expect": 2.3},
+    {"desc": "text, 5 x 0.38", "fields": {"resolution": "720p", "duration": "5"}, "expect": 1.9}
+   ]
+  },
+  {
+   "id": "bytedance/seedance-2.6-flash",
+   "shape": "Video edit: each job has a table",
+   "pricing": {"currency": "USD", "unit": "second", "audio_included": true, "min_duration": 4, "max_duration": 30, "per_second_by_resolution": {"720p": 0.16, "1080p": 0.32}, "with_video_reference": {"per_second_by_resolution": {"720p": 0.095, "1080p": 0.19}, "billing": "output + max(ceil(2 * output / 3), ceil(sum(max(2, clip))))", "max_reference_seconds": 30}, "video_extend": {"per_second_by_resolution": {"720p": 0.095, "1080p": 0.19}, "billing": "new + max(ceil(2 * new / 3), min(30, ceil(source)))"}, "video_edit": {"per_second_by_resolution": {"720p": 0.19, "1080p": 0.38}, "billing": "max(4, ceil(source))"}, "motion_control": {"per_second_by_resolution": {"720p": 0.19, "1080p": 0.38}, "billing": "max(4, ceil(source))"}, "talking_avatar": {"per_second_by_resolution": {"720p": 0.19}, "billing": "max(4, ceil(audio))", "max_duration": 120}},
+   "cases": [
+    {"desc": "edit, 5 x 0.19", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 0.95}
+   ]
+  },
+  {
+   "id": "bytedance/seedance-2.5-flash",
+   "shape": "Video edit: extend counts the clip and the new part",
+   "pricing": {"currency": "USD", "type": "seedance25-flash", "minimum": 0.45, "per_second_by_resolution": {"480p": 0.12, "720p": 0.24}, "video_reference_per_second_by_resolution": {"480p": 0.075, "720p": 0.15}, "video_reference_billing": "Rate times output seconds plus measured reference input seconds. Each clip counts at least 2 seconds; combine and round input up once, maximum 30 seconds.", "video_edit_per_second_by_resolution": {"480p": 0.15, "720p": 0.3}, "video_edit_billing": "Rate times measured source seconds once, including the equal-length output. Only whole-second 4–30 second sources are currently available.", "min_duration": 4, "max_duration": 30, "default_duration": 5, "default_resolution": "720p", "generated_audio": "required", "reference_audio": "unavailable", "max_reference_images": 10, "max_reference_videos": 5, "max_reference_video_seconds": 30, "video_extend": {"unit": "USD/input_plus_output_second", "per_second_by_resolution": {"480p": 0.075, "720p": 0.15}, "list_per_second_by_resolution": {"480p": 0.075, "720p": 0.15}, "min_duration": 4, "max_duration": 30, "default_duration": 5, "min_source_duration": 1, "max_source_duration": 30, "minimum_billable_source_seconds": 2, "billing": "Measured whole-second source (at least 2 billable seconds) plus new segment seconds. The original and continuation are returned together. Fractional sources are unavailable."}, "motion_control": {"unit": "USD/source_second", "per_second_by_resolution": {"480p": 0.15, "720p": 0.3}, "min_source_duration": 4, "max_source_duration": 30, "generated_audio": "required", "billing": "Measured whole-second source duration, charged once. Fractional, shorter and longer sources are currently unavailable. Output duration and framing follow the source."}},
+   "cases": [
+    {"desc": "edit, 5 x 0.3", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 1.5},
+    {"desc": "extend, (5 + 5) x 0.075", "fields": {"resolution": "480p", "duration": "5", "modelOpts": {"mode": "video-extend"}}, "videoWired": true, "expect": 0.75},
+    {"desc": "motion control, 5 x 0.15", "fields": {"resolution": "480p", "duration": "5", "modelOpts": {"mode": "motion-control"}}, "videoWired": true, "expect": 0.75}
+   ]
+  },
+  {
+   "id": "alibaba/wan-3.0-prime",
+   "shape": "Video edit: output plus reference-video seconds, at most 15 of those",
+   "pricing": {"currency": "USD", "per_second_by_resolution": {"480p": 0.075, "720p": 0.15, "1080p": 0.3}, "per_second_by_mode_and_resolution": {"text-to-video": {"480p": 0.075, "720p": 0.15, "1080p": 0.3}, "image-to-video": {"480p": 0.075, "720p": 0.15, "1080p": 0.3}, "reference-to-video": {"480p": 0.075, "720p": 0.15, "1080p": 0.3}}, "per_second_by_resolution_applies_to": "text-to-video", "billing": "Selected mode rate * (output seconds + reference-video seconds). Input seconds apply only to reference-to-video with video inputs; durations are rounded up independently.", "maximum_reference_video_seconds": 15, "maximum_combined_seconds_with_reference_video": 30, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    {"desc": "(5 + 5) x 0.15", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 1.5},
+    {"desc": "(20 + 15) x 0.15", "fields": {"resolution": "720p", "duration": "20"}, "videoWired": true, "expect": 5.25}
+   ]
+  },
+  {
+   "id": "skywork-ai/skyreels-v4",
+   "shape": "Video edit: a clip bills at the reference-video rate",
+   "pricing": {"currency": "USD", "standard_per_second_by_resolution": {"480p": 0.11, "720p": 0.14, "1080p": 0.35}, "fast_per_second_by_resolution": {"480p": 0.08, "720p": 0.11, "1080p": 0.275}, "standard_reference_video_per_second_by_resolution": {"480p": 0.18, "720p": 0.25, "1080p": 0.625}, "fast_reference_video_per_second_by_resolution": {"480p": 0.15, "720p": 0.2, "1080p": 0.5}, "billing": "rate x output seconds; mode=fast uses the fast rates, and the reference-video rates apply whenever a reference video is supplied", "default_mode": "std", "default_duration": 5, "default_resolution": "1080p"},
+   "cases": [
+    {"desc": "5 x 0.625", "fields": {"resolution": "1080p", "duration": "5"}, "videoWired": true, "expect": 3.125},
+    {"desc": "fast, 5 x 0.2", "fields": {"resolution": "720p", "duration": "5", "modelOpts": {"mode": "fast"}}, "videoWired": true, "expect": 1.0},
+    {"desc": "text, 5 x 0.35", "fields": {"resolution": "1080p", "duration": "5"}, "expect": 1.75}
+   ]
+  },
+  {
+   "id": "pixverse-v6",
+   "shape": "Video edit: a clip bills at the reference-video rate, 5 seconds at least",
+   "pricing": {"currency": "USD", "with_audio_per_second_by_resolution": {"auto": 0.035, "360p": 0.035, "540p": 0.045, "720p": 0.06, "1080p": 0.115}, "without_audio_per_second_by_resolution": {"auto": 0.025, "360p": 0.025, "540p": 0.035, "720p": 0.045, "1080p": 0.09}, "reference_video_with_audio_per_second_by_resolution": {"auto": 0.07, "360p": 0.07, "540p": 0.09, "720p": 0.12, "1080p": 0.23}, "reference_video_without_audio_per_second_by_resolution": {"auto": 0.05, "360p": 0.05, "540p": 0.07, "720p": 0.09, "1080p": 0.18}, "reference_video_minimum_billable_duration": 5, "reference_video_maximum_billable_duration": 15, "reference_image_minimum_billable_duration": 5, "reference_image_maximum_billable_duration": 10, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    {"desc": "5 x 0.09", "fields": {"resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 0.45},
+    {"desc": "3 s bills as 5", "fields": {"resolution": "720p", "duration": "3"}, "videoWired": true, "expect": 0.45}
+   ]
+  },
+  {
+   "id": "heygen/heygen-video-1",
+   "shape": "a clip or picture bills at the reference rate, and each picture costs 0.04",
+   "pricing": {"currency": "USD", "per_second_by_mode_and_resolution": {"text_to_video": {"480p": 0.02, "768p": 0.036}, "image_to_video": {"480p": 0.02, "768p": 0.036}, "reference_to_video": {"480p": 0.07, "768p": 0.1}}, "reference_image_price": 0.04, "supported_durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "default_resolution": "768p"},
+   "cases": [
+    {"desc": "clip, 5 x 0.1", "fields": {"resolution": "768p", "duration": "5"}, "videoWired": true, "expect": 0.5},
+    {"desc": "two pictures, 5 x 0.1 + 2 x 0.04", "fields": {"resolution": "768p", "duration": "5", "modelOpts": {"mode": "reference-to-video"}, "refs": 2, "refImages": 2}, "expect": 0.58}
+   ]
+  },
+  {
+   "id": "kling-video-o1",
+   "shape": "Video edit keeps the edit rate with a reference picture",
+   "pricing": {"currency": "USD", "per_second_by_mode": {"text_to_video": 0.112, "image_to_video": 0.112, "reference_to_video_image": 0.112, "reference_to_video_video": 0.168, "video_edit": 0.168}, "video_edit_billing": "verified source-video seconds, rounded up and clamped to 3-10, and at least the requested duration", "duration_billing": "the larger of the requested duration and the output seconds submitted upstream; Standard text-to-video and image-to-video without an end frame run 5 or 10 seconds", "default_duration": 5},
+   "cases": [
+    {"desc": "5 x 0.168", "fields": {"duration": "5", "refs": 1, "refImages": 1}, "videoWired": true, "expect": 0.84, "refCount": 1},
+    {"desc": "no clip, 5 x 0.112", "fields": {"duration": "5", "refs": 1, "refImages": 1}, "expect": 0.56, "refCount": 1}
+   ]
+  },
+  {
+   "id": "wan-2.7-video",
+   "shape": "references add 5 seconds",
+   "pricing": {"currency": "USD", "per_second_by_resolution": {"720p": 0.1, "1080p": 0.15}, "video_edit_per_second_by_resolution": {"720p": 0.2, "1080p": 0.3}, "mode_billing": {"text_to_video": "generated output seconds", "image_to_video": "generated output seconds", "reference_to_video_image_only": "5 reference seconds plus generated output seconds", "reference_to_video_with_video": "5 reference seconds plus generated output seconds", "video_edit": "generated output seconds"}, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    {"desc": "(10 + 5) x 0.1", "fields": {"resolution": "720p", "duration": "10", "refs": 1, "refImages": 1}, "expect": 1.5}
+   ]
+  },
+  {
+   "id": "happyhorse-1.0",
+   "shape": "Video edit: a reference clip adds up to 5 seconds",
+   "pricing": {"currency": "USD", "per_second_by_resolution": {"720p": 0.14, "1080p": 0.28}, "video_edit_per_second_by_resolution": {"720p": 0.28, "1080p": 0.48}, "mode_billing": {"text_to_video": "generated output seconds", "image_to_video": "generated output seconds", "reference_to_video_image_only": "generated output seconds", "reference_to_video_with_video": "first up to 5 seconds of input video plus generated output seconds", "video_edit": "source video seconds, rounded up and clamped to 3-60 seconds"}, "default_duration": 5, "default_resolution": "720p"},
+   "cases": [
+    {"desc": "edit, 10 x 0.28", "fields": {"resolution": "720p", "duration": "10"}, "videoWired": true, "expect": 2.8},
+    {"desc": "reference, (10 + 5) x 0.14", "fields": {"resolution": "720p", "duration": "10", "modelOpts": {"mode": "reference-to-video"}}, "videoWired": true, "expect": 2.1}
+   ]
+  },
+  {
+   "id": "minimax-h3",
+   "shape": "Video edit: a named job has a rate of its own, and pictures past the included 5 cost extra",
+   "pricing": {"currency": "USD", "output_per_second": 0.14, "reference_video_input_per_second": 0.14, "extra_reference_image": 0.05, "included_reference_images": 5, "reference_video_billing": "each reference clip is billed for 2-15 s, 15 s combined, rounded up", "video_edit_per_second_by_resolution": {"480p": 0.05, "768p": 0.125}, "video_extend_per_second_by_resolution": {"480p": 0.04, "768p": 0.08}, "video_edit_reference_fee": 0.02, "default_duration": 5, "min_duration": 5, "max_duration": 15, "supported_durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "lora": {"text_or_image_per_second": {"480p": 0.05, "540p": 0.075, "768p": 0.1, "1080p": 0.2}, "reference_per_second": {"480p": 0.06, "540p": 0.09, "768p": 0.135, "1080p": 0.27}, "reference_video_input": "Same per-second rate as output; rounded up, capped at 15 seconds.", "reference_image_or_audio": 0.02, "min_duration": 3, "max_duration": 15}},
+   "cases": [
+    {"desc": "edit, 5 x 0.125", "fields": {"resolution": "768p", "duration": "5", "modelOpts": {"mode": "video-edit"}}, "videoWired": true, "expect": 0.625},
+    {"desc": "extend, 5 x 0.04", "fields": {"resolution": "480p", "duration": "5", "modelOpts": {"mode": "video-extend"}}, "videoWired": true, "expect": 0.2},
+    {"desc": "7 pictures, 5 x 0.14 + 2 x 0.05", "fields": {"resolution": "480p", "duration": "5", "refs": 7, "refImages": 7}, "expect": 0.8}
+   ]
+  },
+  {
+   "id": "bytedance-video-enhancement-pro",
+   "shape": "over 30 frames a second doubles the rate, and the source's rate is not known",
+   "pricing": {"currency": "USD", "per_second_by_resolution": {"240p": 0.05848, "360p": 0.05848, "480p": 0.05848, "540p": 0.05848, "720p": 0.05848, "1080p": 0.11713, "2k": 0.2346, "4k": 0.4675}, "high_fps_threshold": 30, "high_fps_multiplier": 2, "billing": "rate x video seconds, multiplied by high_fps_multiplier unless fps is a number at or below high_fps_threshold", "default_duration": 1, "default_resolution": "1080p"},
+   "cases": [
+    {"desc": "source rate, 2 x 0.11713", "fields": {"resolution": "1080p"}, "videoWired": true, "expect": 0.23426},
+    {"desc": "24 fps", "fields": {"resolution": "1080p", "modelOpts": {"fps": "24"}}, "videoWired": true, "expect": 0.11713}
+   ]
+  },
+  {
+   "id": "pruna-ai/p-video/upscale",
+   "shape": "60 frames a second doubles the rate",
+   "pricing": {"currency": "USD", "per_second_by_resolution": {"720p": 0.01, "1080p": 0.02, "2k": 0.04, "4k": 0.08}, "frame_limits_by_resolution": {"720p": 2400, "1080p": 1200, "2k": 600, "4k": 300}, "default_resolution": "1080p", "default_fps": 24, "supported_fps": [24, 30, 60], "high_fps_multiplier": 2, "billing": "rate × ceil(min(measured source seconds, (frame limit − 2) / fps)); 60 FPS doubles the rate; Turbo has no surcharge"},
+   "cases": [
+    {"desc": "24 fps by default, 5 x 0.02", "fields": {"resolution": "1080p"}, "videoWired": true, "expect": 0.1},
+    {"desc": "60 fps", "fields": {"resolution": "1080p", "modelOpts": {"fps": 60}}, "videoWired": true, "expect": 0.2}
+   ]
+  },
+  {
    "id": "bytedance-seedance-2-0-mini (with-reference tier)",
    "shape": "raw:seedance20-mini-dynamic -> wiring ref images flips standardTextToVideoPricesPerSecond to standardTextToVideoWithReferenceVideoPricesPerSecond (~2x)",
    "pricing": {
