@@ -264,6 +264,8 @@ I18N.fr = {
   "See how to choose one of three writers":"Voir comment choisir parmi trois rédacteurs",
   "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"Les ports oui et non choisissent le chemin à exécuter. Les ports texte et image transmettent des données.",
   "Disconnect the yes and no wires before turning branching off.":"Débranchez les fils oui et non avant de désactiver les branches.",
+  "{name} only controls whether this step runs.":"{name} décide seulement si cette étape s’exécute.",
+  "{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.":"{name} décide seulement si cette étape s’exécute. Si ce champ est vide, « {answer} » est envoyé.",
   "with live models":"avec les modèles",
   "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"Cet enregistrement est gratuit. L’estimation concerne une exécution avec votre solde NanoGPT.",
   "Estimated cost to ▶ Run all — {n} paid node":"Coût estimé de ▶ Tout exécuter — {n} nœud payant",

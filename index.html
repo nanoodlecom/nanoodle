@@ -1346,6 +1346,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
                     padding:.18rem .5rem; margin-top:.1rem; max-width:100%; box-sizing:border-box;
                     white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .body .wire-chip b{ color:var(--muted); font-weight:600 }
+  .body .wire-chip.note{ white-space:normal }
   .body .wire-chip[hidden]{ display:none }
   /* prompt-length budget: how much room this model leaves, or what an LLM above is told to write within */
   .body .capnote{ font-size:.7rem; color:var(--dim); text-align:right; margin-top:.2rem; line-height:1.3 }
@@ -6357,11 +6358,19 @@ function meshSource(link){
   const src = byId(link.from.node);
   return !!src && outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d");
 }
+// Before a run: "control" for a wire that only decides whether the next step runs, because its Decide has no text
+// to pass on. The card then shows the typed value, which is what is sent (typedFieldStays at run time).
+function quietWire(l){
+  const src = byId(l.from.node);
+  if(src?.type!=="decide" || src.fields.branch!==true || !(l.from.port==="yes" || l.from.port==="no")) return "";
+  return graph.links.some(x=> x.to.node===src.id && x.to.port==="text") ? "" : "control";
+}
 function wiredFieldValue(n, port){
   if(typeof graph==="undefined" || !graph || !graph.links) return null;
   for(const l of graph.links){
     if(l.to.node!==n.id || l.to.port!==port) continue;
     if(n.type==="model3d" && port==="model" && meshSource(l)) continue;
+    if(typeof quietWire==="function" && quietWire(l)) continue;
     const src = typeof byId==="function" ? byId(l.from.node) : null;
     if(!src) return "<wired "+port+">";
     if(src.fields){
@@ -6399,7 +6408,7 @@ function withEffectiveModel(n){
 }
 // The card as Run will find it, or null when an earlier step still has to name the model.
 function plannedModel(n){
-  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model");
+  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l));
   if(!links.length) return n;
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
@@ -9640,7 +9649,7 @@ async function decideRun(f, model, text, imgs, lim, send, toDataUrl){
     throw new Error("Decide needs a valid yes/no answer to select a branch");
   }
   var out = decideOutputs(mode, answer, q, imgs, j && j.usage, model);
-  if(branching){ out.decision.branch = out.text; out[out.text] = text || out.text; return out; }
+  if(branching){ out.decision.branch = out.text; out.decision.bare = !text; out[out.text] = text || out.text; return out; }
   if(mode==="yesno" && (f.gate===true || f.gate==="true") && out.decision.yes < 0.5) throw decideGateError(out.decision);
   return out;
 }
@@ -11721,7 +11730,7 @@ function refreshPortFills(){
   // collapse-reset: any field that WAS wired returns to its textarea; every source chip re-hides.
   // (re-populated below for still-live links, so this stays idempotent across the many re-runs)
   document.querySelectorAll("textarea[hidden]").forEach(ta=>{ ta.hidden=false; });
-  document.querySelectorAll(".wire-chip").forEach(ch=>{ ch.hidden=true; });
+  document.querySelectorAll(".wire-chip").forEach(ch=>{ ch.hidden=true; ch.classList.remove("note"); });
   // model picker is the visible control for modelKind nodes — restore it when the model port is free
   document.querySelectorAll(".modelpick").forEach(mp=>{ mp.hidden=false; mp.disabled=false; });
   for(const l of graph.links){
@@ -11733,6 +11742,16 @@ function refreshPortFills(){
     const fp = document.querySelector(`.fieldport${target}`);
     if(fp?.dataset?.ptype==="model3d") continue;
     const ta = fp?.parentElement.querySelector("textarea[data-f],textarea[data-pf],input[data-f],select[data-f]");
+    const quiet = ta && typeof quietWire==="function" && quietWire(l);
+    if(quiet){   // the typed value is what is sent: keep it in view and say what the wire does
+      const chip = ta.parentElement.querySelector(".wire-chip"), src = byId(l.from.node);
+      if(chip){
+        const does = l.to.port==="model" ? t("{name} only controls whether this step runs.") : t("{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.");
+        chip.textContent = "⚡ " + does.replace("{answer}", l.from.port).replace("{name}", ()=> src.name?.trim() || t(NODE_TYPES[src.type].title));
+        chip.classList.add("note"); chip.hidden = false;
+      }
+      continue;
+    }
     if(ta){
       ta.classList.add("wired"); ta.disabled=true;
       // collapse the wired field into a one-line chip naming its source. The chip is created
@@ -11782,7 +11801,7 @@ function refreshPortFills(){
    away (model swap, wire pulled). */
 function capNoteFor(n){
   const cap = promptCap(n); if(!cap) return null;
-  const wired = ((typeof graph!=="undefined" && graph && graph.links) || []).some(l=> l.to.node===n.id && l.to.port==="prompt");
+  const wired = ((typeof graph!=="undefined" && graph && graph.links) || []).some(l=> l.to.node===n.id && l.to.port==="prompt" && !(typeof quietWire==="function" && quietWire(l)));
   if(wired) return { sel:'textarea[data-f="prompt"]',
     text: t("prompt limit {cap} characters — a longer wired prompt is trimmed to fit").replace("{cap}", String(cap)) };
   const len = String(n.fields.prompt||"").length;
@@ -14289,6 +14308,13 @@ function unconditionalInputConflict(links, byId, ids){
   }
   return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
 }
+// What is typed in a field is sent when the wire into it brings no text of its own: a Decide yes or no port that
+// had no text to pass on holds only the bare answer, so that wire just says whether the step runs.
+function typedFieldStays(n, l, src, out){
+  const typed = n.fields?.[l.to.port];
+  return src.type==="decide" && (l.from.port==="yes" || l.from.port==="no") && out.decision?.bare===true
+    && typeof typed==="string" && !!typed.trim();
+}
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
   return /^(llm|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
@@ -14448,6 +14474,7 @@ async function runGroup(seedIds, ctx){
         activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
         const conflict = competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
+        if(typeof typedFieldStays==="function") activeLinks = activeLinks.filter(l=>{ const src = byId(l.from.node); return !typedFieldStays(n, l, src, src.out); });
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));

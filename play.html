@@ -17134,7 +17134,7 @@ return "image/png";
       throw new Error("Decide needs a valid yes/no answer to select a branch");
     }
     var out = decideOutputs(mode, answer, q, imgs, j && j.usage, model);
-    if(branching){ out.decision.branch = out.text; out[out.text] = text || out.text; return out; }
+    if(branching){ out.decision.branch = out.text; out.decision.bare = !text; out[out.text] = text || out.text; return out; }
     if(mode==="yesno" && (f.gate===true || f.gate==="true") && out.decision.yes < 0.5) throw decideGateError(out.decision);
     return out;
   }
@@ -18693,6 +18693,13 @@ const PROMPT_CAPS = {
     }
     return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
   }
+  // What is typed in a field is sent when the wire into it brings no text of its own: a Decide yes or no port that
+  // had no text to pass on holds only the bare answer, so that wire just says whether the step runs.
+  function typedFieldStays(n, l, src, out){
+    const typed = n.fields?.[l.to.port];
+    return src.type==="decide" && (l.from.port==="yes" || l.from.port==="no") && out.decision?.bare===true
+      && typeof typed==="string" && !!typed.trim();
+  }
   function isPaidNanoType(type){
     return /^(llm|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
   }
@@ -18800,6 +18807,7 @@ const PROMPT_CAPS = {
           onStatus && onStatus(id, "error", conflict);
           return;
         }
+        activeLinks = activeLinks.filter(l=> !typedFieldStays(n, l, byId(l.from.node), runOutputs.get(l.from.node)));
         for(const port of t.inputs){
           const l = activeLinks.find(x=> x.to.node===id && x.to.port===port.name);
           if(l) inp[port.name] = wireValue(l);

@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+/**
+ * What a text step sends when its fields are typed, wired, or both.
+ * Runs the real editor and the real player in Chrome. Each graph goes twice over the built-in senders and twice over
+ * the bundled library, and must send the same thing every time. No key, no paid call: every reply is written here.
+ * Skipped when no browser is found.
+ */
+import { chrome, chromePage } from "./lib/chrome-page.mjs";
+
+let failed = 0, passed = 0;
+const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ logic-wires: " + m); } };
+
+const node = (id, type, fields = {}) => ({ id, type, x: 0, y: 0, fields });
+const wire = (path) => { const [a, b] = path.split(" > ").map((s) => { const [node, port] = s.split("."); return { node, port }; }); return { id: "l:" + path, from: a, to: b }; };
+const PIC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const pic = node("pic", "upload", { image: PIC }), ask = (id, question) => node(id, "decide-branch", { model: "t/decide", mode: "yesno", question });
+const graph = (nodes, ...wires) => ({ v: 1, nodes, links: wires.map(wire) });
+const llm = (id, fields) => node(id, "llm", { model: "t/chat", ...fields });
+const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
+
+// [what it shows, graph, the step to run, what must be true of the paid requests after Decide's own]
+const CASES = [
+  ["a Decide that judged only a picture leaves the typed prompt alone",
+    graph([pic, ask("d", "yes?"), node("v", "ivideo", { model: "t/video", prompt: "slow push-in" })], "pic.image > d.img1", "d.yes > v.prompt", "pic.image > v.image"), "v",
+    ([p], n) => n === 1 && p.prompt === "slow push-in"],
+  ["the other side of that Decide does not run",
+    graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.no > v.prompt"), "v", (_, n) => n === 0],
+  ["with nothing typed the answer is still sent",
+    graph([pic, ask("d", "yes?"), llm("v", { prompt: "" })], "pic.image > d.img1", "d.yes > v.prompt"), "v", ([p]) => said(p) === "yes"],
+  ["a Decide with text still passes that text on",
+    graph([node("t", "text", { text: "the request" }), ask("d", "yes?"), llm("v", { prompt: "typed" })], "t.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "the request"],
+  ["a bare answer never replaces the picked model",
+    graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > v.model"), "v", ([p]) => p?.model === "t/chat" && said(p) === "typed"],
+];
+
+function stub() {
+  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
+  const chat = (id, more = {}) => ({ id, name: id, capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 }, ...more });
+  const lists = {
+    "/api/v1/models": [chat("t/chat")],
+    "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
+    "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } }],
+    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } }],
+    "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true, image_limits: { maxImages: 4, maxDimension: 512, maxEncodedBytes: 3e6 } } }],
+  };
+  const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+  window.posts = [];
+  window.fetch = async (input, opt = {}) => {
+    const u = new URL(String(input.url || input), location.href), path = u.pathname;
+    if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
+    if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
+    if ((opt.method || "GET") === "GET") return path.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[path] || [] });
+    if (path.endsWith("/decisions")) return json({ answers: { answer: { type: "noul", noul: 0.9 } }, usage: { cost: 0 } });
+    if (!/generate-video|images\/|chat\/completions|audio\//.test(path)) return json({});
+    window.posts.push(JSON.parse(opt.body));
+    if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
+    if (/chat/.test(path)) return json({ choices: [{ message: { content: "the answer" } }], usage: {} });
+    return json(/images/.test(path) ? { data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 } : { url: location.origin + "/sound.mp3", cost: 0 });
+  };
+  const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
+  // Which engine ran: the library's own runners are counted.
+  window.byLibrary = 0;
+  window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
+  // Both return the requests and, for the step that was run, its status and its error text.
+  const taken = (status, note) => JSON.stringify({ posts: window.posts.splice(0), status, note });
+  window.inEditor = async (g, id) => {
+    applyGraphData(structuredClone(g)); await runGroup([id]);
+    const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".err")?.textContent || "");
+  };
+  window.inPlayer = async (g, id) => {
+    const seen = {}; await NoodleApp.runGraph(NoodleApp.materialize(structuredClone(g)), { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } });
+    return taken(...seen[id]);
+  };
+}
+
+if (!chrome) { console.log("⊘ logic-wires: no Chrome, skipped"); process.exit(0); }
+await chromePage(stub, async ({ open, run, until }) => {
+  const everyRun = async (where, call) => {
+    for (let round = 0; round < 4; round++) {
+      if (round === 2) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
+      for (const [what, g, id, good] of CASES) {
+        const got = JSON.parse(await run(`${call}(${JSON.stringify(g)}, ${JSON.stringify(id)})`));
+        ok(good(got.posts, got.posts.length, got), `${where}, run ${round + 1}: ${what}. ${JSON.stringify(got).slice(0, 700)}`);
+      }
+    }
+    ok(await run("window.byLibrary") > 5, where + ": the later runs used the bundled library");
+  };
+  await open("/", "typeof catalogs !== 'undefined' && ['chat','image','video','decision'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()", 20000);
+  await run("undoMuted = true, 0");
+  await everyRun("editor", "inEditor");
+
+  // The card: a typed prompt stays in view while the wire only decides whether the step runs.
+  const card = async (g, id) => { await run(`applyGraphData(${JSON.stringify(g)}), 0`); return JSON.parse(await run(`(() => { const w = byId("${id}").el.querySelector('textarea[data-f="prompt"]').parentElement, box = w.querySelector("textarea"), chip = w.querySelector(".wire-chip");
+    return JSON.stringify({ typed: !box.hidden && !box.disabled, chip: chip.hidden ? "" : chip.textContent }); })()`)); };
+  let c = await card(CASES[1][1], "v");
+  ok(c.typed && /Decide only controls whether this step runs\. With nothing typed here, “no” is sent\./.test(c.chip), "the prompt stays open and the card says what the wire does: " + JSON.stringify(c));
+  c = await card(CASES[3][1], "v");
+  ok(!c.typed && /from Decide/.test(c.chip), "a wire that brings text still takes the field's place: " + JSON.stringify(c));
+
+  await open("/play.html", "!!window.NoodleApp?.runGraph");
+  await everyRun("player", "inPlayer");
+}).catch((e) => ok(false, e.message));
+
+console.log(failed ? `✗ logic-wires: ${failed} of ${passed + failed} failed` : `✓ logic-wires: typed text, wired text and Decide's yes and no reach the request the same way in the editor, the player and both engines (${passed} checks)`);
+process.exit(failed ? 1 : 0);
