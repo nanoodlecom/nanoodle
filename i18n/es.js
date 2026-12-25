@@ -636,6 +636,7 @@ I18N.es = {
   "save frame":"guardar fotograma",
   "seed":"semilla",
   "show thinking":"mostrar razonamiento",
+  "Thinking":"Razonamiento",
   "e.g. a red boat at dawn":"p. ej. un barco rojo al amanecer",
   "optional input":"entrada opcional",
   "an app or agent running this workflow may leave this input empty":"una app o agente que ejecute este flujo puede dejar esta entrada vacía",

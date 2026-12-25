@@ -1508,6 +1508,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result img, .result video{ width:100%; border-radius:.45rem; display:block }
   .result audio{ width:100%; margin-top:.2rem }
   .result .rtext{ font-size:.82rem; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--ink) }
+  .result .thinking{ font-size:.72rem; color:var(--dim); margin-bottom:.4rem }
+  .result .thinking summary{ cursor:pointer }
+  .result .thinking .rtext{ font-size:inherit; color:inherit }
   .result .err{ color:var(--bad); font-size:.8rem; white-space:pre-wrap }
   /* ⚖️ Decide result card: answer + one probability bar per option */
   .result .decide{ font-size:.78rem; display:flex; flex-direction:column; gap:.18rem }
@@ -2782,6 +2785,7 @@ function normChat(m){
     reasoningEfforts: m.id === "google/gemini-4-carbon" ? ["default"] : Array.isArray(m.reasoning_efforts) && m.reasoning_efforts.length
       ? m.reasoning_efforts.map(String) : null,
     audio_input:!!c.audio_input, video_input:!!c.video_input, pdf_upload:!!c.pdf_upload,
+    reasoningDefault: (m.reasoning && m.reasoning.default_effort) || null,   // the effort this model starts with
     maxOut: m.max_output_tokens,   // provider-reported output capacity (informational)
     // Decision models (architecture.output_modalities ["decisions"]) answer typed questions instead of
     // chatting: only the ⚖️ Decide node lists them, and they never appear in the LLM / Vision pickers.
@@ -5327,14 +5331,17 @@ function reasoningEffortOpts(it){
   return (it && Array.isArray(it.reasoningEfforts) && it.reasoningEfforts.length)
     ? it.reasoningEfforts : REASONING_EFFORTS_FALLBACK;
 }
-// Catalog-aware pick: keep a still-valid stored value; else prefer medium (common NanoGPT /
-// Solar Mini 4 Thinking default) when offered, else the first catalog level. Legacy stored
-// "default" is treated as unset when the option list has no "default" entry.
-function pickReasoningEffort(efforts, cur){
+// Catalog-aware pick: keep a still-valid stored value; else the default the catalog gives for the
+// model, else medium (common NanoGPT / Solar Mini 4 Thinking default) when offered, else the first
+// catalog level. A list that starts with "none" gives "default" instead: nothing is sent and the
+// model decides, so a thinking model is not switched off unasked. Legacy stored "default" is
+// treated as unset when the option list has no "default" entry.
+function pickReasoningEffort(efforts, cur, start){
   const unset = cur==null || cur==="" || (cur==="default" && !efforts.includes("default"));
   if(!unset && efforts.includes(String(cur))) return String(cur);
+  if(start && efforts.includes(String(start))) return String(start);
   if(efforts.includes("medium")) return "medium";
-  return efforts[0];
+  return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
   if(n.type!=="llm" || !n.el) return;
@@ -5367,15 +5374,18 @@ function refreshLlmOpts(n){
   // real list lands (same permissive-miss rule as the #311 capability strip).
   const catalogued = !!(it && Array.isArray(it.reasoningEfforts) && it.reasoningEfforts.length);
   let efforts = reasoningEffortOpts(it);
+  const start = it && it.reasoningDefault;
   if(showReason){
     if(catalogued){
-      const picked = pickReasoningEffort(efforts, f.reasoningEffort);
-      if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
+      if(pickReasoningEffort(efforts, null, start)==="default" && !efforts.includes("default")) efforts = ["default", ...efforts];
+      const picked = pickReasoningEffort(efforts, f.reasoningEffort, start);
+      if(picked==="default" && !f.reasoningEffort) delete f.reasoningEffort;   // nothing chosen: nothing to save or send
+      else if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
     } else if(f.reasoningEffort && !efforts.includes(String(f.reasoningEffort))){
       efforts = efforts.concat([String(f.reasoningEffort)]);
     }
   }
-  const effortSel = f.reasoningEffort || pickReasoningEffort(efforts, null);
+  const effortSel = f.reasoningEffort || pickReasoningEffort(efforts, null, start);
   const temp = (f.temperature!=null && f.temperature!=="") ? +f.temperature : 0.8;
   const fmtRow = showFormat
     ? `<div style="margin:3px 0"><label>output format</label><select data-lf="format">${
@@ -7814,7 +7824,8 @@ const NODE_TYPES = {
       // must survive for a model that can use it.
       const opts = llmOpts(n);
       if(opts.response_format && !chatModelCan(mdl(n, ctx), "structured_output")) delete opts.response_format;
-      return { text: await ctx.genChat(messages, mdl(n, ctx), opts) };
+      const text = await ctx.genChat(messages, mdl(n, ctx), opts);
+      return opts.thinking ? { text, thinking:opts.thinking } : { text };
     }
   },
 
@@ -11557,7 +11568,8 @@ function showResult(n){
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    r.innerHTML = `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
+    const thinking = n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
+    r.innerHTML = thinking + `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
       const b=e.currentTarget, o=b.textContent;
       b.textContent = await copyText(n.out.text ?? "") ? t("✓ copied") : t("copy failed");
@@ -13954,11 +13966,12 @@ function njsCatalogs(){
 // adds auth to API calls only, so media CDN downloads never see the key.
 function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
   const {video:PENDING_VIDEO, audio:PENDING_AUDIO} = jobs;
-  let submitStatus;
+  let submitStatus, reply = null, thinking = "";
   const request = async (u,o)=>{
     assertRunCredential(key);
     const response = await contentFetchForEngine(u, o);
     if(o?.method==="POST") submitStatus = response.status;
+    if(reply){ const json = response.json; response.json = async ()=> reply = await json.call(response); }
     return response;
   };
   // No maxPollFailures: like the built-in poll, wait out a lost connection until the job ends or Stop.
@@ -14013,7 +14026,16 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     },
     // built-in genChat twin: inject the "respond in <UI language>" directive (the library is
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
-    chat: (messages, model, opts)=> client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io),
+    // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
+    // answer alone and read the thinking from the reply (see thinking() below).
+    chat: async (messages, model, opts)=>{
+      const show = !!(opts && opts.showThinking);
+      if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
+      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io);
+      if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
+      return text;
+    },
+    thinking: ()=> thinking,
     image: (args)=> client.image(args, io).catch(function(e){ throw opaqueContentError(e, false); }),
     video: (model, prompt, opts, imageDataUrl)=>{
       const sig = sigHash(JSON.stringify([model, prompt, opts, imageDataUrl]));
@@ -14156,7 +14178,8 @@ function njsRunFor(type, rn, inp, n){
       if(dims.size!=null) ctx.video = (model, prompt, opts, image)=> sendVideo(model, prompt, { ...opts, extra:{ ...opts.extra, size:dims.size } }, image);
     }
     assertRunCredential(key);
-    return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+    const out = await ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+    const thinking = ctx.thinking?.(); return thinking ? { ...out, thinking } : out;
   };
 }
 
@@ -15034,9 +15057,8 @@ const CTX = {
     const msg = j.choices?.[0]?.message || {};
     const txt = msg.content;
     if(txt==null) throw new Error("no text in response");
-    let out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
-    if(opts.showThinking && msg.reasoning)                              // thinking trace returns in message.reasoning (NOT reasoning_content)
-      out = "```thinking\n"+msg.reasoning+"\n```\n\n"+out;
+    const out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
+    if(opts.showThinking && msg.reasoning) opts.thinking = msg.reasoning;   // message.reasoning (NOT reasoning_content), kept apart: the next step gets the answer alone
     return out;
   },
   // ⚖️ Decide: one typed question → { answers, usage:{ input_tokens, output_tokens, cost } }. The real

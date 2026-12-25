@@ -636,6 +636,7 @@ I18N.ja = {
   "save frame":"フレームを保存",
   "seed":"シード",
   "show thinking":"思考を表示",
+  "Thinking":"思考",
   "e.g. a red boat at dawn":"例：夜明けの赤いボート",
   "optional input":"任意の入力",
   "an app or agent running this workflow may leave this input empty":"このワークフローを実行するアプリやエージェントは、この入力を空のままにできます",

@@ -637,6 +637,7 @@ I18N.pt = {
   "resolution":"resolução",
   "save frame":"salvar quadro",
   "show thinking":"mostrar raciocínio",
+  "Thinking":"Raciocínio",
   "e.g. a red boat at dawn":"p. ex. um barco vermelho ao amanhecer",
   "optional input":"entrada opcional",
   "an app or agent running this workflow may leave this input empty":"um app ou agente que executar este fluxo pode deixar esta entrada vazia",

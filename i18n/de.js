@@ -637,6 +637,7 @@ I18N.de = {
   "save frame":"Frame speichern",
   "seed":"Seed",
   "show thinking":"Denken anzeigen",
+  "Thinking":"Überlegungen",
   "e.g. a red boat at dawn":"z. B. ein rotes Boot im Morgenlicht",
   "optional input":"optionale Eingabe",
   "an app or agent running this workflow may leave this input empty":"eine App oder ein Agent, der diesen Workflow ausführt, darf diese Eingabe leer lassen",

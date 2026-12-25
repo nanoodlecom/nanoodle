@@ -16,6 +16,7 @@ const PIC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const pic = node("pic", "upload", { image: PIC }), ask = (id, question) => node(id, "decide-branch", { model: "t/decide", mode: "yesno", question });
 const graph = (nodes, ...wires) => ({ v: 1, nodes, links: wires.map(wire) });
 const llm = (id, fields) => node(id, "llm", { model: "t/chat", ...fields });
+const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
 const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
 
 // [what it shows, graph, the step to run, what must be true of the paid requests after Decide's own]
@@ -31,13 +32,19 @@ const CASES = [
     graph([node("t", "text", { text: "the request" }), ask("d", "yes?"), llm("v", { prompt: "typed" })], "t.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "the request"],
   ["a bare answer never replaces the picked model",
     graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > v.model"), "v", ([p]) => p?.model === "t/chat" && said(p) === "typed"],
+  ["shown thinking stays on its own card: the next step gets the answer alone",
+    graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
+  ["and the card has both, apart",
+    graph([llm("v", { model: "t/think", prompt: "write", showThinking: true })]), "v", (_, n, got) => n === 1 && got.out.text === "the answer" && got.out.thinking === MODEL_THINKS],
+  ["without the box there is no thinking to show",
+    graph([llm("v", { model: "t/think", prompt: "write" })]), "v", (_, n, got) => got.out.text === "the answer" && !("thinking" in got.out)],
 ];
 
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const chat = (id, more = {}) => ({ id, name: id, capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 }, ...more });
   const lists = {
-    "/api/v1/models": [chat("t/chat")],
+    "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true } })],
     "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } }],
@@ -54,7 +61,7 @@ function stub() {
     if (!/generate-video|images\/|chat\/completions|audio\//.test(path)) return json({});
     window.posts.push(JSON.parse(opt.body));
     if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
-    if (/chat/.test(path)) return json({ choices: [{ message: { content: "the answer" } }], usage: {} });
+    if (/chat/.test(path)) return json({ choices: [{ message: { content: "the answer", reasoning: "plan first\n```\n\nthen write" } }], usage: {} });
     return json(/images/.test(path) ? { data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 } : { url: location.origin + "/sound.mp3", cost: 0 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
@@ -62,14 +69,14 @@ function stub() {
   window.byLibrary = 0;
   window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
   // Both return the requests and, for the step that was run, its status and its error text.
-  const taken = (status, note) => JSON.stringify({ posts: window.posts.splice(0), status, note });
+  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), status, note, out });
   window.inEditor = async (g, id) => {
     applyGraphData(structuredClone(g)); await runGroup([id]);
-    const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".err")?.textContent || "");
+    const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".err")?.textContent || "", byId(id).out);
   };
   window.inPlayer = async (g, id) => {
-    const seen = {}; await NoodleApp.runGraph(NoodleApp.materialize(structuredClone(g)), { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } });
-    return taken(...seen[id]);
+    const seen = {}, live = NoodleApp.materialize(structuredClone(g)); await NoodleApp.runGraph(live, { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } });
+    return taken(...seen[id], live.byId(id).out);
   };
 }
 
@@ -96,6 +103,9 @@ await chromePage(stub, async ({ open, run, until }) => {
   ok(c.typed && /Decide only controls whether this step runs\. With nothing typed here, “no” is sent\./.test(c.chip), "the prompt stays open and the card says what the wire does: " + JSON.stringify(c));
   c = await card(CASES[3][1], "v");
   ok(!c.typed && /from Decide/.test(c.chip), "a wire that brings text still takes the field's place: " + JSON.stringify(c));
+
+  await run(`inEditor(${JSON.stringify(CASES.find((x) => x[0].startsWith("and the card has both"))[1])}, "v")`);
+  ok(await run(`[...byId("v").el.querySelectorAll(".result .rtext")].map((x) => x.textContent).join(" | ")`) === MODEL_THINKS + " | the answer", "the card shows the thinking above the answer");
 
   await open("/play.html", "!!window.NoodleApp?.runGraph");
   await everyRun("player", "inPlayer");

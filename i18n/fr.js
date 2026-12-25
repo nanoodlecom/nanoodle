@@ -641,6 +641,7 @@ I18N.fr = {
   "resolution":"résolution",
   "save frame":"enregistrer l’image",
   "show thinking":"afficher le raisonnement",
+  "Thinking":"Raisonnement",
   "e.g. a red boat at dawn":"p. ex. un bateau rouge à l’aube",
   "optional input":"entrée facultative",
   "an app or agent running this workflow may leave this input empty":"une app ou un agent exécutant ce flux peut laisser cette entrée vide",

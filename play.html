@@ -14051,6 +14051,7 @@ window.NoodleApp = (function () {
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":{es:"La generación 3D se ejecuta en el editor. Para crear una app, usa una entrada 3D y sube un modelo.",fr:"La génération 3D se fait dans l’éditeur. Pour créer une app, utilisez une entrée 3D et importez un modèle.",de:"3D-Modelle werden im Editor erzeugt. Verwende für eine App einen 3D-Eingang und lade ein Modell hoch.",pt:"A geração 3D é feita no editor. Para criar um app, use uma entrada 3D e envie um modelo.",ja:"3D モデルはエディタで生成します。アプリでは 3D 入力を使ってモデルをアップロードしてください。"},
   "Sample result":{es:"Resultado de muestra",fr:"Exemple de résultat",de:"Beispielergebnis",pt:"Resultado de exemplo",ja:"サンプル結果"},
   "Earlier results":{es:"Resultados anteriores",fr:"Résultats précédents",de:"Frühere Ergebnisse",pt:"Resultados anteriores",ja:"以前の結果"},
+  "Thinking":{es:"Razonamiento",fr:"Raisonnement",de:"Überlegungen",pt:"Raciocínio",ja:"思考"},
   "Tap to expand":{es:"Toca para ampliar",fr:"Toucher pour agrandir",de:"Zum Vergrößern tippen",pt:"Toque para ampliar",ja:"タップで拡大"},
   "Collapse":{es:"Contraer",fr:"Réduire",de:"Einklappen",pt:"Recolher",ja:"閉じる"},
   "Download":{es:"Descargar",fr:"Télécharger",de:"Herunterladen",pt:"Baixar",ja:"ダウンロード"},
@@ -15490,11 +15491,8 @@ function imgExtra(n){
       const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
       const txt = msg.content;
       if(txt==null) throw new Error("no text in response");
-      let out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
-      if(opts.showThinking && msg.reasoning){                           // thinking trace returns in message.reasoning (NOT reasoning_content)
-        const fence = String.fromCharCode(96,96,96);                    // a code fence, built without literal backticks (RUNTIME_JS rule)
-        out = fence + "thinking\n" + msg.reasoning + "\n" + fence + "\n\n" + out;
-      }
+      const out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
+      if(opts.showThinking && msg.reasoning) opts.thinking = msg.reasoning;   // message.reasoning (NOT reasoning_content), kept apart: the next step gets the answer alone
       return out;
     },
     // Submit, then poll /api/video/status for the accepted job.
@@ -17690,7 +17688,8 @@ const STEP_SYMBOLS = {
         // swapped after authoring, so this gates the PAYLOAD, not just the (already capability-gated) UI.
         const opts = llmOpts(n);
         if(opts.response_format && !(await chatModelCan(model, "structured_output"))) delete opts.response_format;
-        return { text: await ctx.genChat(messages, model, opts) };
+        const text = await ctx.genChat(messages, model, opts);
+        return opts.thinking ? { text, thinking:opts.thinking } : { text };
       }
     },
     image: {
@@ -18363,11 +18362,12 @@ const PROMPT_CAPS = {
   // adds auth to API calls only, so media CDN downloads never see the key.
   function njsCtx(E, onCost, runKey, note, credential){
     const { video:PENDING_VIDEO, audio:PENDING_AUDIO } = accountRunState(credential);
-    let submitStatus;
+    let submitStatus, reply = null, thinking = "";
     const send = async (url, opts)=>{
       checkCredential(credential);
       const response = await contentFetchForEngine(url, opts);
       if(opts?.method==="POST") submitStatus = response.status;
+      if(reply){ const json = response.json; response.json = async ()=> reply = await json.call(response); }
       return response;
     };
     // An outage does not end a paid job, so polling never gives up on it (the library stops after 60 misses).
@@ -18417,7 +18417,16 @@ const PROMPT_CAPS = {
       },
       // built-in genChat twin: inject the "respond in <app language>" directive (the library is
       // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
-      chat: (messages, model, opts)=> client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io),
+      // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
+      // answer alone and read the thinking from the reply (see thinking() below).
+      chat: async (messages, model, opts)=>{
+        const show = !!(opts && opts.showThinking);
+        if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
+        const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io);
+        if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
+        return text;
+      },
+      thinking: ()=> thinking,
       image: (args)=> client.image(args, io).catch(function(e){ throw opaqueContentError(e, false); }),
       video: (model, prompt, opts, imageDataUrl)=>{
         const sig = videoSig(JSON.stringify([model, prompt, opts, imageDataUrl]));
@@ -18549,7 +18558,8 @@ const PROMPT_CAPS = {
         if(!("aspect_ratio" in dims || "orientation" in dims || "resolution_ratio" in dims)) rn = { ...rn, fields:{ ...rn.fields, aspect:"" } };
         if(dims.size!=null) ctx.video = (model, prompt, opts, image)=> sendVideo(model, prompt, { ...opts, extra:{ ...opts.extra, size:dims.size } }, image);
       }
-      return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+      const out = await ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+      const thinking = ctx.thinking?.(); return thinking ? { ...out, thinking } : out;
     };
   }
 
@@ -20046,8 +20056,9 @@ const PROMPT_CAPS = {
 
   // Rewrite Reasoning effort <select> options from the live chat catalog's reasoning_efforts
   // (Solar Mini 4 Thinking = none|low|medium|high; Grok 4.7 adds xhigh). Fallback SETTING_SPECS
-  // list stays for offline / uncatalogued ids. Prefer medium when seeding/clamping; legacy
-  // stored "default" is treated as unset when the catalog list has no "default" (omit at send).
+  // list stays for offline / uncatalogued ids. Seeding/clamping takes the default the catalog gives,
+  // else medium, else the first level, but never "none" unasked: then "default" (omit at send). Legacy
+  // stored "default" is treated as unset when the list has no "default". Twin: pickReasoningEffort.
   function fillReasonEffortLists(){
     (STATE.settings || []).forEach((it,i)=>{
       if(it.node.type!=="llm" || it.field!=="reasoningEffort") return;
@@ -20059,10 +20070,11 @@ const PROMPT_CAPS = {
           ? m.reasoning_efforts.map(String) : null;
         if(!cat) return;   // keep fallback options when catalog omits the list
         const cur = it.node.fields[it.field];
-        const unset = cur==null || cur==="" || (cur==="default" && cat.indexOf("default")<0);
-        let picked = (!unset && cat.indexOf(String(cur))>=0) ? String(cur)
-                   : (cat.indexOf("medium")>=0 ? "medium" : cat[0]);
-        if(it.node.fields[it.field] !== picked){ it.node.fields[it.field] = picked; checkDirty(it, cur); }
+        const start = m && m.reasoning && m.reasoning.default_effort;
+        const first = cat.indexOf(String(start))>=0 ? String(start) : cat.indexOf("medium")>=0 ? "medium" : cat[0]==="none" ? "default" : cat[0];
+        if(cat.indexOf(first)<0) cat.unshift(first);
+        const picked = cur!=null && cur!=="" && cat.indexOf(String(cur))>=0 ? String(cur) : first;
+        if(it.node.fields[it.field] !== picked && !(cur==null && picked==="default")){ it.node.fields[it.field] = picked; checkDirty(it, cur); }
         el.innerHTML = cat.map(o=> '<option value="'+esc(o)+'"'+(o===picked?" selected":"")+'>'+esc(o)+'</option>').join("");
       }).catch(()=>{});
     });
@@ -21010,6 +21022,7 @@ const PROMPT_CAPS = {
     else if(port.type==="audio") media = '<audio src="'+esc(val)+'" controls preload="metadata"></audio>';
     else media = '<div class="text">'+esc(typeof val==="string"?val:JSON.stringify(val,null,2))+'</div>';
     if(decidePick) media += '<div class="text">'+esc(String(out.text||""))+'</div>';
+    if(out.thinking) media = '<details class="thinking" open style="font-size:.78rem;color:var(--dim,#8b93b4);margin-bottom:.5rem"><summary style="cursor:pointer">'+esc(t("Thinking"))+'</summary><div style="white-space:pre-wrap;max-height:12em;overflow:auto">'+esc(out.thinking)+'</div></details>' + media;
     const notes = (SENT_NOTES.get(out) || []).map(function(s){ return '<div class="sentnote" data-no-i18n style="font-size:.72rem;color:var(--dim,#8b93b4);margin-top:.35rem">'+esc(s)+'</div>'; }).join("");
     card.innerHTML = head + media + notes;
     if(port.type==="video") window.NanoodleEngine?.watchLocalVideo?.(card.querySelector("video"));
