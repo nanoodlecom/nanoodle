@@ -61,7 +61,7 @@ same(names("lipsync", "couple", { people: "two" }), { audio2: "right_audio !" })
 same(names("tvideo", "interview"), { guest_image: "guest_image", guest_audio: "guest_audio" });
 same(names("tvideo", "kling-v3"), { multi_prompt: "multi_prompt" }, "a shot list; saved elements need a start picture");
 same(Object.keys(names("ivideo", "kling-v3")), ["multi_prompt", "element_list"]);
-same(names("tvideo", "kling-v3-turbo"), {}, "no port for a list that has to replace the prompt, which the step always sends");
+same(names("tvideo", "kling-v3-turbo"), { multi_prompt: "multi_prompt" }, "a list that goes out in place of the prompt (check-video-modes)");
 same(names("ivideo", "p-video-2-pro"), { endframe: "end_image", ref: "reference_images 7" }, "the start picture and the end frame take two of the nine places");
 same(names("tvideo", "p-video-2-pro"), { ref: "reference_images 9" });
 same(names("ivideo", "kling-4.0").keyframes, null, "a list of pictures is not a text");

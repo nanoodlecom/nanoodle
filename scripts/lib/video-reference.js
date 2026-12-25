@@ -367,9 +367,9 @@ function videoPorts(type, it, opts){
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
     out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
   }
-  // No port for a list that must replace the prompt: these steps always send one.
+  // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
-    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key) && !/\beither prompt or\b/i.test(videoSays(it, key))) out[key] = { key:key };
+    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -438,6 +438,21 @@ function videoJsonList(it, port, text){
   if(Array.isArray(list) && list.length) return JSON.stringify(list);
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
+}
+// The shots go out in place of the prompt, for a model that takes only one of the two.
+const shotsForPrompt = (type, it, opts, inp)=> !!(inp.multi_prompt && (videoPorts(type, it, opts).multi_prompt || {}).instead);
+// Such shots make a clip as long as all of them together: that length, or null where a shot has none or the model doesn't offer the sum.
+function shotsSecs(type, it, opts, text){
+  let all = null; if(!text || !shotsForPrompt(type, it, opts, { multi_prompt:text })) return null;
+  try{ all = JSON.parse(videoJsonList(it, "multi_prompt", text)); }catch(e){ return null; }
+  const secs = String(all.reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0));
+  return ((it.params.duration || {}).options || []).some(o=> o && String(o.value)===secs) ? secs : null;
+}
+// The fields a price goes by, with the length such shots add up to. from(): the step the list comes from.
+function withShotSecs(type, it, f, from){
+  const src = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && from();
+  const secs = src && shotsSecs(type, it, f.modelOpts, (src.out || {}).text || (src.type==="text" ? src.fields.text : ""));
+  return secs ? Object.assign({}, f, { duration:secs }) : f;
 }
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
@@ -516,7 +531,13 @@ async function withVideoWires(type, it, opts, inp, link, note){
   for(const port of wired){
     const word = videoPortWord(port), spec = ports[word], kind = videoPortType(port);
     if(!spec){ unused.add(word); continue; }
-    if(kind==="text"){ extra[spec.key] = videoJsonList(it, port, inp[port]); continue; }
+    if(kind==="text"){
+      extra[spec.key] = videoJsonList(it, port, inp[port]);
+      const secs = port==="multi_prompt" && shotsSecs(type, it, opts.extra, inp[port]);
+      if(secs && out.dims) out.dims = Object.assign({}, out.dims, { duration:secs });
+      if(secs && out.duration) out.duration = secs;
+      continue;
+    }
     let files = [].concat(inp[port]).filter(Boolean);
     if(kind!=="image"){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
@@ -543,9 +564,10 @@ async function withVideoWires(type, it, opts, inp, link, note){
 function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
   const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
   if(!wired.length) return inp;
-  const rest = Object.assign({}, inp), send = ctx.video;
+  const rest = Object.assign({}, inp), send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
   for(const k of wired) delete rest[k];
-  ctx.video = async (model, prompt, opts, image)=> send(model, prompt, await withVideoWires(type, it, opts, inp, link, note), image);
+  if(shots) rest.prompt = "-";   // gets past the library's check for a prompt; it is not sent
+  ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note), image);
   return rest;
 }
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.

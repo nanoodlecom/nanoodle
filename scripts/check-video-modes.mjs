@@ -3,6 +3,7 @@
 // gives, shows the price of that job, and stops before anything is paid when an input is missing.
 //   Avatar: the talking-avatar mode of models that also make plain clips.
 //   Video edit: new lips for a clip, from a sound (P-Video 2 Pro).
+//   Text to Video and Image to Video: a list of shots in place of the prompt (Kling 3.0 Turbo).
 // Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -34,6 +35,9 @@ const LISTED = {
     videos: { type: "array", max_items: 3, aliases: ["reference_videos", "videoUrl"] }, audios: { type: "array", max_items: 3, aliases: ["reference_audios", "audioUrl"] } },
   { speed_per_second_by_resolution: { "480p": 0.02, "768p": 0.035 }, quality_per_second_by_resolution: { "768p": 0.075 }, minimum_billable_duration: 5, maximum_billable_duration: 15, default_mode: "speed", default_resolution: "768p",
     lipsync: { unit: "USD/shorter_input_second", per_second: 0.025, minimum_billable_duration: 1, maximum_billable_duration: 60 } }],
+  "kling-turbo": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }),
+    multi_prompt: { type: "text", description: "Optional JSON array for multi-shot storyboards. Use either prompt or multi_prompt.", placeholder: '[{"prompt":"Shot 1","duration":"5"},{"prompt":"Shot 2","duration":"5"}]', default: "" } }, { per_second: 0.112 }],
+  "kling-v30": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }), multi_prompt: { type: "text", description: "Optional JSON array for the multi_prompt field, useful for multi-shot or complex compositions.", default: "" } }, { per_second: 0.112 }],
   "longcat": ["image+audio", { audio_input: true, text_to_video: false }, { generation_mode: pick(["single", "multi"]), resolution: pick(["480p", "720p"]) }, { per_second_by_resolution: { "480p": 0.04, "720p": 0.08 } }],
 };
 catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricing, description = ""]]) => ({ id, name: id, description, pricing, supported_parameters: { parameters },
@@ -41,7 +45,9 @@ catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricin
 
 const SITE = "https://media.example.test/", PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", WAV = "data:audio/wav;base64,UklGRg==";
 const FILES = { face: ["upload", "image", { image: PNG }], clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
-  song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }], made: ["tvideo", "video", { duration: "6.5" }] };
+  song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }], made: ["tvideo", "video", { duration: "6.5" }],
+  shots: ["text", "text", { text: '```json\n[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]\n```' }], untimed: ["text", "text", { text: '[{"prompt":"a cat"},{"prompt":"a dog","duration":"4"}]' }], words: ["text", "text", { text: "a cat, then a dog" }] };
+const SHOTS = '[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]';
 // wires: "file > port"
 const graphOf = (type, model, wires, fields = {}) => ({
   nodes: [{ id: "v", type, x: 0, y: 0, fields: { model, prompt: "walk", ...fields } }, ...wires.map((w, i) => { const [kind, , file] = FILES[w.split(" > ")[0]]; return { id: "s" + i, type: kind, x: 0, y: 0, fields: { ...file } }; })],
@@ -50,16 +56,18 @@ const graphOf = (type, model, wires, fields = {}) => ({
 /* ---- the editor's card ---- */
 const line = (name) => { const m = editorSource.match(new RegExp("^const " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m")); if (!m) throw new Error("Missing editor constant " + name); return m[0]; };
 const graph = { nodes: [], links: [] }, catalogs = {};
-const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v" }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {} };
+const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v" }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {}, text: {} };
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
-const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
-  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice"], {
+const globals = {
   graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
   avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
-}, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE"].map(line).join("\n") + "\n" + prices + "\n" + videoRules);
+};
+const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
+  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt"], globals, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError };");
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
 const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, { modelOpts: opts }).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
+const ports = (type, model, opts) => Object.entries(globals.R.videoPorts(type, globals.catItem("video", model), opts)).map(([k, p]) => k + (p.cap ? " " + p.cap : "") + (p.required ? " !" : ""));
 
 const listed = (filter) => catalogs.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id);
 same(listed("avatar"), ["seedance-2.6", "happy-wan", "p-video-2-pro", "longcat"], "Avatar offers the models that can make a portrait talk");
@@ -67,7 +75,7 @@ assert.ok(!catalogs.video.some((m) => m.avatar && m.id !== "longcat"), "they are
 same(shown("lipsync", "seedance-2.6"), { resolution: "720p", output_format: "mp4 mov" }, "no length, shape or sound to choose, and only the size that has a price");
 same(shown("lipsync", "happy-wan").resolution, "480p 720p");
 same(shown("tvideo", "seedance-2.6").resolution, "720p 1080p 4k", "the other steps keep every size");
-same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, null], "the longest sound");
+same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, null, null, null], "the longest sound");
 near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "long > audio"])), 120 * 0.46, "no more than the longest sound");
 near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio"], { duration: "6", resolution: "1080p" })), 4 * 0.46, "four seconds at least, not the length left from another step");
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
@@ -81,6 +89,12 @@ same(E.dimDefs("vedit", "p-video-2-pro", {}).map((d) => d.f), ["resolution", "du
 near(E.nodeUnitUsd(on("vedit", "p-video-2-pro", ["clip > video", "short > audio"], DUB)), 3 * 0.025, "the sound's length");
 near(E.nodeUnitUsd(on("vedit", "p-video-2-pro", ["clip > video", "long > audio"], DUB)), 60 * 0.025, "no more than a minute");
 near(E.nodeUnitUsd(on("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB)), 7 * 0.025, "the shorter of the two, in whole seconds");
+// A list of shots takes the place of the prompt, and is as long as its shots.
+for (const step of ["tvideo", "ivideo"]) same(ports(step, "kling-turbo"), ["multi_prompt"], "both steps take the list");
+near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["shots > multi_prompt"], { duration: "5" })), 7 * 0.112, "the price of all the shots");
+same(["kling-turbo", "kling-v30"].map((model) => E.missingRequiredPrompt(on("tvideo", model, ["shots > multi_prompt"], { prompt: "" }))), ["", "prompt"], "Run asks for no prompt that isn't sent");
+near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["untimed > multi_prompt"], { duration: "5" })), 5 * 0.112, "a shot without a length: the step's own length");
+near(E.nodeUnitUsd(on("tvideo", "kling-v30", ["shots > multi_prompt"], { duration: "5" })), 5 * 0.112, "a list beside the prompt changes nothing");
 for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model."]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor offers the job, its settings and its price");
 
@@ -98,7 +112,7 @@ for (const library of [false, true]) {
     await app.runGraph(app.materialize(graphOf(...a)), { onStatus: (id, status, message) => { if (status === "error") said.push(message); } }).catch((e) => said.push(e.message));
     return { said: said.join(" | "), body: calls.find((c) => /generate-video/.test(c.url))?.body };
   };
-  const sends = async (what, args, want) => { const r = await run(...args); same(r.body, want, by + " " + what + ": " + r.said); };
+  const sends = async (what, args, want) => { const r = await run(...args); same(r.body && Object.fromEntries(Object.entries(r.body).sort()), Object.fromEntries(Object.entries(want).sort()), by + " " + what + ": " + r.said); };
   const stops = async (what, args, words) => { const r = await run(...args); assert.ok(!r.body && r.said.includes(words), by + " " + what + ": " + JSON.stringify(r)); };
   const usd = (...a) => app.usd(app.materialize(graphOf(...a)));
 
@@ -122,6 +136,13 @@ for (const library of [false, true]) {
   await stops("new lips on another step", ["tvideo", "p-video-2-pro", [], DUB], "This step can’t do “lipsync”. Use the Video edit step, or pick another mode or model.");
   await sends("the clip of another mode", ["vedit", "p-video-2-pro", ["clip > video"], { duration: "5", resolution: "768p" }],
     { model: "p-video-2-pro", prompt: "walk", resolution: "768p", duration: "5", videoUrl: SITE + "a.mp4" });
+  for (const step of ["tvideo", "ivideo"]) await sends("shots in place of the prompt", [step, "kling-turbo", [...(step === "ivideo" ? ["face > image"] : []), "shots > multi_prompt"], { duration: "5" }],
+    { model: "kling-turbo", ...(step === "ivideo" ? { imageDataUrl: PNG } : {}), duration: "7", multi_prompt: SHOTS });
+  await sends("shots without a prompt on the card", ["tvideo", "kling-turbo", ["untimed > multi_prompt"], { duration: "5", prompt: "" }], { model: "kling-turbo", duration: "5", multi_prompt: '[{"prompt":"a cat"},{"prompt":"a dog","duration":"4"}]' });
+  await sends("shots beside the prompt", ["tvideo", "kling-v30", ["shots > multi_prompt"], { duration: "5" }], { model: "kling-v30", prompt: "walk", duration: "5", multi_prompt: SHOTS });
+  await stops("words where a list belongs", ["tvideo", "kling-turbo", ["words > multi_prompt"]], "needs a JSON list");
+  await stops("no prompt and no shots", ["tvideo", "kling-turbo", [], { prompt: "" }], "no prompt");
+  near(await usd("tvideo", "kling-turbo", ["shots > multi_prompt"], { duration: "5" }), 7 * 0.112, "an app shows the price of all the shots");
   near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");

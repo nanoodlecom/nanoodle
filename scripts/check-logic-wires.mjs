@@ -137,7 +137,9 @@ function stub() {
     "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }), chat("t/dear", { pricing: { prompt: 5000, completion: 5000 } }),
       chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
     "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
-    "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } }],
+    "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
+      { id: "t/jobs", name: "jobs", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, architecture: { modality: "text+image+audio->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {
+        mode: { type: "select", default: "auto", options: ["auto", "talking-avatar"].map((value) => ({ value, label: value })) }, multi_prompt: { type: "text", description: "Use either prompt or multi_prompt." } } } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } },
       { id: "t/ears", name: "ears", capabilities: { speech_to_text: true }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.01 } }],
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true, image_limits: { maxImages: 4, maxDimension: 512, maxEncodedBytes: 3e6 } } }],
@@ -309,10 +311,14 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await app(graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"));
   c = await run(`(async () => { document.querySelector("#app-run").click(); const said = () => document.querySelector("#app-prog").textContent; for (let i = 0; i < 200 && !/Finished|Done/.test(said()); i++) await new Promise((r) => setTimeout(r, 50)); return said(); })()`);
   ok(/1 error/.test(c) && /returned no text/.test(c) && !/✓ Done/.test(c), "an app whose only result went missing says why on the page: " + c);
-  // The command-line runners don't know "run only if", so the page doesn't offer to copy such an app for a terminal.
-  for (const [to, hidden] of [["v.prompt", false], ["v.runIf", true]]) {
-    await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > " + to)))}), 0`);
+  // The command-line runners don't know "run only if" and some jobs of a video model, so the page doesn't offer to copy such an app for a terminal.
+  const decided = (to) => graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > " + to), song = node("s", "aupload", { audio: "https://t.test/a.mp3", url: "https://t.test/a.mp3" });
+  const clip = (model, ...wires) => graph([node("m", "text", { text: '[{"prompt":"a cat"}]' }), node("v", "tvideo", { model, prompt: "a cat" })], ...wires);
+  for (const [to, g, hidden] of [["a wired prompt", decided("v.prompt"), false], ["run only if", decided("v.runIf"), true], ["a plain clip", clip("t/jobs", "m.text > v.prompt"), false], ["shots instead of a prompt", clip("t/jobs", "m.text > v.multi_prompt"), true],
+    ["a talking portrait", graph([pic, song, node("v", "lipsync", { model: "t/jobs" })], "pic.image > v.image", "s.audio > v.audio"), true]]) {
+    await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(g))}), 0`);
     await open("/play.html?form", "document.readyState === 'complete'"); await framed.until(`!!document.querySelector("#app-run")`, 20000);
+    if (hidden) await until(`document.getElementById("agentbtn").hidden`, 5000).catch(() => {});   // once the model list is there
     ok(await run(`document.getElementById("agentbtn").hidden`) === hidden, `the terminal button with ${to}: ${hidden ? "hidden" : "shown"}`);
   }
 }).catch((e) => ok(false, e.message));

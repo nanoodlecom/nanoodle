@@ -1132,6 +1132,8 @@ I18N.ja = {
   "This model takes an end frame or references, not both. Remove one of them.":"このモデルでは最終フレームと参照を同時に使えません。どちらかを外してください。",
   "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":"「{port}」には {example} のような JSON リストが必要です。テキストを直して、もう一度実行してください。",
   "one prompt for each shot, as a JSON list — write it in a Text step or let an LLM step write it":"ショットごとのプロンプトを並べた JSON リスト — テキストステップに書くか、LLM ステップに書かせます",
+  "one prompt and length for each shot, as a JSON list — it is sent instead of the prompt":"ショットごとのプロンプトと長さをJSONリストで。プロンプトの代わりに送られます",
+  "Not sent: the wired shots replace this prompt.":"送信されません。接続されたショットがこのプロンプトの代わりになります。",
   "shots (JSON)":"ショット (JSON)",
   "elements (JSON)":"要素 (JSON)",
   "keyframes (JSON)":"キーフレーム (JSON)",

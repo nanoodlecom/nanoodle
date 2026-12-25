@@ -6550,7 +6550,7 @@ function livePrice(kind, fields, nodeFilter, n){
     const wiredRefs = n && ty ? videoRefCounts(n.type, it, fields.modelOpts, graph.links.filter(l=> l.to.node===n.id).map(l=> l.to.port)) : { refs:0, refVideos:0 }, refCount = wiredRefs.refs;
     const videoWired = !!(n && graph.links.some(l=> l.to.node===n.id && l.to.port==="video"));
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
-    const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(it.params, fields), n, graph), wiredRefs);
+    const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, withShotSecs(n?.type, it, videoPriceFields(it.params, fields), ()=> n && wiredStep(n.id, "multi_prompt")), n, graph), wiredRefs);
     const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, nodeFilter, { params:it.params, defaults:it.defaults });   // all shapes; recomputes live as resolution/duration change. Untouched audio switch uses the catalog default.
     if(u!=null) return `~$${u.toFixed(2)}/clip`;
     if(pricing.rates_per_second?.video_edit_quality && videoWired && !quoteFields.inputVideoSeconds) return t("Video duration needed");
@@ -7147,9 +7147,9 @@ function videoPorts(type, it, opts){
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
     out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
   }
-  // No port for a list that must replace the prompt: these steps always send one.
+  // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
-    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key) && !/\beither prompt or\b/i.test(videoSays(it, key))) out[key] = { key:key };
+    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -7218,6 +7218,21 @@ function videoJsonList(it, port, text){
   if(Array.isArray(list) && list.length) return JSON.stringify(list);
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
+}
+// The shots go out in place of the prompt, for a model that takes only one of the two.
+const shotsForPrompt = (type, it, opts, inp)=> !!(inp.multi_prompt && (videoPorts(type, it, opts).multi_prompt || {}).instead);
+// Such shots make a clip as long as all of them together: that length, or null where a shot has none or the model doesn't offer the sum.
+function shotsSecs(type, it, opts, text){
+  let all = null; if(!text || !shotsForPrompt(type, it, opts, { multi_prompt:text })) return null;
+  try{ all = JSON.parse(videoJsonList(it, "multi_prompt", text)); }catch(e){ return null; }
+  const secs = String(all.reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0));
+  return ((it.params.duration || {}).options || []).some(o=> o && String(o.value)===secs) ? secs : null;
+}
+// The fields a price goes by, with the length such shots add up to. from(): the step the list comes from.
+function withShotSecs(type, it, f, from){
+  const src = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && from();
+  const secs = src && shotsSecs(type, it, f.modelOpts, (src.out || {}).text || (src.type==="text" ? src.fields.text : ""));
+  return secs ? Object.assign({}, f, { duration:secs }) : f;
 }
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
@@ -7296,7 +7311,13 @@ async function withVideoWires(type, it, opts, inp, link, note){
   for(const port of wired){
     const word = videoPortWord(port), spec = ports[word], kind = videoPortType(port);
     if(!spec){ unused.add(word); continue; }
-    if(kind==="text"){ extra[spec.key] = videoJsonList(it, port, inp[port]); continue; }
+    if(kind==="text"){
+      extra[spec.key] = videoJsonList(it, port, inp[port]);
+      const secs = port==="multi_prompt" && shotsSecs(type, it, opts.extra, inp[port]);
+      if(secs && out.dims) out.dims = Object.assign({}, out.dims, { duration:secs });
+      if(secs && out.duration) out.duration = secs;
+      continue;
+    }
     let files = [].concat(inp[port]).filter(Boolean);
     if(kind!=="image"){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
@@ -7323,9 +7344,10 @@ async function withVideoWires(type, it, opts, inp, link, note){
 function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
   const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
   if(!wired.length) return inp;
-  const rest = Object.assign({}, inp), send = ctx.video;
+  const rest = Object.assign({}, inp), send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
   for(const k of wired) delete rest[k];
-  ctx.video = async (model, prompt, opts, image)=> send(model, prompt, await withVideoWires(type, it, opts, inp, link, note), image);
+  if(shots) rest.prompt = "-";   // gets past the library's check for a prompt; it is not sent
+  ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note), image);
   return rest;
 }
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
@@ -8167,7 +8189,7 @@ function nodeUnitUsd(n){
       if(secs!=null){ const u = videoUnitUsd(applyVideoQuotePricing(fields.model, it.pricing), Object.assign({}, videoPriceFields(it.params, fields), { duration: avatarClampSecs(fields.model, secs, it.pricing) }), refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
     }
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
-    const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(it.params, fields), n, graph), wiredRefs);
+    const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, withShotSecs(n?.type, it, videoPriceFields(it.params, fields), ()=> n && wiredStep(n.id, "multi_prompt")), n, graph), wiredRefs);
     const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
   if(kind==="decision"){
     // ⚖️ Decide bills input tokens only: the question + labels/scale + ~1 KB of wired text, plus each
@@ -10360,9 +10382,10 @@ const NODE_TYPES = {
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
-      if(!prompt) throw new Error("no prompt — describe the video to generate");
+      const shots = shotsForPrompt(n.type, catItem("video", n.fields.model), n.fields.modelOpts, inp);
+      if(!prompt && !shots) throw new Error("no prompt — describe the video to generate");
       const opts = { dims:videoDimParams(n), lora:loraParams(n), extra:(n.fields.modelOpts||{}), runKey:n.id };
-      const url = await ctx.genVideo(mdl(n), prompt, await sendVideoWires(n, opts, inp), null,
+      const url = await ctx.genVideo(mdl(n), shots ? undefined : prompt, await sendVideoWires(n, opts, inp), null,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline(t("rendering video…"), st, ms), meta));
       return { video: url };
     }
@@ -10385,7 +10408,8 @@ const NODE_TYPES = {
       if(!inp.image) throw new Error("no image — wire an image into the image port");
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
       const opts = { dims:videoDimParams(n), lora:loraParams(n), extra:(n.fields.modelOpts||{}), runKey:n.id };
-      const url = await ctx.genVideo(mdl(n, ctx), prompt, await sendVideoWires(n, opts, inp), inp.image,
+      const shots = shotsForPrompt(n.type, catItem("video", n.fields.model), n.fields.modelOpts, inp);
+      const url = await ctx.genVideo(mdl(n, ctx), shots ? undefined : prompt, await sendVideoWires(n, opts, inp), inp.image,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline(t("animating…"), st, ms), meta));
       return { video: url };
     }
@@ -11749,6 +11773,7 @@ const VIDEO_PORT_TIPS = {
   refvideo:"reference video — the model takes its motion or subject from this clip", refaudio:"reference audio — the model takes a voice or sound from this clip",
   audio:"the sound for this video", audio2:"the voice of the person on the right",
   multi_prompt:"one prompt for each shot, as a JSON list — write it in a Text step or let an LLM step write it",
+  instead:"one prompt and length for each shot, as a JSON list — it is sent instead of the prompt",
 };
 function refreshRefInputs(n){
   // Called after imports, catalog updates and every wire edit, including Undo.
@@ -11758,11 +11783,11 @@ function refreshRefInputs(n){
   if(NODE_TYPES[n.type].modelKind!=="video") return;
   refreshUnusedVideoPorts(n);
   const picked = withEffectiveModel(n), ports = videoExtraPorts(picked);
-  for(const [word, { cap }] of Object.entries(ports)){
+  for(const [word, { cap, instead }] of Object.entries(ports)){
     const wired = !cap ? [] : (graph.links||[]).filter(l=> l.to.node===n.id && VIDEO_LIST_PORT_RE.test(l.to.port) && videoPortWord(l.to.port)===word).map(l=> portIdx(l.to.port));
     const count = Math.max(1, Math.min(Math.max(0, ...wired)+1, cap || 1));   // wired ports + one empty trailing slot, capped at the model's max
     for(let i=1; i<=count; i++){
-      const port = cap ? word+i : word, type = videoPortType(port), tip = VIDEO_PORT_TIPS[word];
+      const port = cap ? word+i : word, type = videoPortType(port), tip = VIDEO_PORT_TIPS[instead ? "instead" : word];
       const row = document.createElement("div");
       row.className = "prow refrow";
       row.innerHTML = `<i class="port ${type}" data-node="${esc(n.id)}" data-port="${port}" data-dir="in" data-ptype="${type}"${tip?` title="${tip}"`:""}></i><span>${esc(modelPortName(port))}</span>`;
@@ -15083,6 +15108,8 @@ function capNoteFor(n){
   if(len>cap && speaksInParts(n)) return null;          // noteParts says it
   return { sel:'textarea[data-f="prompt"]', over: len>cap, text: len + " / " + cap };
 }
+// Is a list of shots wired that this card's model takes in place of the prompt?
+const shotsReplacePrompt = (n)=> /^[ti]video$/.test(n.type) && graph.links.some(l=> l.to.node===n.id && l.to.port==="multi_prompt") && shotsForPrompt(n.type, catItem("video", effectiveModelFields(n).model), n.fields.modelOpts, { multi_prompt:true });
 function refreshPromptCaps(){
   if(typeof document==="undefined" || typeof graph==="undefined" || !graph) return;
   for(const n of (graph.nodes||[])){
@@ -15097,7 +15124,7 @@ function refreshPromptCaps(){
         if(typeof dblclickPortTabStop==="function") dblclickPortTabStop(port);   // Tab skips a socket that is off
       }
     }
-    const note = capNoteFor(n);
+    const note = shotsReplacePrompt(n) ? { sel:'textarea[data-f="prompt"]', text:t("Not sent: the wired shots replace this prompt.") } : capNoteFor(n);
     n.el.querySelectorAll(".capnote").forEach(el=> el.remove());   // reset-then-repopulate, like refreshPortFills
     if(!note) continue;
     const ta = n.el.querySelector(note.sel); const wrap = ta && ta.parentElement; if(!wrap) continue;
@@ -18642,7 +18669,7 @@ function missingRequiredPrompt(n){
   if((n.type==="edit" || n.type==="inpaint") && takesNoPrompt(effectiveModelFields(n).model)) return "";
   if(n.type==="edit") return promptOptional(effectiveModelFields(n)) ? "" : "prompt";
   if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
-  return ["llm","image","inpaint","tvideo","videosound"].includes(n.type) ? "prompt" : "";
+  return ["llm","image","inpaint","tvideo","videosound"].includes(n.type) && !(n.type==="tvideo" && shotsReplacePrompt(n)) ? "prompt" : "";
 }
 // Pre-run check shared by ▶ Run and a node's own ▶: the first node with an empty required prompt
 // is brought into view, outlined and named, and nothing starts (no sign-in wall, no paid call).

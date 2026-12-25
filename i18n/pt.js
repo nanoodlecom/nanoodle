@@ -1132,6 +1132,8 @@ I18N.pt = {
   "This model takes an end frame or references, not both. Remove one of them.":"Este modelo aceita um quadro final ou referências, não ambos. Remova um dos dois.",
   "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":"“{port}” precisa de uma lista JSON, como {example}. Corrija o texto e execute de novo.",
   "one prompt for each shot, as a JSON list — write it in a Text step or let an LLM step write it":"um prompt para cada tomada, em uma lista JSON — escreva-a em uma etapa de texto ou deixe uma etapa LLM escrevê-la",
+  "one prompt and length for each shot, as a JSON list — it is sent instead of the prompt":"um prompt e uma duração para cada plano, como lista JSON — ela é enviada no lugar do prompt",
+  "Not sent: the wired shots replace this prompt.":"Não é enviado: os planos conectados substituem este prompt.",
   "shots (JSON)":"tomadas (JSON)",
   "elements (JSON)":"elementos (JSON)",
   "keyframes (JSON)":"quadros-chave (JSON)",

@@ -17838,9 +17838,9 @@ window.NoodleApp = (function () {
       if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
       out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
     }
-    // No port for a list that must replace the prompt: these steps always send one.
+    // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
     if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
-      if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key) && !/\beither prompt or\b/i.test(videoSays(it, key))) out[key] = { key:key };
+      if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
     if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
     if(edit && !out.refaudio){
       const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -17909,6 +17909,21 @@ window.NoodleApp = (function () {
     if(Array.isArray(list) && list.length) return JSON.stringify(list);
     throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
       .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
+  }
+  // The shots go out in place of the prompt, for a model that takes only one of the two.
+  const shotsForPrompt = (type, it, opts, inp)=> !!(inp.multi_prompt && (videoPorts(type, it, opts).multi_prompt || {}).instead);
+  // Such shots make a clip as long as all of them together: that length, or null where a shot has none or the model doesn't offer the sum.
+  function shotsSecs(type, it, opts, text){
+    let all = null; if(!text || !shotsForPrompt(type, it, opts, { multi_prompt:text })) return null;
+    try{ all = JSON.parse(videoJsonList(it, "multi_prompt", text)); }catch(e){ return null; }
+    const secs = String(all.reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0));
+    return ((it.params.duration || {}).options || []).some(o=> o && String(o.value)===secs) ? secs : null;
+  }
+  // The fields a price goes by, with the length such shots add up to. from(): the step the list comes from.
+  function withShotSecs(type, it, f, from){
+    const src = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && from();
+    const secs = src && shotsSecs(type, it, f.modelOpts, (src.out || {}).text || (src.type==="text" ? src.fields.text : ""));
+    return secs ? Object.assign({}, f, { duration:secs }) : f;
   }
   // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
   const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
@@ -17987,7 +18002,13 @@ window.NoodleApp = (function () {
     for(const port of wired){
       const word = videoPortWord(port), spec = ports[word], kind = videoPortType(port);
       if(!spec){ unused.add(word); continue; }
-      if(kind==="text"){ extra[spec.key] = videoJsonList(it, port, inp[port]); continue; }
+      if(kind==="text"){
+        extra[spec.key] = videoJsonList(it, port, inp[port]);
+        const secs = port==="multi_prompt" && shotsSecs(type, it, opts.extra, inp[port]);
+        if(secs && out.dims) out.dims = Object.assign({}, out.dims, { duration:secs });
+        if(secs && out.duration) out.duration = secs;
+        continue;
+      }
       let files = [].concat(inp[port]).filter(Boolean);
       if(kind!=="image"){
         files = await Promise.all(files.map(f=> link(f, kind, word)));
@@ -18014,9 +18035,10 @@ window.NoodleApp = (function () {
   function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
     const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
     if(!wired.length) return inp;
-    const rest = Object.assign({}, inp), send = ctx.video;
+    const rest = Object.assign({}, inp), send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
     for(const k of wired) delete rest[k];
-    ctx.video = async (model, prompt, opts, image)=> send(model, prompt, await withVideoWires(type, it, opts, inp, link, note), image);
+    if(shots) rest.prompt = "-";   // gets past the library's check for a prompt; it is not sent
+    ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note), image);
     return rest;
   }
   // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
@@ -18774,7 +18796,7 @@ window.NoodleApp = (function () {
         if(dubs) secs = shorterSecs(secs, inputVideoFieldsForNode({ unit:"input_video_second" }, vf, n, g).inputVideoSeconds);
         if(secs!=null){ const u = videoUnitUsd(pricing, Object.assign({}, videoPriceFields(pp, vf), { duration: avatarClampSecs(f.model, secs, pricing) }), refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
       }
-      const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(pp, vf), n, STATE && STATE.graph), wiredRefs);
+      const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, withShotSecs(n.type, entry, videoPriceFields(pp, vf), ()=> wires.length && wiredStepPlay(n.id, "multi_prompt")), n, STATE && STATE.graph), wiredRefs);
       const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
     if(n.type==="decide"){   // input tokens only — twin of the editor's Decide estimate (pick asks twice: in order + reversed)
       const imgs = (STATE && STATE.graph) ? STATE.graph.links.filter(l=> l.to.node===n.id && IMG_PORT_RE.test(l.to.port)).length : 0;
@@ -22449,9 +22471,10 @@ const STEP_SYMBOLS = {
       outputs:[{name:"video", type:"video"}],
       async run(n, inp, ctx, onProgress){
         const prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
-        if(!prompt) throw new Error("no prompt");
+        const shots = shotsForPrompt(n.type, await videoItem(mdl(n)), n.fields.modelOpts, inp);
+        if(!prompt && !shots) throw new Error("no prompt");
         const opts = { dims:await videoDimParams(n), lora:loraParams(n), extra:(n.fields.modelOpts||{}) };
-        const url = await ctx.genVideo(mdl(n), prompt, await sendVideoWires(n, opts, inp, ctx, onProgress), null,
+        const url = await ctx.genVideo(mdl(n), shots ? undefined : prompt, await sendVideoWires(n, opts, inp, ctx, onProgress), null,
           (st,ms,meta)=> onProgress && onProgress(pollProgressMsg("rendering video…", st, ms, meta)));
         return { video: url };
       }
@@ -22464,7 +22487,8 @@ const STEP_SYMBOLS = {
         if(!inp.image) throw new Error("no image input");
         const prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
         const opts = { dims:await videoDimParams(n), lora:loraParams(n), extra:(n.fields.modelOpts||{}) };
-        const url = await ctx.genVideo(mdl(n), prompt, await sendVideoWires(n, opts, inp, ctx, onProgress), inp.image,
+        const shots = shotsForPrompt(n.type, await videoItem(mdl(n)), n.fields.modelOpts, inp);
+        const url = await ctx.genVideo(mdl(n), shots ? undefined : prompt, await sendVideoWires(n, opts, inp, ctx, onProgress), inp.image,
           (st,ms,meta)=> onProgress && onProgress(pollProgressMsg("animating…", st, ms, meta)));
         return { video: url };
       }
@@ -24663,7 +24687,8 @@ const PROMPT_CAPS = {
   const takesNoPrompt = (raw)=> raw?.supported_parameters?.prompt_length?.status==="not_applicable";
   // Can this Edit step run on a blank instruction?
   const promptUnneeded = async (n)=> promptOptional(n.fields) || takesNoPrompt(await rawCatItem("image", n.fields.model));
-  const makesTalk = async (n)=> !!talkKey(await videoItem(n.fields.model));   // Avatar asks this model for a mode that the terminal runners don't know
+  // Does this step ask its model for something the terminal runners don't know: a portrait that talks, or shots in place of the prompt? ports: the names of its wires.
+  const terminalCant = async (n, ports)=>{ const it = await videoItem(n.fields.model); return n.type==="lipsync" ? !!talkKey(it) : shotsForPrompt(n.type, it, n.fields.modelOpts, { multi_prompt:ports.includes("multi_prompt") }); };
   function withImageKnobs(extra, n, raw){
     extra = Object.assign({}, extra || {});
     var kx = imageKnobExtra(n && n.fields, raw && imageKnobSpec(raw.supported_parameters)), k;
@@ -25084,6 +25109,11 @@ const PROMPT_CAPS = {
         row.hidden = takesNoPrompt(m);
         if(it.label==="Edit instruction") row.querySelector("label").textContent = t(promptOptional(it.node.fields) ? "Edit instruction (optional)" : it.label);
       }).catch(()=>{});
+      // Nor when a list of shots goes out in its place.
+      if(it.field==="prompt" && /^[ti]video$/.test(it.node.type) && STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port==="multi_prompt")) videoItem(model).then(entry=>{
+        const row = document.getElementById(ns+"_"+i)?.closest(".field");
+        if(row && it.node.fields.model===model) row.hidden = shotsForPrompt(it.node.type, entry, it.node.fields.modelOpts, { multi_prompt:true });
+      });
     });
   }
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
@@ -28044,7 +28074,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, makesTalk, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, terminalCant, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -30470,7 +30500,7 @@ function syncAppActions(openingDraft){
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
     const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
     if(agent && !agent.hidden) for(const n of shown.nodes)
-      if(n.type==="lipsync") NoodleApp.makesTalk(n).then(hide, ()=>{});
+      if(/^(lipsync|[ti]video)$/.test(n.type)) NoodleApp.terminalCant(n, shown.links.filter(l=> l.to?.node===n.id).map(l=> l.to.port)).then(hide, ()=>{});
       else if(n.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !shown.links.some(l=> l.to?.node===n.id && l.to.port==="prompt"))
         NoodleApp.promptUnneeded(n).then(hide, ()=>{});
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
