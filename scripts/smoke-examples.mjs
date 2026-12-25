@@ -1709,7 +1709,7 @@ async function exercise(browser, width) {
       assert.equal(await open('/#' + hash), true);
       const calls = await page.evaluate(async id => {
         const result = [];
-        const frame = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+        const frame = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
         const model = 'https://nanoodle.com/examples/gallery/mesh-diet/model.glb';
         const clip = 'https://nanoodle.com/examples/field-notes/media/11-clip.mp4';
         const track = 'https://nanoodle.com/examples/field-notes/media/09-song.mp3';

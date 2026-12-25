@@ -37,7 +37,7 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // ---- ports, read from the live NODE_TYPES in index.html -------------------------
 const CONFIG = new Set(["model", "url", "mode", "sep", "clip"]);            // text settings a branch must not fill by default
-const OPTIONAL = new Set(["inpaint.image", "inpaint.mask", "slice-3d.paletteImage", "qr.image", "lettering.material", "lettering.background", "model3d.image", "endpoint.text", "endpoint.image", "endpoint.audio", "endpoint.video"]);
+const OPTIONAL = new Set(["inpaint.image", "inpaint.mask", "slice-3d.paletteImage", "qr.image", "lettering.material", "lettering.background", "vlettering.video", "vlettering.background", "vlettering.audio", "vlettering.material", "model3d.image", "endpoint.text", "endpoint.image", "endpoint.audio", "endpoint.video"]);
 const ONE_OF = new Set(["cleanvoice.audio", "cleanvoice.video"]);           // at least one must be wired
 /** Input rows are [name, kind, flags]: r required, o one of these, g needs a capable model, x a setting. "img#" = img1, img2...; "image*" = image, image2... */
 export function readPorts(html = readFileSync(join(ROOT, "index.html"), "utf8"), said = {}) {
@@ -52,6 +52,8 @@ export function readPorts(html = readFileSync(join(ROOT, "index.html"), "utf8"),
     const rows = (t.inputs || []).map((p) => { const id = k + "." + p.name; return [p.name, p.type, ONE_OF.has(id) ? "o" : OPTIONAL.has(id) ? "" : "r"]; });
     if (t.imageInputs === "vision") rows.push(["img#", "image", "g"]); else if (t.imageInputs) rows.push(["image*", "image", "r"]);
     if (t.videoInputs) rows.push(["vid#", "video", "r"]);
+    if (t.audioInputs) rows.push(["audio*", "audio", "r"]);
+    if (t.meshInputs) rows.push(["mesh*", "model3d", "r"]);
     if (t.audioInput) rows.push(["audio", "audio", "g"]);
     if (t.videoInput) rows.push(["video", "video", "g"]);
     if (t.refInputs) rows.push(["ref#", "image", "g"]);

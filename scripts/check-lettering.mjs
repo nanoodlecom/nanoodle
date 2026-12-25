@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// The Lettering card, offline: what vendor/lettering draws, how words split into lines, and that the editor and the player both know the card.
+// The two Lettering cards, offline: what vendor/lettering draws, how words split into lines, and that the editor and the player both know the cards.
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 import { engine, job, letter, linesFor } from "../vendor/lettering/lettering.mjs";
+import * as card from "../vendor/lettering/card.mjs";
 import { loadEngine } from "./play-engine.mjs";
 
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -45,7 +47,7 @@ for (const s of ["", " \n ", null]) { assert.throws(() => lines(s), /Type some w
 assert.throws(() => lines("x".repeat(121)), /too many letters/); assert.throws(() => lines("a\nb\nc\nd\ne\nf\ng"), /too many letters/); n += 6;
 
 // ---- registered everywhere ------------------------------------------------------------------
-ok(typeof letter === "function" && editor.split("vendor/lettering/lettering.mjs").length === 2, "the editor names the module once, inside the card's run");
+ok(typeof letter === "function" && editor.split("vendor/lettering/lettering.mjs").length === 1 && editor.split('loadLettering("lettering")').length === 3 && editor.split('loadLettering("film")').length === 2, "the editor loads the modules through one loader");
 ok(/\n  lettering: \{\n    em:"[^"]+", title:"Lettering"/.test(editor) && /\n    lettering: \{\n      em:"[^"]+", title:"Lettering"/.test(player) && /lettering:'Lettering'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.lettering, "in the editor, the player, link previews and the icons");
 ok([editor, player].every((h) => h.includes('lettering:"text font finish color backgroundColor"')), "both accept the same wires");
 // Each font has its files, and the editor, the player and the drawing offer the same ones.
@@ -73,6 +75,132 @@ for (const s of [...spoken, "Couldn’t load Lettering. Check your connection an
   assert.deepEqual(asks(graph()), ["Words"]); assert.deepEqual(asks(graph(["t", "text", "text"])), []); n += 2;
   assert.deepEqual([label(graph(["u", "image", "material"])), label(graph(["u", "image", "background"]))], ["Material", "Background"]); n++;
   ok(sets(graph()) === "font,finish,color,backgroundColor" && sets(graph(["u", "image", "material"])) === "font,finish,backgroundColor", "a wired material hides its color");
+  ok(app.runRequirements(graph()).local === true, "it needs no key");
+}
+
+// ==== Video lettering ==========================================================================
+const film = read("vendor/lettering/film.mjs"), shared = read("vendor/lettering/card.mjs"), key = (s) => s.toLowerCase().replace(/[^a-z]/g, "");
+ok(/\n  vlettering: \{\n    em:"[^"]+", title:"Video lettering"/.test(editor) && /\n    vlettering: \{\n      em:"[^"]+", title:"Video lettering"/.test(player) && /vlettering:'Video lettering'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.vlettering, "in the editor, the player, link previews and the icons");
+const [wires, playerWires] = [editor, player].map((h) => h.match(/\bvlettering:"([a-zA-Z ]+)"/)[1]);
+ok(wires === playerWires && wires === "text font finish color backgroundColor size place start ending aspect duration", "both accept the same wires");
+// The card, its app and the drawing agree on every choice.
+const body = editor.slice(editor.indexOf("\n  vlettering: {"), editor.indexOf("\n  },", editor.indexOf("\n  vlettering: {"))), rows = player.slice(player.indexOf('vlettering:[{ f:"finish"'), player.indexOf('def:"#101522"'));
+const listed = (s) => s && JSON.stringify(JSON.parse(s).map((o) => [o].flat()).map(([v, l = v]) => [v, l]));
+for (const f of ["font", "size", "place", "start", "ending", "aspect"]) {
+  const mine = body.match(new RegExp(`data-f="${f}">\\$\\{optsHTML\\((\\[\\[.*?\\]\\]),`))?.[1], app = listed(rows.match(new RegExp(`f:"${f}",[^\\n]*options:(\\[.*?\\]), def:`))?.[1]);
+  ok(mine && mine === app, f + ": the card and an app offer the same: " + mine + " / " + app);
+}
+const shelf = eval(editor.match(/const VIDEO_FINISHES = (\[[\s\S]*?\n\]);/)[1]).flatMap((g) => g[1]), files = readdirSync(new URL("../vendor/lettering/film/", import.meta.url)).filter((f) => f.endsWith(".json") && f !== "notices.json").map((f) => f.slice(0, -5)).sort();
+assert.deepEqual(shelf.map(([k]) => k).filter((k) => !S.FINISHES.includes(k)).sort(), files, "every finish on the card is drawn in cloth or has its file, and no file is left over"); assert.deepEqual([...card.LIVING].sort(), files, "and the check before a run knows the same ones"); n += 2;
+ok(listed(rows.match(/f:"finish",[^\n]*options:(\[.*?\]), def:/)[1]) === JSON.stringify(shelf.filter(([k]) => S.FINISHES.includes(k))), "an app's own settings offer the finishes that need no file");
+for (const [k, label] of shelf) ok(card.finishKey(label) === k && card.finishKey(k) === k, label + " on a wire is " + k);
+ok(card.finishKey() === "patch" && card.finishKey(" Northern Lights ") === "aurora", "nothing is Patch, and a name may be written freely");
+{ // translations
+  const said = [...film.matchAll(/new Error\("([^"]+)"\)/g), ...shared.matchAll(/"([A-Z][^"\n]{20,}\.)"/g)].map((m) => m[1]).filter((s) => /[ ’]/.test(s) && /\.$/.test(s)), looks = [...body.matchAll(/<(?:label|summary)>([^<]+)</g)].map((m) => m[1]);
+  ok(said.length > 5 && looks.length === 12, "found what the card says: " + [said.length, looks]);
+  const options = [...body.matchAll(/\[\["[^\n]*?\]\]/g)].flatMap((m) => JSON.parse(m[0])).map(([, l]) => l).filter((l) => !/^\d+:\d+$/.test(l));
+  for (const s of new Set([...said, ...looks, ...options, ...shelf.map(([, l]) => l), "Video lettering"])) {
+    ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
+    if (s !== "Video settings") ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
+  }
+}
+{ // what a download holds
+  const own = (name) => { const at = player.indexOf("function " + name + "("), line = player.slice(at, player.indexOf("\n", at)); return line.endsWith("}") ? line : player.slice(at, player.indexOf("\n}", at) + 2); };
+  const { packFilm, fontNotice, filmNotice } = vm.runInNewContext(["packFilm", "fontNotice", "filmNotice"].map(own).join("\n") + "\n({ packFilm, fontNotice, filmNotice })");
+  const ofl = read("vendor/lettering/fonts/OFL.txt"), notices = JSON.parse(read("vendor/lettering/film/notices.json"));
+  const script = fontNotice(ofl) + packFilm(film, shared, { neon: read("vendor/lettering/film/neon.json") });
+  ok(!/^(import|export)\b|import\.meta/m.test(script) && !/<\/script|<!--/i.test(script), "it is a plain script");
+  const window = {}; vm.runInNewContext(script, { window, URL, Set, document: { baseURI: "file:///app.html" } });
+  assert.deepEqual(Object.keys(window.NoodleFilm).sort(), ["blocked", "film", "pagesFrom", "ready", "run"]); n++;
+  // Fonts travel with their copyright lines and the license. A cut-down font brings its own, and the license once.
+  ok(/loadLetteringPack\(\)\{[\s\S]{0,900}?fontNotice\(await loadRotoscopePlayerScript\("\.\/vendor\/lettering\/fonts\/OFL\.txt"\)\)/.test(player), "a download with Lettering carries the notices of its fonts");
+  for (const name of ["Fredoka", "Graduate", "Alfa Slab", "Abril", "Pacifico", "Rye", "Pirata", "Righteous"]) ok(new RegExp("^Copyright.*" + name, "m").test(ofl), "the notice names " + name);
+  const text = filmNotice(notices, ["neon", "marquee"]);
+  ok(text.split("SIL OPEN FONT LICENSE Version 1.1").length === 2 && /The Tilt Project Authors/.test(text) && /vernon adams/.test(text) && text.split("renamed copy of").length === 3 && /OTHER DEALINGS IN THE FONT SOFTWARE\./.test(text) && /ParticleGAN[^]*Permission is hereby granted, free of charge/.test(text), "two finishes: two copyright notices, one whole license, and the network's");
+  ok(!fontNotice("a */ b").slice(2, -3).includes("*/"), "a notice can't end its own comment");
+  for (const f of files) { const own = JSON.parse(read(`vendor/lettering/film/${f}.json`)), at = own.face.family; ok(own.name === f && own.cast.body && Buffer.from(own.colours, "base64").length === 384 && Buffer.from(own.face.font, "base64").subarray(0, 4).toString("latin1") === "wOF2" && notices.finishes[f]?.includes(`"${at}", a cut-down and renamed copy of `) && /Copyright/.test(notices.finishes[f]), f + ": its font has a notice: " + at); }
+}
+{ // before anything is sent: whatever can be known to go wrong. Node has no WebGL.
+  const graph = (finish, ...from) => ({ nodes: [{ id: "pic", type: "image", fields: {} }, { id: "v", type: "vlettering", fields: { finish, text: "Hi" } }, ...from], links: from.map((s) => ({ from: { node: s.id, port: "text" }, to: { node: "v", port: s.into || "finish" } })) }), ids = new Set(["pic", "v", "c"]);
+  const asked = [], tools = { film: { pagesFrom: (s) => s.replace(/\[.*?\]/g, "").trim() ? [1] : [], ready: async (o) => { asked.push(o); } } }, says = async (g, only = ids, load = async () => tools) => { const r = await card.blocked(g, only, load); assert.ok(!r || r.id === "v"); return r && r.message; };
+  const choice = (options, selected) => ({ id: "c", type: "choice", fields: { options, selected } }), GL = "This finish needs WebGL, which is off here. Patch, Thread and Inlay work without it.", WHO = "This finish isn’t known. Pick another one.", WORDS = "Type some words first.";
+  for (const f of [undefined, "", "patch", "thread", "Inlay"]) ok(await says(graph(f)) === null, "cloth needs no WebGL: " + f);
+  for (const f of ["neon", "Northern lights", "Candy cane"]) ok(await says(graph(f)) === GL, f + " does");
+  for (const f of ["sparrow", "Marbles"]) ok(await says(graph(f)) === WHO, f + " isn't a finish");
+  ok(await says(graph("neon"), new Set(["pic"])) === null, "a card that doesn't run stops nothing");
+  ok(await says(graph("patch", choice("Neon\nPatch", "Neon"))) === GL && await says(graph("neon", choice("Neon\nPatch", "Patch"))) === null && await says(graph("neon", choice("Patch\nNeon", "gone"))) === null, "a Choice decides; one whose pick is gone brings its first option");
+  ok(await says(graph("neon", { id: "c", type: "text", fields: { text: "patch" } })) === null && await says(graph("patch", { id: "c", type: "text", fields: { text: "Koi" } })) === GL && await says(graph("patch", { id: "c", type: "text", fields: { text: "Kio" } })) === WHO, "a name typed in a Text card counts");
+  ok(await says(graph("neon", { id: "c", type: "llm", fields: {} })) === null, "what another step will answer isn't known yet");
+  // Words: its own, a Text card's, or not known yet
+  const wordless = (text, ...from) => { const g = graph("patch", ...from.map((s) => ({ ...s, into: "text" }))); g.nodes[1].fields.text = text; return g; };
+  ok(await says(wordless("")) === WORDS && await says(wordless(" \n ")) === WORDS && await says(wordless("[0:03]")) === WORDS && await says(wordless(undefined)) === WORDS, "no words, no run");
+  ok(await says(wordless("Hi", { id: "c", type: "text", fields: { text: "" } })) === WORDS && await says(wordless("", { id: "c", type: "text", fields: { text: "Hi" } })) === null && await says(wordless("", { id: "c", type: "llm", fields: {} })) === null, "a wire brings them");
+  // What a film needs is loaded here, so a failure is said here
+  asked.length = 0; await says(graph("thread")); assert.deepEqual(asked.map((o) => ({ ...o })), [{ finish: "thread", font: undefined, text: "Hi", audio: false, duration: undefined }]);
+  { // the length is only asked about when nothing connected sets it
+    const long = (port) => { const g = graph("patch", ...(port ? [{ id: "c", type: "vupload", into: port, fields: {} }] : [])); g.nodes[1].fields.duration = "5"; return g; };
+    asked.length = 0; for (const port of [null, "video", "audio", "background"]) await says(long(port)); assert.deepEqual(asked.map((o) => [o.duration, o.audio]), [["5", false], [null, false], [null, true], ["5", false]]); n++;
+  }
+  { // a Text or Choice card that is itself given its value isn't known either
+    const fed = (type, fields, into) => { const g = wordless("", { id: "c", type, fields }); g.links[0].to.port = into; g.nodes.push({ id: "a", type: "llm", fields: {} }); g.links.push({ from: { node: "a", port: "text" }, to: { node: "c", port: "text" } }); return g; };
+    ok(await says(fed("text", { text: "" }, "text")) === null, "words that an answer replaces"); assert.deepEqual(card.finishFiles(fed("choice", { options: "Neon" }, "finish")), card.LIVING); n++;
+  }
+  ok(await says(graph("patch"), ids, async () => { throw new Error("Couldn’t load Lettering."); }) === "Couldn’t load Lettering." && await says(graph("patch"), ids, async () => ({ film: { ...tools.film, ready: async () => { throw new Error("This browser can’t save this video."); } } })) === "This browser can’t save this video.", "a failed download or a browser that can't save stops the run");
+  assert.deepEqual([...card.finishFiles(graph("patch", choice("Neon\n Candy cane \n\nPatch\nSparrow", "Patch")))], ["neon", "candycane"]); assert.deepEqual([...card.finishFiles(graph("koi"))], ["koi"]); assert.deepEqual([...card.finishFiles(graph())], []); n += 4;
+  for (const type of ["text", "llm"]) assert.deepEqual(card.finishFiles(graph("koi", { id: "c", type, fields: { text: "neon" } })), card.LIVING, "any name can arrive, so the app carries every finish"); n += 2;
+}
+{ // clips as phones and browsers write them
+  const { turnsOf } = await import("./lettering-film/media.js"), { readWebm } = await import("./lettering-film/webm.js");
+  const u32 = (...v) => v.flatMap((x) => [x >>> 24 & 255, x >>> 16 & 255, x >>> 8 & 255, x & 255]), box = (kind, body) => [...u32(body.length + 8), ...Buffer.from(kind), ...body];
+  const track = (kind, m) => box("trak", [...box("tkhd", [...u32(...Array(10).fill(0)), ...u32(...m.map((x) => x * 65536)), ...u32(1280 << 16, 720 << 16)]), ...box("mdia", box("hdlr", [...u32(0, 0), ...Buffer.from(kind), ...u32(0, 0, 0)]))]);
+  const plain = [1, 0, 0, 0, 1, 0, 0, 0, 1], clip = (m) => new Uint8Array([...box("ftyp", u32(0)), ...box("moov", [...track("soun", plain), ...track("vide", m)])]);
+  assert.deepEqual([plain, [0, 1, 0, -1, 0, 0, 720, 0, 1], [-1, 0, 0, 0, -1, 0, 0, 0, 1], [0, -1, 0, 1, 0, 0, 0, 0, 1]].map((m) => turnsOf(clip(m))), [0, 1, 2, 3]);
+  for (const m of [[-1, 0, 0, 0, 1, 0, 0, 0, 1], [2, 0, 0, 0, 1, 0, 0, 0, 1]]) assert.throws(() => turnsOf(clip(m)), "mirrored or stretched: the browser's player shows it");
+  assert.throws(() => turnsOf(new Uint8Array(90)));
+  const el = (id, body, endless) => [...id, ...(endless ? [0x01, 255, 255, 255, 255, 255, 255, 255] : [0x40 | body.length >> 8, body.length & 255]), ...body], block = (time, key) => el([0xa3], [0x81, time >> 8, time & 255, key ? 0x80 : 0, 9, 9, 9, 9]);
+  const film = (codec, extra = [], endless) => new Uint8Array([...el([0x1a, 0x45, 0xdf, 0xa3], Array(30).fill(0)), ...el([0x18, 0x53, 0x80, 0x67], [...el([0x16, 0x54, 0xae, 0x6b], el([0xae], [...el([0xd7], [1]), ...el([0x83], [1]), ...el([0x86], [...Buffer.from(codec)]), ...extra, ...el([0xe0], [...el([0xb0], [2, 128]), ...el([0xba], [1, 104])])])), ...el([0x1f, 0x43, 0xb6, 0x75], [...el([0xe7], [3, 232]), ...block(0, true), ...block(40), ...block(80), ...el([0xa0], [...el([0xa1], [0x81, 0, 120, 0, 9]), ...el([0xfb], [1])])], endless)], endless)]);
+  for (const endless of [false, true]) { const w = readWebm(film("V_VP9", [], endless)); assert.deepEqual([w.width, w.height, w.config.codec, w.start, w.samples.map((s) => [s.pts, s.size, s.sync]), +w.seconds.toFixed(3)], [640, 360, "vp09.00.10.08", 1e6, [[1e6, 4, true], [1.04e6, 4, false], [1.08e6, 4, false], [1.12e6, 1, false]], .16]); }
+  for (const bad of [film("V_AV1"), film("V_VP9", el([0x6d, 0x80], [0])), new Uint8Array(100)]) assert.throws(() => readWebm(bad));
+  n += 9;
+}
+{ // a pause before the sound of an MP4, and which files say that they have sound
+  const { pauseOf, sounds } = await import("./lettering-film/media.js"), u32 = (...v) => v.flatMap((x) => [x >>> 24 & 255, x >>> 16 & 255, x >>> 8 & 255, x & 255]), box = (kind, body) => [...u32(body.length + 8), ...Buffer.from(kind), ...body];
+  const film = (kind, ...edits) => new Uint8Array(box("moov", [...box("mvhd", u32(0, 0, 0, 600, 0)), ...box("trak", [...(edits.length ? box("edts", box("elst", u32(0, edits.length, ...edits.flat()))) : []), ...box("mdia", box("hdlr", [...u32(0, 0), ...Buffer.from(kind), ...u32(0, 0, 0)]))])]));
+  assert.deepEqual([film("soun"), film("soun", [600, 0, 65536]), film("soun", [900, 0xffffffff, 65536], [600, 0, 65536]), film("vide", [900, 0xffffffff, 65536])].map(pauseOf), [0, 0, 1.5, 0]);
+  assert.deepEqual([film("soun"), film("vide"), new Uint8Array(40)].map(sounds), [true, false, true]); n += 2;
+}
+{ // Arabic and Hebrew stand from the right and are read, and arrive, in order; Latin words among them keep theirs
+  const { bothWays } = await import("./lettering-film/cast/letters.js"), stand = (row) => { const { marks } = bothWays(row, (t) => t.length); return [marks.map((m) => m.text).join("|"), marks.toSorted((a, b) => a.x - b.x).map((m) => m.text).join("|")]; };
+  assert.deepEqual(stand("אב גד הו"), ["אב|גד|הו", "הו|גד|אב"]); assert.deepEqual(stand("אב Hi 24 גד"), ["אב|H|i|2|4|גד", "גד|H|i|2|4|אב"]); assert.deepEqual(stand("Hi אב גד ok"), ["H|i|אב|גד|o|k", "H|i|גד|אב|o|k"]); n += 3;
+}
+{ // words: lyrics files, times out of order, an arrow that is no time, and scripts without spaces
+  const { pagesFrom } = await import("../vendor/lettering/film.mjs"), P = (s) => pagesFrom(s).map((p) => [p.rows.join("/"), p.from, p.to]);
+  assert.deepEqual(P("[ti:Song]\n[00:12.00]Hello\n[00:15.50]There\n[00:18.00]"), [["Hello", 12, undefined], ["There", 15.5, 18]]);
+  assert.deepEqual(P("Monday --> Friday"), [["Monday --> Friday", undefined, undefined]]);
+  assert.deepEqual(P("[0:10] Second\n[0:05] First"), [["First", 5, undefined], ["Second", 10, undefined]]);
+  assert.deepEqual(P("[0:05] First\n\nThen"), [["First", 5, undefined], ["Then", 8, undefined]]);
+  assert.deepEqual(P("1\n00:00:01,000 --> 00:00:02,500\nHello"), [["Hello", 1, 2.5]]);
+  const text = "昨日の夜、港を出た最後のフェリーは、霧の中へゆっくりと消えていきました。".repeat(4), long = P(text); ok(long.length === 4 && long.map((p) => p[0]).join("") === text, "a long Japanese text goes on over pages and loses nothing: " + long.length); n += 5;
+}
+{ // the bundle is made from the source beside it
+  const { status, stderr } = spawnSync(process.execPath, [new URL("./gen-lettering-film.mjs", import.meta.url).pathname, "--check"], { encoding: "utf8" }); ok(status === 0, stderr);
+}
+{ // the card's own run: local copies are given back, a clip takes the place of a background, and a song must be readable
+  const calls = [], freed = [], deps = { film: { film: async (o) => { calls.push(o); o.progress(.256); return { video: "blob:v", poster: "blob:p", sound: true, extra: 1 }; } } }, steps = [];
+  const io = { localize: async (url) => { if (url === "gone") throw new Error("gone"); return { src: "blob:" + url, revoke: () => freed.push(url) }; }, progress: (m) => steps.push(m) };
+  const out = await card.run({ fields: { text: "Hi", start: "there", finish: "neon" } }, { video: "clip", background: "wall", audio: "song" }, io, deps);
+  assert.deepEqual(out, { video: "blob:v", poster: "blob:p", sound: true }); assert.deepEqual(freed, ["clip", "song"]); assert.deepEqual(steps, ["26%"]);
+  ok(calls[0].video === "blob:clip" && calls[0].background === null && calls[0].start === "there" && calls[0].text === "Hi" && calls[0].size === "medium" && calls[0].crop === false, "the fields go through as they are, with the size the card shows"); n += 3;
+  await card.run({ fields: { text: "Hi", aspect: "9:16", finish: "neon" } }, { background: "wall" }, io, deps); ok(calls.pop().crop === true, "a chosen shape crops what is behind the words"); freed.pop(); steps.pop();
+  await assert.rejects(card.run({ fields: {} }, { background: "wall", audio: "https://cdn.example/song.mp3" }, { ...io, localize: async (url) => { if (/^https/.test(url)) throw new TypeError("Failed to fetch"); return { src: url, revoke: () => freed.push(url) }; } }, deps), /can’t be read in the browser/);
+  await assert.rejects(card.run({ fields: {} }, { video: "gone" }, io, deps), /^Error: gone$/); ok(freed.at(-1) === "wall" && calls.length === 1, "and the copies are given back when it stops"); n += 2;
+}
+{ // the app: what it asks for and what it lets people change
+  const app = loadEngine(), graph = (...links) => app.materialize({ v: 1, nodes: [["u", "upload"], ["w", "vupload"], ["v", "vlettering"]].map(([id, type]) => ({ id, type, x: 0, y: 0, fields: {} })), links: links.map(([f, p, t], i) => ({ id: "l" + i, from: { node: f, port: p }, to: { node: "v", port: t } })) });
+  const sets = (g) => [...app.deriveSettings(g)].filter((i) => i.nodeId === "v").map((i) => i.field).join();
+  assert.deepEqual([...app.deriveInputs(graph())].filter((i) => i.nodeId === "v").map((i) => i.label), ["Words"]); n++;
+  ok(sets(graph()) === "finish,font,place,ending,size,start,aspect,duration,color,backgroundColor", "in the order of the card: " + sets(graph()));
+  ok(sets(graph(["w", "video", "video"])) === "finish,font,place,ending,size,start,aspect,color" && sets(graph(["u", "image", "background"])) === "finish,font,place,ending,size,start,aspect,duration,color", "a clip or a picture behind the words settles the rest");
   ok(app.runRequirements(graph()).local === true, "it needs no key");
 }
 console.log(`✓ check-lettering: ${n} checks`);

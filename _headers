@@ -79,6 +79,8 @@
 # this: it runs in a srcdoc iframe that re-seals its OWN connect-src back to 'self' blob: nano-gpt
 # via a <meta> CSP (PREVIEW_CSP in play.html), and the browser enforces every delivered policy by
 # intersection — so a malicious app still cannot fetch-exfiltrate viewer inputs/outputs anywhere.
+# A step that needs the bytes of a finished video or a linked file asks the parent for them (fetchFile in play.html):
+# a plain read of a public address without the key or cookies, no more than media-src already lets the app load.
 # legal.html stays fully tight.
 /play
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://nano-gpt.com; media-src 'self' data: blob: https:; connect-src 'self' blob: https://nano-gpt.com https: http:; frame-src 'self' blob:; child-src blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'

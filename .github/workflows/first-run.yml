@@ -202,7 +202,7 @@ jobs:
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-app-inputs.mjs
-      - name: Keep the pictures the Lettering card drew
+      - name: Keep the pictures the Lettering cards drew
         if: ${{ !cancelled() && matrix.journey == 'first-run' }}
         uses: actions/upload-artifact@v4
         with:

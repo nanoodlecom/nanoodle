@@ -299,7 +299,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 36 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 44 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -315,6 +315,7 @@ The editor registers 36 node types. Titles and one-line descriptions below are t
 - `slice-3d` — 🧩 Slice 3D: Turn a 3D model into still or animated pixel slices
 - `sprite-stack-render` — 🎞️ Sprite stack render: Render pixel slices as a still, animated clip or turntable
 - `render3d` — 🧊 Render 3D: Render a self-contained 3D model in the browser
+- `build3d` — 🧱 Build 3D: A chat model builds an animated 3D model as code, or adds to one
 - `model3d` — 🧊 3D model: Image and/or text → a 3D mesh or Gaussian splat
 
 ### Text
@@ -324,19 +325,22 @@ The editor registers 36 node types. Titles and one-line descriptions below are t
 - `decide` — ⚖️ Decide: Pick the best image, choose a label, score or yes/no — typed answers with probabilities
 - `endpoint` — 🔌 Custom endpoint: POST to a URL you own — a Choice can pick the path
 
-### Game
-
-- `game` — 🎮 Game: An idea → a browser game that a model builds, plays and repairs
-
 ### Image
 
+- `draw2d` — ✏️ Draw 2D: A chat model draws a picture or an animated sprite sheet as code
 - `image` — 🖼 Image: Text → image
 - `edit` — ✂️ Edit: Image(s) + text → image
 - `inpaint` — 🩹 Inpaint: Brush a region of an image → repaint just that area
 - `qr` — 🔳 QR code: A code people can scan, grown from hedges, marble or cloth
 - `resize` — 📐 Resize / crop: Image → image — scale, crop, fit an aspect
+- `mask` — ⬜ Mask: Black and white picture that tells Inpaint where to paint
+- `composite` — 🖇️ Composite images: Put pictures on top of each other or side by side
 - `lettering` — 🪡 Lettering: Make words out of cloth, thread or any material
 - `vision` — 👁 Vision: Image → text (describe / ask)
+
+### Game
+
+- `game` — 🎮 Game: An idea → a browser game that a model builds, plays and repairs
 
 ### Video
 
@@ -346,6 +350,8 @@ The editor registers 36 node types. Titles and one-line descriptions below are t
 - `vframes` — 🎞 Video → frames: Pull still frames out of a video
 - `combine` — 🎬 Combine videos: Join clips end-to-end into one video
 - `soundtrack` — 🎚 Soundtrack: Video + audio → video (add music / narration)
+- `trimvideo` — 🎞️ Trim video: Cut a video to a start + length, or make it small enough to send
+- `vlettering` — 🎬 Video lettering: Words that move, alone or over a video
 - `lipsync` — 🎭 Avatar / lipsync: Image + audio → talking video
 
 ### Audio
@@ -353,6 +359,7 @@ The editor registers 36 node types. Titles and one-line descriptions below are t
 - `music` — 🎵 Music: Text → music
 - `remix` — 🎛 Remix audio: Audio + text → audio (cover / extend)
 - `tts` — 🗣️ Speech: Text → speech (TTS)
+- `mixaudio` — 🎧 Mix audio: Voice + music → one sound, together or one after another
 - `trim` — ✂️ Trim audio: Cut audio to a start + length
 - `extractaudio` — 🔊 Extract audio: Pull the soundtrack off a video (→ WAV)
 - `transcribe` — 🎙️ Transcribe: Audio → text (speech-to-text)
@@ -538,7 +545,7 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | local | text, upload (image/audio/video), mupload (3D asset), choice, join, comment |
 | local 3D rendering | slice-3d, sprite-stack-render, render3d |
 | local media† | resize, vframes, combine, soundtrack, trim, extractaudio |
-| NanoGPT | llm (incl. vision + audio input), image, edit, inpaint*, vision, decide†, tvideo, ivideo, model3d‡, vedit, lipsync, music, remix, tts, transcribe, cleanvoice§ |
+| NanoGPT | llm (incl. vision + audio input), image, edit, inpaint*, vision, decide†, tvideo, ivideo, model3d‡, vedit, lipsync, music, remix, tts, transcribe, cleanvoice§, game¶, draw2d¶, build3d¶ |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one) and **depthshift** (a picture with a depth map
@@ -552,8 +559,55 @@ into a moving video) are local too. They need no key.
 - † **decide:** picks a picture, chooses a label, scores, or answers yes or no.
 - ‡ **model3d:** turns a picture or a prompt into a GLB. The output port is `model`.
 - § **cleanvoice:** needs a public `http(s)` link to the sound or video.
+- ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
+  The step runs it in Chromium and lets the model improve it. See below.
 
 Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/join-two-shots.md) without a key.
+
+#### Build a game
+
+The `game` step asks a chat model for a whole browser game. Then it plays the game in
+Chromium, shows the model what went wrong, and applies the repairs. It stops when every
+check holds. One check is a win that the step repeats from its keys on a fresh page.
+
+```sh
+nanoodle run game.json --input "Game idea=A frog crosses a pond at night" --out ./frog
+```
+
+`frog/Game.html` is the finished game. It is one file that plays in any browser. Beside it
+are pictures of the start, the whole map and every character with its animations. The
+report is in `extraOutputs`, and says on its first line whether the game is finished.
+
+To change a game, wire it into another `game` step, or give a saved one to the same step. The
+prompt then says what to change:
+
+```sh
+nanoodle run game.json --input "Game to change=@./frog/Game.html" \
+  --input "Game idea=Add a second pond with ice" --out ./frog2
+```
+
+Few models can do this. Those that did it in our test are in `GAME_BUILDERS` in
+[`src/model-rules.mjs`](https://github.com/nanoodlecom/nanoodle-js/blob/main/src/model-rules.mjs). A game costs about 0.10 to 2 USD.
+
+Wire 3D models (GLB files) into `mesh`, `mesh2` and so on for a 3D game. It uses their
+animations.
+
+#### Draw a sprite sheet or build a 3D model
+
+`draw2d` and `build3d` ask a chat model for code instead of pixels. The step runs the code
+in Chromium, shows the model its own work, and applies its improvements:
+
+```sh
+nanoodle run knight.json --input "3D model=A stout knight. Clips: idle, walk, attack" --out ./knight
+```
+
+- `draw2d` gives a picture with a see-through background, a sprite sheet with every clip,
+  and `layout`, which says where each frame is.
+- `build3d` gives a GLB file with named parts and animations, and pictures of its poses.
+- To change a result, wire it into another step of the same kind. `build3d` also takes any
+  other GLB file, also one with a skeleton, and adds parts and animations to it.
+
+With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
 
 #### Render a 3D model locally
 

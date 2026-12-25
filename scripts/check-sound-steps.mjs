@@ -29,8 +29,8 @@ for (const s of ["transcribing…",
   "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.",
   "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.",
   "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.", "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.",
-  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.",
-  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.",
+  "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.",
+  "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.",
   "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.",
   "Render 3D is set to Still image. Set its Output to Video to use its video.",
   "The model sent no times, so this is the plain text.", "The model sent no speaker names, so this is the plain text.",
@@ -49,9 +49,9 @@ for (const { place, row } of PLACES) ok(["remix", "music"].filter((type) => suit
 
 // A request that is too large names what fills it. Trim audio is only offered for sound.
 for (const file of ["index.html", "play.html"]) {
-  const page = readFileSync(join(ROOT, file), "utf8"), from = page.indexOf("function mediaTooLargeError(payload){"), large = vm.runInNewContext("const t = (s) => s; (" + page.slice(from, page.indexOf("\n", page.indexOf("smaller clip.\"));", from))) + "})");
+  const page = readFileSync(join(ROOT, file), "utf8"), from = page.indexOf("function mediaTooLargeError(payload){"), large = vm.runInNewContext("const t = (s) => s; (" + page.slice(from, page.indexOf("\n", page.indexOf("Trim video step.\"));", from))) + "})");
   const say = (...kinds) => large(JSON.stringify(kinds.map((kind, i) => ({ url: `data:${kind}/x;base64,` + "A".repeat(900 - i) })))).message;
-  ok(/^This video .*smaller clip\.$/.test(say("video", "audio")) && /^This audio .*Trim audio/.test(say("audio", "image")) && /^These pictures/.test(say("image", "image", "audio")), file + " names what makes a request too large");
+  ok(/^This video .*Trim video step\.$/.test(say("video", "audio")) && /^This audio .*Trim audio/.test(say("audio", "image")) && /^These pictures/.test(say("image", "image", "audio")), file + " names what makes a request too large");
 }
 
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
@@ -244,7 +244,7 @@ async function browser() {
       if (where === "editor") ok(/couldn’t download this file/.test(view.stills.error) && /couldn’t download this file/.test(view.joined.error), "a video the browser can't download isn't blamed on NanoGPT" + say("stills") + say("joined"));
       ok(!/nano-gpt/i.test(view.stills.error + view.joined.error) && view.stills.error && view.joined.error, "a blocked video never blames NanoGPT" + say("stills") + say("joined"));
       ok(/couldn’t download this file/.test(view.resized.error), "a picture the browser can't download says so" + say("resized"));
-      ok(/video is too large/.test(view.watched.error) && !/Trim/.test(view.watched.error), "a video too large for a chat model isn't sent to Trim" + say("watched"));
+      ok(/video is too large/.test(view.watched.error) && !/Trim audio/.test(view.watched.error), "a video too large for a chat model isn't sent to Trim audio" + say("watched"));
       ok(/no sound/.test(view.silent.error), "a video without sound" + say("silent"));
       const chats = sends.filter((s) => /chat/.test(s.path)).map((s) => JSON.stringify(s.body));
       ok(/set to Still image/.test(view.used.error) && !chats.some((c) => c.includes('"used"')), "a 3D picture wired as a video stops before anything is sent" + say("used"));

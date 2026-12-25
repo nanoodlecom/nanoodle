@@ -23,7 +23,46 @@ const picture = await letter({ text: "Maya", font: "script", finish: "patch", ma
 
 `fonts/` holds the Latin and Latin Extended files of Fredoka 700, Graduate, Alfa Slab One, Abril Fatface, Pacifico, Rye
 and Pirata One, unchanged from the `@fontsource` packages 5.3.1. All are under the SIL Open Font License, in
-`fonts/OFL.txt`. Retro is Righteous, from `vendor/righteous`. To add a font, add its files, a row in `FONTS`, and its name
+`fonts/OFL.txt`, which every download with a Lettering card carries. Retro is Righteous, from `vendor/righteous`; its
+copyright line is in the same file. To add a font, add its files, a row in `FONTS`, and its name
 in the editor's and the player's lists; `scripts/check-lettering.mjs` compares the three.
 
-`scripts/check-lettering.mjs` covers the drawing and where the card is registered, `scripts/smoke-lettering.mjs` the browser.
+## Video lettering
+
+`film.mjs` draws the words of the Video lettering card as a film, alone or over a clip or picture. It uses `letter()` for
+Patch, Thread and Inlay and WebGL for the rest, and writes the video with the bundled engine or the browser's recorder.
+
+It is built from `scripts/lettering-film/`. After a change there, run this, and commit both:
+
+```sh
+ESBUILD=/path/to/esbuild node scripts/gen-lettering-film.mjs   # esbuild 0.28.2; --check compares by hash and needs none
+```
+
+`film/` has one file per living finish: its shader, its cut-down font and 384 bytes of colours. The shaders and motion come
+from 255labs' musical screensavers (commit `cff12bd37`). A ParticleGAN chose the colours there, and they are stored here as it
+left them, so no network runs in the page. `film/shelf.webp` holds the picker's pictures, in the order of `VIDEO_FINISHES`.
+
+**A page without the card fetches nothing of this.** In the editor a Video lettering card on the canvas fetches `shelf.webp`, and
+a run fetches `card.mjs`, `lettering.mjs`, `film.mjs`, the one finish in use and the fonts its words need. The app at `/play`
+fetches all of that when it opens a workflow with the card, because a downloaded app has to carry it.
+`scripts/smoke-video-lettering.mjs` counts the requests.
+
+`card.mjs` is what the editor and an app share. `run()` brings the files a film needs to the page and gives them back, and
+`finishKey()` reads a finish from a wire. `blocked()` is asked before a run, so that no paid step in front of the card is
+sent for a film that can't be made: it looks at the words, their times and the finish, loads the finish and the fonts, draws a
+letter, and asks whether this browser can save a video, with sound if a sound is connected. What another step will answer isn't
+known then, and is checked at the card.
+
+Clips are read directly from MP4 (also turned ones, as phones write them) and from WebM with VP8 or VP9. Any other clip the
+browser can play, such as HEVC or AV1, is played through frame by frame, which is slower.
+
+A clip's AAC or Opus sound is copied as it is. Any other sound, and a connected song, is written as Opus. In an app's preview a
+clip from another address may be played and not read, so its sound is taken down while it plays, which takes as long as the clip.
+Where a browser can't encode a video or a sound, the finished pictures are played into its recorder at normal speed.
+
+An app carries the finishes it can use: the card's own, or all that a wired Choice lists (`finishFiles()`, and
+`loadFilmPack` in `play.html`). It also carries the notices of those fonts and of the colours, from `film/notices.json`.
+To add a finish, add its file, its notice, its name in `LIVING`, a row in `VIDEO_FINISHES` in the editor and its picture.
+
+`scripts/check-lettering.mjs` covers the drawing, the notices and where the cards are registered.
+`scripts/smoke-lettering.mjs` and `scripts/smoke-video-lettering.mjs` cover the browser.

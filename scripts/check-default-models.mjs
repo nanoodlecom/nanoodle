@@ -10,7 +10,7 @@ const audio = editorVM(["normAudio"], { audioPriceLabel:()=>"", EST:{ ttsChars:4
   audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }).normAudio;
 const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
   audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });
-const video = editorVM(["normVideo","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }).normVideo;
+const video = editorVM(["normVideo","videoNeeds","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }).normVideo;
 const clip = (id, modality, usd, capabilities, more)=> video({ id, architecture:{ modality }, pricing:{ usd }, capabilities, ...more });
 const t2v = { text_to_video:true, image_to_video:true }, i2v = { image_to_video:true };
 const speak = { text_to_speech:true }, sing = { text_to_music:true }, hear = { speech_to_text:true }, voices = { voices:["alloy"] };
@@ -57,7 +57,7 @@ const NODE_TYPES = Object.fromEntries([["image","image","gen"],["inpaint","image
   .map(([type, modelKind, modelFilter])=>[type, { modelKind, modelFilter }]));
 const declaration = editorSource.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0];
 const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
-const { defModelFor, ensureModelForInput } = editorVM(["defModelFor","imageDefaultOk","passesFilter","ensureModelForInput"], { catalogs, NODE_TYPES, ...stubs }, declaration);
+const { defModelFor, ensureModelForInput } = editorVM(["defModelFor","imageDefaultOk","passesFilter","lackedInput","ensureModelForInput"], { catalogs, NODE_TYPES, ...stubs }, declaration);
 const fallback = { llm:"google/gemini-3.8-flash", vision:"google/gemini-3.8-flash", edit:"meta/muse-image/edit", image:"new-super-resolution", inpaint:"new-super-resolution", tvideo:"cheap-t2v", ivideo:"cheap-i2v", vedit:"maker/video-edit", lipsync:"long-avatar",
   tts:"maker/fair-tts", music:"maker/fair-music", remix:"maker/fair-cover", transcribe:"maker/fair-stt" };
 for (const expected of [pin, fallback]) {
@@ -68,6 +68,8 @@ for (const expected of [pin, fallback]) {
 catalogs.audio = catalogs.audio.filter(m=>!m.id.includes("fair") && !m.id.includes("dear"));
 for (const type of ["tts","music","remix","transcribe"]) assert.equal(defModelFor(type), "", type+" must not start on a model that cannot run");
 catalogs.video = catalogs.video.filter(m=>m.id!=="long-avatar");
+assert.equal(defModelFor("lipsync"), "kling-v2-avatar-standard");   // takes a portrait and a voice, though its row lists no audio input
+catalogs.video = catalogs.video.filter(m=>m.id!=="kling-v2-avatar-standard");
 assert.equal(defModelFor("lipsync"), "new-avatar");
 
 // A wire that the new card's model cannot take: its default when that fits, else the cheapest that does, never simply the newest.
