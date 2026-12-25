@@ -102,7 +102,7 @@ function wiredChoice(text, options, time, saved){
 // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
   const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
-  if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+  if(!d || typeof d!=="object" || d.hidden || own.test(key) && !d.more || key===it.pricing?.multiplier_parameter) return null;
   if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
   if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
   if(d.type==="switch" || d.type==="boolean") return { onoff:true };
@@ -127,7 +127,7 @@ function wiredSettingDefs(type, base, it, fields){
   const now = image ? { size:fields.size, ...opts } : opts;
   for(const [key, d] of Object.entries(it.params || {})){
     const takes = wiredOption(type, it, key, opts);
-    if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image"))) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
   }
   return out;
 }
