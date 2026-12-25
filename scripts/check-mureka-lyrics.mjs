@@ -303,7 +303,8 @@ async function runMusic(fields) {
   calls.length = 0;
   const statuses = [];
   const g = app.materialize({ nodes: [node("m1", "music", fields)], links: [] });
-  await app.runGraph(g, { onStatus: (id, kind, msg) => statuses.push({ id, kind, msg }) });
+  // What is known before the run stops all of it, so nothing before this step is paid either.
+  await app.runGraph(g, { onStatus: (id, kind, msg) => statuses.push({ id, kind, msg }) }).catch((e) => statuses.push({ kind: "error", msg: e.message }));
   return { statuses, posts: audioPosts() };
 }
 
@@ -492,7 +493,7 @@ if (existsSync(VENDOR)) {
   calls.length = 0;
   const statuses = [];
   const g = njsApp.materialize({ nodes: [node("m1", "music", { model: SONG, prompt: "upbeat pop" })], links: [] });
-  await njsApp.runGraph(g, { onStatus: (id, kind, msg) => statuses.push({ id, kind, msg }) });
+  await njsApp.runGraph(g, { onStatus: (id, kind, msg) => statuses.push({ id, kind, msg }) }).catch((e) => statuses.push({ kind: "error", msg: e.message }));
   const posts = audioPosts();
   if (posts.length) fail(`njs: generate-song with no lyrics POSTed: ${JSON.stringify(posts[0]?.body)}`);
   else if (!statuses.some((s) => s.kind === "error" && /needs Lyrics/.test(s.msg)))

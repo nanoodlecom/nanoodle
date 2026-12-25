@@ -123,7 +123,7 @@ const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_
   return m[0];
 }).join("\n");
 const graph = { nodes: [], links: [] }, rows = {};
-const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn", "refreshModelWarns", "plannedModel", "wiredSettings", "wiredFieldValue", "selOpts"], {
+const E = editorVM(["assertGenerateSongLyrics", "imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn", "refreshModelWarns", "plannedModel", "wiredSettings", "wiredFieldValue", "selOpts"], {
   graph, NODE_TYPES, t: (s) => s, byId: (id) => graph.nodes.find((n) => n.id === id), effectiveModelFields: (n) => n.fields, catItem: (kind, id) => rows[kind]?.find((m) => m.id === id),
   modelLabel: (n) => n.fields.model, liveNodeLabel: (n) => ({ name: NODE_TYPES[n.type].title }), videoRefSpec: () => null, applyVideoQuotePricing: (id, p) => p, videoUnitUsd: () => null, avatarAudioMax: () => null, modelDrifted: () => false, withEffectiveModel: (n) => n,
   settingKit: (type, model) => { const it = rows[NODE_TYPES[type].modelKind]?.find((m) => m.id === model); return { base: () => [], known: !!it, it, elsewhere: () => false }; }, quietWire: () => false, meshSource: () => false, redraw() {},
