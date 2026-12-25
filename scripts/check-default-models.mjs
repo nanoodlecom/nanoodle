@@ -6,7 +6,7 @@ import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 const pin = { llm:"tencent/hy4.1-flash", vision:"tencent/hy4.1-flash", image:"meta/muse-image/text-to-image", edit:"meta/muse-image-2", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
   vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
   remix:"minimax/music-cover", transcribe:"Whisper-Large-V3" };
-const audio = editorVM(["normAudio"], { audioPriceLabel:()=>"", EST:{ ttsChars:400 },
+const audio = editorVM(["normAudio", "voiceSampleSpec"], { VOICE_SAMPLES:{}, audioPriceLabel:()=>"", EST:{ ttsChars:400 },
   audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }).normAudio;
 const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
   audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });
@@ -56,7 +56,7 @@ const NODE_TYPES = Object.fromEntries([["image","image","gen"],["inpaint","image
   ["lipsync","video","avatar"],["tts","audio","tts"],["music","audio","music"],["remix","audio","remix"],["transcribe","audio","stt"],["llm","chat",""],["vision","chat","vision"],["edit","image","edit"]]
   .map(([type, modelKind, modelFilter])=>[type, { modelKind, modelFilter }]));
 const declaration = editorSource.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0];
-const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
+const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshAudioParams","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
 const { defModelFor, ensureModelForInput } = editorVM(["defModelFor","imageDefaultOk","passesFilter","lackedInput","ensureModelForInput"], { catalogs, NODE_TYPES, ...stubs }, declaration);
 const fallback = { llm:"google/gemini-3.8-flash", vision:"google/gemini-3.8-flash", edit:"meta/muse-image/edit", image:"new-super-resolution", inpaint:"new-super-resolution", tvideo:"cheap-t2v", ivideo:"cheap-i2v", vedit:"maker/video-edit", lipsync:"long-avatar",
   tts:"maker/fair-tts", music:"maker/fair-music", remix:"maker/fair-cover", transcribe:"maker/fair-stt" };

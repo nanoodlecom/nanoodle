@@ -36,6 +36,7 @@ const LISTED = {
     start_image: text("Optional opening keyframe. Can be combined with reference media."), end_image: text("Optional ending keyframe. Can be combined with reference media.") }],
   "kling-v3-turbo": ["text+image", { multi_prompt: text("Optional JSON array for multi-shot storyboards. Use either prompt or multi_prompt.") }],
   "plain": ["text+image+video", { duration: { type: "number" } }],
+  "priced": ["video", { quote_token: { type: "string", required: true } }],
 };
 const entry = (id) => ({ id, params: LISTED[id][1], defaults: {}, pricing: LISTED[id][2]?.pricing || {}, mods: LISTED[id][0].split("+"), description: "", t2v: LISTED[id][2]?.t2v !== false });
 
@@ -105,6 +106,8 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   assert.match(E.refusedWire(step("tvideo", "plain", ["refaudio1"]), "refaudio1"), /can’t send “ref audio 1” to plain/);
   assert.equal(E.refusedWire(step("tvideo", "kling-4.0", ["refvideo3"]), "refvideo3"), "");
   assert.match(E.refusedWire(step("tvideo", "kling-4.0", ["refvideo4"]), "refvideo4"), /takes up to 3 of these\. Remove the wire to “ref video 4”/);
+  assert.equal(E.missingVideoInput(step("vedit", "priced", ["video"])), "Step: This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.");
+  assert.equal(E.missingVideoInput(step("vedit", "priced", ["video"], { quote_token: "saved" })), "", "a saved step that has its quote still runs");
   const shots = (words) => { const n = step("tvideo", "kling-v3", ["multi_prompt"]); graph.nodes.push({ id: "s0", type: "text", fields: { text: words } }); return E.missingVideoInput(n); };
   assert.equal(shots('[{"prompt":"a cat"}]'), "");
   assert.equal(shots("a cat, then a dog"), 'Step: “shots (JSON)” needs a JSON list, such as [{"prompt":"Shot 1"}]. Fix the text and run again.');
@@ -119,6 +122,7 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   assert.equal(left("tvideo", "kling-v3", "multi_prompt", "text", { text: "" }, ["multi_prompt"]), "");
   for (const s of ["This model takes an end frame or references, not both. Remove one of them.", "“{port}” needs a JSON list, such as {example}. Fix the text and run again.", "{node}: {model} needs “{port}”. Connect it or pick another model.", "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.",
     "{node}: {model} takes an end frame or references, not both. Remove one of them.", "This model needs “{port}”. Connect it or pick another model.",
+    "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.",
     "“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model."]) assert.ok(inAllLanguages(s), "not in all five languages: " + s);
   console.log("ok the editor names a missing sound or voice and a wire too many before the run");
 }
@@ -183,6 +187,10 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("audioUrl", "audioDataUrl"), { audioUrl: null, audioDataUrl: WAV }, by + " a sound file: " + r.said);
   r = await send("vedit", "latentsync", ["video > video"]);
   assert.ok(!r.body && /needs “audio”/.test(r.said), by + " pays nothing without the sound: " + r.said);
+  r = await send("vedit", "priced", ["video > video"]);
+  assert.ok(!r.body && /needs a price quote/.test(r.said), by + " sends nothing without the price quote this model asks for: " + r.said);
+  r = await send("vedit", "priced", ["video > video"], { quote_token: "saved" });
+  same(r.has("quote_token"), { quote_token: "saved" }, by + " a saved quote goes out: " + r.said);
   r = await send("ivideo", "vidu-q4", ["image > image", "image > ref1"]);
   same(r.has("reference_images"), { reference_images: [PNG] }, by + " references beside a start picture: " + r.said);
   r = await send("tvideo", "happy-wan", ["wav > refaudio1"]);

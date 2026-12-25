@@ -16666,6 +16666,13 @@ window.NoodleApp = (function () {
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This model needs “{port}”. Connect it or pick another model.":{es:"Este modelo necesita «{port}». Conéctalo o elige otro modelo.",fr:"Ce modèle a besoin de « {port} ». Connectez-le ou choisissez un autre modèle.",de:"Dieses Modell braucht „{port}“. Verbinde es oder wähle ein anderes Modell.",pt:"Este modelo precisa de “{port}”. Conecte-o ou escolha outro modelo.",ja:"このモデルには「{port}」が必要です。接続するか、別のモデルを選んでください。"},
   "“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.":{es:"«{port}» solo admite un archivo con un enlace web público. Conecta uno creado por otro paso o elige otro modelo.",fr:"« {port} » n’accepte qu’un fichier avec un lien web public. Connectez-en un créé par une autre étape ou choisissez un autre modèle.",de:"„{port}“ nimmt nur eine Datei mit öffentlichem Weblink. Verbinde eine Datei aus einem anderen Schritt oder wähle ein anderes Modell.",pt:"“{port}” só aceita um arquivo com link público na web. Conecte um criado por outra etapa ou escolha outro modelo.",ja:"「{port}」には公開ウェブリンクのあるファイルしか使えません。別のステップで作ったファイルを接続するか、別のモデルを選んでください。"},
+  "Voice sample":{es:"Muestra de voz",fr:"Extrait de voix",de:"Stimmprobe",pt:"Amostra de voz",ja:"声のサンプル"},
+  "Use a voice only with the speaker’s permission.":{es:"Usa una voz solo con el permiso de quien habla.",fr:"N’utilisez une voix qu’avec l’accord de la personne.",de:"Verwende eine Stimme nur mit Erlaubnis der Person.",pt:"Use uma voz só com a permissão de quem fala.",ja:"声は本人の許可を得て使ってください。"},
+  "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":{es:"{model} solo admite una muestra de voz con un enlace público. Pon un enlace en la Entrada de audio en vez de un archivo, o elige otro modelo.",fr:"{model} n’accepte un extrait de voix que par lien public. Donnez un lien à l’Entrée audio au lieu d’un fichier, ou choisissez un autre modèle.",de:"{model} nimmt eine Stimmprobe nur als öffentlichen Link. Gib der Audio-Eingabe einen Link statt einer Datei oder wähle ein anderes Modell.",pt:"{model} só aceita uma amostra de voz por link público. Coloque um link na Entrada de áudio em vez de um arquivo, ou escolha outro modelo.",ja:"{model} は声のサンプルを公開リンクでしか受け取れません。音声入力にファイルではなくリンクを入れるか、別のモデルを選んでください。"},
+  "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":{es:"{model} necesita una muestra de voz. Conecta una Entrada de audio con un enlace público a una grabación.",fr:"{model} a besoin d’un extrait de voix. Connectez une Entrée audio avec un lien public vers un enregistrement.",de:"{model} braucht eine Stimmprobe. Verbinde eine Audio-Eingabe mit einem öffentlichen Link zu einer Aufnahme.",pt:"{model} precisa de uma amostra de voz. Conecte uma Entrada de áudio com um link público para uma gravação.",ja:"{model} には声のサンプルが必要です。録音への公開リンクを入れた音声入力をつないでください。"},
+  "{model} can’t use a voice sample. Pick another model.":{es:"{model} no puede usar una muestra de voz. Elige otro modelo.",fr:"{model} ne peut pas utiliser d’extrait de voix. Choisissez un autre modèle.",de:"{model} kann keine Stimmprobe verwenden. Wähle ein anderes Modell.",pt:"{model} não consegue usar uma amostra de voz. Escolha outro modelo.",ja:"{model} は声のサンプルを使えません。別のモデルを選んでください。"},
+  "model unavailable — pick another":{es:"modelo no disponible — elige otro",fr:"modèle indisponible — choisissez-en un autre",de:"Modell nicht verfügbar — wähle ein anderes",pt:"modelo indisponível — escolha outro",ja:"モデルは利用できません — 別のモデルを選択"},
+  "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.":{es:"Este modelo necesita un presupuesto previo, que nanoodle aún no puede pedir. Elige otro modelo.",fr:"Ce modèle exige un devis, que nanoodle ne peut pas encore demander. Choisissez un autre modèle.",de:"Dieses Modell braucht ein Preisangebot, das nanoodle noch nicht anfordern kann. Wähle ein anderes Modell.",pt:"Este modelo precisa de uma cotação de preço, que o nanoodle ainda não consegue pedir. Escolha outro modelo.",ja:"このモデルには事前の見積もりが必要ですが、nanoodleはまだ取得できません。別のモデルを選んでください。"},
   "left voice":{es:"voz izquierda",fr:"voix de gauche",de:"linke Stimme",pt:"voz da esquerda",ja:"左の声"},
   "presenter":{es:"presentador",fr:"présentateur",de:"Moderator",pt:"apresentador",ja:"司会者"},
   "guest":{es:"invitado",fr:"invité",de:"Gast",pt:"convidado",ja:"ゲスト"},
@@ -17727,11 +17734,14 @@ window.NoodleApp = (function () {
     throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
       .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
   }
+  // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
+  const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
+    ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
   // Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
   // out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
   function videoInputError(type, it, opts, inp){
-    const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp));
-    return !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
+    const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts);
+    return quote ? quote : !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
       .replace("{port}", modelPortName(bad.port));
   }
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
@@ -19937,10 +19947,67 @@ function imgExtra(n){
     assertGenerateSongLyrics(n.fields.model, body.lyrics);
     return body;
   }
+  /* ---------- a voice sample for Speech ----------
+     Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
+     it is known from live runs. link: the provider opens the recording itself, so only a public link will do. only: the model
+     has no voices of its own. The catalog lists Zonos 2 and Chatterbox as voice cloners too, but the provider refuses them. */
+  const VOICE_SAMPLES = { "voxtral-mini-tts-3-0":{ key:"ref_audio" }, "f5-tts":{ key:"ref_audio_url", link:true, only:true } };
+  const VOICE_SAMPLE_SECS = 30;   // plenty to copy a voice; more only makes the request larger
+  const VOICE_LINK_ONLY = "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.";
+  const VOICE_NEEDED = "{model} needs a voice sample. Connect an Audio input with a public link to a recording.";
+  const VOICE_REFUSED = "{model} can’t use a voice sample. Pick another model.";
+  function voiceSampleSpec(model, params){
+    const id = String(model||"").trim(), key = Object.keys(params||{}).find(k=> /^ref(erence)?_audio(_url)?$/.test(k) && params[k] && typeof params[k]==="object");
+    return key ? { key, link:/_url$/.test(key), only:params[key].required===true } : Object.hasOwn(VOICE_SAMPLES, id) ? VOICE_SAMPLES[id] : null;
+  }
+  // The steps that give a Speech step its sample. An optional input that was left empty brings nothing, so its wire doesn't count.
+  const voiceSampleSources = (n, links, byId)=> links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
+    .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
+  // What is wrong with a Speech step's sample as far as the wires can tell, checked before any step is paid, or "". it: its catalog entry.
+  function voiceSampleProblem(n, it, links, byId){
+    if(!n || n.type!=="tts" || !it) return "";
+    const spec = voiceSampleSpec(it.id, it.params || it.supported_parameters), say = (text)=> t(text).replace("{model}", ()=> it.name || it.id);
+    const from = voiceSampleSources(n, links, byId);
+    if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
+    if(!spec) return say(VOICE_REFUSED);
+    const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
+    return spec.link && from.every(isFile) ? say(VOICE_LINK_ONLY) : "";
+  }
+  // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
+  // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
+  async function voiceSampleValue(n, spec, url, name){
+    const link = await resolveContentMedia(url);
+    if(spec.link){
+      if(!/^https:/i.test(link)) throw new Error(t(VOICE_LINK_ONLY).replace("{model}", ()=> name));
+      return link;
+    }
+    const secs = await cleanVoiceMediaSeconds(link, false);
+    let file = secs && secs<=VOICE_SAMPLE_SECS+0.5 ? await urlToDataUrl(link) : "";
+    if(!/^data:audio\/(mpeg|mp3|wav|x-wav|wave)[;,]/i.test(file) || file.length>PICTURE_ROOM){
+      const cut = await trimAudioToWavUrl(link, 0, VOICE_SAMPLE_SECS, 24000, (total)=> noteTrim(n, VOICE_SAMPLE_SECS, total));
+      try{ file = await urlToDataUrl(cut); } finally { URL.revokeObjectURL(cut); }
+    }
+    return file.slice(file.indexOf(",")+1);
+  }
+  // Returns what puts the sample into a Speech request. It takes the place of the voice's name: a model uses one or the other.
+  async function voiceSampleFor(n, it, url){
+    if(n.type!=="tts") return (extra)=> extra;
+    const spec = voiceSampleSpec(n.fields.model, it && (it.params || it.supported_parameters)), name = (it && it.name) || n.fields.model;
+    if(url && !spec) throw new Error(it ? t(VOICE_REFUSED).replace("{model}", ()=> name) : t("model unavailable — pick another"));
+    const sample = url ? await voiceSampleValue(n, spec, url, name) : "";
+    return (extra)=>{
+      if(!spec) return extra;
+      const out = Object.assign({}, extra, sample ? { [spec.key]:sample } : {});
+      if(out[spec.key]) delete out.voice;
+      else if(spec.only) throw new Error(t(VOICE_NEEDED).replace("{model}", ()=> name));
+      return out;
+    };
+  }
   async function audioRun(n, inp, ctx, onProgress){
     const text = (inp.text != null ? inp.text : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
     if(!text) throw new Error("no text");
-    return { audio: await ctx.genAudio(mdl(n), text, await collectAudioParams(n),
+    const model = mdl(n), addSample = await voiceSampleFor(n, await rawCatItem("audio", model).catch(()=>null), inp.audio);
+    return { audio: await ctx.genAudio(model, text, addSample(await collectAudioParams(n)),
       (q,ms)=> onProgress && onProgress("generating audio… " + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""))) };
   }
   // Resolve the source track for Remix (twin of the editor's remixSourceAudio):
@@ -21871,7 +21938,7 @@ const STEP_SYMBOLS = {
       run: remixRun,
     },
     tts: {
-      em:"🗣️", title:"Speech", inputs:[], outputs:[{name:"audio", type:"audio"}],
+      em:"🗣️", title:"Speech", inputs:[], audioInput:"voiceSample", outputs:[{name:"audio", type:"audio"}],
       run: audioRun,
     },
     mixaudio: {
@@ -22388,6 +22455,9 @@ const PROMPT_CAPS = {
       if(type==="tts"){
         const am = await rawCatItem("audio", mdl(rn));
         rn.fields.language = spokenLanguage(rn.fields, am && am.supported_parameters && am.supported_parameters.language);
+        // The library's Speech step has no input for a voice sample yet.
+        const sendAudio = ctx.audio, addSample = await voiceSampleFor(rn, am, inp2.audio);
+        ctx.audio = async (model, text, params)=> sendAudio(model, text, addSample(params));
       }
       // Library imgExtra only special-cases FIBO; stamp catalog aspect_ratio with the same
       // withImageAspect the built-in runner uses, so the step's own aspect wins here too.
@@ -22622,6 +22692,13 @@ const PROMPT_CAPS = {
     if(invalidWire) throw new Error(invalidWire);
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
+    for(const id of ids){
+      const n = byId(id), model = /^(tts|vedit)$/.test(n?.type) && await plannedModel(graph, n); if(!model) continue;
+      const bad = n.type==="tts" ? voiceSampleProblem(n, await rawCatItem("audio", model).catch(()=>null), graph.links, byId)
+        : quoteProblem(await videoItem(model), n.fields.modelOpts);
+      if(bad) throw new Error(bad);
+    }
+    checkStopped();
     if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
       const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
       const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
@@ -22980,6 +23057,7 @@ const PROMPT_CAPS = {
       const name = two && p==="audio" ? t("left voice") : modelPortName(p);
       return name[0].toUpperCase() + name.slice(1);
     }
+    if(fed.type==="tts" && p==="audio") return "Voice sample";
     if(n.type!=="upload") return null;
     if(p==="endframe") return "End frame";
     if(p==="background") return "Background";
@@ -23373,6 +23451,7 @@ const PROMPT_CAPS = {
     const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
     if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
     if(takes("video") && !takes("text") && !refs) out.push("video");
+    if(pp.quote_token?.required) out.push("quote");   // a price agreed to beforehand: no step has it
     return out;
   }
   // does a raw catalog item suit this node type? (capability flags, mirrors the editor's filters)
@@ -23388,7 +23467,7 @@ const PROMPT_CAPS = {
       case "inpaint":    return imageNeeds(m).includes("mask") || !!INPAINT_OK[m.id];
       case "tvideo":     { const im = mod.split("->")[0].split("+"); return !!c.text_to_video && !(im.includes("video") && !im.includes("image")) && !videoNeeds(m).length; }   // edit/extend models are mislabeled text_to_video but demand a source video
       case "ivideo":     return !!c.image_to_video && !videoNeeds(m).length;    // no port for a sound or a clip
-      case "vedit":      { const needs = videoNeeds(m); return !!c.video_to_video && (!needs.includes("audio") || needs.includes("video")); }   // lip-sync to a clip has a port for its sound; an avatar has no use for the clip
+      case "vedit":      { const needs = videoNeeds(m); return !!c.video_to_video && !needs.includes("quote") && (!needs.includes("audio") || needs.includes("video")); }   // lip-sync to a clip has a port for its sound; an avatar has no use for the clip
       case "lipsync":    { const sp = m.supported_parameters||{}, pp = sp.parameters||sp;
                            const canSingle = ["people","generation_mode"].some(k=> ((pp[k] && pp[k].options) || []).some(o => o && o.value==="single"));
                            const multiAudio = ("left_audio" in pp || "right_audio" in pp) && !canSingle;   // multi-speaker-only avatars need two tracks; InfiniteTalk people=single still uses one audio input (mirrors the editor's normVideo)
@@ -24201,6 +24280,8 @@ const PROMPT_CAPS = {
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
   function refreshWhenRows(){
     const unused = (STATE.settings || []).filter((it,i)=>{
+      if(it.node.type==="tts" && it.field==="voice")   // a voice sample replaces it
+        return document.getElementById("set_"+i).closest(".field").hidden = voiceSampleSources(it.node, STATE.graph.links, STATE.graph.byId).length>0;
       if(!it.when) return false;
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
@@ -24503,6 +24584,11 @@ const PROMPT_CAPS = {
   // the field a file would fill, so all that follows a form's fields follows it too.
   // The link an app came with is only opened by a Run, because opening it tells its site who is looking.
   const takesLink = (it)=> /^[av]?upload$/.test(it.node.type);
+  // Does this recording end up as the voice a Speech step copies, by itself or through a step that cuts it?
+  const givesVoice = (id, left = 9)=> left>0 && STATE.graph.links.some(l=>{   // left: a loop of wires must end too
+    const to = l.from.node===id && STATE.graph.byId(l.to.node);
+    return to && (to.type==="tts" ? l.to.port==="audio" : /^(trim|extractaudio|mixaudio|cleanvoice)$/.test(to.type) && givesVoice(to.id, left-1));
+  });
   const linkOf = (it)=> inputLink(it.node, it.field);
   const linkName = (link)=>{ let host = link; try{ host = new URL(link).hostname; }catch(e){} return '<span class="muted" data-no-i18n>'+esc(host)+'</span>'; };
   function linkHtml(it){
@@ -24524,7 +24610,7 @@ const PROMPT_CAPS = {
       file.value = "";
       $("app-msg")?.querySelector('[data-st="__upsize_'+file.id+'__"]')?.remove();
       box.value = it.node.fields[it.field] = it.node.fields.url = link;
-      checkDirty();
+      checkDirty(); refreshWhenRows();
       if(!link){ prev.innerHTML = '<span class="muted">'+(k==="image" ? t("Choose an image.") : k==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>'; return; }
       if(k!=="image"){
         prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
@@ -24580,7 +24666,8 @@ const PROMPT_CAPS = {
       ctrl = '<div class="imgin">'
            + '<div class="file-prev" data-prev="'+id+'">'+(link && !cur ? linkName(link) : cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
            + '<input type="file" accept="'+it.kind+'/*" id="'+id+'" '+di+'>'
-           + linkHtml(it) + '</div>';
+           + linkHtml(it)
+           + (givesVoice(it.nodeId) ? '<span class="muted">'+esc(t("Use a voice only with the speaker’s permission."))+'</span>' : '') + '</div>';
     else if(it.kind==="inpaint")   // upload a source image, then brush the area to repaint (writes fields.image + fields.mask)
       // brush knobs ride hidden until pixels render (wireInpaintControl un-hides on load) — nothing
       // to brush yet. Old apps' frozen app.css has a plain display:flex on .brushrow, so the widget
@@ -24798,6 +24885,7 @@ const PROMPT_CAPS = {
           it.node.fields[it.field] = url;
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
+          refreshWhenRows();
           if(it.kind==="image") refreshRunCost();   // some models bill by area
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
           if(prev){
@@ -25130,6 +25218,7 @@ const PROMPT_CAPS = {
         ? '<div class="prog-now">' + t("⏹ stopped") + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>'
         : st.errs
         ? '<div class="prog-now is-err">' + t("Finished") + ' · ' + errorCount(st.errs) + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>' + firstErrLine(L)
+        : !st.total ? ""   // refused before its first step: the reason is in the status line
         : '<div class="prog-now is-ok">' + t("✓ Done") + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>';
     }
     return '<div class="prog-track">' + st.segs + '</div>' + now + peekBtnHtml(L) + errBlockHtml(L, st);
@@ -29524,7 +29613,7 @@ function syncAppActions(openingDraft){
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
     if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
-      || APP_STATE.graph.links.some(l=> NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
+      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

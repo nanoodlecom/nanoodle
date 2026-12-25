@@ -1355,7 +1355,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .setplug::before{ content:""; display:block; width:7px; height:7px; margin:auto; border:2px solid var(--text-port); border-radius:50% }
   .body .setrow:hover > .setplug, .body .setrow:focus-within > .setplug, .node.sel .setplug{ opacity:.6 }
   .body .setplug:hover, .body .setrow > .setplug:focus-visible{ opacity:1; background:#ffffff14 }
-  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint{ display:none }
+  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint:not([data-samplenote]){ display:none }
   .body .setrow > .wire-chip.bad{ color:var(--bad); border-color:var(--bad) }
   .body .setrow.lost{ margin-top:.35rem }
   /* a field whose port is wired is driven by the connection — lock + dim it */
@@ -1468,6 +1468,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .qrside button[hidden]{ display:none }
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
+  .voiceok{ font-size:.68rem; color:var(--dim); padding:0 .6rem .3rem }   /* under the voice sample port of a Speech card */
+  .clearlost{ font-size:.72rem; line-height:1.35; color:#ffb454; padding:0 .6rem .3rem }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
   .body [data-slice-hint]:empty, .body [data-slice-source-hint]:empty{ display:none }
   .body .two > [data-slice-clip]{ flex:2 }
@@ -2972,6 +2974,7 @@ function videoNeeds(m){
   const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
   if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
   if(takes("video") && !takes("text") && !refs) out.push("video");
+  if(pp.quote_token?.required) out.push("quote");   // a price agreed to beforehand: no step has it
   return out;
 }
 function normImg(m){
@@ -3183,6 +3186,7 @@ function normAudio(m){
     : remix ? !!(c.music_cover || c.audio_to_music)
     : wants.join()==="text" && !/sfx|sound-effect|podcast|bgm|instrumental/i.test(m.id));
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
+    voiceSample: tts && ((v)=> v && (v.link ? "link" : "file"))(voiceSampleSpec(m.id, sp)),   // copies the voice of a recording → Speech grows a port for it
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
     tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
@@ -3555,6 +3559,7 @@ const KIND_LABEL = { chat:"Chat", decision:"Decision", image:"Image", video:"Vid
 // The first thing this model needs that the steps of this picker have no port for, or undefined.
 function lackedInput(m, filter){
   const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video"], i2v:["audio", "video"], v2v:["audio"] };
+  if(m.needs?.includes("quote")) return "quote";
   if(filter==="v2v" && m.needs?.includes("video")) return;   // lip-sync to a clip: Video edit has a port for that sound
   return (noPort[filter] || []).find(x=> m.needs?.includes(x));
 }
@@ -3562,6 +3567,7 @@ function lackedInput(m, filter){
 function misplacedModel(n){
   const ty = NODE_TYPES[n.type], m = catItem(ty.modelKind, effectiveModelFields(n).model), need = m && lackedInput(m, ty.modelFilter);
   if(!need) return "";
+  if(need==="quote") return quoteProblem(m, n.fields.modelOpts);
   const what = t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]);
   const step = Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter));
   return (step ? t("This model needs {what}. Use it on the {step} step.").replace("{step}", ()=>t(step.title))
@@ -4502,6 +4508,7 @@ function refreshAudioParams(n){
   if(ta){ mc ? ta.setAttribute("maxlength", mc) : ta.removeAttribute("maxlength"); }
   addFieldPorts(n); refreshPortFills(); redraw();   // re-attach ports to the rebuilt param fields + reconnect wires
   prepTextareas(n);
+  if(n.type==="tts") refreshAudioInputs(n);          // the voice it just redrew may be replaced by a sample
 }
 // custom-civitai needs a customCivitaiAir AIR. Live-verified prefixes that work:
 //   civitai:mid@vid (community — not every version resolves)
@@ -5329,10 +5336,67 @@ function collectAudioParams(n){
   assertGenerateSongLyrics(n.fields.model, body.lyrics);
   return body;
 }
+/* ---------- a voice sample for Speech ----------
+   Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
+   it is known from live runs. link: the provider opens the recording itself, so only a public link will do. only: the model
+   has no voices of its own. The catalog lists Zonos 2 and Chatterbox as voice cloners too, but the provider refuses them. */
+const VOICE_SAMPLES = { "voxtral-mini-tts-3-0":{ key:"ref_audio" }, "f5-tts":{ key:"ref_audio_url", link:true, only:true } };
+const VOICE_SAMPLE_SECS = 30;   // plenty to copy a voice; more only makes the request larger
+const VOICE_LINK_ONLY = "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.";
+const VOICE_NEEDED = "{model} needs a voice sample. Connect an Audio input with a public link to a recording.";
+const VOICE_REFUSED = "{model} can’t use a voice sample. Pick another model.";
+function voiceSampleSpec(model, params){
+  const id = String(model||"").trim(), key = Object.keys(params||{}).find(k=> /^ref(erence)?_audio(_url)?$/.test(k) && params[k] && typeof params[k]==="object");
+  return key ? { key, link:/_url$/.test(key), only:params[key].required===true } : Object.hasOwn(VOICE_SAMPLES, id) ? VOICE_SAMPLES[id] : null;
+}
+// The steps that give a Speech step its sample. An optional input that was left empty brings nothing, so its wire doesn't count.
+const voiceSampleSources = (n, links, byId)=> links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
+  .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
+// What is wrong with a Speech step's sample as far as the wires can tell, checked before any step is paid, or "". it: its catalog entry.
+function voiceSampleProblem(n, it, links, byId){
+  if(!n || n.type!=="tts" || !it) return "";
+  const spec = voiceSampleSpec(it.id, it.params || it.supported_parameters), say = (text)=> t(text).replace("{model}", ()=> it.name || it.id);
+  const from = voiceSampleSources(n, links, byId);
+  if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
+  if(!spec) return say(VOICE_REFUSED);
+  const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
+  return spec.link && from.every(isFile) ? say(VOICE_LINK_ONLY) : "";
+}
+// The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
+// another kind, a long one and a large one go out as a WAV of the first 30 seconds.
+async function voiceSampleValue(n, spec, url, name){
+  const link = await resolveContentMedia(url);
+  if(spec.link){
+    if(!/^https:/i.test(link)) throw new Error(t(VOICE_LINK_ONLY).replace("{model}", ()=> name));
+    return link;
+  }
+  const secs = await cleanVoiceMediaSeconds(link, false);
+  let file = secs && secs<=VOICE_SAMPLE_SECS+0.5 ? await urlToDataUrl(link) : "";
+  if(!/^data:audio\/(mpeg|mp3|wav|x-wav|wave)[;,]/i.test(file) || file.length>PICTURE_ROOM){
+    const cut = await trimAudioToWavUrl(link, 0, VOICE_SAMPLE_SECS, 24000, (total)=> noteTrim(n, VOICE_SAMPLE_SECS, total));
+    try{ file = await urlToDataUrl(cut); } finally { URL.revokeObjectURL(cut); }
+  }
+  return file.slice(file.indexOf(",")+1);
+}
+// Returns what puts the sample into a Speech request. It takes the place of the voice's name: a model uses one or the other.
+async function voiceSampleFor(n, it, url){
+  if(n.type!=="tts") return (extra)=> extra;
+  const spec = voiceSampleSpec(n.fields.model, it && (it.params || it.supported_parameters)), name = (it && it.name) || n.fields.model;
+  if(url && !spec) throw new Error(it ? t(VOICE_REFUSED).replace("{model}", ()=> name) : t("model unavailable — pick another"));
+  const sample = url ? await voiceSampleValue(n, spec, url, name) : "";
+  return (extra)=>{
+    if(!spec) return extra;
+    const out = Object.assign({}, extra, sample ? { [spec.key]:sample } : {});
+    if(out[spec.key]) delete out.voice;
+    else if(spec.only) throw new Error(t(VOICE_NEEDED).replace("{model}", ()=> name));
+    return out;
+  };
+}
 async function audioRun(n, inp, ctx){
   const text = (inp.text ?? n.fields.prompt ?? "").trim();
   if(!text) throw new Error("no text — type something in the prompt field first");
-  return { audio: await ctx.genAudio(mdl(n), text, collectAudioParams(n),
+  const model = mdl(n), addSample = await voiceSampleFor(n, catItem("audio", model), inp.audio);
+  return { audio: await ctx.genAudio(model, text, addSample(collectAudioParams(n)),
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
 // Resolve the source track for Remix. A chained https output (Music, an earlier Remix)
@@ -5675,7 +5739,7 @@ function refreshModelOpts(n){
   // showWhen: render only the knobs that apply to the current controller values.
   const swItem = allDefs.some(d=> d.sw)
     ? catItem((NODE_TYPES[n.type] && NODE_TYPES[n.type].modelKind) || "video", fields.model) : null;
-  const visible = ()=> swItem ? allDefs.filter(d=> showWhenOK(d.sw, image ? { size:fields.size, ...cur } : cur, swItem)) : allDefs;
+  const visible = ()=> allDefs.filter(d=> (d.key!=="quote_token" || cur.quote_token) && (!swItem || showWhenOK(d.sw, image ? { size:fields.size, ...cur } : cur, swItem)));   // nobody can type a price quote: see quoteProblem
   const defs = visible();
   updateSounds();
   if(!defs.length){ box.innerHTML=""; return; }
@@ -6905,11 +6969,14 @@ function videoJsonList(it, port, text){
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
+// NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
+const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
+  ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
 // Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
 // out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
 function videoInputError(type, it, opts, inp){
-  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp));
-  return !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
+  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts);
+  return quote ? quote : !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
     .replace("{port}", modelPortName(bad.port));
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
@@ -7692,10 +7759,10 @@ function nodeUnitUsd(n){
   return null;
 }
 // total across the whole graph — matches ▶ Run all (every disconnected flow fires)
-function workflowCost(){
+function workflowCost(nodes = graph.nodes){
   let usd=0, priced=0, unpriced=0, exact=true, videoUnknown=false;
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
-  for(const n of graph.nodes){
+  for(const n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
     const u = nodeUnitUsd(n);
     if(u==null){
@@ -7794,8 +7861,43 @@ function refreshDemoGhosts(){
     else clearDemoGhost(n);
   }
 }
+// A WebM keeps transparency as extra data beside each picture. Its header is no proof: browsers claim transparency for every recording.
+const clearClips = new WeakMap();   // card → [its clip, whether it has that data], so a long file is searched once
+function clipHasClear(n, clip){
+  if(clearClips.get(n)?.[0]!==clip){
+    let clear = false; try{ clear = atob(clip.slice(clip.indexOf(",")+1).slice(0, 1400000)).includes("\xEE\x81\x01\xA5"); }catch(_){}
+    clearClips.set(n, [clip, clear]);
+  }
+  return clearClips.get(n)[1];
+}
+// Can this wire bring a clip with transparent parts? The file tells, else its link or the model's setting.
+function clipMayBeClear(l){
+  const src = byId(l.from.node); if(!src) return false;
+  const clip = String(src.out?.video || src.fields.video || src.fields.url || ""), link = (typeof FILE_LINKS!=="undefined" && FILE_LINKS.get(clip)) || clip;
+  if(/^data:video\/webm/.test(clip)) return clipHasClear(src, clip);
+  if(/^https?:[^?#]*\.webm([?#]|$)/i.test(link)) return true;
+  if(src.type!=="vedit") return false;
+  const fields = effectiveModelFields(src), set = { ...catItem("video", fields.model)?.defaults, ...fields.modelOpts };
+  return /webm/i.test(set.output_format) || set.output_format==="" && set.background==="transparent";   // "" is Auto, which follows the background
+}
+// What a card says about a file wired into it, which can change on the other card. Combine and its like draw every clip onto
+// an MP4, which has no transparency.
+function refreshWiredFileNotes(){
+  let moved = false;   // a note makes its card taller or shorter, so its wires are drawn again
+  for(const n of graph.nodes){
+    if(n.type==="tts" && noteVoiceSample(n)) moved = true;
+    if(!/^(combine|soundtrack|trimvideo|vlettering)$/.test(n.type) || !n.el) continue;
+    const shown = n.el.querySelector(".clearlost"), clear = graph.links.some(l=> l.to.node===n.id && /^vid(eo|\d+)$/.test(l.to.port) && clipMayBeClear(l));
+    if(!shown===!clear) continue;
+    moved = true;
+    if(shown) shown.remove();
+    else n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="clearlost">⚠ ${esc(t("This step makes an MP4: transparent parts of a WebM are lost."))}</div>`);
+  }
+  if(moved) redraw();
+}
 function refreshRunEstimate(){
   refreshDemoGhosts();                             // demo teaser shares this function's three trigger sites
+  if(typeof refreshWiredFileNotes==="function") refreshWiredFileNotes();
   const el = $("runest"); if(!el) return;
   // A demo run is not billed, but the chip STAYS UP — relabelled so it clearly prices the real
   // run, not this click. Hiding it used to look harmless (nothing is charged, so nothing is
@@ -7804,24 +7906,29 @@ function refreshRunEstimate(){
   // the moment it became worth reading. A price that disappears when it gets big reads as a dark
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
-  const { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = workflowCost();
-  if(!priced && !videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
+  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy();   // a finished step that still stands isn't bought again
+  if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
+  const { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes();   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && byId(l.from.node)?.fields?.branch===true);
-  const waits = typeof priceWaits==="function" && graph.nodes.some(n=> NODE_TYPES[n.type]?.modelKind && priceWaits(n));
+  const waits = typeof priceWaits==="function" && (buy || graph.nodes).some(n=> NODE_TYPES[n.type]?.modelKind && priceWaits(n));
   const ranged = off3d && hi>lo;
   const figure = ranged ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : `${exact?"":"~"}${fmtUsd(usd)}`;
+  const steps = priced+unpriced, again = whole.priced+whole.unpriced-steps;
   const amt = priced ? `<span class="rn-run" aria-hidden="true">▶</span><b>${figure}</b>&nbsp;` : "";
   // When any image node asks for GIF, the dollar figure is only the priced subtotal — label it so.
   el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
     ? amt + `${esc(t("subtotal + unknown GIF"))}`
-    : (demo ? amt + `${esc(t("with live models"))}` : waits ? amt + `${esc(t("depends on a wire"))}` : branching ? amt + `${esc(t("all branches"))}` : amt + `${esc(t("to run"))}`);
+    : (demo ? amt + `${esc(t("with live models"))}` : waits ? amt + `${esc(t("depends on a wire"))}` : branching ? amt + `${esc(t("all branches"))}` : !buy ? amt + `${esc(t("to run"))}`
+      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)));
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
+      : !steps ? t("▶ Run uses the finished results again. No model is paid.")
       : t(priced>1 ? "Estimated cost to ▶ Run all — {n} paid nodes" : "Estimated cost to ▶ Run all — {n} paid node").replace("{n}",()=>priced)
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
+    + (steps && again>0 ? "\n" + t("Finished paid steps that are used again: {n}.").replace("{n}",()=>again) : "")
     + (gifUnknown ? "\n" + t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill") : "")
     + (waits ? "\n" + priceWaitsNote() : "")
     + (branching ? "\n" + t("The estimate includes all branches. You pay for the steps that run.") : "")
@@ -10141,7 +10248,7 @@ const NODE_TYPES = {
 
   tts: {
     em:"🗣️", title:"Speech", desc:"Text → speech (TTS)", group:"Audio", kw:"voice speak narration read aloud talk",
-    modelKind:"audio", modelFilter:"tts",
+    modelKind:"audio", modelFilter:"tts", audioInput:"voiceSample",   // models that copy a voice grow a port for a recording of it
     inputs:[],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=> audioBody(n, "text to speak", "Stay in the flooded underpass. When the neon flips red — we move."),
@@ -10799,6 +10906,7 @@ function refreshAudioInputs(n){
   if(!n.el || !NODE_TYPES[n.type].audioInput) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.audrow").forEach(el=> el.remove());
+  if(n.type==="tts") return refreshVoiceSample(n, col);
   const off = !modelSupportsAudio(withEffectiveModel(n));
   const row = document.createElement("div");
   row.className = "prow audrow" + (off?" off":"");
@@ -10808,6 +10916,31 @@ function refreshAudioInputs(n){
   if(!off) row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   orderMediaInputRows(n);
   refreshPortFills();
+}
+// The voice sample port of a Speech card, on models that can copy a voice. A wire left over from another model ends in a
+// disabled port, so it can be seen and removed.
+function refreshVoiceSample(n, col){
+  n.el.querySelector(".voiceok")?.remove();
+  const picked = withEffectiveModel(n), it = catItem("audio", picked.fields.model);
+  const wired = graph.links.some(l=> l.to.node===n.id && l.to.port==="audio"), why = wired ? refusedWire(picked, "audio") : "";
+  if(it?.voiceSample || wired){
+    col.insertAdjacentHTML("beforeend", `<div class="prow audrow${why?" off":""}"><i class="port audio${why?" disabled":""}" data-node="${esc(n.id)}" data-port="audio" data-dir="in" data-ptype="audio" title="${esc(why || t("a recording of the voice to copy"))}"></i><span>${esc(t("voice sample"))}</span></div>`);
+    n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="voiceok">${esc(t("Use a voice only with the speaker’s permission."))}</div>`);
+    if(!why) col.querySelector(".audrow .port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  }
+  noteVoiceSample(n);
+  refreshPortFills();
+}
+// The voice picked on the card is not used beside a sample: say so where it is picked. True when that changed.
+function noteVoiceSample(n){
+  const pick = n.el?.querySelector('[data-pfsel="voice"]'), box = pick?.parentElement; if(!box) return;
+  const used = voiceSampleSources(n, graph.links, byId).length>0 && !refusedWire(withEffectiveModel(n), "audio");
+  if(used===!!box.querySelector("[data-samplenote]")) return;
+  box.querySelectorAll("select,input").forEach(el=>{ el.disabled = used; });
+  box.querySelector("[data-samplenote]")?.remove();
+  const hint = box.querySelector(".fhint"); if(hint) hint.hidden = used;
+  if(used) box.insertAdjacentHTML("beforeend", `<div class="fhint" data-samplenote>${esc(t("The voice sample is used instead."))}</div>`);
+  return true;
 }
 
 // Render the single video input port on a video-input chat model (twin of refreshAudioInputs):
@@ -10977,7 +11110,7 @@ function model3dReferencePort(n){
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : modelPortName(port));
+  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : modelPortName(port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
@@ -11000,6 +11133,7 @@ function refusedWire(n, port){
 function missingVideoInput(n){
   const it = n && NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
   if(!it) return "";
+  const quote = quoteProblem(it, n.fields.modelOpts); if(quote) return liveNodeLabel(n).name + ": " + quote;
   // An optional input that was left empty brings nothing, so its wire doesn't count.
   const links = graph.links.filter(l=>{ const src = byId(l.from.node), f = src && src.fields;
     return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture && !f.url); });
@@ -11053,6 +11187,7 @@ function refreshRefInputs(n){
   // Called after imports, catalog updates and every wire edit, including Undo.
   const col = n.el && n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.refrow").forEach(el=> el.remove());
+  if(n.type==="tts") return refreshAudioInputs(n);
   if(NODE_TYPES[n.type].modelKind!=="video") return;
   refreshUnusedVideoPorts(n);
   const picked = withEffectiveModel(n), ports = videoExtraPorts(picked);
@@ -11761,15 +11896,15 @@ async function pictureStore(small, full){
       req.onupgradeneeded = ()=> req.result.createObjectStore("files").createIndex("at", "at");
       req.onsuccess = ()=> res(req.result); req.onerror = ()=> rej(req.error);
     });
-    return await new Promise((res, rej)=>{
+    return await withRoom(full?.url.length, ()=> new Promise((res, rej)=>{
       const tx = db.transaction("files", full ? "readwrite" : "readonly"), files = tx.objectStore("files");
       const req = full ? files.put({ ...full, at:Date.now() }, key) : files.get(key);
       if(full) files.count().onsuccess = (e)=>{   // the oldest make room
         let extra = e.target.result - PICTURES_KEPT;
         if(extra>0) files.index("at").openKeyCursor().onsuccess = (c)=>{ const at = c.target.result; if(at && extra-- > 0){ files.delete(at.primaryKey); at.continue(); } };
       };
-      tx.oncomplete = ()=> res(full || req.result || null); tx.onabort = tx.onerror = ()=> rej(tx.error);
-    });
+      tx.oncomplete = ()=> res(full || req.result || null); tx.onabort = tx.onerror = (e)=> rej(tx.error || e.target.error);
+    }));
   }catch(_){ return null; }
   finally{ db?.close(); }
 }
@@ -12955,17 +13090,18 @@ function glbPreviewUrl(url, opts){
 }
 function idbPutGlb(id, rec){
   if(typeof indexedDB==="undefined" || !id) return;
-  try{
+  withRoom(rec.bytes.byteLength, ()=> new Promise((res, rej)=>{
     const req = indexedDB.open("nanoodle-glb", 1);
     req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files"); };
+    req.onerror = ()=> rej(req.error);
     req.onsuccess = ()=>{
       const db = req.result;
       const tx = db.transaction("files", "readwrite");
       tx.objectStore("files").put(rec, id);
-      tx.oncomplete = ()=> db.close();
-      tx.onerror = ()=> db.close();
+      tx.oncomplete = ()=>{ db.close(); res(); };
+      tx.onabort = ()=>{ db.close(); rej(tx.error); };
     };
-  }catch(_){}
+  })).catch(()=>{});
 }
 function idbGetGlb(id){
   return new Promise(res=>{
@@ -14950,7 +15086,8 @@ function ensureModelForInput(n, type){
   const fit = (filter)=>{
     const list = (catalogs[t.modelKind]||[]).filter(x=> passesFilter(x, filter));
     return list.find(x=> x.id===defModelFor(n.type))
-      || list.sort((a,b)=>(a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0];
+      || list.sort((a,b)=> (a.voiceSample==="link")-(b.voiceSample==="link")   // a file or a link beats only a link
+        || (a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0];
   };
   // only the capability-gated (vision) form can render a DISABLED socket that needs a model swap;
   // the edit node's image port is never disabled (it gates port COUNT on maxIn, not enablement).
@@ -14965,7 +15102,7 @@ function ensureModelForInput(n, type){
     const m = fit(t.audioInput);
     if(m){
       n.fields.model = m.id; syncModelPickUI(n, m.id);
-      updateNodePrice(n); refreshAudioInputs(n); save();
+      updateNodePrice(n); refreshAudioParams(n); refreshAudioInputs(n); save();   // a Speech model brings its own voices
     }
   }
   if(type==="video" && t.videoInput && t.modelKind){
@@ -16399,6 +16536,304 @@ function nodeSig(n, inp){
   const f = {...n.fields}; delete f.sel; delete f.brush; delete f.model3dOutKey;   // display-only knobs (variation pick, inpaint brush radius) + persistence id don't change the output
   return JSON.stringify({ t:n.type, f, inp });
 }
+/* ---------- finished results, kept for the next visit ----------
+   A reload used to lose every result, so running the last step again paid for all the steps before it. Now each finished
+   result stays in this browser with what it was made from. It comes back the first time its workspace opens, only on a
+   step whose settings, wires and earlier steps are the same, and only for the account that made it. A run then uses it
+   under the same rule as within one visit (see runGroup). The graph itself never holds it, so shared and exported
+   workflows don't either. Closing a workspace deletes its results. When the browser runs out of room, results are
+   deleted so that the user's own work can be saved (withRoom). A browser that stores nothing works as before. */
+const RESULTS_KEPT = 400*1024*1024, RESULT_MAX = 80*1024*1024;   // for all of them, the oldest make room; for one step
+const CLOSED_KEPT = 100*1024*1024;   // of a closed workspace, for Undo: this much waits in memory
+const SHOWN_KEPT = (navigator.deviceMemory || 4)*64*1024*1024;   // read into memory when a workspace opens: 256 MB on a device with 4 GB
+const GIVES_FIELDS = /^(text|choice|upload|aupload|vupload|dupload|mupload|comment)$/;   // what they give is on the card: nothing to keep
+// A link in one of these outputs is text, not a file. Decide passes its text on under the names of its answers, Split text under the names typed on it.
+const givesText = (type, port)=> type==="decide" ? port!=="image" : type==="split" || /^(text|thinking|report|layout|json)$/.test(port);
+const MADE = new WeakMap();       // a step's outputs → the settings, wires and earlier results they were made from
+const RESULT_ID = new WeakMap();  // a step's outputs → a name for them that lasts longer than the visit
+const CARRIED = new WeakMap();    // outputs of an earlier visit → the fingerprint of the request that made them
+const FILE_LINKS = new Map();     // the file of such an output → its public link, which may have expired since
+const LINK_FILES = new Map();     // a public link this visit made → its file while that is being kept, then null
+const NEWEST = new Map();         // where a result is stored → the outputs that belong there now
+const keptShown = new Set();      // workspaces whose results came back in this visit
+let keptLoading = null;           // a run waits for this
+const shaHex = async (data)=> Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", typeof data==="string" ? new TextEncoder().encode(data) : data)), b=> b.toString(16).padStart(2, "0")).join("");
+const sortedJson = (v)=> JSON.stringify(v, (_, x)=> x && typeof x==="object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b)=> a[0]<b[0] ? -1 : 1)) : x);
+// The settings of a card, without what nodeSig leaves out too.
+function ownFields(n){ const f = { ...n.fields }; delete f.sel; delete f.brush; delete f.model3dOutKey; return f; }
+// Taken when a run starts: an edit made while it runs must not count as what it was made from.
+function madeFrom(n, seen = new Map()){   // seen: one picture of the graph. null while a step is being read, so a loop ends
+  if(seen.has(n.id)) return seen.get(n.id);
+  seen.set(n.id, null);
+  const fields = Object.fromEntries(Object.entries(ownFields(n)).map(([k, v])=> [k, v && typeof v==="object" ? JSON.parse(JSON.stringify(v)) : v]));
+  const wires = graph.links.filter(l=> l.to.node===n.id).map(l=>{
+    const src = byId(l.from.node);
+    return { port:l.to.port, from:l.from.node, out:l.from.port, pick:src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
+  });
+  const made = { type:n.type, fields, wires };
+  seen.set(n.id, made);
+  return made;
+}
+const madePrints = new WeakMap();
+function madePrint(made){
+  if(!made) return "";
+  if(!madePrints.has(made)) madePrints.set(made, Promise.all(made.wires.map(async w=> [w.port, w.from, w.out, w.pick, await madePrint(w.made)].join("\n")))
+    .then(wires=> shaHex(sortedJson([made.type, made.fields, wires.sort()]))));
+  return madePrints.get(made);
+}
+// The request a signature describes, with every file replaced by its content: a local address changes with each visit.
+const fileDigests = new Map();
+function fileDigest(v){
+  if(!fileDigests.has(v)) fileDigests.set(v, (async ()=>{
+    if(/^data:/.test(v)) return shaHex(dataUrlToBytes(v));
+    const file = /^blob:/.test(v) ? await (await fetch(v)).blob() : await LINK_FILES.get(v);
+    return shaHex(await file.arrayBuffer());
+  })().catch(()=> null).then(d=>{ if(!d || /^data:/.test(v)) fileDigests.delete(v); return d || v; }));
+  return fileDigests.get(v);
+}
+async function requestPrint(sig){
+  const files = new Map(), sent = JSON.parse(sig, (_, v)=>{ if(typeof v==="string" && (/^(blob|data):/.test(v) || LINK_FILES.has(v))) files.set(v, ""); return v; });
+  for(const v of files.keys()) files.set(v, await fileDigest(v));
+  return shaHex(sortedJson(JSON.parse(JSON.stringify(sent), (_, v)=> files.get(v) || v)));
+}
+let resultsDb = null;
+function openResults(){
+  return resultsDb ||= new Promise((res, rej)=>{
+    const req = indexedDB.open("nanoodle-results", 1);
+    req.onupgradeneeded = ()=>{
+      const s = req.result.createObjectStore("results", { keyPath:"k" });
+      s.createIndex("ws", "ws"); s.createIndex("made", ["k", "made"]); s.createIndex("age", ["at", "bytes"]);
+    };
+    req.onsuccess = ()=>{ req.result.onversionchange = req.result.onclose = ()=>{ req.result.close(); resultsDb = null; }; res(req.result); };
+    req.onerror = req.onblocked = ()=>{ resultsDb = null; rej(req.error || new Error("blocked")); };
+  });
+}
+// work gets the store and returns a request, or nothing. Resolves once everything is written.
+async function inResults(mode, work){
+  const db = await openResults();
+  return new Promise((res, rej)=>{
+    const tx = db.transaction("results", mode), req = work(tx.objectStore("results"));
+    tx.oncomplete = ()=> res(req?.result); tx.onabort = tx.onerror = (e)=> rej(tx.error || e.target.error);
+  });
+}
+// Goes through the results by age without reading them. drop gets the size of each and says whether it goes.
+const sweepResults = (direction, drop)=> inResults("readwrite", s=>{
+  s.index("age").openKeyCursor(null, direction).onsuccess = (e)=>{ const at = e.target.result; if(!at) return; if(drop(at.key[1])) s.delete(at.primaryKey); at.continue(); };
+});
+function trimResults(room){ let bytes = 0; return sweepResults("prev", size=> (bytes += size) > room); }   // the newest stay
+// Deletes the oldest results until this much is free. False when there were none.
+function freeResults(bytes){
+  let freed = 0;
+  return sweepResults("next", size=> freed<bytes && !!(freed += size || 1)).then(()=> freed>0, ()=> false);
+}
+// For what the user made. When the browser has no room for it, kept results give way, the oldest first and only as many as
+// needed: they can be made again.
+async function withRoom(bytes, write){
+  for(let step = bytes/4 || 1;; step *= 2) try{ return await write(); }
+    catch(error){ if(error?.name!=="QuotaExceededError" || !await freeResults(step)) throw error; }
+}
+// Outputs as they are stored. A file is stored as plain bytes: a Blob read from there would hold its room on the disk for as
+// long as a card shows it, also after it was deleted. Throws when a file can't be read, because a link alone may stop
+// working any day.
+function packResult(type, out){
+  const packed = new Map(); let bytes = 0;
+  const foreign = (v)=> endpointUrlIsLocal(v) && !ownLocalLinks.has(v);   // leads into the user's network, but isn't from there: never opened
+  const pack = async (v, text)=>{
+    if(v && typeof v==="object"){
+      if(Array.isArray(v)) return Promise.all(v.map(x=> pack(x, text)));
+      return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await pack(x, text)])));
+    }
+    const link = !text && typeof v==="string" && /^https?:/i.test(v);
+    if(!link && (text || !(typeof v==="string" && /^(blob:|data:[^,]{1,99};base64,)/.test(v)))){ bytes += typeof v==="string" ? v.length : 8; return v; }
+    if(!packed.has(v)){   // one picture can be there twice: the one that was picked, and in the list
+      if(link && foreign(v)) throw new Error("local link");
+      if(link && !LINK_FILES.get(v)) LINK_FILES.set(v, fetch(v, { signal:AbortSignal.timeout(120000) }).then(async r=>{
+        const file = r.ok && !(r.redirected && foreign(r.url)) && await r.blob(); if(!file?.size || /^text\/html/.test(file.type)) throw new Error("no file");   // an error page is not the result
+        return file;
+      }));
+      packed.set(v, (async ()=>{
+        const file = link ? await LINK_FILES.get(v) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)]);
+        bytes += file.size;
+        return { keptFile:file.size>RESULT_MAX ? file : await file.arrayBuffer(), type:file.type, ...(link ? !endpointUrlIsLocal(v) && { link:v } : /^data:/.test(v) ? { head:v.slice(0, v.indexOf(",")+1) } : {}) };
+      })());
+    }
+    return packed.get(v);
+  };
+  return Promise.all(Object.entries(out).map(async ([port, v])=> [port, port==="assets" && v ? { keptJson:await pack(JSON.parse(v)) } : await pack(v, givesText(type, port))]))   // the list of a 3D step's files is text
+    .then(all=> Object.fromEntries(all)).then(result=> ({ result, bytes, links:[...packed.keys()].filter(v=> LINK_FILES.has(v)) }));
+}
+async function unpackResult(v, seen){   // seen: the files it has made addresses for
+  if(!v || typeof v!=="object") return v;
+  if(Array.isArray(v)) return Promise.all(v.map(x=> unpackResult(x, seen)));
+  if(v.keptJson) return JSON.stringify(await unpackResult(v.keptJson, seen));
+  if(!v.keptFile) return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await unpackResult(x, seen)])));
+  if(!seen.has(v)) seen.set(v, (async ()=>{
+    const file = new Blob([v.keptFile], { type:v.type });
+    if(v.head) return v.head + await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result.split(",")[1]); fr.onerror = ()=> rej(fr.error); fr.readAsDataURL(file); });
+    const url = URL.createObjectURL(file);
+    if(v.link) FILE_LINKS.set(url, v.link);
+    return url;
+  })());
+  return seen.get(v);
+}
+const accountPrint = (key)=> key ? shaHex("nanoodle results "+key) : "";
+// Where a step's result is stored: under the workspace this canvas belongs to. The one that is active in the shared list can
+// be another browser tab's.
+const resultKey = (n)=>{ const ws = workspaceView()?.active; return ws ? ws+"|"+n.id : ""; };
+// After a step finished. Never throws and is never waited for: keeping a result is extra.
+async function keepResult(n, out, sig, made, key){
+  MADE.set(out, made);
+  if(GIVES_FIELDS.test(n.type) || typeof indexedDB==="undefined") return;
+  const k = resultKey(n); if(!k) return;
+  NEWEST.set(k, out); RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
+  const packing = packResult(n.type, out);   // starts reading links now, so a later step's fingerprint finds the file
+  try{
+    const { result, bytes, links } = await packing;
+    // Files that are still to download, or a 3D format that only the link tells: the step would show the wrong thing.
+    if(LATE_FILES.has(out) || n.type==="model3d" && links.some(v=> /^\.(gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip)$/.test(fileExt({ url:v })))) throw new Error("incomplete");
+    await Promise.all(links.map(fileDigest));   // a later step's fingerprint needs only this
+    links.forEach(v=> LINK_FILES.set(v, null));
+    if(bytes>RESULT_MAX) throw new Error("too large");
+    const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
+      out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), bytes, at:Date.now() };
+    if(NEWEST.get(k)!==out) return;   // run again since, or its workspace was closed
+    try{ await inResults("readwrite", s=> s.put(row)); }
+    catch(_){ await freeResults(bytes+1e6); if(NEWEST.get(k)===out) await inResults("readwrite", s=> s.put(row)); }   // no room left
+    await trimResults(RESULTS_KEPT);
+  }catch(_){
+    packing.catch(()=>{});
+    if(NEWEST.get(k)===out) forgetResult(k);   // an older result is not this step's any more
+  }
+}
+function forgetResult(k){
+  NEWEST.delete(k);
+  if(typeof indexedDB!=="undefined") inResults("readwrite", s=>{ s.delete(k); }).catch(()=>{});
+}
+// This canvas became a workspace of its own, a "Recovered visit": its results are kept for that one too.
+async function copyKeptResults(from){
+  keptShown.delete(from); keptShown.add(workspaceView()?.active);
+  const mine = graph.nodes.filter(n=> RESULT_ID.has(n.out)).map(n=> [from+"|"+n.id, resultKey(n), RESULT_ID.get(n.out)]);
+  try{
+    for(const [was, k, id] of mine){
+      const row = was!==k && k && await inResults("readonly", s=> s.get(was));
+      if(row && row.id===id && !NEWEST.has(k)) await inResults("readwrite", s=> s.put({ ...row, k, ws:k.split("|")[0] }));
+    }
+    await trimResults(RESULTS_KEPT);
+  }catch(_){}
+}
+// Closing a workspace deletes its results. Returns them, for Undo.
+async function forgetWorkspaceResults(ws){
+  for(const k of [...NEWEST.keys()]) if(k.startsWith(ws+"|")) NEWEST.delete(k);
+  const rows = []; let bytes = 0;
+  try{
+    await inResults("readwrite", s=>{ s.index("ws").openCursor(ws).onsuccess = (e)=>{
+      const at = e.target.result; if(!at) return;
+      if((bytes += at.value.bytes) <= CLOSED_KEPT) rows.push(at.value);
+      at.delete(); at.continue();
+    }; });
+    return rows;
+  }catch(_){ return []; }
+}
+const returnWorkspaceResults = (rows)=> rows?.length && inResults("readwrite", s=>{ rows.forEach(r=> s.put(r)); }).catch(()=>{});
+// Puts the kept results of the workspace on screen back on the cards that have none, once in a visit. loaded: the workspace
+// that was just read from storage, which can happen twice (see restoreWorkspaceStorage).
+function showKeptResults(loaded){
+  const ws = loaded || workspaceView()?.active, canvas = graph, key = getKey();
+  let late = false;
+  if(!ws || !loaded && keptShown.has(ws) || typeof indexedDB==="undefined" || !graph.nodes.length) return;
+  keptShown.add(ws);
+  const job = (async ()=>{
+    const ready = [], now = new Map(), steps = graph.nodes.filter(n=> !GIVES_FIELDS.test(n.type) && !MADE.has(n.out));
+    steps.forEach(n=> madeFrom(n, now));
+    const by = await accountPrint(key); let bytes = 0;
+    for(const n of steps){   // one at a time: a result can be large
+      const made = await madePrint(now.get(n.id)), row = await inResults("readonly", s=> s.index("made").get([ws+"|"+n.id, made]));
+      if(!row || n.type!==row.type || (row.by && row.by!==by) || graph!==canvas || (bytes += row.bytes)>SHOWN_KEPT) continue;
+      const files = new Map();
+      try{ ready.push([row, await unpackResult(row.out, files), files]); }catch(_){}
+    }
+    const unused = (files)=>{ for(const url of files) url.then(v=>{ if(/^blob:/.test(v)){ URL.revokeObjectURL(v); FILE_LINKS.delete(v); } }, ()=>{}); };
+    if(graph!==canvas || getKey()!==key){   // the canvas was rebuilt meanwhile, or somebody else signed in
+      ready.forEach(([,, files])=> unused(files.values()));
+      if(graph!==canvas){ keptShown.delete(ws); showKeptResults(); }
+      return;
+    }
+    const placed = new Map();
+    for(const [row, out, files] of ready){
+      const n = byId(row.node);
+      if(n && !MADE.has(n.out) && !(late && runningNodes.has(n.id))) placed.set(n, [row, out]); else unused(files.values());
+    }
+    for(const [n, [row, out]] of placed){
+      if(out.images?.[n.fields.sel]) out.image = out.images[n.fields.sel];
+      n.out = out; delete n._sig;
+      CARRIED.set(out, row.request); RESULT_ID.set(out, row.id);
+      if(row.by) paidOutputCredentials.set(out, key);
+      if(row.notes) SENT_NOTES.set(out, row.notes);
+      if(row.glb) GLB_MADE.add(out);
+    }
+    for(const [n, [row]] of placed){   // as it was when it was compared: a card may have been edited since
+      const made = now.get(n.id), uses = new Map(row.uses);
+      made.wires.forEach(w=>{ const has = byId(w.from)?.out; w.result = has && RESULT_ID.get(has)===uses.get(w.port+" "+w.from+" "+w.out) ? has : null; });   // null: the step before it was run again since
+      MADE.set(n.out, made);
+    }
+    for(const n of placed.keys()){
+      showResult(n); setStatus(n, "done");
+      for(const l of graph.links){
+        const dn = l.from.node===n.id && byId(l.to.node); if(!dn) continue;
+        if(dn.type==="inpaint" && !dn.fields.image) rerenderNode(dn);
+        if(l.to.port==="model") refreshPickedModel(dn);
+        if(dn.type==="endpoint" && /^(mode|url)$/.test(l.to.port)) refreshEndpointUI(dn);
+      }
+    }
+    if(placed.size){ refreshRunEstimate(); redraw(); }
+  })().catch(()=>{});
+  const wait = keptLoading = Promise.race([job, new Promise(r=> setTimeout(r, 5000)).then(()=>{ late = true; })]).then(()=>{ if(keptLoading===wait) keptLoading = null; });
+}
+// What a step of a run waits for after a reload, or null: the kept results, then the model list. A result is used only for the
+// request that made it, and what a step sends depends on its model: a text is cut to what the model takes, for example.
+const listWaits = {};
+function keptWait(n){
+  if(keptLoading) return keptLoading.then(()=> keptWait(n));
+  const kind = NODE_TYPES[n.type]?.modelKind;
+  if(!kind || catalogs[kind] || n._sig!=null || !CARRIED.has(n.out)) return null;
+  return listWaits[kind] ||= (async ()=>{ for(let i = 0; i<80 && !catalogs[kind]; i++) await new Promise(r=> setTimeout(r, 100)); })();
+}
+// A file of an earlier visit goes out by its public link while that works, as it did then. Otherwise the file itself goes.
+async function withLiveLinks(inp){
+  const live = async (v)=>{
+    if(Array.isArray(v)) return Promise.all(v.map(live));
+    const link = FILE_LINKS.get(v); if(!link) return v;
+    const stop = new AbortController(), timer = setTimeout(()=> stop.abort(), 8000);
+    try{ return (await fetch(link, { signal:stop.signal })).ok ? link : v; }
+    catch(_){ return v; }
+    finally{ clearTimeout(timer); stop.abort(); }
+  };
+  return Object.fromEntries(await Promise.all(Object.entries(inp).map(async ([k, v])=> [k, await live(v)])));
+}
+// Is a step's result still what its card and wires would make? Then a run uses it for the steps after it.
+function resultStands(n, seen = new Map()){
+  if(seen.has(n.id)) return seen.get(n.id);
+  seen.set(n.id, false);   // a loop never stands
+  const made = n.out && Object.keys(n.out).length ? MADE.get(n.out) : null;
+  const stands = !!made && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
+  seen.set(n.id, stands);
+  return stands;
+}
+function sameMaking(made, n, seen){
+  const now = graph.links.filter(l=> l.to.node===n.id), fields = ownFields(n);
+  const same = (a, b)=> a===b || (a && b && typeof a==="object" && typeof b==="object" && sortedJson(a)===sortedJson(b));
+  return made.type===n.type && [...new Set([...Object.keys(fields), ...Object.keys(made.fields)])].every(k=> same(fields[k], made.fields[k]))
+    && now.length===made.wires.length && now.every(l=>{
+      const src = byId(l.from.node), w = made.wires.find(w=> w.port===l.to.port && w.from===l.from.node && w.out===l.from.port);
+      if(!src || !w) return false;
+      return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(src.fields.sel || 0) && resultStands(src, seen);
+    });
+}
+// The paid steps ▶ Run would pay for now: every last step of a flow, and each step before it whose result doesn't stand.
+function stepsToBuy(){
+  const seen = new Map();
+  return graph.nodes.filter(n=> isPaidNanoType(n.type) && !(resultStands(n, seen) && (isSeeded(n) || graph.links.some(l=> l.from.node===n.id))));
+}
 /* =====================================================================
    nanoodle-js DELEGATION (default ON) — replace-prep Phase F.
    Twin of play.html's Phase-E shim: when enabled, NETWORK nodes' payload
@@ -16668,6 +17103,11 @@ function njsRunFor(type, rn, inp, n){
     if(remixSp && remixSp.audio_url){
       const sendAudio = ctx.audio, extra = collectAudioParams(rn);
       ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio));
+    }
+    // The library's Speech step has no input for a voice sample yet.
+    if(type==="tts"){
+      const sendAudio = ctx.audio, addSample = await voiceSampleFor(rn, catItem("audio", mdl(rn)), inp2.audio);
+      ctx.audio = async (model, text, params)=> sendAudio(model, text, addSample(params));
     }
     // Library imgExtra only special-cases FIBO. Stamp catalog aspect_ratio (Qwen Image 2.1,
     // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses. The card's own
@@ -16993,7 +17433,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof missingVideoInput==="function" ? ids : []){
-    const missing = missingVideoInput(plannedModel(byId(id)));
+    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId);
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;
@@ -17072,6 +17512,8 @@ async function runGroup(seedIds, ctx){
       done[id] = (async ()=>{
         await Promise.all(deps.map(d=> done[d]));       // wait on this node's inputs only
         const n = byId(id); if(!n) return;
+        const kept = typeof keptWait==="function" && keptWait(n);
+        if(kept) await Promise.race([kept, new Promise(r=> ctl.signal.aborted ? r() : ctl.signal.addEventListener("abort", r, {once:true}))]);
         // Stop on this Play's seed: don't start (or re-roll) the seed itself.
         // Shared ancestors keep going when another Play still holds them.
         if((ctl.signal.aborted || (typeof stoppedSeeds!=="undefined" && stoppedSeeds.has(id))) && seedSet.has(id)){ setStopped(n); return; }
@@ -17219,7 +17661,9 @@ async function runGroup(seedIds, ctx){
         let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : /^(trim|extractaudio)$/.test(n.type) ? withSoundUse(fitted.rn, graph.links, byId) : fitted.rn;
         // Deterministic skip: a seeded node with unchanged inputs would just reproduce its existing
         // output, so surface it as done — no second charge. Blank seed = random, so never skip.
-        const sig = nodeSig(rn, inp);
+        const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n) : null;
+        // A result of an earlier visit counts as this visit's once it turns out to come from this same request.
+        if(made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
         const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
           (!paid || paidOutputCredentials.get(n.out)===credential);
         // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
@@ -17277,6 +17721,7 @@ async function runGroup(seedIds, ctx){
             return;
           }
         }
+        if(ctl.signal.aborted){ failed.add(id); setStopped(n); return; }   // stopped while it waited for kept results: nothing is sent
         setStatus(n, "run");
         // Announce a fit only for a request we're actually about to send (the skips above return
         // before this): a trimmed prompt is a real change to what the user paid for, so it gets a
@@ -17300,7 +17745,8 @@ async function runGroup(seedIds, ctx){
           try{
             let ready = inp, shaped = rn;
             if(!ctx.demo && typeof withFittedPictures==="function"){
-              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, inp);
+              if((paid || n.type==="endpoint") && typeof withLiveLinks==="function" && FILE_LINKS.size) ready = await withLiveLinks(ready);
+              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, ready);
               ready = await withFittedPictures(rn, ready);
               if(typeof withSourceShape==="function") shaped = await withSourceShape(rn, ready);
               n._runCtl.signal.throwIfAborted();   // fitting can take seconds: after Stop or a change of account, nothing is sent
@@ -17318,6 +17764,7 @@ async function runGroup(seedIds, ctx){
             // a demo run must never mint a real signature — the first REAL run after sign-in has to
             // regenerate everything, not "skip" onto a canned sample via the seeded-result cache
             if(ctx.demo) delete n._sig; else n._sig = sig;
+            if(made) keepResult(n, out, sig, made, credential);
             if(work) work.ok = true;
             showResult(n); setStatus(n, "done");
             if(ctx.demo) markDemoResult(n);
@@ -17334,7 +17781,7 @@ async function runGroup(seedIds, ctx){
             const workCancelled = !!(work && work.ctl && work.ctl.signal.aborted);
             const seedAlone = ctl.signal.aborted && !(work && work.holders && work.holders.size);
             if(workCancelled || seedAlone || err?.name==="AbortError"){ failed.add(id); setStopped(n); }   // neutral Stop UI; dependents still have no valid input
-            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
+            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; if(made) forgetResult(resultKey(n)); setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
             else {
               // An Inpaint node that just failed "no mask" is the FIRST run of the wire-then-brush flow:
               // its upstream produced the source within this same group, but the loop above skips nodes
@@ -17371,7 +17818,7 @@ async function runGroup(seedIds, ctx){
 function warnLowBalance(){
   const bal = stats.balance;
   if(bal==null) return;                                  // balance unknown → say nothing
-  const { usd, priced } = workflowCost();
+  const { usd, priced } = workflowCost(typeof stepsToBuy==="function" ? stepsToBuy() : undefined);
   if(!priced || !(usd>0) || bal>=usd) return;            // nothing priced, $0, or covered → no warning
   toast(t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}", fmtUsd(bal)).replace("{usd}", fmtUsd(usd)), "warn");
 }
@@ -21113,6 +21560,7 @@ function applyGraphData(d, opts){
       graph.nodes.forEach(n=>{ if(n.out && Object.keys(n.out).length) markDemoResult(n); });
     }
   }catch(_){}
+  try{ if(typeof showKeptResults==="function") showKeptResults(opts?.owner); }catch(_){}
 }
 
 const RESUME_KEY = "noodle_resume";  // sessionStorage: the graph, stashed across an OAuth full-page redirect
@@ -21274,7 +21722,7 @@ function load(){
   const raw = (typeof workspaceStorage==="object" ? workspaceStorage : localStorage).getItem("noodle_graph");
   if(!raw) return false;
   try{
-    applyGraphData(JSON.parse(raw));
+    applyGraphData(JSON.parse(raw), {owner});
     try{ if(typeof wsRememberCanvas==="function") wsRememberCanvas(owner, raw, JSON.stringify(serializeGraph())); }catch(_){}
     try{ restoreModel3dOuts({legacy:true}); }catch(_){}
     if(typeof wsRememberRecoveryCanvas==="function") wsRememberRecoveryCanvas(raw);
@@ -21842,7 +22290,7 @@ function updateTitle(){
    so a returning visitor's graph becomes tab 1 without a rewrite. Inactive tabs live in
    noodle_ws_<id>. The index (noodle_workspaces) holds tab metadata such as the name,
    app binding and the local catalog reference for an example.
-   Paid results and undo stacks are memory-only, same as a reload today. */
+   Undo stacks are memory-only. Finished results are kept apart from the workspaces (see keepResult). */
 const WS_INDEX_KEY = "noodle_workspaces";
 // Node IDs are local to a workflow. Keep accepted jobs with the canvas and
 // exact credential that submitted them. Both scopes are page memory only.
@@ -21944,6 +22392,7 @@ function captureClosedWorkspace(d,tab,raw){
 function recordClosedWorkspace(entry,opts){
   workspaceMediaJobs.delete(entry.tab.id);
   if(!opts || !opts.redo)wsClosedRedo.length=0;
+  if(typeof forgetWorkspaceResults==="function")entry.kept=forgetWorkspaceResults(entry.tab.id);
   wsClosedUndo.push(entry);if(wsClosedUndo.length>25)wsClosedUndo.shift();
   showWorkspaceCloseNotice();
 }
@@ -21991,6 +22440,7 @@ function restoreClosedWorkspace(){
     if(entry.mediaJobs) workspaceMediaJobs.set(entry.tab.id,entry.mediaJobs);
     else workspaceMediaJobs.delete(entry.tab.id);
     wsClosedUndo.pop();wsClosedRedo.push(entry);
+    entry.kept?.then(returnWorkspaceResults);
     renderWorkspaces();showWorkspaceCloseNotice();syncUndoBtn();
     return true;
   }catch(_){
@@ -22192,9 +22642,10 @@ function wsRecoveryHasRuntime(values, d, tab){
   const describe = history?.describe;
   const accounts = workspaceMediaJobs.get(tab.id);
   const hasJobs = accounts && [...accounts.values()].some(jobs=> jobs.video.size || jobs.audio.size);
+  // A result that came back from storage is not work of this visit, until a run uses it.
+  const made = r=>Object.keys(r.out||{}).length && !(typeof CARRIED!=="undefined" && CARRIED.has(r.out)) || r._sig!=null;
   return !!(hasJobs || history?.undo?.length || history?.redo?.length || describe?.versions?.length || describe?.draft
-    || (active ? graph.nodes.some(n=>Object.keys(n.out||{}).length || n._sig!=null || n._glbBytes)
-               : workspaceResults.get(tab.id)?.size));
+    || (active ? graph.nodes.some(n=>made(n) || n._glbBytes) : [...workspaceResults.get(tab.id)?.values() || []].some(made)));
 }
 function wsMarkLegacyRecovery(values, d){
   // The old merge wrote its active copy to both graph keys. Ordinary opens
@@ -22347,7 +22798,7 @@ function wsPersistenceNotice(saving){
       if(ready) await ready;
       wsQueuePersist();
     };
-    box.title = wsT("Save backs up the workflow and uploaded inputs. Generated results are kept for this visit only.");
+    box.title = wsT("Save backs up the workflow and uploaded inputs, but not generated results.");
     // A browser that cannot open IndexedDB at all (private mode, blocked
     // storage, a full disk) has nothing to "restore": say it is session-only.
     // Only when this visit started with no saved index at all: a returning
@@ -22403,7 +22854,7 @@ function wsQueuePersist(){
     // ancestor, even if unload interrupts the last write after that commit.
     const recoveryId = wsRecoveryId, generation = recoveryId;
     wsPendingGenerations.add(generation);
-    wsPersistTail = wsPersistTail.then(()=>new Promise((resolve, reject)=>{
+    const commit = ()=>new Promise((resolve, reject)=>{
       const superseded = ()=>{const e=new Error("WorkspaceSuperseded");e.name="WorkspaceSuperseded";return e;};
       if(authority!==wsAuthorityEpoch){reject(superseded());return;}
       if(!wsDatabase || wsRestoreFailed){ reject(new Error("BrowserStorageUnavailable")); return; }
@@ -22416,7 +22867,7 @@ function wsQueuePersist(){
           try{ tx.abort(); }catch(_){}
           reject(new Error("BrowserStorageTimeout"));
         }, 5000);
-        const fail = ()=>{ clearTimeout(timer); reject(tx.error || new Error("BrowserStorageUnavailable")); };
+        const fail = e=>{ clearTimeout(timer); reject(tx.error || e?.target?.error || new Error("BrowserStorageUnavailable")); };
         let wrote=false;
         tx.oncomplete = ()=>{ clearTimeout(timer); if(wrote){ if(authority===wsAuthorityEpoch) wsKnownRecord=generation; resolve(); }else reject(new Error("BrowserStorageUnavailable")); };
         tx.onerror = tx.onabort = fail;
@@ -22433,7 +22884,9 @@ function wsQueuePersist(){
           }catch(error){clearTimeout(timer);reject(error);try{tx.abort();}catch(_){}}
         };
       }catch(e){ reject(e); }
-    })).then(()=>{
+    });
+    const size = Object.values(values).reduce((sum, v)=> sum+v.length, 0);
+    wsPersistTail = wsPersistTail.then(()=> typeof withRoom==="function" ? withRoom(size, commit) : commit()).then(()=>{
       wsPendingGenerations.delete(generation);
       // Windows still on localStorage must stop writing where a reload no longer looks.
       try{ wsPeerChannel?.postMessage({type:"committed"}); }catch(_){}
@@ -22680,7 +23133,7 @@ async function restoreWorkspaceStorage(automatic){
       wsInterruptedSave=null;
       if(!wasLive && recovery) wsRecoveryId=recovery.id;
       wsRecoveryActive=!resume; wsRestoreFailed=false; wsSavedRevision=-1;
-      if(liveCanvas) wsRememberCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
+      if(liveCanvas) wsMoveCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
       if(wasLive){ try{ renderWorkspaces(); }catch(_){} }
       wsQueuePersist();
     }else if(!wsValues && Object.keys(restored).length){
@@ -22694,7 +23147,7 @@ async function restoreWorkspaceStorage(automatic){
       // tab, and carry the visit's work over as recovered tabs if it has any.
       const live = wsValues;
       wsValues = wsVisitHasWork(live) ? wsMergeRecovery(restored,live,liveCanvas) : wsReconcileRecovery(restored,{legacy:true}) || restored;
-      if(liveCanvas) wsRememberCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
+      if(liveCanvas) wsMoveCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
       wsRecoveryId=record.recoveryId || null; wsSavedRevision=-1;
       try{ renderWorkspaces(); }catch(_){}
       wsQueuePersist();
@@ -22834,6 +23287,12 @@ function wsRememberCanvas(id, source, loaded = source){
   const tab = readWorkspaces()?.tabs.find(t => t.id===id);
   wsCanvasOwner = { id, source, loaded, tab:tab && copyWorkspaces(tab) };
 }
+// The merge after a late or repeated restore can give this canvas another ID.
+function wsMoveCanvas(id, source){
+  const from = wsCanvasOwner?.id;
+  wsRememberCanvas(id, source);
+  if(from && from!==id && typeof copyKeptResults==="function") copyKeptResults(from);
+}
 // True while boot waits for IndexedDB to hand back the saved workspaces. Any
 // tab change in that window would write a partial index that the restore
 // never merges, and the next save would overwrite the saved tabs. So every
@@ -22934,6 +23393,7 @@ function wsSaveCanvas(json, retried=false){
       const mediaJobs = workspaceMediaJobs.get(id);
       if(mediaJobs){ workspaceMediaJobs.set(recoveredId, mediaJobs); workspaceMediaJobs.delete(id); }
       wsRememberSavedCanvas(recoveredId, json);
+      if(typeof copyKeptResults==="function") copyKeptResults(id);
       if(wsValues && !wsAttachSavedCanvas(json)) throw wsStorageException("WorkspaceCheckpointFailed");
       try{ renderWorkspaces(); }catch(_){}
       return;
@@ -27598,7 +28058,7 @@ $("agentmcpcopy").onclick = async ()=>{
    ====================================================================== */
 const getKey = ()=> localStorage.getItem("ngpt_key");
 const setKey = (k)=>{ k ? localStorage.setItem("ngpt_key",k) : localStorage.removeItem("ngpt_key"); renderAuth();
-  if(k){ restoreCachedBalance(); refreshBalance(); } else { stats.balance=null; cacheBalance(); paintCost(); }
+  if(k){ restoreCachedBalance(); refreshBalance(); keptShown.clear(); showKeptResults(); } else { stats.balance=null; cacheBalance(); paintCost(); }
   refreshRunEstimate(); };   // seed the bal on sign-in, clear on sign-out; toggle the run-cost chip (hidden during the free demo run)
 function renderAuth(){
   const ok = !!getKey();
@@ -29031,7 +29491,7 @@ $("signout").onclick = ()=> setKey(null);
           ins.push("image, image2, …" + (t.modelKind ? " (up to model's max_input_images)" : ""));
       }
       if(type==="model3d") ins.push("image2, image3, … (more views of the object, when the model takes several)", "reference:image (texture or style picture, when the model takes one)");
-      if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
+      if(t.audioInput) ins.push(type==="tts" ? "audio:audio (a recording of the voice to copy, only with the speaker's permission: voxtral-mini-tts-3-0 takes a file, heygen/heygen-voice and f5-tts a public link)" : "audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
       if(t.documentInput) ins.push("document:document (when model supports pdf_upload)");
       // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
