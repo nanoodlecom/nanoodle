@@ -1574,4 +1574,9 @@ I18N.de = {
   "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":"{model} nimmt eine Stimmprobe nur als öffentlichen Link. Gib der Audio-Eingabe einen Link statt einer Datei oder wähle ein anderes Modell.",
   "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":"{model} braucht eine Stimmprobe. Verbinde eine Audio-Eingabe mit einem öffentlichen Link zu einer Aufnahme.",
   "{model} can’t use a voice sample. Pick another model.":"{model} kann keine Stimmprobe verwenden. Wähle ein anderes Modell.",
+  "{n} paid steps":"{n} bezahlte Schritte",
+  "1 paid step":"1 bezahlter Schritt",
+  "no paid steps":"keine bezahlten Schritte",
+  "▶ Run uses the finished results again. No model is paid.":"▶ Ausführen nutzt die fertigen Ergebnisse wieder. Kein Modell wird bezahlt.",
+  "Finished paid steps that are used again: {n}.":"Fertige bezahlte Schritte, die wieder genutzt werden: {n}.",
 };

@@ -7292,10 +7292,10 @@ function nodeUnitUsd(n){
   return null;
 }
 // total across the whole graph — matches ▶ Run all (every disconnected flow fires)
-function workflowCost(){
+function workflowCost(nodes = graph.nodes){
   let usd=0, priced=0, unpriced=0, exact=true, videoUnknown=false;
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
-  for(const n of graph.nodes){
+  for(const n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
     const u = nodeUnitUsd(n);
     if(u==null){
@@ -7404,23 +7404,28 @@ function refreshRunEstimate(){
   // the moment it became worth reading. A price that disappears when it gets big reads as a dark
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
-  const { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = workflowCost();
-  if(!priced && !videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
+  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy();   // a finished step that still stands isn't bought again
+  if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
+  const { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes();   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && byId(l.from.node)?.fields?.branch===true);
   const ranged = off3d && hi>lo;
   const figure = ranged ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : `${exact?"":"~"}${fmtUsd(usd)}`;
+  const steps = priced+unpriced, again = whole.priced+whole.unpriced-steps;
   const amt = priced ? `<span class="rn-run" aria-hidden="true">▶</span><b>${figure}</b>&nbsp;` : "";
   // When any image node asks for GIF, the dollar figure is only the priced subtotal — label it so.
   el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
     ? amt + `${esc(t("subtotal + unknown GIF"))}`
-    : (demo ? amt + `${esc(t("with live models"))}` : branching ? amt + `${esc(t("all branches"))}` : amt + `${esc(t("to run"))}`);
+    : (demo ? amt + `${esc(t("with live models"))}` : branching ? amt + `${esc(t("all branches"))}` : !buy ? amt + `${esc(t("to run"))}`
+      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)));
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
+      : !steps ? t("▶ Run uses the finished results again. No model is paid.")
       : t(priced>1 ? "Estimated cost to ▶ Run all — {n} paid nodes" : "Estimated cost to ▶ Run all — {n} paid node").replace("{n}",()=>priced)
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
+    + (steps && again>0 ? "\n" + t("Finished paid steps that are used again: {n}.").replace("{n}",()=>again) : "")
     + (gifUnknown ? "\n" + t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill") : "")
     + (branching ? "\n" + t("The estimate includes all branches. You pay for the steps that run.") : "")
     + (estimate ? "\n" + t("Video, text & audio are estimates: the real bill depends on clip length, tokens and characters.") : "")
@@ -15642,6 +15647,246 @@ function nodeSig(n, inp){
   const f = {...n.fields}; delete f.sel; delete f.brush; delete f.model3dOutKey;   // display-only knobs (variation pick, inpaint brush radius) + persistence id don't change the output
   return JSON.stringify({ t:n.type, f, inp });
 }
+/* ---------- finished results, kept for the next visit ----------
+   A reload used to lose every result, so running the last step again paid for all the steps before it. Now each finished
+   result stays in this browser with what it was made from. It comes back the first time its workspace opens, only on a
+   step whose settings, wires and earlier steps are the same, and only for the account that made it. A run then uses it
+   under the same rule as within one visit (see runGroup). The graph itself never holds it, so shared and exported
+   workflows don't either. Closing a workspace deletes its results. A browser that stores nothing works as before. */
+const RESULTS_KEPT = 400*1024*1024, RESULT_MAX = 80*1024*1024;   // for all of them, the oldest make room; for one step
+const GIVES_FIELDS = /^(text|choice|upload|aupload|vupload|mupload|comment)$/;   // what they give is on the card: nothing to keep
+// A link in one of these outputs is text, not a file. Decide passes its text on under the names of its answers.
+const givesText = (type, port)=> type==="decide" ? port!=="image" : /^(text|thinking|report|layout|json)$/.test(port);
+const MADE = new WeakMap();       // a step's outputs → the settings, wires and earlier results they were made from
+const RESULT_ID = new WeakMap();  // a step's outputs → a name for them that lasts longer than the visit
+const CARRIED = new WeakMap();    // outputs of an earlier visit → the fingerprint of the request that made them
+const FILE_LINKS = new Map();     // the file of such an output → its public link, which may have expired since
+const LINK_FILES = new Map();     // a public link this visit made → its file while that is being kept, then null
+const NEWEST = new Map();         // where a result is stored → the outputs that belong there now
+const keptShown = new Set();      // workspaces whose results came back in this visit
+let keptLoading = null;           // a run waits for this
+const shaHex = async (data)=> Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", typeof data==="string" ? new TextEncoder().encode(data) : data)), b=> b.toString(16).padStart(2, "0")).join("");
+const sortedJson = (v)=> JSON.stringify(v, (_, x)=> x && typeof x==="object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b)=> a[0]<b[0] ? -1 : 1)) : x);
+// The settings of a card, without what nodeSig leaves out too.
+function ownFields(n){ const f = { ...n.fields }; delete f.sel; delete f.brush; delete f.model3dOutKey; return f; }
+// Taken when a run starts: an edit made while it runs must not count as what it was made from.
+function madeFrom(n, seen = new Map()){   // seen: one picture of the graph. null while a step is being read, so a loop ends
+  if(seen.has(n.id)) return seen.get(n.id);
+  seen.set(n.id, null);
+  const fields = Object.fromEntries(Object.entries(ownFields(n)).map(([k, v])=> [k, v && typeof v==="object" ? JSON.parse(JSON.stringify(v)) : v]));
+  const wires = graph.links.filter(l=> l.to.node===n.id).map(l=>{
+    const src = byId(l.from.node);
+    return { port:l.to.port, from:l.from.node, out:l.from.port, pick:src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
+  });
+  const made = { type:n.type, fields, wires };
+  seen.set(n.id, made);
+  return made;
+}
+const madePrints = new WeakMap();
+function madePrint(made){
+  if(!made) return "";
+  if(!madePrints.has(made)) madePrints.set(made, Promise.all(made.wires.map(async w=> [w.port, w.from, w.out, w.pick, await madePrint(w.made)].join("\n")))
+    .then(wires=> shaHex(sortedJson([made.type, made.fields, wires.sort()]))));
+  return madePrints.get(made);
+}
+// The request a signature describes, with every file replaced by its content: a local address changes with each visit.
+const fileDigests = new Map();
+function fileDigest(v){
+  if(!fileDigests.has(v)) fileDigests.set(v, (async ()=>{
+    if(/^data:/.test(v)) return shaHex(dataUrlToBytes(v));
+    const file = /^blob:/.test(v) ? await (await fetch(v)).blob() : await LINK_FILES.get(v);
+    return shaHex(await file.arrayBuffer());
+  })().catch(()=> null).then(d=>{ if(!d || /^data:/.test(v)) fileDigests.delete(v); return d || v; }));
+  return fileDigests.get(v);
+}
+async function requestPrint(sig){
+  const files = new Map(), sent = JSON.parse(sig, (_, v)=>{ if(typeof v==="string" && (/^(blob|data):/.test(v) || LINK_FILES.has(v))) files.set(v, ""); return v; });
+  for(const v of files.keys()) files.set(v, await fileDigest(v));
+  return shaHex(sortedJson(JSON.parse(JSON.stringify(sent), (_, v)=> files.get(v) || v)));
+}
+let resultsDb = null;
+function openResults(){
+  return resultsDb ||= new Promise((res, rej)=>{
+    const req = indexedDB.open("nanoodle-results", 1);
+    req.onupgradeneeded = ()=> req.result.createObjectStore("results", { keyPath:"k" }).createIndex("ws", "ws");
+    req.onsuccess = ()=>{ req.result.onversionchange = req.result.onclose = ()=>{ req.result.close(); resultsDb = null; }; res(req.result); };
+    req.onerror = req.onblocked = ()=>{ resultsDb = null; rej(req.error || new Error("blocked")); };
+  });
+}
+// work gets the store and returns a request, or nothing. Resolves once everything is written.
+async function inResults(mode, work){
+  const db = await openResults();
+  return new Promise((res, rej)=>{
+    const tx = db.transaction("results", mode), req = work(tx.objectStore("results"));
+    tx.oncomplete = ()=> res(req?.result); tx.onabort = tx.onerror = ()=> rej(tx.error);
+  });
+}
+async function trimResults(room){
+  const all = (await inResults("readonly", s=> s.getAll())).sort((a, b)=> b.at-a.at);   // the newest first
+  let bytes = 0; const old = all.filter(r=> (bytes += r.bytes) > room);
+  if(old.length) await inResults("readwrite", s=>{ old.forEach(r=> s.delete(r.k)); });
+}
+// Outputs as they are stored: a file is a Blob, which stays on disk until it is needed. Throws when a file can't be read,
+// because a link alone may stop working any day.
+function packResult(type, out){
+  const packed = new Map(); let bytes = 0;
+  const foreign = (v)=> endpointUrlIsLocal(v) && !ownLocalLinks.has(v);   // leads into the user's network, but isn't from there: never opened
+  const pack = async (v, text)=>{
+    if(v && typeof v==="object"){
+      if(Array.isArray(v)) return Promise.all(v.map(x=> pack(x, text)));
+      return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await pack(x, text)])));
+    }
+    const link = !text && typeof v==="string" && /^https?:/i.test(v);
+    if(!link && (text || !(typeof v==="string" && /^(blob:|data:[^,]{1,99};base64,)/.test(v)))){ bytes += typeof v==="string" ? v.length : 8; return v; }
+    if(!packed.has(v)){   // one picture can be there twice: the one that was picked, and in the list
+      if(link && foreign(v)) throw new Error("local link");
+      if(link && !LINK_FILES.get(v)) LINK_FILES.set(v, fetch(v, { signal:AbortSignal.timeout(120000) }).then(async r=>{
+        const file = r.ok && !(r.redirected && foreign(r.url)) && await r.blob(); if(!file?.size || /^text\/html/.test(file.type)) throw new Error("no file");   // an error page is not the result
+        return file;
+      }));
+      packed.set(v, (async ()=>{
+        const file = link ? await LINK_FILES.get(v) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)], { type:v.slice(5, v.indexOf(";base64,")) });
+        bytes += file.size;
+        return { keptFile:file, ...(link ? !endpointUrlIsLocal(v) && { link:v } : /^data:/.test(v) ? { head:v.slice(0, v.indexOf(",")+1) } : {}) };
+      })());
+    }
+    return packed.get(v);
+  };
+  return Promise.all(Object.entries(out).map(async ([port, v])=> [port, port==="assets" && v ? { keptJson:await pack(JSON.parse(v)) } : await pack(v, givesText(type, port))]))   // the list of a 3D step's files is text
+    .then(all=> Object.fromEntries(all)).then(result=> ({ result, bytes, links:[...packed.keys()].filter(v=> LINK_FILES.has(v)) }));
+}
+async function unpackResult(v, seen = new Map()){
+  if(!v || typeof v!=="object") return v;
+  if(Array.isArray(v)) return Promise.all(v.map(x=> unpackResult(x, seen)));
+  if(v.keptJson) return JSON.stringify(await unpackResult(v.keptJson, seen));
+  if(!v.keptFile) return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await unpackResult(x, seen)])));
+  if(!seen.has(v)) seen.set(v, (async ()=>{
+    if(v.head) return v.head + await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result.split(",")[1]); fr.onerror = ()=> rej(fr.error); fr.readAsDataURL(v.keptFile); });
+    const url = URL.createObjectURL(v.keptFile);
+    if(v.link) FILE_LINKS.set(url, v.link);
+    return url;
+  })());
+  return seen.get(v);
+}
+const accountPrint = (key)=> key ? shaHex("nanoodle results "+key) : "";
+// After a step finished. Never throws and is never waited for: keeping a result is extra.
+async function keepResult(n, out, sig, made, key){
+  MADE.set(out, made);
+  if(GIVES_FIELDS.test(n.type) || typeof indexedDB==="undefined") return;
+  const ws = readWorkspaces()?.active, k = ws+"|"+n.id; if(!ws) return;
+  NEWEST.set(k, out); RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
+  const packing = packResult(n.type, out);   // starts reading links now, so a later step's fingerprint finds the file
+  try{
+    const { result, bytes, links } = await packing;
+    // Files that are still to download, or a 3D format that only the link tells: the step would show the wrong thing.
+    if(LATE_FILES.has(out) || n.type==="model3d" && links.some(v=> /^\.(gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip)$/.test(fileExt({ url:v })))) throw new Error("incomplete");
+    await Promise.all(links.map(fileDigest));   // a later step's fingerprint needs only this
+    links.forEach(v=> LINK_FILES.set(v, null));
+    if(bytes>RESULT_MAX) throw new Error("too large");
+    const row = { k, ws, node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
+      out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), bytes, at:Date.now() };
+    if(NEWEST.get(k)!==out) return;   // run again since, or its workspace was closed
+    try{ await inResults("readwrite", s=> s.put(row)); }
+    catch(_){ await trimResults(RESULTS_KEPT/4); if(NEWEST.get(k)===out) await inResults("readwrite", s=> s.put(row)); }   // the disk is full
+    await trimResults(RESULTS_KEPT);
+  }catch(_){
+    packing.catch(()=>{});
+    if(NEWEST.get(k)===out) forgetResult(n);   // an older result is not this step's any more
+  }
+}
+function forgetResult(n){
+  const k = readWorkspaces()?.active+"|"+n.id;
+  NEWEST.delete(k);
+  if(typeof indexedDB!=="undefined") inResults("readwrite", s=>{ s.delete(k); }).catch(()=>{});
+}
+// Closing a workspace deletes its results. Returns them, for Undo.
+async function forgetWorkspaceResults(ws){
+  for(const k of [...NEWEST.keys()]) if(k.startsWith(ws+"|")) NEWEST.delete(k);
+  try{
+    const rows = await inResults("readonly", s=> s.index("ws").getAll(ws));
+    if(rows.length) await inResults("readwrite", s=>{ rows.forEach(r=> s.delete(r.k)); });
+    return rows;
+  }catch(_){ return []; }
+}
+const returnWorkspaceResults = (rows)=> rows?.length && inResults("readwrite", s=>{ rows.forEach(r=> s.put(r)); }).catch(()=>{});
+// Puts the kept results of the workspace on screen back on their cards, once in a visit.
+function showKeptResults(){
+  const ws = readWorkspaces()?.active, canvas = graph, key = getKey();
+  let late = false;
+  if(!ws || keptShown.has(ws) || typeof indexedDB==="undefined" || !graph.nodes.length) return;
+  keptShown.add(ws);
+  const job = (async ()=>{
+    const [rows, by] = await Promise.all([inResults("readonly", s=> s.index("ws").getAll(ws)), accountPrint(key)]), ready = [], now = new Map();
+    for(const row of rows){
+      const n = byId(row.node);
+      if(!n || n.type!==row.type || (row.by && row.by!==by) || await madePrint(madeFrom(n, now))!==row.made) continue;
+      try{ ready.push([row, await unpackResult(row.out)]); }catch(_){}   // its file is gone
+    }
+    if(graph!==canvas){ keptShown.delete(ws); return showKeptResults(); }   // the canvas was rebuilt meanwhile
+    if(getKey()!==key) return;
+    const placed = new Map(ready.filter(([row])=>{ const n = byId(row.node); return n && !MADE.has(n.out) && !(late && runningNodes.has(n.id)); }).map(([row, out])=> [byId(row.node), [row, out]]));
+    for(const [n, [row, out]] of placed){
+      if(out.images?.[n.fields.sel]) out.image = out.images[n.fields.sel];
+      n.out = out; delete n._sig;
+      CARRIED.set(out, row.request); RESULT_ID.set(out, row.id);
+      if(row.by) paidOutputCredentials.set(out, key);
+      if(row.notes) SENT_NOTES.set(out, row.notes);
+      if(row.glb) GLB_MADE.add(out);
+    }
+    for(const [n, [row]] of placed){   // as it was when it was compared: a card may have been edited since
+      const made = now.get(n.id), uses = new Map(row.uses);
+      made.wires.forEach(w=>{ const has = byId(w.from)?.out; w.result = has && RESULT_ID.get(has)===uses.get(w.port+" "+w.from+" "+w.out) ? has : null; });   // null: the step before it was run again since
+      MADE.set(n.out, made);
+    }
+    for(const n of placed.keys()){
+      showResult(n); setStatus(n, "done");
+      for(const l of graph.links){
+        const dn = l.from.node===n.id && byId(l.to.node); if(!dn) continue;
+        if(dn.type==="inpaint" && !dn.fields.image) rerenderNode(dn);
+        if(l.to.port==="model") refreshPickedModel(dn);
+        if(dn.type==="endpoint" && /^(mode|url)$/.test(l.to.port)) refreshEndpointUI(dn);
+      }
+    }
+    if(placed.size){ refreshRunEstimate(); redraw(); }
+  })().catch(()=>{});
+  const wait = keptLoading = Promise.race([job, new Promise(r=> setTimeout(r, 5000)).then(()=>{ late = true; })]).then(()=>{ if(keptLoading===wait) keptLoading = null; });
+}
+// A file of an earlier visit goes out by its public link while that works, as it did then. Otherwise the file itself goes.
+async function withLiveLinks(inp){
+  const live = async (v)=>{
+    if(Array.isArray(v)) return Promise.all(v.map(live));
+    const link = FILE_LINKS.get(v); if(!link) return v;
+    const stop = new AbortController(), timer = setTimeout(()=> stop.abort(), 8000);
+    try{ return (await fetch(link, { signal:stop.signal })).ok ? link : v; }
+    catch(_){ return v; }
+    finally{ clearTimeout(timer); stop.abort(); }
+  };
+  return Object.fromEntries(await Promise.all(Object.entries(inp).map(async ([k, v])=> [k, await live(v)])));
+}
+// Is a step's result still what its card and wires would make? Then a run uses it for the steps after it.
+function resultStands(n, seen = new Map()){
+  if(seen.has(n.id)) return seen.get(n.id);
+  seen.set(n.id, false);   // a loop never stands
+  const made = n.out && Object.keys(n.out).length ? MADE.get(n.out) : null;
+  const stands = !!made && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
+  seen.set(n.id, stands);
+  return stands;
+}
+function sameMaking(made, n, seen){
+  const now = graph.links.filter(l=> l.to.node===n.id), fields = ownFields(n);
+  const same = (a, b)=> a===b || (a && b && typeof a==="object" && typeof b==="object" && sortedJson(a)===sortedJson(b));
+  return made.type===n.type && [...new Set([...Object.keys(fields), ...Object.keys(made.fields)])].every(k=> same(fields[k], made.fields[k]))
+    && now.length===made.wires.length && now.every(l=>{
+      const src = byId(l.from.node), w = made.wires.find(w=> w.port===l.to.port && w.from===l.from.node && w.out===l.from.port);
+      if(!src || !w) return false;
+      return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(src.fields.sel || 0) && resultStands(src, seen);
+    });
+}
+// The paid steps ▶ Run would pay for now: every last step of a flow, and each step before it whose result doesn't stand.
+function stepsToBuy(){
+  const seen = new Map();
+  return graph.nodes.filter(n=> isPaidNanoType(n.type) && !(resultStands(n, seen) && (isSeeded(n) || graph.links.some(l=> l.from.node===n.id))));
+}
 /* =====================================================================
    nanoodle-js DELEGATION (default ON) — replace-prep Phase F.
    Twin of play.html's Phase-E shim: when enabled, NETWORK nodes' payload
@@ -16295,6 +16540,7 @@ async function runGroup(seedIds, ctx){
     for(const id of order){                            // topo order → every dep's promise exists before we read it
       const deps = depsOf(id);
       done[id] = (async ()=>{
+        if(typeof keptLoading!=="undefined" && keptLoading) await keptLoading;   // results of an earlier visit are on their way
         await Promise.all(deps.map(d=> done[d]));       // wait on this node's inputs only
         const n = byId(id); if(!n) return;
         // Stop on this Play's seed: don't start (or re-roll) the seed itself.
@@ -16434,7 +16680,9 @@ async function runGroup(seedIds, ctx){
         let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : /^(trim|extractaudio)$/.test(n.type) ? withSoundUse(fitted.rn, graph.links, byId) : fitted.rn;
         // Deterministic skip: a seeded node with unchanged inputs would just reproduce its existing
         // output, so surface it as done — no second charge. Blank seed = random, so never skip.
-        const sig = nodeSig(rn, inp);
+        const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n) : null;
+        // A result of an earlier visit counts as this visit's once it turns out to come from this same request.
+        if(made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
         const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
           (!paid || paidOutputCredentials.get(n.out)===credential);
         // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
@@ -16515,7 +16763,8 @@ async function runGroup(seedIds, ctx){
           try{
             let ready = inp, shaped = rn;
             if(!ctx.demo && typeof withFittedPictures==="function"){
-              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, inp);
+              if((paid || n.type==="endpoint") && typeof withLiveLinks==="function" && FILE_LINKS.size) ready = await withLiveLinks(ready);
+              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, ready);
               ready = await withFittedPictures(rn, ready);
               if(typeof withSourceShape==="function") shaped = await withSourceShape(rn, ready);
               n._runCtl.signal.throwIfAborted();   // fitting can take seconds: after Stop or a change of account, nothing is sent
@@ -16533,6 +16782,7 @@ async function runGroup(seedIds, ctx){
             // a demo run must never mint a real signature — the first REAL run after sign-in has to
             // regenerate everything, not "skip" onto a canned sample via the seeded-result cache
             if(ctx.demo) delete n._sig; else n._sig = sig;
+            if(made) keepResult(n, out, sig, made, credential);
             if(work) work.ok = true;
             showResult(n); setStatus(n, "done");
             if(ctx.demo) markDemoResult(n);
@@ -16548,7 +16798,7 @@ async function runGroup(seedIds, ctx){
             const workCancelled = !!(work && work.ctl && work.ctl.signal.aborted);
             const seedAlone = ctl.signal.aborted && !(work && work.holders && work.holders.size);
             if(workCancelled || seedAlone || err?.name==="AbortError"){ failed.add(id); setStopped(n); }   // neutral Stop UI; dependents still have no valid input
-            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
+            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; if(made) forgetResult(n); setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
             else {
               // An Inpaint node that just failed "no mask" is the FIRST run of the wire-then-brush flow:
               // its upstream produced the source within this same group, but the loop above skips nodes
@@ -16585,7 +16835,7 @@ async function runGroup(seedIds, ctx){
 function warnLowBalance(){
   const bal = stats.balance;
   if(bal==null) return;                                  // balance unknown → say nothing
-  const { usd, priced } = workflowCost();
+  const { usd, priced } = workflowCost(typeof stepsToBuy==="function" ? stepsToBuy() : undefined);
   if(!priced || !(usd>0) || bal>=usd) return;            // nothing priced, $0, or covered → no warning
   toast(t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}", fmtUsd(bal)).replace("{usd}", fmtUsd(usd)), "warn");
 }
@@ -20327,6 +20577,7 @@ function applyGraphData(d, opts){
       graph.nodes.forEach(n=>{ if(n.out && Object.keys(n.out).length) markDemoResult(n); });
     }
   }catch(_){}
+  try{ if(typeof showKeptResults==="function") showKeptResults(); }catch(_){}
 }
 
 const RESUME_KEY = "noodle_resume";  // sessionStorage: the graph, stashed across an OAuth full-page redirect
@@ -21158,6 +21409,7 @@ function captureClosedWorkspace(d,tab,raw){
 function recordClosedWorkspace(entry,opts){
   workspaceMediaJobs.delete(entry.tab.id);
   if(!opts || !opts.redo)wsClosedRedo.length=0;
+  if(typeof forgetWorkspaceResults==="function")entry.kept=forgetWorkspaceResults(entry.tab.id);
   wsClosedUndo.push(entry);if(wsClosedUndo.length>25)wsClosedUndo.shift();
   showWorkspaceCloseNotice();
 }
@@ -21205,6 +21457,7 @@ function restoreClosedWorkspace(){
     if(entry.mediaJobs) workspaceMediaJobs.set(entry.tab.id,entry.mediaJobs);
     else workspaceMediaJobs.delete(entry.tab.id);
     wsClosedUndo.pop();wsClosedRedo.push(entry);
+    entry.kept?.then(returnWorkspaceResults);
     renderWorkspaces();showWorkspaceCloseNotice();syncUndoBtn();
     return true;
   }catch(_){
@@ -26812,7 +27065,7 @@ $("agentmcpcopy").onclick = async ()=>{
    ====================================================================== */
 const getKey = ()=> localStorage.getItem("ngpt_key");
 const setKey = (k)=>{ k ? localStorage.setItem("ngpt_key",k) : localStorage.removeItem("ngpt_key"); renderAuth();
-  if(k){ restoreCachedBalance(); refreshBalance(); } else { stats.balance=null; cacheBalance(); paintCost(); }
+  if(k){ restoreCachedBalance(); refreshBalance(); keptShown.clear(); showKeptResults(); } else { stats.balance=null; cacheBalance(); paintCost(); }
   refreshRunEstimate(); };   // seed the bal on sign-in, clear on sign-out; toggle the run-cost chip (hidden during the free demo run)
 function renderAuth(){
   const ok = !!getKey();

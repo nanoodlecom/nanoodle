@@ -1574,4 +1574,9 @@ I18N.ja = {
   "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":"{model} は声のサンプルを公開リンクでしか受け取れません。音声入力にファイルではなくリンクを入れるか、別のモデルを選んでください。",
   "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":"{model} には声のサンプルが必要です。録音への公開リンクを入れた音声入力をつないでください。",
   "{model} can’t use a voice sample. Pick another model.":"{model} は声のサンプルを使えません。別のモデルを選んでください。",
+  "{n} paid steps":"有料ステップ {n}件",
+  "1 paid step":"有料ステップ 1件",
+  "no paid steps":"有料ステップなし",
+  "▶ Run uses the finished results again. No model is paid.":"▶ 実行では完成した結果をもう一度使います。モデルの料金はかかりません。",
+  "Finished paid steps that are used again: {n}.":"再利用する完了済みの有料ステップ: {n}件。",
 };
