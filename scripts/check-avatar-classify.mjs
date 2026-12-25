@@ -51,6 +51,7 @@ vm.createContext(idxCtx);
 vm.runInContext(
   "function videoUnitUsd(){ return 0; }\n" +
   "function applyVideoQuotePricing(_id, pricing){ return pricing || {}; }\n" +
+  extractFn(IDX, "avatarAudioMax") + "\n" +
   extractFn(IDX, "normVideo") + "\nthis.normVideo = normVideo;",
   idxCtx,
 );

@@ -145,7 +145,7 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function dimOptionsFromItem(type, m){"),
+    block(PLAY, "function dimOptionsFromItem(type, m, size){"),
     block(PLAY, "function snapImageSize(n, raw){"),
   ].join("\n");
   const ctx = { console, Math };
@@ -758,7 +758,7 @@ vm.runInContext([
     fail("editor: dimDefs no longer treats inpaint as an image-size node");
   } else ok("editor: dimDefs treats inpaint like image/edit");
 
-  if (!/type==="image" \|\| type==="edit" \|\| type==="inpaint"/.test(block(PLAY, "function dimOptionsFromItem(type, m){"))) {
+  if (!/type==="image" \|\| type==="edit" \|\| type==="inpaint"/.test(block(PLAY, "function dimOptionsFromItem(type, m, size){"))) {
     fail("play: dimOptionsFromItem no longer treats inpaint as an image-size node");
   } else ok("play: dimOptionsFromItem treats inpaint like image/edit");
 
