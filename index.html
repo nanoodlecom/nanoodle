@@ -4212,7 +4212,7 @@ function updateModelWarn(n){
     }
     // Not drifted, but it may still lack something. Say so on the card, not only when Run stops with it.
     const now = withEffectiveModel(n), shown = n.type==="lipsync" && catItem("video", now.fields.model);
-    const problem = cardProblem(now) || (shown && !shown.i2v && graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? t("This model takes no portrait, so the picture is left out.") : "");
+    const problem = cardProblem(now) || (shown && !shown.i2v && graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? t("This model takes no portrait, so the picture is left out.") : n.type==="model3d" ? unopenedNote(n) : "");
     w.hidden = !problem; w.textContent = problem && "⚠ " + problem; return;
   }
   w.hidden = false;
@@ -13060,6 +13060,12 @@ function onlyFormat(model, opts){
   if(opts.quad && opts.quad!=="false" && /^tripo3d\/(v2\.5|h3\.0|p2|convert)$/.test(model)) return "FBX";
   return { "meshy/print/multi-color":"3MF", "tripo3d/splat":"SPLAT", "speridlabs/idol":"PLY" }[model] || "";
 }
+// Said beside the model, before the run: a local step can't open what this one makes. The file itself is still good to save.
+function unopenedNote(n){
+  const { model, modelOpts={} } = effectiveModelFields(n), made = onlyFormat(model, modelOpts), to = made && localMeshSteps(n).find(x=> !(made==="PLY" && x.type==="slice-3d"));
+  return !to ? "" : t(made==="FBX" ? "Quads make this an FBX file, which {node} can’t open. Turn quads off." : "This model makes a {format} file, which {node} can’t open. Pick another model.")
+    .replace("{format}", made).replace("{node}", ()=>liveNodeLabel(to).name);
+}
 // The first of these steps, and the setting that makes this step export GLB for it, or glTF when that is what the model has. null when nothing has to change.
 function glbForLocalStep(n){
   const to = localMeshSteps(n)[0];
@@ -13156,7 +13162,6 @@ function refreshModel3dNote(n){
     if(body) body.appendChild(note);
   }
   const mods = model3dInputMods(effectiveModelFields(n).model), wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), glb = glbForLocalStep(n);
-  const { model, modelOpts={} } = effectiveModelFields(n), made = onlyFormat(model, modelOpts), shut = made && localMeshSteps(n).find(x=> !(made==="PLY" && x.type==="slice-3d"));
   let msg = "";
   if(!mods.image && wired("image")) msg = t("This model takes text only — the image wire stays, but this run ignores it.");
   else if(!mods.text && wired("prompt")) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
@@ -13166,10 +13171,9 @@ function refreshModel3dNote(n){
     msg = t(old ? "{node} can’t open the file this step made. Run this step again to export GLB." : "This step will export GLB, because {node} can’t open other formats.")
       .replace("GLB", /^gltf$/i.test(Object.values(glb.extra)[0]) ? "glTF" : "GLB").replace("{node}", ()=>liveNodeLabel(glb.to).name);
   }
-  else if(shut) msg = t(made==="FBX" ? "Quads make this an FBX file, which {node} can’t open. Turn quads off." : "This model makes a {format} file, which {node} can’t open. Pick another model.")
-    .replace("{format}", made).replace("{node}", ()=>liveNodeLabel(shut).name);
   note.hidden = !msg;
   note.textContent = msg;
+  updateModelWarn(n);
 }
 function releaseGlb(n, which){
   if(!n) return;

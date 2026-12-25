@@ -293,12 +293,16 @@ async function browser() {
     // glTF where the model has no GLB, and a word before the run where it makes neither.
     const shut = { gltf: step("tripo3d/convert", { model: "mesh" }), quads: step("tripo3d/v2.5", { image: "photo" }, { quad: true }), print: step("meshy/print/multi-color", { model: "mesh" }), splat: step("speridlabs/idol", { image: "photo" }), spz: step("tripo3d/splat", { image: "photo" }) };
     await load({ ...shut, ...Object.fromEntries(Object.keys(shut).map((id) => ["on" + id, ["render3d", {}, { model: id + ".model" }]])) });
-    got = JSON.parse(await run(`JSON.stringify(${JSON.stringify(Object.keys(shut))}.map((id) => byId(id).el.querySelector("[data-m3d-note]").textContent))`));
-    const cant = (format) => `This model makes a ${format} file, which Render 3D can’t open. Pick another model.`;
-    ok(JSON.stringify(got) === JSON.stringify(["This step will export glTF, because Render 3D can’t open other formats.", "Quads make this an FBX file, which Render 3D can’t open. Turn quads off.", cant("3MF"), cant("PLY"), cant("SPLAT")]), "the card says what Render 3D can't open: " + JSON.stringify(got));
+    got = JSON.parse(await run(`JSON.stringify(${JSON.stringify(Object.keys(shut))}.map((id) => byId(id).el.querySelector(id === "gltf" ? "[data-m3d-note]" : "[data-mw]").textContent))`));
+    const cant = (format) => `⚠ This model makes a ${format} file, which Render 3D can’t open. Pick another model.`;
+    ok(JSON.stringify(got) === JSON.stringify(["This step will export glTF, because Render 3D can’t open other formats.", "⚠ Quads make this an FBX file, which Render 3D can’t open. Turn quads off.", cant("3MF"), cant("PLY"), cant("SPLAT")]), "the card says what Render 3D can't open: " + JSON.stringify(got));
     const slices = { ...shut, ongltf: ["slice-3d", {}, { model: "gltf.model" }], onsplat: ["slice-3d", {}, { model: "splat.model" }] };
     await four(slices, ["gltf", "splat"], ({ posts }, at) => ok(posts.find((b) => b.model === "tripo3d/convert").format === "GLTF", "glTF is asked for" + at + JSON.stringify(posts)));
-    ok(await run(`byId("splat").el.querySelector("[data-m3d-note]").hidden`), "Slice 3D opens a PLY splat");
+    ok(await run(`byId("splat").el.querySelector("[data-mw]").hidden`), "Slice 3D opens a PLY splat");
+    await load({ quads: shut.quads, show: ["render3d", {}, {}] }); const quads = () => run(`byId("quads").el.querySelector("[data-mw]").textContent`), before = await quads();
+    await run(`connect("quads", "model", "show", "model"), 0`); const wired = await quads();
+    await run(`{ const el = byId("quads").el.querySelector('[data-of="quad"]'); el.checked = false; el.value = "false"; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")); }`);
+    ok(!before && /^⚠ Quads/.test(wired) && !await quads(), "the note comes with the wire and goes with the quads: " + JSON.stringify([before, wired, await quads()]));
     // Meshy N1 paints from a picture. Without one the run stops, before the Text to Image step above it too.
     const n1 = { texture_model: "meshy-n1" }, bare = /3D model: Meshy N1 paints from a picture/;
     for (const engine of ["0", "1"]) {
