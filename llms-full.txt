@@ -299,7 +299,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 40 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 41 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -345,6 +345,7 @@ The editor registers 40 node types. Titles and one-line descriptions below are t
 - `combine` — 🎬 Combine videos: Join clips end-to-end into one video
 - `soundtrack` — 🎚 Soundtrack: Video + audio → video (add music / narration)
 - `trimvideo` — 🎞️ Trim video: Cut a video to a start + length, or make it small enough to send
+- `vlettering` — 🎬 Video lettering: Words that move, alone or over a video
 - `lipsync` — 🎭 Avatar / lipsync: Image + audio → talking video
 
 ### Audio

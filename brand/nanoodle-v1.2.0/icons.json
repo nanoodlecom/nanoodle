@@ -159,6 +159,11 @@
       "kind": "video",
       "path": "M3 5H21V19H3ZM7 10V14M12 8V16M17 11V13"
     },
+    "vlettering": {
+      "label": "Video lettering",
+      "kind": "video",
+      "path": "M3 5H21V19H3ZM7 16L10 8L13 16M8.1 13.5H11.9M16 9V16M14.5 11H18"
+    },
     "lipsync": {
       "label": "Avatar / lipsync",
       "kind": "video",
