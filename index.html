@@ -9406,33 +9406,20 @@ async function fitPortrait(n, image, audio){
   notePictures(n, fitted);
   return image ? fitted[0].url : image;
 }
-// Give the library the same picture fitting, and its avatar step the same limits and notes as the built-in one.
+// Give the library the same picture fitting. An avatar's portrait was fitted beside its sound before the library
+// gets it (njsRunFor), so there only a sound that was trimmed after a refusal can ask for less.
 function fitForLibrary(ctx, n){
-  if(n.type!=="lipsync"){
-    ctx.fitImage = async (url, opts)=>{
-      const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
-      if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
-      const p = fitted[0];
-      if(p.w){
-        notePictures(n, fitted);
-        if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
-      }
-      return p.url;
-    };
-    return;
-  }
-  const send = ctx.video;
-  let whole;   // the portrait as it came in: only the video call below knows how much room the audio leaves
-  ctx.fitImage = async (url)=> whole = url;
-  ctx.video = async (model, prompt, opts, image)=>{
-    const portrait = await fitPortrait(n, image && (whole || image), opts && opts.audioDataUrl);
-    try{ return await send(model, prompt, opts, portrait); }
-    catch(e){
-      // Refused for its size although it fits here: final. A plain error keeps the library from retrying with 15 s of audio.
-      if(/\blarge\b|\binline\b|4 MB/i.test(e.message) && !/up to\s+\d/i.test(e.message)) throw new Error(e.message, { cause:e });
-      throw e;
+  ctx.fitImage = async (url, opts)=>{
+    const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
+    if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+    const p = fitted[0];
+    if(p.w){
+      notePictures(n, fitted);
+      if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
     }
+    return p.url;
   };
+  if(n.type!=="lipsync") return;
   ctx.trimAudio = async (url, start, len, rate)=>{
     const tmp = await trimAudioToWavUrl(url, start, len, rate, (total)=> noteTrim(n, len, total));
     try{ return await urlToDataUrl(tmp); } finally { URL.revokeObjectURL(tmp); }
@@ -14103,6 +14090,8 @@ function njsRunFor(type, rn, inp, n){
     const ctx = njsCtx(E, n, key, jobs);
     ctx.catalog = await njsCatalogs();
     fitForLibrary(ctx, rn);
+    const portrait = type==="lipsync" && await fitPortrait(rn, inp2.image, isLocalMedia(inp2.audio) ? inp2.audio : null);
+    if(portrait) inp2 = { ...inp2, image:portrait };
     // leftover size / duration / resolution / aspect snap — njs is the default send path; library posts these fields raw
     // (dimDefs is empty for a type without them)
     applyDimFields(rn.fields, dimDefs(rn.type, rn.fields.model, rn.fields));
