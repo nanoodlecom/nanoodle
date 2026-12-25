@@ -17851,12 +17851,12 @@ window.NoodleApp = (function () {
   }
   // LTX-2.5 can render the video of a 3D layout in the look of a picture.
   const isLayoutJob = (opts)=> (opts || {}).mode==="layout-to-render";
-  // The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some go by the size of the clip. That shows only
+  // The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some, and Shot Edit, go by the size of the clip. That shows only
   // when it runs, so those count on 1080p, whatever size was left from another mode.
   function modePricing(it, opts){
-    const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default]; if(!p) return it.pricing;
+    const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default] || (all.per_second_by_input_short_side ? all : null); if(!p) return it.pricing;
     const rate = (p.per_second_by_output_short_side || p.per_second_by_input_short_side || {}).up_to_1080 ?? (p.per_second_by_input_pixel_count || {}).up_to_2073600;
-    return rate==null ? p : { ...p, unit:"input_video_second", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
+    return rate==null ? p : { ...p, unit:"input_video_second", default_resolution:p.default_resolution || "1080p", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
   }
   // The most seconds of sound such a mode takes, or null.
   const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maximum_billable_duration || null;
