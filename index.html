@@ -689,10 +689,12 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   /* bottom-left corner pills — the quiet 📚 Examples entry lives here */
   #cornerpills{ position:fixed; left:1rem; bottom:1rem; z-index:120; display:flex; align-items:flex-end; gap:.5rem; flex-wrap:wrap; pointer-events:none }
   #cornerpills > *{ pointer-events:auto }
-  #examples, #githublink{ display:flex; align-items:center; gap:.4rem; cursor:pointer; padding:.55rem .85rem;
+  #examples, #githublink, #holidayoff:not([hidden]){ display:flex; align-items:center; gap:.4rem; cursor:pointer; padding:.55rem .85rem;
              border:1px solid var(--line); border-radius:2rem; font:inherit; font-size:.84rem; font-weight:600;
              color:var(--dim); background:var(--panel); box-shadow:0 4px 14px #0005; text-decoration:none }
-  #examples:hover, #githublink:hover{ color:var(--ink); border-color:var(--accent) }
+  #examples:hover, #githublink:hover, #holidayoff:hover{ color:var(--ink); border-color:var(--accent) }
+  #cornerpills > #holidayoff:not([hidden]){ align-self:stretch; padding-inline:.65rem }
+  #holidayoff svg{ width:17px; height:17px; flex:none }
 
   /* Hosted MCP in the editor toolbar */
   #agentmenu{ position:relative }
@@ -1162,11 +1164,24 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     #sitelinks{ flex-direction:column; gap:0; align-items:flex-end; right:.6rem; bottom:calc(var(--db-h,3rem) + .4rem) }
     #sitelinks > span{ display:none }
   }
+  @media (max-width:960px){ body:has(#egpanel:not([hidden])) #holidayoff{ display:none } }
   @media (max-width:415px){
     #cornerpills{ left:.5rem; gap:.3rem }
-    #examples, #githublink{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
-    #cornerpills [aria-hidden]{ display:none }
+    #examples, #githublink, #holidayoff{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
+    #cornerpills > :not(#holidayoff) > [aria-hidden]{ display:none }
     #sitelinks{ font-size:.73rem }
+  }
+  /* Three buttons need the small size on a wider phone too. */
+  @media (max-width:480px){
+    #cornerpills:has(#holidayoff:not([hidden])){ left:.5rem; gap:.3rem }
+    #cornerpills:has(#holidayoff:not([hidden])) > *{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
+    #cornerpills:has(#holidayoff:not([hidden])) > :not(#holidayoff) > [aria-hidden]{ display:none }
+  }
+  /* On the narrowest, GitHub is its star while the third one is there. */
+  @media (max-width:359px){
+    #cornerpills:has(#holidayoff:not([hidden])) > #githublink{ font-size:0; gap:0 }
+    #cornerpills:has(#holidayoff:not([hidden])) > #githublink > [aria-hidden]{ display:block }
+    body:has(#holidayoff:not([hidden])) #sitelinks{ font-size:.67rem }
   }
   @media (max-width:480px){
     /* fill the width so the orientation line flows across the screen instead of into a narrow column,
@@ -1687,9 +1702,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #emptycanvas:not([hidden]) ~ #holidays .fest-night{ opacity:.92 }
   #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .fest-dust,
   #emptycanvas:not([hidden]) ~ #holidays .fest-dust{ opacity:.65 }
-  :is(#holidays,#holidaytoggle):not([data-season="christmas"]) .fest-xmas,
-  :is(#holidays,#holidaytoggle):not([data-season="new-year"]) .fest-ny,
-  :is(#holidays,#holidaytoggle):is([data-season="christmas"],[data-season="new-year"]) .fest-any{ display:none }
+  :is(#holidays,#holidaytoggle,#holidayoff):not([data-season="christmas"]) .fest-xmas,
+  :is(#holidays,#holidaytoggle,#holidayoff):not([data-season="new-year"]) .fest-ny,
+  :is(#holidays,#holidaytoggle,#holidayoff):is([data-season="christmas"],[data-season="new-year"]) .fest-any{ display:none }
   /* A special day brings its own scene from vendor/holidays. */
   #holidays[data-day] > .fest-night{ display:none }
   #holidaytoggle:not([hidden]){ display:flex; align-items:center; justify-content:center; gap:.55rem;
@@ -1722,7 +1737,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     @keyframes fest-fall{ from{ transform:translate(-8px,-52px); opacity:0 } 28%{ opacity:1 } 65%{ transform:translate(5px,-14px) } }
     @keyframes fest-pop{ 0%{ transform:scale(.15); opacity:0 } 58%{ transform:scale(1.04); opacity:1 } }
   }
-  @media (forced-colors:active), print{ #holidays, #holidaytoggle:not([hidden]){ display:none } }
+  @media (forced-colors:active), print{ #holidays, #holidaytoggle:not([hidden]), #holidayoff:not([hidden]){ display:none } }
 
   /* ---------- Narrow-toolbar overflow ---------- */
   #moremenu{ position:relative; display:none }
@@ -2020,6 +2035,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-image" data-kind="image" d="M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"/>
   <path id="step-drawing-edit" data-kind="image" d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"/>
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
+  <path id="step-drawing-qr" data-kind="image" d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
   <path id="step-drawing-lettering" data-kind="image" d="M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
@@ -2334,6 +2350,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
 <div id="cornerpills" role="navigation" aria-label="Examples">
 <button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg></span> <span>Examples</span></button>
 <a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true"><svg data-action-symbol="star" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 2L15 8.5L22 9.5L17 14.5L18 21L12 18L6 21L7 14.5L2 9.5L9 8.5Z"/></svg></span> <span data-no-i18n>GitHub</span></a>
+<!-- only while holiday decorations are showing -->
+<button id="holidayoff" type="button" hidden aria-label="Hide holiday decorations" title="Hide holiday decorations" aria-controls="holidays"></button>
 </div>
 
 <!-- ⛽ Refuel — opens when a run just failed for lack of credit, or from a click on the balance
@@ -7449,6 +7467,10 @@ function refreshSliceOutputs(source){
       refreshSliceOutput(n);
   }
 }
+// Where the code goes only matters once a picture is connected.
+function refreshQrCards(){
+  for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
+}
 // On a Lettering card a connected picture takes the place of a color, so that control goes away.
 function refreshLetteringCards(){
   for(const n of graph.nodes) if(n.type==="lettering" && n.el)
@@ -7887,6 +7909,26 @@ const NODE_TYPES = {
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
       return out;
+    }
+  },
+
+  qr: {
+    em:"🔳", title:"QR code", desc:"A code people can scan, grown from hedges, marble or cloth", group:"Image",
+    kw:"qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth",
+    inputs:[{name:"image", type:"image", label:"picture"}],
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    body:(n)=>`
+      <div><label>Link or text</label><textarea data-f="text" style="min-height:44px" placeholder="https://example.com">${esc(n.fields.text||"")}</textarea></div>
+      <div><label>Look</label><select data-f="look">${optsHTML([["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], n.fields.look||"snow")}</select></div>
+      <div data-qr-place hidden><label>Place on the picture</label><select data-f="place">${optsHTML([["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], n.fields.place||"bottom right")}</select></div>
+      <div class="fhint">Scan it with your phone before you print it.</div>`,
+    async run(n, inp){
+      const url = "./vendor/qr/qr.mjs", Q = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      let T; textureRedraws++;   // keeps the Texture maker's worker while this draws. See drawSharedTexture.
+      const texture = async ()=> T ||= await loadTextureModule().catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, texture, signal:runSignal(n.id),
+        onProgress:v=>setNodeProgress(n, `${t("running…")} ${Math.round(v*100)}%`) }) }; }
+      finally{ if(!--textureRedraws && !textureMaker) T?.dispose(); }
     }
   },
 
@@ -11460,6 +11502,7 @@ function refreshPortFills(){
   if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
+  if(typeof refreshQrCards==="function") refreshQrCards();
   if(typeof refreshLetteringCards==="function") refreshLetteringCards();
   try{ syncRunFailPort(); }catch(_){}
 }
@@ -13885,7 +13928,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", resize:"mode width height", lettering:"text font finish color backgroundColor",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -17566,7 +17609,8 @@ function holidayDay(date, us = inUnitedStates()){
 }
 let holidayScene = null;                               // the special day on show, once its file has loaded
 (function setupHolidays(){
-  const art = $("holidays"), toggle = $("holidaytoggle"), key = "noodle_hide_holidays";
+  const art = $("holidays"), toggle = $("holidaytoggle"), off = $("holidayoff"), key = "noodle_hide_holidays";
+  off.prepend(toggle.querySelector("svg").cloneNode(true));
   const preview = new URLSearchParams(location.search).get("holiday");
   // ?holiday=midnight starts fifteen seconds before the new year and lets it arrive.
   const shift = preview === "midnight" ? new Date(new Date().getFullYear(), 11, 31, 23, 59, 45) - Date.now() : 0;
@@ -17627,9 +17671,9 @@ let holidayScene = null;                               // the special day on sho
     const season = HOLIDAY_DAYS[day] ? HOLIDAY_DAYS[day].season || "day" : known ? preview : holidaySeason(now);
     const wasHidden = toggle.hidden;
     toggle.hidden = !season;
-    art.hidden = !season || muted;
+    art.hidden = off.hidden = !season || muted;
     if(season){
-      toggle.dataset.season = art.dataset.season = season;
+      toggle.dataset.season = off.dataset.season = art.dataset.season = season;
       toggle.setAttribute("aria-pressed", String(!muted));
       toggle.title = muted ? t("Show holiday decorations") : t("Hide holiday decorations");
       $("holidayyear").textContent = newYear();
@@ -17642,10 +17686,18 @@ let holidayScene = null;                               // the special day on sho
     clearTimeout(timer);
     timer = setTimeout(render, Math.min(midnight - now, 60000));
   }
-  toggle.onclick = ()=>{
-    muted = !muted;
+  function mute(on){
+    muted = on;
     try{ if(muted) localStorage.setItem(key, "1"); else localStorage.removeItem(key); }catch{}
     render();
+  }
+  toggle.onclick = ()=> mute(!muted);
+  // The button in the corner goes away with the decorations, so say where they come back.
+  off.onclick = ()=>{
+    const focused = document.activeElement === off;
+    mute(true);
+    if(focused) $("examples").focus({ preventScroll:true });
+    toast(toggle.closest("#morepop") ? "Hidden. Show again from ⋯" : "Hidden. Show again at the top");
   };
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) render(); });
   window.addEventListener("pageshow", render);
@@ -25614,6 +25666,8 @@ $("signout").onclick = ()=> setKey(null);
     const m = catItem("chat", model), list = m && m.reasoningEfforts;
     if(list) return list.includes(DESCRIBE_EFFORT) ? DESCRIBE_EFFORT : null;
     return model===DESCRIBE_DEFAULT_MODEL ? DESCRIBE_EFFORT : null; };
+  // How the planner sees the workflow and writes its edit: "lines" (vendor/describe/graph-lines.mjs) or "json", as before.
+  const DESCRIBE_FORMAT = "lines";
   // Output budgets are provider-managed; legacy app caps are ignored.
   const MEDIA_KEYS = new Set(["image","audio","video","mask","texture"]);   // texture: the recipe behind an upload's picture
 
@@ -25640,7 +25694,7 @@ $("signout").onclick = ()=> setKey(null);
       mode:"pick|choose|score|yesno (default pick)", question:"what to decide (optional; a sensible default per mode)",
       options:"choose mode: the labels, one per line (2–255)", levels:"score mode: the scale, worst first, one per line (2–10; default poor/okay/good/great)",
       gate:"yesno mode: true = a no stops the run here; nothing downstream runs or bills",
-    }, note:"text port = what to judge (or the brief, in pick mode); image-capable decision models grow img1…img4. Outputs: text = the answer (pick: image N · choose: the label · score: 1…N, fractional · yesno: yes|no); image = the winning image in pick mode, else the first wired image passed through. Pick the best of several Image nodes by wiring each into img1, img2, …" },
+    }, out:"text:text, image:image, and yes:text, no:text when fields.branch is true", note:"text port = what to judge (or the brief, in pick mode); image-capable decision models grow img1…img4. Outputs: text = the answer (pick: image N · choose: the label · score: 1…N, fractional · yesno: yes|no); image = the winning image in pick mode, else the first wired image passed through. Pick the best of several Image nodes by wiring each into img1, img2, …" },
     image:{ main:"prompt", fields:{
       model:"image model id (optional)", prompt:"image prompt", size:"e.g. 1024x1024 or catalog tier",
       aspect:"output shape (FIBO 1.5: 1:1 / 16:9 / … — size stays 1mp/4mp)",
@@ -25662,6 +25716,8 @@ $("signout").onclick = ()=> setKey(null);
       note:"Wire a model or rigged GLB into model. One frame uses its rest pose or a named clip’s start. Multiple frames sample a named clip or the first animation and pack the bottom-to-top tile strips into an animated PNG on sheet. image is a preview." },
     "sprite-stack-render":{ fields:{ yaw:"degrees", pitch:"0–90 degrees", spacing:"0–4", scale:"1–8", turntable:"boolean",
       duration:"0.25–30 seconds", fps:"1–60", yawStart:"degrees", yawEnd:"degrees" }, note:"Wire slice-3d.sheet into sheet. An animated sheet produces a fixed-yaw MP4 by default. Enable turntable to rotate while the poses play." },
+    qr:{ main:"text", fields:{ text:"the link, wallet address or words to put in the code", look:"snow (hedges in snow, default) | lawn | marble | walnut | velvet | cotton | plain (black and white)", place:"with image wired: bottom right (default) | bottom left | top right | top left | center" },
+      note:"Free, on the device. Without image the result is a 1024 px code. With image the code is set on that picture and still scans, so put this step last, after image or edit: a picture model that redraws the code can break it." },
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
     lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
@@ -25678,7 +25734,7 @@ $("signout").onclick = ()=> setKey(null);
       resolution:"catalog resolution tier (optional)",
     }, note:"ref-capable edit models (seedance-2.0 video-edit) grow ref1… reference-image ports for character/subject swaps" },
     render3d:{ fields:{ mode:"image|video", width:"16–2048 pixels", height:"16–2048 pixels", azimuth:"degrees", elevation:"degrees", distance:"camera distance", background:"dark|light|transparent|color", isolate:"part name, index or largest", explode:"part separation", clipAxis:"none|x|y|z", clipPos:"normalized clip position", animClip:"clip name or index", animTime:"seconds", fps:"1–60", duration:"0.1–10 seconds", turntable:"degrees", clipSweep:"boolean" }, note:"Editor-local. Wire a self-contained glTF or GLB into model. Produces a PNG or an H.264 MP4." },
-    vframes:{ fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
+    vframes:{ out:"image (ports frame1,frame2,… grow with fields.frames)", fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
     combine:{ fields:{ dedup:"trim duplicate seam frame (true/false, default true)" }, note:"grows vid1, vid2, … video input ports" },
     soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)" }, note:"replaces the video's existing soundtrack" },
     lipsync:{ fields:{ model:"avatar model id (optional)", prompt:"optional direction (mood/movement)", resolution:"optional" }, note:"image + single audio → talking video; multi-speaker avatars are filtered out" },
@@ -25707,7 +25763,7 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"text prompt (chat/image/video/audio)",
       system:"system prompt (chat mode)",
       size:"image size e.g. 1024x1024 (image mode)",
-    }, note:"browser POSTs directly to the URL; never sends the NanoGPT key. Authorization is a password field — do not emit it. url, mode, and model are wirable field ports — a Choice option like /post replaces the path on the node's host, or chat · http://127.0.0.1:8787/v1/chat/completions sets both and retargets the fetch; Choice can also set model." },
+    }, out:"one port that follows fields.mode: text:text (chat, json), image:image, video:video or audio:audio", note:"browser POSTs directly to the URL; never sends the NanoGPT key. Authorization is a password field — do not emit it. url, mode, and model are wirable field ports — a Choice option like /post replaces the path on the node's host, or chat · http://127.0.0.1:8787/v1/chat/completions sets both and retargets the fetch; Choice can also set model." },
     choice:{ fields:{ options:"the choices, one per line — the selected line is the value on the wire", selected:"the pre-picked option (optional)" } },
     comment:{ fields:{ text:"the note text", color:"yellow|pink|green|blue|purple|gray" } },
   };
@@ -25715,7 +25771,7 @@ $("signout").onclick = ()=> setKey(null);
     return Object.keys(NODE_TYPES).map(type=>{
       const t = NODE_TYPES[type], a = DESC_FIELDS[type] || { fields:{} };
       const ins = (Array.isArray(t.inputs) ? t.inputs : []).map(p=>`${p.name}:${p.type}`);
-      if(t.videoInputs) ins.push("clip1:video, clip2:video, …");
+      if(t.videoInputs) ins.push("vid1:video, vid2:video, …");
       if(t.refInputs) ins.push("ref1:image, ref2:image, … (when model supports reference images)");
       if(t.endFrame) ins.push("endframe:image (when model supports last_image morph)");
       if(t.charInput) ins.push("image:image (character still — image+video->video models like wan-22-animate)");
@@ -25729,9 +25785,8 @@ $("signout").onclick = ()=> setKey(null);
       }
       if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
-      const outs = typeof t.outputs === "function"
-        ? "image (ports frame1,frame2,… grow with fields.frames)"
-        : (Array.isArray(t.outputs) ? t.outputs.map(p=>`${p.name}:${p.type}`).join(", ") || "—" : "—");
+      // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
+      const outs = a.out || ((typeof t.outputs === "function" ? t.outputs({ type, fields:{} }) : t.outputs) || []).map(p=>`${p.name}:${p.type}`).join(", ") || "—";
       const flds = Object.entries(a.fields).map(([k,v])=>`${k} (${v})`).join("; ") || "—";
       return `- ${type}: ${t.desc}. in: ${ins.join(", ")||"—"}. out: ${outs}. fields: ${flds}.${a.note?" "+a.note:""}`;
     }).join("\n");
@@ -25914,6 +25969,9 @@ $("signout").onclick = ()=> setKey(null);
     return out;
   }
 
+  // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
+  function outPort(node, port){ const o = NODE_TYPES[node.type]?.outputs;
+    return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port); }
   // ---- validation: known types, unique ids, resolvable links of matching types, feed-forward (no cycles) ----
   function validate(simple){
     const errs = []; const ids = new Set();
@@ -25927,10 +25985,8 @@ $("signout").onclick = ()=> setKey(null);
     // A node's REAL port set, derived the SAME way the editor builds ports — so we reject a wire the
     // planner aimed at a port that doesn't exist (which serializes to a phantom wire: it renders as
     // connected but the run engine finds no such input/output and carries nothing). Output ports come
-    // from the node's OWN outputs (frame ports depend on its `frames`); input ports are the static
-    // ports + the dynamic image/clip/audio/end-frame/ref slots + every wirable <textarea> field port.
-    const outPort = (node, port)=>{ const o = NODE_TYPES[node.type].outputs;
-      return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port); };
+    // from outPort above; input ports are the static ports + the dynamic image/clip/audio/end-frame/ref
+    // slots + every wirable <textarea> field port.
     const textFieldPorts = type=>{
       if(type==="text" || type==="choice" || NODE_TYPES[type].note) return [];   // pure sources / notes take no wirable text override (mirrors addFieldPorts)
       const out=[];
@@ -25990,6 +26046,23 @@ $("signout").onclick = ()=> setKey(null);
     return { ok: errs.length===0, errs };
   }
 
+  // Settings a plan writes that cannot do what it says: a file in place of the user's own, the name of a port where a
+  // wire was meant, or a value a run never reads because the wire into the same port wins.
+  function settingFaults(prev, next){
+    const was = new Map(prev.nodes.map(n=>[n.id,n])), now = new Map(next.nodes.map(n=>[n.id,n])), errs = [];
+    const source = end=>{ const i = String(end).lastIndexOf("."), n = now.get(String(end).slice(0,i)); return n && outPort(n, String(end).slice(i+1)); };
+    for(const n of next.nodes) for(const [k,v] of Object.entries(n.fields||{})){
+      const old = was.get(n.id), end = `${n.id}.${k}`, wire = next.links.find(l=> l.to===end);
+      if(old && JSON.stringify(old.fields[k])===JSON.stringify(v)) continue;
+      if(MEDIA_KEYS.has(k)) errs.push(`${end} holds media, which is the user's own and is not set as a field. It can only come in through a wire`);
+      else if(typeof v==="string" && source(v)) errs.push(`${end} is set to the text "${v}", which is the name of a port. To connect that port, write a wire`);
+      // A URL wire can carry a path that is joined to the typed host, and a 3D model is no model id.
+      else if(old && wire && !(v==="" || v==null) && source(wire.from)?.type==="text" && !(n.type==="endpoint" && k==="url"))
+        errs.push(`${end} gets its value from the wire ${wire.from} → ${end}, which wins over the field, so the new value does nothing. Change node ${wire.from.replace(/\.[^.]*$/, "")} instead, or remove that wire as well`);
+    }
+    return errs;
+  }
+
   // ---- semantic diff (what the user reviews before applying) ----
   function diff(prev, next){
     const pById = Object.fromEntries((prev.nodes||[]).map(n=>[n.id,n]));
@@ -26013,10 +26086,10 @@ $("signout").onclick = ()=> setKey(null);
   }
 
   // ---- patchling engine (the SAME vendored patchling that powers "Create app" / Customize) ----
-  // We treat the workflow as a file (noodle-graph.json, simplified view) and run the real
-  // generateDiff → parseDiffPerFile → smartapply loop. A patch that smartapply can't place on its own
+  // We treat the workflow as a file (simplified view) and ask for a diff of it with the real generateDiff.
+  // Lines are applied by key; JSON goes through parseDiffPerFile → smartapply. A patch that can't be placed
   // goes back to the planner once, with the reason (see submit), not to a second model.
-  const GRAPH_FILE = "noodle-graph.json";
+  const GRAPH_FILE = DESCRIBE_FORMAT==="lines" ? "noodle-graph.txt" : "noodle-graph.json";
   let _gd = null;
   async function lib(){ return _gd || (_gd = await import("./vendor/patchling/index.js")); }
   async function modelHint(){
@@ -26034,13 +26107,13 @@ $("signout").onclick = ()=> setKey(null);
     return L.length ? `\nExample model ids you MAY use (newest first) — only if the user names a model, otherwise leave "model" out:\n${L.join("\n")}` : "";
   }
   // Prepended to patchling's own system prompt (which already asks for a unified ```diff block).
-  async function contract(){
-    return `You are editing a node-graph workflow for "nanoodle", a browser tool that wires nano-gpt AI models into pipelines. The workflow lives in ${GRAPH_FILE}, a SIMPLIFIED view of the graph: {"nodes":[{"id","type","fields"}],"links":[{"from":"nodeId.port","to":"nodeId.port"}]}. Node positions and uploaded media are deliberately omitted — do NOT add x/y/coordinates or media data. It is a feed-forward DAG (NO cycles); a link connects an output port to an input port of the SAME type (text/image/audio/video).
+  async function contract(lines){
+    return `You are editing a node-graph workflow for "nanoodle", a browser tool that wires nano-gpt AI models into pipelines. ${lines ? lines.guide(GRAPH_FILE) : `The workflow lives in ${GRAPH_FILE}, a SIMPLIFIED view of the graph: {"nodes":[{"id","type","fields"}],"links":[{"from":"nodeId.port","to":"nodeId.port"}]}. `}Node positions and uploaded media are deliberately omitted — do NOT add x/y/coordinates or media data. It is a feed-forward DAG (NO cycles); a ${lines ? "wire" : "link"} connects an output port to an input port of the SAME type (text/image/audio/video).
 
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…) and a branching decide (yes,no). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
 ${await modelHint()}
 
 RULES for the diff:
@@ -26101,18 +26174,32 @@ RULES for the diff:
   }
   // → { rawDiff, next }  (next = simplified graph). again = the try before this one: its reply and why it couldn't be used.
   async function runGptdiff(prevSimple, instruction, model, clients, again){
-    const gd = await lib();
-    const key = getKey();
-    const before = { [GRAPH_FILE]: JSON.stringify(prevSimple, null, 2) };   // pretty → line-granular diff
+    const [gd, lines] = await Promise.all([lib(), DESCRIBE_FORMAT==="lines" && import("./vendor/describe/graph-lines.mjs")])
+      .catch(e=>{ console.warn("[describe]", e); throw new Error(t("Part of the editor couldn’t load. Check your connection and try again.")); });
+    const key = getKey(), json = { [GRAPH_FILE]: JSON.stringify(prevSimple, null, 2) };   // pretty → line-granular diff
+    const before = lines ? { [GRAPH_FILE]: lines.toLines(prevSimple) } : json;
     const env = gd.buildEnvironment(before);
     const follow = again ? [{ role:"assistant", content:again.content||again.reasoning||"(empty reply)" }, { role:"user",
-      content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, with the exact existing lines as context.` }] : [];
+      content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, ${lines ? "in the one-statement-per-line format of that file" : "with the exact existing lines as context"}.` }] : [];
     const call = again ? clients.fix : clients.gen;
-    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(), temperature:0, callLlm: async a=>{
+    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(lines), temperature:0, callLlm: async a=>{
       const reply = await call({ ...a, messages:[...a.messages, ...follow] });
       if(!reply.choices[0].message.content.trim()) throw unusable("it was empty");
       return reply;
     } });
+    if(!lines) return applyJson(gd, rawDiff, json, prevSimple, key, model);
+    try{
+      const next = lines.applyLinesDiff(prevSimple, rawDiff);
+      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links) } };
+    }catch(e){
+      if(!lines.isJson(rawDiff)) throw unusable(e.message);
+    }
+    // The planner answered in JSON all the same. That is fine where it can only mean one place.
+    // It never saw the JSON, so its line numbers say nothing about which place that is.
+    try{ return await applyJson(gd, rawDiff.replace(/^@@.*/gm, "@@").replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), json, prevSimple, key, model); }
+    catch(e){ throw e.name==="SmartApplyError" ? unusable("it is written as JSON, but the file has one statement per line", e.cards) : e; }
+  }
+  async function applyJson(gd, rawDiff, before, prevSimple, key, model){
     let parsed;
     try{ parsed = gd.parseDiffPerFile(rawDiff); }
     catch(e){ throw unusable(e.message); }   // a patch it will not read, like a rename or mismatched paths
@@ -26616,6 +26703,7 @@ RULES for the diff:
           if(!ownsTarget()) return;
           if(contentOf(serializeGraph())!==beforeContent){ changed(); return; }
           const known = faults.slice(), errs = validate(plan.next).errs.filter(e=>{ const i = known.indexOf(e); if(i>=0) known.splice(i,1); return i<0; });
+          errs.push(...settingFaults(prevSimple, plan.next));
           if(errs.length) throw unusable(errs.join("; "));
           next = plan.next;
         }catch(e){
