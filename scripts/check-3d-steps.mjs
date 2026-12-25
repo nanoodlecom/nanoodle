@@ -66,6 +66,7 @@ function stub(models) {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.href.startsWith(cdn) && /\.png$/.test(u.pathname)) return bytes(PIC, "image/png");
+    if (u.href.startsWith(cdn + "back/")) return new Response(window.meshes[u.pathname.slice(6)]);
     if (u.href.startsWith(cdn + "fbx/")) return new Response("Kaydara FBX Binary  \\x00");
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname === "/api/v1/content/height") return window.refuse-- > 0 ? new Response("later", { status: 503 }) : bytes(PIC, "image/png");
@@ -402,15 +403,21 @@ async function browser() {
     await link("show_model", "https://files.example.test/big.stl?x=1"); ok((await input("show_model")).note === no("STL", "Render 3D", "GLB, glTF"), "a link goes by its ending: " + (await input("show_model")).note);
     await pickFile("uv_model", "part.STL"); ok((await input("uv_model")).note === "", "a file the model takes has no note");
     await pick("uv", "tripo3d/smart-segment/model"); ok((await input("uv_model")).note === no("STL", "3D model", "GLB"), "another model takes other files: " + (await input("uv_model")).note);
-    // A result that was saved comes back as the same file.
-    await load({ tool: step("meshy/convert", { model: "mesh" }), show: ["render3d", {}, { model: "mesh" }] });
+    // What a job made, saved from its card and loaded again, is the same file: the result itself, and one of its other files.
+    const saveAndLoad = (id, button) => run(`(async () => { let kept = null; const click = HTMLAnchorElement.prototype.click, input = byId("tool_model").el.querySelector("[data-upfile]"), d = new DataTransfer(); HTMLAnchorElement.prototype.click = function () { kept = { name: this.download, body: fetch(this.href).then((r) => r.blob()) }; };
+      byId("${id}").el.querySelector(".result ${button}").click(); for (let i = 0; i < 50 && !kept; i++) await new Promise((r) => setTimeout(r, 20)); HTMLAnchorElement.prototype.click = click;
+      d.items.add(new File([await kept.body], kept.name)); input.files = d.files; input.dispatchEvent(new Event("change")); await new Promise((r) => setTimeout(r, 120)); return kept.name; })()`);
     for (const name of ["robot.fbx", "cup.obj", "part.STL"]) {
-      const back = await run(`(async () => { let kept = null; const click = HTMLAnchorElement.prototype.click, blob = new Blob([meshes["${name}"]]); HTMLAnchorElement.prototype.click = function () { kept = this; };
-        const url = URL.createObjectURL(blob); await downloadUrl(url, "noodle-1.glb"); HTMLAnchorElement.prototype.click = click;
-        const d = new DataTransfer(), input = byId("tool_model").el.querySelector("[data-upfile]"); d.items.add(new File([await (await fetch(kept.href)).blob()], kept.download)); input.files = d.files; input.dispatchEvent(new Event("change")); await new Promise((r) => setTimeout(r, 120)); return kept.download; })()`);
-      got = await run(`playSteps(["tool"], "0")`); const kind = name.split(".")[1].toLowerCase();
-      ok(back === "noodle-1." + kind && got.posts[0].model_url.startsWith(`data:model/${kind};base64,`) && await run(`sameBytes(${JSON.stringify(got.posts[0].model_url)}, "${name}")`), "a saved " + kind + " result loads and goes out unchanged: " + back);
+      const kind = name.split(".")[1].toLowerCase(), url = "https://files.example.test/back/" + name + "?sig=1";
+      await run(`outputs["tripo3d/v2.5"] = { kind: "3d", format: "${kind}", model_url: "${url}" }; outputs["meshy/v7.5"] = { kind: "3d", format: "glb", model_url: "https://files.example.test/mesh.glb", model3d_assets: [{ label: "${kind.toUpperCase()}", url: "${url}" }] }; 0`);
+      await load({ tripo: step("tripo3d/v2.5", { image: "photo" }), meshy: step("meshy/v7.5", { image: "photo" }), tool: step("meshy/convert", { model: "mesh" }) });
+      await run(`playSteps(["tripo", "meshy"], "0")`);
+      for (const [id, button, as] of [["tripo", "[data-dl]", "noodle-tripo." + kind], ["meshy", "[data-file]", "noodle-meshy-" + kind.toUpperCase() + "." + kind]]) {
+        const back = await saveAndLoad(id, button); got = await run(`playSteps(["tool"], "0")`); const sent = got.posts[0]?.model_url || "";
+        ok(back === as && sent.startsWith(`data:model/${kind};base64,`) && await run(`sameBytes(${JSON.stringify(sent)}, "${name}")`), `a saved ${kind} file of ${id} loads and goes out unchanged: ` + JSON.stringify([back, sent.slice(0, 40), got.cards.tool.error]));
+      }
     }
+    await run(`delete outputs["tripo3d/v2.5"], delete outputs["meshy/v7.5"], 0`);
 
     // Settings that hold a list, and a prompt whose description happens to mention a link.
     await load({ rig: step("hyper3d/rigging", { model: "mesh" }, { animation_presets: ["walk"] }), low: step("hyper3d/lowpoly", { image: "photo" }), big: step("meshy/v7.5", { image: "photo" }), t3: step("meshy/t3-preview", { image: "photo" }) });
