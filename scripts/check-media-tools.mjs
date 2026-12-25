@@ -306,8 +306,10 @@ async function browser({ run, until, open, web, framed }) {
   same(await trim(part), ["180x320", 1.5, "2,3,4", "marked top right"], "a video filmed sideways is turned");
   same(await run(`(async () => {
     const make = (url, fields, signal) => NoodleMediaTools.trimVideo(url, fields, { mp4: NanoodleEngine.MP4CAT, signal }).catch((e) => e.name), fields = { start: 0.5, size: "keep" }, a = new AbortController();
-    const stopped = make(ramp, fields, a.signal), both = [make(ramp, fields), make(URL.createObjectURL(new Blob([flat])), { ...fields, start: "0.50" })]; setTimeout(() => a.abort(), 30);
-    const [one, two] = await Promise.all(both);
+    const digest = crypto.subtle.digest.bind(crypto.subtle); let asked = 0, go; const all = new Promise((r) => { go = r; });
+    crypto.subtle.digest = async (...x) => { const h = await digest(...x); if (++asked === 3) { go(); setTimeout(() => a.abort()); } await all; return h; };   // stopped as soon as all three want the part
+    const stopped = make(ramp, fields, a.signal), both = [make(ramp, fields), make(URL.createObjectURL(new Blob([flat])), { ...fields, start: "0.50" })];
+    const [one, two] = await Promise.all(both); delete crypto.subtle.digest;
     return [await stopped, one === two, one === await make(ramp, fields), one === await make(ramp, { ...fields, start: 0.6 })];
   })()`), ["AbortError", true, true, false], "the same part of the same video is made once, also when several runs want it and one of them is stopped");
   part.start = 0.701;   // not made yet
