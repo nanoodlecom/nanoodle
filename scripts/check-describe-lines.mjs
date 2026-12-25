@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), read = (p) 
 const html = read('index.html'), from = html.indexOf('  function strip(fields){'), to = html.indexOf('  // Canvas coords for the NEW nodes', from);
 const toSimple = new Function('MEDIA_KEYS', html.slice(from, to) + '; return toSimple;')(new Set(['image', 'audio', 'video', 'mask', 'texture']));
 const part = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, a); return html.slice(i, j); };
-const TYPES = { text: { outputs: [{ name: 'text', type: 'text' }] }, image: { outputs: [{ name: 'image', type: 'image' }] }, vframes: { outputs: (n) => [{ name: 'frame' + n.fields.frames, type: 'image' }] }, mesh: { outputs: [{ name: 'model', type: 'model3d' }] }, endpoint: {}, model3d: {} };
+const TYPES = { text: { outputs: [{ name: 'text', type: 'text' }] }, image: { outputs: [{ name: 'image', type: 'image' }] }, vframes: { outputs: (n) => [{ name: 'frame' + n.fields.frames, type: 'image' }] }, mesh: { outputs: [{ name: 'model', type: 'model3d' }] }, split: { outputs: () => [{ name: 'scenes.0.prompt', type: 'text' }] }, endpoint: {}, model3d: {} };
 const settingFaults = new Function('MEDIA_KEYS', 'NODE_TYPES', part('  function outPort(', '  // ---- validation') + part('  function settingFaults(', '  // ---- semantic diff') + 'return settingFaults;')(new Set(['image', 'audio', 'video', 'mask', 'texture']), TYPES);
 const gallery = readdirSync(join(root, 'examples/gallery'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `examples/gallery/${d.name}/workflow.json`);
 const real = Object.fromEntries(['noodle-graph.json', ...gallery].map((p) => { try { return [p, toSimple(JSON.parse(read(p)))]; } catch (e) { if (e.code !== 'ENOENT') throw e; return [p, null]; } }).filter(([, g]) => g));
@@ -32,11 +32,13 @@ const changes = (patch, g = G()) => { const a = flat(g), b = flat(applyLinesDiff
 const lands = (name, rows, want) => test(name, () => assert.deepEqual(changes(HEAD + rows), sorted(want)));
 const refused = (rows, why) => test(`refused: ${rows}`, () => assert.throws(() => applyLinesDiff(G(), HEAD + rows), (e) => why.test(e.message) || assert.fail(e.message)));
 
+// Split text calls its outputs what was typed in it.
+const S = () => ({ nodes: [{ id: 'n1', type: 'split', fields: { names: 'title\nscenes.0.prompt\nbig title' } }, { id: 'n2', type: 'image', fields: { size: '1' } }, { id: 'n3', type: 'image', fields: {} }], links: [{ from: 'n1.scenes.0.prompt', to: 'n2.prompt' }, { from: 'n1.big title', to: 'n3.prompt' }] });
 test('every workflow in the gallery, and odd names, read back as they were written', () => {
   const odd = { nodes: [{ id: 'my node.1', type: 'text', fields: { 'a.b c': 'x', ключ: '= <- ->', text: 'node n9 image' } }, { id: 'é"q', type: 'image', fields: {} }, { id: 'node', type: 'image', fields: { size: '1' } }],
     links: [{ from: 'my node.1.text', to: 'é"q.prompt' }, { from: 'my node.1.text', to: 'node.prompt' }] };
   assert(Object.keys(real).length > 20);
-  for (const [name, g] of Object.entries({ ...real, G: G(), odd })) assert.deepEqual(flat(applyLinesDiff({ nodes: [], links: [] }, toLines(g).trim().replace(/^/gm, '+'))), flat(g), name);
+  for (const [name, g] of Object.entries({ ...real, G: G(), odd, split: S() })) assert.deepEqual(flat(applyLinesDiff({ nodes: [], links: [] }, toLines(g).trim().replace(/^/gm, '+'))), flat(g), name);
 });
 test('the given graph is not changed', () => { const g = G(); applyLinesDiff(g, HEAD + '-node n4 ivideo\n+n2.size = "2:3"'); assert.deepEqual(g, G()); });
 test('only the named node changes, whatever the line numbers and context say', () => assert.deepEqual(changes(HEAD.replace('-1 +1', '-999,9 +1,1') + ' n2.size = "1:1"\n-n3.size = "9:9"\n+n3.size = "2:3"'), { 'n3.size': '2:3' }));
@@ -54,6 +56,14 @@ test('all wires of an input stay when the caller sorts them out', () => {
   assert.equal(into('+n4.image <- n2.image'), 'n3.image,n2.image');
   assert.equal(into('-n4.image <- n3.image\n+n4.image <- n2.image\n+n4.image <- n3.image'), 'n2.image,n3.image');
   assert.equal(into('+n4.image <- n3.image'), 'n3.image');
+});
+test('an output can have dots or spaces in its name', () => {
+  assert(toLines(S()).includes('\nn2.prompt <- n1.scenes.0.prompt\n') && toLines(S()).includes('\nn3.prompt <- n1."big title"\n'), toLines(S()));
+  const on = (rows) => changes(HEAD + rows, S());
+  for (const row of ['n9.prompt <- n1.scenes.0.prompt', 'n1.scenes.0.prompt -> n9.prompt', 'n9.prompt = n1.scenes.0.prompt', 'n9.prompt <- n1."scenes.0.prompt"']) assert.deepEqual(on(`+node n9 image\n+${row}`), { n9: 'image', 'n9.prompt <-': 'n1.scenes.0.prompt' }, row);
+  assert.deepEqual(on('-n2.prompt <- n1.scenes.0.prompt\n+n2.prompt <- n1.title'), { 'n2.prompt <-': 'n1.title' });
+  assert.deepEqual(on('-node n1 split'), { n1: null, 'n1.names': null, 'n2.prompt <-': null, 'n3.prompt <-': null });
+  assert.throws(() => on('+n2.modelOpts.seed = "1"'), /cannot be read/);
 });
 lands('CRLF and "No newline" rows', '-n2.size = "1:1"\r\n+n2.size = "2:3"\r\n\\ No newline at end of file\r\n', { 'n2.size': '2:3' });
 test('additions under a /dev/null header do not replace the workflow', () => assert.deepEqual(changes('--- /dev/null\n+++ b/noodle-graph.txt\n@@ -0,0 +1 @@\n+node n100 image'), { n100: 'image' }));
@@ -89,10 +99,10 @@ test('a reply in the old JSON shape is told apart from a line that is only wrong
 });
 
 test('a plan never sets media, a port’s name as text, or a field that a wire overrides', () => {
-  const g = { nodes: [{ id: 'n1', type: 'text', fields: { text: 'a' } }, { id: 'n2', type: 'image', fields: { prompt: 'old' } }, { id: 'n3', type: 'vframes', fields: { frames: 2 } }, { id: 'n4', type: 'endpoint', fields: {} }, { id: 'n5', type: 'mesh', fields: {} }, { id: 'n6', type: 'model3d', fields: {} }],
+  const g = { nodes: [{ id: 'n1', type: 'text', fields: { text: 'a' } }, { id: 'n2', type: 'image', fields: { prompt: 'old' } }, { id: 'n3', type: 'vframes', fields: { frames: 2 } }, { id: 'n4', type: 'endpoint', fields: {} }, { id: 'n5', type: 'mesh', fields: {} }, { id: 'n6', type: 'model3d', fields: {} }, { id: 'n7', type: 'split', fields: {} }],
     links: [{ from: 'n1.text', to: 'n2.prompt' }, { from: 'n1.text', to: 'n4.url' }, { from: 'n5.model', to: 'n6.model' }] };
   const faults = (rows) => settingFaults(g, applyLinesDiff(g, HEAD + rows)).join('; ');
-  for (const [rows, why] of [['+n2.image = "x"', /n2\.image holds media/], ['+n1.mask = {"a":1}', /n1\.mask holds media/], ['+node n100 image\n+n100.video = "x"', /n100\.video holds media/], ['+n2.style = "n1.text"', /n2\.style is set to the text "n1\.text", which is the name of a port/], ['+n2.style = "n3.frame2"', /name of a port/],
+  for (const [rows, why] of [['+n2.image = "x"', /n2\.image holds media/], ['+n1.mask = {"a":1}', /n1\.mask holds media/], ['+node n100 image\n+n100.video = "x"', /n100\.video holds media/], ['+n2.style = "n1.text"', /n2\.style is set to the text "n1\.text", which is the name of a port/], ['+n2.style = "n3.frame2"', /name of a port/], ['+n2.style = "n7.scenes.0.prompt"', /name of a port/],
     ['+n2.prompt = "new"', /n2\.prompt gets its value from the wire n1\.text → n2\.prompt, .* Change node n1 instead, or remove that wire/]]) assert.match(faults(rows), why, rows);
   for (const rows of ['+n2.style = "n1.speed"', '+n2.style = "n3.frame3"', '+n2.style = "see n1.text"', '+n2.prompt = "new"\n-n2.prompt <- n1.text', '-n2.prompt = "old"', '+n2.size = "1"', '+n4.url = "https://a.b"', '+n6.model = "a/b"', '+node n100 image\n+n100.prompt = "x"\n+n100.prompt <- n1.text']) assert.equal(faults(rows), '', rows);
 });

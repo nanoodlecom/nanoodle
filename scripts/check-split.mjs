@@ -20,7 +20,7 @@ const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8"), e
 const block = (text) => { const at = text.indexOf("/* ---------- Split text:"), end = text.indexOf("const splitSummary =", at); return text.slice(at, text.indexOf("\n", end)).split("\n").map((l) => l.trim()).join("\n"); };
 const code = block(editor); same(code, block(player), "both pages split the same way");
 const said = [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]);
-ok(said.length === 5 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
+ok(said.length === 6 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
 ok(/agent\.hidden = .*\bsplit\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
 for (const [file, text] of [["share-card.mjs", "split:'Split text'"], ["guide/graph-format.html", "<td><code>split</code></td><td>Split text</td>"], ["guide/run-headless.html", "<strong>Split text</strong> work in a browser only"], ["llms-full.txt", "- `split` — ✂️ Split text"]]) ok(read(file).includes(text), file);
 
@@ -30,6 +30,13 @@ const F = "`".repeat(3), film = '{"title":"Fox","n":3.50,"ok":false,"none":null,
 same(run(film, "title\nn\nok\nscenes.1.prompt\nscenes.0\nscenes\na.b"), { title: "Fox", n: "3.5", ok: "false", "scenes.1.prompt": "b", "scenes.0": '{"prompt":"a"}', scenes: '[{"prompt":"a"},{"prompt":"b"}]', "a.b": "dot" }, "fields, paths, numbers, yes or no, lists and objects");
 same([run(F + "json\n" + film + "\n" + F, "title"), run(`Here it is [1]:\n${F}json\n{"title":"a } b"}\n${F}\nHope {this} helps.`, "title"), run('The [ ] list is ["x","y"].', "2"), run(F + "\n[5,6]\n" + F, "1")], [{ title: "Fox" }, { title: "a } b" }, { 2: "y" }, { 1: "5" }], "JSON in a code fence, or with words around it");
 same([run("red\n\n blue \r\ngreen", "2\n3"), run("Three titles:\n1. Red\n2) Blue\n- Green\nEnjoy!", "1\n3"), run('{"a":1}\n{"a":2}', "2"), run('[{"t":"x"},{"t":"y"}]', "2\n0.t")], [{ 2: "blue", 3: "green" }, { 1: "Red", 3: "Green" }, { 2: '{"a":2}' }, { 2: '{"t":"y"}', "0.t": "x" }], "lines of a list, without their bullets, numbers and the words around it");
+const broken = "The JSON in this text is cut off or broken. Run the step it comes from again, or ask for a shorter answer.";
+for (const [what, text] of [["cut off", '{"title":"Fox","scenes":[{"title":"Scene A","prompt":"p1"},{"title":"Scene B","pro'], ["with a comma too many", '{"title":"Fox","cover":{"title":"Cover text"},}'], ["with a line break inside a text", '{"title":"Fox\nred","cover":{"title":"Cover text"}}'],
+  ["with single quotes", "Here: {title: 'Fox', cover: {\"title\": \"Cover text\"}}"], ["cut off in a code fence", "Here:\n" + F + 'json\n[{"title":"Fox"},{"title":']]) same([run(text, "title"), run(text, "title", "empty"), run(text, "1")], [broken, broken, broken], "JSON " + what + " gives no value from inside it");
+same([run('[Answer: {"title":"Fox"}] {this}', "title"), run('{{"title":"Fox"}}', "title"), run('Like {"title":"…"}:\n' + F + 'json\n{"title":"Fox"}\n' + F, "title"), run('{"title":"Fox"}\nRun:\n' + F + "\nnpm start\n" + F, "title")], Array(4).fill({ title: "Fox" }), "brackets in a sentence, and an example before the answer, are not in the way");
+const list = { 1: "red", 2: "blue" };
+same([run("Here are the lines:\n" + F + "\nred\nblue\n" + F, "1\n2"), run("Two:\r\n" + F + "text\r\n\r\nred\r\nblue\r\n" + F + "\r\nNotes:\r\n- short\r\n- plain", "1\n2"), run(F + "\nred\nblue" + F, "1\n2"), run("1. red\n" + F + "\nx\n" + F + "\n2. blue\n" + F + "\ny\n" + F, "1\n2")], [list, list, list, list], "a list in a code fence, or with code fences in it");
+same([run('1. Say hi\n2. Use ["a","b"] here\n3. Bye', "1\n2\n3"), run('1. Say hi\n2. Use {"a here', "1\n2"), run('The names:\n["x","y"]\n- short\n- plain', "2")], [{ 1: "Say hi", 2: 'Use ["a","b"] here', 3: "Bye" }, { 1: "Say hi", 2: 'Use {"a here' }, { 2: "y" }], "a list quoted in one line does not replace the lines");
 same(run(film, "titel"), "There is no “titel” in this text. It has: title, n, ok, scenes.0.prompt, scenes.1.prompt, a.b", "a missing name lists what is there");
 same([run(film, "none"), run("a\nb", "3"), run("a\nb", "title"), run("a", " \n"), run("  ", "title")], ["There is no “none” in this text. It has: title, n, ok, scenes.0.prompt, scenes.1.prompt, a.b", "There is no line 3 in this list of 2.",
   "This text has no JSON in it, so there is no “title”. Set the LLM’s output format to JSON, or type line numbers.", "Type at least one name.", "There is no text to split."], "everything else that can be missing");
@@ -57,7 +64,7 @@ function stub() {
   window.fetch = (input, opt) => {
     const u = new URL(String(input.url || input), location.href), json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } }));
     if (u.hostname === "localhost" || /^(blob|data):$/.test(u.protocol)) return real(input, opt);
-    if (/\/chat\/completions$/.test(u.pathname)) { const b = JSON.parse(opt.body); window.asked.push(b.messages.at(-1).content); return json({ choices: [{ message: { content: b.response_format ? '{"title":"Fox","image":"a red fox","n":2}' : "seen" } }] }); }
+    if (/\/chat\/completions$/.test(u.pathname)) { const b = JSON.parse(opt.body); window.asked.push(b.messages.at(-1).content); if (b.messages.at(-1).content === "slow") return new Promise((r) => { window.release = () => r(new Response(JSON.stringify({ choices: [{ message: { content: "late" } }] }), { headers: { "content-type": "application/json" } })); }); return json({ choices: [{ message: { content: b.response_format ? '{"title":"Fox","image":"a red fox","n":2}' : "seen" } }] }); }
     if (/\/v1\/models$/.test(u.pathname)) return json({ data: [{ id: "t/chat", name: "Chat", capabilities: { structured_output: true }, pricing: { prompt: 1, completion: 2 } }] });
     return Promise.reject(new TypeError("Failed to fetch"));
   };
@@ -78,11 +85,16 @@ async function browser({ run, open }) {
   await js("undo()"); await js(`[write, s, a, b] = graph.nodes.map((n) => byId(n.id)); Object.assign(window, { write, s, a, b })`.replace(/^\[write, s, a, b\]/, "const [write, s, a, b]"));
   same([await type("title\nimage\nx"), await js(`return s.el.querySelector("[data-names]").value`)], [["title,image,x", "title,image"], "title\nimage\nx"], "Undo brings both back");
   await type("title\nimage", "change");
+  await js(`const box = s.el.querySelector("[data-names]"); box.focus(); for (const v of ["title\\nimag", "title\\ni", "title\\n", "title"]) type(v); type("title", "change"); undo(); const [write, s2, a, b] = graph.nodes; Object.assign(window, { write, s: s2, a, b })`);
+  same([await js(`return s.fields.names`), await js(`return graph.links.filter((l) => l.from.node === s.id).map((l) => l.from.port).join()`)], ["title\nimage", "title,image"], "a name deleted letter by letter is whole again after one Undo");
   // ---- runs
   for (const round of [1, 2, 3, 4]) {
     await js("asked.length = 0; await runGroup([a.id, b.id])");
     same([await js("return asked.sort()"), await js("return s.out")], [round === 1 ? ["A film", "Fox", "a red fox"] : ["Fox", "a red fox"], { title: "Fox", image: "a red fox" }], `editor, run ${round}: each value goes to its own step, and the answer is paid for once`);
   }
+  await js(`window.wait = addNode("llm", 400, 600, { model: "t/chat", prompt: "slow" }); connect(wait.id, "text", b.id, "system"); b.fields.prompt = "typed"; asked.length = 0; window.going = runGroup([b.id]); for (let i = 0; i < 200 && !(window.release && s.out.image); i++) await new Promise((r) => setTimeout(r, 20)); type("title\\nimages"); type("title\\nimages2"); release(); await going`);
+  same([await js("return asked"), await js("return b.el.dataset.status")], [["slow", "a red fox"], "done"], "a name changed during a run still brings its value to the step that waits");
+  await js(`removeNode(wait.id); type("title\\nimage"); type("title\\nimage", "change"); await runGroup([b.id])`);
   same(await js(`return s.el.querySelector(".result").innerText`), "title\nFox\n\nimage\na red fox\n⧉ copy", "the card shows every value");
   await type("title\nimage\nhero", "change"); await js("asked.length = 0; await runGroup([s.id])");
   same([await js("return asked"), await js(`return s.el.querySelector(".result").innerText`)], [[], "⚠ There is no “hero” in this text. It has: title, image, n"], "a wrong name is told, and trying again is free");
