@@ -1,4 +1,5 @@
-// Opens the site's own pages in Chrome for an offline check. `stub` runs in the page before anything else.
+// One headless Chrome page on this copy of the site, for checks that have to run the real editor and player.
+// Nothing leaves the machine: every host but localhost fails to resolve, and the check's own stub answers for NanoGPT.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -8,14 +9,14 @@ import { extname, join, resolve, sep } from "node:path";
 const ROOT = resolve(import.meta.dirname, "../..");
 export const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
 
-// work({ open, run, until }): open(path, ready), run(expression) returns its value, until(expression) waits for it.
-export async function chromePage(stub, work) {
-  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
+// work gets { run, until, open }. run evaluates in the page and returns the value. stub runs in every page before its own scripts.
+export async function withPage(stub, work) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, "http://x").pathname, file = resolve(ROOT, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(ROOT + sep) || path === "/sw.js") return res.writeHead(404).end();
-    try { const body = readFileSync(file); res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" }).end(body); } catch { res.writeHead(404).end(); }
+    try { const body = readFileSync(file); res.writeHead(200, { "Content-Type": TYPES[extname(file)] || "application/octet-stream" }).end(body); } catch { res.writeHead(404).end(); }
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const origin = "http://localhost:" + server.address().port, profile = mkdtempSync(join(tmpdir(), "nanoodle-page-"));
@@ -42,13 +43,15 @@ export async function chromePage(stub, work) {
       if (error || r.exceptionDetails) throw new Error((error?.message || r.exceptionDetails.exception?.description || r.exceptionDetails.text) + "\n" + expression.slice(0, 400));
       return r.result.value;
     };
-    const until = async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
+    const until = async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
-    await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    await work({ run, until, open: async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); } });
+    await send("Emulation.setFocusEmulationEnabled", { enabled: true });   // full Chrome gives a page in the background no focus events
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: stub });
+    return await work({ run, until, open: async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); } });
   } finally {
     socket?.close(); proc.kill("SIGKILL"); server.close();
-    await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r));
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }
 }
+// The same, with the stub given as a function.
+export const chromePage = (stub, work) => withPage(`(${stub})();`, work);

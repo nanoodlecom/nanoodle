@@ -54,7 +54,7 @@ const ctx = {
     `<div><label>${label}</label><textarea data-f="prompt" placeholder="${ph}"></textarea></div>`,
   audioRun: () => {},
   remixRun: () => {},
-  mountUpload: () => {},
+  mountUpload: () => {}, pictureSizeLine: () => "",
   mountMupload: () => {},
   seedOptionsHtml: () => "",
   optFlagHtml: () => "",
