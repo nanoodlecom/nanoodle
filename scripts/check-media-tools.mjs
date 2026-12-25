@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The free media steps (vendor/media-tools): Composite images, Mask, Mix audio, Trim video, and the Soundtrack step that keeps a video's own sound.
+ * The free media steps (vendor/media-tools): Composite images, Mask, Mix audio, Trim video, Overlay video (more in check-overlay-video), and the Soundtrack step that keeps a video's own sound.
  * First the parts that are plain arithmetic, and that every surface knows the steps. Then the real editor, the real player and
  * a downloaded app run them in Chrome, and so does the closed frame that holds an app on nanoodle.com/play, under the site's own
  * headers. That part is skipped when no browser is found. No key, no request leaves this computer.
@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import * as tools from "../vendor/media-tools/media-tools.mjs";
+import { nodes as icons } from "./lib/brand-icons.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
 import { loadEngine } from "./play-engine.mjs";
@@ -63,15 +64,15 @@ same([small(1000, 563, 60, { size: "keep", fps: 60 }).slice(0, 2), small(1080, 1
 ok((() => { try { small(1920, 1080, 600); } catch (e) { return /too long to fit in 3 MB/.test(e.message); } })(), "ten minutes don't fit in 3 MB");
 
 // ---- registered everywhere --------------------------------------------------------------
-const STEPS = { mask: "Mask", composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video" };
-const icons = JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes, card = read("share-card.mjs"), guide = read("guide/graph-format.html");
+const STEPS = { mask: "Mask", composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video", overlayvideo: "Overlay video" };
+const card = read("share-card.mjs"), guide = read("guide/graph-format.html");
 for (const [type, title] of Object.entries(STEPS)) {
   const entry = new RegExp(`\\n {2,4}${type}: \\{\\n {4,6}em:"[^"]+", title:"${title}"`);
   ok(entry.test(editor) && entry.test(player) && icons[type]?.label === title && card.includes(`${type}:'${title}'`) && guide.includes(`<td><code>${type}</code></td><td>${title}</td>`), type + " is known to the editor, the player, the icons, the link preview and the guide");
 }
 const fieldsOf = (html) => html.match(/combine:"dedup", .*/)[0];
 same(fieldsOf(editor), fieldsOf(player), "both accept the same wires");
-const spoken = [...source.matchAll(/(?:new Error\(|, |^const [A-Z_]+ = )"([^"]+ [^"]+\.)"/gm)].map((m) => m[1]);
+const spoken = [...source.matchAll(/(?:new Error\(|said\(|, |^const [A-Z_]+ = )"([^"]+ [^"]+\.)"/gm)].map((m) => m[1]);
 ok(spoken.length >= 20, "found the messages: " + spoken.length);
 for (const s of spoken) {
   ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
@@ -83,7 +84,7 @@ ok(!/^(import|export)\b/m.test(packed) && !packed.includes("import.meta"), "an a
 same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => source.indexOf("function " + a + "(") - source.indexOf("function " + b + "(")), "with every function the steps call");
 { // an app is a sandboxed page or a file, so it can't fetch the tools later: every step that may cut a long sound brings them
   const packs = new Function("return " + player.match(/const MEDIA_TOOL_STEPS = ([^;]+);/)[1])();
-  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
+  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
   ok(!packs.test("image") && !packs.test("text"), "and other apps stay small");
 }
 { // what an app lets people change

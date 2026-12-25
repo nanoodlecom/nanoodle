@@ -10,7 +10,7 @@ const SETTING_WIRES = {
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
   music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
   tts:"voice language speed response_format", transcribe:"language",
-  trim:"start length", extractaudio:"start length", trimvideo:"start length",
+  trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
   llm:"temperature showThinking", resize:"width height",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
@@ -19,15 +19,16 @@ function isSettingPort(type, port){
 }
 // The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
 // the one of the keyboard, the real one or a short dash, right before the number.
-// null when there is none, more than one, or one of something else ("3 shots" is no length).
-function wiredNumber(text, time){
+// null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
+function wiredNumber(text, time, percent){
   const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
   if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
   const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
   if(all.length!==1) return null;
   const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
   const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
-  if(!isFinite(x) || /^\s*%/.test(rest)) return null;
+  if(!isFinite(x)) return null;
+  if(/^\s*%/.test(rest)) return percent ? x : null;
   const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
 }
@@ -120,6 +121,7 @@ function refusedOption(type, port, kit, opts){
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
 function wiredSettingDefs(type, base, it, fields){
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+  if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
   if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
@@ -218,7 +220,7 @@ function fillWiredSettings(type, fields, wired, kit){
       v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
-      v = wiredNumber(text, d.time);
+      v = wiredNumber(text, d.time, d.percent);
       if(v!=null){
         if(d.int) v = Math.round(v);
         if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);

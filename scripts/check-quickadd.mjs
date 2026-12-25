@@ -115,7 +115,7 @@ eq(keys("out", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "e
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
 eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
   "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
-eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "soundtrack", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
+eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
 eq(keys("out", "text"), ["build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "music", "qr", "remix", "slice-3d", "split", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
@@ -126,7 +126,7 @@ eq(keys("in", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "ga
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
 eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
-eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "videosound", "vupload", "vlettering"],
+eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "overlayvideo", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "videosound", "vupload", "vlettering"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
 eq(keys("in", "text"), ["build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "slice-3d", "split", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
