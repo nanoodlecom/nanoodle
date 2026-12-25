@@ -14014,6 +14014,12 @@ window.NoodleApp = (function () {
   "Gap between frames (s)":{es:"intervalo entre fotogramas (seg)",fr:"écart entre les images (s)",de:"Abstand zwischen Frames (Sek.)",pt:"intervalo entre quadros (seg)",ja:"フレーム間の間隔 (秒)"},
   "beginning":{es:"principio",fr:"début",de:"Anfang",pt:"início",ja:"先頭"},
   "last frame":{es:"último fotograma",fr:"dernière image",de:"letztes Frame",pt:"último quadro",ja:"最後のフレーム"},
+  "Picture sent at {size} to fit the size limit.":{es:"Imagen enviada a {size} para no superar el límite de tamaño.",fr:"Image envoyée en {size} pour respecter la limite de taille.",de:"Bild mit {size} gesendet, damit es unter der Größengrenze bleibt.",pt:"Imagem enviada em {size} para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、画像を {size} で送信しました。"},
+  "Pictures sent at {size} to fit the size limit.":{es:"Imágenes enviadas a {size} para no superar el límite de tamaño.",fr:"Images envoyées en {size} pour respecter la limite de taille.",de:"Bilder mit {size} gesendet, damit sie unter der Größengrenze bleiben.",pt:"Imagens enviadas em {size} para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、画像を {size} で送信しました。"},
+  "Used the first {used} s of {total} s of audio.":{es:"Se usaron los primeros {used} s de {total} s de audio.",fr:"Seules les {used} premières secondes sur {total} s d’audio ont été utilisées.",de:"Es wurden die ersten {used} s von {total} s Audio verwendet.",pt:"Foram usados os primeiros {used} s de {total} s de áudio.",ja:"音声 {total} 秒のうち、最初の {used} 秒を使用しました。"},
+  "This audio is too large to send. Use the Trim audio step to keep {n} seconds or less, then run again.":{es:"Este audio es demasiado grande para enviarlo. Usa el paso Recortar audio para dejarlo en {n} segundos o menos y ejecuta de nuevo.",fr:"Cet audio est trop volumineux pour être envoyé. Utilisez l’étape Rogner l’audio pour garder {n} secondes au maximum, puis relancez.",de:"Dieses Audio ist zu groß zum Senden. Kürze es mit dem Schritt „Audio zuschneiden“ auf höchstens {n} Sekunden und starte erneut.",pt:"Este áudio é grande demais para enviar. Use a etapa Cortar áudio para deixar {n} segundos ou menos e execute de novo.",ja:"この音声は大きすぎて送信できません。「音声をトリム」ステップで {n} 秒以下にしてから、もう一度実行してください。"},
+  "These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip.":{es:"Estos archivos son demasiado grandes para enviarlos juntos (unos 4 MB). Usa menos imágenes o un clip más corto.",fr:"Ces fichiers sont trop volumineux pour être envoyés ensemble (environ 4 Mo). Utilisez moins d’images ou un clip plus court.",de:"Diese Dateien sind zusammen zu groß zum Senden (etwa 4 MB). Verwende weniger Bilder oder einen kürzeren Clip.",pt:"Estes arquivos são grandes demais para enviar juntos (cerca de 4 MB). Use menos imagens ou um clipe mais curto.",ja:"これらのファイルは合わせると大きすぎて送信できません（約4 MBまで）。画像を減らすか、短いクリップを使ってください。"},
+  "couldn’t read that image":{es:"no se pudo leer esa imagen",fr:"impossible de lire cette image",de:"Bild konnte nicht gelesen werden",pt:"não foi possível ler essa imagem",ja:"画像を読み込めませんでした"},
   "Trim duplicate seam frame":{es:"recortar fotograma de unión duplicado",fr:"couper l’image de raccord dupliquée",de:"doppelten Nahtframe entfernen",pt:"cortar quadro de emenda duplicado",ja:"重複するつなぎ目フレームをトリミング"},
   "Loop audio to fill video":{es:"repetir el audio hasta llenar el vídeo",fr:"répéter l'audio pour remplir la vidéo",de:"Audio wiederholen, bis das Video gefüllt ist",pt:"repetir o áudio até preencher o vídeo",ja:"動画の長さに合わせて音声をループ"},
   "Start (s)":{es:"inicio (seg)",fr:"début (s)",de:"Start (Sek.)",pt:"início (seg)",ja:"開始 (秒)"},
@@ -16027,7 +16033,7 @@ function imgExtra(n){
   // decode any audio url, slice [start,start+len]s, re-render to MONO at the target Hz (downmix +
   // resample in one OfflineAudioContext pass), return a blob: url. mono keeps a 30s clip inlinable.
   // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
-  async function trimAudioToWavUrl(url, start, len, rate){
+  async function trimAudioToWavUrl(url, start, len, rate, onLength){
     rate = rate || 24000;
     const AC = window.AudioContext || window.webkitAudioContext;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -16041,6 +16047,7 @@ function imgExtra(n){
     catch(e){ throw new Error("couldn’t decode that audio for trimming (unsupported format?)"); }
     finally{ try{ dec.close(); }catch(e){} }
     const dur = src.duration;
+    if(onLength) onLength(dur);
     if((start||0) >= dur)
       throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
     const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
@@ -16636,7 +16643,7 @@ function imgExtra(n){
   function collectImageInputs(inp, re){
     re = re || IMG_PORT_RE;
     return Object.keys(inp).filter(k=> re.test(k)).sort((a,b)=> portIdx(a) - portIdx(b))
-      .map(k=> inp[k]).filter(Boolean);
+      .flatMap(k=> inp[k]).filter(Boolean);   // an older graph can wire a whole list of pictures into one port
   }
   // dynamic clip input ports (vid1, vid2, …) on the Combine node — pulled from inp in order
   const VID_PORT_RE = /^vid\d*$/;
@@ -16651,7 +16658,7 @@ function imgExtra(n){
   const REF_PORT_RE = /^ref\d*$/;
   function collectRefInputs(inp){
     return Object.keys(inp).filter(k=> REF_PORT_RE.test(k)).sort((a,b)=> portIdx(a) - portIdx(b))
-      .map(k=> inp[k]).filter(Boolean);
+      .flatMap(k=> inp[k]).filter(Boolean);
   }
   // a wired audio data: URL → the OpenAI-standard inline part audio-input chat models hear
   // (verbatim from index.html audioInputPart). Strips the data-URL prefix, derives the format
@@ -16752,6 +16759,186 @@ return "image/png";
     });
   }
 
+  /* ======================================================================
+     PICTURES INSIDE THE SEND LIMIT
+     Pictures ride in the request as base64 text, and a request over MEDIA_INLINE_MAX is refused. So
+     the pictures of one step are fitted together, before either engine builds the request: small ones
+     keep their bytes and the large ones share what is left. An opaque picture becomes a high-quality
+     JPEG at its full size before it gives up any pixels. A transparent one keeps its transparency.
+     Shared twin: index.html and play.html RUNTIME_JS. NO backticks (String.raw template).
+     ====================================================================== */
+  const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
+  const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
+  const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
+  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
+  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
+  const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
+  const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
+  const isPicture = (u)=> /^data:image\//.test(u);
+  // the text of a step, without the pictures its fields hold (they are weighed on their own)
+  const textWeight = (fields)=> JSON.stringify(fields || {}, (key, v)=> /^(image|mask|endframe)$/.test(key) && isLocalMedia(v) ? "" : v).length;
+  // One picture in at most room characters: { url, w, h, sw, sh }, or null when it can't get that small.
+  function encodePicture(url, room){
+    return new Promise((res, rej)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        try{
+          const sw = img.naturalWidth, sh = img.naturalHeight, least = PICTURE_MIN_EDGE/Math.max(sw, sh);
+          const c = document.createElement("canvas"), cx = c.getContext("2d", { willReadFrequently:true });
+          for(let scale=1; ;){
+            const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
+            c.width = w; c.height = h;
+            // A canvas over this browser's limit (phones) ignores every stroke and would send a blank picture: see whether one dot stays.
+            cx.fillRect(w-1, h-1, 1, 1);
+            let step = 0.7;
+            if(cx.getImageData(w-1, h-1, 1, 1).data[3]===255){
+              cx.clearRect(w-1, h-1, 1, 1);
+              cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+              cx.drawImage(img, 0, 0, w, h);
+              const type = canvasHasAlpha(cx, w, h) ? "image/webp" : "image/jpeg";   // Safari writes PNG where WebP is asked for
+              let out = "";
+              for(const quality of scale===1 ? [0.95, 0.9, 0.85] : [0.85]){
+                out = c.toDataURL(type, quality);
+                if(out.length<=room && isPicture(out)){ res({ url:out, w:w, h:h, sw:sw, sh:sh }); return; }
+              }
+              if(isPicture(out)) step = Math.min(0.97, Math.sqrt(room/out.length)*0.98);
+              else if(Math.max(w, h)>16383) step = 16383/Math.max(w, h);   // the browser gave "data:,": a WebP side can't be longer than this
+            }
+            if(scale<=least){ res(null); return; }
+            scale = Math.max(least, scale*step);
+          }
+        }catch(e){ rej(e); }
+      };
+      img.onerror = ()=> rej(new Error(t("couldn’t read that image")));
+      img.src = url;
+    });
+  }
+  // The whole set in at most room characters, in the same order, or null. Links ride by reference and take no room.
+  async function fitPictures(urls, room){
+    const all = urls.map(url=> ({ url:url })), local = all.filter(p=> isLocalMedia(p.url));
+    if(local.reduce((sum, p)=> sum + p.url.length, 0) <= room) return all;
+    local.sort((a, b)=> a.url.length - b.url.length);
+    for(let i=0; i<local.length; i++){
+      const p = local[i], share = Math.floor(room/(local.length-i));
+      if(p.url.length > share){
+        const small = share>0 ? await encodePicture(p.url, share) : null;
+        if(!small) return null;
+        Object.assign(p, small);
+      }
+      room -= p.url.length;
+    }
+    return all;
+  }
+  function notePictures(n, fitted){
+    const sizes = fitted.filter(p=> p.w < p.sw || p.h < p.sh).map(p=> p.w + " × " + p.h);
+    n._sent = Object.assign({}, n._sent, { pictures: !sizes.length ? "" :
+      t(sizes.length>1 ? "Pictures sent at {size} to fit the size limit." : "Picture sent at {size} to fit the size limit.").replace("{size}", ()=> sizes.join(", ")) });
+  }
+  function noteTrim(n, used, total){
+    if(total - used > 0.5) n._sent = Object.assign({}, n._sent, { audio: t("Used the first {used} s of {total} s of audio.").replace("{used}", Math.round(used)).replace("{total}", Math.round(total)) });
+  }
+  function keepSentNotes(n, out){
+    const notes = Object.values(n._sent || {}).filter(Boolean);
+    if(notes.length) SENT_NOTES.set(out, notes);
+  }
+  // Every picture on the step's picture wires, in order. An older graph can wire a list of pictures into one port.
+  function wiredPictures(n, inp){
+    return Object.keys(inp).filter(k=> PICTURE_PORTS[n.type].test(k)).sort((a,b)=> portIdx(a)-portIdx(b))
+      .flatMap(k=> [].concat(inp[k]).map((url, i)=> ({ port:k, i:i, url:url }))).filter(p=> p.url);
+  }
+  // The step's inputs with every picture it will send made to fit, next to its text and any local sound,
+  // clip or mesh. An avatar is left out: fitPortrait weighs its picture against the audio of each attempt.
+  async function withFittedPictures(n, inp){
+    n._sent = null;   // the notes of an earlier run
+    if(!PICTURE_PORTS[n.type]) return inp;
+    const out = Object.assign({}, inp), chat = n.type==="llm";
+    if(n.type==="inpaint" && out.image==null) out.image = n.fields.image;
+    if(!wiredPictures(n, out).some(p=> isLocalMedia(p.url))) return inp;
+    const light = JSON.stringify([n.fields, out]), linked = chat && /^https?:/i.test(out.audio);
+    if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light)) return inp;   // the usual case: nothing to do
+    const sent = await sentPictures(n, out);
+    if(!sent.length) return inp;
+    let room = PICTURE_ROOM - textWeight(n.fields);
+    for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
+    for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""]]){
+      if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
+      // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
+      if(isLocalMedia(out[k]) || linked && k==="audio") room -= (await urlToDataUrl(out[k]).catch(()=> "")).length;
+    }
+    const mask = n.type==="inpaint" && (out.mask!=null ? out.mask : n.fields.mask);
+    if(mask) room -= (await maskToSource(mask, sent[0].url)).length;
+    const fitted = await fitPictures(sent.map(p=> p.url), room);
+    if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+    notePictures(n, fitted);
+    for(const k in out) if(Array.isArray(out[k])) out[k] = out[k].slice();   // the list belongs to the step it came from
+    sent.forEach((p, i)=>{ if(Array.isArray(out[p.port])) out[p.port][p.i] = fitted[i].url; else out[p.port] = fitted[i].url; });
+    return out;
+  }
+  // An avatar's portrait, made to fit beside the audio (null when the audio is a link). The picture gives way
+  // first. When that is not enough, stop before anything is paid and say how much audio would fit.
+  async function fitPortrait(n, image, audio){
+    if(isLocalMedia(image)) image = await urlToDataUrl(image);
+    const full = PICTURE_ROOM - textWeight(n.fields), room = full - (audio ? audio.length : 0);
+    const fitted = room>0 ? await fitPictures(image ? [image] : [], room) : null;
+    if(!fitted){
+      const secs = (full - (isLocalMedia(image) ? Math.min(image.length, SHARP_ROOM) : 0)) / TRIM_CHARS_PER_SEC;
+      throw new Error(t("This audio is too large to send. Use the Trim audio step to keep {n} seconds or less, then run again.").replace("{n}", Math.floor(secs/5)*5));
+    }
+    notePictures(n, fitted);
+    return image ? fitted[0].url : image;
+  }
+  // Give the library the same picture fitting, and its avatar step the same limits and notes as the built-in one.
+  function fitForLibrary(ctx, n){
+    if(n.type!=="lipsync"){
+      ctx.fitImage = async (url, opts)=>{
+        const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
+        if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+        const p = fitted[0];
+        if(p.w){
+          notePictures(n, fitted);
+          if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
+        }
+        return p.url;
+      };
+      return;
+    }
+    const send = ctx.video;
+    let whole;   // the portrait as it came in: only the video call below knows how much room the audio leaves
+    ctx.fitImage = async (url)=> whole = url;
+    ctx.video = async (model, prompt, opts, image)=>{
+      const portrait = await fitPortrait(n, image && (whole || image), opts && opts.audioDataUrl);
+      try{ return await send(model, prompt, opts, portrait); }
+      catch(e){
+        // Refused for its size although it fits here: final. A plain error keeps the library from retrying with 15 s of audio.
+        if(/\blarge\b|\binline\b|4 MB/i.test(e.message) && !/up to\s+\d/i.test(e.message)) throw new Error(e.message, { cause:e });
+        throw e;
+      }
+    };
+    ctx.trimAudio = async (url, start, len, rate)=>{
+      const tmp = await trimAudioToWavUrl(url, start, len, rate, (total)=> noteTrim(n, len, total));
+      try{ return await urlToDataUrl(tmp); } finally { URL.revokeObjectURL(tmp); }
+    };
+  }
+  // The pictures this step will really send: its model may lack a role, or take fewer of them. (3D steps run in the editor only.)
+  async function sentPictures(n, inp){
+    const model = n.fields.model;
+    if(n.type==="llm" && !(await chatModelCan(model, "vision"))) return [];
+    const counted = n.type==="edit" ? EDIT_IMG_RE : REF_PORT_RE;
+    const wired = wiredPictures(n, inp);
+    let left = Infinity;
+    if(n.type==="edit"){
+      const m = await rawCatItem("image", model);
+      if(m) left = +(m.supported_parameters || {}).max_input_images || 1;
+    }else if(wired.some(p=> counted.test(p.port))){
+      const spec = await modelAllowsRefs(model);
+      left = spec && spec.key ? spec.cap : 0;
+    }
+    const lacks = async (k)=> k==="endframe" ? !(await modelAllowsEndFrame(model)) : k==="keyframe" ? !(await modelAllowsKeyframes(model)) :
+      k==="image" && n.type==="vedit" && !(await modelTakesCharacter(model));
+    const out = [];
+    for(const p of wired) if(counted.test(p.port) ? left-- > 0 : !(await lacks(p.port))) out.push(p);
+    return out;
+  }
   /* ======================================================================
      ⚖️ DECIDE — typed judgments from NanoGPT decision models
      POST /api/v1/decisions with the user's own NanoGPT key (same origin the editor already talks to,
@@ -17544,7 +17731,7 @@ const STEP_SYMBOLS = {
         // leaves the garment slot empty, and slot order is what the model reads.
         var _roles = IMG_INPUT_ROLES[n.fields.model];
         if(_roles){
-          var _gaps = _roles.filter(function(_r,i){ return !inp[i===0?"image":"image"+(i+1)]; });
+          var _gaps = _roles.filter(function(_r,i){ return [].concat(inp[i===0?"image":"image"+(i+1)] || []).length!==1; });   // a list of several can't fill one slot
           if(_gaps.length) throw new Error(t("this model needs {n} images ({roles}) — wire all of them")
             .replace("{n}", String(_roles.length)).replace("{roles}", _roles.map(function(r){ return t(r); }).join(", ")));
         }
@@ -17633,10 +17820,7 @@ const STEP_SYMBOLS = {
         const w = Math.max(0, parseInt(n.fields.width,10)  || 0);
         const h = Math.max(0, parseInt(n.fields.height,10) || 0);
         if(!w && !h) throw new Error("set a width or height to resize to");
-        const out = await resizeCropImage(inp.image, mode, w, h);
-        if(out.length > MEDIA_INLINE_MAX)
-          throw new Error("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
-        return { image: out };
+        return { image: await resizeCropImage(inp.image, mode, w, h) };
       }
     },
     lettering: {
@@ -17805,7 +17989,8 @@ const STEP_SYMBOLS = {
         const prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
         const prog = (st,ms,meta)=> onProgress && onProgress(pollProgressMsg("lip-syncing…", st, ms, meta));
         // Send audio as-is first (a remote song rides full-length); if the model REJECTS the submit
-        // for duration (HTTP error — not yet charged), read its real cap, trim, and retry once.
+        // for duration (HTTP error — not yet charged), read its real cap, trim, and retry once. A local
+        // clip that can't inline even beside a smaller portrait stops here, unpaid (fitPortrait).
         // NEVER auto-retry after a post-submit job failure ("video failed: …") — that path already
         // reserved credits and a second genVideo would double-charge (twin of the editor).
         let trimSec = null;
@@ -17816,7 +18001,7 @@ const STEP_SYMBOLS = {
             let tmp;
             // A chained song lives on the provider's CDN, whose bytes the browser can't fetch to
             // trim (no CORS). Don't surface the bare "Failed to fetch" — give the cap and the way out.
-            try{ tmp = await trimAudioToWavUrl(inp.audio, 0, trimSec, 24000); }
+            try{ tmp = await trimAudioToWavUrl(inp.audio, 0, trimSec, 24000, (total)=> noteTrim(n, trimSec, total)); }
             catch(e){
               if(/^https?:/.test(inp.audio))
                 throw new Error("This avatar model accepts about " + Math.round(trimSec) + "s of audio, but nanoodle can’t trim a chained song — the provider’s audio CDN blocks in-browser downloads (CORS). Set the Music node’s length to " + Math.round(trimSec) + "s or less, or use a 🗣️ Speech node (its audio can be trimmed).");
@@ -17826,8 +18011,9 @@ const STEP_SYMBOLS = {
           } else opts = await audioSourceOpts(inp.audio, ctx.resolveMedia);
           opts.dims = await videoDimParams(n);      // resolution the avatar model supports (+ any duration/aspect it lists), under its real wire names
           opts.extra = (n.fields.modelOpts||{});    // per-model knobs baked in from the editor (seed/guidance_scale/…)
+          const portrait = await fitPortrait(n, needsPortrait ? inp.image : null, opts.audioDataUrl);
           try{
-            return { video: await ctx.genVideo(mdl(n), prompt, opts, needsPortrait ? inp.image : null, prog) };
+            return { video: await ctx.genVideo(mdl(n), prompt, opts, portrait, prog) };
           }catch(e){
             if(attempt>0) throw e;
             const msg = e.message || "";
@@ -17835,8 +18021,6 @@ const STEP_SYMBOLS = {
             const cap = /up to\s+(\d+(?:\.\d+)?)\s*second/i.exec(msg);
             if(cap && /INVALID_AUDIO_DURATION|audio.{0,15}duration/i.test(msg))
               trimSec = Math.min(60, Math.max(1, parseFloat(cap[1]) - 0.1));
-            else if(/\blarge\b|MEDIA_INLINE|~4 MB|inline/i.test(msg))
-              trimSec = 15;      // oversize local clip → safe default (aligned with the editor; a 30s guess can re-trip a 30s-cap avatar)
             // a multi-speaker avatar (left_audio/right_audio) baked into this app reached the API — these are
             // filtered out of the model picker, but a hand-edited graph could still name one. Explain the fix.
             else if(/left.{0,6}audio|right.{0,6}audio|left and right/i.test(msg))
@@ -18267,13 +18451,6 @@ const PROMPT_CAPS = {
       signal: io.signal,
       catalog: null,   // filled per run by njsRunFor (async prefetch, then cached)
       maskToSource: (mask, source)=> maskToSource(mask, source),   // canvas compositor — handles JPEG/WebP sources
-      // lipsync's charged-aware retry ladder trims with THIS page's Web Audio decoder, so the
-      // retry bytes are identical to the built-in runner's (the library's pure-JS/ffmpeg trimmer
-      // isn't available in a browser)
-      trimAudio: async (url, start, len, rate)=>{
-        const tmp = await trimAudioToWavUrl(url, start, len, rate);
-        try{ return await urlToDataUrl(tmp); } finally { URL.revokeObjectURL(tmp); }
-      },
       progress: (msg)=> note && note(msg),
     };
   }
@@ -18327,6 +18504,7 @@ const PROMPT_CAPS = {
       const ctx = njsCtx(E, onCost, runKey, note, credential);
       ctx.catalog = await njsCatalogs();
       if(type==="lipsync") await checkAvatarAudio(inp.audio, avatarAudioMax(await rawCatItem("video", mdl(rn))));
+      fitForLibrary(ctx, rn);
       // An image wire left over from another avatar or video-edit model: the built-in steps and the
       // editor leave it out, but the library refuses the step.
       if(inp2.image && (type==="lipsync" || type==="vedit")){
@@ -18770,11 +18948,15 @@ const PROMPT_CAPS = {
             checkStopped();
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const noteCb = (msg)=> onStatus && onStatus(id, "run", msg);
-            const njsR = njsRunFor(n.type, rn, inp, runKey, credential);
-            return njsR ? njsR(rn, inp, onCostCb, runKey, noteCb) : t.run(rn, inp, ctx, noteCb);
+            const ready = await withFittedPictures(rn, inp);
+            checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
+            if(isPaidNanoType(n.type)) checkCredential(credential);
+            const njsR = njsRunFor(n.type, rn, ready, runKey, credential);
+            return njsR ? njsR(rn, ready, onCostCb, runKey, noteCb) : t.run(rn, ready, ctx, noteCb);
           })();
           if(seeded) RUN_CACHE.set(id, { sig, pending: p });
           const out = await p || {};
+          keepSentNotes(rn, out);
           checkStopped();
           if(isPaidNanoType(n.type)) checkCredential(credential);
           storeOutput(n, out, sig);
@@ -20820,7 +21002,8 @@ const PROMPT_CAPS = {
     else if(port.type==="audio") media = '<audio src="'+esc(val)+'" controls preload="metadata"></audio>';
     else media = '<div class="text">'+esc(typeof val==="string"?val:JSON.stringify(val,null,2))+'</div>';
     if(decidePick) media += '<div class="text">'+esc(String(out.text||""))+'</div>';
-    card.innerHTML = head + media;
+    const notes = (SENT_NOTES.get(out) || []).map(function(s){ return '<div class="sentnote" data-no-i18n style="font-size:.72rem;color:var(--dim,#8b93b4);margin-top:.35rem">'+esc(s)+'</div>'; }).join("");
+    card.innerHTML = head + media + notes;
     if(port.type==="video") window.NanoodleEngine?.watchLocalVideo?.(card.querySelector("video"));
     if(port.type==="audio") fixAudioDuration(card.querySelector("audio"));
     if(port.type==="image" || port.type==="video" || port.type==="audio")
