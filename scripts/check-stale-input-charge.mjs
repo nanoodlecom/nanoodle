@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { videoRules } from "./lib/editor-vm.mjs";
+import { runRules, videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -36,7 +36,7 @@ function extractFn(src, name) {
   throw new Error(`could not brace-match ${name}()`);
 }
 const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "cardProblem", "stepProblem", "misplacedModel", "passesFilter", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
-  .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + "\n" + extractAsyncFn(SRC, "runGroup");
+  .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + runRules + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
 const declaresWireInputSrc = extractFn(SRC, "declaresWireInput");

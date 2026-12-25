@@ -147,15 +147,20 @@
         The same pattern works for fields with sockets, including the model picker.
         Text, Choice and Comment have no input sockets in the editor.</li>
         <li><strong>Settings.</strong> A text wire can fill a setting of a step: the length or shape of a
-        picture or video, the seed, the voice and speed of Speech, the start and length of a trim, or an option of
-        the model. The port has the field’s name, such as <code>duration</code> or <code>size</code>. A model option is
+        picture or video, the seed, the voice and speed of Speech, the start and length of a trim, the width and height of Resize, the
+        temperature of an LLM, or an option of the model. The port has the field’s name, such as <code>duration</code> or <code>size</code>. A model option is
         <code>modelOpts.</code> and its name, such as <code>modelOpts.quality</code>. In the editor, drag a text wire onto the setting,
         or press the ring beside its label. One Choice with <code>portrait</code> and <code>landscape</code> can set the shape
         of every picture and video step. A number between two values goes to the nearest one, and a tie to the
         lower. On a model with a size and an aspect, <code>portrait</code> in <code>size</code> sets the aspect, and
         <code>1024x1024</code> sets both. A text that fits nothing stops the step before it sends anything. A setting the model
-        doesn’t have is ignored. A switch, a free text or a name that no model has stops the run before it starts. These wires work in the editor and in apps. The command-line runners don’t
+        doesn’t have is ignored. A switch takes <code>yes</code> or <code>no</code>, also written <code>on</code> or
+        <code>off</code>, <code>true</code> or <code>false</code>, <code>1</code> or <code>0</code>. The <code>yes</code> and
+        <code>no</code> outputs of Compare and of a Decide with branches can’t turn a switch. They only decide whether a step
+        runs, so connect them to <a href="#run-only-if"><code>runIf</code></a>. A free text or a name that no model has stops the run before it starts. These wires work in the editor and in apps. The command-line runners don’t
         read them this way yet.</li>
+        <li><strong>Run only if.</strong> Every step that runs also has an input named <code>runIf</code>. It decides
+        whether the step runs, and nothing else. <a href="#run-only-if">See how to use it</a>.</li>
       </ul>
 
       <h2 id="node-types">Node types</h2>
@@ -163,7 +168,7 @@
       or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
-      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Document input and Split text run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample. They stop at an Edit step with a blank <code>prompt</code>, unless its model is an upscaler. In the editor and in apps, background removers and models with an optional prompt run without one.</p>
+      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Document input, Split text and Compare run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample, and Image, Edit and Inpaint but not the outputs <code>picture1</code>, <code>picture2</code> and so on, nor <code>variations</code> on Edit and Inpaint. They don’t know <a href="#run-only-if"><code>runIf</code></a> either. They stop at an Edit step with a blank <code>prompt</code>, unless its model is an upscaler. In the editor and in apps, background removers and models with an optional prompt run without one.</p>
       <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
       connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
       feeds the <code>sheet</code> input of Sprite stack render.</p>
@@ -182,16 +187,17 @@
         <tr><td><code>render3d</code></td><td>Render 3D</td><td>local</td><td>model</td><td>image or video</td><td><code>mode</code>, <code>width</code>, <code>height</code>, <code>azimuth</code>, <code>elevation</code>, <code>distance</code>, <code>background</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>
         <tr><td><code>choice</code></td><td>Choice</td><td>local</td><td>—</td><td>text</td><td><code>options</code>, <code>selected</code></td></tr>
         <tr><td><code>join</code></td><td>Join</td><td>local</td><td>a, b (text)</td><td>text</td><td><code>sep</code></td></tr>
+        <tr><td><code>compare</code></td><td>Compare</td><td>local</td><td>text</td><td>yes or no: the text comes out of one of them</td><td><code>op</code> (<code>at least</code> / <code>at most</code> / <code>equals</code> / <code>contains</code>), <code>value</code></td></tr>
         <tr><td><code>split</code></td><td>Split text</td><td>local</td><td>text</td><td>one text output for each name in <code>names</code>, called like that name</td><td><code>names</code> (one per line, at most 8: a JSON field, a path such as <code>scenes.0.prompt</code>, or a line number), <code>missing</code> (<code>stop</code> / <code>empty</code>)</td></tr>
         <tr><td><code>llm</code></td><td>LLM</td><td>NanoGPT</td><td>img1… (image), audio, video, document, each when the selected model reads it</td><td>text</td><td><code>model</code>, <code>system</code>, <code>prompt</code>, <code>temperature</code>, <code>format</code>, <code>reasoningEffort</code>, <code>showThinking</code>, <code>maxTokens</code> (optional output cap)</td></tr>
-        <tr><td><code>image</code></td><td>Image</td><td>NanoGPT</td><td>—</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code>, <code>customCivitaiAir</code>, <code>negativePrompt</code></td></tr>
-        <tr><td><code>edit</code></td><td>Edit</td><td>NanoGPT</td><td>image, image2…</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>
-        <tr><td><code>inpaint</code></td><td>Inpaint</td><td>NanoGPT</td><td>image, mask</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>
+        <tr><td><code>image</code></td><td>Image</td><td>NanoGPT</td><td>—</td><td>image; when it makes several: images (all of them), picture1, picture2… (each one)</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code>, <code>customCivitaiAir</code>, <code>negativePrompt</code></td></tr>
+        <tr><td><code>edit</code></td><td>Edit</td><td>NanoGPT</td><td>image, image2…</td><td>as Image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code></td></tr>
+        <tr><td><code>inpaint</code></td><td>Inpaint</td><td>NanoGPT</td><td>image, mask</td><td>as Image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code></td></tr>
         <tr><td><code>qr</code></td><td>QR code</td><td>local</td><td>image (a picture to set the code on), material (a picture the code is made of), background (a picture behind it); field port <code>text</code></td><td>image</td><td><code>text</code>, <code>look</code> (<code>snow</code> / <code>lawn</code> / <code>marble</code> / <code>walnut</code> / <code>velvet</code> / <code>cotton</code> / <code>plain</code>), <code>place</code>. To change a side of the look: <code>codeTexture</code>, <code>backTexture</code> (<code>plain</code>, a material such as <code>brick</code>, or a Texture maker recipe), <code>codeColor</code>, <code>backColor</code> (<code>#rrggbb</code>)</td></tr>
         <tr><td><code>mask</code></td><td>Mask</td><td>local</td><td>image</td><td>image</td><td><code>from</code> (<code>transparency</code> / <code>brightness</code>), <code>level</code>, <code>invert</code>, <code>grow</code></td></tr>
         <tr><td><code>composite</code></td><td>Composite images</td><td>local</td><td>image, image2…</td><td>image</td><td><code>layout</code> (<code>layer</code> / <code>over</code> / <code>row</code> / <code>grid</code>), <code>scale</code>, <code>x</code>, <code>y</code>, <code>gap</code>, <code>background</code></td></tr>
         <tr><td><code>resize</code></td><td>Resize / crop</td><td>local</td><td>image</td><td>image</td><td><code>mode</code>, <code>width</code>, <code>height</code></td></tr>
-        <tr><td><code>lettering</code></td><td>Lettering</td><td>local</td><td>material, background; field port <code>text</code></td><td>image</td><td><code>text</code>, <code>font</code> (<code>rounded</code> / <code>varsity</code> / <code>slab</code> / <code>serif</code> / <code>script</code> / <code>western</code> / <code>blackletter</code> / <code>retro</code>), <code>finish</code> (<code>patch</code> / <code>thread</code> / <code>inlay</code>), <code>color</code>, <code>backgroundColor</code></td></tr>
+        <tr><td><code>lettering</code></td><td>Lettering</td><td>local</td><td>material, background; field port <code>text</code></td><td>image</td><td><code>text</code>, <code>font</code> (<code>rounded</code> / <code>varsity</code> / <code>slab</code> / <code>serif</code> / <code>script</code> / <code>western</code> / <code>blackletter</code> / <code>retro</code>), <code>finish</code> (<code>patch</code> / <code>thread</code> / <code>inlay</code>), <code>color</code>, <code>backgroundColor</code>, <code>backing</code> (<code>color</code> / <code>transparent</code>), <code>shape</code> (<code>square</code> / <code>background</code>)</td></tr>
         <tr><td><code>vlettering</code></td><td>Video lettering</td><td>local</td><td>video, background, audio, material; field ports <code>text</code>, <code>finish</code></td><td>video</td><td><code>text</code>, <code>font</code> (empty, or as in Lettering), <code>finish</code> (as in Lettering, or <code>neon</code> / <code>fire</code> / <code>train</code> and more), <code>size</code> (<code>large</code> / <code>medium</code> / <code>small</code>), <code>place</code> (<code>top</code> / <code>middle</code> / <code>bottom</code>), <code>start</code> (<code>arrive</code> / <code>there</code>), <code>ending</code> (<code>leave</code> / <code>stay</code> / <code>loop</code>), <code>aspect</code> (empty: the shape of what is behind the words; <code>16:9</code> / <code>9:16</code> / <code>1:1</code> / <code>4:5</code> crops it), <code>duration</code>, <code>color</code>, <code>backgroundColor</code></td></tr>
         <tr><td><code>vision</code></td><td>Vision</td><td>NanoGPT</td><td>image</td><td>text</td><td><code>model</code>, <code>q</code></td></tr>
         <tr><td><code>decide</code></td><td>Decide</td><td>NanoGPT (decision models)</td><td>text, img1… (image)</td><td>text, image</td><td><code>model</code>, <code>mode</code> (<code>pick</code> / <code>choose</code> / <code>score</code> / <code>yesno</code>), <code>question</code>, <code>options</code>, <code>levels</code>, <code>gate</code></td></tr>
@@ -242,6 +248,29 @@
       leaves a prompt you typed in the next step as it is. The two routes can end in one input.</p>
       <p>Check the <a href="/guide/run-headless#what-runs-where">executor requirements</a>
       before running media workflows. Some editor features depend on the version you installed.</p>
+
+      <h2 id="run-only-if">Run a step only if</h2>
+      <p>A <code>yes</code> or <code>no</code> wire into a prompt brings the text that Decide judged, and that text replaces
+      the prompt you typed. When each side has its own typed prompt, wire the answer into <code>runIf</code> instead.
+      That input only decides whether the step runs. It leaves every field as it is. Steps without a text input,
+      such as Combine videos, Mix audio and Resize, have it too.</p>
+      <p>In the editor, drag <code>yes</code> or <code>no</code> onto the top of a card. You can also select the card and
+      press <strong>run only if</strong> beside its name. The card then says what it waits for, such as
+      “runs only if: Decide yes”. The Text, Choice and upload steps have no such input.</p>
+      <ul>
+        <li>With several wires into <code>runIf</code>, one open wire is enough. To ask for two answers, let the second
+        Decide itself run only if the first says yes.</li>
+        <li>The other inputs keep their own rule. If the step that feeds one of them didn’t run, this step doesn’t either.</li>
+        <li>A step that didn’t run passes nothing on, so the steps after it stay off as well. You pay for none of them.</li>
+        <li>In a workflow file, any output can go into <code>runIf</code>. It is open when something comes through. An
+        optional Text that is left empty keeps the step from running.</li>
+      </ul>
+
+      <p>When a number or a word settles the question, <strong>Compare</strong> answers it without a model. For example, have an
+      LLM answer in JSON with a <code>score</code>, take the score out with Split text, and wire it into a Compare set to
+      “is at least 7”. Its <code>yes</code> goes into <code>runIf</code> of the video step, so only good ideas become a video.
+      The text has to hold one number: “8”, “8 points” and “85%” work, “8/10” stops the step. To ask for less than 7, use the <code>no</code> of “is at least 7”.
+      Capital letters make no difference to “equals” and “contains”.</p>
 
       <h2>Uploads and published samples</h2>
       <p>A local file can contain your uploads. Review it before sharing. An example may instead

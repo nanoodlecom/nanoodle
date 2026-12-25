@@ -29,7 +29,7 @@ const outsOf = (n, spec) => n.outputs || spec.outs[typeOf(n)] || [];
 function outKind(n, port, spec) {
   const o = outsOf(n, spec).find((q) => q[0] === port);
   if (o) return o[1];
-  if (/^frame\d+$/.test(port)) return "image";
+  if (/^(frame|picture)\d+$/.test(port)) return "image";
   if (port === "yes" || port === "no") return "text";
   return typeOf(n) === "endpoint" && spec.kinds.includes(port) ? port : null;
 }

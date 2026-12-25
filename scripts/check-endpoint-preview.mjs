@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { runRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -123,7 +124,7 @@ const ctx = {
 };
 ctx.byId = (id) => ctx.graph.nodes.find((n) => n.id === id);
 vm.createContext(ctx);
-vm.runInContext(HELPERS, ctx, { filename: "index.html#endpoint" });
+vm.runInContext(runRules + HELPERS, ctx, { filename: "index.html#endpoint" });
 vm.runInContext(
   [
     grab(/const IMG_PORT_RE = \/[^\n]*;/,

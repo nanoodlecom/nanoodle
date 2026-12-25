@@ -20,7 +20,7 @@ const says = (text) => node("c", "text", { text });
 const image = (fields) => node("v", "image", { model: "t/pixels", prompt: "a hill", ...fields }), ratios = (fields) => image({ model: "t/ratios", ...fields });
 const clip = (fields) => node("v", "tvideo", { model: "t/clip", prompt: "waves", ...fields }), voice = (fields) => node("v", "tts", { model: "t/voice", prompt: "hello", ...fields });
 const edit = (fields) => node("v", "edit", { model: "t/edit", prompt: "add snow", ...fields }), steps = (fields) => image({ model: "t/steps", ...fields });
-const names = (fields) => image({ model: "t/names", ...fields });
+const names = (fields) => image({ model: "t/names", ...fields }), song = (fields) => node("v", "music", { model: "t/song", prompt: "rain", ...fields }), chat = (fields) => node("v", "llm", { model: "t/thinks", prompt: "hi", reasoningEffort: "low", ...fields });
 
 // [what it shows, the source, the port, the step as it is saved, the step with the same value set by hand]
 const SAME = [
@@ -48,6 +48,15 @@ const SAME = [
   ["the shape of an edit", pick("landscape"), "size", edit({ size: "1:1", matchSource: true }), edit({ size: "16:9", matchSource: false })],
   ["an empty text leaves the setting to the model", says(" "), "modelOpts.quality", image({ modelOpts: { quality: "high" } }), image({})],
   ["an optional empty text leaves the saved value", node("c", "text", { text: "", optional: true }), "duration", clip({ duration: "8" }), clip({ duration: "8" })],
+  ["no turns a switch off", says("No."), "modelOpts.sound", clip({}), clip({ modelOpts: { sound: false } })],
+  ["1 turns it on", says("1"), "modelOpts.sound", clip({ modelOpts: { sound: false } }), clip({ modelOpts: { sound: true } })],
+  ["a blank text leaves it as it is", says(" "), "modelOpts.sound", clip({ modelOpts: { sound: false } }), clip({ modelOpts: { sound: false } })],
+  ["a song without singing", says("yes"), "instrumental", song({}), song({ instrumental: true })],
+  ["and one with it again", says("off"), "instrumental", song({ instrumental: true }), song({ instrumental: false })],
+  ["the temperature of an LLM", says("0.3\n"), "temperature", chat({}), chat({ temperature: "0.3" })],
+  ["written without its zero", says(".7"), "temperature", chat({}), chat({ temperature: "0.7" })],
+  ["never above what the slider goes to", says("Temperature: 5"), "temperature", chat({ temperature: "0.3" }), chat({ temperature: "2" })],
+  ["its thinking can be shown", says("TRUE"), "showThinking", chat({}), chat({ showThinking: true })],
   ["a file type in capitals", says("WAV"), "response_format", voice({}), voice({ response_format: "wav" })],
   ["an option that only another model has is left out", pick("portrait"), "modelOpts.style", clip({}), clip({})],
   ["a wired model keeps the wish to match the picture, wherever its own setting is", says("t/wide"), "model", edit({ model: "t/framed", size: "1k", aspect: "auto" }), edit({ model: "t/wide", matchSource: true })],
@@ -60,13 +69,19 @@ const SAME = [
 
 // [what it shows, graph, the steps to run, how many paid requests go out, the step that stops, what it says]
 const asks = node("m", "llm", { model: "t/chat", prompt: "how long?" }), other = node("o", "llm", { model: "t/chat", prompt: "a title" });
+const seven = node("q", "compare", { op: "at least", value: "7" }), ONLY_RUNS = (name) => ({ test: (s) => s.includes(`A yes or no only decides whether a step runs, so it can’t turn “${name}” on or off. Connect it to “run only if” instead.`) });
 const STOP = [
   ["a wrong word from a Choice stops the run before anything is paid", graph([pick("diagonal", "diagonal\nportrait"), other, clip({})], "c.text > v.aspect"), ["v", "o"], 0, /Aspect got “diagonal” from its wire\. Use one of these: 16:9, 9:16\./],
   ["so does a voice nobody has", graph([says("a deep voice"), voice({})], "c.text > v.voice"), ["v"], 0, /Use one of these: alloy, ash, nova/],
   ["two numbers are no length", graph([asks, other, clip({})], "m.text > v.duration"), ["v", "o"], 2, /Duration got “3 shots of 5 seconds” from its wire\. Use one of these: 4, 6, 8\./],
   ["so does a file type that isn't there", graph([says("ogg"), voice({}), other], "c.text > v.response_format"), ["v", "o"], 0, /Format got “ogg” from its wire\. Use one of these: mp3, opus/],
   ["an LLM's answer stops that step alone", graph([asks, voice({}), other], "m.text > v.response_format"), ["v", "o"], 2, /Format got “3 shots of 5 seconds” from its wire/],
-  ["a wire can't flip a switch", graph([asks, clip({})], "m.text > v.modelOpts.sound"), ["v"], 0, /A wire can’t set “Sound” on this model/],
+  ["a switch takes yes or no", graph([says("maybe"), clip({})], "c.text > v.modelOpts.sound"), ["v"], 0, /Sound got “maybe” from its wire\. Use yes or no\./],
+  ["also one of a song", graph([says("loud"), song({})], "c.text > v.instrumental"), ["v"], 0, /Instrumental \(no vocals\) got “loud” from its wire\. Use yes or no\./],
+  ["the yes of a Compare can't turn one, and nothing is paid before the run says so", graph([asks, seven, song({})], "m.text > q.text", "q.yes > v.instrumental"), ["v"], 0, ONLY_RUNS("Instrumental (no vocals)")],
+  ["nor can its no", graph([asks, seven, clip({})], "m.text > q.text", "q.no > v.modelOpts.sound"), ["v"], 0, ONLY_RUNS("Sound")],
+  ["a temperature is a number", graph([says("hot"), chat({})], "c.text > v.temperature"), ["v"], 0, /Temperature got “hot” from its wire\. Use one number from 0 to 2\./],
+  ["and so is a width", graph([node("p", "upload", { image: PIC }), says("as wide as it gets"), node("v", "resize", { height: 4 })], "p.image > v.image", "c.text > v.width"), ["v"], 0, /Width \(px\) got “as wide as it gets” from its wire\. Use one number\./],
   ["or fill an option no model has", graph([says("high"), clip({})], "c.text > v.modelOpts.qualty"), ["v"], 0, /A wire can’t set “qualty” on this model/],
   ["a range is named by its ends", graph([says("fast"), voice({})], "c.text > v.speed"), ["v"], 0, /Use one number from 0\.25 to 2\./],
 ];
@@ -80,14 +95,16 @@ function stub() {
   const picture = (id, sizes, more = {}) => ({ id, name: id, capabilities: { image_generation: true, image_to_image: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: Object.fromEntries(sizes) }, supported_parameters: { resolutions: sizes.map((s) => s[0]), max_images: 4, ...more } });
   const list = (label, values, unit = "") => ({ type: "select", label, default: values[0], options: values.map((v) => ({ value: v, label: v + unit })) }), shapes = ["1:1", "16:9", "9:16"].map((s) => [s, 0.01]);
   const lists = {
-    "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
+    "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } },
+      { id: "t/thinks", name: "thinks", capabilities: { reasoning: true }, architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes), picture("t/wide", [["16:9", 0.01], ["1:1", 0.01]]), picture("t/framed", [["1k", 0.01]], { aspect_ratio: ["auto", "16:9", "1:1"] }),
       picture("t/two", shapes, { max_output_images: 2 }), picture("t/four", shapes, { max_output_images: 4 }),
       picture("t/steps", [["1k", 0.01], ["2k", 0.02], ["4k", 0.04], ["960x960", 0.01]], { aspect_ratio: ["1:1", "16:9", "9:16"], output_format: ["png", "gif"] }), picture("t/names", [["square", 0.002], ["portrait_4_3", 0.006], ["portrait_16_9", 0.0045]])],
     "/api/v1/video-models": [{ id: "t/clip", name: "clip", object: "model", capabilities: { video_generation: true, text_to_video: true }, architecture: { input_modalities: ["text"], output_modalities: ["video"] }, pricing: { currency: "USD", per_second: 0.01 },
       supported_parameters: { parameters: { resolution: list("Resolution", ["480p", "720p", "1080p"]), aspect_ratio: list("Aspect", ["16:9", "9:16"]), duration: list("Duration", ["4", "6", "8"], " seconds"), guidance: { type: "number", label: "Guidance", min: 0, max: 1, default: 0.5 }, sound: { type: "switch", label: "Sound", default: true } } } },
       { id: "t/other-clip", name: "other", object: "model", capabilities: { video_generation: true, text_to_video: true }, architecture: { input_modalities: ["text"], output_modalities: ["video"] }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { style: list("Style", ["film", "drawing"]) } } }],
-    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio", input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_thousand_chars: 0.01 }, supported_parameters: { voices: ["alloy", "ash", "nova"] } }],
+    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio", input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_thousand_chars: 0.01 }, supported_parameters: { voices: ["alloy", "ash", "nova"] } },
+      { id: "t/song", name: "song", capabilities: { music_generation: true }, architecture: { modality: "text->music", input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_generation: 0.01 }, supported_parameters: {} }],
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 } }],
   };
   const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }), PIC = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -109,15 +126,16 @@ function stub() {
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
   window.byLibrary = 0;
   window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
+  window.sizeOf = async (n) => { if (n.type !== "resize" || !n.out?.image) return; const i = new Image(); i.src = n.out.image; await i.decode(); return i.width + "x" + i.height; };
   window.inEditor = async (g, ids) => {
     window.posts.length = 0; applyGraphData(structuredClone(g)); await runGroup(ids);
-    return JSON.stringify({ posts: window.posts, status: byId("v").el.dataset.status, note: byId("v").el.querySelector(".result").textContent });
+    return JSON.stringify({ size: await window.sizeOf(byId("v")), posts: window.posts, status: byId("v").el.dataset.status, note: byId("v").el.querySelector(".result").textContent });
   };
   window.inPlayer = async (g, ids) => {
     localStorage.setItem("ngpt_key", "offline-key-" + (window.turn = (window.turn || 0) + 1));   // an app reuses what an account got for the same seed
-    window.posts.length = 0; const seen = {}, live = NoodleApp.materialize(structuredClone(g)); let note = "";
-    try { await NoodleApp.runGraph(live, { seeds: ids, onStatus: (n, status, text) => { seen[n] = [status, text]; } }); } catch (e) { note = e.message; }
-    return JSON.stringify({ posts: window.posts, status: note ? "error" : seen.v?.[0], note: note || seen.v?.[1] });
+    window.posts.length = 0; const seen = {}, done = {}, live = NoodleApp.materialize(structuredClone(g)); let note = "";
+    try { await NoodleApp.runGraph(live, { seeds: ids, onStatus: (n, status, text) => { seen[n] = [status, text]; }, onResult: (n) => { done[n.id] = n; } }); } catch (e) { note = e.message; }
+    return JSON.stringify({ size: done.v && await window.sizeOf(done.v), posts: window.posts, status: note ? "error" : seen.v?.[0], note: note || seen.v?.[1] });
   };
 }
 
@@ -136,6 +154,8 @@ await withPage(stub, async ({ open, run, until }) => {
         const got = await go(g, ids);
         ok(got.posts.length === paid && got.posts.every((p) => /chat/.test(p.path)) && got.status === "error" && message.test(got.note), `${at}${what}. ${JSON.stringify(got).slice(0, 700)}`);
       }
+      const wide = await go(graph([node("p", "upload", { image: PIC }), says("6 px"), node("v", "resize", { mode: "exact", width: 2, height: 3 })], "p.image > v.image", "c.text > v.width"));
+      ok(wide.status === "done" && wide.size === "6x3", `${at}a wire sets the width of Resize. ${JSON.stringify(wide)}`);
       const fields = await go(FIELDS("portrait")), byHand = await go(graph([clip({ aspect: "9:16", duration: "8" })]));
       ok(fields.posts.length === 1 && JSON.stringify(fields.posts) === JSON.stringify(byHand.posts), `${at}two fields of a JSON text set the shape and the length. ${JSON.stringify(fields).slice(0, 500)}`);
       const odd = await go(FIELDS("diagonal"));
@@ -173,6 +193,25 @@ await withPage(stub, async ({ open, run, until }) => {
   await run(`${row("v", "duration")}.querySelector(".setplug").click()`); await run(`document.querySelector('#quickadd [data-act="choice"]').click()`); await rest();
   ok(await run(`(() => { const n = graph.nodes.at(-1); return [n.type, n.name, n.fields.options, n.fields.selected, graph.links.map((l) => l.to.port)].join("|"); })()`) === "choice|Duration|4 seconds\n6 seconds\n8 seconds|8 seconds|duration", "a new Choice has the values the setting takes, and starts at the saved one");
   ok(await run(`!priceWaits(byId("v"))`), "the estimate knows what that Choice sends");
+  // A switch: the list offers a Choice of yes and no, the card says what it is set to, and the saved position stays.
+  await run(`applyGraphData(${JSON.stringify(graph([clip({ modelOpts: { sound: false } }), chat({ temperature: "0.4" }), node("w", "resize", {})].map((n, i) => ({ ...n, id: "vlw"[i] }))))}), document.querySelectorAll(".node details").forEach((d) => { d.open = true; }), 0`); await rest();
+  const box = (what) => run(`(() => { const e = byId("v").el.querySelector('[data-of="sound"]'), w = e.parentElement; ${what}; return [e.checked, e.disabled, w.querySelector(".wire-chip")?.textContent, byId("v").fields.modelOpts.sound].join("|"); })()`);
+  await box(`w.querySelector(".setplug").click()`); await run(`document.querySelector('#quickadd [data-act="choice"]').click()`); await rest();
+  c = await run(`(() => { const n = graph.nodes.at(-1); return [n.type, n.name, n.fields.options, n.fields.selected].join("|"); })()`) + "/" + await box(`w.querySelector(".setport").click()`);
+  ok(c === "choice|Sound|yes\nno|no/false|true|⚡ from Sound: \"no\" → off|false", "a new Choice turns a switch: " + c);
+  await run(`{ const s = graph.nodes.at(-1).el.querySelector("select"); s.value = "yes"; s.dispatchEvent(new Event("change", { bubbles: true })); }`); await rest(); c = await box("");
+  await run("removeLink(graph.links[0].id), 0"); await rest(); c += "/" + await box("");
+  ok(c === "true|true|⚡ from Sound: \"yes\" → on|false/false|false||false", "and the saved position comes back without the wire: " + c);
+  // A yes or no is not offered to a switch, is refused there, and the card of a workflow that has one says why.
+  const pull = async (port) => { await run(`(() => { const p = document.querySelector('.port[data-node="q"][data-port="${port}"]'), b = p.getBoundingClientRect(); p.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, clientX: b.x, clientY: b.y })); })()`); const seen = await sockets(); await run(`window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }))`); return seen; };
+  await run(`{ const q = addNode("compare", 0, 900); q.id = "q"; rerenderNode(q); } 0`); c = await pull("yes");
+  ok(/v\.runIf\?/.test(c) && /v\.duration\?/.test(c) && /l\.temperature\?/.test(c) && !/sound|showThinking/.test(c), "a yes is offered to every setting but the switches: " + c);
+  ok(await run(`!connect("q", "yes", "v", "modelOpts.sound") && !graph.links.some((l) => l.from.node === "q") && [...document.querySelectorAll(".toast, #toast")].some((x) => /can’t turn “Sound” on or off/.test(x.textContent))`), "a drop on one is refused, with the reason");
+  await run(`applyGraphData(${JSON.stringify(graph([seven, song({})], "q.yes > v.instrumental"))}), 0`); await rest();
+  c = await run(`byId("v").el.querySelector('[data-pf="instrumental"]').parentElement.querySelector(".wire-chip").textContent`); ok(ONLY_RUNS("Instrumental (no vocals)").test(c), "the card says so too: " + c);
+  await run(`applyGraphData(${JSON.stringify(graph([chat({ temperature: "0.4" }), node("w", "resize", {})].map((n, i) => ({ ...n, id: "lw"[i] }))))}), document.querySelectorAll(".node details").forEach((d) => { d.open = true; }), 0`); await rest();
+  c = await run(`["l", "w"].map((id) => [...byId(id).el.querySelectorAll(".setplug")].map((p) => p.ariaLabel.split(":")[0]).join()).join("|")`);
+  ok(c === "temperature,show thinking|width (px),height (px)", "an LLM and Resize have settings a wire can fill: " + c);
   await run(`applyGraphData(${JSON.stringify(graph([asks, clip({})], "m.text > v.duration"))}), 0`); await rest(400);
   ok(/depends on a wire/.test(await run(`$("runest").textContent`)), "a length only an LLM knows makes the estimate depend on it: " + await run(`$("runest").textContent`));
 
