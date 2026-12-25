@@ -1,9 +1,9 @@
 {
   "_comment": "Baseline for scripts/check-twin-drift.mjs — the hand-maintained duplication between index.html and play.html. `count` is a RATCHET: extraction may lower it freely, new duplication may not raise it silently. Each `lines` entry is `<hash> <n in index.html> <n in play.html> <look-alikes in index.html> <look-alikes in play.html> <the line>`, where the hash is a 16-hex sha256 of the stripped line and the guard re-hashes the text to prove the two agree. The per-surface counts matter: a line that appears twice in one file can be edited in one place and still be present. The text matters: without it the guard cannot tell a real extraction from a line that both surfaces replaced with DIFFERENT text. The look-alike sets matter: they are the hashes of the lines that ALREADY resembled this one when the baseline was written, and without them the guard reads one of those as a `replacement` and fails a plain mirrored deletion. `-` means none. Do not hand edit this file. Refresh deliberately with: TWIN_DRIFT_UPDATE=1 node scripts/check-twin-drift.mjs Ranked extraction plan: docs/twin-drift.md",
-  "count": 2172,
-  "occurrencesIndexHtml": 2263,
-  "occurrencesPlayHtml": 2313,
-  "digest": "7e996a0469b616b68ab89992cce07809",
+  "count": 2171,
+  "occurrencesIndexHtml": 2262,
+  "occurrencesPlayHtml": 2312,
+  "digest": "0aaf5a25e20991cea9ea8622ecc7b447",
   "lines": [
     "002720750bb5da1d 1 1 - - Emphasized (bright accent ring + ✓) but still clearly a button in the row, not a filled tag. */",
     "0032d4132e67eee1 1 1 - - if(mode===\"image\") return { data:[{ b64_json:\"<png-or-jpeg-base64>\" }] };",
@@ -197,7 +197,6 @@
     "15f8ebfb126b71e6 1 1 - - const v = (o && typeof o===\"object\") ? o.value : o;",
     "16023637b0fa827f 1 1 521b78dfa387925c 521b78dfa387925c if(mode===\"exact\") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };",
     "167b34ecc023384c 1 1 - - // order, then reversed — and averages each image's probability. Two tiny calls, run together.",
-    "167e6bedb3ee5d7a 1 1 - - if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.def);",
     "169b28c2b3e60bff 1 1 - - if(p.base_price_per_second!=null){ const m = p.resolution_multipliers ? (rp(p.resolution_multipliers) ?? 1) : 1; v=_num(p.base_price_per_second); if(v!=null) return v*dur*m; }",
     "169d00d43a4b6f5b 1 1 - - if(p && (p.state===\"denied\" || p.state===\"granted\")) return p.state;",
     "16b56f67baf8e2c9 1 1 - - if(source.type===\"decide\") return port===\"text\" || port===\"decision\";",

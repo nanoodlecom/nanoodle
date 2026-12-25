@@ -23941,10 +23941,9 @@ const PROMPT_CAPS = {
   // another one, only what that one declares stays (twin of the editor's dropOldImageOpts). A model missing from the
   // catalog keeps them all, and going back to the author's model brings them back. was = the model before.
   async function dropOldImageOpts(n, was){
-    const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
-    if(!made) return;
     await keepAutoShape(n.type, n.fields, was);
-    if(!made.modelOpts) return;
+    const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
+    if(!made?.modelOpts) return;
     const id = n.fields.model, m = id===made.model ? null : await rawCatItem("image", id).catch(()=> null);
     if(n.fields.model===id) n.fields.modelOpts = m ? fitImageOpts(made.modelOpts, imageParams(m.supported_parameters), n.fields.size) : made.modelOpts;
   }
