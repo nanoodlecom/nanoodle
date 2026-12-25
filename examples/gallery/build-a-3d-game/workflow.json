@@ -30,8 +30,8 @@
       "id": "mill",
       "type": "build3d",
       "name": "Windmill",
-      "x": 520,
-      "y": 350,
+      "x": 40,
+      "y": 1130,
       "w": 400,
       "fields": {
         "model": "google/gemini-4-helium",
@@ -43,8 +43,8 @@
       "id": "game",
       "type": "game",
       "name": "Millguard",
-      "x": 1000,
-      "y": 350,
+      "x": 580,
+      "y": 560,
       "w": 560,
       "fields": {
         "model": "google/gemini-4-helium",
