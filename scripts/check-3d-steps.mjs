@@ -2,7 +2,7 @@
 /**
  * The 3D model step, for every kind of model the catalog lists: what a finished job returned is kept and can be wired on,
  * whether or not there is a mesh in it, every wired picture is sent under the name the model lists,
- * and every list setting can be set.
+ * every list setting can be set, and a step that feeds Render 3D or Slice 3D asks for a file they can open.
  * Runs the real editor in Chrome against a saved copy of the 3D model list, each graph twice on the built-in senders and
  * twice on the bundled library, and looks at what it sends. No key, no paid call: every reply is written here.
  */
@@ -20,6 +20,8 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ 3d-s
 for (const line of ["back view", "left view", "right view", "top view", "bottom view", "left front view", "right front view", "texture picture", "style picture", "mask picture",
   "Connect the {side} too. This model takes the views in a fixed order.", "This model takes a 3D file or several pictures, not both. Remove one of them.",
   "one per line, or a JSON list", "There is a mistake in the JSON of “{setting}”.",
+  "This step will export GLB, because {node} can’t open other formats.", "{format} file ready. The preview opens GLB only. Save the file to open it in a 3D program.",
+  "This 3D file is {format}, and this step opens {opens}. Set the step that made it to export GLB, then run it again.",
   "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire."])
   ok(inAllLanguages(line), "translated: " + line);
 
@@ -39,6 +41,7 @@ function stub(models) {
   window.outputs = {   // what each model's finished job says; any other returns one mesh
     "meshy/print/analyze": { kind: "json", report: { watertight: false, holes: 2 } },
     "meshy/relief": { kind: "3d", model3d_assets: [file("Height map", "height.png", "image/png")] },
+    "tripo3d/convert": { kind: "3d", format: "fbx", model_url: cdn + "fbx/download?id=1" }, "hyper3d/rigging": { kind: "3d", format: "fbx", model_url: cdn + "fbx/rig.fbx" },
     "microsoft/moge-3": { kind: "3d", format: "glb", model_url: cdn + "scene.glb", model3d_assets: [file("Depth map", "depth.png", "image/png"), file("Normal map", "normal.png"), file("Point cloud", "cloud.ply")] },
   };
   const lists = {
@@ -54,6 +57,7 @@ function stub(models) {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.href.startsWith(cdn) && /\.png$/.test(u.pathname)) return bytes(PIC, "image/png");
+    if (u.href.startsWith(cdn + "fbx/")) return new Response("Kaydara FBX Binary  \\x00");
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname === "/api/v1/content/height") return window.refuse-- > 0 ? new Response("later", { status: 503 }) : bytes(PIC, "image/png");
     if ((opt.method || "GET") === "GET") {
@@ -206,6 +210,29 @@ async function browser() {
     for (const [id, [, why]] of Object.entries(refused)) { got = await run(`playSteps(["${id}"], "0")`); ok(!got.posts.length && why.test(got.cards[id].error), `the ${id} step stops before it is paid for: ` + got.cards[id].error); }
     await load({ three: views.three }); await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);
     ok(await run(`graph.links.map((l) => l.to.port).sort().join()`) === "image,image3", "taking out one side leaves the others in their places");
+
+    // Formats. Render 3D and Slice 3D open GLB, so what feeds them asks for it.
+    const formats = {
+      alone: step("meshy/convert", { model: "mesh" }), fed: step("meshy/convert", { model: "mesh" }), chosen: step("hyper3d/rigging", { model: "mesh" }, { geometry_file_format: "usdz" }),
+      set: step("meshy/v7.5", { image: "photo" }, { target_formats: ["fbx"] }), plain: step("tripo3d/v2.5", { image: "photo" }),
+      show: ["render3d", {}, { model: "fed.model" }], cut: ["slice-3d", {}, { model: "chosen.model" }], view: ["render3d", {}, { model: "set.model" }], look: ["render3d", {}, { model: "plain.model" }],
+    };
+    await load(formats);
+    ok(await run(`["alone", "fed", "chosen", "set", "plain"].map((id) => byId(id).el.querySelector("[data-m3d-note]").textContent).join("|")`) ===
+      "|This step will export GLB, because Render 3D can’t open other formats.|This step will export GLB, because Slice 3D can’t open other formats.|This step will export GLB, because Render 3D can’t open other formats.|", "the card says when it asks for GLB: " + await run(`byId("fed").el.querySelector("[data-m3d-note]").textContent`));
+    await four(formats, ["alone", "fed", "chosen", "set", "plain"], ({ posts }, at) => {
+      const by = (model) => posts.filter((b) => b.model === model), sent = [by("meshy/convert").map((b) => b.format ?? "-").sort(), by("hyper3d/rigging").map((b) => b.geometry_file_format), by("meshy/v7.5").map((b) => b.target_formats), Object.keys(by("tripo3d/v2.5")[0]).filter((k) => /format/.test(k))];
+      ok(JSON.stringify(sent) === '[["-","glb"],["glb"],[["fbx","glb"]],[]]', "GLB is asked for only where it is needed and offered" + at + JSON.stringify(sent));
+    });
+    ok(await run(`JSON.stringify(byId("chosen").fields.modelOpts)`) === '{"geometry_file_format":"usdz"}', "the card keeps the format that was picked");
+    await load({ fbx: step("tripo3d/convert", { model: "mesh" }), rig: step("hyper3d/rigging", { model: "mesh" }), show: ["render3d", {}, { model: "fbx.model" }] });
+    got = await run(`playSteps(["show", "rig"], "1")`);
+    ok(/This 3D file is FBX, and this step opens GLB, glTF\./.test(got.cards.show.error), "a file a local step can't open is named: " + got.cards.show.error);
+    ok(/FBX file ready/.test(got.cards.rig.text), "a result the preview can't show is still offered: " + got.cards.rig.text);
+    const saved = await run(`(async () => { const names = [], click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { names.push(this.download); };
+      for (const u of ["https://files.example.test/fbx/download?id=1", "data:model/gltf-binary;base64,Z2xURgIAAAA=", URL.createObjectURL(new Blob(["solid cube\\n"]))]) await downloadUrl(u, "noodle-1.glb");
+      HTMLAnchorElement.prototype.click = click; return names.join(); })()`);
+    ok(saved === "noodle-1.fbx,noodle-1.glb,noodle-1.stl", "Save names the file by what is in it: " + saved);
 
     // Settings that hold a list, and a prompt whose description happens to mention a link.
     await load({ rig: step("hyper3d/rigging", { model: "mesh" }, { animation_presets: ["walk"] }), low: step("hyper3d/lowpoly", { image: "photo" }), big: step("meshy/v7.5", { image: "photo" }), t3: step("meshy/t3-preview", { image: "photo" }) });

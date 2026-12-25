@@ -5407,6 +5407,7 @@ function refreshModelOpts(n){
       else showSettings();
       // quality (draft/full), audio switch, mode, … can flip the billing tier — recompute the chip + run estimate
       updateNodePrice(n); refreshRunEstimate();
+      if(n.type==="model3d") refreshModel3dPorts(n);
       save();
     });
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
@@ -7630,7 +7631,8 @@ async function runSpriteNode(n,inp){
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
   // Editor steps have independent abort signals. Use this workspace to
   // share the last set of sliced poses with its renderer.
-  return engine.RUNNERS[n.type](n,inp,{ signal:byId(n.id)?._runCtl?.signal, spriteSession:graph });
+  const signal = byId(n.id)?._runCtl?.signal, work = ()=> engine.RUNNERS[n.type](n,inp,{ signal, spriteSession:graph });
+  return n.type==="slice-3d" && inp.model ? openMesh(inp.model, ["glb","gltf","ply"], signal, work) : work();
 }
 // The serialized workflow keeps a small, same-origin path. Only a Run
 // resolves it for the provider. Never fetch arbitrary imported media URLs.
@@ -7775,8 +7777,9 @@ const NODE_TYPES = {
     async run(n, inp){
       const [local, engine] = await Promise.all([import("./vendor/rotoscope-local.mjs"), loadNjsEngine()]);
       if(!engine?.MP4CAT) throw new Error("The renderer could not load. Refresh Nanoodle and try again.");
-      return local.render3d(inp.model, n.fields, { decodeData:engine?.dataUrlBytes, mp4Writer:engine?.MP4CAT?.writer,
-        signal:runSignal(n.id), progress:message=>setNodeProgress(n,message) });
+      const signal = runSignal(n.id);
+      return openMesh(inp.model, ["glb","gltf"], signal, ()=> local.render3d(inp.model, n.fields, { decodeData:engine?.dataUrlBytes, mp4Writer:engine?.MP4CAT?.writer,
+        signal, progress:message=>setNodeProgress(n,message) }));
     }
   },
   mupload: {
@@ -8290,6 +8293,7 @@ const NODE_TYPES = {
         image = await model3dPictures(n, { ...inp, image }, extra);
       const params = catItem("model3d", n.fields.model)?.params || {}, typo = Object.keys(extra).find(k=> typeof extra[k]==="string" && /^(array|object)$/.test(params[k]?.type));
       if(typo) throw new Error(t("There is a mistake in the JSON of “{setting}”.").replace("{setting}", ()=>params[typo].label || typo));
+      Object.assign(extra, glbForLocalStep(n)?.extra);
       const lowPoly = n.fields.model==="hyper3d/lowpoly";
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
@@ -10770,6 +10774,39 @@ function readFileAsDataURL(file){
     fr.readAsDataURL(file);
   });
 }
+// What kind of 3D file this is ("glb", "fbx"…), by its first bytes, else by the ending of its link. "" when neither says.
+async function meshFormatOf(source, signal){
+  const file = source instanceof Blob ? source : /^data:/.test(source) ? new Blob([dataUrlToBytes(source)]) : await (await fetch(source, {signal})).blob();
+  const b = new Uint8Array(await file.slice(0, 400).arrayBuffer()), head = Array.from(b, c=> String.fromCharCode(c)).join("");
+  const known = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
+    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(#.*\s+)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
+  if(known) return known;
+  if(b.length>=84 && 84 + 50*new DataView(b.buffer).getUint32(80, true)===file.size) return "stl";
+  return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
+}
+// Render 3D and Slice 3D open GLB, glTF and, for slices, PLY. When one fails on another kind of file, the message names that kind.
+async function openMesh(source, opens, signal, work){
+  try{ return await work(); }
+  catch(e){
+    const format = signal?.aborted ? "" : await meshFormatOf(source, signal).catch(()=> "");
+    if(!format || opens.includes(format)) throw e;
+    throw new Error(t("This 3D file is {format}, and this step opens {opens}. Set the step that made it to export GLB, then run it again.")
+      .replace("{format}", format.toUpperCase()).replace("{opens}", opens.map(x=> x==="gltf" ? "glTF" : x.toUpperCase()).join(", ")));
+  }
+}
+// The local 3D step this 3D step feeds, and the setting that makes it export GLB for it. null when nothing has to change.
+function glbForLocalStep(n){
+  const to = graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).find(x=> /^(render3d|slice-3d)$/.test(x?.type));
+  const { model, modelOpts={} } = effectiveModelFields(n), it = to && catItem("model3d", model);
+  for(const [key, d] of Object.entries(it?.params || {})){
+    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && d.options.find(o=> /^glb$/i.test(o?.value))?.value;
+    if(!glb) continue;
+    const now = modelOpts[key] ?? it.defaults[key] ?? d.default;
+    if(d.type==="multiselect" ? Array.isArray(now) && now.length && !now.includes(glb) : now!=null && now!=="" && now!==glb)
+      return { to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
+  }
+  return null;
+}
 function glbFilename(n){
   const raw = ((n && n.name) || "").trim() || ("noodle-"+(n && n.id || "model"));
   const safe = raw.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || ("noodle-"+(n && n.id || "model"));
@@ -10852,6 +10889,8 @@ function refreshModel3dPorts(n){
   let msg = "";
   if(!mods.image && imgWire) msg = t("This model takes text only — the image wire stays, but this run ignores it.");
   else if(!mods.text && textWire) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
+  const glb = !msg && glbForLocalStep(n);
+  if(glb) msg = t("This step will export GLB, because {node} can’t open other formats.").replace("{node}", ()=>liveNodeLabel(glb.to).name);
   note.hidden = !msg;
   note.textContent = msg;
   refreshImageInputs(n);
@@ -11583,16 +11622,21 @@ function imageDownloadFilename(filename, mime){
 }
 async function downloadUrl(url, filename){
   try{
-    let href = url;
+    let href = url, source = url;
     let mime = (String(url).match(/^data:([^;,]+)/i)||[])[1] || "";
     if(!/^(data:|blob:)/i.test(url)){                  // remote URL → fetch the bytes so download works cross-origin
       const b = await (await fetch(url)).blob();
       mime = b.type;
       href = URL.createObjectURL(b);
+      source = b;
     } else if(/^blob:/i.test(url)){
       // Read the existing Blob's type without taking ownership of its URL.
       // If it can no longer be fetched, retain the caller's filename fallback.
       try{ mime = (await (await fetch(url)).blob()).type; }catch{}
+    }
+    if(/\.glb$/i.test(filename)){                        // a 3D file is saved under its real kind
+      const format = await meshFormatOf(source).catch(()=> "");
+      filename = filename.slice(0, -4) + (format ? "."+format : fileExt({ url }) || ".glb");
     }
     const a = document.createElement("a"); a.href=href; a.download=imageDownloadFilename(filename, mime); a.click();
     if(href!==url) setTimeout(()=> URL.revokeObjectURL(href), 4000);
@@ -11715,6 +11759,15 @@ function showResult(n){
       r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n).replace(/(?:\.ply)?\.glb$/i, ".ply"));
       r.querySelector("[data-open]").onclick = ()=> openUrl(url);
       showModel3dFiles(n, r);
+      return;
+    }
+    const format = fileExt({ url }).slice(1).toUpperCase();
+    if(format && !/^GL(B|TF)$/.test(format)){
+      r.innerHTML = `<div class="fhint" role="status">${esc(t("{format} file ready. The preview opens GLB only. Save the file to open it in a 3D program.").replace("{format}", format))}</div><div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
+      r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n));
+      r.querySelector("[data-open]").onclick = ()=> openUrl(url);
+      showModel3dFiles(n, r);
+      if(sentNotes) r.insertAdjacentHTML("beforeend", sentNotes);
       return;
     }
     r.innerHTML = `<div class="glb-stage" data-glb></div>${cap}<div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
@@ -12370,7 +12423,7 @@ function connect(fromNode, fromPort, toNode, toPort){
   // lands, or dest/req still show the pre-wire target (typeof guard: check harnesses
   // extract connect() alone, without the endpoint UI)
   if(typeof refreshEndpointUI==="function" && tn?.type==="endpoint") refreshEndpointUI(tn);
-  if(tn?.type==="model3d") refreshModel3dPorts(tn);
+  for(const x of [tn, byId(fromNode)]) if(x?.type==="model3d") refreshModel3dPorts(x);   // a 3D step's note depends on what it feeds
   save();
   return true;
 }
