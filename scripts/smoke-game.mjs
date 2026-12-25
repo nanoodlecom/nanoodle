@@ -12,7 +12,7 @@ import { BALL, WALKER } from "./fixtures/small-craft.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
-const only = process.argv[2]; // editor | app | file | craftEditor | craftApp | craftFile, or all of them
+const only = process.argv[2]; // editor | app | language | videos | file | craftEditor | craftApp | craftFile, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png" };
@@ -87,8 +87,8 @@ async function showsProgress(panel, shot) {
   await panel.getByText(/Repair 1 of 3 · \d of 9 checks hold/).waitFor({ timeout:60000 }); await shot("repairing");
 }
 
-async function open(path, { graph:shown = graph, answer } = {}) {
-  const context = await browser.newContext({ viewport:{ width:1280, height:900 } }), asked = [], errors = [];
+async function open(path, { graph:shown = graph, answer, locale = "en-US" } = {}) {
+  const context = await browser.newContext({ viewport:{ width:1280, height:900 }, locale }), asked = [], errors = [];
   await context.addInitScript(() => { if (window.top === window) localStorage.ngpt_key = "offline-key"; });
   await context.addInitScript(streaming);
   await context.route(origin + "/sw.js", r => r.abort());   // not serviceWorkers:"block": its script fails inside the game's sandbox, and the step counts that as an error of the game
@@ -163,6 +163,45 @@ const tests = {
     await e.shot("app-played");
     assert.deepEqual(e.errors, []); await e.close();
     return "built, repaired and won in an app";
+  },
+  /** The panel and the line above it speak the visitor's language, in the editor and in an app. */
+  async language() {
+    for (const path of ["/", "/play"]) {
+      const e = await open(path, { locale:"de-DE" }), app = path === "/play" ? e.page.frameLocator("#appframe") : e.page;
+      if (path === "/") await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
+      await app.locator(path === "/" ? '.node[data-id="g"] header [data-act="run"]' : "#app-run").click();
+      const panel = app.locator(".nn-live"); await panel.getByText(/Code wird geschrieben · \d+ Zeilen/).waitFor({ timeout:60000 });
+      if (path === "/play") await app.locator("#app-prog").getByText(/Code wird geschrieben/).waitFor();
+      await panel.getByText(/Reparatur 1 von 3 · \d von 9 Prüfungen bestanden/).waitFor({ timeout:60000 });
+      assert.doesNotMatch(await panel.innerText(), /Write|Improve|Usually|Keep this page/); assert.match(await panel.innerText(), /Schreiben\s+Testen\s+Verbessern/);
+      if (path === "/play") assert.doesNotMatch(await app.locator("#app-prog").innerText(), /repair|checks/i);
+      await e.close();
+    }
+    return "progress in German";
+  },
+  /** Two videos on wires: the model sees pictures of them, the playtest shows those, and the finished game runs the files. */
+  async videos() {
+    const film = "data:video/webm;base64," + readFileSync(join(ROOT, "scripts/fixtures/clip.webm")).toString("base64");
+    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:film } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
+    const game = [["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", "x.drawImage(back.picture, 0, 0, 960, 540); x.drawImage(screen.picture, 400, 40, 160, 90);"], ["let scene = ", "const back = kitVideo(window.art.video).play({ loop:true, sound:false }), screen = kitVideo(window.art.video2).play({ loop:true, sound:false }); let scene = "],
+      ['if (name !== "audio")', 'if (!/^(audio|video)/.test(name))'], ["({ scene,", "({ film:back.time, scene,"]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
+    const told = asked => { assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900)); const parts = asked[0].messages.at(-1).content; assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /); assert.equal(parts.filter(p => p.type === "image_url").length, 2, "one sheet of stills for each clip"); };
+    const runs = async (page, frame) => { await frame.locator("canvas").waitFor(); const now = () => frame.locator("canvas").evaluate(() => window.game.state().film), all = new Set(); for (let i = 0; i < 6; i++) { all.add(await now()); await page.waitForTimeout(150); } assert.ok(all.size > 2, "the film runs: " + [...all]); };
+    const e = await open("/", { graph:shown, answer:() => "```html\n" + game + "\n```" }), card = e.page.locator('.node[data-id="g"]');
+    await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
+    assert.deepEqual(await e.page.evaluate(() => [...byId("g").el.querySelectorAll('.port[data-dir="in"][data-ptype="video"]')].filter(p => p.offsetParent).map(p => p.dataset.port)), ["vid1", "vid2", "vid3"], "one free video port follows the wired ones");
+    await card.locator('header [data-act="run"]').click();
+    await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
+    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); told(e.asked);
+    await e.page.evaluate(() => { const n = byId("g"); scale = 1; panX = 60 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
+    await card.getByRole("button", { name:"Play" }).click(); await runs(e.page, card.frameLocator(".gamestage iframe")); await win(e.page, card.frameLocator(".gamestage iframe")); await e.shot("videos-editor");
+    assert.deepEqual(e.errors, []); await e.close();
+    const o = await open("/play", { graph:shown, answer:() => "```html\n" + game + "\n```" }), app = o.page.frameLocator("#appframe"), files = app.locator('input[type="file"]');
+    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(join(ROOT, "scripts/fixtures/clip.webm")); // a visitor brings the clips
+    await app.locator("#app-run").click(); await app.getByRole("button", { name:"Play" }).waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 600)); });
+    told(o.asked); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
+    assert.deepEqual(o.errors, []); await o.close();
+    return "two videos ran in a game in the editor and in an app";
   },
   /** The downloaded app: one file on the visitor's disk, with the site out of reach. */
   async file() {
