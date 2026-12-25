@@ -1,5 +1,8 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "{setting} got “{value}” from its wire. Use yes or no.":"{setting}に「{value}」が届きました。「yes」か「no」を使ってください。",
+  "on":"オン",
+  "off":"オフ",
   "Compare":"比較",
   "Answer yes or no: is a number high enough, is a word in the text":"数値が基準に届くか、言葉がテキストに含まれるかを「はい」か「いいえ」で答えます",
   "number score threshold greater less than higher lower minimum maximum equal match contains word if condition yes no filter check rule":"数値 点数 しきい値 以上 以下 より大きい より小さい 最小 最大 等しい 一致 含む 言葉 もし 条件 はい いいえ 絞り込み 確認 ルール",

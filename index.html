@@ -1355,7 +1355,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .setplug::before{ content:""; display:block; width:7px; height:7px; margin:auto; border:2px solid var(--text-port); border-radius:50% }
   .body .setrow:hover > .setplug, .body .setrow:focus-within > .setplug, .node.sel .setplug{ opacity:.6 }
   .body .setplug:hover, .body .setrow > .setplug:focus-visible{ opacity:1; background:#ffffff14 }
-  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint:not([data-samplenote]){ display:none }
+  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint:not([data-samplenote]), .body .wiredset > label > :is([data-ltlab], .lblhint){ display:none }
+  .body label.setrow > .wire-chip{ text-transform:none; letter-spacing:0; font-weight:400 } .body .chk.wiredset{ flex-wrap:wrap }
   .body .setrow > .wire-chip.bad{ color:var(--bad); border-color:var(--bad) }
   .body .setrow.lost{ margin-top:.35rem }
   /* run only if: a line under the name while a wire says whether the step runs. Without one it takes no room: a button at the
@@ -5896,7 +5897,8 @@ function refreshLlmOpts(n){
   // and wiped format/reasoningEffort/showThinking on every cold boot before catalog arrives,
   // then save() persisted the stripped graph.)
   // A wired model gets a fitted copy: what is saved for the typed one stays put (fitLlmFields).
-  const f = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields, wired = f!==n.fields;
+  // A card with only its settings wired keeps its own: a line on each says what the wire brings.
+  const f = typeof effectiveModelFields==="function" && graph.links.some(l=> l.to.node===n.id && l.to.port==="model") ? effectiveModelFields(n) : n.fields, wired = f!==n.fields;
   const it = catItem("chat", f.model);
   if(it){
     if(!it.structured_output) delete f.format;                       // drop a knob the new model can't use
@@ -5940,7 +5942,7 @@ function refreshLlmOpts(n){
         efforts.map(o=>`<option value="${esc(o)}"${effortSel===o?" selected":""}>${esc(o)}</option>`).join("")}</select></div>
        <label class="setbool" style="margin:3px 0"><input type="checkbox" data-lf="showThinking"${(f.showThinking===true||f.showThinking==="true")?" checked":""}/> show thinking</label>` : "";
   const tempRow = noTemp ? "" :   // temperature-locked model (TEMP_LOCKED): the API ignores it, so no slider
-    `<div style="margin:3px 0"><label><span data-ltlab>${esc(t("temperature"))} · ${temp.toFixed(1)}</span> <span class="dim lblhint">${esc(t("· higher = more creative"))}</span></label><input type="range" data-lf="temperature" min="0" max="2" step="0.1" value="${esc(temp)}" style="width:100%"/></div>`;
+    `<div style="margin:3px 0"><label>${esc(t("temperature"))} <span data-ltlab>· ${temp.toFixed(1)}</span> <span class="dim lblhint">${esc(t("· higher = more creative"))}</span></label><input type="range" data-lf="temperature" min="0" max="2" step="0.1" value="${esc(temp)}" style="width:100%"/></div>`;
   const open = (f.temperature!=null && +f.temperature!==0.8) || f.format==="JSON"
             || (f.reasoningEffort && f.reasoningEffort!=="default") || f.showThinking===true || f.showThinking==="true" ? " open" : "";
   box.innerHTML = `<details class="adv"${open}><summary>⚙️ ${esc(t("advanced"))}</summary>
@@ -5951,11 +5953,12 @@ function refreshLlmOpts(n){
     const key = el.dataset.lf;
     el.addEventListener(el.type==="checkbox" ? "change" : "input", ()=>{
       n.fields[key] = el.type==="checkbox" ? el.checked : el.value;
-      if(key==="temperature"){ const lab = box.querySelector("[data-ltlab]"); if(lab) lab.textContent = t("temperature")+" · "+(+el.value).toFixed(1); }
+      if(key==="temperature"){ const lab = box.querySelector("[data-ltlab]"); if(lab) lab.textContent = "· "+(+el.value).toFixed(1); }
       save();
     });
     el.addEventListener("pointerdown", e=>e.stopPropagation());   // don't drag the node while editing
   });
+  if(typeof dressSoon==="function") dressSoon(n);
 }
 // collect the LLM node's sampling/reasoning settings into a genChat options object (raw; genChat omits defaults)
 function llmOpts(n){
@@ -7057,9 +7060,10 @@ const SETTING_WIRES = {
   image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
   tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
-  music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+  music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
   tts:"voice language speed response_format", transcribe:"language",
   trim:"start length", extractaudio:"start length", trimvideo:"start length",
+  llm:"temperature showThinking", resize:"width height",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
 function isSettingPort(type, port){
@@ -7078,6 +7082,8 @@ function wiredNumber(text, time){
   const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
 }
+// What a text says about a switch, or null.
+const wiredSwitch = (text)=> /^(yes|on|true|1)$/i.test(text) ? true : /^(no|off|false|0)$/i.test(text) ? false : null;
 // The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
 // word }. null when it names none, or more than one.
 const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
@@ -7143,13 +7149,14 @@ function wiredChoice(text, options, time, saved){
   const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
   return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
 }
-// What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
-// switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+// What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
+// set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
   const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
   if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
   if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
   if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+  if(d.type==="switch" || d.type==="boolean") return { onoff:true };
   const options = selOpts(d);
   return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
 }
@@ -7160,10 +7167,11 @@ function refusedOption(type, port, kit, opts){
   if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
   return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
 }
-// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
 function wiredSettingDefs(type, base, it, fields){
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+  if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
   if(!OPTION_WIRES.test(type) || !it) return out;
@@ -7180,7 +7188,7 @@ function wiredSettingProblem(d, text){
   const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
   const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
   const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
-  const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+  const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
     : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
@@ -7227,7 +7235,10 @@ function fillWiredSettings(type, fields, wired, kit){
       if(d.match) fields[key] = d.match;
       continue;
     }
-    if(text && d.options){
+    if(d.onoff){
+      if(!text) continue;   // nothing to read: the switch stays as it is
+      v = wiredSwitch(text);
+    }else if(text && d.options){
       v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
@@ -7248,7 +7259,7 @@ function fillWiredSettings(type, fields, wired, kit){
       if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
     }
     if(step!=null) fields[own.port] = step;
-    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, d.onoff ? t(v ? "on" : "off") : String(v)]];
   }
   // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
   const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
@@ -7682,11 +7693,12 @@ function settingKit(type, model){
   const base = (fields)=>{
     if(DIM_NODES[type]) return dimDefs(type, model, fields).filter(d=> !d.hidden).map(d=> ({ port:d.f, label:d.label, time:d.f==="duration", locked:d.locked, free:!d.known,
       match:d.auto ?? (d.shapes && ""), ...(d.type==="number" ? { min:d.min, max:d.max } : { options:d.options }) }));
+    if(type==="llm") return [!tempLocked(model) && { port:"temperature", label:"temperature", min:0, max:2 }, (!it || it.reasoning) && { port:"showThinking", label:"show thinking", onoff:true }].filter(Boolean);
     if(type==="transcribe") return [{ port:"language", label:"language", options:[...new Set(["auto", ...(it?.langs || [])])].map(v=> [v, v]), own:v=> !it?.langs?.length && !/\s/.test(v) }];
-    return kind!=="audio" || !it ? [] : audioFields(type, it).filter(f=> /^(select|combo|number)$/.test(f.type)).map(f=> ({ port:f.id, label:f.label, time:/duration|_(start|end)$/.test(f.id),
-      ...(f.type==="number" ? { min:f.min, max:f.max, int:f.id==="seed" } : { options:(f.options || []).map(v=> [v, v || "Auto"]), own:f.type==="combo" ? ownVoice : null }) }));
+    return kind!=="audio" || !it ? [] : audioFields(type, it).filter(f=> /^(select|combo|number|boolean)$/.test(f.type)).map(f=> ({ port:f.id, label:f.label, time:/duration|_(start|end)$/.test(f.id),
+      ...(f.type==="boolean" ? { onoff:true } : f.type==="number" ? { min:f.min, max:f.max, int:f.id==="seed" } : { options:(f.options || []).map(v=> [v, v || "Auto"]), own:f.type==="combo" ? ownVoice : null }) }));
   };
-  return { base, known:!kind || !!it, it:kind==="audio" ? null : it, elsewhere:key=> catalogs[kind].some(m=> m.params && Object.hasOwn(m.params, key)) };
+  return { base, known:!kind || !!it || type==="llm", it:kind==="audio" ? null : it, elsewhere:key=> catalogs[kind].some(m=> m.params && Object.hasOwn(m.params, key)) };
 }
 // What the wires into a card's settings say before a run: the texts that are known, and the settings still waiting for one.
 function wiredSettings(n){
@@ -7720,7 +7732,7 @@ function wiredSettingTrouble(ids){
 }
 // The model lists a run needs before it can read the texts on wires into settings: not loaded, or an old copy without the model.
 function unlistedKinds(ids){
-  return [...new Set([...ids].map(byId).filter(n=> n && wiresSetting(n)).map(n=>{
+  return [...new Set([...ids].map(byId).filter(n=> n && n.type!=="llm" && wiresSetting(n)).map(n=>{
     const kind = NODE_TYPES[n.type].modelKind, plan = plannedModel(n);
     return kind && !catalogFetchedAt[kind] && !(plan ? catItem(kind, plan.fields.model) : catalogs[kind]?.length) ? kind : "";
   }).filter(Boolean))];
@@ -11351,8 +11363,8 @@ function addFieldPorts(n){
    to its label, shown on the row you point at and on a selected card, opens a list of what can fill it: for touch and keyboard. */
 function settingRows(n, fields = effectiveModelFields(n)){
   const kit = settingKit(n.type, fields.model), defs = wiredSettingDefs(n.type, kit.base(fields), kit.it, fields), rows = [];
-  for(const el of n.el.querySelectorAll("[data-df], [data-of], [data-pf], [data-pfsel], input[data-f], select[data-f=language]")){
-    const { df, of, pf, pfsel, f } = el.dataset, port = of ? "modelOpts."+of : df || pf || pfsel || f, def = defs.find(d=> d.port===port);
+  for(const el of n.el.querySelectorAll("[data-df], [data-of], [data-pf], [data-pfsel], [data-lf], input[data-f], select[data-f=language]")){
+    const { df, of, pf, pfsel, lf, f } = el.dataset, port = of ? "modelOpts."+of : df || pf || pfsel || lf || f, def = defs.find(d=> d.port===port);
     if(def && !def.locked && !rows.some(r=> r.port===port)) rows.push({ port, def, row:el.parentElement });
   }
   return rows;
@@ -11362,6 +11374,7 @@ function settingSocket(n, port, row){
   socket.className = "port text setport";
   Object.assign(socket.dataset, { node:n.id, port, dir:"in", ptype:"text" });
   socket.addEventListener("pointerdown", e=> startWire(socket, e));
+  socket.addEventListener("click", e=> e.preventDefault());   // in the label of a switch, a click would turn it over
   row.insertBefore(socket, row.firstChild);
   return socket;
 }
@@ -11378,7 +11391,7 @@ function dressSettings(n){
   const rowOf = port=> fills(port).includes(port) ? port : fills(port)[0] || !has(port) && /^(size|aspect)$/.test(port) && shapeSetting(rows.map(r=> r.def || r), p=> wires.some(l=> l.to.port===p))?.port || port;
   for(const port of new Set(wires.map(l=> l.to.port))) if(!rows.some(r=> r.port===rowOf(port))){   // the model has no such control: keep the wire in sight, so it can go
     const lost = document.createElement("div");
-    const key = port.replace(/^modelOpts\.|^num_/, ""), name = AUDIO_PARAMS[n.type]?.find(p=> p.id===key)?.label || key.replace(/_/g, " ");
+    const key = port.replace(/^modelOpts\.|^num_/, ""), name = AUDIO_PARAMS[n.type]?.find(p=> p.id===key)?.label || (key==="showThinking" ? "show thinking" : key.replace(/_/g, " "));
     lost.className = "setrow lost"; lost.innerHTML = "<label>"+esc(t(name))+"</label>";
     n.el.querySelector(".body").insertBefore(lost, n.el.querySelector(".body > .result"));
     rows.push({ port, row:lost });
@@ -11449,7 +11462,7 @@ function openSettingMenu(n, port, row){
   port = row.querySelector(":scope > .setport")?.dataset.port || port;
   const wires = graph.links.filter(l=> l.to.node===n.id && l.to.port===port), pop = $("quickadd");
   if(!def) return;
-  const kept = effectiveModelFields(n), saved = String((def.port.startsWith("modelOpts.") ? kept.modelOpts?.[def.port.slice(10)] : kept[def.port]) ?? ""), values = def.options && settingChoices(def, saved);
+  const kept = effectiveModelFields(n), saved = String((def.port.startsWith("modelOpts.") ? kept.modelOpts?.[def.port.slice(10)] : kept[def.port]) ?? ""), values = def.onoff ? Object.assign(["yes", "no"], { now:saved==="true" ? "yes" : "no" }) : def.options && settingChoices(def, saved);
   const order = ["choice", "text", "decide", "llm"], rank = x=> (order.indexOf(x.type)+1 || 9);
   const from = graph.nodes.filter(x=> x.id!==n.id && !NODE_TYPES[x.type].note && nodeText(x) && !wouldCycle(x.id, n.id, port)).sort((a, b)=> rank(a)-rank(b));
   const item = menuItem;
@@ -11458,7 +11471,7 @@ function openSettingMenu(n, port, row){
     + (wires.length ? item("cut", "✕", t("Remove the wire"), t("The value saved on the card comes back.")) : "")
     + (from.length ? `<div class="grp">${esc(t("On the canvas"))}</div>` + from.map(x=> item("use:"+x.id, NODE_TYPES[x.type].icon || NODE_TYPES[x.type].em, x.name?.trim() || t(NODE_TYPES[x.type].title), [x.name?.trim() && t(NODE_TYPES[x.type].title), short(shows(x))].filter(Boolean).join(" · "))).join("") : "")
     + `<div class="grp">${esc(t("New"))}</div>`
-    + (def.options?.length>1 ? item("choice", NODE_TYPES.choice.icon || NODE_TYPES.choice.em, t("Choice with these values"), short(values.slice(0, 4).join(", "))) : item("text", NODE_TYPES.text.icon || NODE_TYPES.text.em, t("Text"), ""))
+    + (values?.length>1 ? item("choice", NODE_TYPES.choice.icon || NODE_TYPES.choice.em, t("Choice with these values"), short(values.slice(0, 4).join(", "))) : item("text", NODE_TYPES.text.icon || NODE_TYPES.text.em, t("Text"), ""))
     + item("other", "＋", t("Another step…"), "");
   const plug = row.querySelector(":scope > .setplug"), at = (plug || row).getBoundingClientRect(), x = at.left, y = at.bottom;
   const socket = ()=> row.querySelector(":scope > .setport") || settingSocket(n, port, row);
@@ -30034,7 +30047,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide and compare (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide and compare (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, width or height of resize, llm.temperature, or a model option (tvideo.modelOpts.NAME). An on/off setting takes the text yes or no. One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 Every step but text, choice and the uploads has one more input port, runIf. A yes or no port wired into it (n2.yes → n5.runIf) only decides whether that step runs; its prompt and settings stay as written. Use it when the answer is not meant to be the step's text, and for steps without a text port. With several such wires one open wire is enough.
 ${await modelHint()}
 

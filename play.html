@@ -16341,6 +16341,7 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "{setting} got “{value}” from its wire. Use yes or no.":{es:"{setting} recibió «{value}» por su cable. Usa «yes» o «no».",fr:"{setting} a reçu « {value} » par son fil. Utilisez « yes » ou « no ».",de:"{setting} bekam „{value}“ über die Leitung. Nimm „yes“ oder „no“.",pt:"{setting} recebeu “{value}” pelo fio. Use “yes” ou “no”.",ja:"{setting}に「{value}」が届きました。「yes」か「no」を使ってください。"},
   "Yes, if the text":{es:"Sí, si el texto",fr:"Oui, si le texte",de:"Ja, wenn der Text",pt:"Sim, se o texto",ja:"「はい」になる条件：テキストが"},
   "This number or word":{es:"Este número o palabra",fr:"Ce nombre ou ce mot",de:"Diese Zahl oder dieses Wort",pt:"Este número ou palavra",ja:"この数値または言葉"},
   "yes":{es:"sí",fr:"oui",de:"ja",pt:"sim",ja:"はい"},
@@ -17818,9 +17819,10 @@ window.NoodleApp = (function () {
     image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
     tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
     vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
-    music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+    music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
     tts:"voice language speed response_format", transcribe:"language",
     trim:"start length", extractaudio:"start length", trimvideo:"start length",
+    llm:"temperature showThinking", resize:"width height",
   };
   const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
   function isSettingPort(type, port){
@@ -17839,6 +17841,8 @@ window.NoodleApp = (function () {
     const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
     return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
   }
+  // What a text says about a switch, or null.
+  const wiredSwitch = (text)=> /^(yes|on|true|1)$/i.test(text) ? true : /^(no|off|false|0)$/i.test(text) ? false : null;
   // The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
   // word }. null when it names none, or more than one.
   const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
@@ -17904,13 +17908,14 @@ window.NoodleApp = (function () {
     const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
     return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
   }
-  // What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
-  // switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+  // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
+  // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
   function wiredOption(type, it, key, opts){
     const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
     if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
     if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
     if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+    if(d.type==="switch" || d.type==="boolean") return { onoff:true };
     const options = selOpts(d);
     return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
   }
@@ -17921,10 +17926,11 @@ window.NoodleApp = (function () {
     if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
     return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
   }
-  // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+  // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
   // base: those on the card, in this form. it: the catalog entry with the model's own options.
   function wiredSettingDefs(type, base, it, fields){
     if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+    if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
     const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
     if(image) out.push({ port:"seed", label:"Seed", int:true });
     if(!OPTION_WIRES.test(type) || !it) return out;
@@ -17941,7 +17947,7 @@ window.NoodleApp = (function () {
     const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
     const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
     const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
-    const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+    const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
       : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
     const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
     return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
@@ -17988,7 +17994,10 @@ window.NoodleApp = (function () {
         if(d.match) fields[key] = d.match;
         continue;
       }
-      if(text && d.options){
+      if(d.onoff){
+        if(!text) continue;   // nothing to read: the switch stays as it is
+        v = wiredSwitch(text);
+      }else if(text && d.options){
         v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
         if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
       }else if(text){
@@ -18009,7 +18018,7 @@ window.NoodleApp = (function () {
         if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
       }
       if(step!=null) fields[own.port] = step;
-      if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+      if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, d.onoff ? t(v ? "on" : "off") : String(v)]];
     }
     // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
     const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
@@ -24196,6 +24205,7 @@ const PROMPT_CAPS = {
     // A setting goes by the name on its control, not by its key.
     const names = { response_format:"Format", num_samples:"Samples", music_mode:"What to do with the track", strength:"Strength", repainting_start:"Repaint or extend from (sec)", repainting_end:"Repaint or extend to (sec)" };
     const defs = (has)=> Object.entries(has).filter(([, d])=> d).map(([port, d])=> ({ port, label:names[port] || port, time:/duration|_(start|end)$/.test(port), ...d }));
+    if(type==="llm") return { listed:true, known:true, it:null, base:()=> defs({ temperature:!tempLocked(model) && { min:0, max:2 }, showThinking:(!m?.capabilities || m.capabilities.reasoning) && { label:"show thinking", onoff:true } }) };
     if(type==="transcribe"){
       const langs = sp.supported_languages || [];
       return { listed, known, it:null, base:()=> defs({ language:{ ...list(["auto", ...langs]), own:v=> !langs.length && !/\s/.test(v) } }) };
@@ -24206,6 +24216,7 @@ const PROMPT_CAPS = {
       const range = (d)=> Array.isArray(d) ? list(d.filter(v=> v!=="text")) : d ? { min:d.min, max:d.max } : null;
       const has = { voice:sp.voices?.length && { ...list(sp.voices), own:ownVoice }, language:lang.length && list(lang.some(v=> /^(auto|)$/i.test(v)) ? lang : ["", ...lang]),
         speed:{ min:0.25, max:2 }, seed:{ int:true }, response_format:list(files), duration:sp.min_duration!=null && sp.max_duration!=null && { min:sp.min_duration, max:sp.max_duration },
+        instrumental:!/(^|[\/\s._-])sfx|sound[\s_-]?effects?/i.test(m?.id + " " + m?.name) && { onoff:true, label:"Instrumental (no vocals)" },
         [pr.multiplier_parameter || ""]:samples, music_mode:range(sp.music_mode), strength:range(sp.strength), repainting_start:range(sp.repainting_start), repainting_end:range(sp.repainting_end) };
       return { listed, known, it:null, base:()=> m ? defs(has) : [] };
     }

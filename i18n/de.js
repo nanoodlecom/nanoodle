@@ -1,5 +1,8 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "{setting} got “{value}” from its wire. Use yes or no.":"{setting} bekam „{value}“ über die Leitung. Nimm „yes“ oder „no“.",
+  "on":"an",
+  "off":"aus",
   "Compare":"Vergleichen",
   "Answer yes or no: is a number high enough, is a word in the text":"Antwortet mit Ja oder Nein: Ist eine Zahl hoch genug, steht ein Wort im Text",
   "number score threshold greater less than higher lower minimum maximum equal match contains word if condition yes no filter check rule":"zahl punktzahl note schwelle größer kleiner als mindestens höchstens gleich enthält wort wenn bedingung ja nein filter prüfen regel",
