@@ -1127,6 +1127,8 @@ I18N.ja = {
   "mask picture":"マスクの画像",
   "Connect the {side} too. This model takes the views in a fixed order.":"{side}の画像もつないでください。このモデルは決まった順番で画像を受け取ります。",
   "This model takes a 3D file or several pictures, not both. Remove one of them.":"このモデルは 3D ファイルか複数の画像のどちらか一方だけを受け取ります。片方を外してください。",
+  "one per line, or a JSON list":"1 行に 1 つ、または JSON のリスト",
+  "There is a mistake in the JSON of “{setting}”.":"「{setting}」の JSON に誤りがあります。",
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":"3D モデルはエディタで生成します。アプリでは 3D 入力を使ってモデルをアップロードしてください。",
   "3D model — use a 🧊 3D model node":"3Dモデル — 🧊 3Dモデルノードを使ってください",
   "loading model…":"モデルを読み込み中…",

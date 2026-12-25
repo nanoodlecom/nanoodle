@@ -5185,11 +5185,12 @@ function videoOptDefs(model, nodeType){
       defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
     } else if(d.type==="switch" || d.type==="boolean"){
       defs.push({ key, label:d.label||key, type:"bool", def, desc:d.description, sw:d.showWhen });
-    } else if(kind==="model3d" && model==="meshy/t3-preview" && key==="target_formats" && d.type==="multiselect" && Array.isArray(d.options)){
+    } else if(kind==="model3d" && d.type==="multiselect" && Array.isArray(d.options)){
       // The catalog uses labeled options here, unlike Idol's array enum.
       // T3 always returns a GLB and requires it alongside any other exports.
       const options = [...new Set(d.options.map(o=>o?.value).filter(v=>typeof v==="string" && v))];
-      if(options.includes("glb")) defs.push({ key, type:"multiselect", options, def, required:"glb",
+      const required = model==="meshy/t3-preview" && key==="target_formats" ? "glb" : "";
+      if(required ? options.includes(required) : options.length) defs.push({ key, type:"multiselect", options, def, ...(required ? { required } : {}), unset:def==null,
         label:d.label||key, labels:Object.fromEntries(d.options.filter(o=>options.includes(o?.value)).map(o=>[o.value,o.label||o.value])),
         desc:d.description, sw:d.showWhen });
     } else if(kind==="model3d" && d.type==="array" && d.uniqueItems===true &&
@@ -5203,7 +5204,11 @@ function videoOptDefs(model, nodeType){
         label:d.label || (key==="animations" ? t("Animation clips") : key),
         desc:key==="animations" ? t("Choose which clips to generate. Some rigs may support only a subset.") : d.description,
         sw:{...requires,...d.showWhen} });
-    } else if((d.type==="text" || d.type==="string" || d.type==="number" || d.type==="integer") && !videoFreetextSkip(key,d)){
+    } else if(kind==="model3d" && (d.type==="array" || d.type==="object") && !/(^|_)images?(_urls)?$/.test(key)){
+      // Any other list: names, links, one label per picture, or a skeleton as JSON.
+      defs.push({ key, type:"list", label:d.label||key.replace(/_/g," "), desc:d.description, ph:d.items?.enum ? d.items.enum.join(" ") : t("one per line, or a JSON list"), sw:d.showWhen });
+    } else if((d.type==="text" || d.type==="string" || d.type==="number" || d.type==="integer") &&
+              !(kind==="model3d" ? /(^|_)images?$|_urls?$|^prompt$/.test(key) : videoFreetextSkip(key,d))){   // a 3D step has ports for its pictures and files
       // free-text/number knobs (negative_prompt, seed, cfg_scale, num_inference_steps…) — sent
       // only-when-nonempty (see refreshModelOpts), so the model's own default applies when blank.
       // "integer" (OpenJutsu's seed, 2026-11) is a number box that steps by 1 and sends whole numbers.
@@ -5247,7 +5252,7 @@ function pruneModelOpts(cur, type, model){
   const allDefs = videoOptDefs(model, type);
   const item = catItem((NODE_TYPES[type] && NODE_TYPES[type].modelKind) || "video", model);
   if(!item) return;
-  const declared = (catItem("video", model)||{}).params || {};
+  const declared = item.params || {};
   for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
     if(allDefs.some(d=>d.key===k)) continue;
     const dp = declared[k];
@@ -5277,6 +5282,12 @@ function pruneModelOpts(cur, type, model){
   for(const d of idle) delete cur[d.key];
 }
 // rebuild the ⚙️ Model options disclosure for a video node from its current model
+// A list setting: one item per line, or JSON. JSON with a mistake in it is kept as typed, and stops the step.
+function readList(text){
+  const s = text.trim();
+  if(!/^[[{]/.test(s)) return s.split("\n").map(x=> x.trim()).filter(Boolean);
+  try{ return JSON.parse(s); }catch(e){ return s; }
+}
 function refreshModelOpts(n){
   if(!VIDEO_OPT_NODES[n.type] || !n.el) return;
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
@@ -5325,6 +5336,9 @@ function refreshModelOpts(n){
       const on = (v==null) ? (d.def===true||d.def==="true") : (v===true||v==="true");
       return `<label class="setbool" style="margin:3px 0"><input type="checkbox" data-of="${esc(d.key)}"${on?" checked":""}/> ${esc(d.label)}</label>${hint}`;
     }
+    if(d.type==="list")
+      return `<div style="margin:3px 0"><label>${esc(d.label)}</label><textarea data-of="${esc(d.key)}" style="min-height:40px" placeholder="${esc(d.ph)}">${esc(
+        !Array.isArray(v) || v.some(x=> typeof x!=="string") ? typeof v==="string" ? v : v ? JSON.stringify(v) : "" : v.join("\n"))}</textarea>${hint}</div>`;
     if(d.type==="text" || d.type==="textarea" || d.type==="number"){
       const val = (v!=null) ? v : "";                          // stored value; empty → show default as placeholder, send nothing
       const ph  = (d.def!=null && d.def!=="") ? String(d.def) : (d.ph||"");
@@ -5371,19 +5385,22 @@ function refreshModelOpts(n){
       // that never stored options must not leave an empty object behind either.
       // With a wired model `cur` is a fitted copy, so an edit goes to both.
       const store = (v)=>{ cur[key] = v; (n.fields.modelOpts || (n.fields.modelOpts = cur))[key] = v; };
+      const drop = ()=>{ delete cur[key]; if(n.fields.modelOpts) delete n.fields.modelOpts[key]; };
       if(el.dataset.ofValue!=null){
         const value = el.dataset.ofValue;
-        const {def:fallback,required} = defs.find(d=>d.key===key);
+        const {def:fallback,required,unset} = defs.find(d=>d.key===key);
         const selected = (cur[key] ?? (Array.isArray(fallback) ? fallback : [])).filter(v=>v!==value);
         if(required && !selected.includes(required)) selected.unshift(required);
-        store(el.checked ? [...selected,value] : selected);
+        if(unset && !el.checked && !selected.length) drop();   // none picked: the model's own choice
+        else store(el.checked ? [...selected,value] : selected);
       }
       else if(el.type==="checkbox") store(el.checked);
-      else if(el.value===""){ delete cur[key]; if(n.fields.modelOpts) delete n.fields.modelOpts[key]; }   // omit empty → the model's own default applies (send-only-when-nonempty)
+      else if(el.value==="") drop();   // omit empty → the model's own default applies (send-only-when-nonempty)
       else if(el.type==="number"){
         const num=Number(el.value), dd=defs.find(x=>x.key===key);
         store(isNaN(num) ? el.value : ((dd && dd.int) ? Math.round(num) : num));   // integer params never get 1.5
       }
+      else if(defs.find(d=>d.key===key)?.type==="list") { if(el.value.trim()) store(readList(el.value)); else drop(); }
       else store(el.value);                                // select / text / textarea
       // a showWhen controller (e.g. Edit type) changed which knobs apply → re-render now (prunes the hidden ones)
       if(allDefs.some(d=> d.sw && key in d.sw) && visible().map(d=>d.key).join("\n")!==visSig) refreshModelOpts(n);
@@ -8271,6 +8288,8 @@ const NODE_TYPES = {
       const extra = { ...n.fields.modelOpts }, pictured = !!image;
       if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && k!=="image" && inp[k]) || inp.reference)
         image = await model3dPictures(n, { ...inp, image }, extra);
+      const params = catItem("model3d", n.fields.model)?.params || {}, typo = Object.keys(extra).find(k=> typeof extra[k]==="string" && /^(array|object)$/.test(params[k]?.type));
+      if(typo) throw new Error(t("There is a mistake in the JSON of “{setting}”.").replace("{setting}", ()=>params[typo].label || typo));
       const lowPoly = n.fields.model==="hyper3d/lowpoly";
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
@@ -9179,7 +9198,12 @@ async function model3dPictures(n, inp, extra){
     if(!inp.image) throw new Error("Connect an image first.");
     if(inp.model && views.key!=="multiview_image_urls") throw new Error(t("This model takes a 3D file or several pictures, not both. Remove one of them."));
     for(const k of ["images","image_urls","imageDataUrl","image_url"]) delete extra[k];
-    if(views.named) extra[views.key] = views.sides.slice(1).map((side, i)=> ({ view:side.replace(/ view$/, "").replace(/ /g, "_"), image_url:inp["image"+(i+2)] })).filter(v=> v.image_url);
+    if(views.named) extra[views.key] = views.sides.flatMap((side, i)=>{
+      const url = i && inp["image"+(i+1)], name = side.replace(/ view$/, "").replace(/ /g, "_");
+      if(!url) return [];
+      delete extra["view_"+name];   // the wire wins over a typed link
+      return [{ view:name, image_url:url }];
+    });
     else{
       const gap = views.sides?.find((side, i)=> i && i<urls.length && !inp["image"+(i+1)]);
       if(gap) throw new Error(t("Connect the {side} too. This model takes the views in a fixed order.").replace("{side}", ()=>t(gap)));

@@ -1127,6 +1127,8 @@ I18N.de = {
   "mask picture":"Maskenbild",
   "Connect the {side} too. This model takes the views in a fixed order.":"Verbinde auch: {side}. Dieses Modell nimmt die Ansichten in fester Reihenfolge.",
   "This model takes a 3D file or several pictures, not both. Remove one of them.":"Dieses Modell nimmt eine 3D-Datei oder mehrere Bilder, nicht beides. Entferne eins davon.",
+  "one per line, or a JSON list":"eins pro Zeile oder eine JSON-Liste",
+  "There is a mistake in the JSON of “{setting}”.":"Das JSON von „{setting}“ enthält einen Fehler.",
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":"3D-Modelle werden im Editor erzeugt. Verwende für eine App einen 3D-Eingang und lade ein Modell hoch.",
   "3D model — use a 🧊 3D model node":"3D-Modell — nimm einen 🧊 3D-Modell-Knoten",
   "loading model…":"Modell wird geladen…",

@@ -1127,6 +1127,8 @@ I18N.pt = {
   "mask picture":"imagem de máscara",
   "Connect the {side} too. This model takes the views in a fixed order.":"Conecte também: {side}. Este modelo recebe as vistas em uma ordem fixa.",
   "This model takes a 3D file or several pictures, not both. Remove one of them.":"Este modelo aceita um arquivo 3D ou várias imagens, não os dois. Remova um deles.",
+  "one per line, or a JSON list":"um por linha, ou uma lista JSON",
+  "There is a mistake in the JSON of “{setting}”.":"Há um erro no JSON de “{setting}”.",
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":"A geração 3D é feita no editor. Para criar um app, use uma entrada 3D e envie um modelo.",
   "3D model — use a 🧊 3D model node":"Modelo 3D — use um nó 🧊 Modelo 3D",
   "loading model…":"carregando modelo…",

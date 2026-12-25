@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The 3D model step, for every kind of model the catalog lists: what a finished job returned is kept and can be wired on,
- * whether or not there is a mesh in it, and every wired picture is sent under the name the model lists.
+ * whether or not there is a mesh in it, every wired picture is sent under the name the model lists,
+ * and every list setting can be set.
  * Runs the real editor in Chrome against a saved copy of the 3D model list, each graph twice on the built-in senders and
  * twice on the bundled library, and looks at what it sends. No key, no paid call: every reply is written here.
  */
@@ -18,6 +19,7 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ 3d-s
 
 for (const line of ["back view", "left view", "right view", "top view", "bottom view", "left front view", "right front view", "texture picture", "style picture", "mask picture",
   "Connect the {side} too. This model takes the views in a fixed order.", "This model takes a 3D file or several pictures, not both. Remove one of them.",
+  "one per line, or a JSON list", "There is a mistake in the JSON of “{setting}”.",
   "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire."])
   ok(inAllLanguages(line), "translated: " + line);
 
@@ -165,7 +167,7 @@ async function browser() {
     const views = {
       one: step("tripo3d/v2.5", { image: "photo" }),
       three: step("tripo3d/v2.5", { image: "photo", image2: "photo", image3: "photo" }, { texture: true }),
-      named: step("hunyuan-3d/v3.6", { image: "photo", image4: "photo" }),
+      named: step("hunyuan-3d/v3.6", { image: "photo", image4: "photo" }, { view_right: "https://files.example.test/r.png", view_top: "https://files.example.test/t.png" }),
       loose: step("meshy/v7.5", { image: "photo", image2: "photo", reference: "photo" }),
       guided: step("meshy/v7.5", { image: "photo", reference: "photo" }),
       paint: step("meshy/n1/retexture", { model: "mesh", image: "photo", image2: "photo" }),
@@ -199,10 +201,28 @@ async function browser() {
       want("picked", { images: ["picked.image", "picked.image2"] }, "tripo3d/v2.5");
       ok(!left.length, "nothing else is sent" + at + left.map(pictures));
     });
+    ok(await run(`JSON.stringify(byId("named").fields.modelOpts)`) === '{"view_right":"https://files.example.test/r.png","view_top":"https://files.example.test/t.png"}', "links typed for a view stay on the card");
     await load(refusedSteps);
     for (const [id, [, why]] of Object.entries(refused)) { got = await run(`playSteps(["${id}"], "0")`); ok(!got.posts.length && why.test(got.cards[id].error), `the ${id} step stops before it is paid for: ` + got.cards[id].error); }
     await load({ three: views.three }); await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);
     ok(await run(`graph.links.map((l) => l.to.port).sort().join()`) === "image,image3", "taking out one side leaves the others in their places");
+
+    // Settings that hold a list, and a prompt whose description happens to mention a link.
+    await load({ rig: step("hyper3d/rigging", { model: "mesh" }, { animation_presets: ["walk"] }), low: step("hyper3d/lowpoly", { image: "photo" }), big: step("meshy/v7.5", { image: "photo" }), t3: step("meshy/t3-preview", { image: "photo" }) });
+    ok(await run(`["animation_presets", "animation_urls", "hierarchy"].map((k) => byId("rig").el.querySelector('textarea[data-of="' + k + '"]')?.value).join("|")`) === "walk||", "a rig's lists are shown, and a saved one is kept");
+    ok(await run(`["image_urls", "images", "image_url", "model_url", "texture_image_url", "texture_image_urls", "prompt"].every((k) => ["rig", "low", "big", "t3"].every((id) => !byId(id).el.querySelector('[data-of="' + k + '"]')))`), "pictures and files have ports, not text boxes");
+    const type = (id, key, value) => run(`{ const el = byId("${id}").el.querySelector('[data-of="${key}"]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event("input")); }`);
+    const tick = (id, key, value) => run(`byId("${id}").el.querySelector('[data-of="${key}"][data-of-value="${value}"]').click()`);
+    await type("rig", "animation_presets", "idle\n run \n"); await type("rig", "hierarchy", '[{"name":"root","parent":-1}]'); await type("low", "image_labels", "FL"); await type("t3", "texture_prompt", "oak");
+    await tick("big", "target_formats", "3mf"); await tick("big", "low_poly_target_formats", "fbx"); await tick("big", "low_poly_target_formats", "fbx");
+    for (const engine of ["0", "0", "1", "1"]) {
+      got = await run(`playSteps(["rig", "low", "big", "t3"], "${engine}")`);
+      const body = (model) => got.posts.find((b) => b.model === model) || {}, rig = body("hyper3d/rigging"), big = body("meshy/v7.5");
+      ok(JSON.stringify([rig.animation_presets, rig.hierarchy, body("hyper3d/lowpoly").image_labels, body("meshy/t3-preview").texture_prompt]) === '[["idle","run"],[{"name":"root","parent":-1}],["FL"],"oak"]' && !("animation_urls" in rig), "lists are sent as lists: " + JSON.stringify([rig.animation_presets, rig.hierarchy]));
+      ok(JSON.stringify(big.target_formats) === '["3mf"]' && !("low_poly_target_formats" in big), "picked formats are sent, and none picked leaves the choice to the model: " + JSON.stringify(big.target_formats));
+    }
+    await type("rig", "hierarchy", '[{"name":'); got = await run(`playSteps(["rig"], "0")`);
+    ok(!got.posts.length && /mistake in the JSON of “Custom bone hierarchy”/.test(got.cards.rig.error), "a slip in the JSON stops the step before it is paid for: " + got.cards.rig.error);
   } catch (e) { ok(false, e.message); }
   finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 }
