@@ -11899,8 +11899,8 @@ function wireDropHintMap(originPort, cands){
   if(!na || na.disabled || !na.hasPortPriors || !na.hasPortPriors()) return null;
   const src = byId(originPort.dataset.node);
   const dir = originPort.dataset.dir, ptype = originPort.dataset.ptype;
-  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something.
-  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit"], byType:{ edit:{ type:"edit" } } };
+  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something, or to move.
+  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit","ivideo"], byType:{ edit:{ type:"edit" }, ivideo:{ type:"ivideo" } } };
   const query = {
     dir,
     ptype,
