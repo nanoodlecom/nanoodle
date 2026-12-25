@@ -302,6 +302,29 @@ async function browser({ run, until, open, web, framed }) {
   })()`);
   const part = { start: 0.7, length: 1.5, size: "keep" };
   same(await trim(part), ["320x180", 1.5, "2,3,4", "marked top left"], "a part begins between two key frames with the right picture");
+  // Clips of one color, with pictures that last as long as `ticks` says (20 to a second).
+  await run(`window.film = async (width, height, rgb, ticks) => {
+    const { writer } = NanoodleEngine.MP4CAT, chunks = [], c = new OffscreenCanvas(width, height), g = c.getContext("2d"); let description, at = 0;
+    const e = new VideoEncoder({ error: console.error, output(k, m) { description ||= m.decoderConfig?.description && new Uint8Array(m.decoderConfig.description); const b = new Uint8Array(k.byteLength); k.copyTo(b); chunks.push({ b, sync: k.type === "key" }); } });
+    e.configure({ codec: "avc1.42E034", width, height, framerate: 20, bitrate: 4e6, avc: { format: "avc" } });
+    g.fillStyle = "rgb(" + rgb + ")"; g.fillRect(0, 0, width, height);
+    for (const [i, n] of ticks.entries()) { const f = new VideoFrame(c, { timestamp: at * 5e4 }); e.encode(f, { keyFrame: i % 30 === 0 }); f.close(); at += n; }
+    await e.flush(); e.close();
+    const { box, fullbox, u16, u32 } = writer, entry = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16), u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), u16(0xffff), box("avcC", description));
+    return URL.createObjectURL(new Blob([writer.writeMp4(chunks.map((k) => k.b), [{ kind: "video", width, height, timescale: 20, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), samples: chunks.map((k, i) => ({ bufIdx: i, offset: 0, size: k.b.length, dur: ticks[i], cts: 0, sync: k.sync })) }])]));
+  }; window.shown = async (src) => {
+    const v = document.createElement("video"), c = document.createElement("canvas"), g = c.getContext("2d"); v.muted = true; v.src = src; await new Promise((r) => v.onloadeddata = r);
+    await new Promise((r) => { v.requestVideoFrameCallback(r); v.onseeked = () => setTimeout(r, 1000); v.currentTime = .1; }); c.width = v.videoWidth; c.height = v.videoHeight; g.drawImage(v, 0, 0); return [...g.getImageData(c.width >> 1, c.height >> 1, 1, 1).data].slice(0, 3);
+  }; 0`);
+  same(await run(`(async () => {
+    const src = await film(320, 180, [90, 90, 90], Array.from({ length: 60 }, (_, i) => i % 4 ? 1 : 5)), out = await NoodleMediaTools.trimVideo(src, { length: 5, size: "keep" }, { mp4: NanoodleEngine.MP4CAT });
+    return NanoodleEngine.MP4CAT.parseMp4(new Uint8Array(await (await fetch(out)).arrayBuffer())).tracks.find((t) => t.kind === "video").samples.length;
+  })()`), 49, "a clip with pictures at uneven times keeps every one");
+  for (const size of ["480x854", "854x480"]) {   // one red picture in H.264 that doesn't say how its colors are meant
+    const clip = "data:video/mp4;base64," + readFileSync(new URL(`./fixtures/no-color-names-${size}.mp4`, import.meta.url)).toString("base64");
+    const [was, now] = await run(`(async () => { const src = ${JSON.stringify(clip)}; return [await shown(src), await shown(await NoodleMediaTools.trimVideo(src, { length: .6, size: "320" }, { mp4: NanoodleEngine.MP4CAT }))]; })()`);
+    ok(was.every((level, i) => Math.abs(level - now[i]) < 7), `a clip of ${size} that names no colors keeps the one it is shown in (${was} then ${now})`);
+  }
   await run("turn(), 0");
   same(await trim(part), ["180x320", 1.5, "2,3,4", "marked top right"], "a video filmed sideways is turned");
   same(await run(`(async () => {
