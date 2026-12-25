@@ -24052,7 +24052,7 @@ const PROMPT_CAPS = {
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" },
               { f:"size", label:"Size", kind:"select", options:[["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], def:"send" }],
     // An exact position takes over from Place. An app offers it when its author used it.
-    overlayvideo:[{ f:"place", label:"Place", kind:"select", options:[["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]], def:"bottom right", custom:f=> ["x","y"].some(k=> String(f[k] ?? "")==="") },
+    overlayvideo:[{ f:"place", label:"Place", kind:"select", options:[["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]], def:"bottom right", custom:(f, wired)=> ["x","y"].some(k=> String(f[k] ?? "")==="" && !wired(k)) },
               { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.x ?? "")!=="" },
               { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.y ?? "")!=="" },
               { f:"scale", label:"Size (%)", kind:"number", min:1, max:400, step:"any", def:"30" },
@@ -24146,7 +24146,7 @@ const PROMPT_CAPS = {
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (s.unless && s.unless.split(" ").includes(l.to.port))))) continue;
         if(s.cloth && !/^(patch|thread|inlay)$/i.test(n.fields.finish || "patch")) continue;
-        if(s.custom && !s.custom(n.fields)) continue;
+        if(s.custom && !s.custom(n.fields, port=> graph.links.some(l=> l.to.node===n.id && l.to.port===port))) continue;
         if(s.needs && !graph.links.some(l=> l.to.node===n.id && l.to.port===s.needs)) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)

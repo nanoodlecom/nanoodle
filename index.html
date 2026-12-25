@@ -9402,7 +9402,7 @@ async function loadFilmTools(){
 // The nine places of an Overlay video. An exact position takes over from Place, so with both numbers set that control goes away.
 const OVERLAY_PLACES = [["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]];
 function refreshOverlayPlace(n){
-  const { known, waiting } = wiredSettings(n), at = (port)=> waiting.includes(port) || String(known[port] ?? n.el.querySelector(`[data-f="${port}"]`).value).trim()!=="";
+  const at = (port)=>{ const box = n.el.querySelector(`[data-f="${port}"]`); return box.value.trim()!=="" || !!box.closest(".wiredset"); };
   const place = n.el.querySelector('[data-f="place"]').value;
   n.el.querySelector("[data-spot]").hidden = at("x") && at("y");
   n.el.querySelector('[data-f="x"]').placeholder = /left/.test(place) ? 0 : /right/.test(place) ? 100 : 50;   // what the place stands for
@@ -10646,7 +10646,6 @@ const NODE_TYPES = {
       <div class="fhint">Free, on your device. 100% is the full width, for a cutout. The result is as long as the video below.</div>`,
     mount:(n)=>{
       n.el.addEventListener("input", e=>{ if(/^(x|y|place)$/.test(e.target.dataset?.f)) refreshOverlayPlace(n); });
-      refreshOverlayPlace(n);
     },
     async run(n, inp){
       const tell = (k)=> setNodeProgress(n, t("putting the videos together…") + (k ? " "+Math.floor(k*100)+"%" : ""));
@@ -11936,6 +11935,7 @@ function dressSettings(n){
         + (!def && text && !got ? "<br>"+esc(t("This model has no such setting, so the wire does nothing.")) : "");
   }
 }
+  if(n.type==="overlayvideo") refreshOverlayPlace(n);
 // Once the rows a refresh is building are there.
 const undressed = new Set();
 function dressSoon(n){
@@ -11952,7 +11952,6 @@ const wiresSetting = n=> graph.links.some(l=> l.to.node===n.id && isSettingPort(
 function refreshWiredSettings(n){
   if(!n?.el || !Object.hasOwn(SETTING_WIRES, n.type)) return;
   refreshDims(n); refreshModelOpts(n); dressSettings(n);
-  if(n.type==="overlayvideo") refreshOverlayPlace(n);
   if(NODE_TYPES[n.type].modelKind) updateNodePrice(n);
 }
 // A switch: a yes or no wire can't turn it (see answerAtSwitch).

@@ -56,6 +56,17 @@ async function browser({ run, open, until }) {
   silent.write("free", silent.lastIndexOf("trak"), "latin1");   // the sound track goes
   [0, 65536, 0, -65536, 0].forEach((n, i) => turned.writeInt32BE(n, turned.indexOf("tkhd") + 44 + 4 * i));   // filmed upright
   const mp4 = (b) => "data:video/mp4;base64," + b.toString("base64"), LOWER = mp4(below);
+  // The same clip with a pause of `seconds` before its sound: an empty edit in front of the other one, in the room of the note behind the tracks.
+  const later = (seconds) => {
+    const list = below.lastIndexOf("elst"), note = below.indexOf("udta") - 4, end = below.indexOf("mdat") - 4, pause = Buffer.alloc(12), free = Buffer.alloc(end - note - 12);
+    pause.writeUInt32BE(seconds * below.readUInt32BE(below.indexOf("mvhd") + 16)); pause.writeInt32BE(-1, 4); pause.writeInt32BE(65536, 8);
+    free.writeUInt32BE(free.length); free.write("free", 4, "latin1");
+    const all = Buffer.concat([below.subarray(0, list + 12), pause, below.subarray(list + 12, note), free, below.subarray(end)]);
+    for (const box of [list, below.lastIndexOf("edts"), below.lastIndexOf("trak")]) all.writeUInt32BE(all.readUInt32BE(box - 4) + 12, box - 4);
+    all.writeUInt32BE(2, list + 8); all.writeUInt32BE(note + 12 - 32, 32); return mp4(all);
+  };
+  // One picture a second, so that each stays on screen for a long time.
+  const still = Buffer.from(silent); still.write("free", still.indexOf("edts"), "latin1"); still.writeUInt32BE(still.readUInt32BE(still.indexOf("mdhd") + 16) / 30, still.indexOf("mdhd") + 16);
   const kit = `(() => {
     // Every picture of an MP4: [seconds, number of the lower picture, number of the upper one or null], and the colors at some points of some pictures.
     window.look = async (src, { low, top, points = [] }) => {
@@ -131,8 +142,22 @@ async function browser({ run, open, until }) {
     await put("x", 10); same((await place())[0], true, "one number leaves the other half to the place");
     await put("y", 20); same((await place())[0], false, "with both the place says nothing any more");
     ok(await run(`card.el.innerText.includes("Free, on your device.")`), "the card says that it is free");
+    const wires = ["x", "y"].map((port) => ({ id: port, from: { node: "t" + port, port: "text" }, to: { node: "c", port } })), wiredCard = JSON.stringify({ v: 1, nodes: [{ id: "tx", type: "text", x: 0, y: 0, fields: { text: "10" } }, { id: "ty", type: "text", x: 0, y: 200, fields: { text: "20" } }, { id: "c", type: "overlayvideo", x: 400, y: 0, fields: { place: "top" } }], links: wires });
+    await run(`applyGraphData(${wiredCard}); card = byId("c"); 0`); same((await place())[0], false, "nor when both numbers come by wire, right after loading");
+    await run(`removeLink("y"); 0`); same((await place())[0], true, "without one of the wires the place counts again");
+    await run(`applyGraphData({ v: 1, nodes: [], links: [] }); o = addNode("overlayvideo", 0, 0).id; 0`);
     await run(`runGroup([o]).then(() => 0)`); ok((await run(`document.body.innerText`)).includes("Connect the video below."), "without a video it says what is missing");
     await run(`window.v = addNode("vupload", 0, 0, { video: ${JSON.stringify(LOWER)} }).id; connect(v, "video", o, "video"); runGroup([o]).then(() => 0)`); ok((await run(`document.body.innerText`)).includes("Connect the video on top."), "and the second one");
+  }
+  { // A long still picture, a sound that begins late, and settings that change nothing.
+    const over = (a, b, fields, more = "") => `M.overlayVideo(${JSON.stringify(a)}, ${JSON.stringify(b)}, ${JSON.stringify(fields)}, { mp4: NanoodleEngine.MP4CAT${more} })`;
+    // Every picture takes 5 ms here and a second on the clock, so the reader rests for far more than 20 seconds while nobody needs its next one.
+    const calm = await run(`(async () => { const now = performance.now, a = new AbortController(); let ahead = 0, done = 0, back = false; performance.now = () => now.call(performance) + ahead;
+      try { const r = await look(await ${over(mp4(still), vp8, { scale: 50, ending: "loop" }, `, signal: a.signal, progress: (k) => { for (const t = now.call(performance) + 5; now.call(performance) < t;); ahead += 1000; if (k < done) { back = true; a.abort(); } done = k; }`)}, ${JSON.stringify({ low: L, top: T })}); return { ...r, back }; }
+      catch (e) { return { back, rows: [], error: e.message }; } finally { performance.now = now; } })()`);
+    ok(!calm.back && calm.seconds === 36 && calm.rows.length === 360 && calm.rows.every(([t, low, top]) => low === Math.floor(t + .02) && top === Math.floor((t + .02) * 10) % 6), `pictures that stay for long don't make it start over: ${JSON.stringify([calm.back, calm.error, calm.seconds, calm.rows.length])}`);
+    same(await run(`(async () => [await heard(await ${over(later(.4), vp9, {})}), await heard(await ${over(LOWER, later(.3), { sound: "top" })}), await heard(await M.trimVideo(${JSON.stringify(later(.4))}, { start: .2, length: .9, size: "keep" }, { mp4: NanoodleEngine.MP4CAT }))])()`), ["900,950,1000,1050", "800,850,900,950", "700,750,800,850"], "a sound that begins later than the pictures keeps that pause");
+    same(await run(`(async () => { const all = [await ${over(LOWER, vp9, { x: 10, y: 20, place: "top left" })}, await ${over(LOWER, vp9, { x: "10", y: 20, place: "bottom right", scale: "30" })}, await ${over(LOWER, vp9, { x: 10, place: "top left" })}]; return [all[0] === all[1], all[0] === all[2]]; })()`), [true, false], "with both numbers, another place makes no new file");
   }
   { // The slow way: the browser's own player looks up every picture. And Stop.
     const over = (fields, more = "") => `M.overlayVideo(${JSON.stringify(LOWER)}, ${JSON.stringify(vp8)}, ${JSON.stringify(fields)}, { mp4: NanoodleEngine.MP4CAT${more} })`;
@@ -160,5 +185,7 @@ async function browser({ run, open, until }) {
       if (round === 1) await judge(`${name}, engine ${engine}`, name); else same(await run(`got.corner.out?.video`), first[name], `${name}, engine ${engine}, run ${round}: the same file`);
     }
     same(await run("asked"), [], name + " sent nothing");
+    const offered = (fields, wired) => run(`NoodleApp.deriveSettings(NoodleApp.materialize(${JSON.stringify({ v: 1, nodes: [{ id: "n", type: "text", x: 0, y: 0, fields: { text: "10" } }, { id: "c", type: "overlayvideo", x: 0, y: 0, fields }], links: wired.map((port) => ({ id: port, from: { node: "n", port: "text" }, to: { node: "c", port } })) })})).map((s) => s.field).filter((f) => /^(place|x|y)$/.test(f)).join()`);
+    same([await offered({}, []), await offered({ x: 5 }, []), await offered({ x: 5, y: 5 }, []), await offered({}, ["x"]), await offered({}, ["x", "y"]), await offered({ x: 5 }, ["y"])], ["place", "place,x", "x,y", "place", "", "x"], name + ": the form offers a place only while it does something");
   }
 }
