@@ -230,6 +230,61 @@ export async function indexedFrames(source, fields, options) {
   }
 }
 
+// A WebM gives this page no index of its frames, so the browser's player finds them by their time.
+async function framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signal, progress) {
+  const video = document.createElement("video"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  const src = URL.createObjectURL(new Blob([bytes], { type: "video/webm" })), out = {};
+  const event = name => abortable(new Promise((resolve, reject) => {
+    video.addEventListener(name, resolve, { once: true });
+    video.addEventListener("error", () => reject(new Error("This browser cannot play this video. Use an H.264 MP4.")), { once: true });
+  }), signal);
+  try {
+    video.muted = video.playsInline = true;
+    video.preload = "auto";
+    const loaded = event("loadeddata");
+    video.src = src;
+    await loaded;
+    if (!Number.isFinite(video.duration)) {   // a clip recorded in a browser says how long it is once its end is found
+      const found = event("seeked");
+      video.currentTime = 1e7;
+      await found;
+    }
+    if (!Number.isFinite(video.duration)) throw new Error("Video has no readable duration.");
+    const last = Math.min(video.duration - 0.001, end);   // stay inside the last picture
+    if (start > last) throw new Error("No video frames in the requested range");
+    if (video.videoWidth * video.videoHeight > 16777216) throw new Error("Video frame exceeds 16 million pixels");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    let size = 0;
+    for (let i = 0; i < count; i++) {
+      const time = fromEnd ? last - i * gap : start + i * gap;
+      if (time < start - 1e-9 || time > last + 1e-9) break;
+      progress("Extracting frame " + (i + 1) + "/" + count + "…");
+      const from = video.currentTime, sought = event("seeked");
+      let shown = Promise.resolve();
+      if (video.requestVideoFrameCallback) shown = new Promise(resolve => {
+        // "seeked" can come before the new picture does, and a call for the old one may still be on its way.
+        const look = (_, { mediaTime }) => mediaTime > time + 1e-6 || time > from && mediaTime <= from ? video.requestVideoFrameCallback(look) : resolve();
+        video.requestVideoFrameCallback(look);
+      });
+      video.currentTime = time;
+      await sought;
+      await abortable(Promise.race([shown, new Promise(resolve => setTimeout(resolve, 200))]), signal);   // none comes when the picture stays the same
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(video, 0, 0);
+      const jpeg = canvas.toDataURL("image/jpeg", 0.9);
+      size += jpeg.length;
+      if (size > MAX_BYTES) throw new Error("Selected frame images exceed 64 MiB");
+      out["frame" + (i + 1)] = jpeg;
+    }
+    return out;
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(src);
+  }
+}
+
 async function decodeFrames(source, fields, { decodeData, parseMp4, count, signal: outerSignal, progress }, byTime) {
   const signal = localSignal(outerSignal);
   const start = rangeValue(fields.startSec, "Range start") ?? 0;
@@ -238,8 +293,13 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
   const gap = Math.max(0, number(fields.gap, 0.5));
   if (stride !== undefined && (!Number.isSafeInteger(stride) || stride < 1)) throw new Error("Frame stride must be a positive integer");
   if (end < start) throw new Error("Range end must be at or after range start");
-  if (!globalThis.VideoDecoder) throw new Error("Exact frame extraction requires browser video decoding support");
+  const fromEnd = (fields.dir || "end") === "end";
   const bytes = await mediaBytes(source, signal, decodeData);
+  if (!byTime && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {   // WebM
+    if (stride || count > 1 && !gap) throw new Error("Only an H.264 MP4 can be counted frame by frame. For this WebM, clear the stride and set a gap in seconds.");
+    return framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signal, progress);
+  }
+  if (!globalThis.VideoDecoder) throw new Error("Exact frame extraction requires browser video decoding support");
   let track;
   try { track = parseMp4(bytes, true).tracks.find(track => track.kind === "video"); }
   catch (error) { throw new Error("Exact frame extraction needs a supported MP4: " + error.message); }
@@ -267,7 +327,6 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
     return seconds + 1e-9 >= start && seconds <= end + 1e-9;
   });
   if (!inRange.length) throw new Error("No video frames in the requested range");
-  const fromEnd = (fields.dir || "end") === "end";
   const requested = byTime ? framesByTime(inRange, track, count, gap, fromEnd) : [];
   if (!requested) return null;
   if (!byTime) {

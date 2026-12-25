@@ -1580,4 +1580,5 @@ I18N.es = {
   "▶ Run uses the finished results again. No model is paid.":"▶ Ejecutar vuelve a usar los resultados terminados. No se paga ningún modelo.",
   "Finished paid steps that are used again: {n}.":"Pasos de pago terminados que se vuelven a usar: {n}.",
   "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.":"Este modelo necesita un presupuesto previo, que nanoodle aún no puede pedir. Elige otro modelo.",
+  "This step makes an MP4: transparent parts of a WebM are lost.":"Este paso crea un MP4: se pierden las partes transparentes de un WebM.",
 };

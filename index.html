@@ -1442,6 +1442,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
   .voiceok{ font-size:.68rem; color:var(--dim); padding:0 .6rem .3rem }   /* under the voice sample port of a Speech card */
+  .clearlost{ font-size:.72rem; line-height:1.35; color:#ffb454; padding:0 .6rem .3rem }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
   .body [data-slice-hint]:empty, .body [data-slice-source-hint]:empty{ display:none }
   .body .two > [data-slice-clip]{ flex:2 }
@@ -7400,8 +7401,37 @@ function refreshDemoGhosts(){
     else clearDemoGhost(n);
   }
 }
+// A WebM keeps transparency as extra data beside each picture. Its header is no proof: browsers claim transparency for every recording.
+const clearClips = new WeakMap();   // card → [its clip, whether it has that data], so a long file is searched once
+function clipHasClear(n, clip){
+  if(clearClips.get(n)?.[0]!==clip){
+    let clear = false; try{ clear = atob(clip.slice(clip.indexOf(",")+1).slice(0, 1400000)).includes("\xEE\x81\x01\xA5"); }catch(_){}
+    clearClips.set(n, [clip, clear]);
+  }
+  return clearClips.get(n)[1];
+}
+// Can this wire bring a clip with transparent parts? The file tells, else its link or the model's setting.
+function clipMayBeClear(l){
+  const src = byId(l.from.node); if(!src) return false;
+  const clip = String(src.out?.video || src.fields.video || src.fields.url || ""), link = (typeof FILE_LINKS!=="undefined" && FILE_LINKS.get(clip)) || clip;
+  if(/^data:video\/webm/.test(clip)) return clipHasClear(src, clip);
+  if(/^https?:[^?#]*\.webm([?#]|$)/i.test(link)) return true;
+  if(src.type!=="vedit") return false;
+  const fields = effectiveModelFields(src), set = { ...catItem("video", fields.model)?.defaults, ...fields.modelOpts };
+  return /webm/i.test(set.output_format) || set.output_format==="" && set.background==="transparent";   // "" is Auto, which follows the background
+}
+// These steps draw every clip onto an MP4, which has no transparency.
+function refreshClearClipNotes(){
+  for(const n of graph.nodes){
+    if(!/^(combine|soundtrack|trimvideo|vlettering)$/.test(n.type) || !n.el) continue;
+    const shown = n.el.querySelector(".clearlost"), clear = graph.links.some(l=> l.to.node===n.id && /^vid(eo|\d+)$/.test(l.to.port) && clipMayBeClear(l));
+    if(shown && !clear) shown.remove();
+    if(!shown && clear) n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="clearlost">⚠ ${esc(t("This step makes an MP4: transparent parts of a WebM are lost."))}</div>`);
+  }
+}
 function refreshRunEstimate(){
   refreshDemoGhosts();                             // demo teaser shares this function's three trigger sites
+  if(typeof refreshClearClipNotes==="function") refreshClearClipNotes();
   const el = $("runest"); if(!el) return;
   // A demo run is not billed, but the chip STAYS UP — relabelled so it clearly prices the real
   // run, not this click. Hiding it used to look harmless (nothing is charged, so nothing is
