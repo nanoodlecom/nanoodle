@@ -1,6 +1,24 @@
 [
   {
     "date": "2026-12-24",
+    "text": "🔳 Grow your link into a QR code made of hedges. Press Open workflow, type your link in place of nanoodle.com, then press Run. Choose snow, marble, wood or velvet, or connect a picture to put the code on it. It’s free and there’s no sign-in. Scan it with your phone before you print it.",
+    "i18n": {
+      "es": "🔳 Convierte tu enlace en un código QR hecho de setos. Pulsa Abrir flujo, escribe tu enlace en lugar de nanoodle.com y pulsa Ejecutar. Elige nieve, mármol, madera o terciopelo, o conecta una imagen para poner el código en ella. Es gratis y no hace falta iniciar sesión. Escanéalo con tu teléfono antes de imprimirlo.",
+      "fr": "🔳 Transformez votre lien en un code QR fait de haies. Cliquez sur Ouvrir le workflow, saisissez votre lien à la place de nanoodle.com, puis cliquez sur Exécuter. Choisissez la neige, le marbre, le bois ou le velours, ou connectez une image pour y poser le code. C’est gratuit et sans connexion. Scannez-le avec votre téléphone avant de l’imprimer.",
+      "de": "🔳 Lass aus deinem Link einen QR-Code aus Hecken wachsen. Klick auf „Workflow öffnen“, tipp deinen Link anstelle von nanoodle.com ein und klick auf „Ausführen“. Wähl Schnee, Marmor, Holz oder Samt, oder verbinde ein Bild, um den Code daraufzusetzen. Es ist kostenlos und geht ohne Anmeldung. Scanne ihn mit deinem Handy, bevor du ihn druckst.",
+      "pt": "🔳 Transforme seu link em um código QR feito de cercas-vivas. Clique em Abrir fluxo, digite seu link no lugar de nanoodle.com e clique em Executar. Escolha neve, mármore, madeira ou veludo, ou conecte uma imagem para colocar o código nela. É grátis e não precisa entrar na conta. Escaneie com o celular antes de imprimir.",
+      "ja": "🔳 リンクを生け垣のQRコードにしてみましょう。「ワークフローを開く」を押し、nanoodle.comを自分のリンクに書き換えて「実行」を押します。雪、大理石、木、ベルベットから選べます。画像をつなぐと、その上にコードを置けます。無料で、サインインも不要です。印刷する前にスマホで読み取ってみてください。"
+    },
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAC_xWOzQqDMBCEX6XMOdT-HUrepBQPYlIajLvWpFUJefeOp_lZvmELfrBnA1HnE-yzIDhY9IwwyNvkmT4zvXTj7h_6nQ8xyMBqJXo5GWywd8oCe71RX8FHx7GC7NdM5p3zlGzTSCeqLvpjryPxqDrwmkQX1Nqy4Oz-RFv_-qQMPZcAAAA",
+    "media": {
+      "src": "updates-media/link-in-hedges.mp4",
+      "poster": "updates-media/link-in-hedges.webp",
+      "w": 720,
+      "h": 720
+    }
+  },
+  {
+    "date": "2026-12-24",
     "text": "🪡 Sew your name in cloth. Press Open workflow, type your name in place of “Maya”, pick a font, then press Run. You get a picture of it cut and stitched from two fabrics. It’s free and there’s no sign-in.",
     "i18n": {
       "es": "🪡 Cose tu nombre en tela. Pulsa Abrir flujo, escribe tu nombre en lugar de «Maya», elige una fuente y pulsa Ejecutar. Obtienes una imagen del nombre recortado y cosido con dos telas. Es gratis y no hace falta iniciar sesión.",

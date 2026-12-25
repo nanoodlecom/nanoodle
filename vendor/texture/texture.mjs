@@ -8,6 +8,7 @@
 //
 //   await texture.render({ mix: { a: 50, b: 906, pattern: 0.2, surface: 0.9 }, wear: 2, seed: 1, size: 256 });
 //   const codes = await texture.relatives(50, { seed: 1 });    // eight materials near row 50, as codes
+//   await texture.render({ grow: { dark: 361, light: 273, squares, cell: 31 }, seed: 1, size: 1024 }); // two in one picture
 //
 // Also: isEnd(), shelf (24 named materials), shelfPicture (their pictures, ready made) and anotherParticle().
 // An "end" is a material: a row of the table, 0 to 1023, or a code, its 32 numbers written as 43 characters. A code of
@@ -168,9 +169,24 @@ function linear(w, name, z) {
   return Float32Array.from(w[name + ".bias"], (s, i) => { for (let j = 0; j < n; j++) s += m[i * n + j] * z[j]; return s; });
 }
 
-function firstLayer(w, z, rng, seed, H, W) {
+// Two materials in one picture. where says how much of the second (z) each pixel gets, usually 0 or 1. Every layer
+// chooses its gains pixel by pixel from it, so the network draws the join as well: leaves hang over it, corners round off.
+// level(H, W) is where at a layer's own size, each pixel the mean of those it stands for.
+export function growing(w, { dark, squares, cell }, size) {
+  const n = Math.sqrt(squares.length), at = (size - n * cell) >> 1, full = new Float32Array(size * size), sizes = { [size]: full };
+  for (let y = 0; y < n * cell; y++) for (let x = 0; x < n * cell; x++) full[(y + at) * size + x + at] = squares[Math.floor(y / cell) * n + Math.floor(x / cell)];
+  const level = H => sizes[H] ||= (() => {
+    const up = level(H * 2), W = H * 2, o = new Float32Array(H * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) { const p = y * 2 * W + x * 2; o[y * H + x] = (up[p] + up[p + 1] + up[p + W] + up[p + W + 1]) / 4; }
+    return o;
+  })();
+  return { z: code(w, { particle: dark }), level };
+}
+
+function firstLayer(w, z, rng, seed, H, W, grown) {
   const A = H * W, a = linear(w, "inp", z), x = new Float32Array((START + NOISE + 4 * WAVES) * A);
   for (let c = 0; c < START; c++) x.fill(a[c], c * A, c * A + A);
+  if (grown) { const b = linear(w, "inp", grown.z), m = grown.level(H); for (let c = 0; c < START; c++) for (let p = 0, d = b[c] - a[c]; p < A; p++) x[c * A + p] += d * m[p]; }
   x.set(rng.noise(NOISE * A), START * A);
   x.set(waves(rng.shift, H, W, seed), (START + NOISE) * A);
   return x;
@@ -295,21 +311,26 @@ function style(w, i, z, wear) {
 const SURFACE = 4; // the first block that draws from the surface code
 
 // Generator: yields the work just done, returns RGBA bytes. H and W are the picture size / 16.
-export function* generateJS(w, z, seed, H, W, surface = z, wear = 1) {
+export function* generateJS(w, z, seed, H, W, surface = z, wear = 1, grown = null) {
   const rng = seeded(seed);
-  let x = yield* conv(firstLayer(w, z, rng, seed, H, W), START + 32, H, W, w, "mix"), ci = START;
+  let x = yield* conv(firstLayer(w, z, rng, seed, H, W, grown), START + 32, H, W, w, "mix"), ci = START;
   for (let i = 0; i < x.length; i++) if (x[i] < 0) x[i] *= .2;
   for (let i = 0; i < OUT.length; i++) {
     if (doubles(i)) { x = yield* doublingConv(x, ci, H, W, w, `b.${i}.c`); H *= 2; W *= 2; } else x = yield* conv(x, ci, H, W, w, `b.${i}.c`);
     const co = OUT[i], A = H * W, f = style(w, i, i < SURFACE ? z : surface, wear), n = rng.noise(A), m = new Float32Array(A);
     for (let c = 0; c < co; c++) for (let p = 0, q = c * A; p < A; p++, q++) m[p] += x[q] * x[q];
     for (let p = 0; p < A; p++) m[p] = 1 / Math.sqrt(m[p] / co + 1e-4);
-    for (let c = 0; c < co; c++) for (let p = 0, q = c * A, g = 1 + f[c], e = f[co + c]; p < A; p++, q++) { const v = x[q] * m[p] * g + e * n[p]; x[q] = v < 0 ? v * .2 : v; }
+    if (grown) {
+      const F = style(w, i, grown.z, wear), k = grown.level(H);
+      for (let c = 0; c < co; c++) for (let p = 0, q = c * A, g = 1 + f[c], e = f[co + c], dg = F[c] - f[c], de = F[co + c] - e; p < A; p++, q++) { const v = x[q] * m[p] * (g + dg * k[p]) + (e + de * k[p]) * n[p]; x[q] = v < 0 ? v * .2 : v; }
+    } else for (let c = 0; c < co; c++) for (let p = 0, q = c * A, g = 1 + f[c], e = f[co + c]; p < A; p++, q++) { const v = x[q] * m[p] * g + e * n[p]; x[q] = v < 0 ? v * .2 : v; }
     ci = co;
   }
   const A = H * W, k = linear(w, "col", surface), m = w["rgb.weight"], b = w["rgb.bias"], o = new Uint8ClampedArray(A * 4), sum = new Float32Array(A);
+  const k2 = grown && linear(w, "col", grown.z), where = grown?.level(H);
   for (let r = 0; r < 3; r++) {
     sum.fill(b[r] + k[r]);
+    if (grown) for (let p = 0, d = k2[r] - k[r]; p < A; p++) sum[p] += d * where[p];
     for (let c = 0; c < ci; c++) { const v = m[r * ci + c]; for (let p = 0, q = c * A; p < A; p++, q++) sum[p] += v * x[q]; }
     for (let p = 0; p < A; p++) o[p * 4 + r] = Math.floor((sum[p] + 1) * 127.5 + .5);
   }
@@ -325,7 +346,7 @@ const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2((gl_VertexID & 1) * 4 - 1, (gl_VertexID >> 1) * 4 - 1), 0, 1); }`;
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2D;
-uniform sampler2DArray X; uniform sampler2D W, N, F; uniform int K, O; uniform ivec2 S; out vec4 o;
+uniform sampler2DArray X; uniform sampler2D W, N, F, R; uniform int K, O; uniform ivec2 S; out vec4 o;
 vec4 leaky(vec4 v) { return mix(v, v * .2, vec4(lessThan(v, vec4(0)))); }
 vec4 apply(vec4 x, int b) { return x.r * texelFetch(W, ivec2(b, O), 0) + x.g * texelFetch(W, ivec2(b + 1, O), 0) + x.b * texelFetch(W, ivec2(b + 2, O), 0) + x.a * texelFetch(W, ivec2(b + 3, O), 0); }
 `;
@@ -342,6 +363,16 @@ const SHADERS = {
   norm: `void main() {
     ivec2 p = ivec2(gl_FragCoord.xy); float m = 0.; for (int k = 0; k < K; k++) { vec4 v = texelFetch(X, ivec3(p, k), 0); m += dot(v, v); }
     o = leaky(texelFetch(X, ivec3(p, O), 0) * inversesqrt(m / float(K * 4) + 1e-4) * (1. + texelFetch(F, ivec2(O, 0), 0)) + texelFetch(N, p, 0).r * texelFetch(F, ivec2(O, 1), 0));
+  }`,
+  // The same two for a picture of two materials. F holds both, and R is how much of the second a pixel gets.
+  normTwo: `void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy); float m = 0., r = texelFetch(R, p, 0).r; for (int k = 0; k < K; k++) { vec4 v = texelFetch(X, ivec3(p, k), 0); m += dot(v, v); }
+    vec4 gain = mix(texelFetch(F, ivec2(O, 0), 0), texelFetch(F, ivec2(O, 2), 0), r), amount = mix(texelFetch(F, ivec2(O, 1), 0), texelFetch(F, ivec2(O, 3), 0), r);
+    o = leaky(texelFetch(X, ivec3(p, O), 0) * inversesqrt(m / float(K * 4) + 1e-4) * (1. + gain) + texelFetch(N, p, 0).r * amount);
+  }`,
+  rgbTwo: `void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(W, ivec2(K * 4, 0), 0) + texelFetch(R, p, 0).r * texelFetch(F, ivec2(0), 0); for (int k = 0; k < K; k++) s += apply(texelFetch(X, ivec3(p, k), 0), k * 4);
+    o = vec4(floor(clamp((s.rgb + 1.) * 127.5 + .5, 0., 255.)) / 255., 1);
   }`,
   rgb: `void main() {
     ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(W, ivec2(K * 4, 0), 0); for (int k = 0; k < K; k++) s += apply(texelFetch(X, ivec3(p, k), 0), k * 4);
@@ -412,24 +443,26 @@ function createGL(w, allowSoftware) {
   }
 
   // meanwhile: give the worker back while the card draws, also for a small picture.
-  return { renderer, free, async render(z, seed, H, W, stop, progress, surface = z, wear = 1, meanwhile = false) {
+  return { renderer, free, async render(z, seed, H, W, stop, progress, surface = z, wear = 1, meanwhile = false, grown = null) {
     const total = workFor(H, W), big = H * W >= 1024;
     try {
       alive();
-      const rng = seeded(seed), A = H * W, x0 = firstLayer(w, z, rng, seed, H, W), d = new Float32Array(x0.length);
+      const rng = seeded(seed), A = H * W, x0 = firstLayer(w, z, rng, seed, H, W, grown), d = new Float32Array(x0.length);
       for (let c = 0; c < x0.length / A; c++) for (let p = 0; p < A; p++) d[((c >> 2) * A + p) * 4 + (c & 3)] = x0[c * A + p];
       let x = layers(W, H, (START + 32) / 4, d), ci = START, done = (START + 32) * START * 9 * A;
       x = pass("conv", x, H, W, (START + 32) / 4, START / 4, [["W", M]]); x = pass("leak", x, H, W, START / 4, START / 4, []);
       for (let i = 0; i < OUT.length; i++) {
         const co = OUT[i], two = doubles(i), wrap = [W, H]; done += ci * co * H * W * (two ? 16 : 9); if (two) { H *= 2; W *= 2; }
         x = pass(two ? "doubling" : "conv", x, H, W, ci / 4, co / 4, [["W", B[i]]], wrap);
-        const f = flat(co / 4, 2, style(w, i, i < SURFACE ? z : surface, wear)), n = flat(W, H, rng.noise(H * W), true);
-        x = pass("norm", x, H, W, co / 4, co / 4, [["N", n], ["F", f]]); drop(f); drop(n); ci = co;
+        const one = style(w, i, i < SURFACE ? z : surface, wear), n = flat(W, H, rng.noise(H * W), true);
+        const f = grown ? flat(co / 4, 4, Float32Array.of(...one, ...style(w, i, grown.z, wear))) : flat(co / 4, 2, one), m = grown && flat(W, H, grown.level(H), true);
+        x = pass(grown ? "normTwo" : "norm", x, H, W, co / 4, co / 4, [["N", n], ["F", f], ...(grown ? [["R", m]] : [])]); drop(f); drop(n); if (m) drop(m); ci = co;
         if (big) { await settle(stop); progress(done / total); }
       }
       const k = linear(w, "col", surface), m = new Float32Array((ci + 1) * 4);
       for (let c = 0; c < 3; c++) { for (let i = 0; i < ci; i++) m[i * 4 + c] = w["rgb.weight"][c * ci + i]; m[ci * 4 + c] = w["rgb.bias"][c] + k[c]; }
-      pass("rgb", x, H, W, ci / 4, 1, [["W", flat(ci + 1, 1, m)]], undefined, true);
+      const second = grown ? [["F", flat(1, 1, Float32Array.of(...linear(w, "col", grown.z).map((v, c) => v - k[c]), 0))], ["R", flat(W, H, grown.level(H), true)]] : [];
+      pass(grown ? "rgbTwo" : "rgb", x, H, W, ci / 4, 1, [["W", flat(ci + 1, 1, m)], ...second], undefined, true);
       if (big || meanwhile) await settle(stop);
       const o = new Uint8ClampedArray(H * W * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(o.buffer));
       alive(); const e = gl.getError(); if (e) throw new Error("Graphics error " + e);
@@ -444,8 +477,8 @@ const channel = typeof MessageChannel === "undefined" ? null : new MessageChanne
 if (channel) { channel.port1.onmessage = () => waiting.shift()?.(); channel.port1.unref?.(); channel.port2.unref?.(); }
 const tick = () => new Promise(r => { waiting.push(r); channel.port2.postMessage(0); });
 
-async function runJS(w, z, seed, H, W, stop, progress, surface, wear) {
-  const work = generateJS(w, z, seed, H, W, surface, wear), total = workFor(H, W);
+async function runJS(w, z, seed, H, W, stop, progress, surface, wear, grown) {
+  const work = generateJS(w, z, seed, H, W, surface, wear, grown), total = workFor(H, W);
   let done = 0, last = performance.now();
   for (;;) {
     const s = work.next(); if (s.done) return s.value;
@@ -454,7 +487,7 @@ async function runJS(w, z, seed, H, W, stop, progress, surface, wear) {
   }
 }
 
-// Messages in: { load, path, bytes } (bytes: the weights file, if the page has it), { id, later, live, particle, blend or mix, wear, seed, size } for one picture,
+// Messages in: { load, path, bytes } (bytes: the weights file, if the page has it), { id, later, live, particle, blend, mix or grow, wear, seed, size } for one picture,
 // { id, end, amount, count, seed } for relatives, { id, fuse: mix } for one end, { cancel: id }.
 // Messages out: { ready, path, renderer } or { failed, name }, then for each picture { id, progress } along the way
 // and { id, pixels, path } or { id, error, name }, and { id, codes } for relatives and fuse. A stopped picture that had not
@@ -478,9 +511,9 @@ function startWorker() {
   async function make(job) {
     // A "later" picture also steps aside, to start again, when one that someone is waiting for comes in.
     const stop = () => { if (cancelled.has(job.id) || job.later && jobs.some(j => !j.later)) throw new DOMException("Stopped", "AbortError"); };
-    const progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job), n = job.size / 16;
+    const progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job.grow ? { particle: job.grow.light } : job), n = job.size / 16, grown = job.grow && growing(w, job.grow, job.size);
     while (gl) {
-      try { const pixels = await gl.render(z, job.seed, n, n, stop, progress, surface, job.wear); failures = 0; return pixels; }
+      try { const pixels = await gl.render(z, job.seed, n, n, stop, progress, surface, job.wear, false, grown); failures = 0; return pixels; }
       catch (e) {
         if (e.name === "AbortError") throw e;
         console.warn("Textures use the JavaScript path for this picture:", e.message); gl.free(); gl = null;
@@ -491,7 +524,7 @@ function startWorker() {
         break;
       }
     }
-    return runJS(w, z, job.seed, n, n, stop, progress, surface, job.wear);
+    return runJS(w, z, job.seed, n, n, stop, progress, surface, job.wear, grown);
   }
   // A dragged picture goes first, a `later` one last.
   const rank = j => j.live ? 0 : j.later ? 2 : 1;
@@ -577,8 +610,12 @@ export function load({ path = "auto" } = {}) {
 const isRow = i => Number.isInteger(i) && i >= 0 && i < PARTICLES;
 const within = (v, max) => typeof v === "number" && v >= 0 && v <= max;
 const wholeSeed = seed => { if (!Number.isInteger(seed)) throw new RangeError("Seed must be a whole number"); };
-function checked({ particle, blend, mix, wear = 1, seed = 1, size = 512 }) {
-  if (mix) {
+function checked({ particle, blend, mix, grow, wear = 1, seed = 1, size = 512 }) {
+  if (grow) {
+    const { dark, light, squares, cell } = grow, n = Math.sqrt(squares?.length || 0);
+    if (!isRow(dark) || !isRow(light) || !n || n % 1 || !Number.isInteger(cell) || cell < 1 || n * cell > size) throw new RangeError("Choose grow: { dark, light, squares, cell }, dark and light rows, squares a square list that fits the size at cell pixels each");
+    grow = { dark, light, squares: Float32Array.from(squares), cell };
+  } else if (mix) {
     const { a, b = -1, pattern, surface } = mix;
     if (!isEnd(a) || b !== -1 && !(isEnd(b) && within(pattern, 1) && within(surface, 1))) throw new RangeError("Choose mix: { a, b, pattern, surface }, a and b rows or codes, pattern and surface from 0 to 1");
     mix = { a, b, pattern, surface };
@@ -586,7 +623,7 @@ function checked({ particle, blend, mix, wear = 1, seed = 1, size = 512 }) {
   if (!within(wear, 3)) throw new RangeError("Wear must be from 0 to 3");
   if (!Number.isInteger(size) || size % SIZE_STEP || size < MIN_SIZE || size > MAX_SIZE) throw new RangeError(`Size must be ${MIN_SIZE} to ${MAX_SIZE} in steps of ${SIZE_STEP}`);
   wholeSeed(seed);
-  return { ...(mix ? { mix } : blend ? { blend: blend.slice(0, 3) } : { particle }), wear, seed, size };
+  return { ...(grow ? { grow } : mix ? { mix } : blend ? { blend: blend.slice(0, 3) } : { particle }), wear, seed, size };
 }
 
 // The promise, unless the signal aborts first. The work behind it goes on: others may be waiting for it.
