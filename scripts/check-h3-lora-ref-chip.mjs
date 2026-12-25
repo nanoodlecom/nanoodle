@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRuleConstants } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -71,7 +72,7 @@ function extractFunction(src, name) {
     ["livePrice signature accepts the node",
       /function livePrice\(kind, fields, nodeFilter, n\)\{/],
     ["livePrice counts wired refN ports from the node",
-      /refCount = \(n && ty && ty\.refInputs && modelHasImageRole\(n,"refs"\)\)[\s\S]*?REF_PORT_RE\.test\(l\.to\.port\)\)\.length : 0/],
+      /wiredRefs = n && ty \? videoRefCounts\(n\.type, it, fields\.modelOpts, graph\.links\.filter\(l=> l\.to\.node===n\.id\)\.map\(l=> l\.to\.port\)\) : \{ refs:0, refVideos:0 \}, refCount = wiredRefs\.refs;/],
     // The trailing { params, defaults } is the untouched-audio catalog context.
     // refCount (not a hardcoded false), videoWired, and nodeFilter stay required.
     ["livePrice forwards refCount (not hardcoded false) to videoUnitUsd",
@@ -141,7 +142,7 @@ vm.createContext(ctx);
 // Helpers livePrice needs that sit outside the EST…nodeUnitUsd slice.
 const helpers = [
   'function catItem(kind, id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }',
-  'function modelHasImageRole(n, role){ return role==="refs"; }',  // H3 is ref-capable in this harness
+  videoRuleConstants,
   'function t(s){ return s; }',
   extractFunction(IDX, "imageOutputIsGif"),
   extractFunction(IDX, "livePrice"),

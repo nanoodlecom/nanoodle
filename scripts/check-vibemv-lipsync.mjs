@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -87,11 +88,7 @@ const bundle = [
   grab(IDX, /const esc = \(s\)=>[^\n]*;/, "esc"),
   grab(IDX, /const VIDEO_OPT_NODES = \{[^}]*\};/, "VIDEO_OPT_NODES"),
   grab(IDX, /const PRICE_OR_DIM_PARAM = \/[^\n]*;/, "PRICE_OR_DIM_PARAM"),
-  grab(IDX, /const VIDEO_IMG_ROLE_KEYS = \{[^}]*\};/, "VIDEO_IMG_ROLE_KEYS"),
-  grab(IDX, /const VIDEO_REF_PRICE_KEYS = \[[^\]]*\];/, "VIDEO_REF_PRICE_KEYS"),
-  grab(IDX, /const videoRefsModePriced = \(p\)=>[\s\S]*?;/, "videoRefsModePriced"),
-  grab(IDX, /const videoRefsModeOpt = \(m\)=>\{[^}]*\};/, "videoRefsModeOpt"),
-  grab(IDX, /const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
+  videoRules,
   grab(IDX, /const ASPECT_FALLBACK\s*= [^\n]*;/, "ASPECT_FALLBACK"),
   grab(IDX, /const DURATION_FALLBACK\s*= [^\n]*;/, "DURATION_FALLBACK"),
   extractFn(IDX, "selOpts"),
@@ -102,8 +99,6 @@ const bundle = [
   extractFn(IDX, "videoMultiplierDim"),
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "showWhenOK"),
-  extractFn(IDX, "savedVideoSounds"),
   extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "refreshModelOpts"),
   extractFn(IDX, "dimDefs"),
   "globalThis.__t = { videoOptDefs, refreshModelOpts, dimDefs };",
@@ -206,6 +201,7 @@ const priceBundle = [
   extractFn(IDX, "videoLoraOn"),
   extractFn(IDX, "pricingMultiplier"),
   extractFn(IDX, "inputVideoSecondRate"),
+  videoRules,   // the shared block holds part of the price rules
   extractFn(IDX, "videoBaseUsd"),
   extractFn(IDX, "videoUnitUsd"),
   "globalThis.__p = { VIDEO_QUOTE_PER_SECOND, applyVideoQuotePricing, videoUnitUsd };",

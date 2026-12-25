@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -47,15 +48,9 @@ const bundle = [
   grab(/const esc = \(s\)=>[^\n]*;/, "esc"),
   grab(/const VIDEO_OPT_NODES = \{[^}]*\};/, "VIDEO_OPT_NODES"),
   grab(/const PRICE_OR_DIM_PARAM = \/[^\n]*;/, "PRICE_OR_DIM_PARAM"),
-  grab(/const VIDEO_IMG_ROLE_KEYS = \{[^}]*\};/, "VIDEO_IMG_ROLE_KEYS"),
-  grab(/const VIDEO_REF_PRICE_KEYS = \[[^\]]*\];/, "VIDEO_REF_PRICE_KEYS"),
-  grab(/const videoRefsModePriced = \(p\)=>[\s\S]*?;/, "videoRefsModePriced"),
-  grab(/const videoRefsModeOpt = \(m\)=>\{[^}]*\};/, "videoRefsModeOpt"),
-  grab(/const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
+  videoRules,
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "showWhenOK"),
-  extractFn(IDX, "savedVideoSounds"),
   extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "refreshModelOpts"),
   "globalThis.__t = { videoOptDefs, showWhenOK, refreshModelOpts };",
 ].join("\n");

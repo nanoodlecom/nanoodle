@@ -67,10 +67,10 @@ if (edC && plC) {
   ok(clampS("omnihuman-1.5", 1, {}) === 1 && clampS("omnihuman-1.5", 400, null) === 400, "avatar models with no billable-duration limits are not clamped");
   ok(clampS(lc, null, P) === null, "no estimate stays no estimate");
 }
-if (ed) ok(/if\(n\.type==="lipsync"\)\{[\s\S]{0,900}duration: avatarClampSecs\(fields\.model, secs, it\.pricing\)/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html lipsync estimate doesn't clamp the billable seconds before pricing");
-if (pl) ok(/if\(n\.type==="lipsync" && STATE && STATE\.graph\)\{[\s\S]{0,900}duration: avatarClampSecs\(f\.model, secs, pricing\)/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html lipsync estimate doesn't clamp the billable seconds before pricing");
+if (ed) ok(/if\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*\{[\s\S]{0,900}duration: avatarClampSecs\(fields\.model, secs, it\.pricing\)/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html lipsync estimate doesn't clamp the billable seconds before pricing");
+if (pl) ok(/if\(\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*STATE\.graph\)\{[\s\S]{0,900}duration: avatarClampSecs\(f\.model, secs, pricing\)/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html lipsync estimate doesn't clamp the billable seconds before pricing");
 for (const [f, x] of [["index.html", ed], ["play.html", pl]]) if (x) ok(!/avatarClampUsd/.test(x.src), `${f}: the old fixed-dollar avatarClampUsd is back`);
-if (ed) ok(/if\(n\.type==="lipsync"\)\{[\s\S]{0,900}avatarAudioEstSeconds\(/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html nodeUnitUsd doesn't price lipsync off avatarAudioEstSeconds");
-if (pl) ok(/if\(n\.type==="lipsync" && STATE && STATE\.graph\)\{[\s\S]{0,900}avatarAudioEstSeconds\(/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html nodeUnitUsdPlay doesn't price lipsync off avatarAudioEstSeconds");
+if (ed) ok(/if\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*\{[\s\S]{0,900}avatarAudioEstSeconds\(/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html nodeUnitUsd doesn't price lipsync off avatarAudioEstSeconds");
+if (pl) ok(/if\(\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*STATE\.graph\)\{[\s\S]{0,900}avatarAudioEstSeconds\(/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html nodeUnitUsdPlay doesn't price lipsync off avatarAudioEstSeconds");
 if (fails) { console.error(`check-avatar-audio-estimate: ${fails} failure(s)`); process.exit(1); }
 console.log("check-avatar-audio-estimate: ok — avatar/lip-sync estimates bill the wired audio's seconds (13.1 s → 14 s → $0.56), clamped to LongCat's 3–30 billable seconds (480p $0.12–$1.20, 720p $0.24–$2.40)");
