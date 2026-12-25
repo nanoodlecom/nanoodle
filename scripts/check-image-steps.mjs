@@ -24,13 +24,15 @@ function stub(lists) {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
-    if (u.pathname.startsWith("/api/video/status")) return json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/demo-sample.mp4" } } } });
-    if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video)-models/) || [])[1]; return json({ object: "list", data: lists[kind] || [] }); }
+    if (u.pathname.startsWith("/api/video/status")) return json({ data: { status: "COMPLETED", output: /mesh/.test(u.search) ? { kind: "3d", model_url: "https://mesh.test/a.glb" } : { video: { url: location.origin + "/demo-sample.mp4" } } } });
+    if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video|3d)-models/) || [])[1]; return json({ object: "list", data: lists[kind === "3d" ? "model3d" : kind] || [] }); }
     if (!/generate-video|images\//.test(u.pathname)) { asked.push(opt.body || ""); return json({}); }
     const body = JSON.parse(opt.body); window.posts.push(body);
-    return /video/.test(u.pathname) ? json({ runId: "r" + posts.length, status: "pending", cost: 0 }) : json({ data: Array(body.n || 1).fill({ b64_json: P.dot.split(",")[1] }), cost: 0 });
+    return /video/.test(u.pathname) ? json({ runId: (/moge/.test(body.model) ? "mesh" : "r") + posts.length, status: "pending", cost: 0 }) : json({ data: Array(body.n || 1).fill(body.prompt === "linked" ? { url: "https://slow.test/a.png" } : { b64_json: P.dot.split(",")[1] }), cost: 0 });
   };
-  window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
+  window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms === 10000 ? 200 : ms, ...a);   // no waiting between polls, and little for a slow picture
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { if (!/slow\.test/.test(v)) src.set.call(this, v); } });   // a host that never answers
   const draw = (w, h, type, clear) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#28c"; x.fillRect(clear ? w / 4 : 0, 0, w, h); return c.toDataURL(type); };
   window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
     svg: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><circle cx="30" cy="20" r="15"/></svg>'), gif: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }; };
@@ -41,6 +43,7 @@ function stub(lists) {
       nodes.push({ id, type, name, x: 900, y: 500 * i, fields: { ...fields } });
       Object.entries(wires).forEach(([port, pic], j) => {
         if (pic.startsWith("step:")) { const [, node, out] = pic.split(":"); links.push({ id: "l_" + id + port, from: { node, port: out }, to: { node: id, port } }); return; }   // the output of another case
+        if (pic.startsWith("text:")) { nodes.push({ id: id + "_" + port, type: "text", x: 0, y: 500 * i, fields: { text: pic.slice(5) } }); links.push({ id: "l_" + id + port, from: { node: id + "_" + port, port: "text" }, to: { node: id, port } }); return; }
         const from = id + "_" + port; nodes.push({ id: from, type: "upload", x: 300 * j, y: 500 * i, fields: { image: P[pic] } }); const last = resize ? from + "_small" : from;
         if (resize) { nodes.push({ id: last, type: "resize", x: 300 * j + 150, y: 500 * i, fields: resize }); links.push({ id: "r_" + from, from: { node: from, port: "image" }, to: { node: last, port: "image" } }); }
         links.push({ id: "l_" + from, from: { node: last, port: "image" }, to: { node: id, port } }); });
@@ -52,7 +55,7 @@ function stub(lists) {
   // A 3000 × 2000 photo put into a file box, and the width of every picture the requests since then carry.
   window.addPhoto = async (input) => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2000; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
     const files = new DataTransfer(); files.items.add(new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "photo.jpg", { type: "image/jpeg" })); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
-  window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || "brush", await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
+  window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || p.model, await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
   // A request, with a picture named after the one it carries.
   window.sent = () => JSON.stringify(posts.splice(0), (k, v) => typeof v === "string" && /^data:/.test(v) ? Object.keys(P).find((n) => P[n] === v) || v.slice(0, 22) : v);
 }
@@ -81,6 +84,17 @@ const CASES = [
   { id: "tall inpaint", type: "inpaint", fields: { model: "bria-fibo", size: "1:1", matchSource: true }, wires: { image: "tall", mask: "tall" }, want: { size: "9:16" } },
   { id: "auto", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "1:1", matchSource: true }, wires: { image: "tall" }, want: { aspect_ratio: "auto" } },
   { id: "auto to klein", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "auto" }, wires: { image: "wide" }, pick: "flux-2-klein-4b", want: { size: "1280*720" } },
+  // The shape someone chose stays when the model changes. "auto" as the one size next to an aspect is no wish for the source shape.
+  { id: "kept shape", type: "edit", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "9:16" }, wires: { image: "wide" }, pick: "nano-banana-3", want: { aspect_ratio: "9:16" } },
+  { id: "kept square", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "1:1" }, wires: { image: "wide", mask: "wide" }, pick: "bria-fibo", want: { size: "1:1" } },
+  { id: "kept, wired", type: "edit", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "9:16" }, wires: { image: "wide", model: "text:nano-banana-3" }, want: { model: "nano-banana-3", aspect_ratio: "9:16" } },
+  { id: "auto, wired", type: "edit", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "match_input_image" }, wires: { image: "wide", model: "text:flux-2-klein-4b" }, want: { model: "flux-2-klein-4b", size: "1280*720" } },
+  // The nearest shape comes first, then the number of pixels. A picture that never loads leaves the saved shape, and holds up no result.
+  { id: "small start", type: "edit", fields: { model: "z-image-turbo-image-to-image", size: "256*256", matchSource: true }, wires: { image: "wide" }, want: { size: "1280*720" } },
+  { id: "large start", type: "edit", fields: { model: "seedream-v4.5", size: "1920x1920", matchSource: true }, wires: { image: "tall" }, want: { size: "2304x4096" } },
+  { id: "linked", type: "image", fields: { model: "nano-banana-2", size: "1k" } },
+  { id: "slow link", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024", matchSource: true }, wires: { image: "step:linked:image" }, want: { size: "1024*1024" } },
+  { id: "slow upscale", type: "edit", fields: { model: "topaz-image-upscale", size: "scale" }, wires: { image: "step:linked:image" }, want: { imageDataUrl: "https://slow.test/a.png" } },
   { id: "saved square", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
   { id: "saved without size", type: "edit", fields: { model: "flux-2-klein-4b" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
   // Models take PNG, JPEG or WebP. Other pictures are drawn to a PNG, and Resize keeps what is see-through.
@@ -133,7 +147,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const graph = CASES.map((c) => ({ ...c, name: c.id, fields: { ...(c.silent ? {} : { prompt: c.id }), ...c.fields } }));
   const rounds = async (where, start) => {
     const seen = [];
-    for (let i = 0; i < 4; i++) { if (i === 2) await until("!!window.NanoodleEngine"); await run(`useLibrary(${i > 1}), 0`); await run(start); seen.push(JSON.parse(await run("sent()"))); }
+    for (let i = 0; i < 4; i++) { if (i === 2) await until("!!window.NanoodleEngine"); await run(`useLibrary(${i > 1}), 0`); await run(`Promise.race([${start}, new Promise((r) => setTimeout(r, 30000))]).then(() => 0)`); seen.push(JSON.parse(await run("sent()"))); }
     ok(await run("byLibrary") > 0, where + ": the later runs used the bundled library");
     for (const c of CASES) {
       const mine = seen.map((posts) => posts.filter((p) => c.silent ? p.model === (c.pick || c.fields.model) : p.prompt === c.id));
@@ -172,7 +186,15 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const inEditor = JSON.parse(await run(`JSON.stringify(${JSON.stringify(priced)}.map((x) => imageUnitUsd(...x)))`)), usd = vm.runInNewContext(PLAY.slice(PLAY.indexOf("function blockTariffUsd("), PLAY.indexOf("// Live Choice/Text value on a field in-port")) + "; (m, size, opts) => imageUsd(imagePricing(m.pricing, opts), size, 1)");
   ok(priced.length > 20 && priced.every(([id, size, opts], i) => inEditor[i] > 0 && usd(LISTS.image.find((m) => m.id === id), size, opts) === inEditor[i]), "the player prices a setting like the editor");
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
-  await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
+  await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))})`);
+  ok(await run(`byId("slow upscale").el.dataset.status`) === "done", "editor: the result of an upscale is shown although the size of its source never came");
+  // A shape picked on a card whose model comes from a wire counts as well, though the typed model still says "auto".
+  const wired = JSON.parse(await run(`(() => { const n = byId("auto, wired"), pick = (v) => { const x = n.el.querySelector('[data-df="size"]'); x.value = v; x.dispatchEvent(new Event("change")); refreshDims(n); return [n.el.querySelector('[data-df="size"]').selectedOptions[0].text, effectiveModelFields(n).size]; }; return JSON.stringify([pick("720*1280"), pick("match_source")[0]]); })()`));
+  ok(JSON.stringify(wired) === '[["720*1280","720*1280"],"match source"]', "editor: a shape picked for a wired model stays: " + JSON.stringify(wired));
+  // Without the model list the general sizes stand in. They are no reason to change the saved one, and a pick there ends "match source".
+  const offline = JSON.parse(await run(`(() => { const lists = catalogs.image; catalogs.image = []; const n = addNode("edit", 3000, 0, { model: "flux-2-klein-4b", size: "1024*1024", matchSource: true }), size = n.el.querySelector('[data-df="size"]'), out = [n.fields.size];
+    size.value = "1536x1024"; size.dispatchEvent(new Event("change")); out.push(n.fields.size, !!n.fields.matchSource); deleteNodes([n.id]); catalogs.image = lists; return JSON.stringify(out); })()`));
+  ok(JSON.stringify(offline) === '["1024*1024","1536x1024",false]', "editor: sizes without a model list: " + JSON.stringify(offline));
 
   // AI text and Decide get every picture of the list too.
   await run(`applyGraphData({ v: 1, nodes: [{ id: "set", type: "image", x: 0, y: 0, fields: { model: "nano-banana-2", size: "1k", variations: "3", prompt: "set" } }, { id: "llm", type: "llm", x: 400, y: 0, fields: { model: "some/vision-model", prompt: "which?" } }, { id: "pick", type: "decide", x: 800, y: 0, fields: { question: "which?" } }],
@@ -184,19 +206,23 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   }
   await run("posts.length = 0");
   // A photo someone adds: the graph and the card hold a small copy, a run sends the large one. That lasts over a reload, and without it the small copy runs.
-  // The eraser takes 4 megapixels at most, so it gets less. An upscaler billed by area is priced by the photo.
+  // The eraser takes 4 megapixels at most, MoGe 2048 px a side and DreamActor 1920 × 1080, so they get less. Models billed by area are priced by the photo.
   const photoGraph = { v: 1, nodes: [{ id: "photo", type: "upload", x: 0, y: 0, fields: {} }, { id: "both", type: "edit", x: 400, y: 0, fields: { model: "nano-banana-3", size: "1k", prompt: "both" } }, { id: "brush", type: "inpaint", x: 800, y: 0, fields: { model: "flux-pro/v1/erase", size: "auto" } },
-    { id: "big", type: "edit", x: 400, y: 600, fields: { model: "topaz-image-upscale", size: "scale", prompt: "big", modelOpts: { topaz_model: "Bloom" } } }],
-    links: ["both", "big"].map((to) => ({ id: "l" + to, from: { node: "photo", port: "image" }, to: { node: to, port: "image" } })) };
-  const line = (id) => run(`byId("${id}").el.querySelector("[data-picsize]")?.textContent`), runPhoto = async () => { await run(`runGroup(["both", "brush", "big"]).then(() => 0)`); return await run("widths()"); };
+    { id: "big", type: "edit", x: 400, y: 600, fields: { model: "topaz-image-upscale", size: "scale", prompt: "big", modelOpts: { topaz_model: "Bloom" } } },
+    { id: "mend", type: "edit", x: 800, y: 600, fields: { model: "topaz/restore/image", size: "source" } }, { id: "clip", type: "vupload", x: 0, y: 1200, fields: { video: "data:video/mp4;base64,AAAA" } }, { id: "dance", type: "vedit", x: 400, y: 1200, fields: { model: "bytedance/dreamactor-v2", prompt: "dance" } },
+    { id: "depth", type: "model3d", x: 1200, y: 0, fields: { model: "microsoft/moge-3" } }],
+    links: ["both", "big", "mend", "dance", "depth"].map((to) => ({ id: "l" + to, from: { node: "photo", port: "image" }, to: { node: to, port: "image" } })).concat({ id: "lclip", from: { node: "clip", port: "video" }, to: { node: "dance", port: "video" } }) };
+  const line = (id) => run(`byId("${id}").el.querySelector("[data-picsize]")?.textContent`), runPhoto = async () => { await run(`runGroup(["both", "brush", "big", "mend", "dance", "depth"]).then(() => 0)`); return await run("widths()"); };
   await run(`applyGraphData(${JSON.stringify(photoGraph)}), 0`);
   await run(`addPhoto(byId("photo").el.querySelector("[data-upfile]")).then(() => addPhoto(byId("brush").el.querySelector("[data-upfile]"))).then(() => 0)`);
   await until(`["photo", "brush"].every((id) => byId(id).fields.image)`);
-  const LARGE = '{"big":[3000],"both":[3000],"brush":[2505,2505]}', SMALL = '{"big":[1024],"both":[1024],"brush":[1024,1024]}', keep = await run(`byId("brush").fields.mask = P.tall, JSON.stringify(serializeGraph())`);
+  const LARGE = '{"big":[3000],"both":[3000],"dance":[1620],"flux-pro/v1/erase":[2505,2505],"microsoft/moge-3":[2048],"topaz/restore/image":[3000]}', SMALL = LARGE.replace(/\d{4}/g, "1024"), keep = await run(`byId("brush").fields.mask = P.tall, JSON.stringify(serializeGraph())`);
   for (const [i, engine] of ["the built-in senders", "the library"].entries()) { await run(`useLibrary(${!!i}), 0`); for (const n of [1, 2]) { const got = await runPhoto(); ok(got === LARGE, `editor: run ${n} by ${engine} sends the whole photo and a mask that fits, not ${got}`); } }
   ok(await run("pictureSize(byId('photo').fields.image).then(String)") === "1024,683" && !/3000/.test(keep) && keep.length < 9e5, "editor: the graph holds the small copy only");
   ok(await line("photo") === "3000 × 2000" && await line("brush") === "3000 × 2000", "editor: the card shows the size a run uses, not " + await line("photo"));
-  ok(await run(`nodeUnitUsd(byId("big"))`) === 0.96, "editor: an upscale is priced by the photo, not " + await run(`nodeUnitUsd(byId("big"))`));
+  const areaPrices = `JSON.stringify(["big", "mend", "depth"].map((id) => [nodeUnitUsd(byId(id)), byId(id).el.querySelector("[data-mp]").textContent]))`;
+  ok(await run(areaPrices) === '[[0.96,"from $0.960/img"],[0.16,"from $0.160/img"],[0.045,"$0.045"]]', "editor: models billed by area are priced by the photo, not " + await run(areaPrices));
+  ok(await run(`{ const n = addNode("model3d", 3000, 0, { model: "microsoft/moge-3" }), said = n.el.querySelector("[data-mp]").textContent; deleteNodes([n.id]); said; }`) === "from $0.015", "editor: MoGe without a known picture says from");
   await open("/", "typeof catalogs !== 'undefined' && catalogs.image?.length > 0 && !!window.crypto");
   await run(`useLibrary(false), applyGraphData(${keep}), 0`);
   let got = await runPhoto(); ok(got === LARGE, "editor: a reopened graph still sends the whole photo, not " + got);
@@ -216,11 +242,11 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
   await rounds("player", pressRun);
   await open("/play.html", "!!window.NoodleApp?.mount");
-  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify(photoGraph)}; NoodleApp.mount(), 0`);
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...photoGraph, nodes: photoGraph.nodes.filter((n) => n.id !== "depth"), links: photoGraph.links.filter((l) => l.to.node !== "depth") })}; NoodleApp.mount(), 0`);   // 3D models run in the editor only
   await run(`[...document.querySelectorAll('#app-inputs input[type="file"]')].reduce((done, x) => done.then(() => (x.__mask = P.tall, addPhoto(x))), Promise.resolve()).then(() => 0)`);
   await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
-  await until(`/1\\.05/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
-  await run(pressRun); got = await run("widths()"); ok(got === LARGE, "player: a run sends the whole photo, not " + got);
+  await until(`/1\\.46/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
+  await run(pressRun); got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);
 process.exit(failed ? 1 : 0);

@@ -2861,6 +2861,11 @@ function blockTariffUsd(pricing, size, src){
   }
   return best!=null ? best : num(p.starting_at);
 }
+// Topaz Restore charges its listed price for every started 4 megapixels of the picture. The catalog says so in the description only.
+function imageAreaPricing(m){
+  const p = m?.pricing || {}, usd = p.per_image?.source;
+  return m?.id==="topaz/restore/image" && usd ? { ...p, per_image:{}, tariffs:[{ source:{ usd_per_started_block:usd, megapixels_per_block:4 } }] } : p;
+}
 // An image model's price list with the chosen settings applied: a rendering speed has prices of its own, a Topaz algorithm
 // a rate of its own, and a web search is paid on top.
 function imagePricing(pricing, opts){
@@ -2923,7 +2928,7 @@ function normImg(m){
   // per_image — so the size control is driven from these, not a generic list.
   const resolutions = Array.isArray(m.supported_parameters?.resolutions)
     ? m.supported_parameters.resolutions.filter(x=> typeof x==="string" && x) : [];
-  const { per, floor:priceFrom } = imageSizePrices(m.pricing, resolutions);
+  const pricing = imageAreaPricing(m), { per, floor:priceFrom } = imageSizePrices(pricing, resolutions);
   const v = priceFrom ? Math.min(...Object.values(per)) : (per.square ?? per.square_hd ?? Object.values(per)[0]);
   return { id:m.id, name:m.name||m.id, created:m.created,
     sortUsd: v!=null ? +v : null,                                       // per-image $ → price sorts
@@ -2941,7 +2946,7 @@ function normImg(m){
     maxOut: m.supported_parameters?.max_output_images || 1,             // can return N images per call → the "variations" control (gen only)
     fixedCount: m.supported_parameters?.fixed_image_count || 0,          // ALWAYS returns this many (e.g. midjourney/higgsfield = 4), regardless of n
     sizePrices: per,                                                     // per-size price map → live price as the size changes
-    optPricing: m.pricing?.by_rendering_speed || m.pricing?.tariffs || m.pricing?.web_search_per_call ? m.pricing : undefined,   // a setting changes the price → imagePricing
+    optPricing: pricing.by_rendering_speed || pricing.tariffs || pricing.web_search_per_call ? pricing : undefined,   // a setting changes the price → imagePricing
     priceFrom,                                                           // sizePrices are lower bounds (block-billed, source-size dependent) → "from"
     promptNA: m.supported_parameters?.prompt_length?.status==="not_applicable",   // takes no instruction (eraser/upscaler/cutout) → never a default
     nsfw: !!m.capabilities?.nsfw,
@@ -3138,7 +3143,8 @@ function fmtUsdPlain(n){
 }
 // The picker spans all prices. Resolve the active settings only for models
 // with a known tier contract, as in the nanoodle-js estimator.
-function model3dPriceLabels(pricing, fields, defaults, params){
+// pixels = the size of the picture on the wire, for MoGe: its per_run is the price of one started megapixel.
+function model3dPriceLabels(pricing, fields, defaults, params, pixels){
   const p = pricing || {};
   const per = _num(p.per_run);
   let card = per!=null ? "$"+fmtUsdPlain(per) : "";
@@ -3192,6 +3198,11 @@ function model3dPriceLabels(pricing, fields, defaults, params){
       if(Object.hasOwn(by, key)) selected = _num(by[key]);
     }
     if(selected!=null) card = "$"+fmtUsdPlain(selected);
+  }
+  const area = _num(p.per_started_input_megapixel);
+  if(area!=null){
+    if(pixels) selected = area*Math.max(_num(p.minimum_megapixels) || 1, Math.ceil(pixels/(_num(p.pixels_per_megapixel) || 1e6)));
+    picker = "from "+picker; card = selected!=null ? "$"+fmtUsdPlain(selected) : picker;
   }
   return { card, picker, per, span, selected };
 }
@@ -3903,7 +3914,7 @@ function updateModelWarn(n){
   if(swap) swap.onclick = (e)=>{
     e.stopPropagation();
     const id = defModelFor(n.type); if(!id) return;
-    n.fields.model = id; dropOldImageOpts(n, n.fields); syncModelPickUI(n, id);
+    const was = n.fields.model; n.fields.model = id; dropOldImageOpts(n, n.fields, was); syncModelPickUI(n, id);
     updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
   };
 }
@@ -4689,21 +4700,21 @@ function imageParams(sp){
   }
   return out;
 }
-// The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
-// needs a choice which isn't made.
-// The largest picture a model takes, as far as its catalog entry says: a long side, a number of pixels, and for an upscaler
-// the pixels that may come out. undefined when a 4096 px picture is fine.
+// The largest picture a model takes, as far as its catalog entry says: a long and a short side, a number of pixels, and for an
+// upscaler the pixels that may come out. undefined when a 4096 px picture is fine.
 function pictureLimit(m){
-  const sp = m?.supported_parameters || {}, p = sp.input_image_constraints?.provider || {};
-  const edge = Math.min(p.max_width || 4096, p.max_height || 4096), pixels = p.max_total_pixels || 4096*4096, out = sp.max_output_pixels;
-  return edge<4096 || pixels<4096*4096 || out ? { edge, pixels, out, factor:sp.fixed_upscale_factor || sp.upscale_factor?.default || 1 } : undefined;
+  const sp = m?.supported_parameters || {}, p = sp.input_image_constraints?.provider || {}, usd = m?.pricing || {};
+  const sides = m?.id==="bytedance/dreamactor-v2" ? [1920, 1080] : [4096, 4096];   // the catalog says this in the description only
+  const edge = Math.min(p.max_width || usd.max_input_width || sides[0], p.max_height || usd.max_input_height || sides[0]);
+  const pixels = p.max_total_pixels || 4096*4096, out = sp.max_output_pixels;
+  return edge<4096 || pixels<4096*4096 || out ? { edge, short:sides[1], pixels, out, factor:sp.fixed_upscale_factor || sp.upscale_factor?.default || 1 } : undefined;
 }
 // How many times longer the sides of the result are.
 function upscaleFactor(limit, fields){ return fields.size==="scale" ? +fields.modelOpts?.upscale_factor || limit?.factor || 1 : 1; }
 // The long side a w × h picture can keep.
 function edgeWithin(limit, fields, w, h){
   const long = Math.max(w, h), most = Math.min(limit.pixels, (limit.out || Infinity)/upscaleFactor(limit, fields)**2);
-  return Math.floor(Math.min(long, limit.edge, w*h>most ? long*Math.sqrt(most*0.998/(w*h)) : long));
+  return Math.floor(Math.min(long, limit.edge, long*limit.short/Math.min(w, h), w*h>most ? long*Math.sqrt(most*0.998/(w*h)) : long));
 }
 // What an upscaler gets to work on, once the picture on the wire is known: its pixels and the factor. For models billed by area.
 function sourceArea(limit, fields, size){
@@ -4711,6 +4722,8 @@ function sourceArea(limit, fields, size){
   const long = Math.max(size[0], size[1]), k = (limit ? edgeWithin(limit, fields, size[0], size[1]) : long)/long;
   return { pixels:size[0]*size[1]*k*k, factor:upscaleFactor(limit, fields) };
 }
+// The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
+// needs a choice which isn't made.
 function fitImageOpts(opts, params, size){
   const out = {};
   for(const [k, v] of Object.entries(opts || {})){
@@ -5692,26 +5705,31 @@ function shapeChoices(options){
   const list = options.filter(o=> !/^[\d.]+k$/i.test(o[0]) && dimShape(o[0]));   // 1k and 2k are sizes, not shapes
   return { auto: auto && auto[0], list: !auto && new Set(list.map(o=> dimShape(o[0]).ar.toFixed(2))).size>1 ? list : [] };
 }
-// Another model may name its automatic choice differently or have none, so the wish outlives the value.
-function keepAutoShape(type, fields){
-  if(/^(edit|inpaint)$/.test(type) && [fields.size, fields.aspect].some(v=> /^(auto|match_input_image|adaptive)$/.test(v))) fields.matchSource = true;
+// Another model may name its automatic choice differently or have none, so the wish outlives the value. was = the model
+// before. Only its control with the shape counts: some models list "auto" as their one size, next to an aspect of its own.
+function keepAutoShape(type, fields, was){
+  if(!/^(edit|inpaint)$/.test(type) || fields.matchSource===false || !catItem("image", was)) return;
+  if(/^(auto|match_input_image|adaptive)$/.test(fields[imageAspectSpec(was) ? "aspect" : "size"])) fields.matchSource = true;
 }
-// The shape nearest to w × h. Among equals the one closest in pixels to "like", the choice on the card.
+// The shape nearest to w × h. Among those within 3% of it the one closest in pixels to "like", the choice on the card.
 function nearestShape(list, w, h, like){
-  const px = (dimShape(like) || {}).px; let hit = like, low = Infinity;
-  for(const [v] of list){
-    const d = dimShape(v), off = Math.abs(Math.log(d.ar*h/w))*4 + (px && d.px ? Math.abs(Math.log(d.px/px)) : 0);
-    if(off<low){ low = off; hit = v; }
-  }
-  return hit;
+  const px = (dimShape(like) || {}).px;
+  const all = list.map(([v])=>{ const d = dimShape(v); return { v, off:Math.abs(Math.log(d.ar*h/w)), grown:px && d.px ? Math.abs(Math.log(d.px/px)) : 0 }; });
+  const best = Math.min(...all.map(o=> o.off));
+  return all.filter(o=> o.off<=best+0.03).sort((a, b)=> a.grown-b.grown || a.off-b.off)[0].v;
 }
 // The lowest price among those shapes when they differ, else null: which one it will be is not known before the run.
 function shapeFloor(list, prices){
   const usd = list.map(o=> prices[o[0]]).filter(v=> v!=null && isFinite(+v)).map(Number);
   return usd.length && Math.min(...usd) < Math.max(...usd) ? Math.min(...usd) : null;
 }
-function pictureSize(url){
-  return new Promise(res=>{ const img = new Image(); img.onload = ()=> res([img.naturalWidth, img.naturalHeight]); img.onerror = ()=> res(null); img.src = url; });
+// Width and height, or null when it can't be read: also for a link that takes over 10 seconds, or once signal stops the wait.
+function pictureSize(url, signal){
+  return new Promise(res=>{
+    const img = new Image(); img.onload = ()=> res(img.naturalWidth ? [img.naturalWidth, img.naturalHeight] : null); img.onerror = ()=> res(null);
+    if(/^https?:/i.test(url)){ setTimeout(res, 10000, null); signal?.addEventListener("abort", ()=> res(null), { once:true }); }
+    img.src = url;
+  });
 }
 // Write each dim def onto fields: seed a default when unset; when the current
 // value is not in the model's list, snap (known catalog) or keep it pickable
@@ -5776,7 +5794,7 @@ function imageAspectExtra(model, aspect){
 // The step with the shape its picture asks for. A copy: the card keeps "match source".
 async function withSourceShape(n, inp){
   const d = n.fields.matchSource && /^(edit|inpaint)$/.test(n.type) && dimDefs(n.type, n.fields.model, n.fields).find(d=> d.shapes);
-  const src = d && (inp.image ?? n.fields.image ?? wiredPictures(n, inp)[0]?.url), size = src && await pictureSize([].concat(src)[0]);
+  const src = d && (inp.image ?? n.fields.image ?? wiredPictures(n, inp)[0]?.url), size = src && await pictureSize([].concat(src)[0], runSignal(n.id));
   return size ? { ...n, fields:{ ...n.fields, [d.f]:nearestShape(d.shapes, size[0], size[1], n.fields[d.f]) } } : n;
 }
 // the dimension fields a node should show, resolved from its model's catalog entry
@@ -5793,7 +5811,7 @@ function dimDefs(type, model, fields){
     // An older graph may keep its shape among the model's settings (modelOpts.aspect_ratio): the control starts there.
     const kept = asp && fields?.modelOpts?.aspect_ratio;
     if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true });
-    if(type!=="image"){ const d = defs[defs.length-1], shapes = shapeChoices(d.options); if(shapes.auto) d.auto = shapes.auto; else if(shapes.list.length) d.shapes = shapes.list; }
+    if(type!=="image" && listed){ const d = defs[defs.length-1], shapes = shapeChoices(d.options); if(shapes.auto) d.auto = shapes.auto; else if(shapes.list.length) d.shapes = shapes.list; }
     const maxOut = (it && it.maxOut) || 1;                  // generate-N-pick-one — gen node only, when the model supports it
     const fixed = (it && it.fixedCount) || 0;               // ALWAYS returns this many (catalog: midjourney/higgsfield = 4)
     // A fixed_image_count model ignores n entirely — it returns N and bills for N. Offering a 1..N
@@ -5916,7 +5934,7 @@ function refreshDims(n){
       el.addEventListener("input", ()=>{ const c = clampNumDim(el.value, d); if(c!==""){ n.fields[f] = c; updateNodePrice(n); } });
       el.addEventListener("change", ()=>{ const c = clampNumDim(el.value, d); n.fields[f] = c==="" ? d.def : c; el.value = n.fields[f]; updateNodePrice(n); save(); });
     } else el.addEventListener("change", ()=>{
-      if(d?.auto || d?.shapes){ if(el.value===(d.auto || "match_source")) n.fields.matchSource = true; else delete n.fields.matchSource; }
+      if(d?.auto || d?.shapes || !d?.known){ if(el.value===(d?.auto || "match_source")) n.fields.matchSource = true; else if(fields!==n.fields) n.fields.matchSource = false; else delete n.fields.matchSource; }   // false: the typed model may still say auto
       if(el.value!=="match_source") n.fields[f] = el.value;
       if(f==="size" && NODE_TYPES[n.type].modelKind==="image"){ if(n.fields.modelOpts) dropIdleImageOpts(n, n.fields.modelOpts); refreshModelOpts(n); }
       if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n);
@@ -5992,7 +6010,7 @@ function livePrice(kind, fields, nodeFilter, n){
       return (rate!=null ? `$${rate.toFixed(2)}/input s · ` : "") + t("Video duration needed");
     }
   }
-  if(kind==="model3d") return model3dPriceLabels(it.pricing, fields, it.defaults, it.params).card;
+  if(kind==="model3d") return model3dPriceLabels(it.pricing, fields, it.defaults, it.params, it.pricing?.per_started_input_megapixel && wiredPixels(n, it)).card;
   if(kind==="decision" && n){   // ⚖️ Decide: what one decision costs with what's wired now
     const u = nodeUnitUsd(n);
     if(u!=null) return u<0.0001 ? "<$0.0001/decision" : `~$${u.toFixed(4)}/decision`;
@@ -6005,6 +6023,7 @@ function pricesWithOpts(it, opts, src){
   return it?.optPricing ? imageSizePrices(imagePricing(it.optPricing, opts), it.resolutions || [], src).per : it?.sizePrices || {};
 }
 function wiredPictureSize(n){ const l = n && graph.links.find(l=> l.to.node===n.id && l.to.port==="image"); return l && byId(l.from.node)?._pictureSize; }
+function wiredPixels(n, it){ return sourceArea(pictureLimit(it), n?.fields || {}, wiredPictureSize(n))?.pixels; }
 function matchFloor(fields){
   const it = fields.matchSource && catItem("image", fields.model);
   return it && !it.aspect ? shapeFloor(shapeChoices((it.resolutions || []).map(r=>[r, r])).list, pricesWithOpts(it, fields.modelOpts)) : null;
@@ -6561,10 +6580,10 @@ function wiredFieldValue(n, port){
   }
   return null;
 }
-// After a change of image model: GIF frames, a vector mode or a stored shape mean nothing to the next one.
-// A model missing from the catalog keeps them all: we don't know its list.
-function dropOldImageOpts(n, fields){
-  keepAutoShape(n.type, fields);
+// After a change of image model (was = the one before): GIF frames, a vector mode or a stored shape mean nothing to the
+// next one. A model missing from the catalog keeps them all: we don't know its list.
+function dropOldImageOpts(n, fields, was){
+  keepAutoShape(n.type, fields, was);
   const params = NODE_TYPES[n.type].modelKind==="image" && catItem("image", fields.model)?.params;
   if(!params || !fields.modelOpts) return;
   const kept = fitImageOpts(fields.modelOpts, params, fields.size);
@@ -6574,7 +6593,7 @@ function dropOldImageOpts(n, fields){
 // so what is saved for the typed model stays put.
 function fitModelFields(n, model){
   const fields = Object.assign({}, n.fields || {}, { model });
-  dropOldImageOpts(n, fields);
+  dropOldImageOpts(n, fields, n.fields?.model);
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
   return fields;
@@ -6683,7 +6702,7 @@ function nodeUnitUsd(n){
     const u = audioUnitUsd(it.pricing, chars, secs); if(u==null) return null;
     const songs = audioBilledSongs(it.params, fields||{});   // always 1 — collectAudioParams clamps the sent song count so a run only ever bills for one track
     return u*songs*pricingMultiplier(it.pricing, fields||{}); }   // × num_samples (pricing.multiplier_parameter — SFX 2.0 bills every sample)
-  if(kind==="model3d") return model3dPriceLabels(it.pricing, fields, it.defaults, it.params).selected ?? _num(it.pricing && it.pricing.per_run);
+  if(kind==="model3d") return model3dPriceLabels(it.pricing, fields, it.defaults, it.params, it.pricing?.per_started_input_megapixel && wiredPixels(n, it)).selected ?? _num(it.pricing && it.pricing.per_run);
   return null;
 }
 // total across the whole graph — matches ▶ Run all (every disconnected flow fires)
@@ -6711,7 +6730,7 @@ function workflowCost(){
         range3d = true; exact = false;
         if(String(lab.card).indexOf("–")>=0){ off3d = true; lo += lab.span.lo; hi += lab.span.hi; }
         else { lo += u; hi += u; }
-      } else { lo += u; hi += u; }
+      } else { lo += u; hi += u; if(it?.pricing?.per_started_input_megapixel && !wiredPictureSize(n)){ estimate = true; exact = false; } }
     } else {
       lo += u; hi += u;
       if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null){ estimate = true; exact = false; }
@@ -8980,7 +8999,7 @@ function buildNodeEl(n){
             flash("this decision model can’t see images — pick one that can"); return;
           }
         }
-        if(id!==n.fields.model){ n.fields.model = id; dropOldImageOpts(n, n.fields); }
+        if(id!==n.fields.model){ const was = n.fields.model; n.fields.model = id; dropOldImageOpts(n, n.fields, was); }
         if(n.type==="model3d") n.modelTouched = true;
         syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); redraw(); save();
         try{ window.__nextAction?.record?.("set:model"); }catch(_){}
@@ -9920,7 +9939,7 @@ async function pictureStore(small, full){
   }catch(_){ return null; }
   finally{ db?.close(); }
 }
-const modelPictureLimit = async (n)=> NODE_TYPES[n.type].modelKind==="image" ? catItem("image", n.fields.model)?.limit : undefined;
+const modelPictureLimit = async (n)=>{ const it = catItem(NODE_TYPES[n.type].modelKind, n.fields.model); return it?.limit || pictureLimit(it); };
 const largePicture = async (small)=> isPicture(small) ? await (NEW_PICTURES.get(small) || pictureStore(small)) : null;
 async function fullPicture(small){ return (await largePicture(small))?.url || small; }
 // Under the picture of a card: the size a run will use.
@@ -15273,6 +15292,10 @@ const CTX = {
     if(imageDataUrl) body.imageDataUrl = imageDataUrl;   // present → image edit (img2img)
     if(maskDataUrl)  body.maskDataUrl  = maskDataUrl;    // present → inpaint; WHITE areas = the region to repaint (verified live)
     Object.assign(body, imageModelOpts(extra));         // model knobs cannot replace request fields
+    // An upscaler billed by area needs the size of the picture. A link may be slow to load: the result never waits for it.
+    const source = [].concat(imageDataUrl || [])[0], byArea = source && catItem("image", model)?.optPricing?.tariffs;
+    let area = null; const measured = byArea && pictureSize(source).then(size=>{ area = size; });
+    if(byArea && isLocalMedia(source)) await measured;
     const headers = authHeaders(key);
     const r = await fetch(IMG_ENDPOINT, {method:"POST", headers, body:JSON.stringify(body), signal:runSignal()});
     if(!r.ok){ await throwHttp(r, headers["x-api-key"]); }
@@ -15285,7 +15308,7 @@ const CTX = {
     // Bill as soon as the paid request returns: a failed content load below must not drop the charge.
     // GIF output is token-settled: never invent a still sizePrices amount when settlement is absent.
     const gifOut = !!(extra && typeof extra==="object" && String(extra.output_format||"").toLowerCase()==="gif");
-    const unit = gifOut ? null : imageUnitUsd(model, size, extra, imageDataUrl && catItem("image", model)?.optPricing?.tariffs ? await pictureSize([].concat(imageDataUrl)[0]) : null);
+    const unit = gifOut ? null : imageUnitUsd(model, size, extra, area);
     accrue(j, unit!=null ? unit*rawUrls.length : null, r, key);
     const urls = [];
     for(const u of rawUrls){
