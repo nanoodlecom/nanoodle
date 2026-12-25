@@ -8508,7 +8508,7 @@ const NODE_TYPES = {
     body:(n)=> `
       ${modelFieldHTML(n)}
       <div data-langbox></div>
-      <div><label>${esc(t("or a public link"))}</label><textarea data-f="url" spellcheck="false" style="min-height:34px" placeholder="https://…/interview.mp3">${esc(n.fields.url||"")}</textarea></div>
+      <div><label>${esc(t("or a public link"))}</label><input data-f="url" spellcheck="false" placeholder="https://…/interview.mp3" value="${esc(n.fields.url||"")}"/></div>
       <div class="fhint">${esc(t("NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB."))}</div>`,
     async run(n, inp, ctx){
       const audio = transcriptSource(inp, n.fields);
@@ -14226,7 +14226,7 @@ const WIRE_INPUT_FIELDS = {
   music:"model prompt extraJson",
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
-  transcribe:"model language url", cleanvoice:"model url",
+  transcribe:"model language", cleanvoice:"model url",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
