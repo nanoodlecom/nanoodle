@@ -7944,7 +7944,9 @@ const NODE_TYPES = {
       const wired    = imgWired ? inpaintWiredUpstream(n) : null;
       const wiredSrc = wired ? inpaintWiredSource(n) : null;     // wired pixels available NOW (mount renders them, no run needed)
       const srcNow   = !!(n.fields.image || wiredSrc);
-      const wiredHint = wired?.up?.type==="upload" && !wiredSrc
+      const wiredHint = wired?.up?.type==="upload" && wired.up.fields.url
+        ? "the wired Image input holds a link — show the file there or run once, then brush"
+        : wired?.up?.type==="upload"
         ? "the wired Image input is empty — add a photo there and it shows up here, ready to brush"
         : "source comes from the wire — run once to load it here, then brush";
       const canvasHTML = n.fields.image
@@ -8560,7 +8562,8 @@ const NODE_TYPES = {
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=>`
       <div><label>Play them</label><select data-f="mode">${optsHTML([["together","Together"],["sequence","One after another"]], n.fields.mode||"together")}</select></div>
-      <div data-tracks></div>`,
+      <div data-tracks></div>
+      <div class="fhint">For a model, put Trim audio after this. A long mix is too large to send.</div>`,
     mount:(n)=> n.el.querySelector('[data-f="mode"]').addEventListener("change", ()=> drawMixTracks(n)),
     async run(n, inp){
       const M = await loadMediaTools();
@@ -16247,14 +16250,15 @@ async function concatViaRecorder(handles, dedup, onProgress){
    video stays MUTED (we only want its picture; any existing audio is dropped). Output is mp4 where the
    browser records it (current Chrome/Edge/Safari), else webm — same as Combine. Same-origin throughout.
    A generated song on the provider's audio CDN has no CORS, so its bytes can't be captured untainted
-   (the track would come out silent) — refuse it up front with the way out, exactly like lipsync. */
+   (the track would come out silent) — refuse it with the way out. A linked sound whose site allows it is read. */
 async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
-  if(/^https?:/.test(audioUrl))
-    throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
+  const ah = await toLocalMediaUrl(audioUrl).catch(e=>{
+    if(e?.name==="AbortError" || !/^https?:/.test(audioUrl)) throw e;
+    throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
+  });
   const vh = await toLocalMediaUrl(videoUrl);
-  const ah = await toLocalMediaUrl(audioUrl);
   let ac = null, vid = null, el = null, track = ah.src;
   try{
     if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
@@ -26276,7 +26280,7 @@ $("signout").onclick = ()=> setKey(null);
     vframes:{ out:"image (ports frame1,frame2,… grow with fields.frames)", fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
     combine:{ fields:{ dedup:"trim duplicate seam frame (true/false, default true)" }, note:"grows vid1, vid2, … video input ports" },
     soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)", keepSound:"true keeps the video's own sound under the new audio (default false)", videoVolume:"with keepSound: the video's own sound in % (default 100)", audioVolume:"with keepSound: the new audio in % (default 100)" }, note:"replaces the video's existing soundtrack unless keepSound is true" },
-    mixaudio:{ fields:{ mode:"together (default) | sequence (one after another)", volume:"volume of audio in % (default 100)", volume2:"volume of audio2 in %; volume3 for audio3, …", start:"together: when audio starts, in seconds (default 0)", start2:"together: when audio2 starts; start3 for audio3, …" }, note:"Free, on the device. One sound from several: a voice over quiet music (music volume 20 to 30), or clips in a row. Wire the result into Soundtrack, Avatar or an output." },
+    mixaudio:{ fields:{ mode:"together (default) | sequence (one after another)", volume:"volume of audio in % (default 100)", volume2:"volume of audio2 in %; volume3 for audio3, …", start:"together: when audio starts, in seconds (default 0)", start2:"together: when audio2 starts; start3 for audio3, …" }, note:"Free, on the device. One sound from several: a voice over quiet music (music volume 20 to 30), or clips in a row. Wire the result into Soundtrack or an output. Before any model that takes audio (Avatar, Transcribe, Remix, LLM), put a trim step in between: a stereo mix over about 18 seconds is too large to send." },
     lipsync:{ fields:{ model:"avatar model id (optional)", prompt:"optional direction (mood/movement)", resolution:"optional" }, note:"image + single audio → talking video; multi-speaker avatars are filtered out" },
     music:{ main:"prompt", fields:{
       model:"music model id (optional)", prompt:"style/prompt", lyrics:"lyrics for vocal models",

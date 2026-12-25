@@ -27,7 +27,7 @@ for (const [where, html] of [["editor", editor], ["player", player]]) {
   const share = vm.runInNewContext(html.match(/\n(?:const|let) UPLOAD_FIELD = .*/)[0] + "\nvar NODE_TYPES = {}, window = {};\n" + html.match(/\nfunction shareableGraph\([\s\S]*?\n\}/)[0] + "\nshareableGraph");
   same(share({ nodes: [{ id: "a", type: "vupload", fields: { url: "https://files.example/a.mp4", optional: true } }] }).nodes[0].fields, { optional: true, video: "" }, where + ": sharing leaves the link out");
 }
-for (const s of [FULL, OWN, NOFILE, UNSEEN, "or a public link", "Show the file from {host}"]) ok(inAllLanguages(s), "in every language: " + s);
+for (const s of [FULL, OWN, NOFILE, UNSEEN, "or a public link", "Show the file from {host}", "the wired Image input holds a link — show the file there or run once, then brush"]) ok(inAllLanguages(s), "in every language: " + s);
 
 if (!chrome) console.log("⊘ media-links: no Chrome, so the inputs themselves were not used");
 else try { await withPage(stub, browser, FILES()); } catch (e) { ok(false, e.stack); }
@@ -37,7 +37,7 @@ process.exit(failed ? 1 : 0);
 function FILES() {
   const cors = { "Access-Control-Allow-Origin": "*" }, picture = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="20" height="30" fill="red"/></svg>', video = readFileSync(new URL("../examples/practice/2-loop-pixelcut.mp4", import.meta.url));
   return globalThis.files = {
-    "https://files.example/open.svg": { body: picture, headers: cors }, "https://files.example/closed.svg": { body: picture },
+    "https://files.example/open.svg": { body: picture, headers: cors }, "https://files.example/open.svg?later": { body: picture, headers: cors }, "https://files.example/closed.svg": { body: picture },
     "https://files.example/page.html": { body: "<p>not a file</p>", headers: cors }, "https://files.example/clip.mp4": { body: video, headers: cors },
   };
 }
@@ -102,6 +102,10 @@ async function browser({ run, until, open, web }) {
     same((await state(v))[3], NOFILE, "one that can't be opened is explained");
     await run(`byId(v)._setSampleMedia("data:video/mp4;base64,AAAA"), 0`);
     same((await state(v)).slice(0, 2), ["video", ""], "a chosen file takes its place");
+    await run(`applyGraphData(${JSON.stringify({ v: 1, nodes: [N("i", "upload", 0, { url: at + "open.svg?later" }), { ...N("e", "upload", 600, {}) }, { ...N("p", "inpaint", 0, {}), x: 700 }, { ...N("q", "inpaint", 600, {}), x: 700 }], links: [L("i", "image", "p", "image"), L("e", "image", "q", "image")] })}), 0`);
+    const canvas = (id) => run(`byId("${id}").el.querySelector("[data-maskwrap]").innerText`);
+    same([await canvas("p"), await canvas("q")], ["the wired Image input holds a link — show the file there or run once, then brush", "the wired Image input is empty — add a photo there and it shows up here, ready to brush"], "Inpaint tells a link that was not opened yet from an empty input");
+    await run(`byId("i").el.querySelector("[data-showlink]").click(), 0`); await until(`!!byId("p").el.querySelector("[data-maskwrap] img")`);
   }
 
   await open("/play.html", "!!window.NoodleApp?.mount");

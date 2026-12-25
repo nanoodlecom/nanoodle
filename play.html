@@ -14419,6 +14419,21 @@ window.NoodleApp = (function () {
     });
   }
 
+  // Reads a file from the web, like fetch. The app frame on nanoodle.com may not reach other sites (see PREVIEW_CSP), so
+  // there the page around it reads the file: a finished video to trim, or a linked picture.
+  function fetchFile(url, opts){
+    if(window.NOODLE_PREVIEW_MOUNT==null || !/^https:/i.test(url)) return fetch(url, opts);
+    const signal = opts && opts.signal;
+    return new Promise((resolve, reject)=>{
+      if(signal && signal.aborted){ reject(abortError()); return; }
+      const line = new MessageChannel(), end = ()=>{ if(signal) signal.removeEventListener("abort", stop); line.port1.close(); };
+      const stop = ()=>{ line.port1.postMessage("stop"); end(); reject(abortError()); };
+      line.port1.onmessage = (e)=>{ end(); resolve(e.data.blob ? new Response(e.data.blob, { status:e.data.status }) : fetch(url, opts)); };   // a site this app may reach itself, such as its own endpoint
+      if(signal) signal.addEventListener("abort", stop);
+      window.parent.postMessage({ type:"__file__", mount:window.NOODLE_PREVIEW_MOUNT, url:url }, "*", [line.port2]);
+    });
+  }
+
   // Abortable: Stop rejects any in-flight wait so polling loops exit at once.
   const sleep = (ms)=> new Promise((res, rej)=>{
     const sig = ABORT && ABORT.signal;
@@ -15795,7 +15810,7 @@ function imgExtra(n){
   async function urlToDataUrl(url){
     if(/^data:/.test(url)) return url;
     let blob;
-    try{ blob = await (await fetch(url)).blob(); }
+    try{ blob = await (await fetchFile(url)).blob(); }
     catch(e){ throw mediaFetchError(url, e); }
     return await new Promise((res, rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error("could not read media")); fr.readAsDataURL(blob); });
   }
@@ -16102,6 +16117,12 @@ function imgExtra(n){
     for(let i=0;i<n;i++){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); off += 2; }
     return new Blob([ab], {type:"audio/wav"});
   }
+  async function mediaBytes(url, signal){
+    if(!/^https:/i.test(url)) return window.NanoodleEngine.mediaArrayBuffer(url, signal);
+    const r = await fetchFile(url, { signal });
+    if(!r.ok) throw new Error("could not read media (HTTP " + r.status + ")");
+    return r.arrayBuffer();
+  }
   // decode any audio url, slice [start,start+len]s, re-render to MONO at the target Hz (downmix +
   // resample in one OfflineAudioContext pass), return a blob: url. mono keeps a 30s clip inlinable.
   // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
@@ -16111,7 +16132,7 @@ function imgExtra(n){
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
     let arr;
-    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
+    try{ arr = await mediaBytes(url, ABORT?.signal); }
     catch(e){ throw mediaFetchError(url, e); }
     const dec = new AC();
     let src;
@@ -16131,16 +16152,14 @@ function imgExtra(n){
     return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
   }
   // Extract-audio node: fetch a video's container bytes and let decodeAudioData demux the audio track
-  // out (Chrome demuxes mp4/webm/mov audio). A silent (generated) clip has no track and throws. On the
-  // sealed /play frame the CDN bytes of a REMOTE clip can't be fetched (connect-src) — mediaFetchError
-  // explains that; an uploaded (blob/data) clip works fine, which is the real use of this node.
+  // out (Chrome demuxes mp4/webm/mov audio). A silent (generated) clip has no track and throws.
   async function extractAudioToWavUrl(url, start, len, rate){
     rate = rate || 24000;
     const AC = window.AudioContext || window.webkitAudioContext;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
     let arr;
-    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
+    try{ arr = await mediaBytes(url, ABORT?.signal); }
     catch(e){ throw mediaFetchError(url, e); }
     const dec = new AC();
     let src;
@@ -16186,16 +16205,13 @@ function imgExtra(n){
   async function toLocalMediaUrl(url){
     if(/^(data:|blob:)/.test(url)) return { src:url, revoke:null };
     // A generated clip lives on the provider CDN (CloudFront). The sandboxed /play app frame seals
-    // connect-src to self/blob/nano-gpt (anti-exfiltration), so fetch()-ing those bytes is CSP-blocked
-    // there — which used to break vframes (last-frame grab) and combine, both of which need the video.
-    // But media-src still allows https:, so a <video> can LOAD the URL, and the CDN answers every origin
-    // (incl. the frame's null origin) with Access-Control-Allow-Origin:* — so a crossOrigin="anonymous"
-    // element paints to a canvas untainted (toDataURL / captureStream) and mixes through Web Audio with
-    // NO byte fetch. Every caller sets crossOrigin, so hand the raw URL through when we can't buffer it.
-    // A standalone (un-sandboxed) export can still fetch a blob for smoother seeking; the sandbox streams
-    // (range requests are supported, so seeking still works). Try the blob, fall back to the raw URL.
+    // connect-src to self/blob/nano-gpt (anti-exfiltration), so there the page around it reads the bytes
+    // (fetchFile). When nobody can, media-src still allows https:, so a <video> can LOAD the URL. If the CDN
+    // answers with Access-Control-Allow-Origin:*, a crossOrigin="anonymous" element paints to a canvas
+    // untainted (toDataURL / captureStream) and mixes through Web Audio with NO byte fetch.
+    // Every caller sets crossOrigin, so hand the raw URL through when we can't buffer it.
     try{
-      const blob = await (await fetch(url)).blob();
+      const blob = await (await fetchFile(url)).blob();
       const o = URL.createObjectURL(blob);
       return { src:o, revoke:()=> URL.revokeObjectURL(o) };
     }catch(e){ return { src:url, revoke:null }; }
@@ -16268,12 +16284,12 @@ function imgExtra(n){
   // no CORS, so its bytes can't be captured untainted (silent track) — refuse it with the way out.
   // No backticks (RUNTIME_JS is a String.raw template).
   async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
-    if(/^https?:/.test(audioUrl))
-      throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
-    const vh = await toLocalMediaUrl(videoUrl);
     const ah = await toLocalMediaUrl(audioUrl);
+    if(/^https?:/.test(ah.src))
+      throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
+    const vh = await toLocalMediaUrl(videoUrl);
     let ac = null, vid = null, el = null, track = ah.src;
     try{
       if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
@@ -17664,7 +17680,7 @@ return "image/png";
     if(kind!=="image") return link;
     let blob;
     try{
-      const r = await fetch(link, { signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      const r = await fetchFile(link, { signal, credentials:"omit", referrerPolicy:"no-referrer" });
       blob = r.ok && await r.blob();
     }catch(e){ if(e?.name==="AbortError") throw e; return link; }
     try{ return await imageFileToDataUrl(blob); }catch(e){ throw linkFileError(); }
@@ -18115,7 +18131,7 @@ const STEP_SYMBOLS = {
         if(!inp.video) throw new Error("no video input");
         onProgress && onProgress("trimming the video…");
         const M = await loadMediaTools();
-        return { video: await M.trimVideo(inp.video, n.fields, { mp4:window.NanoodleEngine.MP4CAT, signal:ABORT?.signal }) };
+        return { video: await M.trimVideo(inp.video, n.fields, { mp4:window.NanoodleEngine.MP4CAT, load:fetchFile, signal:ABORT?.signal }) };
       }
     },
     lipsync: {
@@ -18192,8 +18208,8 @@ const STEP_SYMBOLS = {
       inputs:[], audioInputs:true, outputs:[{name:"audio", type:"audio"}],
       async run(n, inp, ctx, onProgress){
         const M = await loadMediaTools();
-        onProgress && onProgress("mixing the sound…");
-        return { audio: await M.mixAudio(inp, n.fields, { signal:ABORT?.signal }) };
+        onProgress?.("mixing the sound…");
+        return { audio: await M.mixAudio(inp, n.fields, { load:fetchFile, signal:ABORT?.signal }) };
       }
     },
     trim: {
@@ -19435,13 +19451,12 @@ const PROMPT_CAPS = {
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || l.to.port===s.unless))) continue;
         if(s.needs && !graph.links.some(l=> l.to.node===n.id && l.to.port===s.needs)) continue;
-        if(s.when && n.fields[s.when[0]]!==s.when[1]) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)
         const min = (n.type==="vframes" && s.f==="frames")
           ? Math.max(s.min||1, wiredFramesFloor(graph, n.id)) : s.min;
         out.push({ nodeId:n.id, field:s.f, label:s.label, kind:s.kind,
-                   options:s.options, def:preset[s.f] ?? s.def, min:min, max:s.max, step:s.step,
+                   options:s.options, def:preset[s.f] ?? s.def, min:min, max:s.max, step:s.step, when:s.when,
                    modelKind:(s.kind==="model" ? SETTING_MODEL_KIND[n.type] : null),
                    node:n, title:displayName(n), em:NODE_TYPES[n.type].em });
       }
@@ -20172,6 +20187,18 @@ const PROMPT_CAPS = {
       if(row) row.hidden = tempLocked(it.node.fields.model);
     });
   }
+  // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
+  function refreshWhenRows(){
+    const unused = (STATE.settings || []).filter((it,i)=>{
+      if(!it.when) return false;
+      const field = it.when[0], want = it.when[1], now = it.node.fields[field];
+      const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
+      const row = document.getElementById("set_"+i).closest(".field");
+      return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : now!==want);
+    });
+    const count = document.querySelector("#app-inputs .opt-count");
+    if(count) count.textContent = +count.dataset.all - unused.length;
+  }
   // Best-effort: STT models that advertise a fixed language list (supported_parameters.supported_languages) and
   // TTS models with a language control (supported_parameters.language)
   // get a <select> (auto + each language) instead of the free-text language box; models that only auto-detect
@@ -20667,7 +20694,7 @@ const PROMPT_CAPS = {
       }
       html += '<details class="opt">'
             + '<summary><span class="opt-tw">▸</span> ' + t("Optional settings")
-            + '<span class="opt-count">'+optCount+'</span>'
+            + '<span class="opt-count" data-all="'+optCount+'">'+optCount+'</span>'
             + '<span class="opt-hint">'+t("Adjust defaults")+'</span></summary>'
             + '<div class="opt-body">'+groups+'</div></details>';
     }
@@ -20712,7 +20739,7 @@ const PROMPT_CAPS = {
           }
         });
       } else if(el.type==="checkbox"){
-        el.addEventListener("change", ()=>{ it.node.fields[it.field] = el.checked; checkDirty(); });
+        el.addEventListener("change", ()=>{ it.node.fields[it.field] = el.checked; checkDirty(); refreshWhenRows(); });
       } else if(el.classList.contains("modelsel")){
         setupModelCombo(el, it);   // searchable catalog dropdown + free-text fallback
       } else {
@@ -20726,7 +20753,7 @@ const PROMPT_CAPS = {
               if(control){ if(control.type==="checkbox") control.checked=value; else control.value=value; }
             });
           }
-          it.node.fields[it.field] = el.value; checkDirty(); refreshRunCost();
+          it.node.fields[it.field] = el.value; checkDirty(); refreshRunCost(); refreshWhenRows();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
           if(it.field==="size" && /video$/.test(it.node.type)) fillDimLists();   // a size can change which lengths are on offer
         };
@@ -20742,6 +20769,7 @@ const PROMPT_CAPS = {
     fillLangLists();  // swap the Transcribe language box for a <select> when the model lists supported languages
     fillReasonEffortLists(); // rewrite Reasoning effort options from catalog reasoning_efforts
     refreshTempRows();// hide Temperature on models that ignore it (TEMP_LOCKED)
+    refreshWhenRows();
     box.querySelectorAll(".inpaint-ctl").forEach(ctl=> wireInpaintControl(box, ctl));
   }
   // Best-effort: pull each model field's catalog into its dropdown so the user can
@@ -22917,7 +22945,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -23561,7 +23589,8 @@ function bundle(files, localMediaScript, pictures){
 // /play header CSP, and the browser enforces EVERY delivered policy — so even though that
 // header allows https: (for the trusted Share UI's nanolink shorten call and output
 // persistence in the parent chrome), this tighter connect-src wins by intersection and a
-// malicious shared app still cannot fetch-exfiltrate the viewer's inputs/outputs anywhere. Preview-only: the
+// malicious shared app still cannot fetch-exfiltrate the viewer's inputs/outputs anywhere. A step that needs the bytes
+// of a file on another site asks the parent for them ("__file__", a plain read of a public address). Preview-only: the
 // exported bundle never carries this (it sets its own headers / runs standalone from file://).
 function previewCspForGraph(graph){
   // A bracketed IPv6 literal is not a CSP host expression. Adding one
@@ -24065,6 +24094,21 @@ addEventListener("message", async (e) => {
       window.open(d.url, "_blank", "noopener");
       toast("Couldn’t save directly — opened it in a new tab. The player’s ⋮ menu also downloads it.");
     }
+    return;
+  }
+  // A file from another site, for a step that needs its bytes (fetchFile). This gives an app no new way to send anything
+  // out: it is a plain read of a public address, which a <video> in the app can ask for as well, without the key or
+  // cookies, and the browser hands the answer over only when that site lets every page read it.
+  if(d && d.type === "__file__"){
+    const line = e.ports[0], ctl = new AbortController();
+    if(!line || d.mount!==previewMount) return;
+    const late = setTimeout(()=> ctl.abort(), 300000);
+    line.onmessage = ()=> ctl.abort();
+    try{
+      const r = await fetch(NoodleApp.publicLink(d.url), { signal:ctl.signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      line.postMessage({ status:r.ok ? 200 : r.status, blob:await r.blob() });
+    }catch(_){ line.postMessage({}); }
+    clearTimeout(late);
     return;
   }
   // API proxy: the app asks us to call NanoGPT. We attach OUR key, but only ever to

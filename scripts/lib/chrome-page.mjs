@@ -10,7 +10,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 export const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
 
-/** Calls work({ run, until, open, origin, send, web }) and cleans up. `stub` runs in every page before its own scripts. `files` maps extra paths
+/** Calls work({ run, until, open, origin, send, web, framed }) and cleans up. framed holds run and until for the newest frame in the page. `stub` runs in every page before its own scripts. `files` maps extra paths
  *  to bodies. A full https address in it is answered as if it were online, and `web` lists every outside address the page asked for. */
 export async function withPage(stub, work, files = {}) {
   const server = createServer((req, res) => {
@@ -21,7 +21,7 @@ export async function withPage(stub, work, files = {}) {
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const origin = "http://localhost:" + server.address().port, profile = mkdtempSync(join(tmpdir(), "nanoodle-check-"));
-  const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--no-default-browser-check", "--password-store=basic", "--use-mock-keychain", "--window-size=1366,900", "--autoplay-policy=no-user-gesture-required",
+  const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--no-default-browser-check", "--password-store=basic", "--use-mock-keychain", "--window-size=1366,900", "--autoplay-policy=no-user-gesture-required", "--disable-features=IsolateSandboxedIframes",
     "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   let socket;
   try {
@@ -32,7 +32,7 @@ export async function withPage(stub, work, files = {}) {
     });
     socket = new WebSocket((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page").webSocketDebuggerUrl);
     await new Promise((yes, no) => { socket.addEventListener("open", yes); socket.addEventListener("error", no); });
-    let seq = 0; const waiting = new Map(), web = [];
+    let seq = 0, frames = []; const waiting = new Map(), web = [];
     const send = (method, params = {}) => new Promise((r) => { waiting.set(++seq, r); socket.send(JSON.stringify({ id: seq, method, params })); });
     socket.addEventListener("message", (e) => {
       const m = JSON.parse(e.data);
@@ -43,18 +43,22 @@ export async function withPage(stub, work, files = {}) {
         const headers = { "Content-Type": TYPES[extname(new URL(request.url).pathname)] || "application/octet-stream", ...file.headers };
         send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })), body: Buffer.from(file.body).toString("base64") });
       }
+      if (m.method === "Runtime.executionContextCreated") frames.push(m.params.context.id);
+      if (m.method === "Runtime.executionContextDestroyed") frames = frames.filter((id) => id !== m.params.executionContextId);
+      if (m.method === "Runtime.executionContextsCleared") frames = [];
       if (m.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true });   // the editor asks before it is left
     });
-    const run = async (expression) => {
-      const { result: r, error } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    const runIn = (frame) => async (expression) => {
+      const { result: r, error } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true, ...(frame ? { contextId: frames.at(-1) } : {}) });
       if (error || r.exceptionDetails) throw new Error((error?.message || r.exceptionDetails.exception?.description || r.exceptionDetails.text) + "\n" + expression.slice(0, 400));
       return r.result.value;
     };
-    const until = async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
+    const untilIn = (run) => async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
+    const run = runIn(false), until = untilIn(run), framed = { run: runIn(true), until: untilIn(runIn(true)) };
     await send("Runtime.enable"); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
     const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); };
-    return await work({ run, until, open, origin, send, web });
+    return await work({ run, until, open, origin, send, web, framed });
   } finally {
     socket?.close(); proc.kill("SIGKILL"); server.close();
     await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r));

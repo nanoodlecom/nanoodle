@@ -2,7 +2,8 @@
 /**
  * The free media steps (vendor/media-tools): Composite images, Mask, Mix audio, Trim video, and the Soundtrack step that keeps a video's own sound.
  * First the parts that are plain arithmetic, and that every surface knows the steps. Then the real editor, the real player and
- * a downloaded app run them in Chrome. That part is skipped when no browser is found. No key, no request leaves this computer.
+ * a downloaded app run them in Chrome, and so does the closed frame that holds an app on nanoodle.com/play, under the site's own
+ * headers. That part is skipped when no browser is found. No key, no request leaves this computer.
  */
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -84,12 +85,12 @@ same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => sou
   const app = loadEngine(), N = (id, type, fields = {}) => ({ id, type, x: 0, y: 0, fields }), L = (from, port, to, socket) => ({ id: from + to + socket, from: { node: from, port }, to: { node: to, port: socket } });
   const graph = (fields) => app.materialize({ v: 1, nodes: [N("a", "upload"), N("b", "upload"), N("c", "composite", fields)], links: [L("a", "image", "c", "image"), L("b", "image", "c", "image2")] });
   const sets = (g) => app.deriveSettings(g).map((s) => s.field).join(), asks = (g) => app.deriveInputs(g).map((i) => i.label).join();
-  same([sets(graph({ layout: "layer" })), sets(graph({}))], ["layout,scale,x,y,background", "layout,background"], "position only where it counts");
+  same(sets(graph({})), "layout,scale,x,y,background", "size and position can be set (the form shows them where they count, see below)");
   same([asks(graph({ layout: "layer" })), asks(graph({ layout: "row" }))], ["Background,Image 2", "Image,Image 2"], "an app asks for the pictures by their part");
   ok(app.runRequirements(graph({})).local === true, "and it needs no key");
   const sound = app.materialize({ v: 1, nodes: [N("a", "aupload"), N("b", "aupload"), N("v", "vupload"), N("m", "mixaudio"), N("s", "soundtrack", { keepSound: true }), N("o", "soundtrack")], links: [L("a", "audio", "m", "audio"), L("b", "audio", "m", "audio2"), L("m", "audio", "s", "audio"), L("v", "video", "s", "video"), L("s", "video", "o", "video"), L("m", "audio", "o", "audio")] });
   same(sets(app.materialize({ v: 1, nodes: [N("a", "upload"), N("m", "mask")], links: [L("a", "image", "m", "image")] })), "from,level,grow,invert", "a mask's settings");
-  same(sets(sound), "mode,volume,volume2,loop,keepSound,videoVolume,audioVolume,loop,keepSound", "a volume for every sound that is there");
+  same(sets(sound), "mode,volume,volume2,loop,keepSound,videoVolume,audioVolume,loop,keepSound,videoVolume,audioVolume", "a volume for every sound that is there");
 }
 
 // ---- in a browser -------------------------------------------------------------------------
@@ -102,15 +103,18 @@ function FILES() { return globalThis.files = {}; }
 
 // Runs in every page first: made-up media, and a note of every request that would have left this computer.
 function stub() {
-  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key");
   const real = window.fetch; window.asked = []; window.painted = [];
-  window.fetch = (input, opt) => {
+  if (window.top !== window) { const wait = window.setTimeout; window.setTimeout = (f, ms, ...more) => wait(f, ms === 5000 ? 50 : ms, ...more); }   // an app's frame: only the wait between two looks at a job is shorter
+  else { localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); }
+  if (window.top === window) window.fetch = (input, opt) => {
     const u = new URL(String(input.url || input), location.href);
-    if (u.hostname === "localhost" || /^(blob|data):$/.test(u.protocol)) return real(input, opt);
+    if (/^localhost$|\.example$/.test(u.hostname) || /^(blob|data):$/.test(u.protocol)) return real(input, opt);
     const json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } }));
     if (/\/chat\/completions$/.test(u.pathname)) { window.asked.push(opt.body.length); return json({ choices: [{ message: { content: "seen" } }] }); }
     if (/\/images\/generations$/.test(u.pathname)) { window.painted.push(JSON.parse(opt.body)); return json({ data: [{ b64_json: window.media.blue().split(",")[1] }] }); }
     if (/\/models$/.test(u.pathname)) return json({ data: [{ id: "t/watch", name: "Watch", capabilities: { video_input: true }, architecture: { input_modalities: ["text", "video"], output_modalities: ["text"] } }] });
+    if (/\/generate-video$/.test(u.pathname)) return json({ runId: "film", status: "pending", cost: 0.1 });
+    if (/\/video\/status$/.test(u.pathname)) return json({ data: { status: "COMPLETED", output: { video: { url: "https://cdn.example/film.mp4" } } } });
     if (!/models|check-balance/.test(u.pathname)) window.asked.push(u.href);
     return Promise.reject(new TypeError("Failed to fetch"));
   };
@@ -162,7 +166,7 @@ function stub() {
   };
 }
 
-async function browser({ run, until, open }) {
+async function browser({ run, until, open, web, framed }) {
   const CASES = {
     logo: ["composite", { layout: "layer", scale: "50", x: "100", y: "0" }, { image: "image:blue", image2: "image:ring" }],
     stack: ["composite", { background: "dark", gap: 10 }, { image: "image:blue", image2: "image:ring" }],
@@ -189,7 +193,7 @@ async function browser({ run, until, open }) {
     watch: ["llm", { model: "t/watch", prompt: "What happens?" }, { video: "video:small" }],
     refused: ["llm", { model: "t/watch", prompt: "What happens?" }, { video: "video:large" }],
   });
-  const ids = JSON.stringify(Object.keys(CASES));
+  const ids = JSON.stringify(Object.keys(CASES)), first = {};
   const look = async (where, shown) => {   // shown: how a page hands over { id:{ out, error } }
     await run(`(async () => { window.got = await (${shown})(); })()`);
     if (process.env.DEBUG_TOOLS) console.log(where, await run(`JSON.stringify(got).replace(/data:[^"]{60,}/g, "data")`));
@@ -217,6 +221,9 @@ async function browser({ run, until, open }) {
     const bytes = await run("fetch(got.small.out.video).then((r) => r.arrayBuffer()).then((b) => b.byteLength)");
     ok(bytes > 1e6 && bytes <= 3e6, `${where}: a clip of 6 MB is made to fit (${bytes})`);
     same(await video("small"), ["832x480", 5.2], where + ": with its size and length");
+    // Encoding it again would give other bytes, and a paid step would not find the job it already paid for.
+    const page = where.replace(/, .*/, ""), address = await run("got.small.out.video");
+    same(address, first[page] ??= address, where + ": and it is the same file every time");
     const [before, after] = [await run("rms(clips.large)"), await run("rms(got.small.out.video)")];
     ok(before > 0.005 && Math.abs(after / before - 1) < 0.05, `${where}: and its sound (${before} then ${after})`);
     same(await video("part"), ["480x480", 2], where + ": two seconds of a clip");
@@ -279,7 +286,7 @@ async function browser({ run, until, open }) {
   const trim = (fields) => run(`(async () => {
     const mp4 = NanoodleEngine.MP4CAT, out = await NoodleMediaTools.trimVideo(window.ramp, ${JSON.stringify(fields)}, { mp4 }), v = document.createElement("video"); v.muted = true; v.src = out; await new Promise((r) => v.onloadeddata = r);
     const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), light = []; c.width = v.videoWidth; c.height = v.videoHeight;
-    for (const t of [.05, .55, 1.05]) { v.currentTime = t; await new Promise((r) => v.onseeked = r); g.drawImage(v, 0, 0); light.push(Math.round(g.getImageData(c.width / 2, c.height / 2, 1, 1).data[0] / 25)); }
+    for (const t of [.05, .55, 1.05]) { await new Promise((r) => { v.requestVideoFrameCallback(r); v.onseeked = () => setTimeout(r, 1000); v.currentTime = t; }); g.drawImage(v, 0, 0); light.push(Math.round(g.getImageData(c.width / 2, c.height / 2, 1, 1).data[0] / 25)); }
     return [c.width + "x" + c.height, +v.duration.toFixed(1), light.join(), g.getImageData(4, 4, 1, 1).data[1] > 128 ? "marked top left" : g.getImageData(c.width - 4, 4, 1, 1).data[1] > 128 ? "marked top right" : "elsewhere"];
   })()`);
   await run(`(async () => {   // 3 s, 20 pictures a second, one step lighter every half second, a green mark top left
@@ -297,8 +304,52 @@ async function browser({ run, until, open }) {
   same(await trim(part), ["320x180", 1.5, "2,3,4", "marked top left"], "a part begins between two key frames with the right picture");
   await run("turn(), 0");
   same(await trim(part), ["180x320", 1.5, "2,3,4", "marked top right"], "a video filmed sideways is turned");
+  same(await run(`(async () => {
+    const make = (url, fields, signal) => NoodleMediaTools.trimVideo(url, fields, { mp4: NanoodleEngine.MP4CAT, signal }).catch((e) => e.name), fields = { start: 0.5, size: "keep" }, a = new AbortController();
+    const stopped = make(ramp, fields, a.signal), both = [make(ramp, fields), make(URL.createObjectURL(new Blob([flat])), { ...fields, start: "0.50" })]; setTimeout(() => a.abort(), 30);
+    const [one, two] = await Promise.all(both);
+    return [await stopped, one === two, one === await make(ramp, fields), one === await make(ramp, { ...fields, start: 0.6 })];
+  })()`), ["AbortError", true, true, false], "the same part of the same video is made once, also when several runs want it and one of them is stopped");
+  part.start = 0.701;   // not made yet
   await run(`window.can = VideoDecoder.isConfigSupported; VideoDecoder.isConfigSupported = async () => ({ supported: false }); 0`);
   same(await trim(part), ["180x320", 1.5, "2,3,4", "marked top right"], "and the same by playing it, where the decoder can't open the file");
   same(await run(`(async () => { const was = VideoEncoder; delete window.VideoEncoder; try { return await NoodleMediaTools.trimVideo(ramp, {}, { mp4: NanoodleEngine.MP4CAT }); } catch (e) { return e.message; } finally { window.VideoEncoder = was; } })()`), "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.", "a browser without WebCodecs says so");
   same(await run(`(async () => { const a = new AbortController(), p = NoodleMediaTools.trimVideo(ramp, { size: "keep", start: 1 }, { mp4: NanoodleEngine.MP4CAT, signal: a.signal }); setTimeout(() => a.abort(), 200); return p.then(() => "finished", (e) => e.name); })()`), "AbortError", "Stop ends it");
+  await onPlay();
+
+  // An app on nanoodle.com/play sits in a frame that may not reach other sites. The page around it reads finished videos and linked files.
+  async function onPlay() {
+    const at = "https://cdn.example/", open_ = { "Access-Control-Allow-Origin": "*" }, bytes = async (name) => Buffer.from((await run(`media.${name}()`)).split(",")[1], "base64");
+    await run(clips);
+    Object.assign(globalThis.files, {
+      [at + "film.mp4"]: { body: await bytes("pumpkin"), headers: open_ }, [at + "song.wav"]: { body: await bytes("high"), headers: open_ }, [at + "picture.png"]: { body: await bytes("blue"), headers: open_ }, [at + "closed.wav"]: { body: await bytes("high") },
+      "/play": { body: player, headers: { "Content-Type": "text/html", "Content-Security-Policy": read("_headers").match(/\n\/play\n  Content-Security-Policy: (.*)/)[1] } },
+    });
+    const app = await run(`graphOf(${JSON.stringify({
+      film: ["tvideo", { model: "t/film", prompt: "a cat" }, {}], reel: ["vupload", {}, {}], song: ["aupload", {}, {}], shut: ["aupload", {}, {}], picture: ["upload", {}, {}],
+      cut: ["trimvideo", { length: 2 }, { video: "video:film" }], piece: ["trimvideo", { length: 1 }, { video: "video:reel" }], own: ["soundtrack", { keepSound: true }, { video: "video:film", audio: "audio:song" }],
+      two: ["combine", {}, { vid1: "video:film", vid2: "video:reel" }], short: ["trim", { length: 0.5 }, { audio: "audio:song" }], mix: ["mixaudio", {}, { audio: "audio:song" }], none: ["mixaudio", {}, { audio: "audio:shut" }],
+      bare: ["soundtrack", { keepSound: "true" }, { video: "video:cut", audio: "audio:song" }], plain: ["soundtrack", {}, { video: "video:cut", audio: "audio:song" }], stack: ["composite", { layout: "row" }, { image: "image:picture", image2: "image:paint" }], paint: ["edit", { model: "t/paint", prompt: "red" }, { image: "image:picture" }],
+    })})`);
+    await run(`localStorage.setItem("noodle_welcome_seen", "1"); localStorage.setItem("noodle_make_cta_shown", "1"); localStorage.setItem("noodle_apps", ${JSON.stringify(JSON.stringify([{ id: "a", title: "a", imported: false, ranOnce: true, armed: false, graph: app, updated: 1 }]))}); localStorage.setItem("noodle_app_state", '{"id":"a","v":1}')`);
+    await open("/play", `!!document.getElementById("appframe")?.hasAttribute("srcdoc")`);
+    await framed.until(`window.top !== window && !!document.querySelector("#app-run") && !!document.querySelector(".opt-count")`);
+    web.length = 0;
+    same(await framed.run(`fetch("${at}film.mp4").then(() => "read", (e) => e.name)`), "TypeError", "/play: the frame itself may not read another site");
+    const ask = (url) => framed.run(`new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = (e) => r(!!e.data.blob); parent.postMessage({ type: "__file__", mount: NOODLE_PREVIEW_MOUNT, url: "${url}" }, "*", [c.port2]); })`);
+    same([await ask("https://192.168.1.4/film.mp4"), await ask("http://cdn.example/film.mp4"), web.length], [false, false, 0], "/play: and the page around it opens no private address for it");
+    await framed.run(`{ const typed = ${JSON.stringify({ reel: "film.mp4", song: "song.wav", shut: "closed.wav", picture: "picture.png" })}; for (const n of NOODLE_GRAPH.nodes) if (typed[n.id]) n.fields.url = "${at}" + typed[n.id]; } 0`);
+    await framed.run(`(async () => { window.got = await (${seen.replaceAll(ids, "Object.keys(out).concat(Object.keys(bad))")})(); })()`);
+    const error = (id) => framed.run(`got.${id}.error || ""`), wrong = await framed.run(`Object.entries(got).filter(([id, r]) => r.error && id !== "none").map(([id, r]) => id + ": " + r.error)`);
+    same(wrong, [], "/play: every step works there on a finished video and on linked files");
+    same([await framed.run(`seconds(got.cut.out.video)`), await framed.run(`seconds(got.piece.out.video)`), await framed.run(`seconds(got.own.out.video)`)], [2, 1, 5.2], "/play: videos are cut, and get a sound");
+    same([(await framed.run(`tones(got.own.out.video, [1000, .1, .9])`))[2] > .3, (await framed.run(`tones(got.short.out.audio)`))[0]], [true, .5], "/play: linked sounds are read too");
+    same(await error("none"), "Couldn’t download one of the sounds. Save it to your device and add it with an Audio input.", "/play: and one its site keeps closed is explained");
+    ok(await run(`painted.length === 1 && painted[0].imageDataUrl.startsWith("data:image/")`), "/play: a model gets a linked picture as in the editor: " + await run(`String(painted[0]?.imageDataUrl).slice(0, 60)`));
+    // the form follows its own switches
+    const rows = () => framed.run(`(() => { const d = document.querySelector("details.opt"); d.open = true; return [...d.querySelectorAll(".setgroup")].filter((g) => /^(Composite|Soundtrack)/.test(g.innerText.trim())).map((g) => [...g.querySelectorAll("label")].filter((l) => l.checkVisibility()).length); })()`), count = () => framed.run(`+document.querySelector(".opt-count").textContent`), was = await count();
+    same(await rows(), [4, 4, 2, 2], "/play: volumes show where the sound is kept, and no position for pictures side by side");
+    await framed.run(`{ const g = [...document.querySelectorAll(".setgroup")], of = (t) => g.filter((x) => x.innerText.trim().startsWith(t)), s = of("Composite")[0].querySelector("select"), c = of("Soundtrack")[2].querySelectorAll("input[type=checkbox]")[1]; s.value = "layer"; s.dispatchEvent(new Event("change", { bubbles: true })); c.click(); } 0`);
+    same([await rows(), await count() - was], [[4, 4, 4, 5], 5], "/play: choosing layers or keeping the sound brings its settings along");
+  }
 }

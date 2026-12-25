@@ -1,5 +1,6 @@
 // The free media steps that need more than a few lines: Composite images, Mask, Mix audio, Trim video and Soundtrack's sound. They run on the visitor's own device.
 // One module without imports, shared by the editor and the player. A downloaded app holds it as a plain script (packMediaTools).
+// `load` is how a page reads a web address: fetch, or the player's fetchFile where fetch may not reach other sites.
 
 const MAX_SIDE = 8192;
 const number = (value, fallback) => Number.isFinite(parseFloat(value)) ? parseFloat(value) : fallback;
@@ -139,11 +140,12 @@ export async function mask(url, fields, { toData, signal } = {}) {
 
 /* ---------- Mix audio, and the sound a Soundtrack keeps ---------- */
 
+const NO_BYTES = "Couldn’t download this video. Save it to your device and add it with a Video input.";
 const LONGEST = 20 * 60;   // seconds; a mix is held in memory, uncompressed
 const percent = (value) => clamp(number(value, 100), 0, 400) / 100;
 
 // The bytes behind a data:, blob: or web address. The site does not let a page fetch a data: address.
-async function bytesOf(url, signal, sorry) {
+async function bytesOf(url, signal, sorry, load = fetch) {
   if (/^data:/i.test(url)) {
     const comma = url.indexOf(","), body = url.slice(comma + 1);
     const text = /;base64$/i.test(url.slice(0, comma)) ? atob(body) : decodeURIComponent(body), out = new Uint8Array(text.length);
@@ -151,7 +153,7 @@ async function bytesOf(url, signal, sorry) {
     return out.buffer;
   }
   try {
-    const r = await fetch(url, { signal });
+    const r = await load(url, { signal });
     if (r.ok) return await r.arrayBuffer();
   } catch (e) { if (e?.name === "AbortError") throw e; }
   throw new Error(sorry);
@@ -161,8 +163,8 @@ function offlineAudio(channels, frames, rate) {
   if (!Offline) throw new Error("This browser can’t edit sound. Use a current version of Chrome, Edge, Firefox or Safari.");
   return new Offline(channels, frames, rate);
 }
-async function readSound(url, rate, signal) {
-  const bytes = await bytesOf(url, signal, "Couldn’t download one of the sounds. Save it to your device and add it with an Audio input.");
+async function readSound(url, rate, signal, load) {
+  const bytes = await bytesOf(url, signal, "Couldn’t download one of the sounds. Save it to your device and add it with an Audio input.", load);
   signal?.throwIfAborted();
   const sound = await offlineAudio(1, 1, rate).decodeAudioData(bytes).catch(() => { throw new Error("Couldn’t read one of the sounds. Use an MP3 or WAV file."); });
   signal?.throwIfAborted();
@@ -202,10 +204,10 @@ export function mixPlan(sounds, fields = {}) {
   });
   return { seconds: end, parts };
 }
-export async function mixAudio(inputs, fields, { signal } = {}) {
+export async function mixAudio(inputs, fields, { load, signal } = {}) {
   const rate = 44100, slot = (port) => +(port.slice("audio".length) || 1), sounds = [];
   for (const port of Object.keys(inputs).filter((k) => /^audio\d*$/.test(k)).sort((a, b) => slot(a) - slot(b)))
-    for (const url of [inputs[port]].flat().filter(Boolean)) { const sound = await readSound(url, rate, signal); sounds.push({ port, sound, seconds: sound.duration }); }
+    for (const url of [inputs[port]].flat().filter(Boolean)) { const sound = await readSound(url, rate, signal, load); sounds.push({ port, sound, seconds: sound.duration }); }
   if (!sounds.length) throw new Error("Connect at least one sound.");
   const { seconds, parts } = mixPlan(sounds, fields);
   if (seconds > LONGEST) throw new Error("The result would be longer than 20 minutes. Use shorter sounds.");
@@ -237,11 +239,11 @@ function namesSound(buffer) {
   for (let i = 0; i < u8.length - 16; i++) if ((u8[i] === 104 && says(i, "hdlr") && says(i + 12, "soun")) || (u8[i] === 65 && i < 65536 && (says(i, "A_OPUS") || says(i, "A_VORBIS")))) return true;
   return false;
 }
-// The video's own sound with the new one over it, exactly as long as the video. src and audio are data: or blob: addresses.
+// The video's own sound with the new one over it, exactly as long as the video.
 export async function soundtrackMix(src, audio, { loop = false, videoVolume, audioVolume, signal } = {}) {
   const rate = 48000, seconds = await videoSeconds(src, signal);
   if (seconds > LONGEST) throw new Error("This video is longer than 20 minutes. Use a shorter one to keep its own sound.");
-  const bytes = await bytesOf(src, signal, "Couldn’t read this video."), copy = bytes.slice(0);
+  const bytes = await bytesOf(src, signal, NO_BYTES), copy = bytes.slice(0);
   const own = await offlineAudio(1, 1, rate).decodeAudioData(bytes).catch(() => null);   // a silent video has none
   if (!own && namesSound(copy)) throw new Error("Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.");
   signal?.throwIfAborted();
@@ -450,11 +452,28 @@ async function openVideo(src, signal) {
 
 // fields: start and length in seconds, an empty length for the rest, and size: "send", "keep" or the longest side in pixels.
 // mp4 is the engine's MP4CAT. Returns the address of an MP4, or the given one when there is nothing to change.
-export async function trimVideo(url, fields, { mp4, signal } = {}) {
+// The browser encodes a video a little differently each time, and a paid step after this one finds the job it already
+// paid for by exactly what it sent. So the same part of the same video is made once, and returned again.
+const made = new Map();
+export async function trimVideo(url, fields, { mp4, load, signal } = {}) {
   if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_VIDEO);
-  const u8 = new Uint8Array(await bytesOf(url, signal, "Couldn’t download this video. Save it to your device and add it with a Video input."));
+  const u8 = new Uint8Array(await bytesOf(url, signal, NO_BYTES, load));
+  const part = { start: Math.max(0, number(fields.start, 0)), length: Math.max(0, number(fields.length, 0)), size: String(fields.size || "send") };
+  const key = new Uint8Array(await crypto.subtle.digest("SHA-256", u8)).join() + JSON.stringify(part);
+  for (let known; (known = made.get(key));) {   // several runs of one app at once want the same part: one makes it
+    signal?.throwIfAborted();
+    try { return await Promise.race([known, new Promise((_, stop) => signal?.addEventListener("abort", () => stop(signal.reason), { once: true }))]); }
+    catch (e) { signal?.throwIfAborted(); if (e?.name !== "AbortError") throw e; }   // the other run was stopped, this one was not
+  }
   signal?.throwIfAborted();
-  const start = Math.max(0, number(fields.start, 0)), length = number(fields.length, 0), size = String(fields.size || "send"), local = URL.createObjectURL(new Blob([u8], { type: "video/mp4" }));
+  const work = cutVideo(url, u8, part, mp4, signal);
+  made.set(key, work);
+  // Only a new file is kept, not the address of a video that was fine as it is.
+  work.then((out) => { if (out === url) made.delete(key); }, () => made.delete(key));
+  return work;
+}
+async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
+  const local = URL.createObjectURL(new Blob([u8], { type: "video/mp4" }));
   let video;
   try {
     // The file's own list of pictures and sounds, when it is an MP4 this can read.
