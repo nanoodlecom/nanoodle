@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -34,8 +35,8 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = ["modelVideoPort", "pendingVideoPort", "refusedWire", "modelPortName", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
-  .map(name => extractFn(SRC, name)).join("\n") + "\n" + extractAsyncFn(SRC, "runGroup");
+const runGroupSrc = ["modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "refusedWire", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+  .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
 const declaresWireInputSrc = extractFn(SRC, "declaresWireInput");
@@ -259,7 +260,7 @@ for(const held of [true, false]){
 // A wire into a port the model lacks stops the run before anything is paid, ancestors included. When an earlier
 // step names the model, only the card that can't use the wire is left unpaid.
 {
-  const MODELS = { plain: { caps: {} }, pictures: { caps: {}, refs: true }, reader: { caps: {} }, watcher: { caps: { video: true } } };
+  const MODELS = { plain: { caps: {}, params: {} }, pictures: { caps: {}, params: { reference_images: { max: 3 } } }, reader: { caps: {} }, watcher: { caps: { video: true } } };
   const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1" }) => {
     const w = makeWorld(1, false), paid = w.paid;
     w.nodes = Object.fromEntries([
@@ -283,7 +284,6 @@ for(const held of [true, false]){
     Object.assign(ctx, {
       catalogs: { video: [{ id: "listed" }] }, catItem: (k, id) => MODELS[id] || null, REF_PORT_RE: /^ref\d*$/, IMG_PORT_RE: /^img\d*$/,
       portIdx: (p) => +(p.match(/\d+$/) || [1])[0], liveNodeLabel: (n) => ({ name: n.id }), modelLabel: (n) => n.fields.model,
-      modelHasImageRole: (n, role) => !!MODELS[n.fields.model]?.[role], videoRefSpec: (n) => MODELS[n.fields.model]?.refs ? { cap: 3 } : null,
       modelSupportsVideo: (n) => !!MODELS[n.fields.model]?.caps.video, declaresWireInput: () => true,
       fitModelFields: (n, model) => ({ ...n.fields, model, duration: "5" }), refreshPickedModel() {},
     });

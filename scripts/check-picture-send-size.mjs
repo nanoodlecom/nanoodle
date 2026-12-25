@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 let failed = 0, passed = 0;
@@ -46,7 +47,7 @@ async function shared() {
     };
     const canvasHasAlpha = (cx, w, h) => cx.getImageData(0, 0, w, h).data[3] < 255;
     return new Function("MEDIA_INLINE_MAX", "Image", "document", "canvasHasAlpha", "t", "urlToDataUrl", "chatModelCan", "portIdx",
-      blocks[0] + "\nconst sentPictures = wiredPictures;\nreturn { PICTURE_ROOM, encodePicture, fitPictures, withFittedPictures, fitPortrait, fitForLibrary, notePictures, noteTrim, keepSentNotes, SENT_NOTES };")
+      videoRules + blocks[0] + "\nconst sentPictures = wiredPictures;\nreturn { PICTURE_ROOM, encodePicture, fitPictures, withFittedPictures, fitPortrait, fitForLibrary, notePictures, noteTrim, keepSentNotes, SENT_NOTES };")
       (LIMIT, Image, { createElement: canvas }, canvasHasAlpha, (s) => s, async (u) => /^https/.test(u) ? (downloads++, track) : u, () => true, (k) => +(k.match(/\d+$/) || [1])[0]);
   };
   const total = (list) => list.reduce((n, p) => n + p.url.length, 0);

@@ -145,7 +145,7 @@ for (const [name, src, end] of [["editor", IDX, "function nodeUnitUsd("], ["play
     SETTING_MODEL_KIND: { tvideo: "video" }, NODE_TYPES: { tvideo: { modelFilter: "t2v" } },
     STATE: { graph: { nodes: [], links: [] } }, REF_PORT_RE: /^ref\d+$/,
     rawCatItem: async () => ({ pricing: HAILUO23, supported_parameters: { parameters: params } }),
-    videoRefsPriced: () => false,
+    videoEntry: () => ({}), videoPorts: () => ({}), videoJobOpts: (type, entry, opts) => opts,
   });
   vm.runInContext(block(PLAY, "async function nodeUnitUsdPlay(n){"), R);
   const node = { id: "video", type: "tvideo", fields: { model: "fixed-five", duration: "10" } };

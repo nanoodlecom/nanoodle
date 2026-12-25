@@ -2927,10 +2927,9 @@ function normVideo(m){
   // means we can drive it (the spicy model only offers a "loras" override → correctly excluded)
   const lora = Object.keys(pp).some(k=>/^lora_url/i.test(k));
   // multi-speaker avatars (e.g. LongCat Multi) require left_audio/right_audio URLs, not one audio track —
-  // the lipsync node only wires a single audio input, so offering them is a guaranteed dead end unless
-  // the model also has a people=single mode (InfiniteTalk: one audio track + optional two-person URLs).
-  const peopleOpts = ((pp.people && pp.people.options) || []).map(o => o && o.value).filter(Boolean);
-  const canSingle = peopleOpts.includes("single");
+  // so the node grows a second voice port for them (twoVoices). Never its default: most portraits show one person.
+  // A model that also has a one-person setting (InfiniteTalk, LongCat 1.6) is an ordinary avatar until that is changed.
+  const canSingle = ["people","generation_mode"].some(k=> ((pp[k] && pp[k].options) || []).some(o => o && o.value==="single"));
   const multiAudio = ("left_audio" in pp || "right_audio" in pp) && !canSingle;
   // NanoGPT tags edit/extend/lipsync endpoints text_to_video:true even though their modality is
   // text+video->video — they REQUIRE a source video (the tvideo node sends none → a paid submission
@@ -2971,9 +2970,11 @@ function normVideo(m){
     charImg:!!c.video_to_video && inMods.includes("image") && inMods.includes("video") && !inMods.includes("text"),   // image+video->video (Wan Animate replace, motion control) → vedit grows a character port
     avatar:!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
       && (!!c.image_to_video || (audioOnlyIn && avatarTagged)),  // image+audio, or preset-only audio→video avatar
+    mods:inMods, description:m.description||"",      // what the entry says about its inputs → the ports the card grows (videoPorts)
     needsClip: !inMods.includes("text") && (avatarTagged || inMods.includes("audio") || inMods.includes("video")),   // cannot run without speech or a driver video → never a T2V / I2V default (defModelFor)
     audioMax: c.audio_input ? avatarAudioMax(m) : null,   // longest audio the catalog states → shown on the Avatar node, checked before a run
     musicVideo,                                      // song→video generator → offered on the Avatar node (passesFilter), never its default (defModelFor)
+    twoVoices:!!c.audio_input && !!c.image_to_video && multiAudio && "left_audio" in pp && "right_audio" in pp && !inMods.includes("video"),   // two people, a voice each → offered there the same way
     lora,                                            // catalog advertises lora_url_N → the LoRA disclosure is offered
     audioGen:!!c.audio_generation,                   // model renders synchronized audio into the clip → preview should NOT be muted
     params: pp,                                      // per-model param descriptors → the ⚙️ Model options block
@@ -3359,7 +3360,7 @@ function passesFilter(m, filter){
   if(filter==="decision") return !!m.decision;   // ⚖️ Decide lists decision models only
   if(m.decision) return false;                    // …and they can't chat, so keep them out of every other picker
   if(!filter) return true;
-  if(filter==="avatar") return !!(m.avatar || m.musicVideo);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
+  if(filter==="avatar") return !!(m.avatar || m.musicVideo || m.twoVoices);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
 // What a fresh node starts on: cheap models that run from the visible fields alone, first one in the catalog wins.
@@ -3612,13 +3613,11 @@ function chatModelCan(model, flag){
   const m = catItem("chat", model);
   return !m || !!m[flag];
 }
-// Video image-role detection: does the picked model expose the catalog param for an EXTRA image role
-// (v1: the "last frame" morph target on the seedance-2.0 family)? Gated purely on param presence — no
-// model-name lists (same philosophy as the ⚙️ model-options block). Permissive-OFF when the model is
-// unknown/offline: an extra image port that a model silently ignores would still be sent and CHARGED,
-// so default to NO extra port until we can see the model advertises it. (last_image is confirmed to
+// Video image-role detection: which extra inputs does the picked model's catalog entry list (videoPorts,
+// in the shared block)? No model-name lists (same philosophy as the ⚙️ model-options block). Permissive-OFF
+// when the model is unknown/offline: an extra port that a model silently ignores would still be sent and
+// CHARGED, so default to NO extra port until we can see the model advertises it. (last_image is confirmed to
 // accept a data: URL, so the wired image rides inline like imageDataUrl — no upload host needed.)
-const VIDEO_IMG_ROLE_KEYS = { last:["last_image","end_image"], refs:["reference_images","reference_image_urls","referenceImages"], keyframes:["keyframes"] };
 // Two narrow exceptions to "param presence or no port", each backed by evidence rather than a wish —
 // permissive-OFF is unchanged for every other model (no param and no evidence still means no port):
 //   refs — pricing that METERS reference images (included_reference_images / extra_reference_image) is
@@ -3653,51 +3652,28 @@ const videoRefsModeOpt = (m)=>{ const opts = m && m.params && m.params.mode && m
   return Array.isArray(opts) && opts.some(o=> o && /^reference\b/i.test(String(o.value!=null?o.value:""))); };
 const videoRefsPriced = (m)=> { const p = m && m.pricing; return (!!p && (VIDEO_REF_PRICE_KEYS.some(k=> p[k]!=null) || videoRefsModePriced(p))) || videoRefsModeOpt(m); };
 const VIDEO_LAST_FRAME_FAMILIES = /^(minimax-h3|minimax\/h3-max|minimax\/h3-max-turbo|alibaba\/wan-3\.0-prime|alibaba\/wan-3\.0\/image-to-video|google\/gemini-omni-flash\/v1\.1|google\/gemini-omni-flash\/v1\.2)$/i;
+// The inputs this card's model takes besides its fixed ports: { port: { key, cap } } (videoPorts). None for a model missing from the catalog.
+function videoExtraPorts(n){
+  const it = NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
+  return it ? videoPorts(n.type, it, n.fields.modelOpts) : {};
+}
 function modelHasImageRole(n, role){
   const t = NODE_TYPES[n.type]; if(!t.modelKind) return false;
+  if(role!=="keyframes") return !!videoExtraPorts(n)[role==="last" ? "endframe" : "ref"];
   const m = catItem(t.modelKind, n.fields.model);
-  if(!m || !m.params) return false;
-  if((VIDEO_IMG_ROLE_KEYS[role]||[]).some(k=> k in m.params)) return true;
-  if(role==="refs") return videoRefsPriced(m);
-  // Newer entries call the end frame lastImageUrl. The request names it last_image, so the entry has to list
-  // that name as an alias too (HappyWan, MAGI-2, H3 Lite do; Kling 4.0 doesn't, so it stays without the port).
-  if(role==="last") return !!m.startEndFrames || !!m.params.lastImageUrl?.aliases?.includes("last_image") || VIDEO_LAST_FRAME_FAMILIES.test(String(n.fields.model||""));
-  return false;
+  return !!(m && m.params && "keyframes" in m.params);
 }
-// Resolve a video node's reference-image port config: does the picked model expose one of the ref-image
-// array params (seedance-2.0 reference_images / luma reference_image_urls / kling|wan referenceImages),
-// or price them (videoRefsPriced — minimax-h3 advertises no param but bills per extra ref)?
-// Returns {key, cap} — key = the FIRST ref param the model advertises, cap = the model's declared max
-// (max/maxItems on the descriptor), else a per-family known max (VIDEO_REF_MAX), else what pricing says
-// it includes, else 4. null when no model/param/ref-pricing (permissive-OFF, same reasoning as
-// modelHasImageRole: an ignored-but-sent array is CHARGED).
-// The catalog advertises NO machine-readable ref maxima (live-scanned, 136 video models 2026-07-04), so
-// the family table is what actually caps things: seedance-2.0's marquee feature is up to 9 refs — the
-// generic 4 silently sliced refs 5-9. minimax-h3 also takes 9 (refs 6-9 bill extra_reference_image each
-// on top of the 5 its pricing includes, so included_reference_images is a floor, not the cap).
-// luma ray/v3.2 = 4 (matches the generic default; listed for clarity).
+// How many reference images a model takes when its entry gives no number (videoListMax reads the ones that do):
+// the family's known max, else what its pricing includes, else 4. Seedance 2.0's marquee feature is up to 9, and
+// minimax-h3 also takes 9 (its pricing includes 5 and bills the rest, so that number is a floor, not the cap).
 const VIDEO_REF_MAX = [ [/seedance/i, 9], [/minimax-h3/i, 9], [/gemini-omni-flash\/v1\.2/i, 6], [/luma|ray/i, 4] ];
-function videoRefSpec(n){
-  const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) return null;
-  const m = catItem(t.modelKind, n.fields.model);
-  if(!m || !m.params) return null;
-  const key = VIDEO_IMG_ROLE_KEYS.refs.find(k=> k in m.params) || (videoRefsPriced(m) ? "reference_images" : null);
-  if(!key) return null;
-  const d = m.params[key]; let cap = null;
-  if(d && typeof d==="object"){
-    const mx = d.max!=null ? d.max : (d.maxItems!=null ? d.maxItems : d.max_items);
-    if(mx!=null && +mx>0) cap = +mx;
-  }
-  if(cap==null){ const id = String(n.fields.model||""); const hit = VIDEO_REF_MAX.find(([re])=> re.test(id));
-    const inc = +((m.pricing||{}).included_reference_images);   // an unlisted family at least takes what it bundles
-    cap = hit ? hit[1] : (inc>0 ? inc : 4); }
-  return { key, cap };
+function refMaxFor(model, pricing){
+  const hit = VIDEO_REF_MAX.find(([re])=> re.test(String(model||""))), inc = +((pricing||{}).included_reference_images);
+  return hit ? hit[1] : inc>0 ? inc : 4;
 }
-// pull wired ref ports (ref1, ref2, …) out of a run's inp map, in numeric port order, dropping empties
+// The card's reference-image input: { key, cap }, or null.
+function videoRefSpec(n){ return videoExtraPorts(n).ref || null; }
 const REF_PORT_RE = /^ref\d*$/;
-function collectRefInputs(inp){
-  return Object.keys(inp).filter(k=> REF_PORT_RE.test(k)).sort((a,b)=> portIdx(a)-portIdx(b)).flatMap(k=> inp[k]).filter(Boolean);
-}
 /* One engine, two port families. imgSpec resolves a node's dynamic-image-port config:
      • llm  (imageInputs:"vision")     → capability-gated, ports img1,img2,… , unbounded (+1 trailing slot)
      • edit (imageInputs:{multi:true}) → max_input_images-gated, ports image,image2,… , capped at the model's maxIn
@@ -3850,7 +3826,7 @@ function updateModelWarn(n){
     e.stopPropagation();
     const id = defModelFor(n.type); if(!id) return;
     n.fields.model = id; syncModelPickUI(n, id);
-    updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
+    updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
   };
 }
 /* ---------- dynamic audio parameters (from the model catalog + a researched spec) ----------
@@ -5050,31 +5026,10 @@ function videoOptDefs(model, nodeType){
   const kind = (nodeType && NODE_TYPES[nodeType] && NODE_TYPES[nodeType].modelKind) || "video";
   const it = catItem(kind, model) || {};
   const p = it.params || {}, dflt = it.defaults || {};
-  // omni video models expose a `mode` select of GENERATION TYPES; drop the ones this node can't feed —
-  // reference-to-video needs reference images (no port anywhere), video-edit/video-extend both need a
-  // source video (only the v2v "Edit video" node supplies one), image-to-video needs a source image
-  // (only the i2v "Image→Video" node supplies one). "auto" stays and lets the model detect from the
-  // wiring, so a plain Text→Video node stops offering a dead-end "Reference to Video" / "Edit Video" /
-  // "Video Extend" / "Image to Video" choice — the last of those is a real footgun, not just a decoy:
-  // forcing it on tvideo (no image port at all) sends mode:"image-to-video" with no image, and forcing
-  // "text-to-video" on ivideo/vedit (which always send the wired image/video as the primary input) tells
-  // the model to ignore what was just paid to send. Catalog-driven off the node's OWN input shape, no
-  // model names.
-  const isVedit = !!(nodeType && NODE_TYPES[nodeType] && NODE_TYPES[nodeType].modelFilter==="v2v");
-  const isIvideo = !!(nodeType && NODE_TYPES[nodeType] && NODE_TYPES[nodeType].modelFilter==="i2v");
-  // reference-to-video is a live choice now that the tvideo node grows ref-image ports — offer it when the
-  // node carries ref inputs AND this model actually advertises a ref-image param (else it stays hidden).
-  const canRef = !!(nodeType && NODE_TYPES[nodeType] && NODE_TYPES[nodeType].refInputs)
-                 && (VIDEO_IMG_ROLE_KEYS.refs.some(k=> k in p) || videoRefsPriced(it));
-  // Omni v1.2 short values (reference/edit/extend) gate the same way as Kling-style hyphenated ones.
-  const modeOK = (o)=> (o.value!=="reference-to-video" || canRef)
-                 && (o.value!=="reference" || canRef)
-                 && (o.value!=="video-edit" || isVedit)
-                 && (o.value!=="edit" || isVedit)
-                 && (o.value!=="video-extend" || isVedit)
-                 && (o.value!=="extend" || isVedit)
-                 && (o.value!=="image-to-video" || isIvideo)
-                 && (o.value!=="text-to-video" || !(isIvideo || isVedit));
+  // Omni video models expose a select of GENERATION TYPES. Drop the ones this node can't feed (videoModeOK): forcing
+  // image-to-video on a Text→Video node sends it with no image, and text-to-video on Image→Video or Video edit
+  // tells the model to ignore what was just paid to send. "auto" stays and lets the model detect from the wiring.
+  const canRef = kind==="video" && videoTakesRefs(nodeType, { ...it, params:p });
   const defs = [];
   for(const [key,d] of Object.entries(p)){
     if(!d || typeof d!=="object") continue;
@@ -5097,7 +5052,7 @@ function videoOptDefs(model, nodeType){
       && d.options.filter(o=> o && o.value!=null && o.value!=="").length>=2;
     if(d.type==="select" || stringEnum){
       let opts = (d.options||[]).filter(o=> o && o.value!=null && (kind==="model3d" || o.value!==""));
-      if(key==="mode") opts = opts.filter(modeOK);             // hide generation-type modes this node can't satisfy
+      if(kind==="video") opts = opts.filter(o=> videoModeOK(nodeType, { ...it, params:p }, key, o.value));   // hide generation-type modes this node can't satisfy
       if(opts.length<2) continue;                              // nothing meaningful to choose
       defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
     } else if(d.type==="switch" || d.type==="boolean"){
@@ -5134,29 +5089,6 @@ function videoOptDefs(model, nodeType){
     }
   }
   return defs;
-}
-/* Catalog `showWhen` gate. A param descriptor may carry showWhen:{otherKey: value | [values]}
-   (OpenJutsu: target/change_to only when swap_type is "object", role_1..4 only when it is
-   "character"; P-Video 2 Pro, LTX extend_mode, PixVerse effect/cameraMovement do the same).
-   The knob applies only when EVERY referenced param's current value — the stored modelOpts value,
-   else the catalog default, else a select's first option — is one of the allowed values. A
-   controller the catalog doesn't describe can't be judged, so it never hides anything. */
-function showWhenOK(sw, cur, it){
-  if(!sw || typeof sw!=="object") return true;
-  const p = (it && it.params) || {}, dflt = (it && it.defaults) || {};
-  for(const [k, allowed] of Object.entries(sw)){
-    const d = p[k];
-    let v = (cur && cur[k]!=null && cur[k]!=="") ? cur[k]
-          : dflt[k]!=null ? dflt[k]
-          : (d && d.default!=null) ? d.default
-          : (d && (d.type==="select" || ((d.type==="string" || d.type==="text") && Array.isArray(d.options) && d.options.length)) && Array.isArray(d.options) && d.options[0]) ? d.options[0].value
-          : (d && (d.type==="switch" || d.type==="boolean")) ? false
-          : undefined;
-    if(v===undefined) continue;                                 // unknown controller → permissive
-    const list = Array.isArray(allowed) ? allowed : [allowed];
-    if(!list.some(a=> String(a)===String(v))) return false;
-  }
-  return true;
 }
 // Drop the options `model` doesn't have and move the rest onto a value it offers. Changes `cur` in place.
 // An id the catalog doesn't have keeps them all: we don't know its list.
@@ -5219,6 +5151,7 @@ function refreshModelOpts(n){
   // aren't reflected yet" shown to a visitor who edited nothing).
   const cur = fields.modelOpts || {};
   pruneModelOpts(cur, n.type, fields.model);
+  if(n.fields.modelOpts && n.fields.modelOpts!==cur && n.fields.model===fields.model) pruneModelOpts(n.fields.modelOpts, n.type, fields.model);   // cur names another job than the saved one (withVideoJob)
   // showWhen: render only the knobs that apply to the current controller values.
   const swItem = allDefs.some(d=> d.sw)
     ? catItem((NODE_TYPES[n.type] && NODE_TYPES[n.type].modelKind) || "video", fields.model) : null;
@@ -5287,7 +5220,7 @@ function refreshModelOpts(n){
       // First real edit materializes fields.modelOpts; clearing a knob on a node
       // that never stored options must not leave an empty object behind either.
       // With a wired model `cur` is a fitted copy, so an edit goes to both.
-      const store = (v)=>{ cur[key] = v; (n.fields.modelOpts || (n.fields.modelOpts = cur))[key] = v; };
+      const store = (v)=>{ cur[key] = v; (n.fields.modelOpts || (n.fields.modelOpts = fields.modelOpts ? {} : cur))[key] = v; };
       if(el.dataset.ofValue!=null){
         const value = el.dataset.ofValue;
         const {def:fallback,required} = defs.find(d=>d.key===key);
@@ -5305,6 +5238,7 @@ function refreshModelOpts(n){
       // a showWhen controller (e.g. Edit type) changed which knobs apply → re-render now (prunes the hidden ones)
       if(allDefs.some(d=> d.sw && key in d.sw) && visible().map(d=>d.key).join("\n")!==visSig) refreshModelOpts(n);
       else showSettings();
+      if(el.tagName==="SELECT" && n.type!=="model3d") refreshRefInputs(n);   // a mode decides which inputs there are
       // quality (draft/full), audio switch, mode, … can flip the billing tier — recompute the chip + run estimate
       updateNodePrice(n); refreshRunEstimate();
       save();
@@ -5801,7 +5735,7 @@ function livePrice(kind, fields, nodeFilter, n){
     // surcharges the same way nodeUnitUsd / the Run total do. Without n (picker rows),
     // refs stay off — a list row has no graph wires.
     const ty = n && NODE_TYPES[n.type];
-    const refCount = (n && ty && ty.refInputs && modelHasImageRole(n,"refs"))
+    const refCount = (n && ty && modelHasImageRole(n,"refs"))
       ? graph.links.filter(l=> l.to.node===n.id && REF_PORT_RE.test(l.to.port)).length : 0;
     const videoWired = !!(n && graph.links.some(l=> l.to.node===n.id && l.to.port==="video"));
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
@@ -6064,6 +5998,225 @@ function videoTierUsd(p, f, dur, refOn, videoOn){
   }
   if(!Number.isInteger(dur) || dur<p.min_duration || dur>p.max_duration) return null;
   return dur * rate;
+}
+
+// ---- The extra inputs of a video step ----
+// A video model can take more than the picture or clip its step always sends: an end frame, reference pictures,
+// clips and sounds, a sound for the lips, a second voice, named people. Its catalog entry says which ones and under
+// what name. A step shows a port for exactly those, and a run sends each wire under that name.
+// it is { id, params, defaults, pricing, mods, description, startEndFrames, t2v }. No params: the catalog has no such model.
+const VIDEO_REF_KEYS = {
+  ref:["reference_images","reference_image_urls","referenceImages"],
+  refvideo:["reference_videos","reference_video_urls","referenceVideos"],
+  refaudio:["reference_audios","reference_audio_urls","reference_audio","referenceAudios"]
+};
+// The ports a step can grow. Which of them a model gets is up to videoPorts.
+const VIDEO_EXTRA_PORTS = {
+  tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
+  ivideo:/^(endframe|(ref|refvideo|refaudio)\d*)$/,
+  vedit:/^(endframe|audio|(ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
+  lipsync:/^audio2$/
+};
+const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
+const VIDEO_LIST_PORT_RE = /^(ref|refvideo|refaudio)\d*$/;
+const videoPortWord = (port)=> { const m = VIDEO_LIST_PORT_RE.exec(port); return m ? m[1] : port; };
+// What an extra port takes: image, video or audio.
+function videoPortType(port){
+  const word = videoPortWord(port);
+  return word==="refvideo" ? "video" : /audio/.test(word) ? "audio" : "image";
+}
+/* Catalog showWhen gate. A param descriptor may carry showWhen:{otherKey: value | [values]}
+   (OpenJutsu: target/change_to only when swap_type is "object", role_1..4 only when it is
+   "character"; P-Video 2 Pro, LTX extend_mode, PixVerse effect/cameraMovement do the same).
+   The knob applies only when EVERY referenced param's current value — the stored modelOpts value,
+   else the catalog default, else a select's first option — is one of the allowed values. A
+   controller the catalog doesn't describe can't be judged, so it never hides anything. */
+function showWhenOK(sw, cur, it){
+  if(!sw || typeof sw!=="object") return true;
+  const p = (it && it.params) || {}, dflt = (it && it.defaults) || {};
+  for(const [k, allowed] of Object.entries(sw)){
+    const d = p[k];
+    let v = (cur && cur[k]!=null && cur[k]!=="") ? cur[k]
+          : dflt[k]!=null ? dflt[k]
+          : (d && d.default!=null) ? d.default
+          : (d && (d.type==="select" || ((d.type==="string" || d.type==="text") && Array.isArray(d.options) && d.options.length)) && Array.isArray(d.options) && d.options[0]) ? d.options[0].value
+          : (d && (d.type==="switch" || d.type==="boolean")) ? false
+          : undefined;
+    if(v===undefined) continue;                                 // unknown controller → permissive
+    const list = Array.isArray(allowed) ? allowed : [allowed];
+    if(!list.some(a=> String(a)===String(v))) return false;
+  }
+  return true;
+}
+const videoSays = (it, key)=> String((it.params[key] || {}).description || "");
+const videoListKey = (it, word)=> VIDEO_REF_KEYS[word].find(k=> k in it.params) || null;
+const videoAlias = (it, key, name)=> key===name || !!((it.params[key] || {}).aliases || []).includes(name);
+// Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
+function videoModeOK(type, it, key, value){
+  const v = String(value), edit = type==="vedit";
+  if(key==="task") return edit || !/^(edit|extend)$/.test(v);
+  if(!/^(mode|generation_mode|people)$/.test(key)) return true;
+  if(/^(two|multi)$/.test(v)) return type==="lipsync";
+  if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
+  if(/^(edit|video-edit|extend|video-extend)$/.test(v)) return edit;
+  if(v==="text-to-video") return type!=="ivideo" && !edit;
+  if(v==="image-to-video") return type==="ivideo";
+  if(v==="motion-control") return edit && /motion.control/i.test(videoSays(it, videoListKey(it, "ref")));
+  // On Video edit the clip is what such a mode refers to, unless the entry keeps its clip and its references apart.
+  if(/^reference(-to-video)?$/.test(v)) return edit
+    ? !("videoUrl" in it.params && videoListKey(it, "refvideo") && !videoAlias(it, videoListKey(it, "refvideo"), "videoUrl"))
+    : videoTakesRefs(type, it);
+  return true;
+}
+// The setting that picks the job: { key, value, def }, or null. refs: something is wired into a reference port.
+// A catalog default this step can't feed gives way to the first job it can, and wired references to the job that uses them.
+function videoMode(type, it, opts, refs){
+  if(type==="lipsync" || !it || !it.params) return null;
+  const jobs = (k)=> ((it.params[k] || {}).options || []).map(o=> o && o.value).filter(v=> v!=null && v!=="").map(String);
+  const key = ["generation_mode","mode"].find(k=> jobs(k).some(v=> /-to-video$|^(reference|edit|extend)$/.test(v)));
+  if(!key) return null;
+  const kept = jobs(key).filter(v=> videoModeOK(type, it, key, v)), def = String((it.defaults || {})[key] ?? it.params[key].default ?? "");
+  const saved = opts && opts[key]!=null ? String(opts[key]) : "";
+  let value = kept.includes(saved) ? saved : kept.includes(def) || !kept.length ? def : kept[0];
+  if(refs && type!=="vedit" && !/^(auto|reference)/.test(value)) value = kept.find(v=> /^reference/.test(v)) || value;
+  return { key:key, value:value, def:def };
+}
+// Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
+// start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
+function videoTakesRefs(type, it){
+  const p = it.params, keys = Object.keys(VIDEO_REF_KEYS).map(w=> videoListKey(it, w)).filter(Boolean);
+  const billed = VIDEO_REF_PRICE_KEYS.some(k=> (it.pricing || {})[k]!=null) || videoRefsModePriced(it.pricing);
+  // A mode called "reference" hints at pictures too, but an entry that names its media would list them.
+  if(!keys.length && !billed && (!videoRefsModeOpt(it) || Object.keys(p).some(k=> /^(image|video|audio)_?(data)?_?url$/i.test(k)))) return false;
+  if(type!=="ivideo") return type==="tvideo" || type==="vedit";
+  return !it.t2v && keys.length>0 || ["imageUrl","image_url","start_image"].concat(keys).some(k=> p[k] &&
+    /\b(first|start)[^.]*\b(references?|counts?)\b|\binclud[^.]*\b(first|start)|combined with reference/i.test(videoSays(it, k)));
+}
+// How many files the entry allows for a list: a number of its own, or one in the text ("Up to 30 reference images").
+function videoListMax(it, key){
+  const all = Object.keys(it.params).filter(k=> videoAlias(it, k, key)).map(k=> it.params[k] || {});
+  for(const d of all){ const n = +(d.maxItems ?? d.max_items ?? (/^(text|string)$/.test(d.type) ? 0 : d.max)); if(n>0) return n; }
+  for(const d of all){
+    const hit = /(?:up to|[–-]|\bor)\s*(\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:[\w/]+\s+){0,3}?(?:images?|photos?|videos?|clips?|files?|audios?|urls?)\b/i.exec(d.description || "");
+    if(hit) return +hit[1] || ["two","three","four","five","six","seven","eight","nine","ten"].indexOf(hit[1].toLowerCase()) + 2;
+  }
+  const whole = key===videoListKey(it, "ref") && /\bup to (\d+) (?:reference )?images\b/i.exec(it.description || "");
+  return whole ? +whole[1] : null;
+}
+// { port: { key, cap?, required? } } for the ports that come and go with the model and its settings.
+// key is the name in the request. No key: the request's own field for a driving sound (audioUrl / audioDataUrl).
+function videoPorts(type, it, opts){
+  const out = {}, edit = type==="vedit";
+  if(!it || !it.params) return out;
+  const p = it.params, mods = it.mods || [], job = videoMode(type, it, opts);
+  const shown = (key)=> showWhenOK((p[key] || {}).showWhen, opts, it);
+  // "Reference/edit mode", "in image or extend mode": an input for some jobs only.
+  const fits = (key)=>{
+    const only = /((?:text|image|reference|edit|extend)(?:(?:\/| or | and )(?:text|image|reference|edit|extend))*) mode\b/i.exec(videoSays(it, key));
+    if(!only || !job || !job.value || job.value==="auto") return true;
+    const jobs = only[1].toLowerCase(), now = job.value.replace(/^video-|-to-video$/g, "");
+    return jobs.includes(now) || (jobs.includes("reference") && videoModeOK(type, it, job.key, "reference-to-video") && !edit);
+  };
+  // One picture the clip ends on. An editor takes it when it lengthens clips; a model that also starts from a picture has to say so.
+  const last = ["last_image","end_image","lastImageUrl"].find(k=> k in p);
+  const lastKey = last==="lastImageUrl" && videoAlias(it, last, "last_image") ? "last_image" : last;
+  if(type==="ivideo" ? lastKey || it.startEndFrames || VIDEO_LAST_FRAME_FAMILIES.test(String(it.id || ""))
+      : edit && last && (!mods.includes("text") || !mods.includes("image") || /\bextend/i.test(videoSays(it, last)) && job && /extend/.test(job.value)))
+    if(!last || shown(last) && fits(last)) out.endframe = { key:lastKey || "last_image" };
+  if(videoTakesRefs(type, it)) for(const word of Object.keys(VIDEO_REF_KEYS)){
+    const key = videoListKey(it, word) || (word==="ref" && videoRefsPriced(it) ? "reference_images" : null);
+    if(!key || !shown(key) || !fits(key)) continue;
+    // Video edit sends its clip as videoUrl. Where that is another name for the list, a second clip would replace the first.
+    if(edit && word==="refvideo" && Object.keys(p).some(k=> videoAlias(it, k, "videoUrl") && videoAlias(it, k, key))) continue;
+    let cap = videoListMax(it, key) || (word==="ref" ? refMaxFor(it.id, it.pricing) : 3);
+    if(word==="ref" && type==="ivideo" && /\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;   // the start image is one of them
+    if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
+    out[word] = { key:key, cap:cap };
+  }
+  if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
+  if(edit && !out.refaudio){
+    const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
+    if(own ? shown(own) : !mods.includes("image") && (mods.includes("audio") && !/audio references?/i.test(it.description || "") || /input_audio/.test((it.pricing || {}).unit || "")))
+      out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required : !mods.includes("text") };
+  }
+  if(type==="lipsync" && p.left_audio && p.right_audio && shown("right_audio")){
+    const people = ["people","generation_mode"].find(k=> ((p[k] || {}).options || []).some(o=> o && o.value==="single"));
+    if(!people || !showWhenOK({ [people]:"single" }, opts, it)) out.audio2 = { key:"right_audio", required:true };
+  }
+  return out;
+}
+// The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
+function videoRunPorts(type, it, opts){
+  return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
+    refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" } };
+}
+// What a run can't do with these wires, or null: { port, why:"missing" | "both" }. wired: the names of the wired ports.
+function videoWireProblem(type, it, opts, wired){
+  const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !wired.includes(k));
+  if(missing) return { port:missing, why:"missing" };
+  const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k));
+  return both && !/combined with reference/i.test(videoSays(it, "end_image")) ? { port:"endframe", why:"both" } : null;
+}
+// The model options to send. They name the job when the catalog's default is one this step can't feed, or when
+// wired references need another one. Otherwise they are the saved options, untouched.
+function videoJobOpts(type, it, opts, inp){
+  const job = videoMode(type, it, opts, Object.keys(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
+  if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
+  return Object.assign({}, opts, { [job.key]:job.value });
+}
+// Stop before anything is paid when the model can't do without an input that has nothing in it.
+function needVideoInputs(ports, inp){
+  const port = Object.keys(ports).find(k=> ports[k].required && !inp[k]);
+  if(port) throw new Error(t("This model needs “{port}”. Connect it or pick another model.").replace("{port}", modelPortName(port)));
+}
+// The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
+// address to send: a public link where there is one, else the file. note(msg) reports what is left out.
+async function withVideoWires(type, it, opts, inp, link, note){
+  const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k) && inp[k]!=null && inp[k]!=="").sort((a,b)=> portIdx(a)-portIdx(b));
+  const ports = videoRunPorts(type, it, opts.extra);
+  if(it && it.params) needVideoInputs(ports, inp);
+  if(!wired.length) return opts;
+  if(type==="lipsync" && ports.audio2){ ports.audio = { key:"left_audio" }; wired.unshift("audio"); }   // two people: the avatar's own sound port is the left voice
+  const out = Object.assign({}, opts), extra = out.extra = Object.assign({}, opts.extra), lists = {}, unused = new Set();
+  for(const port of wired){
+    const word = videoPortWord(port), spec = ports[word], kind = videoPortType(port);
+    if(!spec){ unused.add(word); continue; }
+    let files = [].concat(inp[port]).filter(Boolean);
+    if(kind!=="image"){
+      files = await Promise.all(files.map(f=> link(f, kind, word)));
+      const d = it && it.params && it.params[spec.key] || {}, says = (d.label || "") + " " + (d.description || "");
+      if(/\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says) && files.some(f=> !/^https?:/.test(f)))
+        throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", modelPortName(port)));
+    }
+    if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
+    else if(word==="endframe" && spec.key==="last_image") out.last_image = files[0];
+    else if(spec.key) extra[spec.key] = files[0];
+    else out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0];
+  }
+  for(const word of Object.keys(lists)){
+    const all = lists[word], cap = ports[word].cap;
+    if(all.length>cap && note) note(t(word==="ref" ? "dropped {n} reference image(s) over this model's limit of {max}" : "dropped {n} reference file(s) over this model's limit of {max}").replace("{n}", all.length-cap).replace("{max}", cap));
+    if(word==="ref"){ out.refImages = all.slice(0, cap); out.refKey = ports.ref.key; }
+    else extra[ports[word].key] = all.slice(0, cap);
+  }
+  for(const word of unused) if(note) note(word==="endframe" ? "end frame ignored — this model can't morph" : word==="ref" ? "reference image(s) ignored — this model doesn't support them"
+    : "wired " + videoPortType(word) + " ignored — this model doesn't take one");
+  return out;
+}
+// The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
+function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
+  const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
+  if(!wired.length){ if(it && it.params) needVideoInputs(videoPorts(type, it, opts), inp); return inp; }
+  const rest = Object.assign({}, inp), send = ctx.video;
+  for(const k of wired) delete rest[k];
+  ctx.video = async (model, prompt, opts, image)=> send(model, prompt, await withVideoWires(type, it, opts, inp, link, note), image);
+  return rest;
+}
+// What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
+function modelPortName(port){
+  const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
+    presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
+  return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
 }
 /* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
@@ -6385,12 +6538,20 @@ function fitModelFields(n, model){
 }
 // fields.model with a Choice/Text wire applied — used by the card's ports and controls, node price chips + "~$ to run".
 function effectiveModelFields(n){
-  const w = wiredFieldValue(n, "model");
-  if(w == null || w === "" || String(w).indexOf("<wired ") === 0) return n.fields || {};
+  const w = wiredFieldValue(n, "model"), job = typeof withVideoJob==="function" ? withVideoJob : (n, fields)=> fields;
+  if(w == null || w === "" || String(w).indexOf("<wired ") === 0) return job(n, n.fields || {});
   const id = String(w).trim();
-  if(n.fields && n.fields.model === id) return n.fields;
-  if(typeof fitModelFields==="function") return fitModelFields(n, id);
+  if(n.fields && n.fields.model === id) return job(n, n.fields);
+  if(typeof fitModelFields==="function") return job(n, fitModelFields(n, id));
   return Object.assign({}, n.fields || {}, { model: id });
+}
+// The fields with the job the run will ask a video model for (videoJobOpts). The same object when the saved one stands.
+function withVideoJob(n, fields, inp){
+  const it = NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", fields.model);
+  if(!it) return fields;
+  const wired = inp || Object.fromEntries((graph.links||[]).filter(l=> l.to.node===n.id).map(l=> [l.to.port, true]));
+  const modelOpts = videoJobOpts(n.type, it, fields.modelOpts, wired);
+  return modelOpts===fields.modelOpts ? fields : { ...fields, modelOpts };
 }
 // The card with the model a wire picked. The same object when the typed model is the one that runs.
 function withEffectiveModel(n){
@@ -6455,7 +6616,7 @@ function nodeUnitUsd(n){
     // ref-image ports actually wired (and the model still exposes a ref-image param) flip the estimate to
     // the with-reference tier — mirrors run()'s role clamp so a stale wire on a non-ref model can't inflate it.
     // Count wired refN ports (not just "any?") so LoRA per-ref surcharges (H3 $0.02 × N) land on the chip.
-    const refCount = (t.refInputs && modelHasImageRole({ ...n, fields },"refs"))
+    const refCount = modelHasImageRole({ ...n, fields },"refs")
       ? graph.links.filter(l=> l.to.node===n.id && REF_PORT_RE.test(l.to.port)).length : 0;
     // source-video input wired → extend-mode rates on nested mode×resolution tables (FLUX.3).
     const videoWired = graph.links.some(l=> l.to.node===n.id && l.to.port==="video");
@@ -6642,7 +6803,7 @@ function refreshAllPrices(){
       refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n);
       // Reconcile saved controls and media ports when the catalog arrives late.
       refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
-      refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n);
+      refreshCharInput(n); refreshKeyframeInput(n);
       refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n);
     }
   });
@@ -8110,7 +8271,7 @@ const NODE_TYPES = {
     kw:"reference style subject consistent character",
     modelKind:"video", modelFilter:"t2v",
     inputs:[],
-    refInputs:true,   // grows reference-image ports when the model exposes a ref-image array param (seedance-2.0/luma/kling/wan) — see refreshRefInputs
+    refInputs:true,   // grows reference ports for the images, clips and sounds the model lists — see videoPorts
     outputs:[{name:"video", type:"video"}], preview:"video",
     body:(n)=>`
       ${modelFieldHTML(n)}
@@ -8123,12 +8284,7 @@ const NODE_TYPES = {
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
       if(!prompt) throw new Error("no prompt — describe the video to generate");
       const opts = { dims:videoDimParams(n), lora:loraParams(n), extra:(n.fields.modelOpts||{}), runKey:n.id };
-      const refs = collectRefInputs(inp), rspec = videoRefSpec(n);   // subject/style reference images → sent as an array under the model's ref param
-      if(refs.length && rspec){   // clamp to the model's max so an over-wired graph never posts a paid over-limit call — warn on drop, mirroring the edit node and the play twin
-        if(refs.length > rspec.cap) toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", refs.length-rspec.cap).replace("{max}", rspec.cap), "warn");
-        opts.refImages = refs.slice(0, rspec.cap); opts.refKey = rspec.key;
-      }
-      const url = await ctx.genVideo(mdl(n), prompt, opts, null,
+      const url = await ctx.genVideo(mdl(n), prompt, await sendVideoWires(n, opts, inp), null,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline(t("rendering video…"), st, ms), meta));
       return { video: url };
     }
@@ -8138,7 +8294,7 @@ const NODE_TYPES = {
     em:"📽️", title:"Image→Video", desc:"Image (+text) → video (renders ~1 min)", group:"Video", kw:"animate motion move bring to life",
     modelKind:"video", modelFilter:"i2v",
     inputs:[{name:"image", type:"image"}],
-    endFrame:true,   // grows an optional "end frame" port when the model exposes last_image (seedance-2.0 morph) — see refreshEndFrameInput
+    endFrame:true,   // grows an "end frame" port, and reference ports, when the model lists them — see videoPorts
     outputs:[{name:"video", type:"video"}], preview:"video",
     body:(n)=>`
       ${modelFieldHTML(n)}
@@ -8151,8 +8307,7 @@ const NODE_TYPES = {
       if(!inp.image) throw new Error("no image — wire an image into the image port");
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
       const opts = { dims:videoDimParams(n), lora:loraParams(n), extra:(n.fields.modelOpts||{}), runKey:n.id };
-      if(inp.endframe) opts.last_image = inp.endframe;   // end-frame morph target (only collected when the model exposes last_image — see input gather)
-      const url = await ctx.genVideo(mdl(n, ctx), prompt, opts, inp.image,
+      const url = await ctx.genVideo(mdl(n, ctx), prompt, await sendVideoWires(n, opts, inp), inp.image,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline(t("animating…"), st, ms), meta));
       return { video: url };
     }
@@ -8215,7 +8370,7 @@ const NODE_TYPES = {
     kw:"restyle stylize transform longer enhance quality 4k v2v reference character swap",
     modelKind:"video", modelFilter:"v2v",
     inputs:[{name:"video", type:"video"}],
-    refInputs:true,   // grows reference-image ports when the model exposes a ref-image array param (seedance-2.0 video-edit family) — see refreshRefInputs
+    refInputs:true,   // grows reference ports, an end frame or a sound when the model lists them — see videoPorts
     charInput:true,   // grows a "character" image port on image+video->video models (Wan 2.2 Animate replace, motion control) — see refreshCharInput
     backgroundInput:true,   // a public background still for video editors that expose background_image
     keyframeInput:true,   // grows a "keyframe" image port + time field on models declaring a keyframes array param (LTX-2.5 Shot Edit) — see refreshKeyframeInput
@@ -8233,11 +8388,6 @@ const NODE_TYPES = {
       const opts = await videoSourceOpts(inp.video); opts.lora = loraParams(n); opts.extra = {...(n.fields.modelOpts||{})}; opts.runKey = n.id;
       if(catItem("video", n.fields.model) && !modelHasImageRole(n,"keyframes")) delete opts.extra.keyframes;   // a model known to take no keyframes never receives a stored copy either (catalog miss: unknowable, rides as authored)
       opts.dims = videoDimParams(n);   // resolution/aspect/duration under the model's real wire names (seconds/orientation for Sora/WAN)
-      const refs = collectRefInputs(inp), rspec = videoRefSpec(n);   // subject/style reference images (seedance video-edit) → sent as an array under the model's ref param
-      if(refs.length && rspec){   // clamp to the model's max so an over-wired graph never posts a paid over-limit call — warn on drop, mirroring tvideo and the play twin
-        if(refs.length > rspec.cap) toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", refs.length-rspec.cap).replace("{max}", rspec.cap), "warn");
-        opts.refImages = refs.slice(0, rspec.cap); opts.refKey = rspec.key;
-      }
       // keyframe still (models declaring a keyframes array param — LTX-2.5 Shot Edit) rides as
       // keyframes=[{time, image_url}], time from the node's keyframe field; genVideo applies it
       // after extra so the wire wins over any stored modelOpts copy
@@ -8251,7 +8401,7 @@ const NODE_TYPES = {
         opts.extra.background_image = inp.background;
       }
       // character still (image+video->video models only — see input gather) rides as imageDataUrl next to the driver
-      const url = await ctx.genVideo(mdl(n), prompt, opts, inp.image || null,
+      const url = await ctx.genVideo(mdl(n), prompt, await sendVideoWires(n, opts, inp), inp.image || null,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline("processing video…", st, ms), meta));
       return { video: url };
     }
@@ -8355,6 +8505,11 @@ const NODE_TYPES = {
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
       await checkAvatarAudio(inp.audio, catItem("video", n.fields.model)?.audioMax);
       const prog = (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline("lip-syncing…", st, ms), meta);
+      if(videoExtraPorts(n).audio2){   // two people: each voice goes out under its own name. No trim and retry, which is for one track.
+        const opts = await sendVideoWires(n, { dims:videoDimParams(n), extra:(n.fields.modelOpts||{}), runKey:n.id }, inp);
+        const portrait = await fitPortrait(n, inp.image, [opts.extra.left_audio, opts.extra.right_audio].filter(isLocalMedia).join(""));
+        return { video: await ctx.genVideo(mdl(n), prompt, opts, portrait, prog) };
+      }
       // Avatar models cap audio length (LongCat = 30s) and the catalog does not always say so (checked above when
       // it does), so send the audio as-is first (a remote song rides full-length as a url, no truncation). If
       // the model REJECTS the submit for duration (HTTP error — not yet charged), read its real cap
@@ -8765,7 +8920,7 @@ function buildNodeEl(n){
           }
         }
         n.fields.model = id; if(n.type==="model3d") n.modelTouched = true;
-        syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); redraw(); save();
+        syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); redraw(); save();
         try{ window.__nextAction?.record?.("set:model"); }catch(_){}
       }});
     };
@@ -8821,8 +8976,8 @@ function buildNodeEl(n){
   refreshVideoInputs(n);             // dynamic clip ports on the Combine node (same timing as image ports)
   refreshAudioInputs(n);             // single audio port on audio-input chat models (model-gated)
   refreshVideoInput(n);              // single video port on video-input chat models (model-gated)
-  refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n);           // optional end-frame port on the ivideo node (model-gated on last_image); keyframe port on vedit (model-gated on keyframes)
-  refreshRefInputs(n);               // growing reference-image ports on the tvideo node (model-gated on a ref-image array param)
+  refreshCharInput(n); refreshKeyframeInput(n);   // character and keyframe ports on vedit (model-gated)
+  refreshRefInputs(n);               // the other inputs a video model lists: end frame, references, sounds (videoPorts)
   refreshRefHint(n);                 // "refs live on Text→Video" nudge on the ivideo node (model-gated on videoRefSpec)
   addFieldPorts(n);
   refreshPortFills();
@@ -8879,7 +9034,7 @@ function refreshImageInputs(n){
 function refreshPickedModel(n){
   if(!n?.el || !NODE_TYPES[n.type]?.modelKind) return;
   updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
-  refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n);
+  refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n);
   redraw();
 }
 function refreshModelsPickedBy(n){
@@ -8894,10 +9049,12 @@ function recompactVideoLinks(n){
 }
 // Re-pack ref1..refN after a disconnect so there's never a hole (mirror of recompactVideoLinks).
 function recompactRefLinks(n){
-  if(!n || !NODE_TYPES[n.type]?.refInputs) return;
-  const links = graph.links.filter(l=> l.to.node===n.id && REF_PORT_RE.test(l.to.port))
-    .sort((a,b)=> (+a.to.port.slice(3)) - (+b.to.port.slice(3)));
-  compactInputSlots(links, i=>"ref"+i);
+  if(!n || !VIDEO_EXTRA_PORTS[n.type]) return;
+  for(const word of Object.keys(VIDEO_REF_KEYS)){
+    const links = graph.links.filter(l=> l.to.node===n.id && VIDEO_LIST_PORT_RE.test(l.to.port) && videoPortWord(l.to.port)===word)
+      .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
+    compactInputSlots(links, i=>word+i);
+  }
 }
 // Render the Combine node's dynamic clip input ports. Idempotent — safe after connect,
 // disconnect, or graph load. Shows every wired clip plus one empty trailing slot.
@@ -8964,27 +9121,6 @@ function refreshVideoInput(n){
   refreshPortFills();
 }
 
-// Render the optional "end frame" port on the Image→Video node. Shown ONLY when the picked model
-// exposes a last_image/end_image param (the seedance-2.0 family) — wiring it makes the model MORPH
-// from the image port to this end frame. Plain i2v models (no last_image param and not in
-// VIDEO_LAST_FRAME_FAMILIES) show just the one image port. Idempotent — safe after a model pick
-// or graph load. Lives as a link (named
-// "endframe"), so it serializes/exports for free; a wire left over after switching to a model without
-// last_image ends in a disabled port and stops the run (see refusedWire). Unwired there is no stub (unlike
-// the audio port): most i2v models are single-image, so a permanent "end frame (locked)" row would be noise.
-function refreshEndFrameInput(n){
-  if(!n.el || !NODE_TYPES[n.type].endFrame) return;
-  const col = n.el.querySelector(".col.in"); if(!col) return;
-  col.querySelectorAll(".prow.endrow").forEach(el=> el.remove());
-  if(!modelHasImageRole(withEffectiveModel(n),"last")) return;   // model can't take an end frame → no port
-  const row = document.createElement("div");
-  row.className = "prow endrow";
-  row.innerHTML = `<i class="port image" data-node="${esc(n.id)}" data-port="endframe" data-dir="in" data-ptype="image" title="morph target — the clip ends on this image"></i><span>end frame</span>`;
-  col.appendChild(row);
-  translateTree(row);
-  row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
-  refreshPortFills();
-}
 // Render the "character" image port on the Video edit node. Shown ONLY when the picked model is an
 // image+video->video model with no text input (Wan 2.2 Animate animate/replace, Kling / PixVerse
 // motion control, P-Video Animate): those REQUIRE a still next to the driver video, so without the
@@ -9046,19 +9182,18 @@ function refreshKeyframeInput(n){
   refreshPortFills();
 }
 // Discoverability nudge on the Image→Video node: some i2v models (seedance-2.0 & co.)
-// ALSO advertise a reference-image array param (videoRefSpec non-null). ivideo deliberately
-// does NOT expose ref ports — the start-image + reference_images combined call is unverified
-// upstream (kling bills the modes separately) — so when such a model is picked AND the
-// Text→Video picker actually lists it, point at that node's ref ports (#199). A model that
-// advertises refs but can't be picked there (Vidu Q4, text_to_video false) gets no hint.
+// ALSO take reference images. ivideo has ref ports only where the entry says what happens to the start
+// image then (videoTakesRefs) — the combined call is unverified on the rest (kling bills the modes
+// separately) — so when such a model is picked AND the Text→Video picker actually lists it, point at
+// that node's ref ports (#199). A model that can't be picked there gets no hint.
 // Editor-only: app builders don't pick models, so exported/shared apps never surface this.
 function refreshRefHint(n){
   if(!n.el || n.type!=="ivideo") return;
   const box = n.el.querySelector("[data-refhint]"); if(!box) return;
   const picked = withEffectiveModel(n);
-  if(!videoRefSpec(picked)){ box.innerHTML=""; return; }
+  if(videoRefSpec(picked) || !videoRefSpec({ ...picked, type:"tvideo" })){ box.innerHTML=""; return; }
   // The sentence points at Text→Video's ref ports. A model that advertises reference
-  // images but is not pickable there (Vidu Q4: text_to_video false) made it a dead end.
+  // images but is not pickable there (text_to_video false) made it a dead end.
   // Show it only when the Text→Video picker actually lists this model.
   const m = catItem("video", picked.fields.model);
   if(!m || !m.t2v){ box.innerHTML=""; return; }
@@ -9068,20 +9203,14 @@ function refreshRefHint(n){
 function modelVideoPort(n, port){
   const t = n && NODE_TYPES[n.type];
   if(t?.modelKind!=="video") return false;
-  return !!((t.endFrame && port==="endframe") || (t.charInput && port==="image")
-    || (t.keyframeInput && port==="keyframe") || (t.backgroundInput && port==="background")
-    || (t.refInputs && REF_PORT_RE.test(port)));
+  return !!(isVideoExtraPort(n.type, port) || (t.charInput && port==="image")
+    || (t.keyframeInput && port==="keyframe") || (t.backgroundInput && port==="background"));
 }
 // On a fresh visit the file can arrive before the video catalog. Render only
 // sockets a wire already terminates at. Never infer billable model capabilities
 // from an imported graph. When the catalog arrives, the normal rows replace these.
 function pendingVideoPort(n, port){
   return !catalogs.video?.length && modelVideoPort(n, port);
-}
-// What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
-function modelPortName(port){
-  const [, word, i] = port.match(/^(\D*)(\d*)$/);
-  return t(port==="image" ? "character" : word==="endframe" ? "end frame" : word==="img" ? "image" : word) + (i ? " "+i : "");
 }
 // Why nanoodle can't send the wire at `port` to the model on this card, or "". Sending the request without it
 // would charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
@@ -9095,13 +9224,19 @@ function refusedWire(n, port){
   if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
-  else if(modelVideoPort(n, port)){
-    if(REF_PORT_RE.test(port)){ const spec = videoRefSpec(n); ok = !!spec; cap = spec?.cap; }
-    else ok = port==="image" ? modelTakesCharacter(n) : port==="background" ? videoTakesBackground(n)
-      : modelHasImageRole(n, port==="endframe" ? "last" : "keyframes");
-  }
+  else if(isVideoExtraPort(n.type, port)){ const spec = videoExtraPorts(n)[videoPortWord(port)]; ok = !!spec; cap = spec?.cap ?? Infinity; }
+  else if(modelVideoPort(n, port)) ok = port==="image" ? modelTakesCharacter(n) : port==="background" ? videoTakesBackground(n) : modelHasImageRole(n, "keyframes");
   if(!ok) return say("{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.");
-  return portIdx(port)>cap ? say("{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.").replace("{max}", cap) : "";
+  if(portIdx(port)<=cap) return "";
+  return say(videoPortType(port)==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
+    : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{max}", cap);
+}
+// What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
+function missingVideoInput(n){
+  const it = n && NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
+  const bad = it && videoWireProblem(n.type, it, n.fields.modelOpts, graph.links.filter(l=> l.to.node===n.id).map(l=> l.to.port));
+  return !bad ? "" : t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
+    .replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(bad.port));
 }
 // A wire whose port the model doesn't have ends in a disabled one, so it can be seen and removed.
 function refreshUnusedVideoPorts(n){
@@ -9117,38 +9252,46 @@ function refreshUnusedVideoPorts(n){
   }
   for(const [port, { why, pending }] of rows)
     col.insertAdjacentHTML("beforeend", `<div class="prow unused-video">
-      <i class="port image disabled"${pending?" data-pending-video":""} data-node="${esc(n.id)}" data-port="${esc(port)}"
-         data-dir="in" data-ptype="image" title="${esc(why)}"></i>
+      <i class="port ${videoPortType(port)} disabled"${pending?" data-pending-video":""} data-node="${esc(n.id)}" data-port="${esc(port)}"
+         data-dir="in" data-ptype="${videoPortType(port)}" title="${esc(why)}"></i>
       <span>${esc(modelPortName(port))}</span></div>`);
   if(rows.size) refreshPortFills();
 }
-// Render the GROWING reference-image ports on the Text→Video node. Shown ONLY when the picked model
-// exposes a ref-image array param (seedance-2.0 / luma / kling / wan — see videoRefSpec); a plain t2v
-// model shows no image ports, as before. Ports grow like the edit node's: every wired ref plus one
-// empty trailing slot, capped at the model's declared max. Each rides as a link (named ref1, ref2, …),
-// so it serializes and exports for free; a wire left over after switching to a non-ref model ends in a
-// disabled port and stops the run (see refusedWire). Unwired there is no stub — a t2v node is text-first,
-// so a permanent "ref (locked)" row would just be noise.
+// Render the inputs a video model lists besides the fixed ones (videoPorts): an end frame, reference images,
+// clips and sounds, a sound for Video edit, a second voice. References grow like the edit node's ports: every
+// wired one plus one empty trailing slot, capped at the model's max. Each rides as a link under its port name
+// (ref1, endframe, …), so it serializes and exports for free; a wire left over after switching to a model
+// without the input ends in a disabled port and stops the run (see refusedWire). Unwired there is no stub: most
+// models take none of these, so permanent locked rows would just be noise.
+const VIDEO_PORT_TIPS = {
+  endframe:"morph target — the clip ends on this image", ref:"subject/style reference — the video keeps this face, object, or style",
+  refvideo:"reference video — the model takes its motion or subject from this clip", refaudio:"reference audio — the model takes a voice or sound from this clip",
+  audio:"the sound for this video", audio2:"the voice of the person on the right",
+};
 function refreshRefInputs(n){
   // Called after imports, catalog updates and every wire edit, including Undo.
   const col = n.el && n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.refrow").forEach(el=> el.remove());
-  if(NODE_TYPES[n.type].modelKind==="video") refreshUnusedVideoPorts(n);
-  if(!NODE_TYPES[n.type].refInputs) return;
-  const picked = withEffectiveModel(n);
-  if(!modelHasImageRole(picked,"refs")) return;   // model can't take reference images → no ports
-  const spec = videoRefSpec(picked); if(!spec) return;
-  const wired = (graph.links||[]).filter(l=> l.to.node===n.id && REF_PORT_RE.test(l.to.port)).map(l=> portIdx(l.to.port));
-  const maxIdx = wired.length ? Math.max(...wired) : 0;
-  const count = Math.max(1, Math.min(maxIdx+1, spec.cap));   // wired ports + one empty trailing slot, capped at the model's max
-  for(let i=1; i<=count; i++){
-    const row = document.createElement("div");
-    row.className = "prow refrow";
-    row.innerHTML = `<i class="port image" data-node="${esc(n.id)}" data-port="ref${i}" data-dir="in" data-ptype="image" title="subject/style reference — the video keeps this face, object, or style"></i><span>ref ${i}</span>`;
-    col.insertBefore(row, col.querySelector(".prow.unused-video"));   // refs over the model's limit stay below the ones it takes
-    translateTree(row);
-    row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  if(NODE_TYPES[n.type].modelKind!=="video") return;
+  refreshUnusedVideoPorts(n);
+  const picked = withEffectiveModel(n), ports = videoExtraPorts(picked);
+  for(const [word, { cap }] of Object.entries(ports)){
+    const wired = !cap ? [] : (graph.links||[]).filter(l=> l.to.node===n.id && VIDEO_LIST_PORT_RE.test(l.to.port) && videoPortWord(l.to.port)===word).map(l=> portIdx(l.to.port));
+    const count = Math.max(1, Math.min(Math.max(0, ...wired)+1, cap || 1));   // wired ports + one empty trailing slot, capped at the model's max
+    for(let i=1; i<=count; i++){
+      const port = cap ? word+i : word, type = videoPortType(port), tip = VIDEO_PORT_TIPS[word];
+      const row = document.createElement("div");
+      row.className = "prow refrow";
+      row.innerHTML = `<i class="port ${type}" data-node="${esc(n.id)}" data-port="${port}" data-dir="in" data-ptype="${type}"${tip?` title="${tip}"`:""}></i><span>${esc(modelPortName(port))}</span>`;
+      col.insertBefore(row, col.querySelector(".prow.unused-video"));   // refs over the model's limit stay below the ones it takes
+      translateTree(row);
+      row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+    }
   }
+  if(n.type==="lipsync"){ const label = col.querySelector('[data-port="audio"]')?.nextElementSibling; if(label) label.textContent = t(ports.audio2 ? "left voice" : "audio"); }
+  // Wired references can change the job the model is asked for: show the one that will be sent.
+  const job = videoMode(n.type, catItem("video", picked.fields.model), picked.fields.modelOpts), pick = job && n.el.querySelector(`select[data-of="${job.key}"]`);
+  if(pick && pick.value!==job.value) refreshModelOpts(n);
   refreshPortFills();
 }
 // Give every text field an inline input port: wiring it makes the node use the wired
@@ -9290,7 +9433,7 @@ const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON 
 const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
 const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
 const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
-const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
+const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|ref\d*)$/, vedit:/^(image|keyframe|endframe|ref\d*|(presenter|guest)_image)$/, model3d:/^image$/ };
 const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
 const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
 const isPicture = (u)=> /^data:image\//.test(u);
@@ -9379,7 +9522,8 @@ async function withFittedPictures(n, inp){
   if(!sent.length) return inp;
   let room = PICTURE_ROOM - textWeight(n.fields);
   for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
-  for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""]]){
+  const sounds = Object.keys(out).filter(k=> k!=="audio" && isVideoExtraPort(n.type, k) && videoPortType(k)!=="image").map(k=> [k,""]);   // reference clips and sounds
+  for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""], ...sounds]){
     if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
     // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
     if(isLocalMedia(out[k]) || linked && k==="audio") room -= (await urlToDataUrl(out[k]).catch(()=> "")).length;
@@ -12575,8 +12719,7 @@ function modelOpensSocket(type, model, port){
   if(type==="model3d"){ const takes = model3dInputMods(model); return port==="image" ? takes.image : port==="prompt" ? takes.text : !!takes.mesh; }
   const images = imgSpec(n);
   if(images?.re.test(port)) return portIdx(port)<=images.cap && (typeof t.imageInputs!=="string" || (!!m && images.capable));
-  if(t.refInputs && REF_PORT_RE.test(port)) return modelHasImageRole(n,"refs") && portIdx(port)<=(videoRefSpec(n)?.cap || 0);
-  if(port==="endframe") return modelHasImageRole(n,"last");
+  if(isVideoExtraPort(type, port)){ const spec = videoExtraPorts(n)[videoPortWord(port)]; return !!spec && portIdx(port)<=(spec.cap ?? 1); }
   if(port==="keyframe") return modelHasImageRole(n,"keyframes");
   if(port==="background") return videoTakesBackground(n);
   if(port==="image" && t.charInput) return modelTakesCharacter(n) && !videoTakesBackground(n);
@@ -14074,6 +14217,7 @@ function njsRunFor(type, rn, inp, n){
   // never sent-and-charged). A transient raw-catalog failure inside a delegated run would
   // therefore send refs the built-in wouldn't — wired refs stay on the built-in path.
   if(type==="tvideo" || type==="vedit"){ for(const k in inp){ if(REF_PORT_RE.test(k)) return null; } }
+  if(type==="lipsync" && inp.audio2) return null;   // two voices go out under names of their own, which the library's avatar runner doesn't know
   // Samples (pricing.multiplier_parameter, SFX 2.0 num_samples), the number-range duration and the SFX
   // Music knobs (upload_audio_format, no lyrics) are built-in only: the library's videoDims / audioParams
   // don't send them yet, so a delegated run would bill the API's 2 samples while the chip quoted 1 or 4.
@@ -14130,6 +14274,7 @@ function njsRunFor(type, rn, inp, n){
         return sendImage(Object.assign({}, args, { extra }));
       };
     }
+    if(VIDEO_EXTRA_PORTS[type]) inp2 = videoWiresForLibrary(ctx, type, catItem("video", rn.fields.model), rn.fields.modelOpts, inp2, videoLink(rn));
     // The library sends a stored aspect to t2v/i2v models that list none, and does not know a combined size yet.
     if(type==="tvideo" || type==="ivideo"){
       const dims = videoDimParams(rn), sendVideo = ctx.video;
@@ -14200,10 +14345,9 @@ function declaresWireInput(n, port){
   if(t.inputs?.some(p=>p.name===port)) return true;
   if(t.imageInputs && (n.type==="edit" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
-  if(t.refInputs && REF_PORT_RE.test(port)) return true;
+  if(isVideoExtraPort(n.type, port)) return true;
   if(t.audioInput && port==="audio") return true;
   if(t.videoInput && port==="video") return true;
-  if(t.endFrame && port==="endframe") return true;
   if(t.charInput && port==="image") return true;
   if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
   if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
@@ -14378,6 +14522,12 @@ async function runGroup(seedIds, ctx){
     new Set([...seedSet, to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", refused); });
     return;
   }
+  for(const id of typeof missingVideoInput==="function" ? ids : []){
+    const missing = missingVideoInput(plannedModel(byId(id)));
+    if(!missing) continue;
+    new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
+    return;
+  }
   // Lock the subgraph being computed — not the undirected component — so sibling C stays playable.
   const lock = ids;
   seedSet.forEach(id=> seedRuns.add(id));
@@ -14477,12 +14627,12 @@ async function runGroup(seedIds, ctx){
         if(t.videoInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="video") inp.video = byId(l.from.node)?.out?.[l.from.port];
         }
-        // the optional end-frame port on the ivideo node → read by run() as inp.endframe, but ONLY when the
-        // model exposes last_image. refusedWire already stopped a known model that doesn't; this keeps the
-        // image out for one the catalog can't vouch for — never sent, never charged.
-        if(t.endFrame && modelHasImageRole(picked,"last")) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="endframe") inp.endframe = byId(l.from.node)?.out?.[l.from.port];
-        }
+        // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
+        // through withVideoWires, but ONLY those of the picked model. refusedWire already stopped a known model that
+        // lacks one; this keeps it out for one the catalog can't vouch for — never sent, never charged.
+        if(t.modelKind==="video"){ const extra = videoExtraPorts(picked); for(const l of activeLinks){
+          if(l.to.node===id && isVideoExtraPort(n.type, l.to.port) && extra[videoPortWord(l.to.port)]) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+        } }
         // the character port on the vedit node → read by run() as inp.image, but ONLY when the picked model is
         // image+video->video (same clamp as the end frame).
         if(t.charInput && modelTakesCharacter(picked)) for(const l of activeLinks){
@@ -14495,11 +14645,6 @@ async function runGroup(seedIds, ctx){
         }
         if(t.keyframeInput && modelHasImageRole(picked,"keyframes")) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="keyframe") inp.keyframe = byId(l.from.node)?.out?.[l.from.port];
-        }
-        // the growing reference-image ports on the tvideo node → read by run() via collectRefInputs(), but
-        // ONLY when the picked model exposes a ref-image param (same clamp as the end frame).
-        if(t.refInputs && modelHasImageRole(picked,"refs")) for(const l of activeLinks){
-          if(l.to.node===id && REF_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
         }
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`
@@ -14514,7 +14659,7 @@ async function runGroup(seedIds, ctx){
           if(t.videoInputs && VID_PORT_RE.test(l.to.port)) continue;   // clip ports aren't text-field overrides
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
-          if(t.refInputs && REF_PORT_RE.test(l.to.port)) continue;     // ref-image ports aren't text-field overrides
+          if(t.modelKind==="video" && isVideoExtraPort(n.type, l.to.port)) continue;   // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
           if((t.backgroundInput && l.to.port==="background") || (t.keyframeInput && l.to.port==="keyframe")) continue;
           const v = byId(l.from.node)?.out?.[l.from.port];
@@ -14535,7 +14680,8 @@ async function runGroup(seedIds, ctx){
           if(ctl.signal.aborted || (stoppedSeeds.has(id) && seedSet.has(id))){ failed.add(id); setStopped(n); return; }
         }
         const run0 = Object.keys(fieldOverrides).length ? { ...n, fields:{...n.fields, ...fieldOverrides} } : n;
-        const rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel) } : run0;
+        let rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel) } : run0;
+        if(t.modelKind==="video") rn0 = { ...rn0, fields:withVideoJob(n, rn0.fields, inp) };   // the job these wires need, before the signature and both engines
         // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
         // trimmed to fit rather than sent to a certain 400. Lands before nodeSig so the signature
         // describes what actually goes out — switch the Image node to a tighter model and the run
@@ -15849,6 +15995,12 @@ async function videoSourceOpts(url){
   var resolved = await resolveContentMedia(url);
   return /^https?:/.test(resolved) ? { videoUrl:resolved } : { videoDataUrl: await urlToDataUrl(resolved) };
 }
+// The address to send for a wired clip or sound (withVideoWires), and that call with this card's model.
+const videoLink = (n)=> async (url, kind, word)=>{
+  if(/^audio2?$/.test(word)) await checkAvatarAudio(url, catItem("video", n.fields.model)?.audioMax);
+  return Object.values(await (kind==="video" ? videoSourceOpts : audioSourceOpts)(url))[0];
+};
+const sendVideoWires = (n, opts, inp)=> withVideoWires(n.type, catItem("video", n.fields.model), opts, inp, videoLink(n), (msg)=> toast(msg, "warn"));
 // source-audio payload for lipsync: a remote song/TTS url rides as audioUrl (no inlining — a long
 // song base64'd would blow past the edge's ~4 MB body limit); only blob/data urls get inlined.
 async function audioSourceOpts(url){
@@ -26056,8 +26208,10 @@ $("signout").onclick = ()=> setKey(null);
       const t = NODE_TYPES[type], a = DESC_FIELDS[type] || { fields:{} };
       const ins = (Array.isArray(t.inputs) ? t.inputs : []).map(p=>`${p.name}:${p.type}`);
       if(t.videoInputs) ins.push("vid1:video, vid2:video, …");
-      if(t.refInputs) ins.push("ref1:image, ref2:image, … (when model supports reference images)");
-      if(t.endFrame) ins.push("endframe:image (when model supports last_image morph)");
+      if(isVideoExtraPort(type, "ref1")) ins.push("ref1:image, ref2:image, …, refvideo1:video, …, refaudio1:audio, … (when model supports reference images, videos, audio)");
+      if(isVideoExtraPort(type, "endframe")) ins.push("endframe:image (when model supports an end frame)");
+      if(type==="vedit") ins.push("audio:audio (lip-sync models like latentsync need it)");
+      if(type==="lipsync") ins.push("audio2:audio (the right person's voice, two-person models only)");
       if(t.charInput) ins.push("image:image (character still — image+video->video models like wan-22-animate)");
       if(t.backgroundInput) ins.push("background:image (public HTTPS image for MP4 models with background_image)");
       if(t.keyframeInput) ins.push("keyframe:image (when model supports keyframes, e.g. LTX-2.5 Shot Edit; time in fields.keyframeTime seconds)");
@@ -26295,15 +26449,14 @@ $("signout").onclick = ()=> setKey(null);
       if(t.videoInputs && VID_PORT_RE.test(port)) return true;
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
-      if(t.endFrame  && port==="endframe") return true;
+      if(isVideoExtraPort(type, port)) return true;
       if(t.charInput && port==="image") return true;
       if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
-      if(t.refInputs && REF_PORT_RE.test(port)) return true;
       return textFieldPorts(type).includes(port);
     };
     // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
-      || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
+      || isVideoExtraPort(type, port) && videoPortType(port) || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
         : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
     const held = new Set();
     for(const l of simple.links||[]){

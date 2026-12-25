@@ -63,7 +63,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
     byId: (id) => graph.nodes.find(n => n.id === id),
     catItem: (kind) => kind === "video" ? normalized : { sizePrices: { square: 3 } },
     rawCatItem: async (kind) => kind === "video" ? model : image,
-    modelHasImageRole: () => false, videoRefsPriced: () => false,
+    modelHasImageRole: () => false, videoEntry: () => ({}), videoPorts: () => ({}), videoJobOpts: (type, entry, opts) => opts,
     t: (s) => s, esc: (s) => s, fmtUsd: (n) => `$${n.toFixed(2)}`,
     $: () => element, ensureRunCostEl: () => element,
     graphHasGifImageNodes: () => false, graphHasGifImageNodesPlay: () => false,

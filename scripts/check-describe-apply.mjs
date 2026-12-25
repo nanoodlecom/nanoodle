@@ -28,6 +28,7 @@
 import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -86,6 +87,7 @@ function buildModule(src) {
     const MEDIA_KEYS = new Set(["image","audio","video","mask"]);
     // Port-name regexes lifted verbatim from index.html — validate()'s port check reads them.
     const IMG_PORT_RE = /^img\\d+$/, EDIT_IMG_RE = /^image\\d*$/, VID_PORT_RE = /^vid\\d+$/, REF_PORT_RE = /^ref\\d+$/;
+    ${videoRules}
     // Stubs of the live registry. validate() now derives a type's REAL ports from outputs/body/the
     // dynamic-port flags, so those must be present (the extracted functions are the logic under test,
     // not these shapes). bodies use single quotes so their attr quotes survive this template literal.
