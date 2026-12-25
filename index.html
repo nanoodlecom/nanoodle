@@ -10373,7 +10373,7 @@ function missingVideoInput(n){
   if(!it) return "";
   // An optional input that was left empty brings nothing, so its wire doesn't count.
   const links = graph.links.filter(l=>{ const src = byId(l.from.node), f = src && src.fields;
-    return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture); });
+    return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture && !f.url); });
   // A list typed in a Text step can be checked now; one an LLM writes is checked when it arrives.
   for(const l of links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
