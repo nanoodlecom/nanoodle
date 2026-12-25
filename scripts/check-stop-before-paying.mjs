@@ -16,6 +16,7 @@ const VIDEO = {
   "t/plain": ["text", {}], "t/start": ["text+image", {}], "t/clip": ["text+video", {}],
   "t/refs": ["text+image", { reference_images: list(2) }],
   "t/avatar": ["image+audio", {}, { capabilities: { audio_input: true }, tags: ["avatar"] }],
+  "t/face": ["audio", {}, { capabilities: { audio_input: true }, tags: ["avatar"] }],
   "t/animate": ["image", {}],
   "t/extend": ["text+video", { task: options("extend") }, { capabilities: { text_to_video: true } }],
   "t/edit": ["text+image+video", { reference_images: list(4), videoUrl: { type: "text", required: true } }],
@@ -99,9 +100,9 @@ const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_
   return m[0];
 }).join("\n");
 const graph = { nodes: [], links: [] }, rows = {};
-const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage"], {
+const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn"], {
   graph, NODE_TYPES, t: (s) => s, byId: (id) => graph.nodes.find((n) => n.id === id), effectiveModelFields: (n) => n.fields, catItem: (kind, id) => rows[kind]?.find((m) => m.id === id),
-  modelLabel: (n) => n.fields.model, liveNodeLabel: (n) => ({ name: NODE_TYPES[n.type].title }), videoRefSpec: () => null, applyVideoQuotePricing: (id, p) => p, videoUnitUsd: () => null, avatarAudioMax: () => null,
+  modelLabel: (n) => n.fields.model, liveNodeLabel: (n) => ({ name: NODE_TYPES[n.type].title }), videoRefSpec: () => null, applyVideoQuotePricing: (id, p) => p, videoUnitUsd: () => null, avatarAudioMax: () => null, modelDrifted: () => false, withEffectiveModel: (n) => n,
 }, constants + "\n" + videoRules);
 rows.video = video.map(E.normVideo);
 rows.image = image.map((m) => ({ id: m.id, needs: E.imageNeeds(m), edit: m.capabilities.image_to_image && !E.imageNeeds(m).includes("mask"), inpaint: E.imageNeeds(m).includes("mask"), maxIn: 2, roles: m.id === "flux-pro/v1/vto" ? ["person", "garment"] : null }));
@@ -123,10 +124,17 @@ const stillText = (made, type = "sprite-stack-render", ...ports) => E.stillRende
 assert.match(stillText({ image: PNG }), /^Sprite stack render made a still picture\. Turn on “Record turntable”/);
 assert.match(stillText({ image: PNG }, "render3d"), /^Render 3D is set to Still image/);
 assert.equal(stillText({ video: "blob:a" }) + stillText({ image: PNG }, "sprite-stack-render", "image"), "");
+// An avatar with a face of its own runs without the picture that is wired in, and its card says so.
+for (const [model, wire, says] of [["t/face", "image", "⚠ This model takes no portrait, so the picture is left out."], ["t/face", "audio", ""], ["t/avatar", "image", ""], ["not-listed", "image", ""]]) {
+  const note = {}, n = { id: "v", type: "lipsync", fields: { model }, el: { querySelector: () => note } };
+  Object.assign(graph, { nodes: [n, { id: "s", type: "upload", fields: { image: PNG } }], links: [{ from: { node: "s", port: "image" }, to: { node: "v", port: wire } }] });
+  E.updateModelWarn(n);
+  assert.deepEqual([note.textContent, note.hidden], [says, !says], "the note on an Avatar card: " + model + " " + wire);
+}
 // No picker offers a model to a step that has no input for what it needs.
 for (const [filter, ids] of Object.entries({ t2v: "t/plain t/start t/refs t/takes-more t/modes t/far", i2v: "t/start t/refs t/animate t/takes-more t/modes", v2v: "t/clip t/extend t/edit t/move t/swap t/takes-more t/modes t/behind" }))
   assert.equal(rows.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id).join(" "), ids, "the " + filter + " picker");
-for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video."])
+for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.", "This model takes no portrait, so the picture is left out."])
   assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor names what is in the way of " + CASES.filter((c) => c[4]).length + " runs");
 
