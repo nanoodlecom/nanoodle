@@ -310,6 +310,7 @@ I18N.pt = {
   "Nothing changed.":"Nada mudou.",
   "The first plan didn’t fit your workflow. Fixing it…":"O primeiro plano não se encaixou no seu fluxo de trabalho. Corrigindo…",
   "Couldn’t make that change. Nothing was changed, and your request is still here.":"Não foi possível fazer essa alteração. Nada foi alterado e seu pedido continua aqui.",
+  "Part of the editor couldn’t load. Check your connection and try again.":"Não foi possível carregar uma parte do editor. Verifique sua conexão e tente novamente.",
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"O plano serve para mais de um cartão: {cards}. Tente dizer o nome do cartão que você quer.",
   "The workflow changed while editing. Your current changes were kept.":"O fluxo de trabalho mudou durante a edição. Suas alterações atuais foram mantidas.",
   "Delete selection":"Excluir a seleção",

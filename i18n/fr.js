@@ -310,6 +310,7 @@ I18N.fr = {
   "Nothing changed.":"Rien n’a changé.",
   "The first plan didn’t fit your workflow. Fixing it…":"Le premier plan ne convenait pas à votre flux de travail. Correction en cours…",
   "Couldn’t make that change. Nothing was changed, and your request is still here.":"Impossible d’effectuer cette modification. Rien n’a été modifié et votre demande est toujours là.",
+  "Part of the editor couldn’t load. Check your connection and try again.":"Une partie de l’éditeur n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"Le plan correspond à plusieurs cartes : {cards}. Essayez de nommer celle que vous voulez.",
   "The workflow changed while editing. Your current changes were kept.":"Le flux de travail a changé pendant la modification. Vos changements actuels ont été conservés.",
   "Delete selection":"Supprimer la sélection",
