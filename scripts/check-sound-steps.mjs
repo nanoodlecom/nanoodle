@@ -81,7 +81,7 @@ function stub() {
     "/api/v1/image-models": [], "/api/v1/video-models": [],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", object: "model", category: "audio_tts", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio" }, pricing: { per_thousand_chars: 0.01, currency: "USD" }, supported_parameters: {} }, speaks("voxtral-mini-tts-3-0", { voices: ["amy", "bob"] }), speaks("t/clone", { voices: ["amy"], reference_audio_url: { type: "string", format: "uri" } }), speaks("f5-tts"), stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
       stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("t/who", { response_formats: ["json"] }, { diarization: true }),
-      remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
+      remix("minimax/music-cover"), remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
   };
   const real = window.fetch, json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...headers } });
   const sound48 = () => new Response(Uint8Array.from(atob(P.stereo.split(",")[1]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "audio/wav" } });
@@ -207,7 +207,6 @@ async function browser() {
       ["pulled", "extractaudio", { start: 0, length: "" }, { video: "clip" }], ["pulled2", "extractaudio", { start: 0, length: "" }, { video: "clip" }], hear("said", "t/plain", "pulled2:audio"),
       // A model that lists audio_url and modes ("cover" is out of range on purpose), and one that lists nothing ("short2").
       ["cover", "remix", { model: "t/modes", prompt: "cover", strength: 7, repainting_start: 5 }, { audio: "song" }], ["patch", "remix", { model: "t/modes", prompt: "patch", music_mode: "repaint", repainting_start: 5, repainting_end: 9 }, { audio: "song" }],
-      ["nolink", "remix", { model: "t/modes", prompt: "nolink" }, { audio: "stereo" }],
       ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
       ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }],
       // What went wrong, and something that helps: a file the browser can't download, a video too large to send, no sound, a 3D picture used as a video.
@@ -223,8 +222,9 @@ async function browser() {
     ];
     // Stopped before anything is paid, each with what to do. The text comes from a paid step, which must not run either.
     // The last one gets its model's name from a Text step.
-    const REFUSED = [["afile", { model: "t/clone", voice: "amy" }, "stereo", /only takes a voice sample by public link/], ["nosample", { model: "f5-tts" }, "", /needs a voice sample/], ["novoice", { model: "t/voice" }, "stereo", /voice sample/], ["named", { model: "t/voice" }, "stereo", /only takes a voice sample by public link/, { model: "name:text" }]];
-    const refusals = [["name", "text", { text: "t/clone" }, {}], ...REFUSED.flatMap(([id, fields, audio, , more]) => [["say" + id, "llm", { model: "t/chat", prompt: id }, {}], [id, "tts", fields, { prompt: "say" + id + ":text", ...(audio ? { audio } : {}), ...more }]])];
+    const REFUSED = [["afile", { model: "t/clone", voice: "amy" }, "stereo", /only takes a voice sample by public link/], ["nosample", { model: "f5-tts" }, "", /needs a voice sample/], ["novoice", { model: "t/voice" }, "stereo", /voice sample/], ["named", { model: "t/voice" }, "stereo", /only takes a voice sample by public link/, { model: "name:text" }],
+      ["nolink", { model: "t/modes" }, "stereo", /needs a hosted track/, {}, "remix"], ["cutlink", { model: "minimax/music-cover" }, "cutdown:audio", /needs a hosted track/, {}, "remix"]];
+    const refusals = [["name", "text", { text: "t/clone" }, {}], ["cutdown", "trim", { start: 0, length: 1 }, { audio: "stereo" }], ...REFUSED.flatMap(([id, fields, audio, , more, type = "tts"]) => [["say" + id, "llm", { model: "t/chat", prompt: id }, {}], [id, type, fields, { prompt: "say" + id + ":text", ...(audio ? { audio } : {}), ...more }]])];
     const check = (where, round, sends, view) => {
       const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id))} ${JSON.stringify(view[id]).slice(0, 400)})`;
       const of = (id) => sends.filter((s) => s.body?.language === id);
@@ -264,7 +264,6 @@ async function browser() {
       remix("cover", { model: "t/modes", audio_url, music_mode: "cover", strength: 1 });
       remix("patch", { model: "t/modes", audio_url, music_mode: "repaint", repainting_start: 5, repainting_end: 9 });
       remix("short2", { model: "t/remix", audio: "data:audio/wav;base64…" });
-      ok(!sends.some((s) => s.body?.input === "nolink") && /needs a hosted track/.test(view.nolink.error), "a model that wants a link says so before anything is sent" + say("nolink"));
       ok(/^(blob|data):/.test(view.scored.video), "a linked song that downloads becomes the soundtrack" + say("scored"));
       if (where === "editor") ok(/couldn’t download this file/.test(view.stills.error) && /couldn’t download this file/.test(view.joined.error), "a video the browser can't download isn't blamed on NanoGPT" + say("stills") + say("joined"));
       ok(!/nano-gpt/i.test(view.stills.error + view.joined.error) && view.stills.error && view.joined.error, "a blocked video never blames NanoGPT" + say("stills") + say("joined"));

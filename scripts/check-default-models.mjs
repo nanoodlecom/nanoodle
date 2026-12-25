@@ -5,9 +5,10 @@ import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 
 const pin = { llm:"tencent/hy4.1-flash", vision:"tencent/hy4.1-flash", image:"meta/muse-image/text-to-image", edit:"meta/muse-image-2", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
   vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
-  remix:"minimax/music-cover", transcribe:"Whisper-Large-V3" };
+  remix:"mureka-ai/mureka-v7.6/extend-song", transcribe:"Whisper-Large-V3" };
+const wantsLink = editorSource.match(/^const remixWantsLink = .*$/m)[0];
 const audio = editorVM(["normAudio", "voiceSampleSpec"], { VOICE_SAMPLES:{}, audioPriceLabel:()=>"", EST:{ ttsChars:400 },
-  audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }).normAudio;
+  audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }, wantsLink).normAudio;
 const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
   audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });
 const video = editorVM(["normVideo","videoNeeds","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }).normVideo;
@@ -48,9 +49,11 @@ const catalogs = {
     row("maker/fair-stt", "audio->text", ["audio"], hear, { per_minute:.001 }),
     row("yue2-3b/music-to-music", "text+audio->music", ["text","audio"], { audio_to_music:true }, { per_generation:.0001 }, { lyrics:{ required:true } }),
     row("maker/extend-audio", "text+audio->audio", ["text","audio"], { audio_extension:true }, { per_second:.00001 }),
+    row("minimax/music-cover", "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.0001 }),   // these two only open a public link
+    row("maker/link-cover", "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.0001 }, { audio_url:{ type:"string" } }),
     row("maker/fair-cover", "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.2 }),
     row(pin.tts, "text->audio", ["text"], speak, { per_thousand_chars:.001 }, voices), row(pin.music, "text->music", ["text"], sing, { per_second:.0001 }),
-    row(pin.transcribe, "audio->text", ["audio"], hear, { per_minute:.0005 }), row(pin.remix, "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.15 }) ],
+    row(pin.transcribe, "audio->text", ["audio"], hear, { per_minute:.0005 }), row(pin.remix, "text+audio->audio", ["text","audio"], { music_extension:true }, { per_generation:.055 }) ],
 };
 const NODE_TYPES = Object.fromEntries([["image","image","gen"],["inpaint","image","inpaint"],["tvideo","video","t2v"],["ivideo","video","i2v"],["vedit","video","v2v"],
   ["lipsync","video","avatar"],["tts","audio","tts"],["music","audio","music"],["remix","audio","remix"],["transcribe","audio","stt"],["llm","chat",""],["vision","chat","vision"],["edit","image","edit"]]

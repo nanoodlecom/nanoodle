@@ -451,23 +451,16 @@ const SCENARIOS = [
     },
   },
   {
-    name: "catalog: tvideo refs ride the model's real key, clamped to its declared max",
+    // One picture too many, and a model without any, stop the app before it sends: check-stop-before-paying.mjs.
+    name: "catalog: tvideo refs ride the model's real key",
     catalog: { video: [{ id: "luma-like", supported_parameters: { parameters: {
       reference_image_urls: { max: 1 },
     } } }] },
     data: {
       nodes: [
-        node("u1", "upload", { image: IMG + "R1" }), node("u2", "upload", { image: IMG + "R2" }),
+        node("u1", "upload", { image: IMG + "R1" }),
         node("v1", "tvideo", { model: "luma-like", prompt: "morph" }),
       ],
-      links: [link("u1", "image", "v1", "ref1"), link("u2", "image", "v1", "ref2")],
-    },
-  },
-  {
-    name: "catalog: tvideo refs dropped for a KNOWN no-ref model",
-    catalog: { video: [{ id: "plain-t2v", supported_parameters: { parameters: {} } }] },
-    data: {
-      nodes: [node("u1", "upload", { image: IMG }), node("v1", "tvideo", { model: "plain-t2v", prompt: "pan" })],
       links: [link("u1", "image", "v1", "ref1")],
     },
   },

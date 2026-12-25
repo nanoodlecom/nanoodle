@@ -94,6 +94,7 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   const E = editorVM(["missingVideoInput", "refusedWire", "modelVideoPort", "videoExtraPorts", "withVideoJob"], {
     graph, t: (s) => s, NODE_TYPES: { vedit: { modelKind: "video" }, lipsync: { modelKind: "video" }, tvideo: { modelKind: "video" }, ivideo: { modelKind: "video" } },
     catalogs: { video: Object.keys(LISTED).map(entry) }, catItem: (kind, id) => LISTED[id] ? entry(id) : null, byId: (id) => graph.nodes.find((n) => n.id === id),
+    optNode: (n) => n.fields.optional === true,
     modelLabel: (n) => n.fields.model, liveNodeLabel: () => ({ name: "Step" }), videoRefSpec: () => null, imgSpec: () => null, plannedModel: (n) => n, effectiveModelFields: (n) => n.fields,
   }, "const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];\nconst REF_PORT_RE = /^ref\\d*$/, IMG_PORT_RE = /^img\\d*$/, EDIT_IMG_RE = /^image\\d*$/;\n" + videoRules);
   const step = (type, model, wired, modelOpts) => { const n = { id: "v", type, fields: { model, modelOpts } }; graph.nodes = [n];
@@ -208,7 +209,7 @@ for (const library of bundle ? [false, true] : [false]) {
   r = await send("lipsync", "couple", ["image > image", "audio > audio"], { people: "two" });
   assert.ok(!r.body && /needs “right voice”/.test(r.said), by + " pays nothing without the second voice: " + r.said);
   r = await send("tvideo", "plain", ["audio > refaudio1", "image > ref1"]);
-  assert.ok(r.body && !Object.keys(r.body).some((k) => /^reference|audio/i.test(k)) && /ignored/.test(r.said), by + " leaves out what the model doesn't list: " + JSON.stringify(r.body));
+  assert.ok(!r.body && /can’t send “ref audio 1” to plain\. Remove that wire or pick another model\./.test(r.said), by + " pays nothing for what the model doesn't list: " + r.said);
   if (library) assert.ok(used.has("tvideo") && used.has("ivideo") && used.has("vedit"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") sends every wired input under the listed name");
 }

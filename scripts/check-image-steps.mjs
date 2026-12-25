@@ -140,7 +140,7 @@ const KEPT = [["image", "sam3-image", "This model needs a picture. Use it on the
 const APP = '<div id="app-inputs"></div><div class="run-row"><button id="app-run">Run</button></div><div id="app-status"></div><div id="app-output"></div>';
 // The player picks with its own copy of the rules.
 const PLAY = readFileSync(new URL("../play.html", import.meta.url), "utf8");
-const suits = vm.runInNewContext(PLAY.slice(PLAY.indexOf("const INPAINT_OK = {"), PLAY.indexOf("function isDecisionRaw(m)")) + "; modelSuits", { isDecisionRaw: () => false });
+const suits = vm.runInNewContext(readFileSync(new URL("./lib/video-reference.js", import.meta.url), "utf8") + PLAY.slice(PLAY.indexOf("const INPAINT_OK = {"), PLAY.indexOf("function isDecisionRaw(m)")) + "; modelSuits", { isDecisionRaw: () => false });
 offers("player", Object.fromEntries(Object.keys(OFFERED).map((type) => [type, LISTS[/video$|vedit|lipsync/.test(type) ? "video" : "image"].filter((m) => suits(type, m)).map((m) => m.id)])));
 
 await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open }) => {
