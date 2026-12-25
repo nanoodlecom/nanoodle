@@ -127,7 +127,7 @@ const REAL = [
   extractFn("contentResponseMime"), extractFn("sniffContentMime"), extractFn("contentBytesToDataUrl"),
   extractFn("resolveProviderMediaUrl"), extractFn("resolveContentMedia"),
   extractFn("isOpaqueContentRedirect"), extractFn("contentBearerHeaders"),
-  extractFn("readCappedContentBody"), extractFn("contentFetchForEngine"),
+  extractFn("readContentFile"), extractFn("isSignedContentLink"), extractFn("contentFetchForEngine"),
   extractFn("opaqueContentError"), extractFn("deliverResolvedMedia"),
   extractFn("videoSourceOpts"), extractFn("audioSourceOpts"),
   grab(/const NJS_TYPES = \{[^\n]*\};/, "NJS_TYPES"),

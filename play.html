@@ -15739,13 +15739,21 @@ function imgExtra(n){
   // so an opaque hop throws instead of reporting success. Video and audio paths
   // that kept the job say a retry only downloads; an image says a new run is a
   // new paid request. The key never goes
-  // to nanoodle.com. A direct 200 under the cap is inlined as a data URL, and a
-  // chunked body is cancelled once it would pass the cap. data:, blob:, and ordinary
-  // http(s) URLs pass through with no fetch. Errors use the path only — never the
-  // API key or a presigned query string.
+  // to nanoodle.com. A signed content link (expires + sig) needs no key, so it is not
+  // fetched here either. A direct 200 that fits a request becomes a data URL; a larger
+  // file stays in the page as a blob, and the step it is sent on to checks the size.
+  // data:, blob:, and ordinary http(s) URLs pass through with no fetch. Errors use the
+  // path only — never the API key or a presigned query string.
   // No backticks: play.html's copy lives inside the String.raw RUNTIME_JS.
   function isContentApiPath(pathname){
     return pathname==="/api" || pathname.startsWith("/api/") || pathname==="/v1" || pathname.startsWith("/v1/");
+  }
+  // NanoGPT signs the video links its status replies carry. For a day such a link opens with
+  // no key, for preview, download and the next step alike. Pictures are left out: this site
+  // may only show them from nano-gpt.com itself, not from where a link leads.
+  function isSignedContentLink(u){
+    return /\/content\/?$/.test(u.pathname) && !/\/images\//.test(u.pathname)
+      && !!u.searchParams.get("sig") && Number(u.searchParams.get("expires"))*1000 > Date.now();
   }
   function contentApiBase(baseUrl){
     var base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
@@ -15830,53 +15838,19 @@ function imgExtra(n){
     if(bearer) headers.Authorization = bearer;
     return headers;
   }
-  // A missing content-length used to pull the whole stream into memory before the
-  // size check. Chunked reads cancel once the next chunk would exceed the cap.
-  async function readCappedContentBody(r, mime, apiKey, signal){
-    var body = r && r.body;
-    if(body && typeof body.getReader==="function"){
-      var reader = body.getReader();
-      var chunks = [];
-      var total = 0;
-      try{
-        for(;;){
-          var step;
-          try{ step = await reader.read(); }
-          catch(e){
-            if(e && (e.name==="AbortError" || e.code==="aborted")) throw e;
-            if(signal && signal.aborted) throw e;
-            var detail = scrubContentSecrets(e && e.message, apiKey);
-            throw new Error("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
-          }
-          if(step.done) break;
-          var value = step.value instanceof Uint8Array ? step.value : new Uint8Array(step.value || []);
-          if(contentDataUrlWouldExceed(total + value.byteLength, mime)){
-            try{ await reader.cancel(); }catch(e2){ /* drop the unread tail */ }
-            throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-          }
-          chunks.push(value);
-          total += value.byteLength;
-        }
-      }finally{
-        try{ reader.releaseLock(); }catch(e3){ /* already released by cancel */ }
-      }
-      var out = new Uint8Array(total);
-      var off = 0;
-      for(var i=0;i<chunks.length;i++){ out.set(chunks[i], off); off += chunks[i].byteLength; }
-      return out;
+  // The finished file. It is paid for, so its size never matters here: a request has a limit, a download has none.
+  async function readContentFile(r, apiKey, signal){
+    var blob;
+    try{ blob = await r.blob(); }
+    catch(e){
+      if(e && (e.name==="AbortError" || e.code==="aborted")) throw e;
+      if(signal && signal.aborted) throw e;
+      var detail = scrubContentSecrets(e && e.message, apiKey);
+      throw new Error("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
     }
-    var bytes;
-    try{ bytes = new Uint8Array(await r.arrayBuffer()); }
-    catch(e4){
-      if(e4 && (e4.name==="AbortError" || e4.code==="aborted")) throw e4;
-      if(signal && signal.aborted) throw e4;
-      var detail4 = scrubContentSecrets(e4 && e4.message, apiKey);
-      throw new Error("couldn't fetch provider media" + (detail4 ? " (" + detail4 + ")" : ""));
-    }
-    if(contentDataUrlWouldExceed(bytes.length, mime)){
-      throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-    }
-    return bytes;
+    var mime = contentResponseMime(r) || sniffContentMime(new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
+    if(contentDataUrlWouldExceed(blob.size, mime)) return URL.createObjectURL(blob.slice(0, blob.size, mime));
+    return contentBytesToDataUrl(new Uint8Array(await blob.arrayBuffer()), mime);
   }
   function contentFetchForEngine(u, init){
     init = init || {};
@@ -15924,6 +15898,7 @@ function imgExtra(n){
         return s;
       }
     }catch(e){ return s; }
+    if(isSignedContentLink(start)) return start.href;
     var doFetch = opts.fetch || fetch;
     if(!doFetch) throw new Error("couldn't fetch provider media: no fetch available");
     var apiKey = opts.apiKey || "";
@@ -15956,7 +15931,7 @@ function imgExtra(n){
         var next;
         try{ next = new URL(loc, current); }
         catch(e2){ throw new Error("provider media redirect had no usable location"); }
-        if(next.origin!==origin || !isContentApiPath(next.pathname)) return next.href;
+        if(next.origin!==origin || !isContentApiPath(next.pathname) || isSignedContentLink(next)) return next.href;
         current = next.href;
         continue;
       }
@@ -15975,15 +15950,7 @@ function imgExtra(n){
         var snippet = scrubContentSecrets(raw, apiKey);
         throw new Error("couldn't fetch provider media (HTTP " + status + ")" + (snippet ? ": " + snippet : ""));
       }
-      var mimeHeader = contentResponseMime(r);
-      var declared = Number(r.headers && r.headers.get && r.headers.get("content-length"));
-      if(Number.isFinite(declared) && declared>=0 && contentDataUrlWouldExceed(declared, mimeHeader)){
-        await drainContentBody(r);
-        throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-      }
-      var bytes = await readCappedContentBody(r, mimeHeader, apiKey, opts.signal);
-      var mime = mimeHeader || sniffContentMime(bytes);
-      return contentBytesToDataUrl(bytes, mime);
+      return await readContentFile(r, apiKey, opts.signal);
     }
     throw new Error("provider media redirect did not resolve to a fetchable file");
   }
@@ -23681,13 +23648,10 @@ function scrubBridgeDetail(text, apiKey){
   s = s.replace(/\s+/g, " ").trim();
   return s.slice(0, 160);
 }
-// Content reads used to copy the whole response into one buffer, then notice it
-// was too big to inline. Count as the bytes arrive and cancel the rest.
-const BRIDGE_INLINE_CAP = 4.4 * 1024 * 1024;
-function bridgeInlineWouldOverflow(byteLength, mime){
-  const prefix = ("data:" + (mime || "application/octet-stream") + ";base64,").length;
-  return prefix + Math.ceil(Math.max(0, byteLength) / 3) * 4 > BRIDGE_INLINE_CAP;
-}
+// A finished file can be far over what a request may carry, so the send limit is not checked here.
+// This cap only keeps a runaway reply out of memory: count as the bytes arrive and cancel the rest.
+const BRIDGE_READ_CAP = 256 * 1024 * 1024;
+const BRIDGE_READ_REFUSAL = "provider media is over 256 MB, so the preview bridge stopped reading";
 function bridgeMime(response){
   const raw = response && response.headers && response.headers.get && response.headers.get("content-type");
   return String(raw || "").split(";")[0].trim();
@@ -23701,11 +23665,10 @@ async function readBridgeBody(response, kind){
     try{ if(response.body && response.body.cancel) await response.body.cancel(); }catch(_){}
     return new ArrayBuffer(0);
   }
-  const mime = bridgeMime(response);
   const declared = Number(response && response.headers && response.headers.get && response.headers.get("content-length"));
-  if(Number.isFinite(declared) && declared >= 0 && bridgeInlineWouldOverflow(declared, mime)){
+  if(declared > BRIDGE_READ_CAP){
     try{ if(response.body && response.body.cancel) await response.body.cancel(); }catch(_){}
-    throw new Error("provider media is over the inline cap, so the preview bridge stopped reading");
+    throw new Error(BRIDGE_READ_REFUSAL);
   }
   const stream = response && response.body;
   if(stream && typeof stream.getReader === "function"){
@@ -23717,9 +23680,9 @@ async function readBridgeBody(response, kind){
         const step = await reader.read();
         if(step.done) break;
         const value = step.value instanceof Uint8Array ? step.value : new Uint8Array(step.value || []);
-        if(bridgeInlineWouldOverflow(total + value.byteLength, mime)){
+        if(total + value.byteLength > BRIDGE_READ_CAP){
           try{ await reader.cancel(); }catch(_){}
-          throw new Error("provider media is over the inline cap, so the preview bridge stopped reading");
+          throw new Error(BRIDGE_READ_REFUSAL);
         }
         parts.push(value);
         total += value.byteLength;
@@ -23735,8 +23698,7 @@ async function readBridgeBody(response, kind){
   let buf;
   try{ buf = await response.arrayBuffer(); }
   catch(_){ return new ArrayBuffer(0); }
-  if(bridgeInlineWouldOverflow(buf.byteLength, mime))
-    throw new Error("provider media is over the inline cap, so the preview bridge stopped reading");
+  if(buf.byteLength > BRIDGE_READ_CAP) throw new Error(BRIDGE_READ_REFUSAL);
   return buf;
 }
 // A switched account never receives the prior response body. Preserve only the
