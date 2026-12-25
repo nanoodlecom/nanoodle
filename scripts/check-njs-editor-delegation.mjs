@@ -119,7 +119,7 @@ const REAL = [
   extractFn("assertGenerateSongLyrics"), extractConst("AUDIO_PARAMS"),
   grab(/const runSignal = [\s\S]+?\n};/, "runSignal"),
   extractFn("urlToDataUrl"), extractFn("mediaFetchError"),
-  extractFn("canvasHasAlpha"), SRC.slice(SRC.indexOf("const PICTURE_ROOM = "), SRC.indexOf("// The picture ports this step will really send")),
+  extractFn("canvasHasAlpha"), SRC.slice(SRC.indexOf("const PICTURE_ROOM = "), SRC.indexOf("// The pictures this step will really send")),
   // genImage resolves provider content URLs before returning them. data:/https no-ops here;
   // the helpers must be in the sandbox or a b64 image response throws before the body compare.
   extractFn("isContentApiPath"), extractFn("contentApiBase"), extractFn("contentDataUrlWouldExceed"),

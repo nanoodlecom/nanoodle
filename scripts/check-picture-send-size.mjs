@@ -5,7 +5,7 @@
  * its audio to a guessed length.
  * The first part runs the shared code of index.html and play.html on made-up pictures. The second part runs the real
  * editor and the real player in Chrome, each graph twice on the built-in senders and twice on the bundled library, and
- * looks at what they send. It is skipped when no browser is found. No key, no paid call: every reply is written here.
+ * looks at what they send, then stops a run or changes the account in the middle of the fitting. It is skipped when no browser is found. No key, no paid call: every reply is written here.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -21,7 +21,7 @@ const LIMIT = 4.4 * 1024 * 1024;
 
 // ---- the shared code ----------------------------------------------------------------------
 const blocks = ["index.html", "play.html"].map((page) => {
-  const html = readFileSync(join(ROOT, page), "utf8"), i = html.indexOf("const PICTURE_ROOM = "), j = html.indexOf("// The picture ports this step will really send", i);
+  const html = readFileSync(join(ROOT, page), "utf8"), i = html.indexOf("const PICTURE_ROOM = "), j = html.indexOf("// The pictures this step will really send", i);
   if (i < 0 || j < 0) { ok(false, page + " has no picture fitting"); return null; }
   return html.slice(i, j).split("\n").map((l) => l.trim()).join("\n");
 });
@@ -34,21 +34,23 @@ if (blocks.every(Boolean)) {
 async function shared() {
   // A made-up picture is "data:image/png;WIDTHxHEIGHT;OPAQUE,…". Its size as JPEG or WebP is pixels × quality × density.
   const picture = (w, h, chars, clear = 0) => `data:image/png;${w}x${h};${clear},`.padEnd(chars, "A");
+  const track = "data:audio/mpeg;base64,".padEnd(3e6, "A"); let downloads = 0;
   const make = ({ density = 1, canvasMax = Infinity } = {}) => {
     class Image { set src(u) { const m = u.match(/;(\d+)x(\d+);(\d)/); queueMicrotask(() => { if (!m) return this.onerror(); [this.naturalWidth, this.naturalHeight, this.clear] = m.slice(1).map(Number); this.onload(); }); } }
     const canvas = () => {
       let drawn = null, dot = false; const c = { width: 0, height: 0 }, works = () => c.width * c.height <= canvasMax;
       const cx = { fillRect() { dot = works(); }, clearRect() { dot = false; }, drawImage(img) { if (works()) drawn = img; }, getImageData: (x, y, w) => ({ data: w === 1 ? [0, 0, 0, dot ? 255 : 0] : [0, 0, 0, drawn && !drawn.clear ? 255 : 0] }) };
       c.getContext = () => cx;
-      c.toDataURL = (type, q) => drawn ? `data:${type};${c.width}x${c.height};${drawn.clear},`.padEnd(Math.round(c.width * c.height * q * density), "A") : `data:${type};blank,`;
+      c.toDataURL = (type, q) => type === "image/webp" && Math.max(c.width, c.height) > 16383 ? "data:," : drawn ? `data:${type};${c.width}x${c.height};${drawn.clear},`.padEnd(Math.round(c.width * c.height * q * density), "A") : `data:${type};blank,`;
       return c;
     };
     const canvasHasAlpha = (cx, w, h) => cx.getImageData(0, 0, w, h).data[3] < 255;
-    return new Function("MEDIA_INLINE_MAX", "Image", "document", "canvasHasAlpha", "t", "urlToDataUrl", blocks[0] + "\nreturn { PICTURE_ROOM, encodePicture, fitPictures, fitPortrait, fitForLibrary, notePictures, noteTrim, keepSentNotes, SENT_NOTES };")
-      (LIMIT, Image, { createElement: canvas }, canvasHasAlpha, (s) => s, async (u) => u);
+    return new Function("MEDIA_INLINE_MAX", "Image", "document", "canvasHasAlpha", "t", "urlToDataUrl", "chatModelCan", "portIdx",
+      blocks[0] + "\nconst sentPictures = wiredPictures;\nreturn { PICTURE_ROOM, encodePicture, fitPictures, withFittedPictures, fitPortrait, fitForLibrary, notePictures, noteTrim, keepSentNotes, SENT_NOTES };")
+      (LIMIT, Image, { createElement: canvas }, canvasHasAlpha, (s) => s, async (u) => /^https/.test(u) ? (downloads++, track) : u, () => true, (k) => +(k.match(/\d+$/) || [1])[0]);
   };
   const total = (list) => list.reduce((n, p) => n + p.url.length, 0);
-  const { PICTURE_ROOM, fitPictures, fitPortrait, fitForLibrary, keepSentNotes, SENT_NOTES } = make();
+  const { PICTURE_ROOM, fitPictures, withFittedPictures, fitPortrait, fitForLibrary, keepSentNotes, SENT_NOTES } = make();
   const small = picture(900, 900, 5e5), link = "https://cdn.example.test/a.png";
   ok((await fitPictures([small, link], PICTURE_ROOM)).every((p, i) => p.url === [small, link][i] && !p.w), "what fits keeps its bytes, and a link is left alone");
   let [p] = await fitPictures([picture(2000, 1500, 9e6)], PICTURE_ROOM);
@@ -63,7 +65,19 @@ async function shared() {
   [p] = await make({ canvasMax: 5e6 }).fitPictures([picture(4000, 3000, 3e7)], PICTURE_ROOM);
   ok(p.w * p.h <= 5e6 && /jpeg;\d+x/.test(p.url), "a canvas over the browser's limit never sends a blank picture");
 
-  const audio = "data:audio/mpeg;base64,".padEnd(3e6, "A"), n = { type: "lipsync", fields: { prompt: "hi" } };
+  [p] = await fitPictures([picture(17000, 300, 9e6, 1)], PICTURE_ROOM);
+  ok(p.w === 16383 && /^data:image\/webp/.test(p.url), "a side too long for WebP is shortened, and never sent as an empty picture: " + p.url.slice(0, 40));
+
+  // A chat model gets a linked track as bytes, so it counts. The link itself goes on: the sender downloads it and checks the reply.
+  const chat = { type: "llm", fields: { model: "m" } }, song = "https://cdn.example.test/a.mp3";
+  ok((await withFittedPictures(chat, { img1: small.slice(0, 1e5), audio: song })).audio === song && !downloads, "a small picture beside a linked track costs no extra download");
+  let sent = await withFittedPictures(chat, { img1: picture(2000, 1500, 3e6), audio: song });
+  ok(sent.audio === song && downloads === 1 && sent.img1.length + track.length <= PICTURE_ROOM, "a picture makes room for a linked track, and the link is passed on");
+  const list = [picture(2000, 1500, 9e6), picture(1500, 1500, 9e6)], pair = [...list];
+  sent = await withFittedPictures({ type: "edit", fields: {} }, { image: list, image2: small });
+  ok(sent.image.length === 2 && sent.image.join("").length + sent.image2.length <= PICTURE_ROOM && list.every((u, i) => u === pair[i]), "a list of pictures in one port is fitted with the others, and its owner keeps the originals");
+
+  const audio = track, n = { type: "lipsync", fields: { prompt: "hi" } };
   const portrait = await fitPortrait(n, picture(1400, 1400, 6e6), audio);
   ok(portrait.length + audio.length <= PICTURE_ROOM && /jpeg;/.test(portrait), "an avatar's portrait makes room for its audio");
   const refusal = await fitPortrait(n, picture(1400, 1400, 6e6), audio.padEnd(5e6, "A")).catch((e) => e.message);
@@ -91,8 +105,8 @@ function stub() {
   const video = (id, caps, params = {}, more = {}) => ({ id, name: id, object: "model", capabilities: { video_generation: true, ...caps }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: params }, ...more });
   const avatar = (id) => video(id, { image_to_video: true, audio_input: true }, {}, { architecture: { modality: "image+audio->video", input_modalities: ["image", "audio"], output_modalities: ["video"] }, tags: ["avatar"], category: "Avatars" });
   const lists = {
-    "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
-    "/api/v1/image-models": [{ id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true, inpainting: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_input_images: 4 } }],
+    "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }].flatMap((m) => [m, { ...m, id: "t/slow", name: "slow" }, { ...m, id: "t/hear", name: "hear", capabilities: { vision: true, audio_input: true }, architecture: { input_modalities: ["text", "image", "audio"], output_modalities: ["text"] } }]),
+    "/api/v1/image-models": [{ id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true, inpainting: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_input_images: 4 } }].flatMap((m) => [m, { ...m, id: "t/pair", name: "pair" }]),
     "/api/v1/video-models": [video("t/frames", { image_to_video: true, text_to_video: true, start_end_frames: true }, { last_image: { type: "string", label: "End frame" } }),
       video("t/refs", { image_to_video: true, text_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 } }), avatar("t/avatar"), avatar("t/avatar-30s"),
       video("t/change", { video_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 } }, { architecture: { modality: "text+image+video->video", input_modalities: ["text", "image", "video"], output_modalities: ["video"] } })],
@@ -102,15 +116,24 @@ function stub() {
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
+    if (u.href === window.P?.gone) return new Response("<html>Access denied</html>", { status: 403, headers: { "Content-Type": "text/html" } });
+    if (u.href === window.P?.track) { const b = new Uint8Array(24e5); b.set([73, 68, 51, 3]); return new Response(b, { headers: { "Content-Type": "application/octet-stream" } }); }   // an MP3 under a generic type
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
-    if ((opt.method || "GET") === "GET") return u.pathname.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[u.pathname] || [] });
+    if ((opt.method || "GET") === "GET") return u.pathname.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { kind: u.searchParams.get("requestId") === window.shape ? "3d" : "", video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[u.pathname] || [] });
     if (!/generate-video|images\/|chat\/completions/.test(u.pathname)) return json({});
     const body = JSON.parse(opt.body); body.size_ = opt.body.length; window.posts.push(body);
     if (body.model === "t/avatar-30s" && body.audioDataUrl === window.P.speech) return json({ error: { code: "INVALID_AUDIO_DURATION", message: "Audio duration must be up to 30 seconds" } }, 400);
+    if (body.model === "t/pair") return json({ data: [P.big, P.other].map((x) => ({ b64_json: x.split(",")[1] })), cost: 0 });
+    if (body.model === "t/slow") await new Promise((r) => { window.release = r; });
+    if (body.model_url) window.shape = "r" + window.posts.length;
     if (/generate-video/.test(u.pathname)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
     return /chat/.test(u.pathname) ? json({ choices: [{ message: { content: "ok" } }], usage: {} }) : json({ data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
+
+  // Something that happens while a picture is being fitted.
+  const encode = HTMLCanvasElement.prototype.toDataURL;
+  HTMLCanvasElement.prototype.toDataURL = function (...a) { const f = window.onFit; if (f && a[0] !== "image/png") { window.onFit = null; f(); } return encode.apply(this, a); };
 
   // Noise is the worst case for a PNG: a picture of modest size is over the limit, which keeps this quick.
   const draw = (w, h, clear, type = "image/png", q) => {
@@ -126,15 +149,18 @@ function stub() {
     let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return "data:audio/wav;base64," + btoa(s);
   };
-  window.pictures = () => window.P = { clip: "data:video/mp4;base64," + "AAAA".repeat(3e5), big: draw(1600, 1000), other: draw(1500, 1100), clear: draw(1300, 1200, true), small: draw(300, 200), huge: draw(2600, 1800, false, "image/jpeg", 0.98), mask: spot(400, 250), speech: tone(90, 8000), long: tone(120, 24000) };
+  window.pictures = () => window.P = { gone: "https://media.example.test/gone", track: "https://media.example.test/track", mesh: "data:model/gltf-binary;base64," + "AAAA".repeat(1115e3), wide: draw(17000, 120, true), clip: "data:video/mp4;base64," + "AAAA".repeat(3e5), big: draw(1600, 1000), other: draw(1500, 1100), clear: draw(1300, 1200, true), small: draw(300, 200), huge: draw(2600, 1800, false, "image/jpeg", 0.98), mask: spot(400, 250), speech: tone(90, 8000), long: tone(120, 24000) };
   window.graphs = (cases) => {   // one graph with every case, its inputs side by side
     const nodes = [], links = [];
     cases.forEach(([id, type, fields, wires], i) => {
       nodes.push({ id, type, x: 900, y: 500 * i, fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, k === "mask" ? P[v] : v])) });
       Object.entries(wires).forEach(([port, name], j) => {
-        const kind = port === "audio" || port === "video" ? port : "image", from = id + "_" + port;
-        nodes.push({ id: from, type: { audio: "aupload", video: "vupload", image: "upload" }[kind], x: 300 * j, y: 500 * i, fields: { [kind]: P[name] } });
-        links.push({ id: "l_" + from, from: { node: from, port: kind }, to: { node: id, port } });
+        const [other, out] = name.split(":"), kind = /^(audio|video|model)$/.test(port) ? port : "image", from = out ? other : id + "_" + port;   // "step:port" is another step of this graph
+        if (out) return links.push({ id: "l_" + id, from: { node: other, port: out }, to: { node: id, port } });
+        const link = /^https:/.test(P[name]);   // an upload step keeps no links, so a text step hands them over
+        if (link) nodes.push({ id: from, type: "text", x: 300 * j, y: 500 * i, fields: { text: P[name] } });
+        else nodes.push({ id: from, type: { audio: "aupload", video: "vupload", image: "upload", model: "mupload" }[kind], x: 300 * j, y: 500 * i, fields: { [kind]: P[name] } });
+        links.push({ id: "l_" + from, from: { node: from, port: link ? "text" : kind }, to: { node: id, port } });
       });
     });
     return { v: 1, nodes, links };
@@ -199,6 +225,11 @@ async function browser() {
       ["paint", "inpaint", { model: "t/edit", prompt: "paint", mask: "mask" }, { image: "big" }],
       ["look", "vision", { model: "t/chat", q: "look" }, { image: "big" }],
       ["chat", "llm", { model: "t/chat", prompt: "chat" }, { img1: "big", img2: "other" }],
+      ["wide", "edit", { model: "t/edit", prompt: "wide" }, { image: "wide" }],
+      ["pair", "edit", { model: "t/pair", prompt: "pair" }, { image: "small" }],
+      ["list", "edit", { model: "t/edit", prompt: "list" }, { image: "pair:images" }],
+      ["gone", "llm", { model: "t/hear", prompt: "gone" }, { img1: "small", audio: "gone" }],
+      ["hear", "llm", { model: "t/hear", prompt: "hear" }, { img1: "big", audio: "track" }],
       ["frames", "ivideo", { model: "t/frames", prompt: "frames" }, { image: "huge", endframe: "huge" }],
       ["refs", "tvideo", { model: "t/refs", prompt: "refs" }, { ref1: "big", ref2: "other", ref3: "clear" }],
       ["change", "vedit", { model: "t/change", prompt: "change" }, { video: "clip", ref1: "big", ref2: "other" }],
@@ -206,7 +237,9 @@ async function browser() {
       ["short", "lipsync", { model: "t/avatar-30s", prompt: "short" }, { image: "small", audio: "speech" }],
       ["song", "lipsync", { model: "t/avatar", prompt: "song" }, { image: "small", audio: "long" }],
     ];
-    const check = (where, posts, view) => {
+    // Only the editor runs 3D steps. The picture is left over from another model: this one takes a 3D file only.
+    const EDITOR = [...CASES, ["mesh", "model3d", { model: "tripo3d/segment" }, { image: "big", model: "mesh" }]];
+    const check = (where, posts, view, library) => {
       const of = (id) => posts.filter((p) => p.text.includes(`"${id}"`)), pics = (p) => p.media.filter((m) => m.size), note = (id) => view[id].notes.join(" | ");
       const say = (id) => ` (${where}: ${JSON.stringify(of(id).map((p) => [p.chars, p.media]))} ${JSON.stringify(view[id])})`;
       const once = (id, count, sizes) => { const p = of(id); ok(p.length === 1 && p[0].chars <= LIMIT && pics(p[0]).length === count && !view[id].error, `${id} is sent once, inside the limit, with every picture` + say(id));
@@ -217,6 +250,11 @@ async function browser() {
       ok(once("tiny", 1)[0]?.same === "small" && !note("tiny"), "a small picture keeps its bytes" + say("tiny"));
       const paint = once("paint", 2); ok(paint[0]?.size === "1600 × 1000" && paint[1]?.size === paint[0].size, "a mask matches the picture that is sent" + say("paint"));
       once("look", 1, "1600 × 1000"); once("chat", 2, "1600 × 1000,1500 × 1100"); once("refs", 3, "1600 × 1000,1500 × 1100,1300 × 1200"); once("change", 2, "1600 × 1000,1500 × 1100");
+      const [wide] = once("wide", 1); ok(wide?.size === "16383 × 116" && wide.clear && note("wide") === "Picture sent at 16383 × 116 to fit the size limit.", "a see-through picture too long for WebP arrives, as long as WebP can be" + say("wide"));
+      once("list", 2, "1600 × 1000,1500 × 1100");
+      if (library) ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
+      const [hear] = of("hear"); ok(once("hear", 1).length === 1 && (!library || hear?.text.includes('"format":"mp3"')), "a picture makes room for a linked track, whose format comes from its bytes" + say("hear"));
+      if (view.mesh) ok(posts.filter((p) => p.text.includes("tripo3d/segment") && !pics(p).length).length === 1 && !note("mesh"), "a picture a 3D step won't send takes no room and has no note" + say("mesh"));
       const frames = once("frames", 2);
       ok(frames.every((m) => parseInt(m.size) > 1000 && parseInt(m.size) < 2600) && note("frames") === `Pictures sent at ${frames.map((m) => m.size).join(", ")} to fit the size limit.`, "frames that had to shrink say so on the result" + say("frames"));
       const talk = of("talk"); ok(talk.length === 1 && talk[0].chars <= LIMIT && talk[0].media.some((m) => m.same === "speech") && pics(talk[0])[0]?.size === "1600 × 1000" && !note("talk"), "an avatar gets all 90 s of audio, and the portrait makes room" + say("talk"));
@@ -227,20 +265,35 @@ async function browser() {
       for (let round = 0; round < 4; round++) {
         if (round === 2) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
         await run(start); const view = JSON.parse(await run(look)), posts = JSON.parse(await run("sent().then(JSON.stringify)"));
-        check(`${where}, run ${round + 1}`, posts, view);
+        check(`${where}, run ${round + 1}`, posts, view, round > 1);
       }
       ok(await run("window.byLibrary") > 10, where + ": the later runs used the bundled library");
     };
 
     await open("/", "typeof catalogs !== 'undefined' && ['chat','image','video'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
-    await run(`applyGraphData(graphs(${JSON.stringify(CASES)})), 0`);
-    await results("editor", `runGroup(${JSON.stringify(CASES.map((c) => c[0]))}).then(() => 0)`,
-      `JSON.stringify(Object.fromEntries(${JSON.stringify(CASES.map((c) => c[0]))}.map((id) => { const el = byId(id).el; return [id, { notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })))`);
+    await run(`applyGraphData(graphs(${JSON.stringify([...EDITOR, ["wait", "llm", { model: "t/slow", prompt: "wait" }, {}]])})), 0`);
+    await results("editor", `runGroup(${JSON.stringify(EDITOR.map((c) => c[0]))}).then(() => 0)`,
+      `JSON.stringify(Object.fromEntries(${JSON.stringify(EDITOR.map((c) => c[0]))}.map((id) => { const el = byId(id).el; return [id, { notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })))`);
+    // Stop, or another account, while the pictures are fitted. Another Play is under way: its signal must not stand in for the stopped one.
+    for (const engine of ["0", "1"]) for (const [what, act] of [["Stop", "stopNodeRun('one')"], ["another account", "localStorage.setItem('ngpt_key', 'other-key')"]]) {
+      await run(`localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "${engine}"); posts.length = 0; release = null; window.waiting = runGroup(["wait"]); 0`); await until("!!release");
+      const [count, status] = await run(`(async () => { window.onFit = () => ${act}; await runGroup(["one"]); return [posts.length - 1, byId("one").el.dataset.status + " " + byId("one").el.innerText]; })()`);
+      ok(count === 0 && (what === "Stop" ? /stopped/ : /account changed/).test(status) && !await run("!!window.onFit"), `editor, njs_engine ${engine}: ${what} during the fitting means nothing is sent (${count} sent, ${status.slice(-200)})`);
+      await run("release(), waiting.then(() => 0)");
+    }
 
     // The player's engine, mounted on a bare app page.
     await open("/play.html", "!!window.NoodleApp?.mount");
-    await run(`{ document.body.innerHTML = '<button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = graphs(${JSON.stringify(CASES)}); NoodleApp.mount(); }`);
-    await results("player", `(async () => { document.querySelector("#app-output").innerHTML = ""; const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 50)); })()`, `JSON.stringify(Object.fromEntries(${JSON.stringify(CASES.map((c) => c[0]))}.map((id) => { const card = document.querySelector('#app-output [data-node="' + id + '"]'); return [id, { notes: [...card?.querySelectorAll(".sentnote") || []].map((x) => x.textContent), error: card ? "" : document.body.innerText.match(/This audio[^.]*[.][^.]*[.]/)?.[0] || "no result: " + document.querySelector("#app-status").innerText.slice(0, 600) }]; })))`);
+    const mount = (cases) => run(`{ document.body.innerHTML = '<button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = graphs(${JSON.stringify(cases)}); NoodleApp.mount(); }`);
+    const play = `(async () => { document.querySelector("#app-output").innerHTML = ""; const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 50)); })()`;
+    await mount(CASES);
+    await results("player", play, `JSON.stringify(Object.fromEntries(${JSON.stringify(CASES.map((c) => c[0]))}.map((id) => { const card = document.querySelector('#app-output [data-node="' + id + '"]'); return [id, { notes: [...card?.querySelectorAll(".sentnote") || []].map((x) => x.textContent), error: card ? "" : "no result: " + document.body.innerText.slice(0, 900) }]; })))`);
+    await open("/play.html", "!!window.NoodleApp?.mount"); await mount([CASES[0]]);
+    for (const engine of ["0", "1"]) {
+      await run(`localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "${engine}"); posts.length = 0; window.onFit = () => localStorage.setItem("ngpt_key", "other-key"); 0`); await run(play);
+      const [count, status] = await run("[posts.length, document.body.innerText.slice(0, 400)]");
+      ok(count === 0 && /account changed/.test(status), `player, njs_engine ${engine}: another account during the fitting means nothing is sent (${count} sent, ${status})`);
+    }
   } catch (e) { ok(false, e.message); }
   finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 }

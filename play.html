@@ -16584,7 +16584,7 @@ function imgExtra(n){
   function collectImageInputs(inp, re){
     re = re || IMG_PORT_RE;
     return Object.keys(inp).filter(k=> re.test(k)).sort((a,b)=> portIdx(a) - portIdx(b))
-      .map(k=> inp[k]).filter(Boolean);
+      .flatMap(k=> inp[k]).filter(Boolean);   // an older graph can wire a whole list of pictures into one port
   }
   // dynamic clip input ports (vid1, vid2, …) on the Combine node — pulled from inp in order
   const VID_PORT_RE = /^vid\d*$/;
@@ -16599,7 +16599,7 @@ function imgExtra(n){
   const REF_PORT_RE = /^ref\d*$/;
   function collectRefInputs(inp){
     return Object.keys(inp).filter(k=> REF_PORT_RE.test(k)).sort((a,b)=> portIdx(a) - portIdx(b))
-      .map(k=> inp[k]).filter(Boolean);
+      .flatMap(k=> inp[k]).filter(Boolean);
   }
   // a wired audio data: URL → the OpenAI-standard inline part audio-input chat models hear
   // (verbatim from index.html audioInputPart). Strips the data-URL prefix, derives the format
@@ -16710,11 +16710,12 @@ return "image/png";
      ====================================================================== */
   const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
-  const PORTRAIT_ROOM = 400000;                       // leaves an avatar's portrait sharp when the advice is to cut the audio
+  const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
   const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
   const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
+  const isPicture = (u)=> /^data:image\//.test(u);
   // the text of a step, without the pictures its fields hold (they are weighed on their own)
   const textWeight = (fields)=> JSON.stringify(fields || {}, (key, v)=> /^(image|mask|endframe)$/.test(key) && isLocalMedia(v) ? "" : v).length;
   // One picture in at most room characters: { url, w, h, sw, sh }, or null when it can't get that small.
@@ -16739,9 +16740,10 @@ return "image/png";
               let out = "";
               for(const quality of scale===1 ? [0.95, 0.9, 0.85] : [0.85]){
                 out = c.toDataURL(type, quality);
-                if(out.length<=room){ res({ url:out, w:w, h:h, sw:sw, sh:sh }); return; }
+                if(out.length<=room && isPicture(out)){ res({ url:out, w:w, h:h, sw:sw, sh:sh }); return; }
               }
-              step = Math.min(0.97, Math.sqrt(room/out.length)*0.98);
+              if(isPicture(out)) step = Math.min(0.97, Math.sqrt(room/out.length)*0.98);
+              else if(Math.max(w, h)>16383) step = 16383/Math.max(w, h);   // the browser gave "data:,": a WebP side can't be longer than this
             }
             if(scale<=least){ res(null); return; }
             scale = Math.max(least, scale*step);
@@ -16780,32 +16782,37 @@ return "image/png";
     const notes = Object.values(n._sent || {}).filter(Boolean);
     if(notes.length) SENT_NOTES.set(out, notes);
   }
+  // Every picture on the step's picture wires, in order. An older graph can wire a list of pictures into one port.
+  function wiredPictures(n, inp){
+    return Object.keys(inp).filter(k=> PICTURE_PORTS[n.type].test(k)).sort((a,b)=> portIdx(a)-portIdx(b))
+      .flatMap(k=> [].concat(inp[k]).map((url, i)=> ({ port:k, i:i, url:url }))).filter(p=> p.url);
+  }
   // The step's inputs with every picture it will send made to fit, next to its text and any local sound,
   // clip or mesh. An avatar is left out: fitPortrait weighs its picture against the audio of each attempt.
   async function withFittedPictures(n, inp){
-    const re = PICTURE_PORTS[n.type];
     n._sent = null;   // the notes of an earlier run
-    if(!re) return inp;
-    const out = Object.assign({}, inp);
+    if(!PICTURE_PORTS[n.type]) return inp;
+    const out = Object.assign({}, inp), chat = n.type==="llm";
     if(n.type==="inpaint" && out.image==null) out.image = n.fields.image;
-    if(!Object.keys(out).some(k=> re.test(k) && isLocalMedia(out[k]))) return inp;
-    const chat = n.type==="llm", light = JSON.stringify([n.fields, out]);
-    if(light.length < PICTURE_ROOM/2 && !/"blob:/.test(light) && !(chat && out.audio)) return inp;   // the usual case: nothing to do
-    const ports = await sentPicturePorts(n, out);
-    if(!ports.length) return inp;
+    if(!wiredPictures(n, out).some(p=> isLocalMedia(p.url))) return inp;
+    const light = JSON.stringify([n.fields, out]), linked = chat && /^https?:/i.test(out.audio);
+    if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light)) return inp;   // the usual case: nothing to do
+    const sent = await sentPictures(n, out);
+    if(!sent.length) return inp;
     let room = PICTURE_ROOM - textWeight(n.fields);
-    for(const k of ports) if(isLocalMedia(out[k])) out[k] = await urlToDataUrl(out[k]);
+    for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
     for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""]]){
       if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
-      if(isLocalMedia(out[k]) || chat && k==="audio") out[k] = await urlToDataUrl(out[k]);   // a chat model gets a linked track as bytes too
-      if(isLocalMedia(out[k])) room -= out[k].length;
+      // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
+      if(isLocalMedia(out[k]) || linked && k==="audio") room -= (await urlToDataUrl(out[k]).catch(()=> "")).length;
     }
     const mask = n.type==="inpaint" && (out.mask!=null ? out.mask : n.fields.mask);
-    if(mask) room -= (await maskToSource(mask, out.image)).length;
-    const fitted = await fitPictures(ports.map(k=> out[k]), room);
+    if(mask) room -= (await maskToSource(mask, sent[0].url)).length;
+    const fitted = await fitPictures(sent.map(p=> p.url), room);
     if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
     notePictures(n, fitted);
-    ports.forEach((k, i)=>{ out[k] = fitted[i].url; });
+    for(const k in out) if(Array.isArray(out[k])) out[k] = out[k].slice();   // the list belongs to the step it came from
+    sent.forEach((p, i)=>{ if(Array.isArray(out[p.port])) out[p.port][p.i] = fitted[i].url; else out[p.port] = fitted[i].url; });
     return out;
   }
   // An avatar's portrait, made to fit beside the audio (null when the audio is a link). The picture gives way
@@ -16815,7 +16822,7 @@ return "image/png";
     const full = PICTURE_ROOM - textWeight(n.fields), room = full - (audio ? audio.length : 0);
     const fitted = room>0 ? await fitPictures(image ? [image] : [], room) : null;
     if(!fitted){
-      const secs = (full - (isLocalMedia(image) ? Math.min(image.length, PORTRAIT_ROOM) : 0)) / TRIM_CHARS_PER_SEC;
+      const secs = (full - (isLocalMedia(image) ? Math.min(image.length, SHARP_ROOM) : 0)) / TRIM_CHARS_PER_SEC;
       throw new Error(t("This audio is too large to send. Use the Trim audio step to keep {n} seconds or less, then run again.").replace("{n}", Math.floor(secs/5)*5));
     }
     notePictures(n, fitted);
@@ -16853,25 +16860,24 @@ return "image/png";
       try{ return await urlToDataUrl(tmp); } finally { URL.revokeObjectURL(tmp); }
     };
   }
-  // The picture ports this step will really send: its model may lack a role, or take fewer pictures.
-  async function sentPicturePorts(n, inp){
+  // The pictures this step will really send: its model may lack a role, or take fewer of them. (3D steps run in the editor only.)
+  async function sentPictures(n, inp){
     const model = n.fields.model;
-    if(n.type==="inpaint") return ["image"];
     if(n.type==="llm" && !(await chatModelCan(model, "vision"))) return [];
     const counted = n.type==="edit" ? EDIT_IMG_RE : REF_PORT_RE;
-    const ports = Object.keys(inp).filter(k=> PICTURE_PORTS[n.type].test(k) && inp[k]).sort((a,b)=> portIdx(a)-portIdx(b));
+    const wired = wiredPictures(n, inp);
     let left = Infinity;
     if(n.type==="edit"){
       const m = await rawCatItem("image", model);
       if(m) left = +(m.supported_parameters || {}).max_input_images || 1;
-    }else if(ports.some(k=> counted.test(k))){
+    }else if(wired.some(p=> counted.test(p.port))){
       const spec = await modelAllowsRefs(model);
       left = spec && spec.key ? spec.cap : 0;
     }
     const lacks = async (k)=> k==="endframe" ? !(await modelAllowsEndFrame(model)) : k==="keyframe" ? !(await modelAllowsKeyframes(model)) :
       k==="image" && n.type==="vedit" && !(await modelTakesCharacter(model));
     const out = [];
-    for(const k of ports) if(counted.test(k) ? left-- > 0 : !(await lacks(k))) out.push(k);
+    for(const p of wired) if(counted.test(p.port) ? left-- > 0 : !(await lacks(p.port))) out.push(p);
     return out;
   }
   /* ======================================================================
@@ -17660,7 +17666,7 @@ const STEP_SYMBOLS = {
         // leaves the garment slot empty, and slot order is what the model reads.
         var _roles = IMG_INPUT_ROLES[n.fields.model];
         if(_roles){
-          var _gaps = _roles.filter(function(_r,i){ return !inp[i===0?"image":"image"+(i+1)]; });
+          var _gaps = _roles.filter(function(_r,i){ return [].concat(inp[i===0?"image":"image"+(i+1)] || []).length!==1; });   // a list of several can't fill one slot
           if(_gaps.length) throw new Error(t("this model needs {n} images ({roles}) — wire all of them")
             .replace("{n}", String(_roles.length)).replace("{roles}", _roles.map(function(r){ return t(r); }).join(", ")));
         }
@@ -18850,7 +18856,8 @@ const PROMPT_CAPS = {
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const noteCb = (msg)=> onStatus && onStatus(id, "run", msg);
             const ready = await withFittedPictures(rn, inp);
-            checkStopped();
+            checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
+            if(isPaidNanoType(n.type)) checkCredential(credential);
             const njsR = njsRunFor(n.type, rn, ready, runKey, credential);
             return njsR ? njsR(rn, ready, onCostCb, runKey, noteCb) : t.run(rn, ready, ctx, noteCb);
           })();
