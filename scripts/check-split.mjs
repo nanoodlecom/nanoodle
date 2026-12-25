@@ -22,7 +22,7 @@ const code = block(editor); same(code, block(player), "both pages split the same
 const said = [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]);
 ok(said.length === 6 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
 ok(/agent\.hidden = .*\bsplit\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
-for (const [file, text] of [["share-card.mjs", "split:'Split text'"], ["guide/graph-format.html", "<td><code>split</code></td><td>Split text</td>"], ["guide/run-headless.html", "<strong>Split text</strong> work in a browser only"], ["llms-full.txt", "- `split` — ✂️ Split text"]]) ok(read(file).includes(text), file);
+for (const [file, text] of [["share-card.mjs", "split:'Split text'"], ["guide/graph-format.html", "<td><code>split</code></td><td>Split text</td>"], ["guide/run-headless.html", "<strong>Split text</strong>"], ["llms-full.txt", "- `split` — ✂️ Split text"]]) ok(read(file).includes(text), file);
 
 // ---- what it takes ----------------------------------------------------------------------------
 const run = vm.runInNewContext("const t = (s) => s;\n" + code + "\n(text, names, missing) => { try { return runSplit({ fields: { names, missing } }, { text }); } catch (e) { return e.message; } }");

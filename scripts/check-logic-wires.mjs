@@ -85,6 +85,31 @@ const CASES = [
     graph([route("chat"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", ([p]) => said(p) === "from your server"],
   ["the two sides of a Decide can meet again at one input: the side that ran goes on",
     SIDES, "v", (p, n) => n === 2 && said(p[0]) === "side A" && said(p[1]) === "the answer"],
+  // run only if: the wire says whether the step runs, and nothing else
+  ["a yes into “run only if” leaves the typed prompt alone, also when it carries a text",
+    graph([node("t", "text", { text: "the request" }), ask("d", "yes?"), llm("v", { prompt: "typed" })], "t.text > d.text", "d.yes > v.runIf"), "v", ([p], n) => n === 1 && said(p) === "typed" && p.messages.length === 1],
+  ["the side that was not picked keeps the step from running",
+    graph([node("t", "text", { text: "the request" }), ask("d", "yes?"), llm("v", { prompt: "typed" })], "t.text > d.text", "d.no > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "skip" && /run only if/.test(got.note)],
+  ["also when another wire brings its prompt",
+    graph([pic, node("t", "text", { text: "the request" }), ask("d", "yes?"), llm("v")], "pic.image > d.img1", "t.text > v.prompt", "d.no > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "skip"],
+  ["and when another Decide lets it run",
+    graph([pic, ask("d", "yes?"), ask("e", "sure?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "pic.image > e.img1", "d.yes > v.prompt", "e.no > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "skip"],
+  ["of two wires one yes is enough",
+    graph([pic, ask("d", "yes?"), ask("e", "sure?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "pic.image > e.img1", "d.no > v.runIf", "e.yes > v.runIf"), "v", ([p], n) => n === 1 && said(p) === "typed"],
+  ["a step without a text box takes one too",
+    graph([pic, ask("d", "yes?"), node("v", "resize", { width: 4 })], "pic.image > d.img1", "pic.image > v.image", "d.yes > v.runIf"), "v", (_, n, got) => got.status === "done" && !!got.out.image],
+  ["and does not run on the other side",
+    graph([pic, ask("d", "yes?"), node("v", "resize", {})], "pic.image > d.img1", "pic.image > v.image", "d.no > v.runIf"), "v", (_, n, got) => got.status === "skip" && !got.out.image],
+  ["a step that was passed over passes that on, into an input",
+    graph([pic, ask("d", "yes?"), llm("a", { prompt: "side A" }), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.no > a.runIf", "a.text > v.system"), "v", (_, n, got) => n === 0 && got.status === "skip"],
+  ["and into the next “run only if”",
+    graph([pic, ask("d", "yes?"), llm("a", { prompt: "side A" }), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.no > a.runIf", "a.text > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "skip"],
+  ["two sides chosen that way can meet again at one input",
+    graph([pic, ask("d", "yes?"), llm("a", { prompt: "side A" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })], "pic.image > d.img1", "d.yes > a.runIf", "d.no > b.runIf", "a.text > v.prompt", "b.text > v.prompt"), "v", (p, n) => n === 2 && said(p[0]) === "side A" && said(p[1]) === "the answer"],
+  ["any other wire is a yes when something comes through it",
+    graph([maybe("extra"), llm("v", { prompt: "typed" })], "o.text > v.runIf"), "v", ([p], n) => n === 1 && said(p) === "typed"],
+  ["and a no when nothing does: an optional Text left empty switches the step off",
+    graph([maybe(""), llm("v", { prompt: "typed" })], "o.text > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "skip"],
   ["a wired model is sent only the options it has",
     graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
   ["an effort it doesn't list is left to the model",
@@ -163,7 +188,7 @@ function stub() {
 }
 
 if (!chrome) { console.log("⊘ logic-wires: no Chrome, skipped"); process.exit(0); }
-await withPage(stub, async ({ open, run, until }) => {
+await withPage(stub, async ({ open, run, until, send, framed }) => {
   const everyRun = async (where, call) => {
     for (let round = 0; round < 4; round++) {
       if (round === 2) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
@@ -204,6 +229,32 @@ await withPage(stub, async ({ open, run, until }) => {
   await card(CASES.find((x) => x[0].startsWith("JSON mode"))[1], "v");
   ok(/"text": "yes"/.test(await preview()), "and in JSON mode the bare answer: " + await preview());
 
+  // "run only if" on the card: from its menu, and by dropping a wire on the top of a card. The line says what the step waits for.
+  const says = (id) => run(`byId("${id}").el.querySelector(".ifrow").innerText.trim()`), links = () => run(`graph.links.filter((l) => l.to.port === "runIf").map((l) => l.from.node + "." + l.from.port + ">" + l.to.node).join()`);
+  await run(`applyGraphData(${JSON.stringify(graph([{ ...node("d", "decide", { model: "t/decide", mode: "yesno", question: "Is it dark?" }), name: "Night" }, { ...ask("e", "Wide?"), y: 600 }, { ...llm("v", { prompt: "typed" }), x: 400 }, { ...node("w", "combine"), x: 800 }]))}); select(byId("v")); undoMuted = false; 0`);
+  ok(await run(`getComputedStyle(byId("v").el.querySelector(".ifrow")).height`) === "0px" && !await run(`document.querySelectorAll(".ifport").length`), "a card without such a wire has no row or socket for it");
+  await run(`byId("v").el.querySelector(".ifbtn").click(), 0`);
+  c = await run(`[...document.querySelectorAll("#quickadd button")].map((b) => b.dataset.act).join() + " " + (document.activeElement.closest("#quickadd") ? "focus" : "")`);
+  ok(c === "use:yes:d,use:no:d,use:yes:e,use:no:e,new:compare,new:decide focus", "the menu lists both answers of every yes or no question: " + c);
+  await run(`document.querySelector('#quickadd [data-act="use:yes:d"]').click(), 0`);
+  ok(await links() === "d.yes>v" && /^runs only if: Night yes/.test(await says("v")) && await run(`byId("d").fields.branch === true && !byId("v").el.querySelector('textarea[data-f="prompt"]').disabled`), "picking one wires it, turns the answers on, and leaves the prompt open: " + await says("v"));
+  await run("undo(), 0");
+  ok(await links() === "" && await run(`!byId("d").fields.branch`), "one Undo takes both back");
+  const spot = async (find) => JSON.parse(await run(`(() => { const r = (${find}).getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`));
+  const press = (type, [x, y]) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+  const drag = async (port, to) => { const from = await spot(`document.querySelector('.port[data-node="e"][data-port="${port}"]')`), at = await spot(to); await press("mousePressed", from); await press("mouseMoved", at); const offered = await run(`[...document.querySelectorAll(".ifport.offer")].map((p) => p.dataset.node).sort().join()`); await press("mouseReleased", at); return offered; };
+  await run(`{ const w = byId("d"); fitView?.(); } 0`);
+  c = await drag("no", `byId("w").el.querySelector("header .ttl")`);
+  ok(c === "d,v,w" && await links() === "e.no>w" && /^runs only if: Decide no/.test(await says("w")) && !await run(`document.querySelectorAll(".ifport.offer").length`), `a no dropped on the top of Combine, which has no text input: ${c} ${await links()} ${await says("w")}`);
+  await drag("text", `byId("v").el.querySelector("header .ttl")`);
+  ok(await links() === "e.no>w", "an ordinary text says nothing about running: " + await links());
+  await run(`connect("d", "text", "v", "prompt"); byId("d").fields.branch = true; connect("d", "yes", "w", "runIf"); undoMuted = true; 0`);
+  ok(await links() === "e.no>w,d.yes>w" && /^runs only if: Decide no or Night yes/.test(await says("w")), "a second answer joins the first: " + await says("w"));
+
+  await run(`inEditor(${JSON.stringify(graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > v.runIf"))}, "v")`);
+  c = await run(`(() => { const had = resultStands(byId("v")); removeLink(graph.links.at(-1).id); return [had, resultStands(byId("v")), document.querySelector("#runest").textContent].join(); })()`);
+  ok(/^true,true,/.test(c), "taking that wire away leaves the finished result good: " + c);
+
   // The advanced options are those of the wired model. What is saved for the typed one comes back with it.
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(graph([node("m", "text", { text: "t/effort" }), llm("v", SAVED)], "m.text > v.model"))}); const v = byId("v"), seen = [];
     const look = () => seen.push([...v.el.querySelectorAll("[data-lf]")].map((x) => x.dataset.lf === "reasoningEffort" ? x.value + " of " + [...x.options].map((o) => o.value) : x.dataset.lf).join(" "));
@@ -241,6 +292,9 @@ await withPage(stub, async ({ open, run, until }) => {
 
   await open("/play.html", "!!window.NoodleApp?.runGraph");
   await everyRun("player", "inPlayer");
+  c = JSON.parse(await run(`(() => { const g = NoodleApp.materialize(${JSON.stringify(graph([ask("d", "yes?"), llm("a", { prompt: "side A" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "typed" })], "d.no > a.runIf", "b.text > v.runIf"))});
+    return JSON.stringify([NoodleApp.describeGraph(g), NoodleApp.deriveOutputs(g).map((n) => n.id).join()]); })()`));
+  ok(/runs only if Decide says no/.test(c[0]) && c[1] === "a,b,v", "the app's outline names the condition, and a result that only lets a step run is still shown: " + c.join(" "));
 
   // An app as its visitors see it, mounted on a bare page.
   const app = async (g) => {
@@ -255,6 +309,12 @@ await withPage(stub, async ({ open, run, until }) => {
   await app(graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"));
   c = await run(`(async () => { document.querySelector("#app-run").click(); const said = () => document.querySelector("#app-prog").textContent; for (let i = 0; i < 200 && !/Finished|Done/.test(said()); i++) await new Promise((r) => setTimeout(r, 50)); return said(); })()`);
   ok(/1 error/.test(c) && /returned no text/.test(c) && !/✓ Done/.test(c), "an app whose only result went missing says why on the page: " + c);
+  // The command-line runners don't know "run only if", so the page doesn't offer to copy such an app for a terminal.
+  for (const [to, hidden] of [["v.prompt", false], ["v.runIf", true]]) {
+    await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > " + to)))}), 0`);
+    await open("/play.html?form", "document.readyState === 'complete'"); await framed.until(`!!document.querySelector("#app-run")`, 20000);
+    ok(await run(`document.getElementById("agentbtn").hidden`) === hidden, `the terminal button with ${to}: ${hidden ? "hidden" : "shown"}`);
+  }
 }).catch((e) => ok(false, e.message));
 
 console.log(failed ? `✗ logic-wires: ${failed} of ${passed + failed} failed` : `✓ logic-wires: typed text, wired text and Decide's yes and no reach the request the same way in the editor, the player and both engines (${passed} checks)`);

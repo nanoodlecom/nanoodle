@@ -16341,6 +16341,22 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "{setting} got “{value}” from its wire. Use yes or no.":{es:"{setting} recibió «{value}» por su cable. Usa «yes» o «no».",fr:"{setting} a reçu « {value} » par son fil. Utilisez « yes » ou « no ».",de:"{setting} bekam „{value}“ über die Leitung. Nimm „yes“ oder „no“.",pt:"{setting} recebeu “{value}” pelo fio. Use “yes” ou “no”.",ja:"{setting}に「{value}」が届きました。「yes」か「no」を使ってください。"},
+  "A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.":{es:"Un sí o no solo decide si un paso se ejecuta, así que no puede activar ni desactivar «{setting}». Conéctalo a «ejecutar solo si».",fr:"Un oui ou non décide seulement si une étape s’exécute, il ne peut donc pas activer ou désactiver « {setting} ». Reliez-le à « exécuter seulement si ».",de:"Ein Ja oder Nein entscheidet nur, ob ein Schritt läuft. „{setting}“ kann es nicht ein- oder ausschalten. Verbinde es stattdessen mit „nur ausführen, wenn“.",pt:"Um sim ou não só decide se uma etapa é executada, por isso não pode ligar nem desligar “{setting}”. Conecte-o a “executar só se”.",ja:"「はい」「いいえ」の配線は、ステップを実行するかどうかだけを決めます。「{setting}」のオン・オフはできません。代わりに「条件つきで実行」につないでください。"},
+  "Yes, if the text":{es:"Sí, si el texto",fr:"Oui, si le texte",de:"Ja, wenn der Text",pt:"Sim, se o texto",ja:"「はい」になる条件：テキストが"},
+  "This number or word":{es:"Este número o palabra",fr:"Ce nombre ou ce mot",de:"Diese Zahl oder dieses Wort",pt:"Este número ou palavra",ja:"この数値または言葉"},
+  "yes":{es:"sí",fr:"oui",de:"ja",pt:"sim",ja:"はい"},
+  "no":{es:"no",fr:"non",de:"nein",pt:"não",ja:"いいえ"},
+  "is at least":{es:"es como mínimo",fr:"vaut au moins",de:"mindestens so groß ist wie",pt:"é no mínimo",ja:"次の値以上"},
+  "is at most":{es:"es como máximo",fr:"vaut au plus",de:"höchstens so groß ist wie",pt:"é no máximo",ja:"次の値以下"},
+  "equals":{es:"es igual a",fr:"est égal à",de:"gleich ist wie",pt:"é igual a",ja:"次と等しい"},
+  "contains":{es:"contiene",fr:"contient",de:"enthält",pt:"contém",ja:"次を含む"},
+  "Type what to compare with.":{es:"Escribe con qué comparar.",fr:"Saisissez la valeur à comparer.",de:"Gib ein, womit verglichen wird.",pt:"Digite com o que comparar.",ja:"比べる値を入力してください。"},
+  "“{value}” is not one number. Type one number to compare with.":{es:"«{value}» no es un solo número. Escribe un número con el que comparar.",fr:"« {value} » n’est pas un seul nombre. Saisissez un nombre à comparer.",de:"„{value}“ ist keine einzelne Zahl. Gib eine Zahl zum Vergleichen ein.",pt:"“{value}” não é um único número. Digite um número para comparar.",ja:"「{value}」は1つの数値ではありません。比べる数値を1つ入力してください。"},
+  "There is no text to compare.":{es:"No hay texto que comparar.",fr:"Il n’y a pas de texte à comparer.",de:"Es gibt keinen Text zum Vergleichen.",pt:"Não há texto para comparar.",ja:"比べるテキストがありません。"},
+  "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only.":{es:"«{text}» no es un solo número, así que no se puede comparar. Haz que el paso anterior responda solo con un número.",fr:"« {text} » n’est pas un seul nombre et ne peut donc pas être comparé. Demandez à l’étape précédente de répondre uniquement par un nombre.",de:"„{text}“ ist keine einzelne Zahl und lässt sich nicht vergleichen. Lass den Schritt davor nur mit einer Zahl antworten.",pt:"“{text}” não é um único número e não pode ser comparado. Faça a etapa anterior responder só com um número.",ja:"「{text}」は1つの数値ではないため比べられません。前のステップが数値だけで答えるようにしてください。"},
+  "skipped — “run only if” said no":{es:"omitido: no se cumple «ejecutar solo si»",fr:"ignoré : « exécuter seulement si » n’est pas rempli",de:"übersprungen: „nur ausführen, wenn“ trifft nicht zu",pt:"ignorado: “executar só se” não se cumpriu",ja:"スキップ：実行の条件を満たしていません"},
+  "skipped — branch not selected":{es:"omitido: esta rama no se eligió",fr:"ignoré : cette branche n’a pas été choisie",de:"übersprungen: dieser Zweig wurde nicht gewählt",pt:"ignorado: este ramo não foi escolhido",ja:"スキップ：この分岐は選ばれませんでした"},
   "Play":{es:"Jugar",fr:"Jouer",de:"Spielen",pt:"Jogar",ja:"プレイ"},
   "full screen":{es:"pantalla completa",fr:"plein écran",de:"Vollbild",pt:"tela cheia",ja:"全画面"},
   "Game":{es:"Juego",fr:"Jeu",de:"Spiel",pt:"Jogo",ja:"ゲーム"},
@@ -17811,27 +17827,31 @@ window.NoodleApp = (function () {
     image:"size aspect variations seed", edit:"size aspect variations seed", inpaint:"size aspect variations seed",
     tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
     vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
-    music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+    music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
     tts:"voice language speed response_format", transcribe:"language",
     trim:"start length", extractaudio:"start length", trimvideo:"start length",
+    llm:"temperature showThinking", resize:"width height",
   };
   const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
   function isSettingPort(type, port){
     return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
   }
-  // The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
+  // The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
+  // the one of the keyboard, the real one or a short dash, right before the number.
   // null when there is none, more than one, or one of something else ("3 shots" is no length).
   function wiredNumber(text, time){
     const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
     if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
     const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
     if(all.length!==1) return null;
-    const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
-    const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
+    const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+    const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
     if(!isFinite(x) || /^\s*%/.test(rest)) return null;
     const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
     return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
   }
+  // What a text says about a switch, or null.
+  const wiredSwitch = (text)=> /^(yes|on|true|1)$/i.test(text) ? true : /^(no|off|false|0)$/i.test(text) ? false : null;
   // The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
   // word }. null when it names none, or more than one.
   const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
@@ -17897,13 +17917,14 @@ window.NoodleApp = (function () {
     const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
     return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
   }
-  // What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
-  // switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+  // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
+  // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
   function wiredOption(type, it, key, opts){
     const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
     if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
     if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
     if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+    if(d.type==="switch" || d.type==="boolean") return { onoff:true };
     const options = selOpts(d);
     return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
   }
@@ -17914,10 +17935,11 @@ window.NoodleApp = (function () {
     if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
     return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
   }
-  // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+  // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
   // base: those on the card, in this form. it: the catalog entry with the model's own options.
   function wiredSettingDefs(type, base, it, fields){
     if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+    if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
     const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
     if(image) out.push({ port:"seed", label:"Seed", int:true });
     if(!OPTION_WIRES.test(type) || !it) return out;
@@ -17934,7 +17956,7 @@ window.NoodleApp = (function () {
     const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
     const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
     const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
-    const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+    const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
       : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
     const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
     return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
@@ -17981,7 +18003,10 @@ window.NoodleApp = (function () {
         if(d.match) fields[key] = d.match;
         continue;
       }
-      if(text && d.options){
+      if(d.onoff){
+        if(!text) continue;   // nothing to read: the switch stays as it is
+        v = wiredSwitch(text);
+      }else if(text && d.options){
         v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
         if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
       }else if(text){
@@ -18002,7 +18027,7 @@ window.NoodleApp = (function () {
         if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
       }
       if(step!=null) fields[own.port] = step;
-      if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+      if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, d.onoff ? t(v ? "on" : "off") : String(v)]];
     }
     // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
     const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
@@ -18012,6 +18037,84 @@ window.NoodleApp = (function () {
     }
     return { bad, set };
   }
+  // ---------- run only if ----------
+  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t().
+  // A wire into the port "runIf" of a step says whether the step runs, and nothing else: it brings no value and changes no
+  // setting. It is open when something comes through it, and of several such wires one open wire is enough. The other wires
+  // of the step keep their own rule beside it.
+  const takesRunIf = (type)=> !/^(text|choice|upload|aupload|vupload|mupload|dupload|comment)$/.test(type);
+  // A step that answers on one of its two ports, yes and no. A wire from one of those.
+  const answersYesNo = (n)=> n?.type==="compare" || n?.type==="decide" && n.fields?.branch===true;
+  const isAnswer = (l, find)=> /^(yes|no)$/.test(l.from.port) && answersYesNo(find(l.from.node));
+  // Such a wire can't turn a switch: it brings the text that was judged, and on the other answer the step doesn't run at all.
+  // What to say about it, or "". kit: what the page knows of the model (see fillWiredSettings).
+  function answerAtSwitch(l, kit, fields, find){
+    const type = find(l.to.node)?.type, d = isAnswer(l, find) && isSettingPort(type, l.to.port) && wiredSettingDefs(type, kit.base(fields), kit.it, fields).find(d=> d.onoff && d.port===l.to.port);
+    return d ? t("A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.").replace("{setting}", ()=> t(d.label)) : "";
+  }
+  // Can an answer keep a step of this workflow from running?
+  const canPassOver = (links, find)=> links.some(l=> l.to.port==="runIf" || isAnswer(l, find));
+  // The wires into a step that can keep it from running, in sets: it runs when every set has an open wire.
+  function runSets(into, answers, routed){
+    const rest = into.filter(l=> l.to.port!=="runIf"), sides = rest.filter(answers);
+    return [into.filter(l=> l.to.port==="runIf"), sides.length ? sides : rest.filter(l=> routed(l.from.node))].filter(set=> set.length);
+  }
+  // Which steps of a run are passed over, once those before them have settled. null when every step runs. The rule of
+  // planBranches in the library, with "run only if" and Compare added. order: the steps of the run, each after those it needs.
+  function planRoutes(links, order, find){
+    if(!canPassOver(links, find)) return null;
+    const answers = new Set(links.filter(l=> isAnswer(l, find)));
+    const into = new Map(order.map(id=> [id, []])), sets = new Map(), skipped = new Map();
+    for(const l of links) into.get(l.to.node)?.push(l);
+    for(const id of order){
+      const own = runSets(into.get(id), l=> answers.has(l), from=> sets.has(from));
+      if(own.length) sets.set(id, own);
+    }
+    const closed = (l, outOf)=>{
+      if(skipped.has(l.from.node)) return true;
+      const out = outOf(l.from.node), side = answers.has(l) && out?.decision?.branch;
+      return answers.has(l) ? /^(yes|no)$/.test(side) && side!==l.from.port : l.to.port==="runIf" && !!out && !String(out[l.from.port] ?? "").trim();
+    };
+    return {
+      // The wires that bring something, or null when the step is passed over.
+      // outOf(id): what a step gave, or null when it failed.
+      activeLinks(id, outOf){
+        const shut = sets.get(id)?.find(set=> set.every(l=> closed(l, outOf)));
+        if(shut){ skipped.set(id, shut[0].to.port==="runIf" ? "skipped — “run only if” said no" : "skipped — branch not selected"); return null; }
+        return into.get(id).filter(l=> !closed(l, outOf));
+      },
+      why:(id)=> skipped.get(id),   // what the card of such a step says
+    };
+  }
+  // ---------- Compare ----------
+  // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
+  // does from a Decide.
+  const COMPARE_WAYS = [["at least", "is at least"], ["at most", "is at most"], ["equals", "equals"], ["contains", "contains"]];
+  const compareWay = (f)=> COMPARE_WAYS.some(w=> w[0]===f.op) ? f.op : "at least";
+  const comparedNumber = (text)=> wiredNumber(String(text).replace(/%/g, ""));   // read as a setting reads one. 85% counts as 85
+  const shortText = (text, most)=> text.length>most ? text.slice(0, most)+"…" : text;
+  // Why a Compare can't answer whatever text arrives, or "". Asked before anything is paid.
+  function compareProblem(n, links){
+    const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port);
+    return n.type!=="compare" || wired("text") && wired("value") ? "" : wired("text") ? compareValueProblem(n.fields) : t("There is no text to compare.");
+  }
+  function compareValueProblem(f){
+    const want = String(f.value ?? "").trim();
+    if(!want) return t("Type what to compare with.");
+    return !/^at /.test(compareWay(f)) || comparedNumber(want)!=null ? "" : t("“{value}” is not one number. Type one number to compare with.").replace("{value}", ()=> shortText(want, 60));
+  }
+  function runCompare(f, input){
+    const want = String(f.value ?? "").trim(), way = compareWay(f), text = String(input ?? "").trim(), wrong = input==null ? t("There is no text to compare.") : compareValueProblem(f);
+    if(wrong) throw new Error(wrong);
+    const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> flat(s).replace(/^["'*_\x60 ]+|["'*_\x60.,;! ]+$/g, "") || flat(s);   // "Yes." is yes
+    const got = way==="contains" || way==="equals" && !/^[-−–]?[\d.,]+ ?%?$/.test(want) ? null : comparedNumber(text), limit = got==null ? null : comparedNumber(want);
+    if(got==null && /^at /.test(way)) throw new Error(t(text ? "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only." : "There is no text to compare.").replace("{text}", ()=> shortText(text, 60)));
+    const yes = way==="at least" ? got>=limit : way==="at most" ? got<=limit : way==="contains" ? flat(text).includes(flat(want)) : got!=null && got===limit || bare(text)===bare(want);
+    const branch = yes ? "yes" : "no";
+    return { [branch]:text || branch, decision:{ branch, bare:!text, saw:got!=null ? String(got) : shortText(text, 60) } };
+  }
+  // What the card and an app show: the answer, and what it was about.
+  const compareSummary = (out)=> out?.decision ? [t(out.decision.branch), out.decision.saw].filter(Boolean).join(" · ") : "";
   /* === VIDEO-REFERENCE-END === */
   function inputVideoSecondRate(pricing, fields, ctx){
     const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
@@ -18472,7 +18575,7 @@ window.NoodleApp = (function () {
       usd+=u; priced++; if(SETTING_MODEL_KIND[n.type]!=="image" || imageFloor) exact=false;
     }
     COST.estUsd = priced ? usd : null;   // PER-RUN (one lane) forecast — the pre-flight guard scales it by RUNS_N
-    COST.branchEstimate = STATE.graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && STATE.graph.byId(l.from.node)?.fields?.branch===true);
+    COST.branchEstimate = canPassOver(STATE.graph.links, STATE.graph.byId);
     // gifUnknown rides on the forecast so paintRunCost stays extractable (check-run-gating lifts it alone).
     // An earlier step still has to bring a setting that decides the price (twin of the editor's priceWaits).
     const waits = typeof wiredSettingsPlay==="function" && nodes.some(n=> wiredSettingsPlay(n).waiting.some(port=> !/^(seed|voice|language|speed|response_format|start|length)$/.test(port)));
@@ -21439,6 +21542,7 @@ const STEP_SYMBOLS = {
   "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
   "game":["game","M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"],
   "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
+  "compare":["text","M6 3L18 9L6 15M6 20H18"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
@@ -21515,6 +21619,10 @@ const STEP_SYMBOLS = {
     split: {
       em:"✂️", title:"Split text", inputs:[{name:"text", type:"text"}], outputs:(n)=> splitNames(n.fields).map(name=> ({ name, type:"text", own:true })),
       run: async (n, inp)=> runSplit(n, inp)
+    },
+    compare: {
+      em:"📏", title:"Compare", inputs:[{name:"text", type:"text"}], outputs:[{name:"yes", type:"text"},{name:"no", type:"text"}],
+      run: async (n, inp)=> runCompare(n.fields, inp.text)
     },
     llm: {
       em:"🧠", title:"LLM", inputs:[], imageInputs:"vision", audioInput:"audio_input", videoInput:"video_input", documentInput:"pdf_upload", outputs:[{name:"text", type:"text"}],
@@ -22520,7 +22628,7 @@ const PROMPT_CAPS = {
   // that do not have an inline socket in every canvas view.
   const WIRE_INPUT_FIELDS = {
     text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-    join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+    join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
     vision:"model q", decide:"model mode question options levels gate",
     image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
     edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
@@ -22557,6 +22665,7 @@ const PROMPT_CAPS = {
     if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
     if(t.charInput && port==="image") return true;
     if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
+    if(port==="runIf") return takesRunIf(n.type);
     if(typeof isSettingPort==="function" && isSettingPort(n.type, port)) return true;
     return Object.hasOwn(WIRE_INPUT_FIELDS, n.type) && WIRE_INPUT_FIELDS[n.type].split(" ").includes(port);
   }
@@ -22623,7 +22732,7 @@ const PROMPT_CAPS = {
   function competingInputMessage(links, include){
     const destinations = new Map();
     for(const link of links){
-      if(!include(link)) continue;
+      if(link.to.port==="runIf" || !include(link)) continue;   // that port brings nothing, so it takes several
       const {from, to} = link;
       let ports = destinations.get(to.node);
       if(!ports) destinations.set(to.node, ports = new Map());
@@ -22641,6 +22750,7 @@ const PROMPT_CAPS = {
     const port = link.from.port;
     if(/^(endpoint|render3d|vframes)$/.test(source.type)) return false;
     if(source.type==="sprite-stack-render") return port==="image";
+    if(source.type==="compare") return false;   // one of its two
     if(source.type==="decide") return port==="text" || port==="decision";
     const outputs = NODE_TYPES[source.type].outputs;
     return Array.isArray(outputs) && outputs.some(p=>p.name===port);
@@ -22661,6 +22771,7 @@ const PROMPT_CAPS = {
     const pending = [];
     for(const {from,to} of links){
       const node = byId(from.node);
+      if(to.port==="runIf" || node?.type==="compare"){ pending.push(to.node); continue; }
       if(node?.type!=="decide") continue;
       const f = node.fields || {};
       const controls = f.branch===true ? (from.port==="yes" || from.port==="no")
@@ -22684,9 +22795,9 @@ const PROMPT_CAPS = {
   function typedFieldStays(n, l, src, out, mode){
     const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
     if(/^(text|dupload)$/.test(src.type) && l.from.port==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
-    if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+    if(!answersYesNo(src) || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
     const typed = n.fields?.[port];
-    return (n.type==="decide" && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
+    return (/^(decide|compare)$/.test(n.type) && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
     return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
@@ -22744,13 +22855,13 @@ const PROMPT_CAPS = {
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
       if(wire && !later) await fitWiredModel(rn);
       const kit = await settingKitPlay(n.type, rn.fields.model);
-      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts)).find(Boolean)
+      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
         || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
     for(const id of ids){
-      const problem = documentProblem(byId(id), graph.links.filter(l=> ids.has(l.to.node)));
-      if(problem) throw new Error(problem);
+      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links) || compareProblem(byId(id), links);
+      if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){
       const model = to.port==="document" && ids.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
@@ -22769,13 +22880,7 @@ const PROMPT_CAPS = {
     const r = topoOrder(graph, ids);
     const credential = currentCredential();
     const {cache:RUN_CACHE, work:NODE_WORK} = accountRunState(credential);
-    let branches = null;
-    if(graph.nodes.some(n=> n.type==="decide" && n.fields.branch===true) ||
-       graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && byId(l.from.node)?.type==="decide")){
-      const engine = window.NanoodleEngine;
-      if(!engine?.planBranches) throw new Error("Branch routing is unavailable in this app export.");
-      branches = engine.planBranches(graph, r.order);
-    }
+    const branches = planRoutes(graph.links, r.order, byId);
     if(opts.onStart) opts.onStart(r.order.slice(), r.cyclic.slice());
     r.cyclic.forEach(id=> onStatus && onStatus(id, "error", "cycle detected"));
     checkStopped();
@@ -22810,7 +22915,7 @@ const PROMPT_CAPS = {
         if(t.note) return;   // annotation node — nothing to run, no cost, no status
         let activeLinks = branches ? branches.activeLinks(id, src=> failed.has(src) ? null : runOutputs.get(src)) : graph.links;
         if(activeLinks===null){
-          onStatus && onStatus(id, "skip", "skipped — branch not selected");
+          onStatus && onStatus(id, "skip", branches.why(id));
           return;
         }
         const activeDeps = branches ? activeLinks.map(l=> l.from.node) : deps;
@@ -22827,7 +22932,7 @@ const PROMPT_CAPS = {
           failed.add(id); if(!used) nodeErrors++;
           onStatus && onStatus(id, used ? "skip" : "error", noPortMessage(other, byId)); return;
         }
-        activeLinks = activeLinks.filter(l=> l.to.node===id && wireValue(l)!=null);
+        activeLinks = activeLinks.filter(l=> l.to.node===id && l.to.port!=="runIf" && wireValue(l)!=null);
         const conflict = still || competingInputMessage(activeLinks, ()=>true);
         if(conflict){
           failed.add(id); nodeErrors++;
@@ -23181,7 +23286,7 @@ const PROMPT_CAPS = {
     return graph.nodes.filter(n=>{
       const t = NODE_TYPES[n.type];
       if(n.unknown || !t?.outputs || !t.outputs.length) return false;
-      return !graph.links.some(l=> l.from.node===n.id);
+      return !graph.links.some(l=> l.from.node===n.id && (l.to.port!=="runIf" || isAnswer(l, graph.byId)));   // a result that only lets a step run is still one to show
     });
   }
   function primaryOutputPort(n){
@@ -23331,6 +23436,8 @@ const PROMPT_CAPS = {
     extractaudio:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" }],
     join:    [{ f:"sep", label:"Separator (use \\n for a line break)", kind:"text", def:" " }],
+    compare: [{ f:"op", label:"Yes, if the text", kind:"select", options:COMPARE_WAYS, def:"at least" },
+              { f:"value", label:"This number or word", kind:"text" }],
     // On-device processing nodes — no model, but their knobs must stay swappable in the app or the
     // authored trim/join/stitch settings become frozen (combine/soundtrack/vframes were missing).
     combine: [{ f:"dedup", label:"Trim duplicate seam frame", kind:"boolean", def:true }],
@@ -24163,6 +24270,7 @@ const PROMPT_CAPS = {
     // A setting goes by the name on its control, not by its key.
     const names = { response_format:"Format", num_samples:"Samples", music_mode:"What to do with the track", strength:"Strength", repainting_start:"Repaint or extend from (sec)", repainting_end:"Repaint or extend to (sec)" };
     const defs = (has)=> Object.entries(has).filter(([, d])=> d).map(([port, d])=> ({ port, label:names[port] || port, time:/duration|_(start|end)$/.test(port), ...d }));
+    if(type==="llm") return { listed:true, known:true, it:null, base:()=> defs({ temperature:!tempLocked(model) && { min:0, max:2 }, showThinking:(!m?.capabilities || m.capabilities.reasoning) && { label:"show thinking", onoff:true } }) };
     if(type==="transcribe"){
       const langs = sp.supported_languages || [];
       return { listed, known, it:null, base:()=> defs({ language:{ ...list(["auto", ...langs]), own:v=> !langs.length && !/\s/.test(v) } }) };
@@ -24173,6 +24281,7 @@ const PROMPT_CAPS = {
       const range = (d)=> Array.isArray(d) ? list(d.filter(v=> v!=="text")) : d ? { min:d.min, max:d.max } : null;
       const has = { voice:sp.voices?.length && { ...list(sp.voices), own:ownVoice }, language:lang.length && list(lang.some(v=> /^(auto|)$/i.test(v)) ? lang : ["", ...lang]),
         speed:{ min:0.25, max:2 }, seed:{ int:true }, response_format:list(files), duration:sp.min_duration!=null && sp.max_duration!=null && { min:sp.min_duration, max:sp.max_duration },
+        instrumental:!/(^|[\/\s._-])sfx|sound[\s_-]?effects?/i.test(m?.id + " " + m?.name) && { onoff:true, label:"Instrumental (no vocals)" },
         [pr.multiplier_parameter || ""]:samples, music_mode:range(sp.music_mode), strength:range(sp.strength), repainting_start:range(sp.repainting_start), repainting_end:range(sp.repainting_end) };
       return { listed, known, it:null, base:()=> m ? defs(has) : [] };
     }
@@ -24444,6 +24553,7 @@ const PROMPT_CAPS = {
     dupload:"a PDF or text file the user uploads",
     join:   "joins two pieces of text into one",
     split:  "takes fields out of a JSON answer, or lines out of a list",
+    compare:"answers yes or no without a model: is a number high enough, is a word in the text",
     llm:    "writes text from a prompt",
     image:  "generates an image from a text prompt",
     edit:   "edits an existing image following an instruction",
@@ -24490,6 +24600,7 @@ const PROMPT_CAPS = {
       const fedPorts = new Set(incoming.map(l=> l.to.port));   // a link into a field overrides its inline value
       const fed = incoming.map(l=>{
         const src = graph.byId(l.from.node);
+        if(l.to.port==="runIf") return "runs only if " + nameOf(src) + (isAnswer(l, graph.byId) ? " says " + l.from.port : " brings something");
         return nameOf(src) + "'s " + l.from.port + " feeds this step's " + l.to.port;
       });
       const f = n.unknown ? {} : n.fields || {};
@@ -24766,7 +24877,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|compare)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -25535,8 +25646,8 @@ const PROMPT_CAPS = {
   // Returns null when the node produced nothing renderable on its primary port.
   function resultCard(n, badge){
     if(n.type==="vframes") return vframesCard(n, badge);
-    const split = n.type==="split" && n.out, out = split ? { text:splitSummary(split) } : n.out || {};
-    let port = split ? { name:"text", type:"text" } : primaryOutputPort(n);
+    const says = !n.out ? null : n.type==="split" ? splitSummary(n.out) : n.type==="compare" ? compareSummary(n.out) || null : null, out = says!=null ? { text:says } : n.out || {};
+    let port = says!=null ? { name:"text", type:"text" } : primaryOutputPort(n);
     // ⚖️ Decide pick: the winning image IS the result; its "image N" answer rides as a caption below.
     const decidePick = n.type==="decide" && out.decision && out.decision.mode==="pick" && !!out.image;
     if(decidePick) port = { name:"image", type:"image" };
@@ -25812,7 +25923,7 @@ const PROMPT_CAPS = {
     for(const n of (STATE.outputs || [])){
       // Settings can turn a sprite still into a movie. Frames and decisions
       // can also produce several different results from one step.
-      if(["vframes", "sprite-stack-render", "decide"].includes(n.type)) return [];
+      if(["vframes", "sprite-stack-render", "decide", "compare"].includes(n.type)) return [];
       const port = primaryOutputPort(n).type;
       const k = KIND[n.type] || (["text","image","video"].includes(port) ? port : port==="audio" ? "speech" : null);
       if(!k) return [];
@@ -25873,7 +25984,7 @@ const PROMPT_CAPS = {
   function rememberLiveOut(n){
     if(!n || !n.id) return;
     var port = primaryOutputPort(n);
-    var val = n.type==="split" && n.out ? splitSummary(n.out) : n.out && n.out[port.name];
+    var val = n.type==="split" && n.out ? splitSummary(n.out) : n.type==="compare" ? compareSummary(n.out) || null : n.out && n.out[port.name];
     if(val==null || port.type==="document") return;   // someone's own file stays out of the link
     var entry = { id:n.id, type:n.type, port:port.name||"out", ptype:port.type||"text", v:null };
     if(port.type==="image"){
@@ -29687,7 +29798,8 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1))
+      || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
