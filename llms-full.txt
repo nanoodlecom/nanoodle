@@ -310,7 +310,7 @@ The editor registers 50 node types. Titles and one-line descriptions below are t
 - `aupload` — 🎤 Audio input: Upload an audio clip
 - `vupload` — 📹 Video input: Upload a video clip
 - `dupload` — 📄 Document input: Upload a PDF, or a .txt, .md or .csv file
-- `mupload` — 📦 3D input: Upload a GLB, a self-contained glTF, or a Gaussian PLY
+- `mupload` — 📦 3D input: Upload a GLB, FBX, OBJ, STL, self-contained glTF or Gaussian PLY
 - `choice` — 🔘 Choice: A dropdown the app user picks from — the selected line is the value on the wire
 
 ### 3D

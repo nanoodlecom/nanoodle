@@ -16669,6 +16669,8 @@ window.NoodleApp = (function () {
   "Pictures sent at {size} to fit the size limit.":{es:"Imágenes enviadas a {size} para no superar el límite de tamaño.",fr:"Images envoyées en {size} pour respecter la limite de taille.",de:"Bilder mit {size} gesendet, damit sie unter der Größengrenze bleiben.",pt:"Imagens enviadas em {size} para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、画像を {size} で送信しました。"},
   "Used the first {used} s of {total} s of audio.":{es:"Se usaron los primeros {used} s de {total} s de audio.",fr:"Seules les {used} premières secondes sur {total} s d’audio ont été utilisées.",de:"Es wurden die ersten {used} s von {total} s Audio verwendet.",pt:"Foram usados os primeiros {used} s de {total} s de áudio.",ja:"音声 {total} 秒のうち、最初の {used} 秒を使用しました。"},
   "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.":{es:"Este archivo 3D es demasiado grande para enviarlo: {size} MB, y el límite es de unos 3 MB. Usa un archivo más pequeño o pon en la entrada 3D un enlace público al archivo.",fr:"Ce fichier 3D est trop volumineux pour être envoyé : {size} Mo, pour une limite d’environ 3 Mo. Utilisez un fichier plus petit, ou donnez à l’entrée 3D un lien public vers celui-ci.",de:"Diese 3D-Datei ist zu groß zum Senden: {size} MB, das Limit liegt bei etwa 3 MB. Nimm eine kleinere Datei oder gib dem 3D-Eingang einen öffentlichen Link darauf.",pt:"Este arquivo 3D é grande demais para enviar: {size} MB, e o limite é de cerca de 3 MB. Use um arquivo menor ou dê à entrada 3D um link público para ele.",ja:"この 3D ファイルは大きすぎて送れません（{size} MB、上限は約 3 MB）。小さいファイルを使うか、3D 入力に公開リンクを入れてください。"},
+  "This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.":{es:"Este archivo 3D es {format} y {node} acepta {opens}. Guárdalo como GLB o conviértelo antes con un paso Modelo 3D.",fr:"Ce fichier 3D est au format {format}, et {node} accepte {opens}. Enregistrez-le en GLB ou convertissez-le d’abord avec une étape Modèle 3D.",de:"Diese 3D-Datei ist {format}, und {node} nimmt {opens}. Speichere sie als GLB oder wandle sie zuerst mit einem Schritt „3D-Modell“ um.",pt:"Este arquivo 3D é {format}, e {node} aceita {opens}. Salve como GLB ou converta antes com um passo Modelo 3D.",ja:"この 3D ファイルは {format} で、{node}で使えるのは {opens} です。GLB で保存するか、先に「3Dモデル」ステップで変換してください。"},
+  "The colors of this OBJ are in another file, so they get lost.":{es:"Los colores de este OBJ están en otro archivo y se pierden.",fr:"Les couleurs de cet OBJ sont dans un autre fichier et sont perdues.",de:"Die Farben dieser OBJ stehen in einer anderen Datei und gehen verloren.",pt:"As cores deste OBJ estão em outro arquivo e se perdem.",ja:"この OBJ の色は別のファイルにあるため、失われます。"},
   "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.":{es:"Esta página no puede leer el archivo 3D de este enlace. Guarda el archivo y súbelo en una entrada 3D.",fr:"Cette page ne peut pas lire le fichier 3D derrière ce lien. Enregistrez le fichier, puis importez-le dans une entrée 3D.",de:"Diese Seite kann die 3D-Datei hinter diesem Link nicht lesen. Speichere die Datei und lade sie dann in einem 3D-Eingang hoch.",pt:"Esta página não consegue ler o arquivo 3D deste link. Salve o arquivo e envie-o em uma entrada 3D.",ja:"このページからは、リンク先の 3D ファイルを読み込めません。ファイルを保存してから、3D 入力にアップロードしてください。"},
   "This audio is too large to send. Use the Trim audio step to keep {n} seconds or less, then run again.":{es:"Este audio es demasiado grande para enviarlo. Usa el paso Recortar audio para dejarlo en {n} segundos o menos y ejecuta de nuevo.",fr:"Cet audio est trop volumineux pour être envoyé. Utilisez l’étape Rogner l’audio pour garder {n} secondes au maximum, puis relancez.",de:"Dieses Audio ist zu groß zum Senden. Kürze es mit dem Schritt „Audio zuschneiden“ auf höchstens {n} Sekunden und starte erneut.",pt:"Este áudio é grande demais para enviar. Use a etapa Cortar áudio para deixar {n} segundos ou menos e execute de novo.",ja:"この音声は大きすぎて送信できません。「音声をトリム」ステップで {n} 秒以下にしてから、もう一度実行してください。"},
   "These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip.":{es:"Estos archivos son demasiado grandes para enviarlos juntos (unos 4 MB). Usa menos imágenes o un clip más corto.",fr:"Ces fichiers sont trop volumineux pour être envoyés ensemble (environ 4 Mo). Utilisez moins d’images ou un clip plus court.",de:"Diese Dateien sind zusammen zu groß zum Senden (etwa 4 MB). Verwende weniger Bilder oder einen kürzeren Clip.",pt:"Estes arquivos são grandes demais para enviar juntos (cerca de 4 MB). Use menos imagens ou um clipe mais curto.",ja:"これらのファイルは合わせると大きすぎて送信できません（約4 MBまで）。画像を減らすか、短いクリップを使ってください。"},
@@ -17960,6 +17962,48 @@ window.NoodleApp = (function () {
   function overlayProblem(n, links, byId){
     const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
     return n.type!=="overlayvideo" ? "" : empty("video") ? t("Connect the video below.") : empty("top") ? t("Connect the video on top.") : "";
+  }
+  // What kind of 3D file this is ("glb", "fbx"…) by its first bytes, or "" when they don't tell. size: of the whole file.
+  const MESH_STARTS = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
+    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]];
+  function meshKind(bytes, size){
+    const head = String.fromCharCode(...bytes.subarray(0, 400)), known = MESH_STARTS.find(([, start])=> start.test(head));
+    if(known) return known[0];
+    // A binary STL has no mark, but its size follows from its number of triangles.
+    return bytes.length>=84 && 84 + 50*new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true)===size ? "stl" : "";
+  }
+  // The start of a file kept as a data: address, and the size of all of it. null for another address.
+  function dataStart(url, most){
+    const head = /^data:[^,]{0,200};base64,/.exec(url)?.[0], long = url.length - (head||"").length;
+    if(!head) return null;
+    try{ return { bytes:Uint8Array.from(atob(url.substr(head.length, most*4)), c=> c.charCodeAt(0)), size:long/4*3 - /=*$/.exec(url.slice(-2))[0].length }; }catch(e){ return null; }
+  }
+  // The start of what a 3D input holds, or null: a link, or a file that this page has yet to open.
+  function meshStart(n, most){
+    const own = n._glbBytes;
+    return own ? { bytes:new Uint8Array(own, 0, Math.min(most*3, own.byteLength)), size:own.byteLength } : dataStart(String(n.fields.model || ""), most);
+  }
+  // What a 3D input holds ("glb", "fbx"…), or "". The file itself says so, else its name or the ending of its link.
+  function meshHeld(n){
+    const start = meshStart(n, 134), f = n.fields, name = n._glbName || f.modelFile?.name || (/^data:/.test(f.model || "") ? "" : f.model) || f.url || "";
+    return start && meshKind(start.bytes, start.size) || (/\.(glb|gltf|ply|fbx|obj|stl|usdz|3mf|blend)$/i.exec(String(name).split(/[?#]/)[0])?.[1] || "").toLowerCase();
+  }
+  const fileSize = (bytes)=> bytes<1048576 ? Math.max(1, Math.round(bytes/1024)) + " KB" : (bytes/1048576).toFixed(1) + " MB";
+  const meshWord = (kind)=> kind==="gltf" ? "glTF" : kind.toUpperCase();
+  // An OBJ names the file that has its colors near its top. That file stays behind.
+  const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost.";
+  function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
+  // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
+  const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
+  const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+  // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
+  function meshProblem(n, links, byId){
+    const takes = meshTakes(n);
+    for(const l of takes.length ? links : []){
+      const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
+      if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || NODE_TYPES[n.type].title).replace("{opens}", takes.map(meshWord).join(", "));
+    }
+    return "";
   }
   // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
   const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
@@ -20941,7 +20985,7 @@ function imgExtra(n){
   function documentPreview(url){
     const doc = documentParts(url); if(!doc) return url ? '<div class="docfile">' + esc(t("Couldn’t read this document. Choose the file again.")) + '</div>' : "";
     const text = documentText(doc), size = doc.data.length*0.75;
-    return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + (size<1048576 ? Math.max(1, Math.round(size/1024)) + " KB" : (size/1048576).toFixed(1) + " MB") + '</span>'
+    return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + fileSize(size) + '</span>'
       + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
   }
 
@@ -23466,7 +23510,7 @@ const PROMPT_CAPS = {
     }
     checkStopped();
     for(const id of ids){
-      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId);
+      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
       if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){
@@ -25461,6 +25505,12 @@ const PROMPT_CAPS = {
     });
   }
 
+  // Under a 3D file in the form: its format and size when it isn't a GLB, and what its next step or its colors have against it.
+  function meshAbout(n){
+    const kind = meshHeld(n), file = meshStart(n, 1), g = STATE.graph;
+    const says = [kind && kind!=="glb" && file && meshWord(kind) + " · " + fileSize(file.size), meshLosesColors(n) && t(OBJ_COLORS), ...g.links.filter(l=> l.from.node===n.id).map(l=> meshProblem(g.byId(l.to.node), [l], g.byId))];
+    return says.filter(Boolean).map(s=> '<div class="muted">'+esc(s)+'</div>').join("");
+  }
   // ns ("in"=user input | "set"=optional setting) namespaces the element id and
   // the data-i index so renderInputs can wire each control back to the right list.
   // labelHtml (optional) overrides the visible <label> text with pre-built, already-
@@ -25482,8 +25532,8 @@ const PROMPT_CAPS = {
       ctrl = '<textarea id="'+id+'" '+di+' placeholder="'+esc(t(ph))+'">\n'+esc(cur||"")+'</textarea>';
     }
     else if(it.kind==="model3d")
-      ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'>'
-           + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '</div>';
+      ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,.fbx,.obj,.stl,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'>'
+           + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '<div data-mesh-about>'+meshAbout(it.node)+'</div></div>';
     else if(it.kind==="document"){
       const textOnly = isDocumentText(it.node, STATE.graph.links);
       ctrl = '<div class="imgin">'
@@ -25713,9 +25763,11 @@ const PROMPT_CAPS = {
             checkDirty(); return;
           }
           checkDirty();
-          const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
+          const own = it.kind==="model3d" && /\.(fbx|obj|stl)$/i.exec(f.name)?.[1].toLowerCase();   // no browser knows their kind
+          const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(own ? new Blob([f], { type:"model/"+own }) : f));
           if(el.files[0]!==f) return;
           it.node.fields[it.field] = url;
+          if(it.kind==="model3d") el.parentElement.querySelector("[data-mesh-about]").innerHTML = meshAbout(it.node);
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
           refreshWhenRows();
@@ -27343,7 +27395,7 @@ const PROMPT_CAPS = {
     "audio/mpeg":"mp3","audio/mp3":"mp3","audio/ogg":"ogg","audio/opus":"opus","audio/aac":"aac",
     "audio/flac":"flac","audio/wav":"wav","audio/x-wav":"wav","audio/webm":"weba",
     "video/mp4":"mp4","video/webm":"webm","video/ogg":"ogv","video/quicktime":"mov",
-    "model/gltf-binary":"glb","model/gltf+json":"gltf","model/ply":"ply","application/json":"json","image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/svg+xml":"svg"
+    "model/gltf-binary":"glb","model/gltf+json":"gltf","model/ply":"ply","model/fbx":"fbx","model/obj":"obj","model/stl":"stl","application/json":"json","image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/svg+xml":"svg"
   };
   function mimeExt(mime){ const t = String(mime||"").split(";")[0].trim().toLowerCase(); return MIME2EXT[t] || null; }
   function mediaExt(url, kind, mime){

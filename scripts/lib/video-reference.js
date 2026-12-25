@@ -472,6 +472,48 @@ function overlayProblem(n, links, byId){
   const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
   return n.type!=="overlayvideo" ? "" : empty("video") ? t("Connect the video below.") : empty("top") ? t("Connect the video on top.") : "";
 }
+// What kind of 3D file this is ("glb", "fbx"…) by its first bytes, or "" when they don't tell. size: of the whole file.
+const MESH_STARTS = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
+  ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]];
+function meshKind(bytes, size){
+  const head = String.fromCharCode(...bytes.subarray(0, 400)), known = MESH_STARTS.find(([, start])=> start.test(head));
+  if(known) return known[0];
+  // A binary STL has no mark, but its size follows from its number of triangles.
+  return bytes.length>=84 && 84 + 50*new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true)===size ? "stl" : "";
+}
+// The start of a file kept as a data: address, and the size of all of it. null for another address.
+function dataStart(url, most){
+  const head = /^data:[^,]{0,200};base64,/.exec(url)?.[0], long = url.length - (head||"").length;
+  if(!head) return null;
+  try{ return { bytes:Uint8Array.from(atob(url.substr(head.length, most*4)), c=> c.charCodeAt(0)), size:long/4*3 - /=*$/.exec(url.slice(-2))[0].length }; }catch(e){ return null; }
+}
+// The start of what a 3D input holds, or null: a link, or a file that this page has yet to open.
+function meshStart(n, most){
+  const own = n._glbBytes;
+  return own ? { bytes:new Uint8Array(own, 0, Math.min(most*3, own.byteLength)), size:own.byteLength } : dataStart(String(n.fields.model || ""), most);
+}
+// What a 3D input holds ("glb", "fbx"…), or "". The file itself says so, else its name or the ending of its link.
+function meshHeld(n){
+  const start = meshStart(n, 134), f = n.fields, name = n._glbName || f.modelFile?.name || (/^data:/.test(f.model || "") ? "" : f.model) || f.url || "";
+  return start && meshKind(start.bytes, start.size) || (/\.(glb|gltf|ply|fbx|obj|stl|usdz|3mf|blend)$/i.exec(String(name).split(/[?#]/)[0])?.[1] || "").toLowerCase();
+}
+const fileSize = (bytes)=> bytes<1048576 ? Math.max(1, Math.round(bytes/1024)) + " KB" : (bytes/1048576).toFixed(1) + " MB";
+const meshWord = (kind)=> kind==="gltf" ? "glTF" : kind.toUpperCase();
+// An OBJ names the file that has its colors near its top. That file stays behind.
+const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost.";
+function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
+// The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
+const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+// Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
+function meshProblem(n, links, byId){
+  const takes = meshTakes(n);
+  for(const l of takes.length ? links : []){
+    const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
+    if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || NODE_TYPES[n.type].title).replace("{opens}", takes.map(meshWord).join(", "));
+  }
+  return "";
+}
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
 function lyricsProblem(n, links, byId){

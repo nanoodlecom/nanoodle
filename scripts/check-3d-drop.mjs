@@ -41,9 +41,9 @@ ok(kind({ name: "notes.docx", type: "application/msword" }) === "", "other files
 
 ok(SRC.includes('addEventListener("dragover"') && SRC.includes('indexOf("Files")') && SRC.includes("e.preventDefault()"),
   "a document dragover preventDefault keeps the browser from navigating");
-ok(SRC.includes('addEventListener("drop"') && SRC.includes('dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a .glb, .gltf or .ply file.")'),
+ok(SRC.includes('addEventListener("drop"') && SRC.includes('dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a 3D file (GLB, glTF, PLY, FBX, OBJ or STL).")'),
   "a rejected drop toasts at the cursor instead of downloading");
-ok(kind({ name: "cloud.ply", type: "" }) === "model3d", "Gaussian PLY routes to 3D");
+ok(["cloud.ply", "robot.FBX", "cup.obj", "part.stl"].every((name) => kind({ name, type: "" }) === "model3d"), "PLY, FBX, OBJ and STL route to 3D");
 ok(SRC.includes("that's a 3D file — drop it on the canvas"),
   "Image input names a .glb instead of a bad image");
 ok(SRC.includes("3D generation runs in the editor. Use a 3D input to build an app with an uploaded model."),
