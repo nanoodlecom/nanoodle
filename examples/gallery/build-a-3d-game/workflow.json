@@ -45,7 +45,7 @@
       "name": "Millguard",
       "x": 580,
       "y": 560,
-      "w": 560,
+      "w": 460,
       "fields": {
         "model": "google/gemini-4-helium",
         "rounds": "3",
