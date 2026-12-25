@@ -11,6 +11,7 @@ export const types = { ...kit.types, ...siteTypes };
 export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: GAME },
   dupload: { label: 'Document input', kind: 'document', path: DOCUMENT },
   splitsong: { label: 'Split song', kind: 'audio', path: 'M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21' },
+  videosound: { label: 'Sound for video', kind: 'video', path: 'M2 6H13V18H2ZM6 9.5L10 12L6 14.5ZM16 10V14M19 7V17M22 10V14' },
   split: { label: 'Split text', kind: 'text', path: 'M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22' },
   draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },
   build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' } };

@@ -6,7 +6,7 @@ import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 const pin = { llm:"tencent/hy4.1-flash", vision:"tencent/hy4.1-flash", image:"meta/muse-image/text-to-image", edit:"meta/muse-image-2", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
   vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
   remix:"minimax/music-cover", transcribe:"Whisper-Large-V3" };
-const audio = editorVM(["normAudio", "voiceSampleSpec"], { VOICE_SAMPLES:{}, audioPriceLabel:()=>"", EST:{ ttsChars:400 },
+const audio = editorVM(["normAudio", "voiceSampleSpec"], { VOICE_SAMPLES:{}, SONG_SPLITTER:"demucs", VIDEO_SOUND_MODEL:"mmaudio-v2", audioPriceLabel:()=>"", EST:{ ttsChars:400 },
   audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }).normAudio;
 const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
   audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });

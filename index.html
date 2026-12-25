@@ -2135,6 +2135,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-game" data-kind="game" d="M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"/>
   <path id="step-drawing-dupload" data-kind="document" d="M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"/>
   <path id="step-drawing-splitsong" data-kind="audio" d="M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21"/>
+  <path id="step-drawing-videosound" data-kind="video" d="M2 6H13V18H2ZM6 9.5L10 12L6 14.5ZM16 10V14M19 7V17M22 10V14"/>
   <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
@@ -3180,7 +3181,7 @@ function normAudio(m){
   // 🎧 Clean voice: speech denoise / voice isolation (audio→audio, noise_reduction verb). Stem splitters
   // (stem_separation) stay out — they return several stems, not one cleaned voice.
   const denoise = !dead && !!c.noise_reduction;
-  const stems = m.id===SONG_SPLITTER;
+  const stems = m.id===SONG_SPLITTER, videoSound = m.id===VIDEO_SOUND_MODEL;
   // Would an untouched node run on it? defModelFor asks this when a pinned default has left the catalog; the
   // picker lists everything either way. Speech needs a preset voice (cloners want a recording), a song must not
   // wait for lyrics or a video, Transcribe must not insist on a language, and Remix needs only a track and a style.
@@ -3195,7 +3196,7 @@ function normAudio(m){
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
     voiceSample: tts && ((v)=> v && (v.link ? "link" : "file"))(voiceSampleSpec(m.id, sp)),   // copies the voice of a recording → Speech grows a port for it
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
-    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, stems, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
+    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, stems, videoSound, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
 // Pinned 3D defaults. Image→3D is the common case; the text model is used only when a prompt
 // is wired and the current model can't take text. Named ids, not "newest" — newest can be $8.
@@ -3635,6 +3636,7 @@ function defModelFor(type){
     return pref ? pref.id : (catalogs.decision?.length ? "" : DECIDE_DEFAULT_MODEL);
   }
   if(t.modelFilter==="stems") return SONG_SPLITTER;
+  if(t.modelFilter==="videoSound") return VIDEO_SOUND_MODEL;
   if(t.modelFilter==="denoise"){
     // 🎧 Clean voice: ElevenLabs Audio Isolation by default (fast, strongest noise removal in testing); VEED stays a pick away
     const list = (catalogs.audio||[]).filter(x=> x.denoise);
@@ -5369,12 +5371,13 @@ const SONG_MAX_SECS = 3600;
 const SONG_LINK_ONLY = "Split song needs a public link to the song. A file from your device has none, and neither has a sound that was cut or mixed here. Paste a link into the Audio input, or connect a Music step.";
 const JOB_FILES = new Map();   // the link a finished sound job gave → all its files, for a job that makes several
 // Is what this step gives a file without a link, as far as the settings tell?
-const givesSoundFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
-// What is wrong with the song as far as the wires can tell, checked before any step is paid, or "".
-function splitSongProblem(n, links, byId){
-  if(n?.type!=="splitsong") return "";
-  const from = links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node)).filter(Boolean);
-  return from.length && from.every(givesSoundFile) ? t(SONG_LINK_ONLY) : "";
+const givesFile = (src, kind)=> /^(trim|extractaudio|mixaudio|trimvideo|combine|soundtrack|vlettering|render3d|sprite-stack-render|depthshift|videosound)$/.test(src.type)
+  || src.type===(kind==="audio" ? "aupload" : "vupload") && !inputLink(src, kind) && isLocalMedia(src.fields[kind]);
+// Steps that take their file by link only: a file on such a wire is told about before any step is paid. Returns the message, or "".
+function linkProblem(n, links, byId){
+  const kind = { splitsong:"audio", videosound:"video" }[n?.type]; if(!kind) return "";
+  const from = links.filter(l=> l.to.node===n.id && l.to.port===kind).map(l=> byId(l.from.node)).filter(Boolean);
+  return from.length && from.every(src=> givesFile(src, kind)) ? t(kind==="audio" ? SONG_LINK_ONLY : VIDEO_LINK_ONLY) : "";
 }
 async function splitSong(url, send){
   if(!url) throw new Error(t("Connect a song to split."));
@@ -5393,6 +5396,33 @@ async function splitSong(url, send){
 function songEstSeconds(n, up, again){
   const src = up(n.id, "audio"), url = !src ? "" : src.type==="aupload" ? openedLink(src) : src.out?.audio;
   return Math.ceil(soundFacts(url, again)?.seconds || parseFloat(src?.fields.duration) || 180);
+}
+/* ---------- Sound for video: MMAudio makes sound that fits a clip and gives the clip back with it in ----------
+   It answers at once with an MP4, and bills the whole seconds it is told. */
+const VIDEO_SOUND_MODEL = "mmaudio-v2";   // the others that take a video refuse a link from elsewhere
+const VIDEO_SOUND_MAX = 30;
+const VIDEO_LINK_ONLY = "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.";
+const videoSoundSecs = (secs)=> Math.min(VIDEO_SOUND_MAX, Math.max(1, Math.ceil(secs - 0.08)));   // it gives back up to 0.08 s more than it is told, and cuts the rest off
+async function videoSound(url, prompt, send){
+  if(!url) throw new Error(t("Connect a video first."));
+  prompt = String(prompt ?? "").trim();
+  if(!prompt) throw new Error(t("Type what you want to hear."));
+  const link = await resolveContentMedia(url);
+  if(!/^https?:/i.test(link)) throw new Error(t(VIDEO_LINK_ONLY));
+  const secs = await cleanVoiceMediaSeconds(link, true);
+  if(!secs) throw new Error(t("The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file."));
+  if(videoSoundSecs(secs)<secs - 0.5) throw new Error(t("This video is {secs} s long. Sound for video takes up to {max} s.").replace("{secs}", Math.ceil(secs)).replace("{max}", VIDEO_SOUND_MAX));
+  const made = await send(prompt, { video_url:link, duration:videoSoundSecs(secs) });
+  let file; try{ file = await (await fetch(made)).blob(); }catch(e){ return { video:made, sound:true }; }   // a link this page can't read still plays
+  if(await file.slice(4, 8).text()!=="ftyp") return { audio:made };   // the sound alone
+  const video = URL.createObjectURL(new Blob([file], { type:"video/mp4" })), out = { video, sound:true };
+  try{ out.audio = await extractAudioToWavUrl(video, 0, 0, "full"); }catch(e){ if(e?.name==="AbortError") throw e; }
+  return out;
+}
+// Its length before the run: measured, else what the step before it is set to make, else five seconds.
+function videoSoundEstSeconds(n, up, measured){
+  const src = up(n.id, "video"), url = !src ? "" : src.type==="vupload" ? openedLink(src) : src.out?.video;
+  return videoSoundSecs(measured(url) || parseFloat(src?.fields.duration) || 5);
 }
 /* ---------- a voice sample for Speech ----------
    Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
@@ -5417,7 +5447,7 @@ function voiceSampleProblem(n, it, links, byId){
   const from = voiceSampleSources(n, links, byId);
   if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
   if(!spec) return say(VOICE_REFUSED);
-  return spec.link && from.every(givesSoundFile) ? say(VOICE_LINK_ONLY) : "";
+  return spec.link && from.every(src=> givesFile(src, "audio")) ? say(VOICE_LINK_ONLY) : "";
 }
 // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
 // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
@@ -7837,6 +7867,7 @@ function nodeUnitUsd(n){
   if(kind==="audio" && t.modelFilter==="denoise"){   // 🎧 Clean voice bills the source's length: the wired node's duration knob, else 30 s
     const l = graph.links.find(l=> l.to.node===n.id && (l.to.port==="audio" || l.to.port==="video")), src = l && byId(l.from.node);
     return audioUnitUsd(it.pricing, undefined, cleanVoiceEstSeconds(src && src.fields)); }
+  if(n.type==="videosound") return audioUnitUsd(it.pricing, undefined, videoSoundEstSeconds(n, wiredStep, inputVideoMeasuredSecs));
   if(n.type==="splitsong") return audioUnitUsd(it.pricing, undefined, songEstSeconds(n, wiredStep, refreshRunEstimate));
   if(n.type==="transcribe" && it.pricing?.per_minute!=null){ const seconds = sendsInParts(n)?.seconds; if(seconds) return _num(it.pricing.per_minute)*seconds/60; }
   if(kind==="audio"){ const chars = t.modelFilter==="stt" ? undefined : (((fields||{}).prompt||"").length || EST.ttsChars);
@@ -10459,6 +10490,19 @@ const NODE_TYPES = {
       <div class="fhint">${esc(t("cleans hosted media only: a generated video or track, or a public link. Clips uploaded in the browser can't reach it."))}</div>`,
     run:(n, inp, ctx)=> cleanVoiceRun(mdl(n), inp, n.fields, (model, extra)=> ctx.genAudio(model, "", extra,
       (q,ms)=> setNodeProgress(n, `${t("cleaning voice…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id)),
+  },
+
+  videosound: {
+    em:"🥁", title:"Sound for video", desc:"Make sound that fits a video, and put it in", group:"Video",
+    kw:"sound effects sfx foley ambience noise audio soundtrack silent mute clip add generate mmaudio",
+    modelKind:"audio", modelFilter:"videoSound",
+    inputs:[{name:"video", type:"video"}],
+    outputs:[{name:"video", type:"video"},{name:"audio", type:"audio"}], preview:"video",
+    body:(n)=> `
+      ${modelFieldHTML(n)}
+      <div><label>${esc(t("what you want to hear"))}</label><textarea data-f="prompt" placeholder="${esc(t("rain on a tin roof, a bicycle bell far away"))}">${esc(n.fields.prompt||"")}</textarea></div>
+      <div class="fhint">${esc(t("Takes a video of up to 30 seconds with a public link: a generated one, or a link in a Video input. The new sound replaces the old."))}</div>`,
+    run:(n, inp, ctx)=> videoSound(inp.video, inp.prompt ?? n.fields.prompt, (prompt, extra)=>{ setNodeProgress(n, t("making the sound…")); return ctx.genAudio(n.fields.model || VIDEO_SOUND_MODEL, prompt, extra, null, n.id); }),
   },
 
   splitsong: {
@@ -17322,7 +17366,7 @@ const WIRE_INPUT_FIELDS = {
   music:"model prompt extraJson",
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url", splitsong:"model",
+  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
   combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -17469,7 +17513,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong)$/.test(type);
+  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -17568,7 +17612,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof missingVideoInput==="function" ? ids : []){
-    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId) || splitSongProblem(card, graph.links, byId);
+    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId) || linkProblem(card, graph.links, byId);
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;
@@ -17987,7 +18031,7 @@ function missingRequiredPrompt(n){
     return /upscal/i.test(model) || (model==="ideogram/vector" && n.fields.modelOpts?.vector_operation==="convert") ? "" : "prompt";
   }
   if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
-  return ["llm","image","inpaint","tvideo"].includes(n.type) ? "prompt" : "";
+  return ["llm","image","inpaint","tvideo","videosound"].includes(n.type) ? "prompt" : "";
 }
 // Pre-run check shared by ▶ Run and a node's own ▶: the first node with an empty required prompt
 // is brought into view, outlined and named, and nothing starts (no sign-in wall, no paid call).
@@ -25855,6 +25899,7 @@ const EXAMPLE_STEP_TIPS = {
   "trimvideo": "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.",
   "trim": "Set the start time and length. Listen for words or notes cut off at either end.",
   "transcribe": "Read the transcript while listening. Mark any words the model missed or changed.",
+  "videosound": "Watch the video with sound on. Does each noise come when you see its cause?",
   "splitsong": "Play the parts one by one. A part stays silent when the song has no such instrument.",
   "cleanvoice": "Listen for background noise, then make sure quiet syllables survived the cleanup.",
   "remix": "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.",
@@ -29740,6 +29785,7 @@ $("signout").onclick = ()=> setKey(null);
     trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; transcribe, llm and lipsync are sent a 16 kHz mono copy" },
     extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (transcribe, llm and lipsync are sent a 16 kHz mono copy). Fails on a video without sound." },
     transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" }, note:"a long recording goes in parts, one paid request each, and comes back as one text. A public link is one request." },
+    videosound:{ main:"prompt", fields:{ model:"optional; only mmaudio-v2", prompt:"what to hear" }, note:"makes sound effects and ambience for a video of up to 30 s and gives the video back with that sound; audio is the sound alone. Needs a public link: from a step that makes a video, or a Video input with a link. Not a file, and not the result of trimvideo, combine or soundtrack" },
     splitsong:{ fields:{ model:"optional; only demucs" }, note:"needs a public link: from an Audio input with a link, or a Music step. Not a file, and not the result of trim, extractaudio or mixaudio" },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },
@@ -30129,7 +30175,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no), splitsong (vocals,drums,bass,guitar,piano,other) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no), videosound (video,audio), splitsong (vocals,drums,bass,guitar,piano,other) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 ${await modelHint()}
 
 RULES for the diff:

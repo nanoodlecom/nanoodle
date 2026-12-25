@@ -1,5 +1,17 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "Watch the video with sound on. Does each noise come when you see its cause?":"音を出して動画を見てください。音は原因が見えた瞬間に鳴りますか？",
+  "making the sound…":"音を作っています…",
+  "This video is {secs} s long. Sound for video takes up to {max} s.":"この動画は {secs} 秒です。「動画に音を付ける」で扱えるのは {max} 秒までです。",
+  "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":"この動画の長さを読み取れません。リンクが新しいタブで開けるか確認するか、MP4 ファイルのリンクを使ってください。",
+  "Type what you want to hear.":"聞きたい音を入力してください。",
+  "Connect a video first.":"先に動画をつないでください。",
+  "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.":"「動画に音を付ける」には動画の公開リンクが必要です。端末のファイルや、ここで切り取ったりつないだりした動画にはリンクがありません。動画入力にリンクを貼るか、動画を作るステップをつないでください。",
+  "Takes a video of up to 30 seconds with a public link: a generated one, or a link in a Video input. The new sound replaces the old.":"公開リンクのある 30 秒までの動画を使えます。生成した動画か、動画入力のリンクです。新しい音が元の音と置き換わります。",
+  "rain on a tin roof, a bicycle bell far away":"トタン屋根に当たる雨、遠くの自転車のベル",
+  "what you want to hear":"聞きたい音",
+  "Make sound that fits a video, and put it in":"動画に合う音を作り、動画に入れます",
+  "Sound for video":"動画に音を付ける",
   "other":"その他",
   "piano":"ピアノ",
   "guitar":"ギター",

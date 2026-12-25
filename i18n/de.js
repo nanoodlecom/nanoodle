@@ -1,5 +1,17 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "Watch the video with sound on. Does each noise come when you see its cause?":"Sieh dir das Video mit Ton an. Kommt jedes Geräusch, wenn man seine Ursache sieht?",
+  "making the sound…":"Ton wird erzeugt …",
+  "This video is {secs} s long. Sound for video takes up to {max} s.":"Dieses Video ist {secs} s lang. Ton für Video nimmt höchstens {max} s.",
+  "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":"Die Länge dieses Videos lässt sich nicht lesen. Prüfe, ob sich der Link in einem neuen Tab öffnet, oder nimm einen Link zu einer MP4-Datei.",
+  "Type what you want to hear.":"Schreib, was du hören willst.",
+  "Connect a video first.":"Verbinde zuerst ein Video.",
+  "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.":"Ton für Video braucht einen öffentlichen Link zum Video. Eine Datei von deinem Gerät hat keinen, ein hier geschnittenes oder verbundenes Video auch nicht. Füge einen Link in die Video-Eingabe ein oder verbinde einen Schritt, der ein Video erzeugt.",
+  "Takes a video of up to 30 seconds with a public link: a generated one, or a link in a Video input. The new sound replaces the old.":"Nimmt ein Video von höchstens 30 Sekunden mit öffentlichem Link: ein erzeugtes oder einen Link in einer Video-Eingabe. Der neue Ton ersetzt den alten.",
+  "rain on a tin roof, a bicycle bell far away":"Regen auf einem Blechdach, in der Ferne eine Fahrradklingel",
+  "what you want to hear":"was du hören willst",
+  "Make sound that fits a video, and put it in":"Erzeugt Ton, der zu einem Video passt, und fügt ihn ein",
+  "Sound for video":"Ton für Video",
   "other":"Rest",
   "piano":"Klavier",
   "guitar":"Gitarre",

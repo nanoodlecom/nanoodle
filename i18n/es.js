@@ -1,5 +1,17 @@
 // Spanish texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.es = {
+  "Watch the video with sound on. Does each noise come when you see its cause?":"Mira el vídeo con sonido. ¿Llega cada ruido cuando ves su causa?",
+  "making the sound…":"creando el sonido…",
+  "This video is {secs} s long. Sound for video takes up to {max} s.":"Este vídeo dura {secs} s. Sonido para vídeo admite hasta {max} s.",
+  "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":"No se puede leer la duración de este vídeo. Comprueba que el enlace se abre en una pestaña nueva o usa un enlace a un archivo MP4.",
+  "Type what you want to hear.":"Escribe lo que quieres oír.",
+  "Connect a video first.":"Conecta primero un vídeo.",
+  "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.":"Sonido para vídeo necesita un enlace público al vídeo. Un archivo de tu dispositivo no lo tiene, ni tampoco un vídeo cortado o unido aquí. Pega un enlace en la entrada de vídeo o conecta un paso que cree un vídeo.",
+  "Takes a video of up to 30 seconds with a public link: a generated one, or a link in a Video input. The new sound replaces the old.":"Admite un vídeo de hasta 30 segundos con enlace público: uno generado o un enlace en una entrada de vídeo. El sonido nuevo sustituye al anterior.",
+  "rain on a tin roof, a bicycle bell far away":"lluvia sobre un tejado de chapa, un timbre de bicicleta a lo lejos",
+  "what you want to hear":"lo que quieres oír",
+  "Make sound that fits a video, and put it in":"Crea un sonido que encaja con un vídeo y lo añade",
+  "Sound for video":"Sonido para vídeo",
   "other":"otros",
   "piano":"piano",
   "guitar":"guitarra",

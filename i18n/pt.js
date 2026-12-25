@@ -1,5 +1,17 @@
 // Portuguese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.pt = {
+  "Watch the video with sound on. Does each noise come when you see its cause?":"Assista ao vídeo com som. Cada ruído vem quando você vê a causa?",
+  "making the sound…":"criando o som…",
+  "This video is {secs} s long. Sound for video takes up to {max} s.":"Este vídeo tem {secs} s. Som para vídeo aceita até {max} s.",
+  "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":"Não é possível ler a duração deste vídeo. Veja se o link abre em uma nova aba ou use um link para um arquivo MP4.",
+  "Type what you want to hear.":"Escreva o que você quer ouvir.",
+  "Connect a video first.":"Conecte um vídeo primeiro.",
+  "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.":"Som para vídeo precisa de um link público para o vídeo. Um arquivo do seu dispositivo não tem link, nem um vídeo cortado ou unido aqui. Cole um link na Entrada de vídeo ou conecte uma etapa que cria um vídeo.",
+  "Takes a video of up to 30 seconds with a public link: a generated one, or a link in a Video input. The new sound replaces the old.":"Aceita um vídeo de até 30 segundos com link público: um gerado ou um link em uma Entrada de vídeo. O novo som substitui o antigo.",
+  "rain on a tin roof, a bicycle bell far away":"chuva em um telhado de zinco, uma campainha de bicicleta ao longe",
+  "what you want to hear":"o que você quer ouvir",
+  "Make sound that fits a video, and put it in":"Cria um som que combina com um vídeo e o coloca nele",
+  "Sound for video":"Som para vídeo",
   "other":"outros",
   "piano":"piano",
   "guitar":"guitarra",
