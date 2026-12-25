@@ -5496,10 +5496,11 @@ const MUSIC_NEEDS = "This model needs “{port}”. Connect it or pick another m
 const musicFileKey = (params, port)=> /^(image|video)$/.test(port) && params?.[port+"_url"] && typeof params[port+"_url"]==="object" ? port+"_url" : "";
 // What is wrong with the files of a Music step as far as the wires can tell, or "". A wire the model has no use for is refused elsewhere.
 function musicFileProblem(n, params, links, byId){
+  const drawn = (src)=> /^(image|edit|inpaint)$/.test(src.type) && !/^https:/i.test(src.out?.image || "");   // these get their picture inside the reply
   for(const port of ["image","video"]){
     const key = musicFileKey(params, port); if(!key) continue;
     const from = links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-    if(from.length && from.every(src=> givesFile(src, links, byId))) return t(MUSIC_LINK_ONLY[port]);
+    if(from.length && from.every(src=> givesFile(src, links, byId) || drawn(src))) return t(MUSIC_LINK_ONLY[port]);
     if(!from.length && params[key].required===true && !String(n.fields.extraJson||"").includes('"'+key+'"')) return t(MUSIC_NEEDS).replace("{port}", t(port));
   }
   return "";
