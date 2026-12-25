@@ -3098,6 +3098,7 @@ function normVideo(m){
   const musicVideo = !!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
     && audioOnlyIn && !c.image_to_video
     && ("audio_url" in pp || "audioUrl" in pp || "audioDataUrl" in pp);
+  const talk = c.image_to_video && talkKey({ params:pp }) ? videoJobEntry("lipsync", { id:m.id, params:pp, defaults:sp.defaults || {}, pricing:p }) : null;
   return { id:m.id, name:m.name||m.id, created:m.created,
     sortUsd: _vu,                                    // resolved $/clip at default res/duration → price sorts
     t2v:!!c.text_to_video && !needsSourceVideo, i2v:!!c.image_to_video,
@@ -3109,9 +3110,10 @@ function normVideo(m){
       && (!!c.image_to_video || (audioOnlyIn && avatarTagged)),  // image+audio, or preset-only audio→video avatar
     mods:inMods, description:m.description||"",      // what the entry says about its inputs → the ports the card grows (videoPorts)
     needsClip: !inMods.includes("text") && (avatarTagged || inMods.includes("audio") || inMods.includes("video")),   // cannot run without speech or a driver video → never a T2V / I2V default (defModelFor)
-    audioMax: c.audio_input ? avatarAudioMax(m) : null,   // longest audio the catalog states → shown on the Avatar node, checked before a run
+    audioMax: c.audio_input ? talk?.pricing.maximum_billable_duration || avatarAudioMax(m) : null,   // longest audio the catalog states → shown on the Avatar node, checked before a run
     musicVideo,                                      // song→video generator → offered on the Avatar node (passesFilter), never its default (defModelFor)
     twoVoices:!!c.audio_input && !!c.image_to_video && multiAudio && "left_audio" in pp && "right_audio" in pp && !inMods.includes("video"),   // two people, a voice each → offered there the same way
+    talk,                                            // makes plain clips, and has a mode for a portrait that talks → offered there the same way, as this entry
     lora,                                            // catalog advertises lora_url_N → the LoRA disclosure is offered
     audioGen:!!c.audio_generation,                   // model renders synchronized audio into the clip → preview should NOT be muted
     params: pp,                                      // per-model param descriptors → the ⚙️ Model options block
@@ -3593,7 +3595,7 @@ function cardProblem(n){
     const s = imgSpec(n), roles = s?.roles;
     if(roles?.some((_,i)=> !graph.links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
       return t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", "));
-    const mode = VIDEO_EXTRA_PORTS[n.type] && videoLostMode(n.type, it, n.fields.modelOpts); if(mode) return lostModeText(mode);
+    const lost = VIDEO_EXTRA_PORTS[n.type] && videoLostMode(n.type, it, n.fields.modelOpts); if(lost) return lostModeText(lost);
     if(it.params?.texture_model && n.type==="model3d"){
       const o = n.fields.modelOpts || {}, pictured = graph.links.some(l=> l.to.node===n.id && (EDIT_IMG_RE.test(l.to.port) || l.to.port==="reference") && !leftEmpty(byId(l.from.node)));
       if(o.texture_model==="meshy-n1" && String(o.should_texture)!=="false" && !pictured)
@@ -3608,7 +3610,7 @@ function passesFilter(m, filter){
   if(m.decision) return false;                    // …and they can't chat, so keep them out of every other picker
   if(!filter) return true;
   if(lackedInput(m, filter)) return false;
-  if(filter==="avatar") return !!(m.avatar || m.musicVideo || m.twoVoices);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
+  if(filter==="avatar") return !!(m.avatar || m.musicVideo || m.twoVoices || m.talk);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
 // What a fresh node starts on: cheap models that run from the visible fields alone, first one in the catalog wins.
@@ -5731,7 +5733,7 @@ function videoFreetextSkip(key, d){
 // saved: the options of a card. A mode there that this step can't do keeps its place in the menu, so it can be seen and changed.
 function videoOptDefs(model, nodeType, saved){
   const kind = (nodeType && NODE_TYPES[nodeType] && NODE_TYPES[nodeType].modelKind) || "video";
-  const it = catItem(kind, model) || {};
+  const found = catItem(kind, model), it = nodeType==="lipsync" && found?.talk || found || {};
   const p = it.params || {}, dflt = it.defaults || {};
   // Omni video models expose a select of GENERATION TYPES. Drop the ones this node can't feed (videoModeOK): forcing
   // image-to-video on a Text→Video node sends it with no image, and text-to-video on Image→Video or Video edit
@@ -5762,7 +5764,7 @@ function videoOptDefs(model, nodeType, saved){
       if(kind==="video") opts = opts.filter(o=> videoModeOK(nodeType, { ...it, params:p }, key, o.value));   // hide generation-type modes this node can't satisfy
       const lost = saved && VIDEO_EXTRA_PORTS[nodeType] ? videoLostMode(nodeType, { ...it, params:p }, { [key]:saved[key] }) : "";
       if(opts.length<2 && !lost || kind==="image" && key==="vector_operation" && nodeType!=="edit") continue;   // nothing meaningful to choose; only Edit has the picture a conversion needs
-      defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen, ...(lost ? { lost } : {}) });
+      defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen, ...(lost ? { lost:lost.mode } : {}) });
     } else if(d.type==="switch" || d.type==="boolean"){
       defs.push({ key, label:d.label||key, type:"bool", def, desc:d.description, sw:d.showWhen });
     } else if(kind==="model3d" && d.type==="multiselect" && Array.isArray(d.options)){
@@ -5811,7 +5813,7 @@ function pruneModelOpts(cur, type, model){
   if(!item) return;
   const declared = item.params || {};
   for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
-    if(allDefs.some(d=>d.key===k)) continue;
+    if(allDefs.some(d=>d.key===k) || type==="lipsync" && k===talkKey(item)) continue;
     const dp = declared[k];
     if(dp && (dp.type==="array" || dp.type==="object")) continue;
     delete cur[k];
@@ -6369,7 +6371,7 @@ function dimDefs(type, model, fields){
     return defs;
   }
   if(type==="tvideo" || type==="ivideo" || type==="vedit" || type==="lipsync"){
-    const it = catItem("video", model);
+    const found = catItem("video", model), it = type==="lipsync" && found?.talk || found;
     const p = (it||{}).params || {};
     const known = !!it;   // live catalog entry → clamp to the list we actually render (real opts or the 5/10 fallback)
     // t2v/i2v show aspect+duration unless the catalog knows the model and lists neither; vedit + lipsync (avatar) show only what the model lists —
@@ -6526,7 +6528,7 @@ function imageOutputIsGif(fields){
 // other pricing shapes keep the catalog's precomputed string.
 // nodeFilter is the node's t2v/i2v/v2v filter, so per-mode video prices (Kandinsky 6) match what Run bills.
 function livePrice(kind, fields, nodeFilter, n){
-  const it = catItem(kind, fields.model); if(!it) return "";
+  const it = kind==="video" && n ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return "";
   if(kind==="image"){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
     if(imageOutputIsGif(fields)) return t("GIF · billed on tokens");
@@ -7013,9 +7015,12 @@ const lackedText = (need, step)=> need==="photo" ? t("This model needs a referen
 const videoSays = (it, key)=> String((it.params[key] || {}).description || "");
 const videoListKey = (it, word)=> VIDEO_REF_KEYS[word].find(k=> k in it.params) || null;
 const videoAlias = (it, key, name)=> key===name || !!((it.params[key] || {}).aliases || []).includes(name);
+// Some models that make plain clips can also make a portrait talk. Avatar always asks for that mode. The setting it is in, or undefined.
+const talkKey = (it)=> ["generation_mode", "mode"].find(k=> ((it && it.params && it.params[k] || {}).options || []).some(o=> o && o.value==="talking-avatar"));
 // Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
 function videoModeOK(type, it, key, value){
   const v = String(value), edit = type==="vedit";
+  if(type==="lipsync" && key===talkKey(it)) return v==="talking-avatar";
   if(key==="task") return edit || !/^(edit|extend)$/.test(v);
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
   if(/^(two|multi)$/.test(v)) return type==="lipsync";
@@ -7031,23 +7036,26 @@ function videoModeOK(type, it, key, value){
     : videoTakesRefs(type, it);
   return true;
 }
-// A saved mode that needs a sound, a clip or a picture this step has no port for, by the name on its menu, or "". It stays as it is and
-// stops the run: the model's own choice would make a plain clip instead. Other modes give way to the one this step does.
+// A saved mode that needs a sound, a clip or a picture this step has no port for: { mode, step }, or null. mode: its name on the menu.
+// step: one that can do it, or "". It stays as it is and stops the run: the model's own choice would make a plain clip instead.
+// Other modes give way to the one this step does.
 function videoLostMode(type, it, opts){
   for(const key of ["generation_mode", "mode"]){
     const v = String((opts && opts[key]) ?? ""), option = ((it && it.params && it.params[key] || {}).options || []).find(o=> o && String(o.value)===v);
-    if(option && /^(talking-avatar|lipsync|(video-)?(edit|extend)|motion-control|hdr|layout-to-render)$/.test(v) && !videoModeOK(type, it, key, v)) return option.label || v;
+    if(option && /^(talking-avatar|lipsync|(video-)?(edit|extend)|motion-control|hdr|layout-to-render)$/.test(v) && !videoModeOK(type, it, key, v))
+      return { mode:option.label || v, step:v==="talking-avatar" ? "Avatar / lipsync" : (it.mods || []).includes("video") && videoModeOK("vedit", it, key, v) ? "Video edit" : "" };
   }
-  return "";
+  return null;
 }
-const lostModeText = (mode)=> t("This step can’t do “{mode}”. Pick another mode or model.").replace("{mode}", ()=>mode);
+const lostModeText = (lost)=> t(lost.step ? "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model." : "This step can’t do “{mode}”. Pick another mode or model.")
+  .replace("{step}", ()=>t(lost.step)).replace("{mode}", ()=>lost.mode);
 // The setting that picks the job: { key, value, def }, or null. refs: something is wired into a reference port.
 // A catalog default this step can't feed gives way to the job a saved task names, else to the first job the step can
 // feed, and wired references to the job that uses them.
 function videoMode(type, it, opts, refs){
-  if(type==="lipsync" || !it || !it.params) return null;
+  if(!it || !it.params) return null;
   const jobs = (k)=> ((it.params[k] || {}).options || []).map(o=> o && o.value).filter(v=> v!=null && v!=="").map(String);
-  const key = ["generation_mode","mode"].find(k=> jobs(k).some(v=> /-to-video$|^(reference|edit|extend)$/.test(v)));
+  const key = type==="lipsync" ? talkKey(it) : ["generation_mode","mode"].find(k=> jobs(k).some(v=> /-to-video$|^(reference|edit|extend)$/.test(v)));
   if(!key) return null;
   const kept = jobs(key).filter(v=> videoModeOK(type, it, key, v)), def = String((it.defaults || {})[key] ?? it.params[key].default ?? "");
   const saved = opts && opts[key]!=null ? String(opts[key]) : "", task = String((opts && opts.task) || "");
@@ -7056,6 +7064,29 @@ function videoMode(type, it, opts, refs){
     : task ? kept.find(v=> task==="generate" ? !/(edit|extend)$/.test(v) : v.endsWith(task)) || def : kept[0];   // no such job: the task goes out alone
   if(refs && type!=="vedit" && !/^(auto|reference)/.test(value)) value = kept.find(v=> /^reference/.test(v)) || value;
   return { key:key, value:value, def:def };
+}
+// The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
+// so there is no length, shape or sound to choose, and only the sizes that have a price.
+function videoJobEntry(type, it, opts){
+  const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
+  const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
+  const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
+    maximum_billable_duration:own.max_duration ?? all.maximum_billable_duration } : { ...all, minimum_billable_duration:null, maximum_billable_duration:null };   // no price of its own: the rate of a plain clip, for the length of the sound
+  const params = Object.fromEntries(Object.entries(it.params).filter(([k, d])=> k===key || !/^(duration|seconds|aspect_ratio|orientation|resolution_ratio|size)$/.test(k) && !(/^(switch|boolean)$/.test((d || {}).type) && AUDIO_SWITCH_RE.test(k))));
+  if(rates && params.resolution) params.resolution = { ...params.resolution, options:(params.resolution.options || []).filter(o=> o && o.value in rates) };
+  return { ...it, params:params, pricing:pricing };
+}
+// The most seconds of sound such a mode takes, or null.
+const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maximum_billable_duration || null;
+// Jobs that work on one sound. The bundled library doesn't know them, so the page's own sender takes them.
+const isSoundJob = (opts)=> /^(talking-avatar|lipsync)$/.test(String(opts && (opts.generation_mode || opts.mode) || ""));
+// The request options of such a job. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
+function soundJobOpts(it, opts){
+  const p = it && it.params; if(!p || !isSoundJob(opts.extra)) return opts;
+  const out = { ...opts, extra:{ ...opts.extra } };
+  for(const word of ["video", "audio"]) if(p[word] && Object.keys(p).some(k=> k!==word && videoAlias(it, k, word + "Url")))
+    for(const k of [word + "Url", word + "DataUrl"]){ if(out[k]) out.extra[word] = out[k]; delete out[k]; }
+  return out;
 }
 // Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
 // start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
@@ -7159,9 +7190,9 @@ function videoPortCap(type, it, opts, port){
 const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
   : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
   : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
-// What a run can't do with these settings and wires, or null: { why:"mode", mode } or { port, why:"missing" | "both" }. wired: the names of the wired ports.
+// What a run can't do with these settings and wires, or null: { why:"mode", lost } or { port, why:"missing" | "both" }. wired: the names of the wired ports.
 function videoWireProblem(type, it, opts, wired){
-  const mode = videoLostMode(type, it, opts); if(mode) return { why:"mode", mode:mode };
+  const lost = videoLostMode(type, it, opts); if(lost) return { why:"mode", lost:lost };
   const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !(opts && opts[ports[k].key]) && !wired.some(w=> videoPortWord(w)===k));
   if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
   if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
@@ -7195,7 +7226,7 @@ function videoInputError(type, it, opts, inp, node, model){
   const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
   if(quote) return named(quote);
   if(!bad) return "";
-  if(bad.why==="mode") return named(lostModeText(bad.mode));
+  if(bad.why==="mode") return named(lostModeText(bad.lost));
   return (node ? t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
     : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them."))
     .replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>modelPortName(bad.port));
@@ -7283,7 +7314,7 @@ async function withVideoWires(type, it, opts, inp, link, note){
   }
   for(const word of unused) if(note) note(word==="endframe" ? "end frame ignored — this model can't morph" : word==="ref" ? "reference image(s) ignored — this model doesn't support them"
     : "wired " + videoPortType(word) + " ignored — this model doesn't take one");
-  return out;
+  return soundJobOpts(it, out);
 }
 // The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
 function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
@@ -8100,7 +8131,7 @@ function inputVideoMeasuredSecs(url){
 function nodeUnitUsd(n){
   const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) return null;
   const fields = effectiveModelFields(n);
-  const kind = t.modelKind, it = catItem(kind, fields.model); if(!it) return null;
+  const kind = t.modelKind, it = kind==="video" ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return null;
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
     if(imageOutputIsGif(fields)) return null;
@@ -8473,6 +8504,7 @@ function pickerRowPrice(m){
     const u = videoUnitUsd(applyVideoQuotePricing(m.id, m.pricing), {}, false, false, picker.filter, { params:m.params, defaults:m.defaults });
     if(u!=null && isFinite(u)) return `~$${u.toFixed(2)}/clip`;
   }
+  if(picker?.filter==="avatar" && m.talk) return livePrice("video", { model:m.id }, "avatar", { type:"lipsync" }) || m.price;
   return m.price;
 }
 /* Most-recently-used models, per picker kind, newest first. Stored as one small
@@ -10662,7 +10694,7 @@ const NODE_TYPES = {
         opts.extra = (n.fields.modelOpts||{});    // per-model ⚙️ knobs (seed/guidance_scale/num_inference_steps/…)
         const portrait = await fitPortrait(n, needsPortrait ? inp.image : null, opts.audioDataUrl);
         try{
-          return { video: await ctx.genVideo(mdl(n), prompt, opts, portrait, prog) };
+          return { video: await ctx.genVideo(mdl(n), prompt, soundJobOpts(catItem("video", n.fields.model), opts), portrait, prog) };
         }catch(e){
           if(attempt>0) throw e;
           const msg = e.message || "";
@@ -17794,6 +17826,7 @@ function njsRunFor(type, rn, inp, n){
   // never sent-and-charged). A transient raw-catalog failure inside a delegated run would
   // therefore send refs the built-in wouldn't — wired refs stay on the built-in path.
   if(type==="tvideo" || type==="vedit"){ for(const k in inp){ if(REF_PORT_RE.test(k)) return null; } }
+  if(VIDEO_EXTRA_PORTS[type] && isSoundJob(rn.fields.modelOpts)) return null;   // nor these modes
   if(type==="lipsync" && inp.audio2) return null;   // two voices go out under names of their own, which the library's avatar runner doesn't know
   // Samples (pricing.multiplier_parameter, SFX 2.0 num_samples), the number-range duration and the SFX
   // Music knobs (upload_audio_format, no lyrics) are built-in only: the library's videoDims / audioParams

@@ -1385,6 +1385,7 @@ I18N.pt = {
   "This model needs {what}, which this step can’t take. Pick another model.":"Este modelo precisa de {what}, e esta etapa não aceita isso. Escolha outro modelo.",
   "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.":"Este modelo precisa de uma imagem de referência, que o nanoodle ainda não consegue enviar. Escolha outro modelo.",
   "This step can’t do “{mode}”. Pick another mode or model.":"Esta etapa não faz “{mode}”. Escolha outro modo ou outro modelo.",
+  "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.":"Esta etapa não faz “{mode}”. Use a etapa “{step}”, ou escolha outro modo ou outro modelo.",
   "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.":"Voz limpa precisa de um arquivo hospedado: o NanoGPT o baixa de um link público, e um clipe enviado ou feito no navegador não tem nenhum. Conecte um vídeo ou uma faixa gerada, ou cole um link https público da gravação.",
   "needs {n} images ({roles})":"precisa de {n} imagens ({roles})",
   "this model needs {n} images ({roles}) — wire all of them":"este modelo precisa de {n} imagens ({roles}) — conecte todas",

@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+// Video models that do several jobs. A step offers the job it has inputs for, sends its files under the names the entry
+// gives, shows the price of that job, and stops before anything is paid when an input is missing.
+//   Avatar: the talking-avatar mode of models that also make plain clips.
+// Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
+import { loadEngine, calls, catalog } from "./play-engine.mjs";
+
+const plain = (v) => JSON.parse(JSON.stringify(v ?? null));
+const same = (got, want, msg) => assert.deepEqual(plain(got), want, msg);
+const near = (got, want, msg) => assert.ok(Math.abs(got - want) < 1e-9, msg + ": " + got + ", not " + want);
+const pick = (values, more = {}) => ({ type: "select", default: values[0], options: values.map((value) => ({ value, label: value })), ...more });
+const job = (...values) => ({ showWhen: { generation_mode: values } });
+
+// NanoGPT's entries of 2026-12-25, cut down to what decides a request.
+const EVERY = ["text+image+video+audio", { audio_input: true, audio_generation: true }];
+const LISTED = {
+  "seedance-2.6": [...EVERY, { mode: pick(["auto", "text-to-video", "image-to-video", "reference-to-video", "video-edit", "video-extend", "motion-control", "talking-avatar"]), resolution: pick(["720p", "1080p", "4k"]),
+    duration: pick(["4", "5", "6"], { default: "5" }), aspect_ratio: pick(["16:9", "9:16"]), generate_audio: { type: "switch", default: true }, output_format: pick(["mp4", "mov"]) },
+  { per_second_by_resolution: { "720p": 0.38, "1080p": 0.95 }, talking_avatar: { per_second_by_resolution: { "720p": 0.46 }, billing: "max(4, ceil(audio))", max_duration: 120 } },
+  "Generate 4 to 30 seconds of video with optional sound. Edit or animate clips up to 30 seconds, or animate a portrait with up to 120 seconds of audio."],
+  "happy-wan": [...EVERY, { mode: { ...pick(["auto", "text-to-video", "image-to-video", "reference-to-video", "edit", "extend", "motion-control", "talking-avatar"]), type: "string" }, resolution: { ...pick(["480p", "720p", "1080p"], { default: "720p" }), type: "string" },
+    duration: { type: "integer", min: 2, max: 45, default: 5 }, direction: { ...pick(["forward", "backward"]), type: "string", showWhen: { mode: ["extend"] } }, generate_audio: { type: "boolean", default: true, showWhen: { mode: ["auto", "extend"] } },
+    imageUrl: { type: "string", aliases: ["image", "imageDataUrl"] }, videoUrl: { type: "string", aliases: ["video"] }, audioUrl: { type: "string", aliases: ["audio", "audioDataUrl"], description: "Required driving speech audio in talking-avatar (2–45s; longer audio trimmed to 45s)." }, reference_audios: { type: "array", max_items: 10 } },
+  { per_second_by_resolution: { "480p": 0.05, "720p": 0.1 }, talking_avatar_per_second_by_resolution: { "480p": 0.05, "720p": 0.1 }, minimum_billable_duration: 2, maximum_billable_duration: 45, default_resolution: "720p" }],
+  "p-video-2-pro": [...EVERY, { generation_mode: pick(["auto", "text-to-video", "image-to-video", "reference-to-video", "talking-avatar", "lipsync"]), mode: pick(["speed", "quality", "cost"], job("auto", "text-to-video", "image-to-video")),
+    duration: pick(["5", "10", "15"], job("auto", "text-to-video", "image-to-video")), resolution: pick(["480p", "768p"], { default: "768p", ...job("auto", "text-to-video", "image-to-video", "talking-avatar") }),
+    start_image: { type: "string", aliases: ["imageUrl", "imageDataUrl"], ...job("auto", "image-to-video") }, video: { type: "text", ...job("lipsync") }, audio: { type: "text", description: "Talking Avatar follows the supplied audio for 1–180 seconds; Lipsync dubs up to 60 seconds using the shorter video or audio input. Upload audio or provide a URL.", ...job("talking-avatar", "lipsync") },
+    videos: { type: "array", max_items: 3, aliases: ["reference_videos", "videoUrl"] }, audios: { type: "array", max_items: 3, aliases: ["reference_audios", "audioUrl"] } },
+  { speed_per_second_by_resolution: { "480p": 0.02, "768p": 0.035 }, quality_per_second_by_resolution: { "768p": 0.075 }, minimum_billable_duration: 5, maximum_billable_duration: 15, default_mode: "speed", default_resolution: "768p" }],
+  "longcat": ["image+audio", { audio_input: true, text_to_video: false }, { generation_mode: pick(["single", "multi"]), resolution: pick(["480p", "720p"]) }, { per_second_by_resolution: { "480p": 0.04, "720p": 0.08 } }],
+};
+catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricing, description = ""]]) => ({ id, name: id, description, pricing, supported_parameters: { parameters },
+  architecture: { modality: reads + "->video" }, capabilities: { text_to_video: true, image_to_video: reads.includes("image"), video_to_video: reads.includes("video"), ...can } }));
+
+const SITE = "https://media.example.test/", PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", WAV = "data:audio/wav;base64,UklGRg==";
+const FILES = { face: ["upload", "image", { image: PNG }], clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
+  song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }] };
+// wires: "file > port"
+const graphOf = (type, model, wires, fields = {}) => ({
+  nodes: [{ id: "v", type, x: 0, y: 0, fields: { model, prompt: "walk", ...fields } }, ...wires.map((w, i) => { const [kind, , file] = FILES[w.split(" > ")[0]]; return { id: "s" + i, type: kind, x: 0, y: 0, fields: { ...file } }; })],
+  links: wires.map((w, i) => { const [file, port] = w.split(" > "); return { id: "l" + i, from: { node: "s" + i, port: FILES[file][1] }, to: { node: "v", port } }; }) });
+
+/* ---- the editor's card ---- */
+const line = (name) => { const m = editorSource.match(new RegExp("^const " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m")); if (!m) throw new Error("Missing editor constant " + name); return m[0]; };
+const graph = { nodes: [], links: [] }, catalogs = {};
+const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v" }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {} };
+const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
+const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "catItem", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
+  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "nodeUnitUsd", "livePrice"].filter((name) => name !== "catItem"), {
+  graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
+  avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, inputVideoFieldsForNode: (p, f) => f, t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
+}, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE"].map(line).join("\n") + "\n" + prices + "\n" + videoRules);
+catalogs.video = catalog.video.map(E.normVideo);
+const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
+const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, {}).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
+
+const listed = (filter) => catalogs.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id);
+same(listed("avatar"), ["seedance-2.6", "happy-wan", "p-video-2-pro", "longcat"], "Avatar offers the models that can make a portrait talk");
+assert.ok(!catalogs.video.some((m) => m.avatar && m.id !== "longcat"), "they are never its default");
+same(shown("lipsync", "seedance-2.6"), { resolution: "720p", output_format: "mp4 mov" }, "no length, shape or sound to choose, and only the size that has a price");
+same(shown("lipsync", "happy-wan").resolution, "480p 720p");
+same(shown("tvideo", "seedance-2.6").resolution, "720p 1080p 4k", "the other steps keep every size");
+same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, null], "the longest sound");
+near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "long > audio"])), 120 * 0.46, "no more than the longest sound");
+near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio"], { duration: "6", resolution: "1080p" })), 4 * 0.46, "four seconds at least, not the length left from another step");
+near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
+near(E.nodeUnitUsd(on("lipsync", "p-video-2-pro", ["face > image", "short > audio"])), 3 * 0.035, "no price of its own: the rate of a clip");
+near(E.nodeUnitUsd(on("tvideo", "seedance-2.6", [], { duration: "5" })), 5 * 0.38, "a plain clip costs what it did");
+for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model."]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
+console.log("ok the editor offers the job, its settings and its price");
+
+/* ---- an app, with its own senders and with the library ---- */
+const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(readFileSync(new URL("../play.html", import.meta.url), "utf8")), win = {};
+new Function("window", bundle[1])(win);
+for (const library of [false, true]) {
+  const by = library ? "library" : "built-in";
+  const app = loadEngine((ctx) => {
+    ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
+    if (library) ctx.NanoodleEngine = win.NanoodleEngine;
+  }, { prepareRuntime: (code) => code.replace("return { mount, runGraph,", "return { usd:(data)=>{ const was = STATE; STATE = { graph:data }; return nodeUnitUsdPlay(data.nodes[0]).finally(()=>{ STATE = was; }); }, modelSuits, mount, runGraph,") });
+  const run = async (...a) => {
+    const said = []; calls.length = 0;
+    await app.runGraph(app.materialize(graphOf(...a)), { onStatus: (id, status, message) => { if (status === "error") said.push(message); } }).catch((e) => said.push(e.message));
+    return { said: said.join(" | "), body: calls.find((c) => /generate-video/.test(c.url))?.body };
+  };
+  const sends = async (what, args, want) => { const r = await run(...args); same(r.body, want, by + " " + what + ": " + r.said); };
+  const stops = async (what, args, words) => { const r = await run(...args); assert.ok(!r.body && r.said.includes(words), by + " " + what + ": " + JSON.stringify(r)); };
+  const usd = (...a) => app.usd(app.materialize(graphOf(...a)));
+
+  same(catalog.video.filter((m) => app.modelSuits("lipsync", m)).map((m) => m.id), listed("avatar"), "an app offers the same models");
+  await sends("a portrait that talks", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { duration: "6", aspect: "9:16", resolution: "1080p" }],
+    { model: "seedance-2.6", prompt: "walk", resolution: "720p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3", mode: "talking-avatar" });
+  await sends("with a file", ["lipsync", "happy-wan", ["face > image", "voice > audio"], { resolution: "480p", modelOpts: { mode: "auto" } }],
+    { model: "happy-wan", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioDataUrl: WAV, mode: "talking-avatar" });
+  await sends("under the entry's own name", ["lipsync", "p-video-2-pro", ["face > image", "voice > audio"], { resolution: "768p" }],
+    { model: "p-video-2-pro", prompt: "walk", resolution: "768p", imageDataUrl: PNG, generation_mode: "talking-avatar", audio: WAV });
+  await sends("an avatar model as before", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { generation_mode: "single" } }],
+    { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3", generation_mode: "single" });
+  await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "no audio");
+  await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
+  await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");
+  near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
+  near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");
+  console.log("ok an app (" + by + ") sends the job as the entry asks, or stops first");
+}

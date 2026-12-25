@@ -1385,6 +1385,7 @@ I18N.fr = {
   "This model needs {what}, which this step can’t take. Pick another model.":"Ce modèle a besoin de ceci : {what}. Cette étape ne l’accepte pas. Choisissez un autre modèle.",
   "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.":"Ce modèle a besoin d’une image de référence, que nanoodle ne peut pas encore envoyer. Choisissez un autre modèle.",
   "This step can’t do “{mode}”. Pick another mode or model.":"Cette étape ne prend pas en charge « {mode} ». Choisissez un autre mode ou un autre modèle.",
+  "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.":"Cette étape ne prend pas en charge « {mode} ». Utilisez l’étape « {step} », ou choisissez un autre mode ou un autre modèle.",
   "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.":"Voix nette a besoin d’un fichier hébergé : NanoGPT le télécharge depuis un lien public, et un clip importé ou créé dans votre navigateur n’en a pas. Connectez une vidéo ou une piste générée, ou collez un lien https public vers l’enregistrement.",
   "needs {n} images ({roles})":"nécessite {n} images ({roles})",
   "this model needs {n} images ({roles}) — wire all of them":"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",

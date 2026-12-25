@@ -16748,6 +16748,7 @@ window.NoodleApp = (function () {
   "Use the sample background or connect an image with a public HTTPS URL.":{es:"Usa el fondo de ejemplo o conecta una imagen con una URL HTTPS pública.",fr:"Utilisez le fond d’exemple ou reliez une image accessible via une URL HTTPS publique.",de:"Verwende den Beispielhintergrund oder ein Bild über eine öffentliche HTTPS-URL.",pt:"Use o fundo do exemplo ou conecte uma imagem com um URL HTTPS público.",ja:"サンプルの背景または公開 HTTPS URL の画像を接続してください。"},
   "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.":{es:"Este modelo necesita una imagen de referencia, y nanoodle todavía no puede enviarla. Elige otro modelo.",fr:"Ce modèle a besoin d’une image de référence, que nanoodle ne peut pas encore envoyer. Choisissez un autre modèle.",de:"Dieses Modell braucht ein Referenzbild, das nanoodle noch nicht senden kann. Wähle ein anderes Modell.",pt:"Este modelo precisa de uma imagem de referência, que o nanoodle ainda não consegue enviar. Escolha outro modelo.",ja:"このモデルには参照画像が必要ですが、nanoodleはまだ送信できません。別のモデルを選んでください。"},
   "This step can’t do “{mode}”. Pick another mode or model.":{es:"Este paso no puede hacer «{mode}». Elige otro modo u otro modelo.",fr:"Cette étape ne prend pas en charge « {mode} ». Choisissez un autre mode ou un autre modèle.",de:"Dieser Schritt kann „{mode}“ nicht. Wähle einen anderen Modus oder ein anderes Modell.",pt:"Esta etapa não faz “{mode}”. Escolha outro modo ou outro modelo.",ja:"このステップでは「{mode}」を使えません。別のモードかモデルを選んでください。"},
+  "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.":{es:"Este paso no puede hacer «{mode}». Usa el paso «{step}», o elige otro modo u otro modelo.",fr:"Cette étape ne prend pas en charge « {mode} ». Utilisez l’étape « {step} », ou choisissez un autre mode ou un autre modèle.",de:"Dieser Schritt kann „{mode}“ nicht. Verwende den Schritt „{step}“, oder wähle einen anderen Modus oder ein anderes Modell.",pt:"Esta etapa não faz “{mode}”. Use a etapa “{step}”, ou escolha outro modo ou outro modelo.",ja:"このステップでは「{mode}」を使えません。「{step}」ステップを使うか、別のモードかモデルを選んでください。"},
   "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.":{es:"Voz limpia necesita un archivo alojado: NanoGPT lo descarga de un enlace público, y un clip subido o hecho en tu navegador no tiene ninguno. Conecta un vídeo o una pista generados, o pega un enlace https público a la grabación.",fr:"Voix nette a besoin d’un fichier hébergé : NanoGPT le télécharge depuis un lien public, et un clip importé ou créé dans votre navigateur n’en a pas. Connectez une vidéo ou une piste générée, ou collez un lien https public vers l’enregistrement.",de:"Stimme säubern braucht eine gehostete Datei: NanoGPT lädt sie über einen öffentlichen Link, und ein hochgeladener oder im Browser erstellter Clip hat keinen. Verbinde ein generiertes Video oder einen Track, oder füge einen öffentlichen https-Link zur Aufnahme ein.",pt:"Voz limpa precisa de um arquivo hospedado: o NanoGPT o baixa de um link público, e um clipe enviado ou feito no navegador não tem nenhum. Conecte um vídeo ou uma faixa gerada, ou cole um link https público da gravação.",ja:"「音声クリーン」には公開されたファイルが必要です。NanoGPTは公開リンクからダウンロードしますが、アップロードしたクリップやブラウザーで作ったクリップにはリンクがありません。生成した動画か曲をつなぐか、録音の公開httpsリンクを貼り付けてください。"},
   "“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.":{es:"«{port}» solo admite un archivo con un enlace web público. Conecta uno creado por otro paso o elige otro modelo.",fr:"« {port} » n’accepte qu’un fichier avec un lien web public. Connectez-en un créé par une autre étape ou choisissez un autre modèle.",de:"„{port}“ nimmt nur eine Datei mit öffentlichem Weblink. Verbinde eine Datei aus einem anderen Schritt oder wähle ein anderes Modell.",pt:"“{port}” só aceita um arquivo com link público na web. Conecte um criado por outra etapa ou escolha outro modelo.",ja:"「{port}」には公開ウェブリンクのあるファイルしか使えません。別のステップで作ったファイルを接続するか、別のモデルを選んでください。"},
   "Voice sample":{es:"Muestra de voz",fr:"Extrait de voix",de:"Stimmprobe",pt:"Amostra de voz",ja:"声のサンプル"},
@@ -17705,9 +17706,12 @@ window.NoodleApp = (function () {
   const videoSays = (it, key)=> String((it.params[key] || {}).description || "");
   const videoListKey = (it, word)=> VIDEO_REF_KEYS[word].find(k=> k in it.params) || null;
   const videoAlias = (it, key, name)=> key===name || !!((it.params[key] || {}).aliases || []).includes(name);
+  // Some models that make plain clips can also make a portrait talk. Avatar always asks for that mode. The setting it is in, or undefined.
+  const talkKey = (it)=> ["generation_mode", "mode"].find(k=> ((it && it.params && it.params[k] || {}).options || []).some(o=> o && o.value==="talking-avatar"));
   // Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
   function videoModeOK(type, it, key, value){
     const v = String(value), edit = type==="vedit";
+    if(type==="lipsync" && key===talkKey(it)) return v==="talking-avatar";
     if(key==="task") return edit || !/^(edit|extend)$/.test(v);
     if(!/^(mode|generation_mode|people)$/.test(key)) return true;
     if(/^(two|multi)$/.test(v)) return type==="lipsync";
@@ -17723,23 +17727,26 @@ window.NoodleApp = (function () {
       : videoTakesRefs(type, it);
     return true;
   }
-  // A saved mode that needs a sound, a clip or a picture this step has no port for, by the name on its menu, or "". It stays as it is and
-  // stops the run: the model's own choice would make a plain clip instead. Other modes give way to the one this step does.
+  // A saved mode that needs a sound, a clip or a picture this step has no port for: { mode, step }, or null. mode: its name on the menu.
+  // step: one that can do it, or "". It stays as it is and stops the run: the model's own choice would make a plain clip instead.
+  // Other modes give way to the one this step does.
   function videoLostMode(type, it, opts){
     for(const key of ["generation_mode", "mode"]){
       const v = String((opts && opts[key]) ?? ""), option = ((it && it.params && it.params[key] || {}).options || []).find(o=> o && String(o.value)===v);
-      if(option && /^(talking-avatar|lipsync|(video-)?(edit|extend)|motion-control|hdr|layout-to-render)$/.test(v) && !videoModeOK(type, it, key, v)) return option.label || v;
+      if(option && /^(talking-avatar|lipsync|(video-)?(edit|extend)|motion-control|hdr|layout-to-render)$/.test(v) && !videoModeOK(type, it, key, v))
+        return { mode:option.label || v, step:v==="talking-avatar" ? "Avatar / lipsync" : (it.mods || []).includes("video") && videoModeOK("vedit", it, key, v) ? "Video edit" : "" };
     }
-    return "";
+    return null;
   }
-  const lostModeText = (mode)=> t("This step can’t do “{mode}”. Pick another mode or model.").replace("{mode}", ()=>mode);
+  const lostModeText = (lost)=> t(lost.step ? "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model." : "This step can’t do “{mode}”. Pick another mode or model.")
+    .replace("{step}", ()=>t(lost.step)).replace("{mode}", ()=>lost.mode);
   // The setting that picks the job: { key, value, def }, or null. refs: something is wired into a reference port.
   // A catalog default this step can't feed gives way to the job a saved task names, else to the first job the step can
   // feed, and wired references to the job that uses them.
   function videoMode(type, it, opts, refs){
-    if(type==="lipsync" || !it || !it.params) return null;
+    if(!it || !it.params) return null;
     const jobs = (k)=> ((it.params[k] || {}).options || []).map(o=> o && o.value).filter(v=> v!=null && v!=="").map(String);
-    const key = ["generation_mode","mode"].find(k=> jobs(k).some(v=> /-to-video$|^(reference|edit|extend)$/.test(v)));
+    const key = type==="lipsync" ? talkKey(it) : ["generation_mode","mode"].find(k=> jobs(k).some(v=> /-to-video$|^(reference|edit|extend)$/.test(v)));
     if(!key) return null;
     const kept = jobs(key).filter(v=> videoModeOK(type, it, key, v)), def = String((it.defaults || {})[key] ?? it.params[key].default ?? "");
     const saved = opts && opts[key]!=null ? String(opts[key]) : "", task = String((opts && opts.task) || "");
@@ -17748,6 +17755,29 @@ window.NoodleApp = (function () {
       : task ? kept.find(v=> task==="generate" ? !/(edit|extend)$/.test(v) : v.endsWith(task)) || def : kept[0];   // no such job: the task goes out alone
     if(refs && type!=="vedit" && !/^(auto|reference)/.test(value)) value = kept.find(v=> /^reference/.test(v)) || value;
     return { key:key, value:value, def:def };
+  }
+  // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
+  // so there is no length, shape or sound to choose, and only the sizes that have a price.
+  function videoJobEntry(type, it, opts){
+    const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
+    const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
+    const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
+      maximum_billable_duration:own.max_duration ?? all.maximum_billable_duration } : { ...all, minimum_billable_duration:null, maximum_billable_duration:null };   // no price of its own: the rate of a plain clip, for the length of the sound
+    const params = Object.fromEntries(Object.entries(it.params).filter(([k, d])=> k===key || !/^(duration|seconds|aspect_ratio|orientation|resolution_ratio|size)$/.test(k) && !(/^(switch|boolean)$/.test((d || {}).type) && AUDIO_SWITCH_RE.test(k))));
+    if(rates && params.resolution) params.resolution = { ...params.resolution, options:(params.resolution.options || []).filter(o=> o && o.value in rates) };
+    return { ...it, params:params, pricing:pricing };
+  }
+  // The most seconds of sound such a mode takes, or null.
+  const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maximum_billable_duration || null;
+  // Jobs that work on one sound. The bundled library doesn't know them, so the page's own sender takes them.
+  const isSoundJob = (opts)=> /^(talking-avatar|lipsync)$/.test(String(opts && (opts.generation_mode || opts.mode) || ""));
+  // The request options of such a job. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
+  function soundJobOpts(it, opts){
+    const p = it && it.params; if(!p || !isSoundJob(opts.extra)) return opts;
+    const out = { ...opts, extra:{ ...opts.extra } };
+    for(const word of ["video", "audio"]) if(p[word] && Object.keys(p).some(k=> k!==word && videoAlias(it, k, word + "Url")))
+      for(const k of [word + "Url", word + "DataUrl"]){ if(out[k]) out.extra[word] = out[k]; delete out[k]; }
+    return out;
   }
   // Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
   // start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
@@ -17851,9 +17881,9 @@ window.NoodleApp = (function () {
   const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
     : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
     : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
-  // What a run can't do with these settings and wires, or null: { why:"mode", mode } or { port, why:"missing" | "both" }. wired: the names of the wired ports.
+  // What a run can't do with these settings and wires, or null: { why:"mode", lost } or { port, why:"missing" | "both" }. wired: the names of the wired ports.
   function videoWireProblem(type, it, opts, wired){
-    const mode = videoLostMode(type, it, opts); if(mode) return { why:"mode", mode:mode };
+    const lost = videoLostMode(type, it, opts); if(lost) return { why:"mode", lost:lost };
     const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !(opts && opts[ports[k].key]) && !wired.some(w=> videoPortWord(w)===k));
     if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
     if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
@@ -17887,7 +17917,7 @@ window.NoodleApp = (function () {
     const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
     if(quote) return named(quote);
     if(!bad) return "";
-    if(bad.why==="mode") return named(lostModeText(bad.mode));
+    if(bad.why==="mode") return named(lostModeText(bad.lost));
     return (node ? t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
       : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them."))
       .replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>modelPortName(bad.port));
@@ -17975,7 +18005,7 @@ window.NoodleApp = (function () {
     }
     for(const word of unused) if(note) note(word==="endframe" ? "end frame ignored — this model can't morph" : word==="ref" ? "reference image(s) ignored — this model doesn't support them"
       : "wired " + videoPortType(word) + " ignored — this model doesn't take one");
-    return out;
+    return soundJobOpts(it, out);
   }
   // The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
   function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
@@ -18708,7 +18738,7 @@ window.NoodleApp = (function () {
     if(set!==f) return nodeUnitUsdPlay({ ...n, fields:set, settled:true });
     const id = kind==="decision" ? decideModelId(f?.model) || DECIDE_DEFAULT_MODEL : f?.model; if(!id) return null;
     const m = await rawCatItem(kind, id); if(!m) return null;
-    const pricing = kind==="image" ? imageAreaPricing(m) : applyVideoQuotePricing(id, m.pricing);
+    let pricing = kind==="image" ? imageAreaPricing(m) : applyVideoQuotePricing(id, m.pricing);
     if(kind==="image"){
       // GIF output has no listed still-equivalent estimate — mark unpriced (twin of editor nodeUnitUsd).
       if(imageOutputIsGif(f)) return null;
@@ -18721,9 +18751,10 @@ window.NoodleApp = (function () {
     if(kind==="video"){
       // reference ports actually wired (and that the model takes) flip the estimate to the with-reference tier —
       // twin of the editor, off STATE.graph's wiring.
-      const t = NODE_TYPES[n.type] || {}, sp = m.supported_parameters || {}, pp = sp.parameters||sp;
+      const t = NODE_TYPES[n.type] || {}, sp = m.supported_parameters || {};
       const entry = videoEntry(m), wires = STATE && STATE.graph ? STATE.graph.links.filter(l=> l.to.node===n.id) : [];
       const vf = Object.assign({}, f, { modelOpts:videoJobOpts(n.type, entry, f.modelOpts, Object.fromEntries(wires.map(l=> [l.to.port, true]))) });   // the job the run will ask for
+      const own = videoJobEntry(n.type, entry, vf.modelOpts), pp = own===entry ? sp.parameters||sp : own.params; if(own!==entry) pricing = own.pricing;
       const wiredRefs = videoRefCounts(n.type, entry, vf.modelOpts, wires.map(l=> l.to.port)), refCount = wiredRefs.refs;
       // source-video input wired → extend-mode rates (FLUX.3) — twin of the editor.
       const videoWired = !!(STATE && STATE.graph && STATE.graph.links.some(l=> l.to.node===n.id && l.to.port==="video"));
@@ -19684,7 +19715,7 @@ function imgExtra(n){
   }
   // The address to send for a wired clip or sound (withVideoWires).
   const videoLink = (n, resolveMedia)=> async (url, kind, word)=>{
-    if(/^audio2?$/.test(word)) await checkAvatarAudio(url, avatarAudioMax(await rawCatItem("video", n.fields.model).catch(()=> null)));
+    if(/^audio2?$/.test(word)) await checkAvatarAudio(url, mostSound(await rawCatItem("video", n.fields.model).catch(()=> null)));
     return Object.values(await (kind==="video" ? videoSourceOpts : audioSourceOpts)(url, resolveMedia))[0];
   };
   // source-audio payload for lipsync: a remote song/TTS url rides as audioUrl (no inlining — a long
@@ -22532,7 +22563,7 @@ const STEP_SYMBOLS = {
         const needsPortrait = !catM || !!((catM.capabilities || {}).image_to_video) || !!catM.i2v;
         if(needsPortrait && !inp.image) throw new Error("no image input");
         if(!inp.audio) throw new Error("no audio input");
-        await checkAvatarAudio(inp.audio, avatarAudioMax(catM));
+        await checkAvatarAudio(inp.audio, mostSound(catM));
         const prompt = (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
         const prog = (st,ms,meta)=> onProgress && onProgress(pollProgressMsg("lip-syncing…", st, ms, meta));
         const entry = catM ? videoEntry(catM) : { id:n.fields.model };
@@ -22566,7 +22597,7 @@ const STEP_SYMBOLS = {
           opts.extra = (n.fields.modelOpts||{});    // per-model knobs baked in from the editor (seed/guidance_scale/…)
           const portrait = await fitPortrait(n, needsPortrait ? inp.image : null, opts.audioDataUrl);
           try{
-            return { video: await ctx.genVideo(mdl(n), prompt, opts, portrait, prog) };
+            return { video: await ctx.genVideo(mdl(n), prompt, soundJobOpts(entry, opts), portrait, prog) };
           }catch(e){
             if(attempt>0) throw e;
             const msg = e.message || "";
@@ -23084,6 +23115,7 @@ const PROMPT_CAPS = {
     // Sound-effect models (Mirelo SFX 2.0 num_samples, number-range duration, upload_audio_format) stay
     // built-in — twin of the editor's veto; the library's videoDims / audioParams don't send those knobs
     // yet. Sync id/name check (this gate can't await the catalog).
+    if(VIDEO_EXTRA_PORTS[type] && isSoundJob(rn.fields.modelOpts)) return null;   // it doesn't know these jobs either
     if(type==="lipsync" && inp && inp.audio2) return null;   // two voices go out under names of their own, which the library's avatar runner doesn't know
     if((type==="tvideo" || type==="ivideo" || type==="vedit" || type==="music") && /(^|[\/\s._-])sfx|sound[\s_-]?effects?/i.test(String(rn.fields.model||""))) return null;
     // References, end frames and the other inputs a video model lists delegate too: videoWiresForLibrary adds them
@@ -23109,7 +23141,7 @@ const PROMPT_CAPS = {
       }
       const ctx = njsCtx(E, onCost, runKey, note, credential);
       ctx.catalog = await njsCatalogs();
-      if(type==="lipsync") await checkAvatarAudio(inp.audio, avatarAudioMax(await rawCatItem("video", mdl(rn))));
+      if(type==="lipsync") await checkAvatarAudio(inp.audio, mostSound(await rawCatItem("video", mdl(rn))));
       fitForLibrary(ctx, rn);
       // An image wire left over from another avatar or video-edit model: the built-in steps and the
       // editor leave it out, but the library refuses the step.
@@ -24215,7 +24247,7 @@ const PROMPT_CAPS = {
                              && audioOnlyIn && !c.image_to_video
                              && ("audio_url" in pp || "audioUrl" in pp || "audioDataUrl" in pp);
                            return ((!!c.audio_input || videoNeeds(m).includes("audio")) && !multiAudio && !refAudio && !inMods.includes("video")
-                             && (!!c.image_to_video || (audioOnlyIn && avatarTagged))) || musicVideo; }
+                             && (!!c.image_to_video || (audioOnlyIn && avatarTagged))) || musicVideo || !!c.image_to_video && !!talkKey({ params:pp }); }
       case "tts":        return !!c.text_to_speech || m.category==="audio_tts";
       case "music":      { const am = mod.split("->")[0].split("+");   // cover/extend models are text+audio-> and demand a source track — keep them out of a plain Music swap
                            // verb guard mirrors editor normAudio.usable: cover/extend/clone ids would leak in via modality alone
@@ -24271,6 +24303,7 @@ const PROMPT_CAPS = {
     return { id:m.id, params:sp.parameters || sp, defaults:sp.defaults || {}, pricing:m.pricing || {}, mods:mods, description:m.description || "",
       startEndFrames:!!c.start_end_frames, t2v:!!c.text_to_video && !(mods.includes("video") && !mods.includes("image")) };
   }
+  const mostSound = (m)=> m && talkSecs(videoEntry(m)) || avatarAudioMax(m);   // twin of the editor's audioMax
   // The entry of a step's model. Without one (typed-in id, or no catalog), the wires the author made are honored under
   // their usual names (videoRunPorts): the editor only offered them for a model that takes them.
   async function videoItem(model){
@@ -24623,6 +24656,7 @@ const PROMPT_CAPS = {
   const takesNoPrompt = (raw)=> raw?.supported_parameters?.prompt_length?.status==="not_applicable";
   // Can this Edit step run on a blank instruction?
   const promptUnneeded = async (n)=> promptOptional(n.fields) || takesNoPrompt(await rawCatItem("image", n.fields.model));
+  const makesTalk = async (n)=> !!talkKey(await videoItem(n.fields.model));   // Avatar asks this model for a mode that the terminal runners don't know
   function withImageKnobs(extra, n, raw){
     extra = Object.assign({}, extra || {});
     var kx = imageKnobExtra(n && n.fields, raw && imageKnobSpec(raw.supported_parameters)), k;
@@ -24705,7 +24739,7 @@ const PROMPT_CAPS = {
       if(type!=="image" && res.length){ out.shapeField = asp ? "aspect" : "size"; Object.assign(out, shapeChoices(out[out.shapeField])); }
       return out;
     }
-    const p = (m.supported_parameters && m.supported_parameters.parameters) || {};
+    const p = type==="lipsync" ? videoJobEntry(type, videoEntry(m)).params : (m.supported_parameters && m.supported_parameters.parameters) || {};
     const r = selOpts(p.resolution);                    if(r.length){ out.resolution = [["","model default"], ...r]; out.def.resolution = p.resolution && p.resolution.default!=null ? String(p.resolution.default) : ""; }
     const aP = p.aspect_ratio || p.orientation || p.resolution_ratio;
     const a = selOpts(aP); if(a.length){ out.aspect = a; out.def.aspect = aP && aP.default!=null ? String(aP.default) : a[0][0]; }    // Sora/WAN name it orientation; PixVerse v5.5/5.6 name it resolution_ratio
@@ -24763,7 +24797,7 @@ const PROMPT_CAPS = {
   async function videoDimParams(n){
     var out = {}, m = null;
     try{ m = await rawCatItem("video", n.fields.model); }catch(e){}
-    var p = (m && m.supported_parameters && m.supported_parameters.parameters) || {};
+    var p = m && n.type==="lipsync" ? videoJobEntry(n.type, videoEntry(m)).params : (m && m.supported_parameters && m.supported_parameters.parameters) || {};
     var aP = p.aspect_ratio || p.orientation || p.resolution_ratio, aWire = p.aspect_ratio ? "aspect_ratio" : (p.orientation ? "orientation" : (p.resolution_ratio ? "resolution_ratio" : "aspect_ratio"));
     var dP = p.duration || p.seconds,         dWire = p.duration ? "duration" : (p.seconds ? "seconds" : "duration");
     var pack = dimOptionsFromItem(n.type, m, n.fields);
@@ -28003,7 +28037,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, makesTalk, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -30427,9 +30461,11 @@ function syncAppActions(openingDraft){
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
-    const shown = APP_STATE.graph;
-    if(agent && !agent.hidden) for(const n of shown.nodes) if(n.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !shown.links.some(l=> l.to?.node===n.id && l.to.port==="prompt"))
-      NoodleApp.promptUnneeded(n).then(yes=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; }, ()=>{});
+    const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
+    if(agent && !agent.hidden) for(const n of shown.nodes)
+      if(n.type==="lipsync") NoodleApp.makesTalk(n).then(hide, ()=>{});
+      else if(n.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !shown.links.some(l=> l.to?.node===n.id && l.to.port==="prompt"))
+        NoodleApp.promptUnneeded(n).then(hide, ()=>{});
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

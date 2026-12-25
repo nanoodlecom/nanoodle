@@ -79,7 +79,7 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["vedit", "t/behind", ["clip > video", "file > background", "paid > modelOpts.output_format"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."],
   ["vedit", "minimax/h3-max/recast", ["clip > video"], {}, "{step}: This model needs a reference picture, which nanoodle can’t send yet. Pick another model."],
   ["vedit", "t/modes", ["clip > video"], { mode: "lipsync" }, "{step}: This step can’t do “lipsync”. Pick another mode or model."],
-  ["tvideo", "t/modes", [], { mode: "talking-avatar" }, "{step}: This step can’t do “talking-avatar”. Pick another mode or model."],
+  ["tvideo", "t/modes", [], { mode: "talking-avatar" }, "{step}: This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model."],
   ["ivideo", "t/modes", ["file > image"], { mode: "text-to-video" }, ""],   // a mode that this step replaces with its own
   ["vedit", "t/behind", ["clip > video", "file > background"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."],
   ["vedit", "t/behind", ["clip > video", "page > background"], { output_format: "webm" }, "{step}: Choose MP4 to use a background image."],
@@ -166,7 +166,7 @@ for (const [model, wire, says] of [["t/face", "image", "⚠ This model takes no 
 // No picker offers a model to a step that has no input for what it needs.
 for (const [filter, ids] of Object.entries({ t2v: "t/plain t/start t/refs t/takes-more t/modes t/far", i2v: "t/start t/refs t/animate t/takes-more t/modes", v2v: "t/clip t/extend t/edit t/move t/swap t/takes-more t/modes t/behind" }))
   assert.equal(rows.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id).join(" "), ids, "the " + filter + " picker");
-for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.", "This model takes no portrait, so the picture is left out."])
+for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.", "This model takes no portrait, so the picture is left out."])
   assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor names what is in the way of " + CASES.filter((c) => c[4]).length + " runs");
 

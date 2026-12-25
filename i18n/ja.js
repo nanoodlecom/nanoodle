@@ -1385,6 +1385,7 @@ I18N.ja = {
   "This model needs {what}, which this step can’t take. Pick another model.":"このモデルには{what}が必要ですが、このステップでは渡せません。別のモデルを選んでください。",
   "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.":"このモデルには参照画像が必要ですが、nanoodleはまだ送信できません。別のモデルを選んでください。",
   "This step can’t do “{mode}”. Pick another mode or model.":"このステップでは「{mode}」を使えません。別のモードかモデルを選んでください。",
+  "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.":"このステップでは「{mode}」を使えません。「{step}」ステップを使うか、別のモードかモデルを選んでください。",
   "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.":"「音声クリーン」には公開されたファイルが必要です。NanoGPTは公開リンクからダウンロードしますが、アップロードしたクリップやブラウザーで作ったクリップにはリンクがありません。生成した動画か曲をつなぐか、録音の公開httpsリンクを貼り付けてください。",
   "needs {n} images ({roles})":"画像が{n}枚必要です（{roles}）",
   "this model needs {n} images ({roles}) — wire all of them":"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください",

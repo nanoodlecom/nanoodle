@@ -1,7 +1,7 @@
 // What a fresh node starts on: the pinned model, and when that leaves the catalog the cheapest one that runs on an
 // untouched card. Rows are cut-down NanoGPT catalog entries (December 2026), read by the editor's own normAudio and normVideo.
 import assert from "node:assert/strict";
-import { editorSource, editorVM } from "./lib/editor-vm.mjs";
+import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
 
 const pin = { llm:"tencent/hy4.1-flash", vision:"tencent/hy4.1-flash", image:"meta/muse-image/text-to-image", edit:"meta/muse-image-2", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
   vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
@@ -11,7 +11,7 @@ const audio = editorVM(["normAudio", "voiceSampleSpec"], { VOICE_SAMPLES:{}, SON
   audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }, wantsLink).normAudio;
 const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
   audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });
-const video = editorVM(["normVideo","videoNeeds","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }).normVideo;
+const video = editorVM(["normVideo","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }, videoRules).normVideo;
 const clip = (id, modality, usd, capabilities, more)=> video({ id, architecture:{ modality }, pricing:{ usd }, capabilities, ...more });
 const t2v = { text_to_video:true, image_to_video:true }, i2v = { image_to_video:true };
 const speak = { text_to_speech:true }, sing = { text_to_music:true }, hear = { speech_to_text:true }, voices = { voices:["alloy"] };

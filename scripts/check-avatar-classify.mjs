@@ -18,6 +18,7 @@
 // fixture rows copied from that catalog response. No browser, no API spend.
 
 import { readFileSync } from "node:fs";
+import { videoRules } from "./lib/editor-vm.mjs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -51,14 +52,14 @@ vm.createContext(idxCtx);
 vm.runInContext(
   "function videoUnitUsd(){ return 0; }\n" +
   "function applyVideoQuotePricing(_id, pricing){ return pricing || {}; }\n" +
-  extractFn(IDX, "avatarAudioMax") + "\n" + extractFn(IDX, "videoNeeds") + "\n" +
+  videoRules + "\n" + extractFn(IDX, "avatarAudioMax") + "\n" +
   extractFn(IDX, "normVideo") + "\nthis.normVideo = normVideo;",
   idxCtx,
 );
 
 const playCtx = { INPAINT_OK: {}, NEEDS_SRC_IDS: {} };
 vm.createContext(playCtx);
-vm.runInContext(extractFn(PLAY, "videoNeeds") + "\n" + extractFn(PLAY, "lackedInput") + "\n" + extractFn(PLAY, "modelSuits") + "\nthis.modelSuits = modelSuits;", playCtx);
+vm.runInContext(videoRules + "\n" + extractFn(PLAY, "modelSuits") + "\nthis.modelSuits = modelSuits;", playCtx);
 
 // Shapes copied from the public video catalog (capabilities, modality, param keys, created).
 // created stamps are what made reference-to-video the default: it ties H3 Max Lip Sync and
