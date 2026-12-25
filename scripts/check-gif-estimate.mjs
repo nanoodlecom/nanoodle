@@ -148,13 +148,14 @@ try {
 
 console.log("\naggregate chip honesty (LLM + GIF)");
 try {
+  const chipAt = IDX.indexOf("function refreshRunEstimate("), CHIP = IDX.slice(chipAt, IDX.indexOf("\nfunction ", chipAt));   // the whole function, however long
   // refreshRunEstimate / paintRunCost must not present a priced subtotal as a complete total
   // when GIF image nodes make part of the bill unknown.
   ok(/const gifUnknown = graphHasGifImageNodes\(\);/.test(IDX),
     "editor refreshRunEstimate computes gifUnknown");
   ok(/subtotal \+ unknown GIF/.test(IDX),
     "editor chip labels GIF graphs as subtotal + unknown GIF");
-  ok(/gifUnknown[\s\S]*?subtotal \+ unknown GIF[\s\S]*?t\("to run"\)/.test(IDX.slice(IDX.indexOf("function refreshRunEstimate("), IDX.indexOf("function refreshRunEstimate(")+2400)),
+  ok(/gifUnknown[\s\S]*?subtotal \+ unknown GIF[\s\S]*?t\("to run"\)/.test(CHIP),
     "editor uses subtotal label when GIF unknown (not plain 'to run')");
   ok(/const gifUnknown = await graphHasGifImageNodesPlay\(\)[\s\S]{0,300}_runCost = \{[^}]*gifUnknown/.test(PLAY),
     "play refreshRunCost stamps gifUnknown on the forecast");
@@ -186,7 +187,7 @@ try {
 
   // Behavioural: a graph with LLM + GIF must not paint a confident total that omits GIF unknown.
   // Pin via source: when gifUnknown, the suffix is the subtotal label (never bare "to run").
-  const refreshSlice = IDX.slice(IDX.indexOf("function refreshRunEstimate("), IDX.indexOf("function refreshRunEstimate(") + 2200);
+  const refreshSlice = CHIP;
   ok(/gifUnknown[\s\S]*?t\("subtotal \+ unknown GIF"\)[\s\S]*?t\("with live models"\)[\s\S]*?t\("to run"\)/.test(refreshSlice),
     "editor: GIF path uses subtotal label; non-GIF keeps 'to run'");
   ok(!/el\.innerHTML = demo \? amt \+ `\$\{esc\(t\("with live models"\)\)\}` : amt \+ `\$\{esc\(t\("to run"\)\)\}`;/.test(refreshSlice),

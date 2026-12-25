@@ -271,7 +271,7 @@ function checkIndex(root, fail) {
   // Keyed on a stable substring that appears ON the call's own line.
   const INTERNAL = [
     { tag: "undo/redo (_restore)",        snippet: "applyGraphData(JSON.parse(entry.s), entry.boundary ? {resultStash:entry.stash} : {carryResults:true, resultStash:entry.stash})" },
-    { tag: "boot local-graph load()",     snippet: "applyGraphData(JSON.parse(raw))" },
+    { tag: "boot local-graph load()",     snippet: "applyGraphData(JSON.parse(raw), {owner})" },
     { tag: "boot default graph",          snippet: "applyGraphData(JSON.parse(JSON.stringify(d)), {restingStarter:true})" },
     { tag: "OAuth-redirect resume",       snippet: "applyGraphData(JSON.parse(rs))" },
     { tag: "copilot selectVersion",       snippet: "applyGraphData(clone(v.graph), {carryResults:true})" },
