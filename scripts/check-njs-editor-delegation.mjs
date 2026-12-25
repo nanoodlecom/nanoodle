@@ -493,6 +493,33 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
   }
 }
 
+// A length and resolution left from another video model are snapped before the library posts them (the built-in
+// senders do it in videoDimParams, see check-model-knob-clamp).
+{
+  const pick = (...values) => ({ type: "select", options: values.map((value) => ({ value, label: value })), default: values[0] });
+  const prevRaw = RAW_CAT["/api/v1/video-models"];
+  try {
+    // Kling 4.5 Preview lists its resolutions as a bare enum
+    for (const resolutions of [pick("480p", "720p"), { type: "string", enum: ["480p", "720p"], default: "720p" }])
+    for (const [type, inp] of [["tvideo", {}], ["ivideo", { image: IMG }], ["vedit", { video: "https://cdn.example.test/in.mp4" }], ["lipsync", { image: IMG, audio: "https://cdn.example.test/in.mp3" }]]) {
+      const parameters = { duration: pick("5", "10"), resolution: resolutions };
+      RAW_CAT["/api/v1/video-models"] = [{ id: "short-clips", capabilities: { image_to_video: true }, supported_parameters: { parameters } }];
+      const n = { id: "n1", type, fields: { model: "short-clips", prompt: "walk", duration: "20", resolution: "4k" } };
+      calls.length = 0;
+      const ctx = makeCtx({ flagOn: true });
+      ctx.catalogs.video = [{ id: "short-clips", i2v: true, params: parameters, defaults: {} }];
+      await ctx.njsRunFor(type, n, inp, n)().catch(() => {});   // only the request matters here
+      const post = calls.find((x) => /generate-video$/.test(x.url) && x.body);
+      assert.ok(post, type + " posted a request");
+      const { duration, resolution } = JSON.parse(post.body);
+      assert.ok(["5", "10", undefined].includes(duration && String(duration)) && ["480p", "720p"].includes(resolution), `${type} posted leftover sizes: ${post.body}`);
+    }
+    console.log("✓ leftover 20 s 4k is snapped for every video step before the library posts it");
+  } finally {
+    RAW_CAT["/api/v1/video-models"] = prevRaw;
+  }
+}
+
 // guards: keyless session never delegates; drift preflight blocks BEFORE any paid request
 {
   const keyless = makeCtx({ flagOn: true, key: null });

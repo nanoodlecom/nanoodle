@@ -807,6 +807,8 @@ I18N.ja = {
   "this model can’t read images — pick a vision model":"このモデルは画像を読み取れません — ビジョンモデルを選んでください",
   "morph target — the clip ends on this image":"モーフィング先 — クリップはこの画像で終わります",
   "the repainted still the edit is anchored to, at the time below":"編集のアンカーとなる描き直した静止画（時刻は下で指定）",
+  "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.":"{node}: nanoodle は「{port}」を {model} に送れません。ワイヤーを外すか、別のモデルを選んでください。",
+  "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.":"{node}: nanoodle が {model} に送れる画像は {max} 枚までです。「{port}」のワイヤーを外すか、別のモデルを選んでください。",
   "Waiting for the video model list":"動画モデル一覧を取得中",
   "The video model list is unavailable. Check your connection and try again once it loads.":"動画モデル一覧を取得できません。接続を確認し、一覧が読み込まれたら再試行してください。",
   "keyframe at (seconds)":"キーフレームの時刻（秒）",

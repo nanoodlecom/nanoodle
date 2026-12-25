@@ -56,7 +56,7 @@ const bundle = [
   extractFn(IDX, "videoOptDefs"),
   extractFn(IDX, "showWhenOK"),
   extractFn(IDX, "savedVideoSounds"),
-  extractFn(IDX, "refreshModelOpts"),
+  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "refreshModelOpts"),
   "globalThis.__t = { videoOptDefs, showWhenOK, refreshModelOpts };",
 ].join("\n");
 

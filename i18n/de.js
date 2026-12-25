@@ -807,6 +807,8 @@ I18N.de = {
   "this model can’t read images — pick a vision model":"dieses Modell kann keine Bilder lesen — wähle ein Vision-Modell",
   "morph target — the clip ends on this image":"Morph-Ziel — der Clip endet auf diesem Bild",
   "the repainted still the edit is anchored to, at the time below":"das neu gemalte Standbild, an dem der Schnitt verankert ist, zur unten angegebenen Zeit",
+  "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.":"{node}: nanoodle kann „{port}“ nicht an {model} senden. Entferne die Verbindung oder wähle ein anderes Modell.",
+  "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.":"{node}: Das Bildlimit von nanoodle für {model} ist {max}. Entferne die Verbindung zu „{port}“ oder wähle ein anderes Modell.",
   "Waiting for the video model list":"Warten auf die Liste der Videomodelle",
   "The video model list is unavailable. Check your connection and try again once it loads.":"Die Liste der Videomodelle ist nicht verfügbar. Prüfe deine Verbindung und versuche es erneut, sobald die Liste geladen ist.",
   "keyframe at (seconds)":"Keyframe bei (Sekunden)",

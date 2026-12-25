@@ -116,7 +116,7 @@ const ctx = {
   pushUndo: () => {}, redraw: () => {}, save: () => {},
   toast: () => {},
   refreshImageInputs: () => {}, refreshVideoInputs: () => {},
-  refreshRefInputs: () => {}, recompactRefLinks: () => {}, updateNodePrice: () => {},
+  refreshRefInputs: () => {}, recompactRefLinks: () => {}, updateNodePrice: () => {}, refreshPickedModel: () => {},
   recompactImageLinks: () => {}, recompactVideoLinks: () => {},
   rerenderNode: () => {}, updateDelBtn: () => {},
   refreshPromptCaps: () => {}, refreshFramePorts: () => {},

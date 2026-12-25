@@ -807,6 +807,8 @@ I18N.es = {
   "this model can’t read images — pick a vision model":"este modelo no puede leer imágenes — elige un modelo de visión",
   "morph target — the clip ends on this image":"objetivo de transición — el clip termina en esta imagen",
   "the repainted still the edit is anchored to, at the time below":"la imagen repintada a la que se ancla la edición, en el tiempo indicado abajo",
+  "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.":"{node}: nanoodle no puede enviar «{port}» a {model}. Quita ese cable o elige otro modelo.",
+  "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.":"{node}: el límite de imágenes de nanoodle para {model} es {max}. Quita el cable de «{port}» o elige otro modelo.",
   "Waiting for the video model list":"Esperando la lista de modelos de vídeo",
   "The video model list is unavailable. Check your connection and try again once it loads.":"La lista de modelos de vídeo no está disponible. Comprueba la conexión y vuelve a intentarlo cuando se cargue.",
   "keyframe at (seconds)":"fotograma clave en (segundos)",

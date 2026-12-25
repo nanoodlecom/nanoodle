@@ -1,0 +1,196 @@
+#!/usr/bin/env node
+// A wire that picks the model (Choice / Text into a card's model field) decides the ports, sizes and options of
+// that card, on the card and in the request. A wire into a port the model lacks keeps a visible, disabled end.
+// The run side (nothing paid once such a wire is found) is in check-stale-input-charge.mjs.
+// Offline: the editor's own functions in node:vm, and play.html's engine with a recording fetch. No API spend.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { editorSource, editorVM } from "./lib/editor-vm.mjs";
+import { loadEngine, calls, catalog } from "./play-engine.mjs";
+
+const same = (got, want, msg) => assert.deepEqual(JSON.parse(JSON.stringify(got)), want, msg);
+const IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const select = (...values) => ({ type: "select", options: values.map((value) => ({ value, label: value })), default: values[0] });
+// The three other ways the catalog states a value: one listed job, a bare enum, and lastImageUrl for the end frame.
+const job = (value) => ({ type: "string", enum: [value], options: [{ value, label: value }] });
+const bare = (...values) => ({ type: "string", enum: values, default: values.at(-1) });
+const lastImage = (...aliases) => ({ type: "string", aliases });
+
+// The same video models in the shape NanoGPT lists them.
+const VIDEO = {
+  long: { duration: select("10", "20"), resolution: select("720p", "4k"), enable_prompt_expansion: { type: "switch", default: false }, seed: { type: "number" },
+    reference_images: { type: "array", maxItems: 2 }, last_image: { type: "text" }, task: select("generate", "edit", "extend") },
+  short: { duration: select("5", "8"), resolution: select("480p", "720p"), quality: select("draft", "final"),
+    polish: { type: "switch", default: false, showWhen: { quality: "final" } }, seed: { type: "number" }, task: job("generate") },
+  plain: { resolution: bare("480p", "1080p"), aspect_ratio: bare("9:16", "16:9"), provider: bare("auto", "fast"), lastImageUrl: lastImage("last_image", "end_image") },
+  other: { lastImageUrl: lastImage("end_image_url") },
+};
+
+/* ---- editor: what the card shows and what a run would refuse ---- */
+{
+  const catalogs = { image: [{ id: "one", name: "One", maxIn: 1 }, { id: "many", name: "Many", maxIn: 4 }], video: Object.entries(VIDEO).map(([id, params]) => ({ id, name: id.toUpperCase(), params, defaults: {}, t2v: true, i2v: true })),
+    chat: [{ id: "reads", name: "Reads" }, { id: "watches", name: "Watches", videoIn: true }] };
+  const NODE_TYPES = { tvideo: { modelKind: "video", refInputs: true, modelFilter: "t2v" }, edit: { modelKind: "image", imageInputs: { multi: true } }, ivideo: { modelKind: "video", endFrame: true, modelFilter: "i2v" }, llm: { modelKind: "chat", imageInputs: "vision", audioInput: true, videoInput: "videoIn" },
+    choice: {}, text: {}, upload: {} };
+  const graph = { nodes: [], links: [] };
+  const byId = (id) => graph.nodes.find((n) => n.id === id);
+  // Everything that reads the catalog is the editor's own code, so a listing it doesn't understand shows up here.
+  const consts = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "IMG_INPUT_ROLES", "VIDEO_OPT_NODES", "DIM_TIER_PX", "VIDEO_LAST_FRAME_FAMILIES", "VIDEO_REF_MAX",
+    "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "portIdx", "dimNum"].map((name) => {
+    const m = editorSource.match(new RegExp("^const " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m"));
+    if (!m) throw new Error("Missing editor constant " + name);
+    return m[0];
+  }).join("\n") + "\n" + editorSource.slice(editorSource.indexOf("const VIDEO_IMG_ROLE_KEYS"), editorSource.indexOf("const VIDEO_LAST_FRAME_FAMILIES"));   // how a model says it takes references
+  const E = editorVM(["wiredFieldValue", "fitModelFields", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
+    "modelPortName", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
+    "dimDefs", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "videoOptDefs", "videoFreetextSkip", "modelHasImageRole", "videoRefSpec",
+    "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground"], {
+    graph, byId, catalogs, NODE_TYPES, t: (s) => s, esc: String, refreshPortFills() {},
+    catItem: (kind, id) => (catalogs[kind] || []).find((m) => m.id === id) || null,
+    modelLabel: (n) => catalogs[NODE_TYPES[n.type].modelKind].find((m) => m.id === n.fields.model)?.name || n.fields.model,
+    liveNodeLabel: (n) => ({ name: n.id }), meshSource: () => false, imageAspectSpec: () => null, SIZE_FALLBACK: [["1k", "1k"]],
+  }, consts);
+
+  const build = (nodes, links) => {
+    graph.nodes = nodes; graph.links = links.map(([a, ap, b, bp], i) => ({ id: "l" + i, from: { node: a, port: ap }, to: { node: b, port: bp } }));
+    return nodes.at(-1);
+  };
+  const pic = { id: "pic", type: "upload", fields: {} };
+  const pick = (selected, options = "long\nshort") => ({ id: "pick", type: "choice", fields: { options, selected } });
+
+  let v = build([pic, { id: "clip", type: "tvideo", fields: { model: "short" } }], [["pic", "image", "clip", "ref1"]]);
+  assert.equal(E.refusedWire(E.plannedModel(v), "ref1"), "clip: nanoodle can’t send “ref 1” to SHORT. Remove that wire or pick another model.");
+  assert.equal(E.refusedWire(v, "prompt"), "", "ordinary ports are never refused");
+  v.fields.model = "long";
+  assert.equal(E.refusedWire(v, "ref2"), "");
+  assert.match(E.refusedWire(v, "ref3"), /nanoodle’s picture limit for LONG is 2\. Remove the wire to “ref 3”/);
+  v.fields.model = "not-listed";
+  assert.equal(E.refusedWire(v, "ref1"), "", "a model missing from the catalog is reported by the model check instead");
+  v = build([pic, { id: "clip", type: "ivideo", fields: { model: "short" } }], [["pic", "image", "clip", "endframe"]]);
+  assert.match(E.refusedWire(v, "endframe"), /can’t send “end frame” to SHORT/);
+  v.fields.model = "plain";
+  assert.equal(E.refusedWire(v, "endframe"), "", "lastImageUrl counts when the entry takes the name the request uses");
+  v.fields.model = "other";
+  assert.match(E.refusedWire(v, "endframe"), /can’t send “end frame” to OTHER/, "and not when it doesn't");
+  v = build([pic, { id: "notes", type: "llm", fields: { model: "reads" } }], [["pic", "video", "notes", "video"]]);
+  assert.match(E.refusedWire(v, "video"), /can’t send “video” to Reads/);
+  v.fields.model = "watches";
+  assert.equal(E.refusedWire(v, "video"), "");
+  console.log("ok a wire the model can't use is named, with the port and what to do");
+
+  const rows = (n) => {
+    const html = [];
+    n.el = { querySelector: () => ({ querySelectorAll: () => [], insertAdjacentHTML: (_where, row) => html.push(row) }) };
+    E.refreshUnusedVideoPorts(n);
+    return html.map((row) => [row.match(/data-port="([^"]*)"/)[1], /class="port image disabled"/.test(row), /data-pending-video/.test(row)]);
+  };
+  v = build([pic, { id: "clip", type: "tvideo", fields: { model: "short" } }], [["pic", "image", "clip", "ref1"], ["pic", "image", "clip", "prompt"]]);
+  same(rows(v), [["ref1", true, false]], "a leftover wire ends in a disabled port");
+  v.fields.model = "not-listed";
+  same(rows(v), [["ref1", true, false]], "also when the saved model is gone from the catalog");
+  v.fields.model = "long";
+  same(rows(v), [], "a port the model has is drawn by its own row");
+  const listed = catalogs.video; catalogs.video = [];
+  same(rows(v), [["ref1", true, true]], "and it waits while the model list is missing");
+  catalogs.video = listed;
+  console.log("ok a wire without a port keeps a visible disabled end");
+
+  // The Edit card: pictures over the limit of the model that runs, typed or wired.
+  const ends = (n) => E.imageInputDefs(E.withEffectiveModel(n)).map((d) => d.name + (d.disabled ? " off" : ""));
+  const wires = [["pic", "image", "fix", "image"], ["pic", "image", "fix", "image2"], ["pic", "image", "fix", "image3"]];
+  v = build([pic, { id: "fix", type: "edit", fields: { model: "many" } }], wires);
+  same(ends(v), ["image", "image2", "image3", "image4"]);
+  assert.equal(E.refusedWire(v, "image3"), "");
+  v.fields.model = "one";
+  same(ends(v), ["image", "image2 off", "image3 off"], "every wired picture over the limit keeps an end");
+  assert.equal(E.refusedWire(v, "image"), "");
+  assert.equal(E.refusedWire(v, "image2"), "fix: nanoodle’s picture limit for One is 1. Remove the wire to “image 2” or pick another model.");
+  v = build([pic, pick("one", "one\nmany"), { id: "fix", type: "edit", fields: { model: "many" } }], [...wires, ["pick", "text", "fix", "model"]]);
+  same(ends(v), ["image", "image2 off", "image3 off"], "also when a wire picked the model");
+  assert.match(E.refusedWire(E.plannedModel(v), "image2"), /picture limit for One is 1/);
+  console.log("ok pictures over an Edit model's limit keep a visible end and are named");
+
+  const typed = { model: "long", duration: "20", resolution: "4k", modelOpts: { enable_prompt_expansion: true, seed: 4 } };
+  v = build([pic, pick("short"), { id: "clip", type: "tvideo", fields: structuredClone(typed) }], [["pic", "image", "clip", "ref1"], ["pick", "text", "clip", "model"]]);
+  const shown = E.effectiveModelFields(v);
+  assert.equal(shown.model, "short");
+  assert.ok(["5", "8"].includes(shown.duration) && ["480p", "720p"].includes(shown.resolution), "sizes come from the wired model: " + JSON.stringify(shown));
+  same(shown.modelOpts, { seed: 4 }, "options the wired model doesn't list are left out");
+  same(v.fields, typed, "what is saved for the typed model stays");
+  assert.match(E.refusedWire(E.plannedModel(v), "ref1"), /can’t send “ref 1” to SHORT/, "ports follow the wired model");
+  graph.nodes[1].fields.selected = "long";
+  assert.equal(E.refusedWire(E.plannedModel(v), "ref1"), "");
+  graph.nodes[1].fields = { options: "short\nlong", selected: "removed" };
+  assert.equal(E.effectiveModelFields(v).model, "short", "a pick that is no longer listed runs as the first option");
+  graph.nodes[1] = { id: "pick", type: "llm", fields: { model: "reads" }, out: { text: "short" } };
+  assert.equal(E.plannedModel(v), null, "a model an earlier step names is not known before the run");
+  console.log("ok a wired model decides ports, sizes and options");
+
+  const fit = (modelOpts) => E.fitModelFields({ type: "tvideo", fields: { modelOpts } }, "short").modelOpts;
+  same(fit({ quality: "ultra" }), { quality: "draft" }, "a choice the model doesn't offer moves to one it does");
+  same(fit({ quality: "final", polish: true }), { quality: "final", polish: true });
+  same(fit({ quality: "draft", polish: true }), { quality: "draft" }, "an option hidden by another one is not sent");
+  same(E.fitModelFields({ type: "tvideo", fields: { modelOpts: { anything: 1 } } }, "not-listed").modelOpts, { anything: 1 });
+  same(fit({ task: "extend" }), {}, "a model that lists one value is not sent another one");
+  same(fit({ task: "generate" }), { task: "generate" });
+  const plain = (fields) => E.fitModelFields({ type: "tvideo", fields }, "plain");
+  same(plain({ resolution: "720p", aspect: "9:21" }).resolution, "1080p", "a bare list of values is a list too");
+  assert.equal(plain({ aspect: "9:21" }).aspect, "16:9");
+  same(plain({ modelOpts: { provider: "slow" } }).modelOpts, { provider: "fast" });
+  same(plain({ modelOpts: { provider: "auto" } }).modelOpts, { provider: "auto" });
+}
+
+/* ---- app player: built-in sender and library engine send the same fitted request ---- */
+const html = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(html);
+const win = {};
+if (bundle) new Function("window", bundle[1])(win);
+catalog.video = Object.entries(VIDEO).map(([id, parameters]) => ({ id, name: id, supported_parameters: { parameters }, capabilities: { text_to_video: true, image_to_video: true }, pricing: {} }));
+
+const link = (from, fromPort, to, toPort) => ({ id: from + to + toPort, from: { node: from, port: fromPort }, to: { node: to, port: toPort } });
+for (const library of bundle ? [false, true] : [false]) {
+  const used = [];
+  const app = loadEngine((ctx) => {
+    ctx.URLSearchParams = URLSearchParams;
+    ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
+    if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.push(k); return fn(...a); }])) };
+  });
+  const send = async (graph) => {
+    const notes = [];
+    calls.length = 0;
+    await app.runGraph(app.materialize(graph), { onStatus: (id, status, message) => { if (message) notes.push(message); } }).catch(() => {});
+    return { body: calls.find((c) => c.body && /generate-video/.test(c.url))?.body, notes };
+  };
+  const clip = (type, fields, ...links) => ({ nodes: [{ id: "pic", type: "upload", fields: { image: IMG } }, { id: "pick", type: "choice", fields: { options: "short", selected: "short" } },
+    { id: "clip", type, fields: { prompt: "walk", ...fields } }], links });
+  const typed = { model: "long", duration: "20", resolution: "4k", modelOpts: { enable_prompt_expansion: true, seed: 4, quality: "ultra", polish: true, task: "extend" } };
+  const by = library ? "library" : "built-in";
+
+  let { body } = await send(clip("tvideo", typed, link("pick", "text", "clip", "model")));
+  assert.equal(body?.model, "short");
+  assert.ok(["5", "8"].includes(String(body.duration)) && ["480p", "720p"].includes(body.resolution), by + " sends sizes the wired model lists: " + JSON.stringify(body));
+  assert.ok(!("enable_prompt_expansion" in body) && !("polish" in body) && !("task" in body), by + " drops options the wired model doesn't take: " + JSON.stringify(body));
+  assert.equal(body.quality, "draft");
+  assert.equal(body.seed, 4);
+
+  ({ body } = await send(clip("tvideo", { model: "short", duration: "20", resolution: "4k" })));
+  assert.ok(["5", "8"].includes(String(body.duration)) && ["480p", "720p"].includes(body.resolution), by + " snaps sizes left from another typed model: " + JSON.stringify(body));
+
+  for (const wired of [false, true]) {
+    const r = await send(clip("ivideo", { model: wired ? "long" : "short" }, link("pic", "image", "clip", "image"), link("pic", "image", "clip", "endframe"),
+      ...(wired ? [link("pick", "text", "clip", "model")] : [])));
+    assert.equal(r.body?.model, "short");
+    assert.ok(!("last_image" in r.body), by + " leaves out an end frame the model can't use");
+    assert.ok(r.notes.some((m) => /end frame ignored/.test(m)), by + " says the end frame was ignored: " + r.notes.join(" | "));
+  }
+  // values listed as a bare enum, and an end frame listed as lastImageUrl
+  const to = (selected) => { const g = clip("ivideo", { ...typed, aspect: "9:21", modelOpts: { provider: "slow", task: "generate" } }, link("pic", "image", "clip", "image"), link("pic", "image", "clip", "endframe"), link("pick", "text", "clip", "model"));
+    g.nodes[1].fields = { options: selected, selected }; return g; };
+  ({ body } = await send(to("plain")));
+  same([body?.model, body?.resolution, body?.aspect_ratio, body?.provider, body?.task ?? null, !!body?.last_image], ["plain", "1080p", "16:9", "fast", null, true], by + " fits values listed as an enum: " + JSON.stringify(body));
+  ({ body } = await send(to("other")));
+  assert.ok(body?.model === "other" && !("last_image" in body), by + " leaves out an end frame the model takes under another name only");
+  if (library) assert.ok(used.includes("tvideo") && used.includes("ivideo"), "the library engine ran these steps");
+  console.log("ok app player (" + by + ") fits sizes, options and the end frame to the model that runs");
+}
+console.log("check-wired-ports: OK");

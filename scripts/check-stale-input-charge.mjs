@@ -34,7 +34,8 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = extractFn(SRC, "pendingVideoPort") + "\n" + extractAsyncFn(SRC, "runGroup");
+const runGroupSrc = ["modelVideoPort", "pendingVideoPort", "refusedWire", "modelPortName", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+  .map(name => extractFn(SRC, name)).join("\n") + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
 const declaresWireInputSrc = extractFn(SRC, "declaresWireInput");
@@ -161,7 +162,8 @@ function bindWorld(world, opts = {}) {
       [type, { outputs: [{ name: "image", type: "image" }], ...spec }])),
     AUDIO_PARAMS: {},
     graph: { links: world.links, nodes: Object.values(world.nodes) },
-    imgSpec: () => ({ re: /never/ }), VID_PORT_RE: /^vid\d+$/,
+    catalogs: {}, catItem: () => null,   // no catalog here, so no wire can be judged
+    imgSpec: (n) => ({ re: n.type === "touchup" ? /^image\d*$/ : /never/, capable: true, cap: 1 }), VID_PORT_RE: /^vid\d+$/,
     nodeSig: opts.nodeSig || (() => 0), isSeeded: () => false, showResult: () => {}, rerenderNode: () => {}, CTX: {},
     // prompt-length caps (PROMPT LENGTH CAPS): identity here — this harness is about stale inputs
     // reaching a paid call, not about how long the prompt that reaches it is.
@@ -252,6 +254,82 @@ for(const held of [true, false]){
   ok(Object.keys(w.runs).length === 0 && w.paid.length === 0, "competing wires stop the editor before any source or consumer runs");
   ok(w.nodes.n2._st === "error" && w.nodes.n2._message.includes('competing wires for input "image"'),
     "the editor identifies the competing input on the selected node");
+}
+
+// A wire into a port the model lacks stops the run before anything is paid, ancestors included. When an earlier
+// step names the model, only the card that can't use the wire is left unpaid.
+{
+  const MODELS = { plain: { caps: {} }, pictures: { caps: {}, refs: true }, reader: { caps: {} }, watcher: { caps: { video: true } } };
+  const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1" }) => {
+    const w = makeWorld(1, false), paid = w.paid;
+    w.nodes = Object.fromEntries([
+      ["pic", "image"], ["other", "note"], ...(source ? [["pick", source]] : []), ["clip", kind],
+    ].map(([id, type]) => [id, { id, type, fields: {}, out: {}, el: elStub() }]));
+    w.nodes.clip.fields = { model: typed, duration: "20" };
+    if (source === "choice") w.nodes.pick.fields = { options: named, selected: named };
+    const sent = [];
+    w.NODE_TYPES = {
+      note: { inputs: [], async run() { return {}; } },
+      image: { inputs: [], modelKind: "image", async run() { paid.push("pic"); return { image: "PICTURE" }; } },
+      choice: { inputs: [], outputs: [{ name: "text", type: "text" }], async run(n) { return { text: n.fields.selected }; } },
+      llm: { inputs: [], outputs: [{ name: "text", type: "text" }], modelKind: "chat", async run() { paid.push("pick"); return { text: named }; } },
+      tvideo: { inputs: [], refInputs: true, modelKind: "video", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "CLIP" }; } },
+      touchup: { inputs: [], imageInputs: { multi: true }, modelKind: "image", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "EDITED" }; } },
+      reader: { inputs: [], videoInput: true, modelKind: "chat", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "TEXT" }; } },
+    };
+    w.links = [{ id: "a", from: { node: "pic", port: "image" }, to: { node: "clip", port } },
+      ...(source ? [{ id: "b", from: { node: "pick", port: "text" }, to: { node: "clip", port: "model" } }] : [])];
+    const ctx = bindWorld(w);
+    Object.assign(ctx, {
+      catalogs: { video: [{ id: "listed" }] }, catItem: (k, id) => MODELS[id] || null, REF_PORT_RE: /^ref\d*$/, IMG_PORT_RE: /^img\d*$/,
+      portIdx: (p) => +(p.match(/\d+$/) || [1])[0], liveNodeLabel: (n) => ({ name: n.id }), modelLabel: (n) => n.fields.model,
+      modelHasImageRole: (n, role) => !!MODELS[n.fields.model]?.[role], videoRefSpec: (n) => MODELS[n.fields.model]?.refs ? { cap: 3 } : null,
+      modelSupportsVideo: (n) => !!MODELS[n.fields.model]?.caps.video, declaresWireInput: () => true,
+      fitModelFields: (n, model) => ({ ...n.fields, model, duration: "5" }), refreshPickedModel() {},
+    });
+    await ctx.runGroup(["clip"]);
+    return { paid, sent, status: w.nodes.clip._st, message: w.nodes.clip._message || "" };
+  };
+  const steps = (r) => r.paid.join(",");
+
+  let r = await wiredRun({ typed: "plain" });
+  ok(steps(r) === "" && r.status === "error" && /clip: nanoodle can’t send “ref 1” to plain/.test(r.message), "a leftover reference wire stops before its paid picture: " + r.message);
+  r = await wiredRun({ typed: "pictures", source: "choice", named: "plain" });
+  ok(steps(r) === "" && /can’t send “ref 1” to plain/.test(r.message), "a Choice that picks a model without the port stops before the paid picture");
+  r = await wiredRun({ typed: "plain", source: "choice", named: "pictures" });
+  ok(steps(r) === "pic,clip" && r.sent[0].ref1 === "PICTURE" && r.sent[0].model === "pictures" && r.sent[0].duration === "5",
+    "a Choice that picks a model with the port sends the picture, with settings fitted to that model: " + JSON.stringify(r.sent));
+  r = await wiredRun({ typed: "pictures", source: "llm", named: " plain " });
+  ok(!r.paid.includes("clip") && r.status === "error" && /can’t send “ref 1” to plain/.test(r.message), "a model named during the run is checked before that card's own request");
+  r = await wiredRun({ typed: "plain", source: "llm", named: "pictures" });
+  ok(r.paid.includes("clip") && r.sent[0].ref1 === "PICTURE", "and a model named during the run can use the port the typed one lacks");
+  r = await wiredRun({ typed: "reader", kind: "reader", port: "video" });
+  ok(steps(r) === "" && r.status === "error" && /can’t send “video” to reader/.test(r.message), "a clip wired to a model that can't watch video is not sent as text only");
+  r = await wiredRun({ typed: "watcher", kind: "reader", port: "video" });
+  ok(steps(r) === "pic,clip" && r.sent[0].video === "PICTURE", "a model that watches video gets the clip");
+  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2" });
+  ok(steps(r) === "" && /picture limit for plain is 1\. Remove the wire to “image 2”/.test(r.message), "an Edit picture over the model's limit stops before anything is paid: " + r.message);
+  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image" });
+  ok(steps(r) === "pic,clip" && r.sent[0].image === "PICTURE", "an Edit picture within the limit is sent");
+}
+
+// Render 3D and Slice 3D call their file input "model" too. It is not a model choice: the file's address,
+// which can be a signed one, must never be written into the card and saved with the workflow.
+for (const type of ["render3d", "slice-3d"]) {
+  const w = makeWorld(1, false), file = "https://cdn.example.test/private/out.glb?X-Signature=abc123", got = [];
+  w.nodes = Object.fromEntries([["mesh", "model3d"], ["view", type]].map(([id, t]) => [id, { id, type: t, fields: t === type ? { size: "9" } : {}, out: {}, el: elStub() }]));
+  w.NODE_TYPES = {
+    model3d: { inputs: [], outputs: [{ name: "model", type: "model3d" }], modelKind: "model3d", async run() { return { model: file }; } },
+    [type]: { inputs: [{ name: "model", type: "model3d" }], async run(rn, inp) { got.push({ fields: { ...rn.fields }, ...inp }); return { image: "SHOT" }; } },
+  };
+  w.links = [{ id: "a", from: { node: "mesh", port: "model" }, to: { node: "view", port: "model" } }];
+  const fields = w.nodes.view.fields, ctx = bindWorld(w);
+  ctx.fitModelFields = (n, model) => ({ ...n.fields, model });
+  ctx.refreshPickedModel = () => {};
+  await ctx.runGroup(["view"]);
+  ok(w.nodes.view._st === "done" && got[0]?.model === file, type + " gets the 3D file");
+  ok(w.nodes.view.fields === fields && JSON.stringify(fields) === '{"size":"9"}' && !("model" in got[0].fields),
+    type + " keeps its own settings, without the file's address: " + JSON.stringify(w.nodes.view.fields));
 }
 
 for (const [endpoint, edit, expected] of [
