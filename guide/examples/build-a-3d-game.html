@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Build a 3D game with its own models — nanoodle</title>
+<meta name="description" content="One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end. Reported saved run: $0.46048." />
+
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="nanoodle" />
+<meta property="og:title" content="Build a 3D game with its own models — nanoodle" />
+<meta property="og:description" content="One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end. Reported saved run: $0.46048." />
+<meta property="og:url" content="https://nanoodle.com/guide/examples/build-a-3d-game" />
+<meta property="og:image" content="https://nanoodle.com/examples/gallery/build-a-3d-game/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="A 3D game that a model built. A small knight with a red plume fights green slimes on an island. Beside it, the knight and the windmill as single models" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Build a 3D game with its own models — nanoodle" />
+<meta name="twitter:description" content="One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end. Reported saved run: $0.46048." />
+<meta name="twitter:image" content="https://nanoodle.com/examples/gallery/build-a-3d-game/og.png" />
+<meta name="twitter:image:alt" content="A 3D game that a model built. A small knight with a red plume fights green slimes on an island. Beside it, the knight and the windmill as single models" />
+
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#0b0d12" />
+<link rel="canonical" href="https://nanoodle.com/guide/examples/build-a-3d-game" />
+<link rel="stylesheet" href="/guide/guide.css" />
+<link rel="stylesheet" href="/examples/gallery/recording.css" />
+<script defer src="/examples/gallery/recording.js" integrity="sha256-kMSnPBXiola8srGQSBf38eOX3d8b3ta+3CenYYH0c0k="></script>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a>
+    <div class="spacer"></div>
+    <a class="ghost" href="/">Open editor →</a>
+  </header>
+
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Workflow guides</a> / <span>Build a 3D game with its own models</span></nav>
+
+  <main>
+    <span class="medium-label" data-type="game">Game</span>
+    <h1>Build a 3D game with its own models</h1>
+    <p class="lede compact">One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.</p>
+    <div class="cta">
+      <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA8VWTY_bNhC976940KkFZO-HNzn4UqRdtCiyQYsmxR6aHmhpLBEmOQJJWSsE-e_FkLLWzm4X26BFD_4gORw-zps3w09nQLEv1rgs5Z_jmkKxxh9nAPApfQOFros1imqhXSQXi_IwH8eO0gpbe7JwX6xxfTEPx9PhUKyxunoYbzWZWo49HCiu6T6K6-97bWoorG7QKEsYdGyhYwAPDpZrMuGj--h-cZRH2MiGAIWd000boZxsH7SrrTYG2mF1U2Y3sSXtoZy2Kmp2YYkPLTnoiK6PARuWo1xkqHy2uOqMGoOYRJb9IFcvBcD7qHzMbt-mg5f40HuXnWSc836QqlpURnfTiZ2nEPCrLInNxmvXQBmDrd4Tgqp2AS1bWuKu1VWLQQdBhpF7D4kUdIDVIWjXfDezACHGsJcwjmQMD8W08nkOvVM2MZjht-Qp20wWX2RADulj_lPMV3XxyO3bLzY8kRerV6eJcX3xfGKkWIrvhrkxdN6Q1U4vrhctGd3b49t3nm2XsugNglXGlAiR-3hIjS0L-1D1nlzsPSWW1_DcuxotGUsTowqehLreUomN6QmVYbUrJ9PQCs4SoWUfEQb29RI_ek2uNmOJyOPC6B2h89yxn1LtB6O7sIauDZUYlNmVUDGqaodvco6xq-jbElVL5JfH1wrKdiaFl-7T33DeKGPIj-eJiIVarOqF3OU8X3TZmM1M_TP0ikD-Abl3k6ZO6X119b_wOwucHVRmG41XIYxoZXriMUR2hE7FtoRCzezlN9MoLniQ8cBck8OWXJVVHweeZMhbbA33folbHhYdC8GD8ha0JyeyTZKb-F0j9t6VItUhCVcqRlDaBDQ8nSo0i8FrBKrY1eFruT5E4KVsy6bHbJ_OHqh-p41peuXrU64vLy6eJ_vV63-N7BQt2V6sns6Bdz_f3v70-5vfbso5AVY3R-JOidF4kgofTGoLEaF3gWIqw9hqH6LsyY1Eh0RXS57LuZ1ky8zUweK4t8jY6ro2JJkio3xW6hGydSo9vncBKt2pRBBMW88WG2q1AJPPhveEzSiX4W1EpSx5hdgqKVxSzcMS7422JL2hQ-RB-TojyoeUGFpGiF7vKM3bue3NReqhvxwSG0bThOwI_xqOlE8TG-leJTYUB8EdPVEoc3Q9V7syY-7Y1TlY040r5b0mKWskgVeIemqpqd0d91SR5SF8c1bjTrDTnvyYEB9pSUSGrQqRfHJo2RNCDk0lbVOCf3TVYSIql_tMmTEwgjOg77Lkj6BLCU6vA0-SEMrHUCYjw-HQqjNee0gKeRd8pZCTBE8FfAb8mR5oRrvd3z7QzOWDPCWdTrUmb7snmrhoiH1SUFbjozdC5KcdnZSKYzcU2pcUIHP1ErgnHea_AXv1RLTPPp_9BZK2QbIcCwAA">Open workflow →</a>
+      <a class="secondary" href="#result">See saved result</a>
+    </div>
+    <p class="howto-note">Opening is free. Generation uses your balance. Reported saved run: $0.46048 on 2026-12-25.</p>
+
+    <section class="walkthrough">
+      <h2>Make it yours</h2>
+      <ol class="input-list">
+        <li>Find <strong>Knight</strong> on the canvas or use the magnifier beside its name in <strong>Outline</strong>. Describe your own hero and keep the list of clips. Then change the place, the goal and the danger in Millguard.</li>
+
+        <li>Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. Prices and results can change.</li>
+        <li>Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?</li>
+      </ol>
+      <details class="run-note"><summary>How the current workflow differs</summary><p>The workflow you open shows the two saved models and the saved game until you run it. Prompts and settings are the same.</p></details>
+      <h2 id="result">Saved result</h2>
+      <p>All three steps used Gemini 4 Helium, and the first build of the game passed every check. The edge of the pond is jagged, and on the title screen a line of help text covers part of the Play button.</p>
+      <div class="media sequence">
+          <figure><a href="/examples/gallery/#build-a-3d-game"><img src="/examples/gallery/build-a-3d-game/game.jpg" alt="The game · Gemini 4 Helium, first build · reported $0.32 — Build a 3D game with its own models" width="960" height="540" loading="lazy" /></a><figcaption>The game · Gemini 4 Helium, first build · reported $0.32 · <a href="/examples/gallery/#build-a-3d-game">Play it</a> · <a href="/examples/gallery/build-a-3d-game/game.html" download>Download</a></figcaption></figure>
+          <figure><video controls playsinline preload="none" poster="/examples/gallery/build-a-3d-game/knight-poster.webp" width="600" height="600" aria-label="Knight · its four clips, filmed from the GLB · reported $0.08 — Build a 3D game with its own models"><source src="/examples/gallery/build-a-3d-game/knight.mp4" type="video/mp4"></video><figcaption>Knight · its four clips, filmed from the GLB · reported $0.08 · <a href="/examples/gallery/build-a-3d-game/knight.mp4" download>Download</a><details class="recording-notes"><summary aria-label="Silent clip · What to watch · Knight">Silent clip · What to watch</summary><p>A small knight with a red plume turns once while walking. Watch the feet and the stiff blue cloak, then the sword stroke and the raised shield at the end.</p></details></figcaption></figure>
+          <figure><video controls playsinline preload="none" poster="/examples/gallery/build-a-3d-game/windmill-poster.webp" width="600" height="600" aria-label="Windmill · one turn of the sails, filmed from the GLB · reported $0.06 — Build a 3D game with its own models"><source src="/examples/gallery/build-a-3d-game/windmill.mp4" type="video/mp4"></video><figcaption>Windmill · one turn of the sails, filmed from the GLB · reported $0.06 · <a href="/examples/gallery/build-a-3d-game/windmill.mp4" download>Download</a><details class="recording-notes"><summary aria-label="Silent clip · What to watch · Windmill">Silent clip · What to watch</summary><p>A windmill on a round hill turns once while its sails go round. Look for the door, the two flour sacks and the gap in the fence.</p></details></figcaption></figure>
+          <figure><a href="/examples/gallery/build-a-3d-game/map.jpg"><img src="/examples/gallery/build-a-3d-game/map.jpg" alt="The map · drawn by the game itself — Build a 3D game with its own models" width="960" height="540" loading="lazy" /></a><figcaption>The map · drawn by the game itself · <a href="/examples/gallery/build-a-3d-game/map.jpg" download>Download</a></figcaption></figure>
+          <figure><a href="/examples/gallery/build-a-3d-game/cast.jpg"><img src="/examples/gallery/build-a-3d-game/cast.jpg" alt="Characters and their animations · drawn by the game itself — Build a 3D game with its own models" width="960" height="540" loading="lazy" /></a><figcaption>Characters and their animations · drawn by the game itself · <a href="/examples/gallery/build-a-3d-game/cast.jpg" download>Download</a></figcaption></figure>
+          <figure class="sequence-text"><details><summary>Playtest report · written by the Game step</summary><blockquote class="sample">finished: every check holds
+ok    the page loads and answers
+ok    no errors
+ok    the canvas is painted
+ok    something moves without input
+ok    the arrow keys change something after Enter and Space
+ok    show(&quot;map&quot;) draws a picture
+ok    show(&quot;cast&quot;) draws a picture
+ok    at least 3 plays, all pass
+ok    the recorded keys of the win play win again on a fresh page
+ok    play &quot;movement moves the knight&quot;
+ok    play &quot;walls and island edge stop the knight&quot;
+ok    play &quot;sword slash activates attack&quot;
+ok    play &quot;lose all hearts&quot; (autopilot, 5 s, ended in scene lost)
+ok    play &quot;win&quot; (autopilot, 19 s, ended in scene won)
+</blockquote></details><figcaption>Playtest report · written by the Game step · <a href="/examples/gallery/build-a-3d-game/report.txt" download>Download</a></figcaption></figure>
+        </div>
+
+
+
+      <h2>How it works</h2>
+      <p>Two Build 3D steps write the knight and the windmill as code, look at them from several sides and improve them. The Game step gets both models with their clips, builds the island around them and plays the game in the browser.</p>
+      <div class="callout"><p>Name the clips you want in the Build 3D text, such as idle, walk and attack. The Game step reads their names from the file and plays them. You can also connect a GLB of your own, animated or not. To change one model later, wire it into another Build 3D step and write only what should change.</p></div>
+
+
+      <details class="run-note"><summary>Starting text</summary><p><em>Knight</em></p><blockquote class="sample">A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer.</blockquote>
+<p><em>Windmill</em></p><blockquote class="sample">A windmill on a small grassy hill with a stone path, a door, a round window, a wooden fence and two sacks of flour. Low-poly, warm evening colors. Clip: turn, in which the sails go round once in 6 seconds.</blockquote>
+<p><em>Millguard</em></p><blockquote class="sample">MILLGUARD, a small 3D adventure on a green island at sunset. The first 3D model is the hero, a knight. The second is the windmill in the middle of the island.
+
+The knight runs around, seen from behind and above by a soft camera that follows. Slimes hop towards the knight, who strikes them with the sword. Five sacks of flour lie around the island: near the beach, between trees, on a rock, by a pond. The knight carries one at a time and brings it to the door of the windmill. With every sack the sails turn faster and more slimes come.
+
+Five sacks win the game: the mill lights up and the knight cheers. Three hearts, and losing all of them is the end.</blockquote></details>
+      <details class="run-note">
+        <summary>Saved cost, models and run notes</summary>
+        <p>The game cost $0.32, the knight $0.08 and the windmill $0.06, all with Gemini 4 Helium. The run took six minutes. The same workflow with the Game step&#39;s reasoning effort at low cost $0.27 in under four minutes and gave a plainer island.</p>
+        <p class="meta-row"><code>google/gemini-4-helium</code></p>
+
+        <details><summary>Original observations</summary><p class="howto-note">These notes describe one run. Automated reviews can miss mistakes.</p>
+          <blockquote class="sample">Gemini 4 Helium did every step. Build 3D had it write the knight and the windmill as code, looked at each result from several sides and let it make one round of changes. The knight has four clips and 12,976 triangles, the windmill has one clip and 19,228. Both are GLB files that open in other 3D programs. The Game step then told the model how big the two are and which clips they have, and got one page with the island, the slimes, the sword, the sacks, a small map and the camera. It played that page in a real browser: the first build passed every check, so nothing had to be repaired. Flaws: the water of the pond has jagged edges because the model put sand and water at the same height, a line of help text covers part of the Play button on the title screen, and the poses on the character sheet overlap. The sound is simple beeps.</blockquote>
+        </details>
+      </details>
+      <h2>Files and links</h2>
+      <p><a href="/examples/gallery/build-a-3d-game/workflow.json" download>Download workflow</a> · <a href="/examples/gallery/build-a-3d-game/graph.json" download>Original sampled graph</a> · <a href="/examples/gallery/build-a-3d-game/knight.glb" download>Download saved GLB</a></p>
+      <nav class="next" aria-label="Related guides">
+        <a href="/guide/examples/">← All examples</a>
+        <a href="/guide/examples/composer-watches-your-film">Score a scene two ways</a>
+        <a href="/guide/examples/idea-to-playable-game">Turn an idea into a game you can play →</a>
+        <a href="/examples/gallery/#build-a-3d-game">Reviewed run</a>
+      </nav>
+    </section>
+  </main>
+
+  <nav class="langrow" aria-label="Editor languages">Editor languages · <a href="/es/" lang="es">Español</a> · <a href="/fr/" lang="fr">Français</a> · <a href="/de/" lang="de">Deutsch</a> · <a href="/pt/" lang="pt">Português</a> · <a href="/ja/" lang="ja">日本語</a></nav>
+  <footer>
+    <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
+    <span>· No analytics · Your key stays on your device</span>
+    <div class="spacer"></div>
+    <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://www.reddit.com/user/dividebynano" target="_blank" rel="noopener">Contact</a>
+    <a href="https://branding.nanoodle.com/">Brand guidelines</a>
+    <a href="/">Home</a>
+  </footer>
+
+</div>
+</body>
+</html>

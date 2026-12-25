@@ -1,0 +1,78 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Build a 3D game with its own models\n\nOne model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.\n\nStart with Knight. Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "knight",
+      "type": "build3d",
+      "name": "Knight",
+      "x": 40,
+      "y": 350,
+      "w": 400,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer."
+      }
+    },
+    {
+      "id": "mill",
+      "type": "build3d",
+      "name": "Windmill",
+      "x": 520,
+      "y": 350,
+      "w": 400,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "A windmill on a small grassy hill with a stone path, a door, a round window, a wooden fence and two sacks of flour. Low-poly, warm evening colors. Clip: turn, in which the sails go round once in 6 seconds."
+      }
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Millguard",
+      "x": 1000,
+      "y": 350,
+      "w": 560,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": "3",
+        "prompt": "MILLGUARD, a small 3D adventure on a green island at sunset. The first 3D model is the hero, a knight. The second is the windmill in the middle of the island.\n\nThe knight runs around, seen from behind and above by a soft camera that follows. Slimes hop towards the knight, who strikes them with the sword. Five sacks of flour lie around the island: near the beach, between trees, on a rock, by a pond. The knight carries one at a time and brings it to the door of the windmill. With every sack the sails turn faster and more slimes come.\n\nFive sacks win the game: the mill lights up and the knight cheers. Three hearts, and losing all of them is the end."
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "knight",
+        "port": "model"
+      },
+      "to": {
+        "node": "game",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "mill",
+        "port": "model"
+      },
+      "to": {
+        "node": "game",
+        "port": "mesh2"
+      }
+    }
+  ]
+}

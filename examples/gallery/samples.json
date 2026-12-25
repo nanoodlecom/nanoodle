@@ -1717,6 +1717,79 @@
   "workflowSha256": "b47b8f6e1feb9e58126ca89c212daa183ec3fcb6e408e8ded7025dc32977fd87"
  },
  {
+  "slug": "build-a-3d-game",
+  "title": "Two built models to a 3D game",
+  "date": "2026-12-25",
+  "review": "The knight brings five sacks of flour to the mill while slimes attack. The game was played and won in the browser",
+  "layout": "sequence",
+  "note": "Gemini 4 Helium did every step. Build 3D had it write the knight and the windmill as code, looked at each result from several sides and let it make one round of changes. The knight has four clips and 12,976 triangles, the windmill has one clip and 19,228. Both are GLB files that open in other 3D programs. The Game step then told the model how big the two are and which clips they have, and got one page with the island, the slimes, the sword, the sacks, a small map and the camera. It played that page in a real browser: the first build passed every check, so nothing had to be repaired. Flaws: the water of the pond has jagged edges because the model put sand and water at the same height, a line of help text covers part of the Play button on the title screen, and the poses on the character sheet overlap. The sound is simple beeps.",
+  "costUsd": 0.4604775,
+  "costExact": true,
+  "models": [
+   "google/gemini-4-helium"
+  ],
+  "graphSha256": "e9dace284532982cd0069397d910b3906fdfdc7a4611b6584b1dd037df06e39c",
+  "inputs": [
+   {
+    "label": "Knight",
+    "text": "A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer."
+   },
+   {
+    "label": "Windmill",
+    "text": "A windmill on a small grassy hill with a stone path, a door, a round window, a wooden fence and two sacks of flour. Low-poly, warm evening colors. Clip: turn, in which the sails go round once in 6 seconds."
+   },
+   {
+    "label": "Millguard",
+    "text": "MILLGUARD, a small 3D adventure on a green island at sunset. The first 3D model is the hero, a knight. The second is the windmill in the middle of the island.\n\nThe knight runs around, seen from behind and above by a soft camera that follows. Slimes hop towards the knight, who strikes them with the sword. Five sacks of flour lie around the island: near the beach, between trees, on a rock, by a pond. The knight carries one at a time and brings it to the door of the windmill. With every sack the sails turn faster and more slimes come.\n\nFive sacks win the game: the mill lights up and the knight cheers. Three hearts, and losing all of them is the end."
+   }
+  ],
+  "outputs": [
+   {
+    "src": "build-a-3d-game/game.html",
+    "kind": "game",
+    "label": "The game · Gemini 4 Helium, first build · reported $0.32",
+    "costUsd": 0.32126,
+    "sha256": "24dbd8ce2065b7e58ed15217f73204ce74814f4896ce2725e66f72aa2e5204aa"
+   },
+   {
+    "src": "build-a-3d-game/knight.mp4",
+    "kind": "video",
+    "label": "Knight · its four clips, filmed from the GLB · reported $0.08",
+    "costUsd": 0.08309,
+    "sha256": "347c7f8db733c0761352058ea141ce2ce19a27e47861dd2113279826d7989705"
+   },
+   {
+    "src": "build-a-3d-game/windmill.mp4",
+    "kind": "video",
+    "label": "Windmill · one turn of the sails, filmed from the GLB · reported $0.06",
+    "costUsd": 0.05612,
+    "sha256": "39a80d14c3b424467a153ca17c16768f4d63cb718485c6ca7c45221a19107fdd"
+   },
+   {
+    "src": "build-a-3d-game/map.jpg",
+    "kind": "image",
+    "label": "The map · drawn by the game itself",
+    "sha256": "7b39373301413a223c2416a71726afc3f11565da1b176c39e8376f3117d68baf"
+   },
+   {
+    "src": "build-a-3d-game/cast.jpg",
+    "kind": "image",
+    "label": "Characters and their animations · drawn by the game itself",
+    "sha256": "d2f9726b3a9daeb74b2357355defd7717240d022d31b615cbe5a7dddece9a02b"
+   },
+   {
+    "src": "build-a-3d-game/report.txt",
+    "kind": "text",
+    "label": "Playtest report · written by the Game step",
+    "sha256": "9b10e834ad637477913ee86601f66b9bc0f05f6bea8be229183b7a9f601dd798"
+   }
+  ],
+  "preview": "build-a-3d-game/preview.webp",
+  "workflow": "build-a-3d-game/workflow.json",
+  "workflowSha256": "198df79b1d8ef7438eed2cf344262a5b8e5f62d302bfb3001dd704003d226e33",
+  "workflowNote": "The workflow you open shows the two saved models and the saved game until you run it. Prompts and settings are the same."
+ },
+ {
   "slug": "idea-to-playable-game",
   "title": "One idea to a game you can play",
   "date": "2026-12-25",

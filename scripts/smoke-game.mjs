@@ -63,8 +63,9 @@ async function craftInApp(app, page, asked) {
 }
 
 async function open(path, { graph:shown = graph, answer } = {}) {
-  const context = await browser.newContext({ viewport:{ width:1280, height:900 }, serviceWorkers:"block" }), asked = [], errors = [];
+  const context = await browser.newContext({ viewport:{ width:1280, height:900 } }), asked = [], errors = [];
   await context.addInitScript(() => { if (window.top === window) localStorage.ngpt_key = "offline-key"; });
+  await context.route(origin + "/sw.js", r => r.abort());   // not serviceWorkers:"block": its script fails inside the game's sandbox, and the step counts that as an error of the game
   await context.route(url => /^https?:$/.test(url.protocol) && url.origin !== origin, r => {
     const { pathname } = new URL(r.request().url());
     if (pathname === "/api/v1/chat/completions") {

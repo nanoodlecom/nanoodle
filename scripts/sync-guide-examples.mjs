@@ -162,6 +162,10 @@ const HOWTO = {
     tip: "Compare the printed lines with the event details one character at a time. Have a reader of both languages check names, dates and translations before publishing.",
     costHow: "Nearly all the cost came from drawing the 1024 × 1536 poster. Writing the brief cost about $0.0002.",
   },
+  "build-a-3d-game": {
+    tip: "Name the clips you want in the Build 3D text, such as idle, walk and attack. The Game step reads their names from the file and plays them. You can also connect a GLB of your own, animated or not. To change one model later, wire it into another Build 3D step and write only what should change.",
+    costHow: "The game cost $0.32, the knight $0.08 and the windmill $0.06, all with Gemini 4 Helium. The run took six minutes. The same workflow with the Game step's reasoning effort at low cost $0.27 in under four minutes and gave a plainer island.",
+  },
   "idea-to-playable-game": {
     tip: "Start small. One hero, one goal and two or three places are enough for a first run. To change a finished game, wire it into another Game step and write only what should change. In the model list, “builds games” marks the models that finished our two test games.",
     costHow: "The build and one repair cost $0.96 with GPT-6.3 Astra, and the 20 seconds of music cost $0.20. A game takes about five to ten minutes. Kimi K3.1 Pro built a simpler version of the same idea for $0.32.",
@@ -255,7 +259,7 @@ const GROUPS = [
   ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "story-to-shot", "blockout-to-shot", "same-shot-three-looks", "orbit-the-character", "three-references-one-clip", "neon-shrine-duel"]],
   ["motion", "Motion and effects", ["one-prompt-looping-gif", "seamless-loop", "day-to-night", "add-snow-to-a-clip", "swap-the-character", "carve-a-pumpkin", "product-photo-to-hero-ad"]],
   ["sound", "Voices and music", ["talking-photo", "talking-avatar", "creator-ad", "radio-play", "sing", "song-to-music-video", "composer-watches-your-film"]],
-  ["3d", "3D and games", ["idea-to-playable-game", "idea-to-3d-model", "photo-to-3d-splat", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
+  ["3d", "3D and games", ["build-a-3d-game", "idea-to-playable-game", "idea-to-3d-model", "photo-to-3d-splat", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
 ];
 const ORDER = GROUPS.flatMap(([, , slugs]) => slugs);
 
@@ -271,6 +275,10 @@ const DEFAULT_SHARE = {
   alt: "Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols.",
 };
 const SHARE_CARDS = {
+  "build-a-3d-game": {
+    path: "/examples/gallery/build-a-3d-game/og.png",
+    alt: "A 3D game that a model built. A small knight with a red plume fights green slimes on an island. Beside it, the knight and the windmill as single models",
+  },
   "idea-to-playable-game": {
     path: "/examples/gallery/idea-to-playable-game/og.png",
     alt: "Three scenes from a platform game that a model built. A small fox with a letter bag jumps between rooftops, through a birch forest and over snowy cliffs",

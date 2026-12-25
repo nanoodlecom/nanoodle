@@ -55,7 +55,7 @@
 </div>
 <nav class="showcase" aria-label="More featured workflows"><a class="showcase-card" href="#storyboard-relay"><img src="storyboard-relay/preview.webp" alt="" width="640" height="427" loading="lazy"><span class="showcase-copy"><span class="port-label" data-type="image">Image</span><strong>Continue a storyboard</strong><span>An image mistake becomes a critique, a repair, and a fresh look.</span></span><span class="card-arrow" aria-hidden="true">↘</span></a><a class="showcase-card" href="#tiny-world-film"><img src="tiny-world-film/preview.webp" alt="" width="640" height="360" loading="lazy"><span class="showcase-copy"><span class="port-label" data-type="video">Video</span><strong>Animate a miniature scene</strong><span>A miniature grows motion and a soundtrack made from the video.</span></span><span class="card-arrow" aria-hidden="true">↘</span></a></nav>
 <details class="directory" id="workflow-index">
-<summary>All workflows <span class="directory-count">44 samples</span></summary>
+<summary>All workflows <span class="directory-count">45 samples</span></summary>
 <nav class="directory-body" aria-label="All workflows">
 <div class="directory-tools" hidden>
 <label>Find a workflow <input type="search" id="workflow-search" placeholder="Title or model"></label>
@@ -91,6 +91,7 @@
 <li data-type="image" data-search="Color art to a printed manga panel Turn color art into a manga panel Draw a scene in color and convert it to black ink and halftone shading. Redraw a colour illustration as a black-and-white manga panel. Compare the rainy street and lantern before and after. Color art · prompt Manga conversion · instruction meta/muse-image/text-to-image qwen-image-2.1/edit"><a href="#color-to-manga"><span class="port-label" data-type="image">Turn color art into a manga panel</span></a></li>
 <li data-type="video" data-search="Day to night between two keyframes Move from daylight to night Draw two views of the same place and animate the change in light. Animate between a daytime scene and a night keyframe. The windows and lighthouse come on as a paper village moves through sunset. Day keyframe · prompt Night keyframe · instruction Transition · motion prompt meta/muse-image/text-to-image meta/muse-image/edit minimax/h3-max"><a href="#day-to-night"><span class="port-label" data-type="video">Move from daylight to night</span></a></li>
 <li data-type="image" data-search="Event details to a bilingual poster Make a bilingual event poster Turn event details into a poster in Chinese and English. Make a bilingual event poster from a few lines of details. The saved tea festival poster carries both Chinese and English lettering. Event details z-ai/glm-5.3-flash moss-image"><a href="#bilingual-tea-poster"><span class="port-label" data-type="image">Make a bilingual event poster</span></a></li>
+<li data-type="game" data-search="Two built models to a 3D game Build a 3D game with its own models One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end. Build a hero and a building in 3D, with their animations, and put both into a game. Play the saved one here: a knight carries five sacks of flour to a windmill while slimes attack. Knight Windmill Millguard google/gemini-4-helium"><a href="#build-a-3d-game"><span class="port-label" data-type="game">Build a 3D game with its own models</span></a></li>
 <li data-type="game" data-search="One idea to a game you can play Turn an idea into a game you can play Describe a game. One model draws the world, animates the characters, plays it to the end and fixes what broke. Turn a few lines into a browser game with its own map, characters, animations and music. Play the saved game here: a fox carries a letter through three areas to an owl’s post office. Game idea google/gemini-3.8-flash elevenlabs/music openai/gpt-6.3-astra"><a href="#idea-to-playable-game"><span class="port-label" data-type="game">Turn an idea into a game you can play</span></a></li>
 <li data-type="image" data-search="Two cloths to a Christmas card and its sequel Make a Christmas card and its New Year sequel Cut a snowy scene from two cloths you choose. Then show the same place a week later. Turn a few lines about someone into a Christmas card, then into a New Year card of the same place a week later. Both are cut from two cloths made in the Texture maker. Who it is for google/gemini-3.8-flash nano-banana-3"><a href="#stitched-holiday-cards"><span class="port-label" data-type="image">Make a Christmas card and its New Year sequel</span></a></li>
 <li data-type="video" data-search="Product photo to a hero ad Make a product video ad Stage a product, repaint a selected area and animate the final image. Place a product in a scene, clean up a local error, and turn it into a short ad. This sample orbits a ceramic coffee dripper. Product photo · prompt Placement · instruction Fix · what goes in the mask Hero move · look + motion meta/muse-image/text-to-image meta/muse-image/edit nano-banana-edit bytedance-seedance-v1.5-pro"><a href="#product-photo-to-hero-ad"><span class="port-label" data-type="video">Make a product video ad</span></a></li>
@@ -1459,6 +1460,63 @@ Pure black and white only: no color, no smooth grey gradients, no added text, no
 </div>
 </details>
 <div class="actions sample-files"><a class="button secondary" href="bilingual-tea-poster/workflow.json" download>Download workflow</a><a class="button quiet" href="bilingual-tea-poster/graph.json" download>Original sampled graph</a><a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
+
+</section>
+<section id="build-a-3d-game" class="sample" aria-labelledby="build-a-3d-game-title" tabindex="-1">
+<div class="sample-top">
+<header class="sample-intro">
+<div class="sample-meta"><span class="port-label" data-type="game">Game</span><span>Saved sample</span><time datetime="2026-12-25">Dec 25, 2026</time></div>
+<h2 id="build-a-3d-game-title">Build a 3D game with its own models</h2>
+<p class="sample-summary">One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.</p>
+<p class="sample-edit"><strong>First edit</strong> Describe your own hero and keep the list of clips. Then change the place, the goal and the danger in Millguard.</p>
+<div class="actions">
+<a class="button primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA8VWTY_bNhC976940KkFZO-HNzn4UqRdtCiyQYsmxR6aHmhpLBEmOQJJWSsE-e_FkLLWzm4X26BFD_4gORw-zps3w09nQLEv1rgs5Z_jmkKxxh9nAPApfQOFros1imqhXSQXi_IwH8eO0gpbe7JwX6xxfTEPx9PhUKyxunoYbzWZWo49HCiu6T6K6-97bWoorG7QKEsYdGyhYwAPDpZrMuGj--h-cZRH2MiGAIWd000boZxsH7SrrTYG2mF1U2Y3sSXtoZy2Kmp2YYkPLTnoiK6PARuWo1xkqHy2uOqMGoOYRJb9IFcvBcD7qHzMbt-mg5f40HuXnWSc836QqlpURnfTiZ2nEPCrLInNxmvXQBmDrd4Tgqp2AS1bWuKu1VWLQQdBhpF7D4kUdIDVIWjXfDezACHGsJcwjmQMD8W08nkOvVM2MZjht-Qp20wWX2RADulj_lPMV3XxyO3bLzY8kRerV6eJcX3xfGKkWIrvhrkxdN6Q1U4vrhctGd3b49t3nm2XsugNglXGlAiR-3hIjS0L-1D1nlzsPSWW1_DcuxotGUsTowqehLreUomN6QmVYbUrJ9PQCs4SoWUfEQb29RI_ek2uNmOJyOPC6B2h89yxn1LtB6O7sIauDZUYlNmVUDGqaodvco6xq-jbElVL5JfH1wrKdiaFl-7T33DeKGPIj-eJiIVarOqF3OU8X3TZmM1M_TP0ikD-Abl3k6ZO6X119b_wOwucHVRmG41XIYxoZXriMUR2hE7FtoRCzezlN9MoLniQ8cBck8OWXJVVHweeZMhbbA33folbHhYdC8GD8ha0JyeyTZKb-F0j9t6VItUhCVcqRlDaBDQ8nSo0i8FrBKrY1eFruT5E4KVsy6bHbJ_OHqh-p41peuXrU64vLy6eJ_vV63-N7BQt2V6sns6Bdz_f3v70-5vfbso5AVY3R-JOidF4kgofTGoLEaF3gWIqw9hqH6LsyY1Eh0RXS57LuZ1ky8zUweK4t8jY6ro2JJkio3xW6hGydSo9vncBKt2pRBBMW88WG2q1AJPPhveEzSiX4W1EpSx5hdgqKVxSzcMS7422JL2hQ-RB-TojyoeUGFpGiF7vKM3bue3NReqhvxwSG0bThOwI_xqOlE8TG-leJTYUB8EdPVEoc3Q9V7syY-7Y1TlY040r5b0mKWskgVeIemqpqd0d91SR5SF8c1bjTrDTnvyYEB9pSUSGrQqRfHJo2RNCDk0lbVOCf3TVYSIql_tMmTEwgjOg77Lkj6BLCU6vA0-SEMrHUCYjw-HQqjNee0gKeRd8pZCTBE8FfAb8mR5oRrvd3z7QzOWDPCWdTrUmb7snmrhoiH1SUFbjozdC5KcdnZSKYzcU2pcUIHP1ErgnHea_AXv1RLTPPp_9BZK2QbIcCwAA">Open workflow <span aria-hidden="true">↗</span></a>
+<a class="button secondary" href="/guide/examples/build-a-3d-game">Step-by-step guide</a>
+<a class="button secondary" href="build-a-3d-game/knight.glb" download>Download GLB <span aria-hidden="true">↓</span></a>
+
+</div>
+<p class="technical sample-cost">Saved run <strong>$0.46048</strong> <span>·</span> Live prices vary</p>
+</header>
+<figure class="output media-game"><details class="playable"><summary><img src="build-a-3d-game/game.jpg" alt="The game — Two built models to a 3D game" width="960" height="540" loading="lazy"><span>Play the game</span></summary><iframe src="build-a-3d-game/game.html" title="The game — Two built models to a 3D game" sandbox="allow-scripts" allow="fullscreen" loading="lazy"></iframe></details><figcaption><span><strong>The game</strong><small>Gemini 4 Helium, first build · reported $0.32</small></span><a class="download" href="build-a-3d-game/game.html" download aria-label="Download The game">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
+</div>
+<div class="sample-notes">
+<div><h3>How it runs</h3><p>Two Build 3D steps write the knight and the windmill as code, look at them from several sides and improve them. The Game step gets both models with their clips, builds the island around them and plays the game in the browser.</p></div>
+<div><h3>What to look for</h3><p>All three steps used Gemini 4 Helium, and the first build of the game passed every check. The edge of the pond is jagged, and on the title screen a line of help text covers part of the Play button.</p></div>
+</div>
+<div class="other-outputs"><h3>More from this run</h3><div class="output-grid "><figure class="output media-video"><video controls playsinline preload="none" poster="build-a-3d-game/knight-poster.webp" width="600" height="600" aria-label="Knight — Two built models to a 3D game"><source src="build-a-3d-game/knight.mp4" type="video/mp4"></video><figcaption><span><strong>Knight</strong><small>its four clips, filmed from the GLB · reported $0.08</small></span><a class="download" href="build-a-3d-game/knight.mp4" download aria-label="Download Knight">Download <span aria-hidden="true">↓</span></a><details class="recording-notes"><summary aria-label="Silent clip · What to watch · Knight">Silent clip · What to watch</summary><p>A small knight with a red plume turns once while walking. Watch the feet and the stiff blue cloak, then the sword stroke and the raised shield at the end.</p></details></figcaption></figure>
+<figure class="output media-video"><video controls playsinline preload="none" poster="build-a-3d-game/windmill-poster.webp" width="600" height="600" aria-label="Windmill — Two built models to a 3D game"><source src="build-a-3d-game/windmill.mp4" type="video/mp4"></video><figcaption><span><strong>Windmill</strong><small>one turn of the sails, filmed from the GLB · reported $0.06</small></span><a class="download" href="build-a-3d-game/windmill.mp4" download aria-label="Download Windmill">Download <span aria-hidden="true">↓</span></a><details class="recording-notes"><summary aria-label="Silent clip · What to watch · Windmill">Silent clip · What to watch</summary><p>A windmill on a round hill turns once while its sails go round. Look for the door, the two flour sacks and the gap in the fence.</p></details></figcaption></figure>
+<figure class="output media-image"><a href="build-a-3d-game/map.jpg" aria-label="Open full-size image: The map — Two built models to a 3D game"><img src="build-a-3d-game/map.jpg" alt="The map — Two built models to a 3D game" width="960" height="540" loading="lazy"></a><figcaption><span><strong>The map</strong><small>drawn by the game itself</small></span><a class="download" href="build-a-3d-game/map.jpg" download aria-label="Download The map">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
+<figure class="output media-image"><a href="build-a-3d-game/cast.jpg" aria-label="Open full-size image: Characters and their animations — Two built models to a 3D game"><img src="build-a-3d-game/cast.jpg" alt="Characters and their animations — Two built models to a 3D game" width="960" height="540" loading="lazy"></a><figcaption><span><strong>Characters and their animations</strong><small>drawn by the game itself</small></span><a class="download" href="build-a-3d-game/cast.jpg" download aria-label="Download Characters and their animations">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
+<figure class="text-output"><details><summary>Playtest report</summary><blockquote>finished: every check holds
+ok    the page loads and answers
+ok    no errors
+ok    the canvas is painted
+ok    something moves without input
+ok    the arrow keys change something after Enter and Space
+ok    show(&quot;map&quot;) draws a picture
+ok    show(&quot;cast&quot;) draws a picture
+ok    at least 3 plays, all pass
+ok    the recorded keys of the win play win again on a fresh page
+ok    play &quot;movement moves the knight&quot;
+ok    play &quot;walls and island edge stop the knight&quot;
+ok    play &quot;sword slash activates attack&quot;
+ok    play &quot;lose all hearts&quot; (autopilot, 5 s, ended in scene lost)
+ok    play &quot;win&quot; (autopilot, 19 s, ended in scene won)
+</blockquote></details><figcaption class="text-meta"><small>written by the Game step</small><a class="download" href="build-a-3d-game/report.txt" download aria-label="Download Playtest report">Download <span aria-hidden="true">↓</span></a></figcaption></figure></div></div>
+<details class="run-details">
+<summary>Inputs and run details</summary>
+<div class="run-detail-body">
+<div class="inputs"><div class="text-input"><h4>Knight</h4><p>A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer.</p></div>
+<div class="text-input"><h4>Windmill</h4><p>A windmill on a small grassy hill with a stone path, a door, a round window, a wooden fence and two sacks of flour. Low-poly, warm evening colors. Clip: turn, in which the sails go round once in 6 seconds.</p></div>
+<div class="text-input"><h4>Millguard</h4><p>MILLGUARD, a small 3D adventure on a green island at sunset. The first 3D model is the hero, a knight. The second is the windmill in the middle of the island.
+
+The knight runs around, seen from behind and above by a soft camera that follows. Slimes hop towards the knight, who strikes them with the sword. Five sacks of flour lie around the island: near the beach, between trees, on a rock, by a pond. The knight carries one at a time and brings it to the door of the windmill. With every sack the sails turn faster and more slimes come.
+
+Five sacks win the game: the mill lights up and the knight cheers. Three hearts, and losing all of them is the end.</p></div></div>
+<div class="run-models"><h4>Models in this run</h4><ul><li><code>google/gemini-4-helium</code></li></ul><p class="technical">The workflow you open shows the two saved models and the saved game until you run it. Prompts and settings are the same.</p></div>
+</div>
+</details>
+<div class="actions sample-files"><a class="button secondary" href="build-a-3d-game/workflow.json" download>Download workflow</a><a class="button quiet" href="build-a-3d-game/graph.json" download>Original sampled graph</a><a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
 
 </section>
 <section id="idea-to-playable-game" class="sample" aria-labelledby="idea-to-playable-game-title" tabindex="-1">

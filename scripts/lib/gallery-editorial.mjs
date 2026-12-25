@@ -200,6 +200,14 @@ export const editorial = {
     workflow: 'Give GLM the event details so it can write a brief with the exact lines to print. MOSS Image renders the text and an illustration on one poster.',
     review: 'Both sets of dates and the tasting line match the brief. The teapot illustration is pale next to the lettering.',
   },
+  'build-a-3d-game': {
+    type: 'game',
+    lead: 0,
+    asset: 'build-a-3d-game/knight.glb',
+    summary: 'Build a hero and a building in 3D, with their animations, and put both into a game. Play the saved one here: a knight carries five sacks of flour to a windmill while slimes attack.',
+    workflow: 'Two Build 3D steps write the knight and the windmill as code, look at them from several sides and improve them. The Game step gets both models with their clips, builds the island around them and plays the game in the browser.',
+    review: 'All three steps used Gemini 4 Helium, and the first build of the game passed every check. The edge of the pond is jagged, and on the title screen a line of help text covers part of the Play button.',
+  },
   'idea-to-playable-game': {
     type: 'game',
     lead: 0,

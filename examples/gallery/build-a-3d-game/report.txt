@@ -1,0 +1,15 @@
+finished: every check holds
+ok    the page loads and answers
+ok    no errors
+ok    the canvas is painted
+ok    something moves without input
+ok    the arrow keys change something after Enter and Space
+ok    show("map") draws a picture
+ok    show("cast") draws a picture
+ok    at least 3 plays, all pass
+ok    the recorded keys of the win play win again on a fresh page
+ok    play "movement moves the knight"
+ok    play "walls and island edge stop the knight"
+ok    play "sword slash activates attack"
+ok    play "lose all hearts" (autopilot, 5 s, ended in scene lost)
+ok    play "win" (autopilot, 19 s, ended in scene won)

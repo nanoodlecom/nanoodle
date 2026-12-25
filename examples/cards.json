@@ -274,6 +274,15 @@
     "check": "Press Play and win it yourself. Then open Map, characters and report. Which line of your idea is missing?",
     "thumb": "examples/gallery/idea-to-playable-game/preview.webp"
   },
+  "build-a-3d-game": {
+    "em": "🏰",
+    "title": "Build a 3D game with its own models",
+    "task": "One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.",
+    "first": "knight",
+    "edit": "Describe your own hero and keep the list of clips. Then change the place, the goal and the danger in Millguard.",
+    "check": "Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?",
+    "thumb": "examples/gallery/build-a-3d-game/preview.webp"
+  },
   "stitched-holiday-cards": {
     "em": "🎄",
     "title": "Make a Christmas card and its New Year sequel",
