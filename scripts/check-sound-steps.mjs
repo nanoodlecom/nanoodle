@@ -196,7 +196,7 @@ async function browser() {
     const until = async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("sound(), record()"); };
+    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(`(${ready}) && (typeof appWorkspaceReady === "undefined" || appWorkspaceReady)`); await run("sound(), record()"); };
 
     // id, type, fields, wires. The id is also the language, so a request can be told from the others.
     const hear = (id, model, audio = "stereo", more = {}) => [id, "transcribe", { model, language: id, ...more }, { audio }];

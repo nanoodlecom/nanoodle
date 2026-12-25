@@ -59,7 +59,8 @@ export async function withPage(stub, work, files = {}) {
     await send("Runtime.enable"); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
     await send("Emulation.setFocusEmulationEnabled", { enabled: true });   // full Chrome gives a page in the background no focus events
     await send("Page.addScriptToEvaluateOnNewDocument", { source: typeof stub === "function" ? `(${stub})();` : stub });
-    const open = async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); };
+    // The editor fetches its first workflow. A check that puts its own on the canvas before that one arrives would lose it.
+    const open = async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(`(${ready}) && (typeof appWorkspaceReady === "undefined" || appWorkspaceReady)`, ms); };
     return await work({ run, until, open, origin, send, web, framed });
   } finally {
     socket?.close(); proc.kill("SIGKILL"); server.close();

@@ -251,7 +251,7 @@ async function browser() {
     const until = async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("pictures(), 0"); };
+    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(`(${ready}) && (typeof appWorkspaceReady === "undefined" || appWorkspaceReady)`); await run("pictures(), 0"); };
 
     // id, type, fields, wires. The id is also the prompt, so a request can be told from the others.
     const CASES = [
