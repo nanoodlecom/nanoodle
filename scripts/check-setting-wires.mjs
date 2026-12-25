@@ -50,6 +50,8 @@ const SAME = [
   ["an optional empty text leaves the saved value", node("c", "text", { text: "", optional: true }), "duration", clip({ duration: "8" }), clip({ duration: "8" })],
   ["a file type in capitals", says("WAV"), "response_format", voice({}), voice({ response_format: "wav" })],
   ["an option that only another model has is left out", pick("portrait"), "modelOpts.style", clip({}), clip({})],
+  ["a wired model keeps the wish to match the picture, wherever its own setting is", says("t/wide"), "model", edit({ model: "t/framed", size: "1k", aspect: "auto" }), edit({ model: "t/wide", matchSource: true })],
+  ["and as many variations as it can make", says("t/two"), "model", image({ model: "t/four", size: "1:1", variations: "4" }), image({ model: "t/two", size: "1:1", variations: "2" })],
   ["a model id with a line break", says("t/ratios\n"), "model", image({ size: "1:1" }), ratios({ size: "1:1" })],
 ].map(([what, from, port, saved, hand]) => {
   const more = saved.type === "edit" ? [node("p", "upload", { image: PIC })] : [], wires = more.length ? ["p.image > v.image"] : [];
@@ -79,7 +81,8 @@ function stub() {
   const list = (label, values, unit = "") => ({ type: "select", label, default: values[0], options: values.map((v) => ({ value: v, label: v + unit })) }), shapes = ["1:1", "16:9", "9:16"].map((s) => [s, 0.01]);
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
-    "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes),
+    "/api/v1/image-models": [picture("t/pixels", [["1024x1024", 0.01], ["768x1024", 0.01], ["1024x768", 0.01], ["1920x1080", 0.02], ["1080x1920", 0.02]], { quality: ["low", "medium", "high"] }), picture("t/ratios", shapes), picture("t/edit", shapes), picture("t/wide", [["16:9", 0.01], ["1:1", 0.01]]), picture("t/framed", [["1k", 0.01]], { aspect_ratio: ["auto", "16:9", "1:1"] }),
+      picture("t/two", shapes, { max_output_images: 2 }), picture("t/four", shapes, { max_output_images: 4 }),
       picture("t/steps", [["1k", 0.01], ["2k", 0.02], ["4k", 0.04], ["960x960", 0.01]], { aspect_ratio: ["1:1", "16:9", "9:16"], output_format: ["png", "gif"] }), picture("t/names", [["square", 0.002], ["portrait_4_3", 0.006], ["portrait_16_9", 0.0045]])],
     "/api/v1/video-models": [{ id: "t/clip", name: "clip", object: "model", capabilities: { video_generation: true, text_to_video: true }, architecture: { input_modalities: ["text"], output_modalities: ["video"] }, pricing: { currency: "USD", per_second: 0.01 },
       supported_parameters: { parameters: { resolution: list("Resolution", ["480p", "720p", "1080p"]), aspect_ratio: list("Aspect", ["16:9", "9:16"]), duration: list("Duration", ["4", "6", "8"], " seconds"), guidance: { type: "number", label: "Guidance", min: 0, max: 1, default: 0.5 }, sound: { type: "switch", label: "Sound", default: true } } } },

@@ -6069,7 +6069,7 @@ function applyDimFields(fields, defs){
     else if(d.auto && fields.matchSource) fields[d.f] = d.auto;
     else if(cur==null || cur==="") fields[d.f] = d.def;
     else if(!d.options.some(o=> String(o[0])===String(cur))){
-      if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.def);
+      if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.f==="variations" ? "" : d.def);   // fewer pictures than asked, not just one
       else d.options = [[String(cur), String(cur)], ...d.options];
     }
   }
@@ -7494,10 +7494,10 @@ function dropOldImageOpts(n, fields, was){
   if(Object.keys(kept).length) fields.modelOpts = kept; else delete fields.modelOpts;
 }
 // This card's fields for another model: sizes and lengths it lists, and only the options it has. A copy,
-// so what is saved for the typed model stays put.
-function fitModelFields(n, model){
+// so what is saved for the typed model stays put. was = the typed model, when n already names the wired one.
+function fitModelFields(n, model, was = n.fields?.model){
   const fields = Object.assign({}, n.fields || {}, { model });
-  dropOldImageOpts(n, fields, n.fields?.model);
+  dropOldImageOpts(n, fields, was);
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
   if(n.type==="llm") fitLlmFields(fields);
@@ -17123,7 +17123,7 @@ async function runGroup(seedIds, ctx){
           if(ctl.signal.aborted || (stoppedSeeds.has(id) && seedSet.has(id))){ failed.add(id); setStopped(n); return; }
         }
         const run0 = Object.keys(fieldOverrides).length ? { ...n, fields:{...n.fields, ...fieldOverrides} } : n;
-        let rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel) } : run0;
+        let rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel, n.fields.model) } : run0;
         if(Object.keys(settings).length){   // read as the control would hold them; a text that fits nothing stops this step alone
           rn0 = { ...rn0, fields:{ ...rn0.fields } };
           const wrong = Object.values(fillWiredSettings(n.type, rn0.fields, settings, settingKit(n.type, rn0.fields.model)).bad)[0];
