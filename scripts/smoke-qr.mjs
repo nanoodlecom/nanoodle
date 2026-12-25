@@ -93,8 +93,8 @@ export async function verifyQr(browser, { origin }){
     const was = await result.getAttribute("src"), topLeft = (p, n)=> [800, Math.max(6, Math.round(240 / n)), 36, 36];
     await next(was); await holds(result, LINK, topLeft);
     await shot(card, "editor-on-a-picture");
-    // The app: the text is an input, the look and place are settings. A download draws with no network connection.
-    const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.look = "velvet"; return serializeGraph(); }, id);
+    // The app: the text is an input. The look, the color its author changed and the place are settings. A download draws with no network connection.
+    const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.look = "velvet"; byId(id).fields.backColor = "#ffe3ee"; return serializeGraph(); }, id);
     await page.goto(origin + "/play#g=" + gzipSync(JSON.stringify(graph)).toString("base64url"), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe");
     await app.locator("#app-run").waitFor();
@@ -105,6 +105,7 @@ export async function verifyQr(browser, { origin }){
       await view.getByLabel("Link or text").fill(LINK);
       await view.getByLabel("Picture", { exact:true }).setInputFiles({ name:"picture.png", mimeType:"image/png", buffer:Buffer.from(photo.split(",")[1], "base64") });
       await view.locator(".file-prev img").first().waitFor();
+      assert.equal(await view.getByLabel("Background color").inputValue(), "#ffe3ee", name + " offers the color its author changed");
       await view.locator("#app-run").click();
       const picture = view.locator(`.card.nd-latest[data-node="${id}"] img`).first();
       await picture.waitFor().catch(async ()=>{ throw new Error(name + " drew nothing: " + await view.locator("body").innerText()); });
