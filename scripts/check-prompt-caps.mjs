@@ -125,7 +125,7 @@ vm.runInContext([
     check(!/fields\s*:\s*\{[^}]*\bsystem\s*:/.test(capsBody),
       file + ": the cap code never writes a `system` field at all");
   }
-  const run = IDX.slice(IDX.indexOf("const rn0 = Object.keys(fieldOverrides).length"), IDX.indexOf("const sig = nodeSig(rn, inp)"));
+  const run = IDX.slice(IDX.indexOf("const run0 = Object.keys(fieldOverrides).length"), IDX.indexOf("const sig = nodeSig(rn, inp)"));
   check(/const fitted = withFittedPrompt\(rn0, n\);/.test(run),
     "the run loop's only cap step is the fit — nothing else touches the resolved node on the way out");
 }
@@ -180,7 +180,7 @@ vm.runInContext([
 {
   // The fit has to land BEFORE nodeSig, or the signature describes a request we didn't send —
   // switching the Image node to a tighter model would then reuse the cached over-long result.
-  const runLoop = IDX.slice(IDX.indexOf("const rn0 = Object.keys(fieldOverrides).length"));
+  const runLoop = IDX.slice(IDX.indexOf("const run0 = Object.keys(fieldOverrides).length"));
   const iFit = runLoop.indexOf("withFittedPrompt(rn0, n)");
   const iSig = runLoop.indexOf("const sig = nodeSig(rn, inp)");
   check(iFit > -1 && iSig > -1 && iFit < iSig,
