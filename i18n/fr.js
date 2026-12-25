@@ -1,5 +1,13 @@
 // French texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.fr = {
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.":"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Utilisez un clip plus court ou plus petit, ou envoyez des images depuis une étape « Vidéo → images ».",
+  "Render 3D is set to Still image. Set its Output to Video to use its video.":"Render 3D est réglé sur « Still image ». Mettez sa Sortie sur Vidéo pour utiliser sa vidéo.",
+  "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":"Aucun son lisible par le navigateur dans cette vidéo. Si une étape vidéo l’a créée, vérifiez son option audio.",
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.":"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Utilisez un clip plus court ou plus petit.",
+  "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"Ces images sont trop volumineuses pour être envoyées (environ 4 Mo maximum). Utilisez moins d’images ou des images plus petites.",
+  "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":"Cet audio est trop volumineux pour être envoyé (environ 4 Mo maximum). Raccourcissez-le avec une étape Rogner l’audio.",
+  "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":"Le navigateur n’a pas pu télécharger ce fichier. Le site qui l’héberge ne l’autorise peut-être pas. Enregistrez le fichier et ajoutez-le avec une étape d’import.",
+  "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.":"Le lien de ce fichier ne fonctionne plus. Il a peut-être expiré. Si vous avez gardé une copie, ajoutez-la avec une étape d’import.",
   "The model sent no speaker names, so this is the plain text.":"Le modèle n’a pas indiqué les locuteurs : voici le texte seul.",
   "The model sent no times, so this is the plain text.":"Le modèle n’a pas envoyé d’horodatage : voici le texte seul.",
   "This model can’t return that output. Choose Text or another model.":"Ce modèle ne peut pas fournir cette sortie. Choisissez Texte ou un autre modèle.",

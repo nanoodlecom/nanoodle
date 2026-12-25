@@ -3775,7 +3775,7 @@ function collectVideoInputs(inp){
 function videoInputPart(url){
   if(typeof url!=="string" || !url) return null;
   if(!/^https:/i.test(url) && url.length > MEDIA_INLINE_MAX)
-    throw new Error("video clip is too large to inline (~4 MB send limit) — shorten it with the ✂️ Trim node first");
+    throw new Error(t("This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step."));
   return { type:"video_url", video_url:{ url } };
 }
 function audioInputPart(url){
@@ -9308,7 +9308,9 @@ function resizeCropImage(dataUrl, mode, tw, th){
         res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
       }catch(e){ rej(e); }
     };
-    img.onerror = ()=> rej(new Error("couldn’t read that image to resize"));
+    const linked = /^https?:/i.test(dataUrl);
+    if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
+    img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
     img.src = dataUrl;
   });
 }
@@ -14272,6 +14274,11 @@ function invalidWireMessage(links, byId, ids){
   }
   return null;
 }
+// Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+function stillRenderMessage(links, id, nodeOf, outOf){
+  const still = links.some(l=> l.to.node===id && l.from.port==="video" && nodeOf(l.from.node)?.type==="render3d" && outOf(l.from.node)?.image);
+  return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
+}
 function competingInputMessage(links, include){
   const destinations = new Map();
   for(const link of links){
@@ -14485,8 +14492,9 @@ async function runGroup(seedIds, ctx){
           try{ assertRunCredential(credential); }
           catch(error){ failed.add(id); setStatus(n, "error", error.message); return; }
         }
+        const still = stillRenderMessage(activeLinks, id, byId, src=> byId(src)?.out);
         activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
-        const conflict = competingInputMessage(activeLinks, ()=>true);
+        const conflict = still || competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
@@ -15121,13 +15129,13 @@ const CTX = {
       if(payload.length > MEDIA_INLINE_MAX){
         if(opts.mediaKind==="model3d")
           throw new Error("This 3D photo is a bit large (~4 MB max). nanoodle sends it inline rather than uploading it, so NanoGPT's edge won't accept it. Use a smaller photo.");
-        throw new Error("This audio/video is a bit large (~4 MB max). nanoodle sends media inline rather than uploading it (no S3 here), so NanoGPT's edge won't accept it. Use a shorter clip — the ✂️ Trim node can cut audio down to size.");
+        throw mediaTooLargeError(payload);
       }
       let r;
       try{ r = await fetch(`${NANOGPT}/api/generate-video`, {method:"POST", headers, body:payload, signal:runAbortSignal}); }
       catch(e){ if(e?.name==="AbortError") throw e;
         if(opts.mediaKind==="model3d") throw new Error(`couldn't reach the 3D API (${e.message||e})`);
-        throw new Error(`couldn't reach the video API — if the source media is large it may have been rejected for size before CORS applies. Try a shorter clip (the ✂️ Trim node can cut audio down). (${e.message||e})`); }
+        throw new Error(`couldn't reach the video API (${e.message||e})`); }
       if(!r.ok){ await throwHttp(r, headers["x-api-key"]); }
       const j = await r.json(); accrue(j, undefined, r, key);
       runId = j.runId || j.id;
@@ -15584,9 +15592,12 @@ function framePorts(n){
 // already allows this — same path the save buttons use). Caller must revoke() when done.
 async function toLocalMediaUrl(url){
   if(/^(data:|blob:)/.test(url)) return { src:url, revoke:null };
-  const r = await fetch(url, {signal:runSignal()});
-  if(!r.ok) throw new Error("HTTP " + r.status);
-  const blob = await r.blob();
+  let blob;
+  try{
+    const r = await fetch(url, {signal:runSignal()});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    blob = await r.blob();
+  }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
   const o = URL.createObjectURL(blob);
   return { src:o, revoke:()=> URL.revokeObjectURL(o) };
 }
@@ -15595,9 +15606,19 @@ async function toLocalMediaUrl(url){
 // fetch their bytes to edit (trim/inline). A raw cross-origin fetch there throws a bare
 // "Failed to fetch" that reads like a bug; turn it into something the user can act on.
 function mediaFetchError(url, e){
-  if(/^https?:/.test(url))
-    return new Error("couldn’t download that generated clip to edit it — the provider’s media CDN blocks in-browser downloads (CORS). Shorten it at the source node instead (e.g. lower the Music node’s length), or use a 🗣️ Speech node, whose audio nanoodle can trim. (" + (e.message||e) + ")");
-  return new Error("could not read media (" + (e.message||e) + ")");
+  const why = " (" + (e.message||e) + ")";
+  if(!/^https?:/.test(url)) return new Error("could not read media" + why);
+  return new Error(t(/HTTP \d/.test(why) ? "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step."
+    : "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.") + why);
+}
+// A request over the send limit, named after what fills it. Only sound can be cut here (Trim audio).
+function mediaTooLargeError(payload){
+  const size = { video:0, audio:0, image:0 };
+  for(const m of payload.matchAll(/"data:(audio|video|image)\/[^"]*/g)) size[m[1]] += m[0].length;
+  const most = Object.keys(size).reduce((a, b)=> size[b] > size[a] ? b : a);
+  return new Error(t(most==="audio" ? "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step."
+    : most==="image" ? "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures."
+    : "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip."));
 }
 async function urlToDataUrl(url){
   if(/^data:/.test(url)) return url;
@@ -15943,7 +15964,7 @@ async function extractAudioToWavUrl(url, start, len, rate){
   let arr;
   try{ arr = await readMediaBuffer(url); }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
-  return bytesToWavUrl(arr, start, len, rate, "this video is silent — generated videos usually have no audio track to extract");
+  return bytesToWavUrl(arr, start, len, rate, t("Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option."));
 }
 
 // Combine uses the bundled MP4 reader and WebCodecs. The real-time fallback

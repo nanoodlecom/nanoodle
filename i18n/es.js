@@ -1,5 +1,13 @@
 // Spanish texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.es = {
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.":"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Usa un clip más corto o más pequeño, o envía imágenes desde un paso «Vídeo → fotogramas».",
+  "Render 3D is set to Still image. Set its Output to Video to use its video.":"Render 3D está en «Still image». Cambia su Salida a Vídeo para usar su video.",
+  "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":"No se encontró en este video ningún sonido que el navegador pueda leer. Si lo hizo un paso de video, revisa su opción de audio.",
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.":"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Usa un clip más corto o más pequeño.",
+  "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"Estas imágenes son demasiado grandes para enviarlas (unos 4 MB como máximo). Usa menos imágenes o más pequeñas.",
+  "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":"Este audio es demasiado grande para enviarlo (unos 4 MB como máximo). Acórtalo con un paso de Recortar audio.",
+  "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":"El navegador no pudo descargar este archivo. Puede que el sitio donde está no lo permita. Guarda el archivo y añádelo con un paso de carga.",
+  "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.":"El enlace de este archivo ya no funciona. Puede que haya caducado. Si guardaste una copia, añádela con un paso de carga.",
   "The model sent no speaker names, so this is the plain text.":"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",
   "The model sent no times, so this is the plain text.":"El modelo no envió tiempos, así que este es el texto sin ellos.",
   "This model can’t return that output. Choose Text or another model.":"Este modelo no puede dar esa salida. Elige Texto u otro modelo.",

@@ -1,5 +1,13 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.":"この動画は大きすぎて送れません（上限は約4MB）。短いか小さい動画を使うか、「動画 → フレーム」のステップの画像を送ってください。",
+  "Render 3D is set to Still image. Set its Output to Video to use its video.":"Render 3Dは「Still image」に設定されています。動画を使うには、出力を動画に変えてください。",
+  "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":"この動画に、ブラウザーで読み取れる音声が見つかりませんでした。動画ステップで作った場合は、そのステップの音声設定を確認してください。",
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.":"この動画は大きすぎて送れません（上限は約4MB）。短いか小さい動画を使ってください。",
+  "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"これらの画像は大きすぎて送れません（上限は約4MB）。枚数を減らすか、小さい画像を使ってください。",
+  "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":"この音声は大きすぎて送れません（上限は約4MB）。「音声をトリム」のステップで短くしてください。",
+  "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":"ブラウザーでこのファイルをダウンロードできませんでした。置かれているサイトが許可していない可能性があります。ファイルを保存し、アップロードのステップで追加してください。",
+  "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.":"このファイルのリンクは使えなくなっています。期限切れの可能性があります。保存したコピーがあれば、アップロードのステップで追加してください。",
   "The model sent no speaker names, so this is the plain text.":"モデルから話者の情報が届かなかったため、テキストだけを表示しています。",
   "The model sent no times, so this is the plain text.":"モデルから時刻が届かなかったため、テキストだけを表示しています。",
   "This model can’t return that output. Choose Text or another model.":"このモデルではその出力を選べません。テキストか別のモデルを選んでください。",

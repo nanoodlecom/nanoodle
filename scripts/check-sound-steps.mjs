@@ -25,6 +25,13 @@ for (const s of ["transcribing…",
   "The public link must start with https://", "no audio — wire an audio clip in, or paste a public link",
   "This model needs a hosted track. Wire one from a Music step, or pick another model.",
   "Text with times", "Subtitles (SRT)", "Text with speakers", "This model can’t return that output. Choose Text or another model.",
+  "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.",
+  "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.",
+  "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.", "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.",
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.",
+  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.",
+  "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.",
+  "Render 3D is set to Still image. Set its Output to Video to use its video.",
   "The model sent no times, so this is the plain text.", "The model sent no speaker names, so this is the plain text.",
 ]) for (const page of ["index.html", "play.html"]) {
   const src = readFileSync(join(ROOT, page), "utf8");
@@ -39,6 +46,13 @@ const PLACES = [["mureka/v8/song/remix", "text+audio->audio", "audio_processing"
 const play = readFileSync(join(ROOT, "play.html"), "utf8"), at = play.indexOf("function modelSuits(type, m){"), suits = vm.runInNewContext("(" + play.slice(at, play.indexOf("\n  }\n", at) + 4) + ")");
 for (const { place, row } of PLACES) ok(["remix", "music"].filter((type) => suits(type, row)).join() === place, `the player offers ${row.id} on ${place || "neither Music nor Remix"}`);
 
+// A request that is too large names what fills it. Trim audio is only offered for sound.
+for (const file of ["index.html", "play.html"]) {
+  const page = readFileSync(join(ROOT, file), "utf8"), from = page.indexOf("function mediaTooLargeError(payload){"), large = vm.runInNewContext("const t = (s) => s; (" + page.slice(from, page.indexOf("\n", page.indexOf("smaller clip.\"));", from))) + "})");
+  const say = (...kinds) => large(JSON.stringify(kinds.map((kind, i) => ({ url: `data:${kind}/x;base64,` + "A".repeat(900 - i) })))).message;
+  ok(/^This video .*smaller clip\.$/.test(say("video", "audio")) && /^This audio .*Trim audio/.test(say("audio", "image")) && /^These pictures/.test(say("image", "image", "audio")), file + " names what makes a request too large");
+}
+
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
 if (!chrome) console.log("⊘ sound-steps: no Chrome, so only the texts were checked");
@@ -52,7 +66,8 @@ function stub() {
   const stt = (id, params = {}, caps = {}) => ({ id, name: id, object: "model", category: "audio_stt", capabilities: { speech_to_text: true, ...caps }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.06, currency: "USD" }, supported_parameters: params });
   const remix = (id, params = {}) => ({ id, name: id, object: "model", capabilities: { audio_to_music: true }, architecture: { modality: "text+audio->audio", input_modalities: ["text", "audio"], output_modalities: ["audio"] }, pricing: { per_generation: 0.01, currency: "USD" }, supported_parameters: params });
   const lists = {
-    "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
+    "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } },
+      { id: "t/eyes", name: "eyes", capabilities: { video_input: true }, architecture: { input_modalities: ["text", "video"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [], "/api/v1/video-models": [],
     "/api/v1/audio-models": [stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
       stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("t/who", { response_formats: ["json"] }, { diarization: true }),
@@ -87,7 +102,7 @@ function stub() {
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
 
-  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2) };
+  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", picture: "https://media.example.test/picture.png", hidden: "https://media.example.test/hidden.mp4", big: "data:video/mp4;base64," + "A".repeat(5e6), stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2) };
   window.wavOf = async (u) => { if (!/^blob:/.test(u || "")) return ""; const v = new DataView(await (await real(u)).arrayBuffer()), rate = v.getUint32(24, true), ch = v.getUint16(22, true); return [rate, ch, Math.round((v.byteLength - 44) / 2 / ch / rate * 1000) / 1000].join(" "); };
   const wav = (secs, rate, channels) => {
     const b = new Uint8Array(44 + secs * rate * channels * 2), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
@@ -172,6 +187,10 @@ async function browser() {
       ["nolink", "remix", { model: "t/modes", prompt: "nolink" }, { audio: "stereo" }],
       ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
       ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }],
+      // What went wrong, and something that helps: a file the browser can't download, a video too large to send, no sound, a 3D picture used as a video.
+      ["stills", "vframes", { frames: 1 }, { video: "hidden" }], ["joined", "combine", {}, { vid1: "hidden", vid2: "clip" }], ["resized", "resize", { mode: "fit", width: 9, height: 9 }, { image: "picture" }],
+      ["watched", "llm", { model: "t/eyes", prompt: "watched" }, { video: "big" }], ["silent", "extractaudio", { start: 0, length: "" }, { video: "big" }],
+      ["render", "render3d", { mode: "image" }, {}], ["used", "llm", { model: "t/eyes", prompt: "used" }, { video: "render:video" }],
     ];
     const check = (where, round, sends, view) => {
       const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id))} ${JSON.stringify(view[id]).slice(0, 400)})`;
@@ -211,6 +230,12 @@ async function browser() {
       remix("short2", { model: "t/remix", audio: "data:audio/wav;base64…" });
       ok(!sends.some((s) => s.body?.input === "nolink") && /needs a hosted track/.test(view.nolink.error), "a model that wants a link says so before anything is sent" + say("nolink"));
       ok(/^(blob|data):/.test(view.scored.video), "a linked song that downloads becomes the soundtrack" + say("scored"));
+      if (where === "editor") ok(/couldn’t download this file/.test(view.stills.error) && /couldn’t download this file/.test(view.joined.error), "a video the browser can't download isn't blamed on NanoGPT" + say("stills") + say("joined"));
+      ok(!/nano-gpt/i.test(view.stills.error + view.joined.error) && view.stills.error && view.joined.error, "a blocked video never blames NanoGPT" + say("stills") + say("joined"));
+      ok(/couldn’t download this file/.test(view.resized.error), "a picture the browser can't download says so" + say("resized"));
+      ok(/video is too large/.test(view.watched.error) && !/Trim/.test(view.watched.error), "a video too large for a chat model isn't sent to Trim" + say("watched"));
+      ok(/no sound/.test(view.silent.error), "a video without sound" + say("silent"));
+      ok(/set to Still image/.test(view.used.error) && !sends.some((s) => /chat/.test(s.path)), "a 3D picture wired as a video stops before anything is sent" + say("used"));
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };
     const results = async (where, start, look) => {
@@ -224,12 +249,13 @@ async function browser() {
     await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
     const places = await run(`${JSON.stringify(PLACES)}.map(({ row }) => { const m = normAudio(row); return ["remix", "music"].filter((k) => m[k]).join(); })`);
     PLACES.forEach(({ place, row }, i) => ok(places[i] === place, `the editor offers ${row.id} on ${place || "neither Music nor Remix"}, not on ${places[i] || "neither"}`));
-    await run(`applyGraphData(graphs(${graph})), 0`);
+    const still = `NODE_TYPES.render3d.run = async () => ({ image: "data:image/png;base64,iVBORw0KGgo=" }), 0`;
+    await run(`applyGraphData(graphs(${graph})), ${still}`);
     await results("editor", `runGroup(${ids}).then(() => 0)`,
       `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
 
     await open("/play.html", "!!window.NoodleApp?.runGraph");
-    await run(`window.app = NoodleApp.materialize(graphs(${graph})), 0`);
+    await run(`window.app = NoodleApp.materialize(graphs(${graph})), NoodleApp.${still}`);
     await results("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
       `Promise.all(${ids}.map(async (id) => [id, { ...app.byId(id).out, wav: await wavOf(app.byId(id).out.audio), error: seen[id] || "" }])).then((v) => JSON.stringify(Object.fromEntries(v)))`);
   } catch (e) { ok(false, e.message); }
