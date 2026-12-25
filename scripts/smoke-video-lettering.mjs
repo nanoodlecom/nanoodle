@@ -36,7 +36,7 @@ export async function verifyVideoLettering(browser, { origin, webgl }){
     : "✓ Video lettering: words over a clip and alone in the editor, the app and a download; a film that can't be made is refused before a paid step");
 }
 async function journey(browser, { origin, webgl, part }){
-  const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 }, serviceWorkers:"block" });
+  const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
   const offline = await browser.newContext({ locale:"en-US", viewport:{ width:390, height:844 }, offline:true });
   const dir = await mkdtemp(join(tmpdir(), "nanoodle-video-lettering-")), shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "lettering");
   const errors = [], sent = [], read = file=> readFile(new URL("../" + file, import.meta.url)), picture = (await read("demo-seed.jpg")).toString("base64");
@@ -45,6 +45,8 @@ async function journey(browser, { origin, webgl, part }){
   try {
     for(const ctx of [context, offline]){
       ctx.setDefaultTimeout(120000);
+      // Playwright's own way to block service workers reads navigator.serviceWorker, which throws in the app's sandboxed frame
+      await ctx.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; });
       // As in a browser whose settings turn WebGL off
       if(!webgl) await ctx.addInitScript(()=>{ const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(kind, ...more){ return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; });
       ctx.on("page", page=>page.on("pageerror", err=>errors.push(err.message)));
