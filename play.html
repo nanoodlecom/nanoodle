@@ -16317,7 +16317,7 @@ function imgExtra(n){
   }
   // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
   function transcriptLines(j, bySpeaker){
-    const d = j.segments || j.words || j.diarization ? j : j.data || j;
+    const d = [j, j.data, j.metadata].find(x=> x && (x.segments?.length || x.words?.length || x.diarization)) || j;   // a finished job keeps them in metadata
     const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
     const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
     const words = read(d.words), parts = [d.diarization?.segments, d.segments].map(read).find(l=> l.length && (!bySpeaker || l.some(x=> x.who!=null)));

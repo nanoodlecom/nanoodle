@@ -92,7 +92,7 @@ function stub() {
     if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 21) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
     if (u.pathname === "/api/transcribe/status") {   // the first check waits, the second is refused, the third has the text
       const n = checks[body.runId] = (checks[body.runId] || 0) + 1;
-      if (/^who/.test(body.runId)) return json({ status: "completed", transcription: "Hello everyone. Hi there!", ...(body.diarize === true ? { diarization: { segments: [{ speaker: "speaker_0", text: "Hello everyone.", start: 0.5, end: 1.5 }, { speaker: "speaker_1", text: "Hi there!", start: 2, end: 3 }] } } : {}) });
+      if (/^who/.test(body.runId)) return json({ status: "completed", transcription: "Hello everyone. Hi there!", metadata: { language: "eng", ...(body.diarize === true ? { words: [["Hello", 0.5, 0.9, 0], ["everyone.", 1, 1.5, 0], ["Hi", 2, 2.3, 1], ["there!", 2.4, 3, 1]].map(([text, start, end, who]) => ({ text, start, end, type: "word", speaker_id: "speaker_" + who })) } : {}) } });   // as Elevenlabs-STT answered on 2026-12-25
       if (/^fail/.test(body.runId)) return json({ data: { status: "FAILED", error: "no speech found" } });
       return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "not now" }, 401)
         : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
