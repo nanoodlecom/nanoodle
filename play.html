@@ -19067,7 +19067,7 @@ function imgExtra(n){
     async transcribe(model, audioUrl, language, output, onProgress){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
       const m = await rawCatItem("audio", model).catch(()=>null), sp = m && m.supported_parameters;
-      const fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, sp, m && m.capabilities && m.capabilities.diarization) };
+      const fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, sp, m && m.capabilities && m.capabilities.diarization, model) };
       const upload = (body, stop)=> apiFetch(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body, signal:stop}, credential);
       // The transcript in a response, after its job if there is one. The job waits under key.
       const read = async (r, key, stop)=>{
@@ -19812,16 +19812,19 @@ function imgExtra(n){
   }
   // What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
   const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
-  function transcriptOutputs(sp, tellsSpeakers){
-    const timed = (sp?.response_formats || []).includes("verbose_json");
+  // Elevenlabs-STT lists only json, yet its finished job has words with times beside the text. Tried with the speakers told apart, so that
+  // is asked for. Three more promise word times in the catalog and list only json; they keep to the text.
+  const JOB_TIMES = "Elevenlabs-STT";
+  function transcriptOutputs(sp, tellsSpeakers, model){
+    const timed = (sp?.response_formats || []).includes("verbose_json") || model===JOB_TIMES;
     return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
   }
-  function transcriptFields(output, sp, tellsSpeakers){
+  function transcriptFields(output, sp, tellsSpeakers, model){
     if(!output || output==="text") return {};
-    if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+    if(sp && !transcriptOutputs(sp, tellsSpeakers, model).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
     const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
     const verbose = !sp || transcriptOutputs(sp).includes("times");
-    return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
+    return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" || model===JOB_TIMES ? { diarize:true } : {}) };
   }
   const transcriptWords = (j)=> j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
   // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
@@ -24627,7 +24630,7 @@ const PROMPT_CAPS = {
         rawCatItem("audio", model).then(m=>{
           const el = document.getElementById("set_"+i), was = it.node.fields.output;
           if(!m || !el || it.node.fields.model!==model) return;
-          const outputs = transcriptOutputs(m.supported_parameters, m.capabilities && m.capabilities.diarization);
+          const outputs = transcriptOutputs(m.supported_parameters, m.capabilities && m.capabilities.diarization, model);
           if(was && !outputs.includes(was)){ it.node.fields.output = "text"; checkDirty(it, was); }
           el.innerHTML = TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(o=> '<option value="'+o[0]+'"'+(o[0]===(it.node.fields.output||"text")?" selected":"")+'>'+esc(t(o[1]))+'</option>').join("");
           const row = el.closest(".field"); if(row) row.hidden = outputs.length<2;
@@ -29957,7 +29960,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.

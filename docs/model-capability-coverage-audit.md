@@ -40,7 +40,7 @@ Ranked by (models served × user impact) ÷ effort. Overlapping findings dedupli
 | 6 | Multi-reference input ports on edit node (max_input_images) | Image | 55 | nano-banana-2/seedream multi-image compositing — the model's whole point | ✅ shipped — #58 |
 | 7 | Image batch + fix `fixed_image_count:4` data loss | Image | 150 | "Generate 4, pick best"; stop discarding 3 paid Midjourney images | ✅ shipped — #55 |
 | 8 | Multimodal LLM input ports (audio + video) | Chat | 105 | Wire in-graph audio/video into omni models to transcribe/caption/QA | ◐ audio shipped — #54; video deferred (frames/URL-only, riskier) |
-| 9 | Transcribe timestamps + diarization toggles | Audio | 6 | Subtitles, karaoke timing, speaker-labeled notes | ⏸ deferred — `Elevenlabs-STT` verbose endpoint 400'd on probe; contract needs debugging first |
+| 9 | Transcribe timestamps + diarization toggles | Audio | 6 | Subtitles, karaoke timing, speaker-labeled notes | ✅ done — `Elevenlabs-STT` has no verbose endpoint, but its finished job carries `metadata.words` with times and speakers (live 2026-12-25), so all outputs are offered. `Elevenlabs-Scribe-V2`, `fun-asr-flash-2026-06-15` and `openai-whisper-with-video` list only json too and stay with plain text |
 | 10 | STT language dropdown from supported_languages | Audio | 6 | No more guessing/typo'd language codes | ✅ shipped — #51 |
 | 11 | i2v end-frame port (`last_image`) | Video | 11 | Seedance 2.0 / Wan 2.7 keyframe interpolation | ⏸ follow-up |
 | 12 | rendering_speed (image, 2) + fps/num_frames (video, 5) | Image/Video | 7 | Speed-vs-quality + frame-rate knobs; fps folds into #5 | ⏸ follow-up |

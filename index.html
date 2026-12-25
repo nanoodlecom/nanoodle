@@ -6462,7 +6462,7 @@ function refreshTranscribeLang(n){
   if(typeof dressSoon==="function") dressSoon(n);
   const cur = n.fields.language||"auto";
   const it = catItem("audio", n.fields.model)||{}, langs = it.langs || [];
-  const outputs = transcriptOutputs(it.params, it.diarize);
+  const outputs = transcriptOutputs(it.params, it.diarize, it.id);
   if(it.id && n.fields.output && !outputs.includes(n.fields.output)) n.fields.output = "text";
   const output = outputs.length<2 ? "" : `<div><label>output</label><select data-f="output">${TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(([v, label])=> `<option value="${v}"${v===(n.fields.output||"text")?" selected":""}>${label}</option>`).join("")}</select></div>`;
   let ctrl, hint = "";
@@ -18596,7 +18596,7 @@ const CTX = {
   async transcribe(model, audioUrl, language, output, onProgress, runKey){
     const k = this?.getRunCredential?.() ?? getKey();
     const { audio:PENDING_AUDIO, parts:kept } = pendingMediaJobs(k);
-    const signal = runSignal(runKey), it = catItem("audio", model), fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, it?.params, it?.diarize) };
+    const signal = runSignal(runKey), it = catItem("audio", model), fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, it?.params, it?.diarize, model) };
     const post = (body, headers, signal)=>{
       assertRunCredential(k);
       return fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST", headers, body, signal});
@@ -19643,16 +19643,19 @@ function transcriptJob(j){
 }
 // What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
 const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
-function transcriptOutputs(sp, tellsSpeakers){
-  const timed = (sp?.response_formats || []).includes("verbose_json");
+// Elevenlabs-STT lists only json, yet its finished job has words with times beside the text. Tried with the speakers told apart, so that
+// is asked for. Three more promise word times in the catalog and list only json; they keep to the text.
+const JOB_TIMES = "Elevenlabs-STT";
+function transcriptOutputs(sp, tellsSpeakers, model){
+  const timed = (sp?.response_formats || []).includes("verbose_json") || model===JOB_TIMES;
   return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
 }
-function transcriptFields(output, sp, tellsSpeakers){
+function transcriptFields(output, sp, tellsSpeakers, model){
   if(!output || output==="text") return {};
-  if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+  if(sp && !transcriptOutputs(sp, tellsSpeakers, model).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
   const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
   const verbose = !sp || transcriptOutputs(sp).includes("times");
-  return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
+  return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" || model===JOB_TIMES ? { diarize:true } : {}) };
 }
 const transcriptWords = (j)=> j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
 // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
@@ -29784,7 +29787,7 @@ $("signout").onclick = ()=> setKey(null);
     trimvideo:{ fields:{ start:"seconds (default 0)", length:"seconds (empty = to the end)", size:"send (default, at most 3 MB) | keep | longest side in pixels: 1920, 1280, 854, 640" }, note:"Free, on the device. Put it before a Video edit or an LLM that watches when the clip is an upload, or to shorten any video. Keeps the sound." },
     trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; transcribe, llm and lipsync are sent a 16 kHz mono copy" },
     extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (transcribe, llm and lipsync are sent a 16 kHz mono copy). Fails on a video without sound." },
-    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" }, note:"a long recording goes in parts, one paid request each, and comes back as one text. A public link is one request." },
+    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it; Elevenlabs-STT has all of them", url:"public https link to a recording, used when nothing is wired" }, note:"a long recording goes in parts, one paid request each, and comes back as one text. A public link is one request." },
     videosound:{ main:"prompt", fields:{ model:"optional; only mmaudio-v2", prompt:"what to hear" }, note:"makes sound effects and ambience for a video of up to 30 s and gives the video back with that sound; audio is the sound alone. Needs a public link: from a step that makes a video, or a Video input with a link. Not a file, and not the result of trimvideo, combine or soundtrack" },
     splitsong:{ fields:{ model:"optional; only demucs" }, note:"needs a public link: from an Audio input with a link, or a Music step. Not a file, and not the result of trim, extractaudio or mixaudio" },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },

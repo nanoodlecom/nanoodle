@@ -63,6 +63,10 @@ for (const file of ["index.html", "play.html"]) {
   ok(sound() === "full" && sound("transcribe", "soundtrack") === "full" && sound("transcribe", "llm") === "speech", `${file}: a cut that anything but a speech step uses keeps its sound`);
 }
 
+// The terminal runners refuse times from this model, so an app that asks for them has no terminal button.
+const hides = new Function("n", "return !!(" + play.match(/some\(n=>(\/\^\(qr.+)\)\n/)[1] + ")");
+for (const [fields, want] of [[{ model: "Elevenlabs-STT", output: "srt" }, true], [{ model: "Elevenlabs-STT", output: "speakers" }, false], [{ model: "whisper-1", output: "srt" }, false]]) ok(hides({ type: "transcribe", fields }) === want, `the terminal button with ${JSON.stringify(fields)}`);
+
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
 if (!chrome) console.log("⊘ sound-steps: no Chrome, so only the texts were checked");
@@ -81,7 +85,7 @@ function stub() {
       { id: "t/eyes", name: "eyes", capabilities: { video_input: true, vision: true }, architecture: { input_modalities: ["text", "image", "video"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [], "/api/v1/video-models": [],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", object: "model", category: "audio_tts", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio" }, pricing: { per_thousand_chars: 0.01, currency: "USD" }, supported_parameters: {} }, speaks("voxtral-mini-tts-3-0", { voices: ["amy", "bob"] }), speaks("t/clone", { voices: ["amy"], reference_audio_url: { type: "string", format: "uri" } }), speaks("f5-tts"), stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
-      stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("t/who", { response_formats: ["json"] }, { diarization: true }),
+      stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("Elevenlabs-STT", { response_formats: ["json"], timestamp_granularities: [] }, { diarization: true, word_timestamps: true }), stt("Elevenlabs-Scribe-V2", { response_formats: ["json"], timestamp_granularities: [] }, { word_timestamps: true }),
       remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
   };
   const real = window.fetch, json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...headers } });
@@ -109,7 +113,7 @@ function stub() {
         : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
     }
     if (/refused|dead|page/.test(body.file_url)) return json({ error: { message: "could not open the link" } }, 400);
-    if (/^t\/(job|fail|who)$/.test(body.model)) return json({ status: "pending", run_id: body.model.slice(2) + ++jobs, request_id: "x" }, 202);
+    if (/^(t\/(job|fail)|Elevenlabs-STT)$/.test(body.model)) return json({ status: "pending", run_id: (body.model.startsWith("t/") ? body.model.slice(2) : "who") + ++jobs, request_id: "x" }, 202);
     if (body.model === "t/lines") return json({ text: "Hello there. Bye.", segments: [{ id: 0, start: 0.5, end: 1.24, text: " Hello there." }, { id: 1, start: 3661, end: 3662.5, text: " Bye." }], duration: 3663 });
     if (body.language === "nospeakers") return json({ text: "who knows", words: [{ word: "who", start: 0, end: 1 }, { word: "knows", start: 1, end: 2 }], duration: 2 });
     if (body.model === "t/talkers") return json({ text: "Hi. Hey, you two.", words: [["Hi.", 0, 0.4, "speaker_1"], ["Hey", 1, 1.2, "speaker_0"], [",", 1.2, 1.2, "speaker_0"], ["you", 1.3, 1.5, "speaker_0"], ["two.", 1.5, 1.9, "speaker_0"]].flatMap(([text, start, end, speaker_id]) => [{ text, start, end, speaker_id, type: "word" }, { text: " ", start: end, end, speaker_id, type: "spacing" }]), duration: 2 });
@@ -203,8 +207,8 @@ async function browser() {
       ["pasted", "transcribe", { model: "t/plain", language: "pasted", url: "https://media.example.test/pasted.mp3" }, {}],
       ["badlink", "transcribe", { model: "t/plain", language: "badlink", url: "http://media.example.test/a.mp3" }, {}],
       hear("times", "t/lines", "stereo", { output: "times" }), hear("srt", "t/lines", "long", { output: "srt" }), hear("textonly", "t/lines", "stereo", { output: "text" }),
-      hear("speakers", "t/talkers", "stereo", { output: "speakers" }), hear("wordsrt", "t/talkers", "long", { output: "srt" }), hear("nospeakers", "t/talkers", "stereo", { output: "speakers" }), hear("gated", "t/plain", "stereo", { output: "srt" }),
-      hear("jobspeakers", "t/who", "stereo", { output: "speakers" }),
+      hear("speakers", "t/talkers", "stereo", { output: "speakers" }), hear("wordsrt", "t/talkers", "long", { output: "srt" }), hear("nospeakers", "t/talkers", "stereo", { output: "speakers" }), hear("gated", "Elevenlabs-Scribe-V2", "stereo", { output: "srt" }),
+      hear("jobspeakers", "Elevenlabs-STT", "stereo", { output: "speakers" }), hear("jobtimes", "Elevenlabs-STT", "stereo", { output: "times" }), hear("jobsrt", "Elevenlabs-STT", "stereo", { output: "srt" }), hear("jobplain", "Elevenlabs-STT"),
       // Trim and Extract audio: heard by a person, sent whole, too large to send whole, and wired into a speech step ("cut").
       ["heard", "trim", { start: 0.5, length: 1 }, { audio: "stereo" }], ["heardcut", "trim", { start: 0, length: 0.5 }, { audio: "heard:audio" }],
       ["short", "trim", { start: 0, length: 1 }, { audio: "stereo" }], ["short2", "remix", { model: "t/remix", prompt: "short2" }, { audio: "short:audio" }],
@@ -260,6 +264,10 @@ async function browser() {
       said("speakers", "Speaker 1: Hi.\nSpeaker 2: Hey, you two.", { response_format: "verbose_json", "timestamp_granularities[]": "word", diarize: "true" });
       said("wordsrt", "1\n00:00:00,000 --> 00:00:00,400\nHi.\n\n2\n00:00:01,000 --> 00:00:01,900\nHey, you two.\n", { response_format: "verbose_json", timestamp_granularities: ["word"] });
       said("jobspeakers", "Speaker 1: Hello everyone.\nSpeaker 2: Hi there!", { diarize: "true" });
+      // Its catalog entry lists only json, but its finished job has the times of every word.
+      said("jobtimes", "[0:00] Hello everyone.\n[0:02] Hi there!", { diarize: "true" });
+      said("jobsrt", "1\n00:00:00,500 --> 00:00:01,500\nHello everyone.\n\n2\n00:00:02,000 --> 00:00:03,000\nHi there!\n", { diarize: "true" });
+      said("jobplain", "Hello everyone. Hi there!", {});
       ok(view.nospeakers.text === "who knows" && (where === "player" || /no speaker names/.test(view.nospeakers.notes)), "a paid reply without speakers gives its text and says so" + say("nospeakers"));
       // The editor's card goes back to Text as soon as the model is known. An app keeps what it was given, so the run stops.
       if (where === "editor") said("gated", "plain words", {}); else ok(!of("gated").length && /can’t return that output/.test(view.gated.error), "an output the model doesn't list stops before anything is sent" + say("gated"));
