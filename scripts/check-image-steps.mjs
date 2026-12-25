@@ -25,16 +25,17 @@ function stub(lists) {
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname.startsWith("/api/video/status")) return json({ data: { status: "COMPLETED", output: /mesh/.test(u.search) ? { kind: "3d", model_url: "https://mesh.test/a.glb" } : { video: { url: location.origin + "/demo-sample.mp4" } } } });
+    if (window.list && /image-models/.test(u.pathname) && !await window.list) return new Response("", { status: 503 });   // a list that comes late, or not at all
     if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video|3d)-models/) || [])[1]; return json({ object: "list", data: lists[kind === "3d" ? "model3d" : kind] || [] }); }
     if (!/generate-video|images\//.test(u.pathname)) { asked.push(opt.body || ""); return json({}); }
     const body = JSON.parse(opt.body); window.posts.push(body);
-    return /video/.test(u.pathname) ? json({ runId: (/moge/.test(body.model) ? "mesh" : "r") + posts.length, status: "pending", cost: 0 }) : json({ data: Array(body.n || 1).fill(body.prompt === "linked" ? { url: "https://slow.test/a.png" } : { b64_json: P.dot.split(",")[1] }), cost: 0 });
+    return /video/.test(u.pathname) ? json({ runId: (/moge/.test(body.model) ? "mesh" : "r") + posts.length, status: "pending", cost: 0 }) : json({ data: Array.from({ length: window.gives || body.n || 1 }, (_, i) => body.prompt === "linked" ? { url: "https://slow.test/a.png" } : { b64_json: P[["dot", "dot2", "dot3"][i]].split(",")[1] }), cost: 0 });
   };
   window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms === 10000 ? 200 : ms, ...a);   // no waiting between polls, and little for a slow picture
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
   Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { if (!/slow\.test/.test(v)) src.set.call(this, v); } });   // a host that never answers
   const draw = (w, h, type, clear) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#28c"; x.fillRect(clear ? w / 4 : 0, 0, w, h); return c.toDataURL(type); };
-  window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
+  window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), dot2: draw(2, 1, "image/png"), dot3: draw(3, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
     svg: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><circle cx="30" cy="20" r="15"/></svg>'), gif: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }; };
   // cases → one graph. Each picture wire gets its own upload step, and a Resize step after it where the case asks for one.
   window.graphOf = (cases) => {
@@ -52,8 +53,8 @@ function stub(lists) {
   };
   window.useLibrary = (on) => { localStorage.setItem("njs_engine", "0"); if (!on) return; localStorage.removeItem("njs_engine"); if (window.byLibrary != null) return; window.byLibrary = 0;
     const E = window.NanoodleEngine; for (const k of Object.keys(E.RUNNERS)) { const f = E.RUNNERS[k]; E.RUNNERS[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } };
-  // A 3000 × 2000 photo put into a file box, and the width of every picture the requests since then carry.
-  window.addPhoto = async (input) => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2000; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
+  // A photo put into a file box, and the width of every picture the requests since then carry.
+  window.addPhoto = async (input, w = 3000, h = 2000) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
     const files = new DataTransfer(); files.items.add(new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "photo.jpg", { type: "image/jpeg" })); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
   window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || p.model, await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
   // A request, with a picture named after the one it carries.
@@ -110,10 +111,19 @@ const CASES = [
     want: { size: "scale", topaz_model: "CGI", upscale_factor: 4, bloom_creativity: undefined } },
   { id: "layers", type: "edit", fields: { model: "nano-banana-3", size: "1k", modelOpts: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k" } }, wires: { image: "wide" }, set: [["enable_web_search", true], ["system_prompt", "Be brief."]],
     want: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k", enable_web_search: true, system_prompt: "Be brief." } },
+  // Settings that NanoGPT documents and the model list leaves out. One picture becomes one SVG, whatever number is saved.
+  { id: "see-through", type: "image", fields: { model: "openai/gpt-image-2.5/flare/text-to-image", size: "1k" }, set: [["quality", "max"], ["background", "transparent"]], want: { quality: "max", background: "transparent" } },
+  { id: "trace", type: "edit", fields: { model: "ideogram/vector", size: "auto", variations: "3" }, wires: { image: "wide" }, set: [["vector_operation", "convert"], ["mode", "simple"]], want: { vector_operation: "convert", mode: "simple", n: 1 } },
+  { id: "lora", type: "edit", fields: { model: "blackforestlabs/flux-3/klein/edit-image", size: "1024x1024", loras: [{ url: "https://huggingface.co/a/b/resolve/main/c.safetensors", strength: "0.5" }] }, wires: { image: "wide" }, want: { lora_url_1: "https://huggingface.co/a/b/resolve/main/c.safetensors", lora_scale_1: 0.5 } },
   // Every picture of a run goes on through the second output, the picked one through the first.
   { id: "several", type: "image", fields: { model: "nano-banana-2", size: "1k", variations: "3" }, want: { n: 3 } },
-  { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot", "dot", "wide"] } },
-  { id: "one of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:image" }, want: { imageDataUrl: "dot" } },
+  { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot2", "dot3", "wide"] } },
+  { id: "one of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:image" }, want: { imageDataUrl: "dot", n: 1 } },
+  // Each picture has an output of its own as well. Edit and Inpaint make several too, and give the picked one first.
+  { id: "edit set", type: "edit", fields: { model: "pruna-ai/p-image/edit", variations: "2", sel: 1 }, wires: { image: "step:several:picture3" }, want: { imageDataUrl: "dot3", n: 2 } },
+  { id: "both", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:edit set:picture1", image2: "step:edit set:image" }, want: { imageDataUrl: ["dot", "dot2"] } },
+  { id: "patch set", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", variations: "9" }, wires: { image: "step:edit set:picture2", mask: "wide" }, want: { imageDataUrl: "dot2", n: 4 } },
+  { id: "wired set", type: "edit", fields: { model: "pruna-ai/p-image/edit" }, wires: { image: "wide", variations: "text:3" }, want: { n: 3 } },
 ];
 // Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
 const OFFERED = {
@@ -167,23 +177,31 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const cards = JSON.parse(await run(`{ const at = graph.nodes.length; ${JSON.stringify(KEPT)}.forEach(([type, model]) => addNode(type, 3000, 0, { model })); const all = graph.nodes.slice(at); const out = all.map((n) => [n.fields.model, n.el.querySelector("[data-mw]").textContent]); deleteNodes(all.map((n) => n.id)); JSON.stringify(out); }`));
   KEPT.forEach(([type, model, note], i) => ok(cards[i][0] === model && cards[i][1].replace("⚠ ", "") === note, `editor: a saved ${type} card keeps ${model} and says "${note}", not ${JSON.stringify(cards[i])}`));
   // A new card follows its picture; the card shows it, prices a size that is still open as a floor, and lets go when a shape is picked.
-  const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll("[data-df]")].pop();
+  const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll('[data-df]:not([data-df="variations"])')].pop();
       const row = [n.fields.aspect || n.fields.size, shape.selectedOptions[0].text, n.el.querySelector("[data-mp]").textContent.startsWith("from "), !!n.fields.matchSource]; if (type === "edit") { shape.value = shape.options[2].value; shape.dispatchEvent(new Event("change")); row.push(!!n.fields.matchSource); } deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
-  ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
-  // The second output is drawn when there can be several pictures, and only steps that take a list accept its wire.
+  ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1024x1024", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
+  ok(await run(`["one of them", "saved square"].map((id) => "variations" in byId(id).fields).join() + byId("one of them").el.querySelector('[data-df="variations"]').value`) === "false,false1", "editor: a saved Edit card stays as it is and shows one variation");
+  // The other outputs are drawn when there can be several pictures, and only steps that take a list accept the wire of all.
   const ports = JSON.parse(await run(`(() => { const row = (n) => [...n.el.querySelectorAll('.port[data-dir="out"]')].map((x) => x.dataset.port).join(), out = [row(byId("several"))];
     const n = addNode("image", 3000, 0, { model: "nano-banana-2" }); out.push(row(n)); const v = n.el.querySelector('[data-df="variations"]'); v.value = "2"; v.dispatchEvent(new Event("change")); out.push(row(n));
     const made = [n]; const to = (type, port) => { const x = addNode(type, 3400, 0, {}); made.push(x); return connect(n.id, "images", x.id, port); };
-    out.push(to("edit", "image"), to("decide", "img1"), to("llm", "img1"), to("ivideo", "image"), to("resize", "image"));
+    out.push(to("edit", "image"), to("decide", "img1"), to("llm", "img1"), to("ivideo", "image"), to("resize", "image")); const late = addNode("resize", 3400, 0, {}); made.push(late); out.push(connect(n.id, "picture2", late.id, "image"));
     v.value = "1"; v.dispatchEvent(new Event("change")); out.push(row(n)); deleteNodes(made.slice(1).map((x) => x.id)); updateNodePrice(n); out.push(row(n)); deleteNodes([n.id]); return JSON.stringify(out); })()`));
-  ok(JSON.stringify(ports) === JSON.stringify(["image,images", "image", "image,images", true, true, true, false, false, "image,images", "image"]), "editor: the output for all pictures: " + JSON.stringify(ports));
+  ok(JSON.stringify(ports) === JSON.stringify(["image,images,picture1,picture2,picture3", "image", "image,images,picture1,picture2", true, true, true, false, false, true, "image,images,picture2", "image"]), "editor: the output for all pictures: " + JSON.stringify(ports));
+  // Many pictures wait behind a button, a wired one is shown. A set or layers can be any number, so there is always one more to wire.
+  const folded = JSON.parse(await run(`(() => { const n = addNode("edit", 3000, 0, { model: "meta/muse-image/text-to-image", variations: "8" }), to = addNode("resize", 3400, 0, {}), out = [], seen = () => out.push([...n.el.querySelectorAll('.col.out .prow:not([hidden]) .port')].map((x) => x.dataset.port.replace("picture", "")).join());
+    seen(); connect(n.id, "picture7", to.id, "image"); seen(); const more = n.el.querySelector("[data-morepics]"); more.focus(); more.click(); seen(); out.push(document.activeElement.dataset.port); n.fields = { ...n.fields, model: "seedream-v4.5-sequential", variations: "1" }; removeLink(graph.links.at(-1).id); seen(); connect(n.id, "picture2", to.id, "image"); seen(); deleteNodes([n.id, to.id]); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(folded) === JSON.stringify(["image,images,1,2,3,4", "image,images,1,2,3,4,7", "image,images,1,2,3,4,5,6,7,8", "picture5", "image,images,1,2", "image,images,1,2,3"]), "editor: the outputs of a set: " + JSON.stringify(folded));
   // The options panel: set by hand on the cards above, prices that follow, and the same numbers in the player.
   await run(`window.setOpt = (n, key, v) => { const x = n.el.querySelector('[data-of="' + key + '"]'); if (!x) return; if (x.type === "checkbox") x.checked = v; else x.value = v; x.dispatchEvent(new Event(x.type === "checkbox" ? "change" : "input")); };
     for (const c of ${JSON.stringify(CASES.filter((c) => c.set))}) for (const [k, v] of c.set) setOpt(byId(c.id), k, v)`);
-  const panel = JSON.parse(await run(`(() => { const out = [["image", "ideogram/v4/fast", "rendering_speed", "TURBO"], ["image", "nano-banana-3", "enable_web_search", true], ["edit", "topaz-image-upscale", "topaz_model", "Wonder 4"], ["edit", "bria/rmbg-3", "", ""]].map(([type, model, key, v]) => {
+  const panel = JSON.parse(await run(`(() => { const out = [["image", "ideogram/v4/fast", "rendering_speed", "TURBO"], ["image", "nano-banana-3", "enable_web_search", true], ["edit", "topaz-image-upscale", "topaz_model", "Wonder 4"], ["edit", "bria/rmbg-3", "", ""],
+      ["image", "gpt-image-1", "quality", "medium"], ["image", "gpt-image-2", "quality", "high"], ["edit", "ideogram/vector", "vector_operation", "convert"], ["image", "ideogram/vector", "", ""], ["image", "gpt-image-2.6-flare", "quality", "xhigh"], ["image", "kitani/morgana-v1.2", "quality", "high"]].map(([type, model, key, v]) => {
       const n = addNode(type, 3000, 0, { model }), price = () => n.el.querySelector("[data-mp]").textContent, row = [[...n.el.querySelectorAll("[data-of]")].map((x) => x.dataset.of).join(), "modelOpts" in n.fields, price()]; setOpt(n, key, v); row.push(price(), nodeUnitUsd(n)); deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
   ok(JSON.stringify(panel) === JSON.stringify([["rendering_speed", false, "$0.010/img", "$0.005/img", 0.00525], ["thinking_level,enable_web_search,output_format,background,system_prompt", false, "$0.036/img", "$0.050/img", 0.04952],
-    ["topaz_model,output_format,upscale_factor", false, "from $0.080/img", "from $0.100/img", 0.1], ["", false, "$0.018/img", "$0.018/img", 0.018]]), "editor: the options panel and its prices: " + JSON.stringify(panel));
+    ["topaz_model,output_format,upscale_factor", false, "from $0.080/img", "from $0.100/img", 0.1], ["", false, "$0.018/img", "$0.018/img", 0.018],
+    ["quality,background", false, "$0.284/img", "$0.284/img", 0.2839], ["quality", false, "$0.066/img", "from $0.066/img", 0.06551], ["vector_operation", false, "$0.272/img", "$0.170/img", 0.17], ["", false, "$0.272/img", "$0.272/img", 0.272], ["quality,complexity,output_format,background", false, "$0.090/img", "from $0.090/img", 0.089556], ["quality", false, "$0.010/img", "$0.010/img", 0.01]]), "editor: the options panel and its prices: " + JSON.stringify(panel));
+  ok(await run(`(() => { const n = byId("lora"), box = n.el.querySelector("[data-loraparams]"); return [!!box.querySelector("[data-lu]"), !!box.querySelector("[data-loraeg]"), n.el.querySelector("[data-mp]").textContent, workflowCost([n]).exact].join("|"); })()`) === "true|false|from $0.009/img|false", "editor: a LoRA on FLUX.3 Klein, whose own price is not listed");
   const priced = LISTS.image.flatMap((m) => ["rendering_speed", "topaz_model"].flatMap((k) => (m.supported_parameters[k] || []).flatMap((v) => m.supported_parameters.resolutions.map((size) => [m.id, size, { [k]: v }]))));
   const inEditor = JSON.parse(await run(`JSON.stringify(${JSON.stringify(priced)}.map((x) => imageUnitUsd(...x)))`)), usd = vm.runInNewContext(PLAY.slice(PLAY.indexOf("function blockTariffUsd("), PLAY.indexOf("// Live Choice/Text value on a field in-port")) + "; (m, size, opts) => imageUsd(imagePricing(m.pricing, opts), size, 1)");
   ok(priced.length > 20 && priced.every(([id, size, opts], i) => inEditor[i] > 0 && usd(LISTS.image.find((m) => m.id === id), size, opts) === inEditor[i]), "the player prices a setting like the editor");
@@ -206,6 +224,29 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     const counts = JSON.parse(await run(`JSON.stringify(asked.map((b) => (b.match(/data:image|"b64|;base64,/g) || []).length).filter(Boolean))`));
     ok(counts.length >= 2 && counts.every((n) => n >= 3), `editor: AI text and Decide receive all three pictures (library ${lib}): ${counts}`);
   }
+  // A wired picture that won't be made stops the run before anything is sent, and a wire stays when the number goes down. One that a run did not bring stops the next step.
+  const FEW = { v: 1, nodes: [{ id: "make", type: "image", name: "Foxes", x: 0, y: 0, fields: { model: "nano-banana-2", size: "1k", variations: "3", prompt: "make" } }, { id: "use", type: "edit", name: "Snow", x: 400, y: 0, fields: { model: "nano-banana-3", prompt: "use" } }], links: [{ id: "l", from: { node: "make", port: "picture3" }, to: { node: "use", port: "image" } }] };
+  const NEVER = "There will be no picture 3: Foxes is set to make 2. Change that or remove the wire.", MISSED = "There is no picture 3: Foxes made 1. Wire another picture or remove the wire.";
+  for (const lib of [false, true]) {
+    await run(`useLibrary(${lib}), posts.length = 0, applyGraphData(${JSON.stringify(FEW)}), 0`);
+    await run(`{ const v = byId("make").el.querySelector('[data-df="variations"]'); v.value = "2"; v.dispatchEvent(new Event("change")); runGroup(["make", "use"]).then(() => 0); }`);
+    const said = JSON.parse(await run(`JSON.stringify([posts.length, graph.links.length, byId("make").el.querySelector(".prow.over .port")?.dataset.port, byId("use").el.querySelector(".err")?.textContent])`));
+    ok(said[0] === 0 && said[1] === 1 && said[2] === "picture3" && said[3]?.includes(NEVER), `editor: a picture that won't be made (library ${lib}): ${JSON.stringify(said)}`);
+    await run(`window.gives = 1, applyGraphData(${JSON.stringify(FEW)}), runGroup(["make", "use"]).then(() => (delete window.gives, 0))`);
+    const missed = JSON.parse(await run(`JSON.stringify([posts.length, byId("make").el.dataset.status, byId("use").el.querySelector(".err")?.textContent])`));
+    ok(missed[0] === 1 && missed[1] === "done" && missed[2]?.includes(MISSED), `editor: a picture that was not made (library ${lib}): ${JSON.stringify(missed)}`);
+  }
+  // A run that starts before the model list is there waits for it, or it would ask and pay for one picture. Without the list it stops first.
+  const UNKNOWN = "The model of Foxes is not in the model list, so picture 3 may not be made. Check your connection or pick another model.";
+  for (const lib of [false, true]) for (const comes of [true, false]) {
+    await run(`useLibrary(${lib}), posts.length = 0, applyGraphData(${JSON.stringify(FEW).replace('"make"}', `"${lib} ${comes} "}`)}), catalogs.image = null, catalogFetchedAt.image = 0, window.list = new Promise((r) => { window.arrives = r; }), window.over = false, runGroup(["use"]).then(() => { window.over = true; }), 0`);
+    await run("new Promise((r) => setTimeout(r, 150)).then(() => 0)"); const before = await run("posts.length + ' ' + over");
+    await run(`arrives(${comes}), 0`); await until("over", 10000).catch(() => {});
+    const got = JSON.parse(await run(`JSON.stringify([posts.map((p) => p.prompt + (p.n || 1)), ["make", "use"].map((id) => byId(id).el.dataset.status), byId("use").el.querySelector(".err")?.textContent || ""])`));
+    ok(before === "0 false" && JSON.stringify(got) === JSON.stringify(comes ? [[`${lib} ${comes}3`, "use1"], ["done", "done"], ""] : [[], ["idle", "error"], got[2]]) && (comes || got[2].includes(UNKNOWN)), `editor: a model list that ${comes ? "is late" : "does not come"} (library ${lib}): ${before}, ${JSON.stringify(got)}`);
+    await run(`window.list = null, refreshCatalog("image").then(() => 0)`);
+  }
+  for (const text of [UNKNOWN.replace("Foxes", "{node}").replace("picture 3", "picture {k}"), "Quality", "opaque", "Vector operation", "generate", "convert", "Mode", "simple"]) ok(inAllLanguages(text), `"${text}" is not in all five languages`);
   await run("posts.length = 0");
   // A photo someone adds: the graph and the card hold a small copy, a run sends the large one. That lasts over a reload, and without it the small copy runs.
   // The eraser takes 4 megapixels at most, MoGe 2048 px a side and DreamActor 1920 × 1080, so they get less. Models billed by area are priced by the photo.
@@ -222,6 +263,11 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   for (const [i, engine] of ["the built-in senders", "the library"].entries()) { await run(`useLibrary(${!!i}), 0`); for (const n of [1, 2]) { const got = await runPhoto(); ok(got === LARGE, `editor: run ${n} by ${engine} sends the whole photo and a mask that fits, not ${got}`); } }
   ok(await run("pictureSize(byId('photo').fields.image).then(String)") === "1024,683" && !/3000/.test(keep) && keep.length < 9e5, "editor: the graph holds the small copy only");
   ok(await line("photo") === "3000 × 2000" && await line("brush") === "3000 × 2000", "editor: the card shows the size a run uses, not " + await line("photo"));
+  // One over 4096 pixels is made smaller, and the card says so with both sizes, also in a form.
+  const SHRUNK = "4096 × 2731, made smaller from 6000 × 4000".replace(/ × /g, "\u00a0×\u00a0");
+  await run(`{ const n = addNode("upload", 0, 3000, {}); n.el.dataset.big = 1; addPhoto(n.el.querySelector("[data-upfile]"), 6000, 4000).then(() => 0); }`);
+  await until(`document.querySelector("[data-big] [data-picsize]").textContent === "${SHRUNK}"`, 15000).catch(async () => ok(false, "editor: a photo that was made smaller, not " + await run(`document.querySelector("[data-big] [data-picsize]").textContent`)));
+  ok(await run(`{ const n = graph.nodes.find((n) => n.el.dataset.big); largePicture(n.fields.image).then((p) => p.w + " " + p.sw); }`) === "4096 6000" && await run(`deleteNodes([graph.nodes.find((n) => n.el.dataset.big).id]), 1`), "editor: the stored photo knows its first size");
   const areaPrices = `JSON.stringify(["big", "mend", "depth"].map((id) => [nodeUnitUsd(byId(id)), byId(id).el.querySelector("[data-mp]").textContent]))`;
   ok(await run(areaPrices) === '[[0.96,"from $0.960/img"],[0.16,"from $0.160/img"],[0.045,"$0.045"]]', "editor: models billed by area are priced by the photo, not " + await run(areaPrices));
   ok(await run(`{ const n = addNode("model3d", 3000, 0, { model: "microsoft/moge-3" }), said = n.el.querySelector("[data-mp]").textContent; deleteNodes([n.id]); said; }`) === "from $0.015", "editor: MoGe without a known picture says from");
@@ -243,12 +289,27 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await until(`[...document.querySelectorAll("textarea")].filter((x) => x.closest(".field").hidden).length === 3`, 5000).catch(() => ok(false, "player: the instruction is not asked for when the model takes none"));
   const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
   await rounds("player", pressRun);
+  ok(await run(`[...document.querySelectorAll(".setgroup")].filter((x) => / (edit set|cutout)$/.test(x.querySelector(".setgroup-h").textContent)).map((x) => [...x.querySelectorAll(".field")].filter((f) => !f.hidden && /variations/i.test(f.textContent)).map((f) => f.querySelector("input").value).join()).sort().join("|")`) === "|2", "player: Edit has its variations where the model makes several");
+  await open("/play.html", "!!window.NoodleApp?.mount");
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = graphOf(${JSON.stringify([{ id: "one", type: "edit", fields: { model: "flux-pro/v1/vto", size: "auto", prompt: "one" }, wires: { image: "tall", image2: "wide" } }])}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
+  const shown = `[document.querySelector(".opt-count").textContent, [...document.querySelectorAll(".setgroup .field")].filter((f) => !f.hidden).length].join()`;
+  await until(`(([a, b]) => a === b && [...document.querySelectorAll(".setgroup .field")].some((f) => f.hidden && /variations/i.test(f.textContent)))(${shown}.split(","))`, 5000).catch(async () => ok(false, "player: the number beside Optional settings leaves out the hidden Variations: " + await run(shown)));
+  for (const [variations, gives, sends, says] of [["2", 0, 0, NEVER], ["3", 1, 1, MISSED]]) {
+    await open("/play.html", "!!window.NoodleApp?.mount");
+    await run(`pictures(); window.gives = ${gives}; document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...FEW, nodes: [{ ...FEW.nodes[0], fields: { ...FEW.nodes[0].fields, variations } }, FEW.nodes[1]] })}; NoodleApp.mount(), 0`);
+    await run(pressRun); const got = await run("document.body.innerText");
+    ok(await run("posts.length") === sends && got.includes(says), `player: "${says}" after ${await run("posts.length")} requests, not ${got}`);
+  }
   await open("/play.html", "!!window.NoodleApp?.mount");
   await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...photoGraph, nodes: photoGraph.nodes.filter((n) => n.id !== "depth"), links: photoGraph.links.filter((l) => l.to.node !== "depth") })}; NoodleApp.mount(), 0`);   // 3D models run in the editor only
   await run(`[...document.querySelectorAll('#app-inputs input[type="file"]')].reduce((done, x) => done.then(() => (x.__mask = P.tall, addPhoto(x))), Promise.resolve()).then(() => 0)`);
   await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
   await until(`/1\\.46/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
   await run(pressRun); got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
+  const notes = `JSON.stringify([...document.querySelectorAll("[data-picsize]")].map((x) => x.hidden ? "" : x.textContent))`;
+  ok(await run(notes) === '["",""]', "player: a photo that kept its size needs no word, not " + await run(notes));
+  await run(`[...document.querySelectorAll('#app-inputs input[type="file"][accept^="image"]')].reduce((done, x) => done.then(() => addPhoto(x, 6000, 4000)), Promise.resolve()).then(() => 0)`);
+  await until(`${notes} === ${JSON.stringify(JSON.stringify([SHRUNK, SHRUNK]))}`, 15000).catch(async () => ok(false, "player: both photos were made smaller, not " + await run(notes)));
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);
 process.exit(failed ? 1 : 0);

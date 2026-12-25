@@ -5,7 +5,7 @@
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
 const SETTING_WIRES = {
-  image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
+  image:"size aspect variations seed", edit:"size aspect variations seed", inpaint:"size aspect variations seed",
   tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
   music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
