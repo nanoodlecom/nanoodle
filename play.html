@@ -23332,7 +23332,7 @@ function previewCspForGraph(graph){
   // here logs a policy error even on previews without a custom endpoint.
   const extra = ["http://127.0.0.1:*", "http://localhost:*"];
   ((graph && graph.nodes) || []).forEach(n=>{
-    if(!n || n.type!=="endpoint") return;
+    if(!n || n.type!=="endpoint" && n.type!=="mupload") return;   // a 3D input's public link is read in the page
     try{
       const u = new URL(String(n.fields && n.fields.url || "").trim());
       if(u.protocol==="http:" || u.protocol==="https:") extra.push(u.origin);

@@ -26,7 +26,10 @@ for (const line of ["back view", "left view", "right view", "top view", "bottom 
   "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.", "The link to the 3D file must start with https://",
   "This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.",
   "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.",
-  "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire."])
+  "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire.",
+  "Connect the front view to “image” too. The other views can’t be sent without it.", "{node} can’t open the file this step made. Run this step again to export GLB.",
+  "nanoodle couldn’t download these files from {node}: {files}. Run again to retry only the download. You don’t pay twice.",
+  "nanoodle still couldn’t download these files: {files}. Running this step again makes a new 3D model, and you pay for it."])
   ok(inAllLanguages(line), "translated: " + line);
 
 const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
@@ -65,6 +68,7 @@ function stub(models) {
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname === "/api/v1/content/height") return window.refuse-- > 0 ? new Response("later", { status: 503 }) : bytes(PIC, "image/png");
     if ((opt.method || "GET") === "GET") {
+      if (/3d-models/.test(u.pathname) && window.listLate) await window.listLate;
       if (!u.pathname.startsWith("/api/video/status")) return json({ data: lists[u.pathname] || [] });
       const model = window.jobs[u.searchParams.get("requestId")];
       return json({ data: { status: "COMPLETED", output: window.outputs[model] || { kind: "3d", format: "glb", model_url: cdn + "mesh.glb" } } });
@@ -168,7 +172,21 @@ async function browser() {
     ok(got.posts.length === 1 && got.cards.relief.status === "error", "a file that can't be collected is an error: " + JSON.stringify(got.cards.relief));
     await run("refuse = 0"); got = await run(`playSteps(["relief"], "0")`);
     ok(got.posts.length === 0 && /^data:image\/png/.test(got.cards.relief.out.depth), "Run again collects it without paying again: " + JSON.stringify(got));
-    await run(`outputs["meshy/relief"] = { kind: "3d" }, 0`); await load({ relief: step("meshy/relief", { image: "photo" }, { size_mm: 90 }) }); got = await run(`playSteps(["relief"], "0")`);
+    // One of a job's files fails to download. It is still paid for, so later runs fetch it and nothing else.
+    await run(`outputs["microsoft/moge-3"] = { kind: "3d", format: "glb", model_url: "https://files.example.test/scene.glb", model3d_assets: [{ label: "Depth map", url: "/api/v1/content/height" }, { label: "Normal map", url: "https://files.example.test/normal.png" }] }, 0`);
+    const paid3d = () => got.posts.filter((b) => b.model === "microsoft/moge-3").length;
+    for (const engine of ["0", "1"]) {
+      await load({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.depth" }] });
+      await run("refuse = 1, 0"); got = await run(`playSteps(["use"], "${engine}")`);
+      ok(paid3d() === 1 && got.posts.length === 1 && got.cards.scene.status === "done" && got.cards.scene.out.normals && /couldn’t download these files from 3D model: Depth map\. Run again/.test(got.cards.use.error) && /couldn’t download/.test(got.cards.scene.text), "a file that didn't download is said to be the problem: " + JSON.stringify([got.cards.use.error, got.cards.scene.text]));
+      got = await run(`playSteps(["use"], "${engine}")`);
+      ok(paid3d() === 0 && got.posts.length === 1 && got.cards.use.status === "done" && /^data:image\/png/.test(got.cards.scene.out.depth) && !/couldn’t download/.test(got.cards.scene.text), "Run again fetches only that file, and the next step gets it: " + JSON.stringify([got.posts.length, got.cards.use.error, got.cards.scene.text]));
+      got = await run(`playSteps(["scene"], "${engine}")`); ok(paid3d() === 1, "a complete 3D step is made anew when it is run itself");
+    }
+    await load({ scene: step("microsoft/moge-3", { image: "photo" }) }); await run("refuse = 2, 0");
+    const tries = []; for (let i = 0; i < 3; i++) { got = await run(`playSteps(["scene"], "0")`); tries.push([paid3d(), !!got.cards.scene.out.depth, /you pay for it/.test(got.cards.scene.text)]); }
+    ok(JSON.stringify(tries) === "[[1,false,false],[0,false,true],[1,true,false]]", "the 3D step itself first retries the download, and makes a new model only after saying so: " + JSON.stringify(tries));
+    await run("refuse = 0"); await run(`outputs["meshy/relief"] = { kind: "3d" }, 0`); await load({ relief: step("meshy/relief", { image: "photo" }, { size_mm: 90 }) }); got = await run(`playSteps(["relief"], "0")`);
     ok(/nanoodle found no file or report/.test(got.cards.relief.error), "an empty reply is still an error: " + got.cards.relief.error);
 
     // Several pictures. Each made-up picture carries its step and port, so a request shows which one it got.
@@ -215,6 +233,43 @@ async function browser() {
     await load({ three: views.three }); await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);
     ok(await run(`graph.links.map((l) => l.to.port).sort().join()`) === "image,image3", "taking out one side leaves the others in their places");
 
+    // A picture keeps its side: with the wrong one the job is paid for and comes out wrong.
+    const wires = (id) => run(`graph.links.filter((l) => l.to.node === "${id}" && /^image/.test(l.to.port)).map((l) => l.from.node.split("_")[1] + ">" + l.to.port).sort().join()`);
+    const sent = async (id, engine = "0") => { got = await run(`playSteps(["${id}"], "${engine}")`); return got.posts.length ? pictures(got.posts[0]) : got.cards[id].error.replace("⚠ ", ""); };
+    const turned = { named: step("hunyuan-3d/v3.6", { image: "photo", image3: "photo" }), fixed: step("bytedance/seed3d-3.0", { image: "photo", image3: "photo" }), first: step("tripo3d/v2.5", { image: "photo", image3: "photo" }) };
+    const left = { named: '{"imageDataUrl":"named.image","view_images":[{"view":"left","image_url":"named.image3"}]}', fixed: "Connect the back view too. This model takes the views in a fixed order.", first: "Connect the left view too. This model takes the views in a fixed order." };
+    for (const id of Object.keys(turned)) {   // opened where the 3D list has never been loaded, as from a share link
+      await run(`{ let go; listLate = new Promise((r) => { go = r; }); listLate.go = go; catalogs.model3d = []; catalogFetchedAt.model3d = 0; } 0`);
+      await load({ [id]: turned[id] }); const before = await wires(id);
+      await run("listLate.go(), listLate = null, 0"); await until("catalogs.model3d.length > 0");
+      ok(before === "image3>image3,image>image" && await wires(id) === before, `views stay in place until the 3D list is there (${id}): ` + before + " " + await wires(id));
+      for (const engine of ["0", "0", "1", "1"]) ok(await sent(id, engine) === left[id], `the left view is not sent as another side (${id}): ` + await sent(id, engine));
+    }
+    for (const cut of [`removeLink(graph.links.find((l) => l.to.port === "image2").id)`, `removeNode("turn_image2")`]) {   // the model is wired in, and lists sides the typed one doesn't
+      await load({ turn: step("meshy/v7.5", { model: "=hunyuan-3d/v3.6", image: "photo", image2: "photo", image3: "photo" }) }); await run(cut + ", 0");
+      ok(await sent("turn") === left.named.replaceAll("named.", "turn."), "taking out one side leaves the others in place for a wired model too: " + await sent("turn"));
+    }
+    for (const [model, wire, want] of [["hunyuan-3d/v3.6", "image2"], ["bytedance/seed3d-3.0", "image2"], ["meshy/v7.5", "image2", '{"imageDataUrl":"back.image2"}']])
+      for (const engine of ["0", "0", "1", "1"]) { await load({ back: ["model3d", { model, prompt: "a robot" }, { [wire]: "photo" }] }); const did = await sent("back", engine); ok(want ? did === want : !got.posts.length && /Connect the front view to “image” too/.test(did), `a lone later view is never dropped (${model}): ` + did); }
+    // Another model lists the sides in another order: each wire moves with its side.
+    const pick = (id, model) => run(`{ const real = openPicker; openPicker = (kind, how) => how.onPick("${model}"); byId("${id}").el.querySelector(".modelpick").click(); openPicker = real; } 0`);
+    await load({ turn: step("tripo3d/v2.5", { image: "photo", image2: "photo", image3: "photo" }) });
+    await pick("turn", "bytedance/seed3d-3.0");
+    ok(await wires("turn") === "image2>image3,image3>image2,image>image" && await sent("turn") === '{"images":["turn.image","turn.image3","turn.image2"]}', "the left picture stays the left view on a model with another order: " + await wires("turn") + " " + await sent("turn"));
+    await pick("turn", "meshy/v7.5"); await pick("turn", "tripo3d/v2.5");
+    ok(await sent("turn") === '{"images":["turn.image","turn.image2","turn.image3"]}', "…and goes back, also by way of a model without named sides: " + await sent("turn"));
+    await load({ turn: step("bytedance/seed3d-3.0", { image: "photo", image2: "photo", image3: "photo", image4: "photo", image6: "photo" }) });
+    await pick("turn", "tripo3d/v2.5"); ok(/picture limit for .* is 4\. Remove the wire to “image 5”/.test(await sent("turn")), "a side the new model lacks stops the run: " + await sent("turn"));
+    await pick("turn", "bytedance/seed3d-3.0"); ok(await wires("turn") === "image2>image2,image3>image3,image4>image4,image6>image6,image>image", "…and is back in its place on a model that has it: " + await wires("turn"));
+    const card = step("tripo3d/v2.5", { model: "=tripo3d/v2.5", image: "photo", image2: "photo", image3: "photo" }), swapped = '{"images":["turn.image","turn.image3","turn.image2"]}';
+    const name = (model) => run(`{ const el = byId("turn_model").el.querySelector("textarea"); el.value = "${model}"; for (const type of ["input", "change"]) el.dispatchEvent(new Event(type)); } 0`);
+    await load({ turn: card }); await name("bytedance/seed3d-3.0");
+    ok(await wires("turn") === "image2>image3,image3>image2,image>image" && await sent("turn") === swapped, "a model typed into a wired Text step moves them too: " + await wires("turn") + " " + await sent("turn"));
+    await name("microsoft/moge-3");
+    ok(/^model,depth,normals/.test(await run(`shownPorts("turn", "out")`)), "…and the card shows what that model returns: " + await run(`shownPorts("turn", "out")`));
+    await load({ name: ["join", {}, { a: "=bytedance/seed3d-3.0" }], turn: ["model3d", card[1], { ...card[2], model: "name.text" }] });
+    for (const engine of ["0", "0", "1", "1"]) ok(await sent("turn", engine) === swapped && await wires("turn") === "image2>image2,image3>image3,image>image", "a model only the run can name gets them in its own order, and the card keeps its places: " + await sent("turn", engine) + " " + await wires("turn"));
+
     // Formats. Render 3D and Slice 3D open GLB, so what feeds them asks for it.
     const formats = {
       alone: step("meshy/convert", { model: "mesh" }), fed: step("meshy/convert", { model: "mesh" }), chosen: step("hyper3d/rigging", { model: "mesh" }, { geometry_file_format: "usdz" }),
@@ -233,6 +288,12 @@ async function browser() {
     got = await run(`playSteps(["show", "rig"], "1")`);
     ok(/This 3D file is FBX, and this step opens GLB, glTF\./.test(got.cards.show.error), "a file a local step can't open is named: " + got.cards.show.error);
     ok(/FBX file ready/.test(got.cards.rig.text), "a result the preview can't show is still offered: " + got.cards.rig.text);
+    const note = (id) => run(`byId("${id}").el.querySelector("[data-m3d-note]").textContent`);
+    await load({ rig: step("hyper3d/rigging", { model: "mesh" }), show: ["render3d", {}, {}] }); await run(`playSteps(["rig"], "0")`);
+    await run(`connect("rig", "model", "show", "model"), 0`);
+    ok(await note("rig") === "Render 3D can’t open the file this step made. Run this step again to export GLB.", "a file already made in another format is not said to become GLB: " + await note("rig"));
+    await run(`outputs["hyper3d/rigging"].model_url = "https://files.example.test/download?id=2", 0`); got = await run(`playSteps(["rig"], "0")`);
+    ok(got.posts[0].geometry_file_format === "glb" && /^This step will export GLB/.test(await note("rig")), "…and the note is right again after that run: " + await note("rig"));
     const saved = await run(`(async () => { const names = [], click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { names.push(this.download); };
       for (const u of ["https://files.example.test/fbx/download?id=1", "data:model/gltf-binary;base64,Z2xURgIAAAA=", URL.createObjectURL(new Blob(["solid cube\\n"]))]) await downloadUrl(u, "noodle-1.glb");
       HTMLAnchorElement.prototype.click = click; return names.join(); })()`);

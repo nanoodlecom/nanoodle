@@ -8293,12 +8293,13 @@ const NODE_TYPES = {
         const b = await r.blob();
         image = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload=()=>res(String(fr.result||"")); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(b); });
       }
-      const extra = { ...n.fields.modelOpts }, pictured = !!image;
+      const extra = { ...n.fields.modelOpts }, pictured = mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && inp[k]);
       if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && k!=="image" && inp[k]) || inp.reference)
         image = await model3dPictures(n, { ...inp, image }, extra);
       const params = catItem("model3d", n.fields.model)?.params || {}, typo = Object.keys(extra).find(k=> typeof extra[k]==="string" && /^(array|object)$/.test(params[k]?.type));
       if(typo) throw new Error(t("There is a mistake in the JSON of “{setting}”.").replace("{setting}", ()=>params[typo].label || typo));
-      Object.assign(extra, glbForLocalStep(n)?.extra);
+      const glb = glbForLocalStep(n);
+      Object.assign(extra, glb?.extra);
       const lowPoly = n.fields.model==="hyper3d/lowpoly";
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
@@ -8320,7 +8321,9 @@ const NODE_TYPES = {
       // run() often sees a field-override COPY (wired prompt/image). Stamp the
       // live node so skip-already-paid / stashModel3dOuts don't wait on autosave.
       stampModel3dOutKey(n);
-      return typeof out==="string" ? { model:out } : out;
+      const made = typeof out==="string" ? { model:out } : out;
+      if(glb) GLB_MADE.add(made);
+      return made;
     }
   },
 
@@ -8956,18 +8959,42 @@ function compactInputSlots(links, name){
     link.to.port = ports.get(port);
   }
 }
+// The card whose picture ports are shown: the wired model when it is known, else the typed one. A model only a run can name
+// is unknown again after a reload, so a 3D step keeps the places of the typed model and runGroup asks viewPorts.
+function pictureCard(n){ return n.type==="model3d" ? plannedModel(n) || n : withEffectiveModel(n); }
 function recompactImageLinks(n){
-  const s = imgSpec(n); if(!s) return;
+  const card = pictureCard(n), s = imgSpec(card); if(!s) return;
   // NOT for role-ordered models: there the slot IS the meaning (image = person, image2 = garment),
   // so re-packing after unwiring slot 1 would silently promote the garment into the person slot and
   // ship a wrong-but-plausible paid render. Leave the hole; edit.run() refuses to send with one.
-  // The same goes for the named views of a 3D step.
-  if(s.roles || s.sides) return;
+  // The same goes for the views of a 3D step, whose sides are unknown while its model is missing from the list.
+  if(s.roles || s.sides || n.type==="model3d" && !catItem("model3d", card.fields.model)) return;
   const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
   compactInputSlots(links, s.name);
 }
 
+// The side each picture wire of a 3D step shows. Models list the sides in different orders, so a wire follows its side.
+const VIEW_SIDES = new WeakMap();
+// Where those wires belong for the model on this card (wire → port). A side the model lacks goes past its limit, where the
+// wire can be seen and stops the run.
+function viewPorts(n){
+  const s = imgSpec(n); if(!s?.sides) return new Map();
+  const wires = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port)), side = {}, to = {}, taken = new Set();
+  for(const l of wires) side[l.to.port] = side[l.to.port] || VIEW_SIDES.get(l);
+  const put = (port, i)=>{ while(taken.has(i)) i++; taken.add(i); to[port] = s.name(i); };
+  const ports = Object.keys(side).sort((a,b)=> portIdx(a)-portIdx(b)), listed = ports.filter(p=> s.sides.includes(side[p]));
+  for(const p of listed) put(p, s.sides.indexOf(side[p])+1);
+  for(const p of ports) if(!listed.includes(p)) put(p, side[p] ? Math.max(s.cap, s.sides.length)+1 : portIdx(p));
+  return new Map(wires.map(l=> [l, to[l.to.port]]));
+}
+function placeViews(n){
+  const card = pictureCard(n), { sides } = imgSpec(card);
+  for(const [l, port] of viewPorts(card)){
+    l.to.port = port;
+    if(!VIEW_SIDES.has(l) && sides[portIdx(port)-1]) VIEW_SIDES.set(l, sides[portIdx(port)-1]);
+  }
+}
 // Render a node's dynamic image input ports (vision-capable chat). Idempotent: rebuilds the
 // rows from the current model + wiring, so it's safe to re-run after a model pick, connect,
 // disconnect, or graph load. A disabled stub can't be wired (startWire bails on .disabled).
@@ -8976,7 +9003,8 @@ function refreshImageInputs(n){
   if(!n.el || !(NODE_TYPES[n.type].imageInputs || is3d)) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.imgrow").forEach(el=> el.remove());
-  const picked = withEffectiveModel(n), defs = imageInputDefs(picked), multi = defs.length>1;
+  if(is3d) placeViews(n);
+  const picked = withEffectiveModel(n), defs = imageInputDefs(is3d ? pictureCard(n) : picked), multi = defs.length>1;
   if(is3d) defs.push(...model3dReferencePort(picked));
   defs.forEach((d,i)=>{
     if(is3d && !i) return;   // the 3D step's own picture has a fixed row
@@ -8997,7 +9025,7 @@ function refreshImageInputs(n){
 function refreshPickedModel(n){
   if(!n?.el || !NODE_TYPES[n.type]?.modelKind) return;
   updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
-  refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n);
+  refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n);
   redraw();
 }
 function refreshModelsPickedBy(n){
@@ -9201,10 +9229,10 @@ function pendingVideoPort(n, port){
 // the single picture, which is returned when it is still sent on its own.
 async function model3dPictures(n, inp, extra){
   if(!catItem("model3d", n.fields.model)) await ensureModel3dCatalog();
-  const it = catItem("model3d", n.fields.model), views = it?.views, urls = collectImageInputs(inp, n), several = urls.length>1 && !!model3dInputMods(n.fields.model).image;
+  const it = catItem("model3d", n.fields.model), views = it?.views, urls = model3dInputMods(n.fields.model).image ? collectImageInputs(inp, n) : [], several = urls.length>1;
   if(!it || several && !views) throw new Error(t("model unavailable — pick another"));
+  if(urls.length && !inp.image && views?.sides) throw new Error(t("Connect the front view to “image” too. The other views can’t be sent without it."));
   if(several){
-    if(!inp.image) throw new Error("Connect an image first.");
     if(inp.model && views.key!=="multiview_image_urls") throw new Error(t("This model takes a 3D file or several pictures, not both. Remove one of them."));
     for(const k of ["images","image_urls","imageDataUrl","image_url"]) delete extra[k];
     if(views.named) extra[views.key] = views.sides.flatMap((side, i)=>{
@@ -9223,7 +9251,7 @@ async function model3dPictures(n, inp, extra){
     if(several && it.params.texture_image_urls && it.reference==="texture_image_url") extra.texture_image_urls = [inp.reference];   // its own name beside several views
     else extra[it.reference] = inp.reference;
   }
-  return several && !views.named ? "" : inp.image;
+  return several && !views.named ? "" : inp.image || urls[0];   // without named sides, any picture can be the first
 }
 // The one picture that guides the look: a texture, a style, or a mask. Kept on the card while it is wired.
 function model3dReferencePort(n){
@@ -9261,6 +9289,7 @@ function refusedWire(n, port){
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
   const l = links.find(l=> byId(l.from.node)?.type==="model3d" && byId(l.from.node).out?.[l.from.port]==null);
+  if(l && LATE_FILES.has(byId(l.from.node).out)) return lateFilesNote(byId(l.from.node));
   return l ? t("{node} did not return “{port}”. Change its settings or remove that wire.").replace("{node}", ()=>liveNodeLabel(byId(l.from.node)).name).replace("{port}", ()=>l.from.port) : "";
 }
 // A wire whose port the model doesn't have ends in a disabled one, so it can be seen and removed.
@@ -10805,6 +10834,7 @@ async function openMesh(source, opens, signal, work){
       .replace("{format}", format.toUpperCase()).replace("{opens}", opens.map(x=> x==="gltf" ? "glTF" : x.toUpperCase()).join(", ")));
   }
 }
+const GLB_MADE = new WeakSet();   // outputs of a 3D step that was asked for GLB: a link need not say what it holds
 // The local 3D step this 3D step feeds, and the setting that makes it export GLB for it. null when nothing has to change.
 function glbForLocalStep(n){
   const to = graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).find(x=> /^(render3d|slice-3d)$/.test(x?.type));
@@ -10877,17 +10907,8 @@ function refreshModel3dPorts(n){
     promptPort.classList.toggle("disabled", !mods.text);
     promptPort.title = mods.text ? "" : t("this model takes an image only");
   }
-  let note = n.el.querySelector("[data-m3d-note]");
-  if(!note){
-    note = document.createElement("div");
-    note.className = "fhint";
-    note.dataset.m3dNote = "1";
-    const body = n.el.querySelector(".body");
-    if(body) body.appendChild(note);
-  }
   const links = (typeof graph!=="undefined" && graph && graph.links) || [];
   const imgWire = links.some(l=> l.to.node===n.id && l.to.port==="image");
-  const textWire = links.some(l=> l.to.node===n.id && l.to.port==="prompt");
   const ta = promptWrap && promptWrap.querySelector('textarea[data-f="prompt"]');
   const lab = promptWrap && promptWrap.querySelector("label");
   if(mods.text && imgWire){
@@ -10897,14 +10918,29 @@ function refreshModel3dPorts(n){
     if(ta) ta.placeholder = promptExample("a ceramic cup on a white sweep, soft studio light…");
     if(lab) lab.textContent = t("prompt");
   }
+  refreshModel3dNote(n);
+  refreshImageInputs(n);
+}
+function refreshModel3dNote(n){
+  let note = n.el.querySelector("[data-m3d-note]");
+  if(!note){
+    note = document.createElement("div");
+    note.className = "fhint";
+    note.dataset.m3dNote = "1";
+    const body = n.el.querySelector(".body");
+    if(body) body.appendChild(note);
+  }
+  const mods = model3dInputMods(effectiveModelFields(n).model), wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), glb = glbForLocalStep(n);
   let msg = "";
-  if(!mods.image && imgWire) msg = t("This model takes text only — the image wire stays, but this run ignores it.");
-  else if(!mods.text && textWire) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
-  const glb = !msg && glbForLocalStep(n);
-  if(glb) msg = t("This step will export GLB, because {node} can’t open other formats.").replace("{node}", ()=>liveNodeLabel(glb.to).name);
+  if(!mods.image && wired("image")) msg = t("This model takes text only — the image wire stays, but this run ignores it.");
+  else if(!mods.text && wired("prompt")) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
+  else if(glb){
+    // A finished file is used again, so the step it feeds would get the old format until this one is run again.
+    const old = n._sig && n.out?.model && !GLB_MADE.has(n.out) && !/^\.gl(b|tf)$/.test(fileExt({ url:n.out.model }));
+    msg = t(old ? "{node} can’t open the file this step made. Run this step again to export GLB." : "This step will export GLB, because {node} can’t open other formats.").replace("{node}", ()=>liveNodeLabel(glb.to).name);
+  }
   note.hidden = !msg;
   note.textContent = msg;
-  refreshImageInputs(n);
 }
 function releaseGlb(n, which){
   if(!n) return;
@@ -11693,7 +11729,8 @@ function decideCardHTML(d){
 // What a 3D step brought beside its mesh: pictures, a report, and a button to save each file.
 function showModel3dFiles(n, box){
   const out = n.out || {}, files = JSON.parse(out.assets || "[]").filter(a=> a.url!==out.model);
-  const pictures = ["depth","normals","mask"].filter(p=> /^(data:image\/|blob:)/.test(out[p]));
+  const pictures = ["depth","normals","mask"].filter(p=> /^(data:image\/|blob:)/.test(out[p])), late = lateFilesNote(n, true);
+  if(late) box.insertAdjacentHTML("beforeend", `<div class="fhint" role="status" data-no-i18n>${esc(late)}</div>`);
   if(!files.length && !out.text) return;
   const extra = document.createElement("div");
   extra.dataset.noI18n = "";
@@ -11707,7 +11744,7 @@ function showModel3dFiles(n, box){
 }
 function showResult(n){
   const ty = NODE_TYPES[n.type], r = n.el.querySelector(".result");
-  if(n.type==="model3d"){ refreshModel3dOutputs(n); refreshSliceOutputs(n); }
+  if(n.type==="model3d"){ refreshModel3dOutputs(n); refreshModel3dNote(n); refreshSliceOutputs(n); }
   const preview = typeof ty.preview==="function" ? ty.preview(n) : ty.preview;
   const sentNotes = ((typeof SENT_NOTES!=="undefined" && SENT_NOTES.get(n.out)) || []).map(s=> `<div class="fhint" data-no-i18n>${esc(s)}</div>`).join("");   // e.g. a picture sent smaller than it is
   r.classList.remove("ghost"); delete r.dataset.ghost;   // a real result supersedes the demo teaser (and stops refreshDemoGhosts from wiping it)
@@ -14732,6 +14769,11 @@ async function runGroup(seedIds, ctx){
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
         const wiredModel = modelLink && String(byId(modelLink.from.node).out[modelLink.from.port]).trim();
         const picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n;
+        if(modelLink && n.type==="model3d"){   // its views in the order of the model this run named
+          if(!catItem("model3d", wiredModel)) await ensureModel3dCatalog();
+          const places = viewPorts(picked);
+          activeLinks = activeLinks.map(l=> places.has(l) ? { ...l, to:{ ...l.to, port:places.get(l) } } : l);
+        }
         const refused = activeLinks.map(l=> refusedWire(picked, l.to.port)).find(Boolean);
         if(refused){ failed.add(id); setStatus(n, "error", refused); return; }
         const t = NODE_TYPES[n.type], inp = {};
@@ -14827,6 +14869,14 @@ async function runGroup(seedIds, ctx){
         const sig = nodeSig(rn, inp);
         const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
           (!paid || paidOutputCredentials.get(n.out)===credential);
+        // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
+        const late = n.type==="model3d" && !ctx.demo && reusable && LATE_FILES.get(n.out);
+        if(late && !(late.again && seedSet.has(id) && !isSeeded(rn))){
+          setStatus(n, "run");
+          try{ await fetchLateFiles(n, ctl.signal, credential); }
+          catch(err){ failed.add(id); if(ctl.signal.aborted) setStopped(n); else setStatus(n, "error", friendlyRunError(err, n)); return; }
+          showResult(n); setStatus(n, "done"); return;
+        }
         if(isSeeded(rn) && reusable){ showResult(n); setStatus(n, "done"); return; }
         // Retry reuse: an ANCESTOR the user did NOT explicitly target this run (not in seedSet) that
         // already SUCCEEDED (has output) with an unchanged signature is surfaced as-is — re-executing
@@ -16025,18 +16075,19 @@ async function deliverResolvedMedia(map, runKey, entry, url, signal, key){
   if(runKey && map && map.get(runKey)===entry) map.delete(runKey);
   return resolved;
 }
-// The files of a finished 3D job, ready to show and to send on. A file beside the mesh that can't be collected is left out.
-// The job is forgotten last, so until then Run again only downloads.
+// The files of a finished 3D job, ready to show and to send on. A file beside the mesh that can't be collected is left out,
+// and its link is kept in LATE_FILES. The job is forgotten last, so until then Run again only downloads.
 async function deliverModel3d(runKey, entry, model, signal, key){
-  const jobs = pendingMediaJobs(key).video, assets = [], { url, text } = entry.result3d;
+  const jobs = pendingMediaJobs(key).video, assets = [], late = [], all = [], { url, text } = entry.result3d;   // all: every file, for another try
   if(runKey) jobs.set(runKey, entry);
   let missed;
   for(const a of entry.result3d.assets){
     try{
       const url = await resolveContentMedia(a.url, signal, key), type = url.match(/^data:([^;,]+)/)?.[1];
       assets.push({ ...a, url, kind:type && a.kind==="file" ? fileKind({ url:"", contentType:type }) : a.kind });
+      all.push(assets.at(-1));
     }
-    catch(e){ if(signal?.aborted) throw e; missed = e; }
+    catch(e){ if(signal?.aborted) throw e; missed = e; late.push(a.label || a.kind); all.push(a); }
   }
   if(missed && !url && !text && !assets.length) throw opaqueContentError(missed, true);
   const out = model3dOutputs(model, { url, assets, text });
@@ -16044,7 +16095,23 @@ async function deliverModel3d(runKey, entry, model, signal, key){
   if(/^https:\/\//.test(out.text)) out.text = await linkedText(out.text, signal);
   const mesh = await deliverResolvedMedia(jobs, runKey, entry, url, signal, key);
   if(url) out.model = mesh;
+  if(missed) LATE_FILES.set(out, { names:late, model, entry:{ ...entry, result3d:{ url:mesh, text:out.text, assets:all } } });
   return out;
+}
+// Files of a paid 3D job that didn't download: a step's outputs → what is still to fetch. Only that is done again.
+const LATE_FILES = new WeakMap();
+async function fetchLateFiles(n, signal, key){
+  const out = n.out, { entry, model } = LATE_FILES.get(out), now = await deliverModel3d(null, entry, model, signal, key);
+  Object.assign(out, now);
+  if(LATE_FILES.has(now)) LATE_FILES.set(out, { ...LATE_FILES.get(now), again:true });
+  else LATE_FILES.delete(out);
+}
+// again: they failed twice, so running the step itself makes a new model instead of trying forever.
+function lateFilesNote(n, onCard){
+  const late = LATE_FILES.get(n.out);
+  return !late ? "" : t(onCard && late.again && !isSeeded(n) ? "nanoodle still couldn’t download these files: {files}. Running this step again makes a new 3D model, and you pay for it."
+    : "nanoodle couldn’t download these files from {node}: {files}. Run again to retry only the download. You don’t pay twice.")
+    .replace("{node}", ()=>liveNodeLabel(n).name).replace("{files}", ()=>late.names.join(", "));
 }
 // The page can't show a picture from another site, and most steps send bytes. A host that refuses page downloads leaves the link.
 async function linkedPicture(url, signal){
