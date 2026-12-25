@@ -136,7 +136,7 @@ function loadEditor() {
 function loadPlay() {
   const code = [
     "var DURATIONS = [['5','5 sec'],['10','10 sec']];",
-  "var QR_TEXTURES = [];",
+  "var QR_TEXTURES = [], COMPARE_WAYS = [];",
     block(PLAY, "var DIM_TIER_PX = {"),
     block(PLAY, "function dimShape(v){"),
     dimNumLine(PLAY),
@@ -575,7 +575,7 @@ const __specsCtx = { console, Math };
 vm.createContext(__specsCtx);
 vm.runInContext([
   "var DURATIONS = [['5','5 sec'],['10','10 sec']];",
-  "var QR_TEXTURES = [];",
+  "var QR_TEXTURES = [], COMPARE_WAYS = [];",
   "var ASPECTS = [['16:9','16:9']];",
   "var RESOLUTIONS = [['','model default']];",
   "var SIZES = [['1024x1024','1024x1024']];",
