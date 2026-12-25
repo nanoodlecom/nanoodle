@@ -299,7 +299,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 35 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 36 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -323,6 +323,10 @@ The editor registers 35 node types. Titles and one-line descriptions below are t
 - `llm` — 🧠 LLM: Text (+ images, audio, video) → text — any chat model
 - `decide` — ⚖️ Decide: Pick the best image, choose a label, score or yes/no — typed answers with probabilities
 - `endpoint` — 🔌 Custom endpoint: POST to a URL you own — a Choice can pick the path
+
+### Game
+
+- `game` — 🎮 Game: An idea → a browser game that a model builds, plays and repairs
 
 ### Image
 

@@ -5,7 +5,7 @@
 // generated HTML matches. This file pins the leftover router/validator
 // those pages never hit: unknown slugs (and the hub / Iron Verdict)
 // stay on the guide card, twitter:image locksteps with og:image,
-// SHARE_CARDS is only those two slugs and the holiday cards, a missing / non-PNG / wrong-size
+// SHARE_CARDS is only those two slugs, the holiday cards and the game, a missing / non-PNG / wrong-size
 // card throws at sync time, and a short or non-IHDR buffer is not a
 // card. Offline, zero API spend. New file so it does not collide with
 // check-guide-examples / check-arena-example-edges.
@@ -65,6 +65,7 @@ const ARENA = {
   "flux3-seedream-ideogram-arena": "/examples/gallery/flux3-seedream-ideogram-arena/og.png",
   "grok-heygen-minimax-video-arena": "/examples/gallery/grok-heygen-minimax-video-arena/og.png",
   "stitched-holiday-cards": "/examples/gallery/stitched-holiday-cards/og.png",
+  "idea-to-playable-game": "/examples/gallery/idea-to-playable-game/og.png",
 };
 const DEFAULT_IMG = "https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg";
 const GUIDE = [
@@ -81,6 +82,7 @@ const GUIDE = [
   "talking-avatar",
   "neon-shrine-duel",
   "stitched-holiday-cards",
+  "idea-to-playable-game",
 ];
 
 {

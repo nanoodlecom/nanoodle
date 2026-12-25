@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "examples-gallery",
-  "exampleCount": 43,
+  "exampleCount": 44,
   "recipes": [
     {
       "id": "add-snow-to-a-clip",
@@ -265,6 +265,23 @@
         "join": 1,
         "image": 1,
         "model3d": 1
+      }
+    },
+    {
+      "id": "idea-to-playable-game",
+      "slug": "idea-to-playable-game",
+      "title": "Turn an idea into a game you can play",
+      "sequence": [
+        "text",
+        "llm",
+        "music",
+        "game"
+      ],
+      "multiset": {
+        "text": 1,
+        "llm": 1,
+        "music": 1,
+        "game": 1
       }
     },
     {

@@ -1,0 +1,29 @@
+{
+  "label": "2026-12-25 idea-to-playable-game (Gemini 3.8 Flash music direction → ElevenLabs Music, 20 s → GPT-6.3 Astra game, one repair), nanoodle CLI run",
+  "costUsd": 1.16270025,
+  "costExact": true,
+  "nodes": {
+    "tune": {
+      "status": "done",
+      "costUsd": 0.00048824999999999997,
+      "files": {
+        "text": "music-direction.txt"
+      }
+    },
+    "theme": {
+      "status": "done",
+      "costUsd": 0.2,
+      "files": {}
+    },
+    "game": {
+      "status": "done",
+      "costUsd": 0.9622120000000001,
+      "files": {
+        "game": "game.html",
+        "map": "map.jpg",
+        "cast": "cast.jpg",
+        "report": "report.txt"
+      }
+    }
+  }
+}

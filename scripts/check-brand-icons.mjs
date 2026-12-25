@@ -2,7 +2,7 @@
 // Keep local drawings, standalone exports and public previews in sync offline.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { types, actions, nodes, syncPreviewSymbols, syncStepSymbols, syncConnector } from './lib/brand-icons.mjs';
+import { types, siteTypes, actions, nodes, syncPreviewSymbols, syncStepSymbols, syncConnector } from './lib/brand-icons.mjs';
 
 const read = (name, encoding='utf8') => readFileSync(new URL('../'+name, import.meta.url), encoding);
 const editor = read('index.html'), player = read('play.html'), cards = read('share-card.mjs');
@@ -30,10 +30,11 @@ for (const [,id,title] of catalog) {
 const toolbar = new Set([...(editor+player).matchAll(/data-action-symbol="([a-z-]+)"/g)].map(([,id])=>id));
 assert.deepEqual(toolbar,new Set(Object.keys(actions)),'Missing or unused toolbar icon');
 for (const [name,drawing] of Object.entries(types)) {
+  assert.ok(editor.includes('[data-step-ink="'+name+'"]'),name);
+  if (Object.hasOwn(siteTypes,name)) continue;   // the kit has no file for it yet
   const svg = read(kit+'type-'+name+'.svg');
   assert.ok(svg.includes('d="'+drawing+'"'),name);
   assert.ok(read('guide/guide.css').includes('/'+kit+'type-'+name+'.svg'),name);
-  assert.ok(editor.includes('[data-step-ink="'+name+'"]'),name);
 }
 assert.match(read(kit+'identity.css'),/@media\s*\(forced-colors:active\)/);
 

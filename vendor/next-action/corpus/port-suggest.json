@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "source": "examples-gallery",
-  "graphCount": 43,
-  "edgeCount": 287,
+  "graphCount": 44,
+  "edgeCount": 291,
   "typeToType": {
     "text→image": 34,
     "image→ivideo": 10,
     "text→ivideo": 9,
     "ivideo→vedit": 3,
     "text→vedit": 1,
-    "text→llm": 16,
+    "text→llm": 17,
     "llm→image": 7,
     "text→join": 19,
     "llm→join": 10,
@@ -23,7 +23,7 @@
     "text→tvideo": 5,
     "tvideo→vframes": 1,
     "vframes→llm": 10,
-    "llm→music": 3,
+    "llm→music": 4,
     "tvideo→soundtrack": 2,
     "music→soundtrack": 3,
     "text→music": 1,
@@ -39,6 +39,8 @@
     "join→llm": 9,
     "join→image": 1,
     "image→model3d": 1,
+    "text→game": 1,
+    "music→game": 1,
     "upload→model3d": 3,
     "model3d→model3d": 1,
     "vision→llm": 5,
@@ -75,7 +77,7 @@
     "text.text→ivideo.prompt": 9,
     "ivideo.video→vedit.video": 3,
     "text.text→vedit.prompt": 1,
-    "text.text→llm.prompt": 16,
+    "text.text→llm.prompt": 17,
     "llm.text→image.prompt": 7,
     "text.text→join.a": 11,
     "llm.text→join.b": 8,
@@ -99,7 +101,7 @@
     "vframes.frame8→llm.img8": 1,
     "vframes.frame9→llm.img9": 1,
     "vframes.frame10→llm.img10": 1,
-    "llm.text→music.prompt": 1,
+    "llm.text→music.prompt": 2,
     "tvideo.video→soundtrack.video": 2,
     "music.audio→soundtrack.audio": 3,
     "text.text→music.prompt": 1,
@@ -121,6 +123,8 @@
     "text.text→join.b": 8,
     "join.text→image.prompt": 1,
     "image.image→model3d.image": 1,
+    "text.text→game.prompt": 1,
+    "music.audio→game.audio": 1,
     "upload.image→model3d.image": 3,
     "model3d.model→model3d.model": 1,
     "vision.text→llm.prompt": 5,
@@ -164,13 +168,14 @@
       "image|prompt": 34,
       "ivideo|prompt": 9,
       "vedit|prompt": 1,
-      "llm|prompt": 16,
+      "llm|prompt": 17,
       "join|a": 11,
       "edit|prompt": 16,
       "tvideo|prompt": 5,
       "music|prompt": 1,
       "lipsync|prompt": 2,
       "join|b": 8,
+      "game|prompt": 1,
       "inpaint|prompt": 1,
       "tts|prompt": 2
     },
@@ -197,7 +202,7 @@
     "llm|text": {
       "image|prompt": 7,
       "join|b": 8,
-      "music|prompt": 1,
+      "music|prompt": 2,
       "tts|prompt": 1,
       "join|a": 2,
       "ivideo|prompt": 1,
@@ -262,6 +267,7 @@
     },
     "music|audio": {
       "soundtrack|audio": 3,
+      "game|audio": 1,
       "trim|audio": 1
     },
     "tts|audio": {
@@ -466,6 +472,13 @@
       "outputs": [
         "model"
       ]
+    },
+    "game": {
+      "inputs": [
+        "audio",
+        "prompt"
+      ],
+      "outputs": []
     },
     "inpaint": {
       "inputs": [

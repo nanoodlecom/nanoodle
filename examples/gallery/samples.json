@@ -1717,6 +1717,66 @@
   "workflowSha256": "b47b8f6e1feb9e58126ca89c212daa183ec3fcb6e408e8ded7025dc32977fd87"
  },
  {
+  "slug": "idea-to-playable-game",
+  "title": "One idea to a game you can play",
+  "date": "2026-12-25",
+  "review": "The fox crosses all three areas and delivers the letter, and the walk to the post office takes two minutes",
+  "layout": "sequence",
+  "note": "GPT-6.3 Astra got four lines about a fox who carries a letter. It planned the map, drew every tree, roof and animation in code, wrote the rules and wrote its own playtests. The Game step played the first build in a real browser and two checks failed. The step sent back the report and a picture, the model fixed its code, and the second build was played to the end and won in 2:01 with all 25 letters. Gemini wrote the music direction and ElevenLabs Music made the 20-second theme, which the game loops. Flaws: the three areas look different, but all of them are built from the same kind of steps and swinging platforms. The checks do not listen, so judge the loop of the theme yourself.",
+  "costUsd": 1.16270025,
+  "costExact": true,
+  "models": [
+   "google/gemini-3.8-flash",
+   "elevenlabs/music",
+   "openai/gpt-6.3-astra"
+  ],
+  "graphSha256": "6210f8a4f273b19db56a8ef9a1ceae7ccc87dba178098cb84d4492f9dc926347",
+  "inputs": [
+   {
+    "label": "Game idea",
+    "text": "Fox Courier, a side-scrolling platformer. A fox carries a letter through a birch forest, across rooftops and up a snowy pass to an owl's post office.\nThree areas with their own look and parallax backgrounds, about eight screens long. Moving platforms, one patrolling enemy type, checkpoints, and letters to collect.\nThe fox has idle, run, jump, fall and land animations with a tail that follows. Jumping feels good: variable height and a little forgiveness at ledges.\nA clear win, a way to lose, two to four minutes to finish."
+   }
+  ],
+  "outputs": [
+   {
+    "src": "idea-to-playable-game/game.html",
+    "kind": "game",
+    "label": "The game · GPT-6.3 Astra, one repair · reported $0.96",
+    "costUsd": 0.96221,
+    "sha256": "a8ef1b2edf2435fda4438e5049a77fdbe05fc5971da801f1834068d341047339"
+   },
+   {
+    "src": "idea-to-playable-game/map.jpg",
+    "kind": "image",
+    "label": "The map · drawn by the game itself",
+    "sha256": "a60fa6455b03ab3f3a1fdda5c3f42bbf4437b0b0f395e27dd1dea479703a3e26"
+   },
+   {
+    "src": "idea-to-playable-game/cast.jpg",
+    "kind": "image",
+    "label": "Characters and their animations · drawn by the game itself",
+    "sha256": "4eb76d9d6c36dbc99412f409536a93dc6640a8a10eaa41a5cafffdb5e2cdef08"
+   },
+   {
+    "src": "idea-to-playable-game/music-direction.txt",
+    "kind": "text",
+    "label": "Music direction · Gemini 3.8 Flash · reported $0.0005",
+    "costUsd": 0.00049,
+    "sha256": "46f954a76ad86bc862e7ba5e32a1cd0738f5a0fbe9aa297feb9a4d569f5cbe57"
+   },
+   {
+    "src": "idea-to-playable-game/report.txt",
+    "kind": "text",
+    "label": "Playtest report · written by the Game step",
+    "sha256": "433f952f9da3b3cb3e307deaec117771a297c0b0e0be8fec1ef73b9688d772fc"
+   }
+  ],
+  "preview": "idea-to-playable-game/preview.webp",
+  "workflow": "idea-to-playable-game/workflow.json",
+  "workflowSha256": "093423f070af5f5c97ea5b5bb10dcaca34fcfd6d422c7eb6fd1668cbf37b23b3",
+  "workflowNote": "The workflow you open shows this saved game in the Game step until you run it. Prompts and settings are the same."
+ },
+ {
   "slug": "stitched-holiday-cards",
   "title": "Two cloths to a Christmas card and its sequel",
   "date": "2026-12-23",

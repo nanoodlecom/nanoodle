@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { nodeKinds } from './check-example-models.mjs';
 import { read } from './lib/workflow-catalog.mjs';
+import { siteTypes } from './lib/brand-icons.mjs';
 
 const source = read('../index.html');
 const types = nodeKinds(source);
@@ -13,7 +14,11 @@ assert(portTypes.length, 'Missing editor port tokens');
 const styles = read('../guide/guide.css');
 const key = guide.split('class="wire-key"')[1]?.split('</ul>')[0] || '';
 const demos = [...key.matchAll(/href="https:\/\/branding\.nanoodle\.com\/noodles\/\?type=(\w+)"/g)].map(m => m[1]);
-assert.deepEqual(demos.sort(), portTypes.sort(), 'One live example per editor wire type');
+// The brand guide has no page for these types yet, so they are shown without a link.
+const unlinked = [...key.matchAll(/<span data-type="(\w+)">/g)].map(m => m[1]);
+assert.deepEqual([...unlinked].sort(), Object.keys(siteTypes).sort(), 'Only types that the brand kit lacks go without a link');
+assert.deepEqual([...demos, ...unlinked].sort(), portTypes.sort(), 'One example per editor wire type');
+for (const type of unlinked) assert(styles.includes(`[data-type="${type}"]{ --wire:var(--nano-color-${type}-port`), type + ' wire color');
 for (const type of demos) {
   assert(key.includes(`<code>${type}</code>`), 'Label the wire without relying on its color');
   assert(styles.includes(`a[href$="?type=${type}"]{ --wire:var(--nano-color-${type}-port)`), type + ' wire color');

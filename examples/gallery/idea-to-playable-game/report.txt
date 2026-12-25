@@ -1,0 +1,16 @@
+finished: every check holds
+ok    the page loads and answers
+ok    no errors
+ok    the canvas is painted
+ok    something moves without input
+ok    the arrow keys change something after Enter and Space
+ok    show("map") draws a picture
+ok    show("cast") draws a picture
+ok    at least 3 plays, all pass
+ok    the recorded keys of the win play win again on a fresh page
+ok    play "move along the first branch"
+ok    play "left edge stops the courier"
+ok    play "jump clears the first gap"
+ok    play "a short jump returns to the ground"
+ok    play "falling into the valley loses"
+ok    play "win" (autopilot, 122 s, ended in scene won)

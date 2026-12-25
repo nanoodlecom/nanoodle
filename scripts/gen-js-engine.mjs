@@ -62,7 +62,7 @@ if (!existsSync(join(SRC, ENTRY))) {
 function stripLocalImports(code, deps) {
   // import { a, b as c } from "./x.mjs";  (possibly multiline)
   return code.replace(
-    /^import\s*\{([^}]*)\}\s*from\s*["']\.\/([\w.-]+)["'];?/gm,
+    /^import\s*\{([^}]*)\}\s*from\s*["']\.\/([\w./-]+)["'];?/gm,
     (_, names, mod) => {
       deps.add(mod);
       const bind = names.replace(/\s+as\s+/g, ": ").replace(/\s+/g, " ").trim().replace(/,\s*$/, "");
@@ -74,6 +74,8 @@ function transformModule(name, code) {
   const deps = new Set();
   const exportNames = [];
   let out = stripLocalImports(code, deps);
+  // import x from "./x.js";
+  out = out.replace(/^import\s+([\w$]+)\s+from\s*["']\.\/([\w./-]+)["'];?/gm, (_, id, mod) => { deps.add(mod); return `const ${id} = __req("${mod}").default;`; });
 
   if (/^import\s/m.test(out.replace(/^\s*\/\/.*$/gm, "")) && /from\s*["']\.\//m.test(out)) {
     throw new Error(`${name}: unhandled import form — extend gen-js-engine.mjs`);
@@ -101,8 +103,17 @@ function transformModule(name, code) {
     }).join(" ");
   });
 
+  // export default { … };
+  out = out.replace(/^export\s+default\s+\{/gm, "__x.default = {");
+
   // export default X;
   out = out.replace(/^export\s+default\s+([\w$]+);?\s*$/gm, (_, id) => `__x.default = ${id};`);
+
+  // export const { a, b } = c;
+  out = out.replace(/^export\s+const\s*\{([^}]*)\}\s*=/gm, (_, names) => {
+    exportNames.push(...names.split(",").map((s) => s.trim()).filter(Boolean));
+    return `const {${names}} =`;
+  });
 
   // export (async) function / class / const / let / var
   out = out.replace(/^export\s+(async\s+function|function|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
@@ -121,28 +132,24 @@ function transformModule(name, code) {
 
 /* ---- build ---------------------------------------------------------------- */
 
-const modules = new Map(); // name → { deps, body }
-const queue = [ENTRY];
-while (queue.length) {
-  const name = queue.shift();
-  if (modules.has(name)) continue;
-  const file = join(SRC, name);
-  if (!existsSync(file)) throw new Error(`module not found: ${name}`);
-  const t = transformModule(name, readFileSync(file, "utf8"));
-  modules.set(name, t);
-  queue.push(...t.deps);
+/** Every module that the entry needs: name → { deps, body } */
+function collect(root, entry) {
+  const found = new Map(), queue = [entry];
+  while (queue.length) {
+    const name = queue.shift();
+    if (found.has(name)) continue;
+    const file = join(root, name);
+    if (!existsSync(file)) throw new Error(`module not found: ${name}`);
+    const t = transformModule(name, readFileSync(file, "utf8"));
+    found.set(name, t);
+    queue.push(...t.deps);
+  }
+  return found;
 }
-
-// Version = hash of the bundled SOURCES, not the sibling's git HEAD — a docs-only
-// commit over there must not flag the embedded bundle as stale.
-const srcHash = createHash("sha256");
-for (const [name] of [...modules.entries()].sort()) srcHash.update(name).update(readFileSync(join(SRC, name)));
-const version = "src-" + srcHash.digest("hex").slice(0, 12);
-
-const defs = [...modules.entries()].map(([name, m]) =>
-  `__def(${JSON.stringify(name)}, function (__x, __req) {\n${m.body}\n});`).join("\n");
-
-let bundle = `/* nanoodle-js browser engine — generated from nanoodle-js@${version} (${modules.size} modules) */
+/** One classic script that runs the modules and hands the entry's exports to `finish`. */
+function classicScript(found, entry, title, finish) {
+  const defs = [...found].map(([name, m]) => `  __def(${JSON.stringify(name)}, function (__x, __req) {\n${m.body}\n});`.trimStart()).join("\n");
+  return `/* ${title} */
 (function () {
   "use strict";
   var __mods = {};
@@ -154,12 +161,25 @@ let bundle = `/* nanoodle-js browser engine — generated from nanoodle-js@${ver
     return m.x;
   }
 ${defs}
-  window.NanoodleEngine = __req(${JSON.stringify(ENTRY)});
-  window.NanoodleEngine.version = ${JSON.stringify(version)};
-})();`;
+${finish(`__req(${JSON.stringify(entry)})`)}
+})();`.replace(/<\/script/gi, "<\\/script"); // a literal </script> would end the tag. The escape means the same in a JS string
+}
 
-// a literal </script> anywhere in the bundle would end the tag — escape is byte-equivalent in JS strings
-bundle = bundle.replace(/<\/script/gi, "<\\/script");
+const modules = collect(SRC, ENTRY);
+
+// Version = hash of the bundled SOURCES, not the sibling's git HEAD — a docs-only
+// commit over there must not flag the embedded bundle as stale.
+const srcHash = createHash("sha256");
+for (const [name] of [...modules.entries()].sort()) srcHash.update(name).update(readFileSync(join(SRC, name)));
+const version = "src-" + srcHash.digest("hex").slice(0, 12);
+
+const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — generated from nanoodle-js@${version} (${modules.size} modules)`,
+  (entry) => `  window.NanoodleEngine = ${entry};\n  window.NanoodleEngine.version = ${JSON.stringify(version)};`);
+// Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it.
+const patchling = collect(join(SRC, "patchling"), "index.js");
+const patchlingFile = classicScript(patchling, "index.js", `Patchling for apps with a Game step — generated from nanoodle-js/src/patchling (${patchling.size} modules), MIT, see vendor/patchling/LICENSE`,
+  (entry) => `  window.NoodlePatchling = ${entry};`) + "\n";
+new Function("window", patchlingFile);
 
 const hash = createHash("sha256").update(bundle).digest("hex").slice(0, 16);
 const block = `${BEGIN}\n<script id="njs-engine" data-hash="${hash}">\n${bundle}\n</script>\n${END}`;
@@ -199,8 +219,11 @@ if (!sceneBlock.test(viewer)) throw new Error("glb-viewer.js is missing its shar
 const nextViewer = viewer.replace(sceneBlock, () => "  // GLTF-SCENE:BEGIN\n" +
   scene.split("\n").map(line => line ? "  " + line : "").join("\n") + "\n  // GLTF-SCENE:END");
 
+const packPath = join(HERE, "..", "vendor", "patchling-app.js"), packCur = existsSync(packPath) ? readFileSync(packPath, "utf8") : null;
+
 if (check) {
   const stale = [];
+  if (packCur !== patchlingFile) stale.push("vendor/patchling-app.js");
   if (viewer !== nextViewer) stale.push("vendor/glb-viewer.js");
   if (next !== html) stale.push("play.html");
   if (vendorCur !== vendorFile) stale.push("vendor/njs-engine.js");
@@ -209,11 +232,12 @@ if (check) {
   process.exit(1);
 }
 
-if (next === html && vendorCur === vendorFile && nextViewer === viewer) {
+if (next === html && vendorCur === vendorFile && nextViewer === viewer && packCur === patchlingFile) {
   console.log(`✓ njs-engine: already current (nanoodle-js@${version})`);
 } else {
   if (nextViewer !== viewer) writeFileSync(viewerPath, nextViewer);
   if (next !== html) writeFileSync(PLAY, next);
   if (vendorCur !== vendorFile) writeFileSync(VENDOR, vendorFile);
+  if (packCur !== patchlingFile) writeFileSync(packPath, patchlingFile);
   console.log(`✓ njs-engine: embedded nanoodle-js@${version} (${modules.size} modules, ${(bundle.length / 1024).toFixed(0)} KB) into play.html + vendor/njs-engine.js`);
 }

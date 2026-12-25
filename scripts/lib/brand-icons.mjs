@@ -2,8 +2,14 @@
 import { readFileSync } from 'node:fs';
 
 const file = new URL('../../brand/nanoodle-v1.2.0/icons.json', import.meta.url);
-export const { types, nodes, actions } = JSON.parse(readFileSync(file, 'utf8'));
-const allowed = ['text', 'image', 'video', 'audio', 'model3d'];
+const kit = JSON.parse(readFileSync(file, 'utf8'));
+// Drawn for this site and not in the kit yet. Take them out when a kit release has them.
+const GAME = 'M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1';
+export const siteTypes = { game: GAME };
+export const types = { ...kit.types, ...siteTypes };
+export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: GAME } };
+export const { actions } = kit;
+const allowed = ['text', 'image', 'video', 'audio', 'model3d', 'game'];
 if (Object.keys(types).sort().join() !== [...allowed].sort().join()) throw Error('Unknown port palette');
 for (const [key,node] of Object.entries(nodes)) {
   if (!/^[a-z][a-z0-9-]*$/.test(key) || ![...allowed, 'note'].includes(node.kind)) throw Error(key);

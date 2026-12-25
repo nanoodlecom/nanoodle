@@ -1,5 +1,5 @@
-/* data-hash=1e5fc5ecc8970ae4 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-306966eedba3 (60 modules) */
+/* data-hash=6b264f79d2a31b24 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-3691672ce9a8 (63 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -32,6 +32,7 @@ __def("browser.mjs", function (__x, __req) {
 { const __m = __req("resumable-media.mjs"); __x.runResumableMedia = __m.runResumableMedia; }
 { const __m = __req("graph.mjs"); __x.NODE_TYPES = __m.NODE_TYPES; __x.displayName = __m.displayName; __x.materialize = __m.materialize; __x.topoSort = __m.topoSort; __x.wiredFramesFloor = __m.wiredFramesFloor; __x.MAX_FRAMES = __m.MAX_FRAMES; }
 { const __m = __req("nodes.mjs"); __x.RUNNERS = __m.RUNNERS; __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; } // per-node executors — the play delegation shim drives these directly
+{ const __m = __req("model-rules.mjs"); __x.GAME_BUILDERS = __m.GAME_BUILDERS; __x.GAME_ROUNDS = __m.GAME_ROUNDS; } // the model picker marks these
 { const __m = __req("catalog.mjs"); __x.catItem = __m.catItem; __x.chatModelCan = __m.chatModelCan; }
 { const __m = __req("io.mjs"); __x.deriveInputs = __m.deriveInputs; __x.deriveOutputs = __m.deriveOutputs; __x.deriveSettings = __m.deriveSettings; __x.INPUT_SPECS = __m.INPUT_SPECS; __x.SETTING_SPECS = __m.SETTING_SPECS; }
 { const __m = __req("branches.mjs"); __x.planBranches = __m.planBranches; }
@@ -654,7 +655,7 @@ const EXT_MIME = {
   ".aac": "audio/aac", ".flac": "audio/flac", ".m4a": "audio/mp4",
   ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mkv": "video/x-matroska",
   ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".ply": "model/ply",
-  ".txt": "text/plain", ".json": "application/json",
+  ".txt": "text/plain", ".json": "application/json", ".html": "text/html",
 };
 
 const MIME_EXT = {
@@ -663,7 +664,7 @@ const MIME_EXT = {
   "audio/flac": "flac", "audio/mp4": "m4a",
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
   "model/gltf-binary": "glb", "model/gltf+json": "gltf", "model/ply": "ply", "application/ply": "ply", "application/x-ply": "ply",
-  "text/plain": "txt", "application/json": "json",
+  "text/plain": "txt", "application/json": "json", "text/html": "html",
 };
 
 /**
@@ -1755,6 +1756,7 @@ const DYNAMIC_INPUTS = new Map([
   ["decide", [IMG_PORT_RE]],
   ["edit", [EDIT_IMG_RE]],
   ["composite", [EDIT_IMG_RE]],
+  ["game", [EDIT_IMG_RE]],
   ["model3d", [/^image(?:[2-9]|[1-9][0-9]+)$/]],
   ["tvideo", [REF_PORT_RE]],
   ["vedit", [REF_PORT_RE]],
@@ -1820,6 +1822,7 @@ const NODE_TYPES = {
   choice:  { title: "Choice",          inputs: [], outputs: [{ name: "text", type: "text" }], local: true },
   join:    { title: "Join",            inputs: ["a", "b"], outputs: [{ name: "text", type: "text" }], local: true },
   llm:     { title: "LLM",             inputs: ["audio", "video"], outputs: [{ name: "text", type: "text" }], network: true },
+  game:    { title: "Game",            inputs: ["game", "audio"], outputs: [{ name: "game", type: "game" }, { name: "image", type: "image" }, { name: "map", type: "image" }, { name: "cast", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … pictures to use (EDIT_IMG_RE)
   image:   { title: "Image",           inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images"], network: true },
   edit:    { title: "Edit",            inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
   inpaint: { title: "Inpaint",         inputs: ["image", "mask"], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
@@ -2112,17 +2115,20 @@ const { airParams } = __req("air.mjs");
 const { audioParams, filledText } = __req("audio-params.mjs");
 const { catItem, chatModelCan, modelId: mdl, pricingAdvertisesRefs, model3dInputMods, MODEL3D_IMAGE_DEFAULT, vEditTakesImage } = __req("catalog.mjs");
 const { loraParams } = __req("lora.mjs");
-const { ASPECT_RATIO_MODELS, AUDIO_URL_MODELS, ruleFor } = __req("model-rules.mjs");
+const { ASPECT_RATIO_MODELS, AUDIO_URL_MODELS, GAME_BUILDERS, GAME_ROUNDS, ruleFor } = __req("model-rules.mjs");
 const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, CLIP_PORT_RE, VID_PORT_RE } = __req("graph.mjs");
 const { avatarNeedsPortrait, checkRequirements, decideLimits, deliveredPorts } = __req("requirements.mjs");
 const { choiceOptions, jsNumber, wholeNumber } = __req("values.mjs");
-const { isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
+const { bytesToDataUrl, dataUrlBytes, isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
 const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, compositeImages, depthShiftVideo } = __req("local-media.mjs");
 const { dropsSeam } = __req("video-ops.mjs");
 const { assetOutputs } = __req("job-status.mjs");
 const { decideRun } = __req("decide.mjs");
 const { cleanVoiceRun, CLEANVOICE_DEFAULT_MODEL } = __req("cleanvoice.mjs");
 const { runEndpoint } = __req("endpoint.mjs");
+const { framePlayer } = __req("game-frame.mjs");
+const { buildGame, GAME_ROUNDS_MAX, gameFinished, gameReport } = __req("game.mjs");
+const { gamePage, unpackGame } = __req("game-kit.mjs");
 
 { const __m = __req("model-rules.mjs"); __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; }
 { const __m = __req("lora.mjs"); __x.loraParams = __m.loraParams; }
@@ -2247,6 +2253,13 @@ function llmOpts(n) {
   if (effort && effort !== "default") o.reasoning_effort = effort;
   if (f.showThinking === true || f.showThinking === "true") o.showThinking = true;
   return o;
+}
+
+async function openHost(ctx) {
+  if (typeof document === "object" && document.body) return { play: framePlayer({ document, signal: ctx.signal }), close() {} };
+  // The driver stays out of the classic browser bundle.
+  if (!globalThis.process?.versions?.node) throw new NanoodleError("game: this page has no way to play a game", { code: "missing-tool" });
+  return (await import("./game-host.mjs")).openGameHost({ signal: ctx.signal });
 }
 
 /** The model's own keys. Only an object has any: spreading text would send each character as a key. */
@@ -2527,6 +2540,46 @@ const STEPS = {
     const opts = llmOpts(n);
     if (opts.response_format && !chatModelCan(ctx.catalog, mdl(n), "structured_output")) delete opts.response_format;
     return { text: await ctx.chat(messages, mdl(n), opts) };
+  },
+
+  /**
+   * A model builds a browser game, the host plays it, and the model repairs its page (game.mjs).
+   * With a game wired in or kept in fields.game, the prompt is a change to make to it. A host brings ctx.playGame
+   * and ctx.patchling when it cannot start Chromium or import modules, as in a downloaded app.
+   */
+  async game(n, inp, ctx) {
+    const model = mdl(n), say = (message) => ctx.progress?.(message);
+    const inline = async (url) => (isDataUrl(url) ? url : ctx.fetchMedia(url));
+    // The game to change is wired in, or kept in the step: as a data URL, or as the text of a saved page.
+    const start = inp.game || (filledText(n.fields.game) ? String(n.fields.game) : "");
+    const page = /^\s*</.test(start) ? start : start && new TextDecoder().decode(dataUrlBytes(await inline(start)).bytes);
+    const before = page ? unpackGame(page) : null;
+    const images = await Promise.all(collectPorts(inp, EDIT_IMG_RE).map(async (url) => inline(await fitImage(url, ctx, "game picture"))));
+    const art = { ...before?.art };
+    // A change may bring new pictures. They must not take the names that the page already uses.
+    let slot = 1;
+    for (const url of images) { while (Object.hasOwn(art, slot === 1 ? "image" : "image" + slot)) slot++; art[slot === 1 ? "image" : "image" + slot] = url; }
+    if (inp.audio) art.audio = await inline(inp.audio);
+    const known = Object.hasOwn(GAME_BUILDERS, model) ? GAME_BUILDERS[model] : null;
+    if (!known) say(`${model} is not on the list of models that finish a game on their own`);
+    const asked = jsNumber(n.fields.rounds);
+    const opts = llmOpts(n);
+    if (known?.effort) opts.reasoning_effort ??= known.effort;
+    const host = ctx.playGame ? { play: ctx.playGame, close() {} } : await openHost(ctx);
+    try {
+      const { html, result, stopped } = await buildGame({
+        brief: promptOf(n, inp), start: before?.html, art, images, signal: ctx.signal, progress: say, play: host.play,
+        rounds: asked == null ? GAME_ROUNDS : Math.max(before ? 1 : 0, Math.min(GAME_ROUNDS_MAX, Math.trunc(asked))),
+        sees: chatModelCan(ctx.catalog, model, "vision"),
+        chat: (messages, other) => ctx.chat(messages, other || model, other ? { temperature: 0, reasoning_effort: "none" } : opts),
+        patchling: ctx.patchling || (() => import("./patchling/index.js")),
+      });
+      return {
+        game: bytesToDataUrl(new TextEncoder().encode(gamePage(html, { art })), "text/html"),
+        image: result.basics.start || result.basics.title, map: result.map.picture, cast: result.cast.picture,
+        report: (gameFinished(result) ? "finished: every check holds\n" : "not finished\n") + gameReport(result) + (stopped ? "\nstopped early: " + stopped : ""),
+      };
+    } finally { await host.close(); }
   },
 
   async vision(n, inp, ctx) {
@@ -2844,6 +2897,117 @@ function keyframeTimeOf(n) {
 }
 
 __x.RUNNERS = RUNNERS; __x.vEditTakesKeyframes = vEditTakesKeyframes; __x.keyframeTimeOf = keyframeTimeOf;
+});
+__def("model-rules.mjs", function (__x, __req) {
+/**
+ * What single models need that no catalog says. Data only: how it is used is in the module named
+ * at each table. The Python and Rust executors carry the same tables under the same names; keep
+ * the order, so they can be compared line by line. (Prompt lengths: prompt-caps.mjs.)
+ */
+
+/**
+ * The row of a table for a word out of a graph. "constructor" and "__proto__" are words too, and
+ * looked up directly they would find what every object inherits.
+ */
+function ruleFor(table, word) {
+  return Object.hasOwn(table, word) ? table[word] : undefined;
+}
+
+/* ---- chat (client.mjs) ---- */
+
+/** Chat models without sampling or thinking controls: temperature and reasoning_effort are left out. */
+const FIXED_SAMPLING_MODELS = new Set(["google/gemini-4-carbon"]);
+
+/* ---- games (nodes.mjs, game.mjs) ---- */
+
+/** Repairs a Game step asks for at most, when the step sets none. It stops as soon as every check holds. */
+const GAME_ROUNDS = 3;
+/**
+ * Models that build a whole game on their own: they plan the map, draw and animate the characters,
+ * write the rules, and prove by playing that the game can be won. No catalog says so. A model gets
+ * a row by doing it: `node scripts/mark-game-builders.mjs <model>` (it spends money) builds the
+ * test games and prints the row. `games` counts the finished ones and `repairs` is the most that
+ * one of them took. `effort` is the reasoning effort of the test, sent when the step has none: at
+ * their own default some models think until the reply has no room left for a game.
+ * Not marked, tested 2026-12-25: Claude Opus 5.6 and 5.5 finished one game of two each. Opus 5.6
+ * sends nothing while it thinks. NanoGPT gives up on a silent attempt after about 6 minutes and
+ * makes two. A small game, then a second Game step that adds one part, came through.
+ * Any other chat model may be used. The step then says that nobody has seen it finish a game.
+ */
+const GAME_BUILDERS = {
+  "moonshotai/kimi-k3.1-pro": { games: 2, repairs: 1 },
+  "google/gemini-4-helium": { games: 2, repairs: 2 },
+  "openai/gpt-6.3-astra": { games: 2, repairs: 1 },
+};
+
+/* ---- images (nodes.mjs, requirements.mjs) ---- */
+
+/**
+ * Image models that take their shape as aspect_ratio beside a size in megapixels → the shape sent
+ * when the step has none. Only these: a leftover fields.aspect must not go to any other model.
+ */
+const ASPECT_RATIO_MODELS = { "bria/fibo-generate-1.5/text-to-image": "1:1" };
+
+/**
+ * Edit models that demand a FIXED, ORDERED set of input images. Nothing in the live catalog
+ * declares a minimum — a full 215-model scan (2026-07-31) found no min_items/min_input_images
+ * field, only free text — so the roles live here. The order IS the slot order: role 1 = the
+ * `image` port, role 2 = `image2`, … (flux vto auto-detects the wearer either way, but a
+ * garment-first send drifts the identity toward the garment photo's model).
+ */
+const IMG_INPUT_ROLES = {
+  "flux-pro/v1/vto": ["person", "garment"],
+};
+
+/* ---- LoRA (lora.mjs) ---- */
+
+/** Words that must all be in a model id → the way it takes LoRAs, null for none. The first row that fits decides. */
+const LORA_FAMILIES = [
+  [["spicy"], null],
+  [["p-h3-image"], "ph3"],
+  [["p-image"], "pimage"],
+  [["klein"], "flux2klein"],
+  [["flux-2"], "flux2dev"],
+  [["z-image"], "zimage"],
+  [["ltx"], "ltx"],
+  [["minimax-h3"], "h3"],
+  [["anima", "lora"], "anima"],
+  [["qwen-image-2.1", "lora"], "qwen21"],
+  [["lora", "krea"], "krea"],
+  [["lora"], "flux"],
+];
+/** Families that take several, as lora_url_1, lora_scale_1, … The others take one. */
+const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3 };
+/**
+ * A video model of a known family takes LoRAs. An image model must also be one of these: some of a
+ * family's edit and base models refuse the parameters.
+ */
+const IMAGE_LORA_RE = /flux-2-klein|flux-3\/klein\/(?:base\/)?text-to-image|minimax-h3\/(?:text-to-image|image-edit)|p-h3-image|(?:^|[-/])lora(?:$|[-/])/i;
+const IMAGE_NO_LORA_RE = /inpaint/i;
+
+/* ---- AIR ids: custom-civitai, and catalog models named by their AIR (air.mjs) ---- */
+
+const CUSTOM_AIR_MODEL = "custom-civitai";
+const AIR_MODEL_RE = /^(?:persona|civitai|runware):/i;
+/**
+ * FLUX-family models are guidance-distilled (CFG=1), so a negative prompt has no effect and is left
+ * out: 100/101 FLUX.1, 103/104 depth and canny, 106 kontext, 107 krea, 111 SRPO, 160 Flex.1,
+ * 400 FLUX.2 and klein.
+ */
+const AIR_NO_NEGATIVE_RE = /^runware:(?:100|101|103|104|106|107|111|160|400)@/i;
+
+/* ---- audio (client.mjs, audio-params.mjs, nodes.mjs) ---- */
+
+/** Native music endpoints take the text as prompt; lyrics stay separate. */
+const AUDIO_PROMPT_MODEL_RE = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i;
+/** Yue2 takes it as style, beside lyrics (and audio for music-to-music). */
+const AUDIO_STYLE_MODEL_RE = /yue2-3b\/(?:text|music)-to-music$/i;
+/** Keys that order more than one track. The steps keep one, so none is ever sent. */
+const SONG_COUNT_RE = /^n$|^number_of_songs$|generation_count|num_?songs|song_?count/i;
+/** Covers a hosted source given as audio_url; other remix models take it as audio. */
+const AUDIO_URL_MODELS = new Set(["minimax/music-cover"]);
+
+__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.GAME_ROUNDS = GAME_ROUNDS; __x.GAME_BUILDERS = GAME_BUILDERS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
 });
 __def("catalog.mjs", function (__x, __req) {
 /**
@@ -5691,8 +5855,8 @@ const { storedFieldValue, wiredFieldValue, wiredText, wholeNumber } = __req("val
 const DEFAULT_MAX_CONCURRENCY = 32;
 
 /** Ports whose value is media a later node will fetch or inline. */
-const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model|sheet|paletteImage)$|^(?:img|image|vid|clip|ref|frame)\d*$/;
-const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d"]);
+const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model|sheet|paletteImage|game)$|^(?:img|image|vid|clip|ref|frame)\d*$/;
+const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d", "game"]);
 
 function mediaOutputKeys(node, out) {
   const keys = [];
@@ -6282,6 +6446,7 @@ const NEEDS = {
   // Matching clips are joined without ffmpeg when every picture stays.
   combine: (f, { known }) => (known("dedup") && dropsSeam(f.dedup) ? ["ffmpeg", "ffprobe", H264] : []),
   render3d: (f, { known }) => [CHROMIUM, ...(known("mode") && f.mode === "video" ? ["ffmpeg", H264] : [])],
+  game: () => [CHROMIUM],
   // Pictures are made smaller for the decision model.
   decide: (f, { ports }) => ([...ports].some(([port, ok]) => ok && IMG_PORT_RE.test(port)) ? ["ffmpeg", "ffprobe"] : []),
 };
@@ -6365,6 +6530,7 @@ const REQUIRED_MEDIA_FIELD = {
 };
 
 const NO_PROMPT = {
+  game: "no game idea — describe the game to build, or the change to make",
   inpaint: "no prompt — say what to paint into the masked area",
   music: "no prompt — describe the track",
   tts: "no text — give the Speech node something to say",
@@ -6373,7 +6539,7 @@ const NO_PROMPT = {
 const LORA_STEPS = new Set(["image", "edit", "inpaint", "tvideo", "ivideo", "vedit"]);
 const IMAGE_STEPS = new Set(["image", "edit", "inpaint"]);
 const EXTRA_JSON_STEPS = new Set(["music", "tts", "remix"]);
-const PROMPT_STEPS = new Set(["llm", "image", "tvideo", ...Object.keys(NO_PROMPT)]);
+const PROMPT_STEPS = new Set(["llm", "game", "image", "tvideo", ...Object.keys(NO_PROMPT)]);
 
 /** Local steps that can tell from their settings alone that they will fail: the fields, and the check. */
 const SETTINGS_CHECK = {
@@ -6483,7 +6649,7 @@ function checkRequirements(type, node, { ports, media = new Map(), pending = new
 
   const step = { ...node, type, fields: f };
   // A chat model that cannot see or hear would be paid for an answer about nothing.
-  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE))) && !chatModelCan(catalog, f.model, "vision")) {
+  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE)) || (type === "game" && count(EDIT_IMG_RE))) && !chatModelCan(catalog, f.model, "vision")) {
     throw unsupported(`${modelId(step)} cannot see images — pick a model that can, or remove the image wire`);
   }
   if (known("model") && type === "llm" && has("audio") && !chatModelCan(catalog, f.model, "audio_input")) {
@@ -7584,95 +7750,6 @@ function assetOutputs(assets, primaryUrl, mediaKind) {
 
 __x.statusOf = statusOf; __x.jobStage = jobStage; __x.failureReason = failureReason; __x.model3dStatusUrl = model3dStatusUrl; __x.parseStatusAssets = parseStatusAssets; __x.assetOutputs = assetOutputs;
 });
-__def("model-rules.mjs", function (__x, __req) {
-/**
- * What single models need that no catalog says. Data only: how it is used is in the module named
- * at each table. The Python and Rust executors carry the same tables under the same names; keep
- * the order, so they can be compared line by line. (Prompt lengths: prompt-caps.mjs.)
- */
-
-/**
- * The row of a table for a word out of a graph. "constructor" and "__proto__" are words too, and
- * looked up directly they would find what every object inherits.
- */
-function ruleFor(table, word) {
-  return Object.hasOwn(table, word) ? table[word] : undefined;
-}
-
-/* ---- chat (client.mjs) ---- */
-
-/** Chat models without sampling or thinking controls: temperature and reasoning_effort are left out. */
-const FIXED_SAMPLING_MODELS = new Set(["google/gemini-4-carbon"]);
-
-/* ---- images (nodes.mjs, requirements.mjs) ---- */
-
-/**
- * Image models that take their shape as aspect_ratio beside a size in megapixels → the shape sent
- * when the step has none. Only these: a leftover fields.aspect must not go to any other model.
- */
-const ASPECT_RATIO_MODELS = { "bria/fibo-generate-1.5/text-to-image": "1:1" };
-
-/**
- * Edit models that demand a FIXED, ORDERED set of input images. Nothing in the live catalog
- * declares a minimum — a full 215-model scan (2026-07-31) found no min_items/min_input_images
- * field, only free text — so the roles live here. The order IS the slot order: role 1 = the
- * `image` port, role 2 = `image2`, … (flux vto auto-detects the wearer either way, but a
- * garment-first send drifts the identity toward the garment photo's model).
- */
-const IMG_INPUT_ROLES = {
-  "flux-pro/v1/vto": ["person", "garment"],
-};
-
-/* ---- LoRA (lora.mjs) ---- */
-
-/** Words that must all be in a model id → the way it takes LoRAs, null for none. The first row that fits decides. */
-const LORA_FAMILIES = [
-  [["spicy"], null],
-  [["p-h3-image"], "ph3"],
-  [["p-image"], "pimage"],
-  [["klein"], "flux2klein"],
-  [["flux-2"], "flux2dev"],
-  [["z-image"], "zimage"],
-  [["ltx"], "ltx"],
-  [["minimax-h3"], "h3"],
-  [["anima", "lora"], "anima"],
-  [["qwen-image-2.1", "lora"], "qwen21"],
-  [["lora", "krea"], "krea"],
-  [["lora"], "flux"],
-];
-/** Families that take several, as lora_url_1, lora_scale_1, … The others take one. */
-const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3 };
-/**
- * A video model of a known family takes LoRAs. An image model must also be one of these: some of a
- * family's edit and base models refuse the parameters.
- */
-const IMAGE_LORA_RE = /flux-2-klein|flux-3\/klein\/(?:base\/)?text-to-image|minimax-h3\/(?:text-to-image|image-edit)|p-h3-image|(?:^|[-/])lora(?:$|[-/])/i;
-const IMAGE_NO_LORA_RE = /inpaint/i;
-
-/* ---- AIR ids: custom-civitai, and catalog models named by their AIR (air.mjs) ---- */
-
-const CUSTOM_AIR_MODEL = "custom-civitai";
-const AIR_MODEL_RE = /^(?:persona|civitai|runware):/i;
-/**
- * FLUX-family models are guidance-distilled (CFG=1), so a negative prompt has no effect and is left
- * out: 100/101 FLUX.1, 103/104 depth and canny, 106 kontext, 107 krea, 111 SRPO, 160 Flex.1,
- * 400 FLUX.2 and klein.
- */
-const AIR_NO_NEGATIVE_RE = /^runware:(?:100|101|103|104|106|107|111|160|400)@/i;
-
-/* ---- audio (client.mjs, audio-params.mjs, nodes.mjs) ---- */
-
-/** Native music endpoints take the text as prompt; lyrics stay separate. */
-const AUDIO_PROMPT_MODEL_RE = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i;
-/** Yue2 takes it as style, beside lyrics (and audio for music-to-music). */
-const AUDIO_STYLE_MODEL_RE = /yue2-3b\/(?:text|music)-to-music$/i;
-/** Keys that order more than one track. The steps keep one, so none is ever sent. */
-const SONG_COUNT_RE = /^n$|^number_of_songs$|generation_count|num_?songs|song_?count/i;
-/** Covers a hosted source given as audio_url; other remix models take it as audio. */
-const AUDIO_URL_MODELS = new Set(["minimax/music-cover"]);
-
-__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
-});
 __def("ordered-json.mjs", function (__x, __req) {
 /**
  * JSON objects whose key order matters. JavaScript moves keys that look like whole numbers ("10")
@@ -7738,6 +7815,8 @@ const VERSION = "0.17.1";
 __x.VERSION = VERSION;
 });
 __def("io-specs.mjs", function (__x, __req) {
+const { GAME_ROUNDS } = __req("model-rules.mjs");
+
 /** Which node types contribute user inputs, and with what fields (mirrors play.html INPUT_SPECS). */
 const INPUT_SPECS = {
   text:    [{ f: "text",   label: "Text",  kind: "textarea" }],
@@ -7747,6 +7826,8 @@ const INPUT_SPECS = {
   mupload: [{ f: "model",  label: "3D file", kind: "model3d" }],
   llm:     [{ f: "prompt", label: "Prompt", kind: "textarea" },
             { f: "system", label: "System prompt", kind: "textarea", optional: true, def: "You are a helpful, concise assistant." }],
+  game:    [{ f: "prompt", label: "Game idea", kind: "textarea" },
+            { f: "game", label: "Game to change", kind: "textarea", optional: true }],
   image:   [{ f: "prompt", label: "Image prompt", kind: "textarea" }],
   tvideo:  [{ f: "prompt", label: "Video prompt", kind: "textarea" }],
   music:   [{ f: "prompt", label: "Style / prompt", kind: "textarea" }],
@@ -7773,6 +7854,11 @@ const SETTING_SPECS = {
     { f: "format", label: "Output format", kind: "select", options: ["Text", "JSON"], def: "Text" },
     { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
     { f: "showThinking", label: "Show thinking", kind: "boolean" },
+  ],
+  game: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "rounds", label: "Repairs at most", kind: "number", def: String(GAME_ROUNDS) },
+    { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
   ],
   vision: [
     { f: "model", label: "Model", kind: "model" },
@@ -9098,6 +9184,472 @@ async function cleanVoiceRun(model, inp, f, send) {
 }
 
 __x.CLEANVOICE_DEFAULT_MODEL = CLEANVOICE_DEFAULT_MODEL; __x.CLEANVOICE_FALLBACK_SECS = CLEANVOICE_FALLBACK_SECS; __x.cleanVoiceSource = cleanVoiceSource; __x.cleanVoiceSeconds = cleanVoiceSeconds; __x.cleanVoiceExtra = cleanVoiceExtra; __x.cleanVoiceEstSeconds = cleanVoiceEstSeconds; __x.cleanVoiceError = cleanVoiceError; __x.cleanVoiceMediaSeconds = cleanVoiceMediaSeconds; __x.cleanVoiceRun = cleanVoiceRun;
+});
+__def("game-frame.mjs", function (__x, __req) {
+/**
+ * Plays a game inside a web page, for the editor and the app player. A model wrote the game, so every
+ * play gets a frame of its own that may run scripts and nothing else: no access to this page, its
+ * storage or its key, and GAME_CSP keeps it off the network. It answers over postMessage.
+ *
+ * A frame cannot be stopped from outside while it is busy. In a browser that runs it in this page's
+ * own process, a game with an endless loop holds the page up, as any such script does.
+ */
+const { abortReason } = __req("deadline.mjs");
+
+const PLAY_TIMEOUT_MS = 120_000;
+
+/** → play(html, method, args) for playtestGame(). The frames are drawn, but off the screen. */
+function framePlayer({ document, signal }) {
+  const view = document.defaultView;
+  let last = Promise.resolve();
+  const one = (html, method, args) => new Promise((resolve, reject) => {
+    const frame = document.createElement("iframe");
+    const finish = (settle, value) => {
+      view.clearTimeout(timer);
+      view.removeEventListener("message", hear);
+      signal?.removeEventListener("abort", stop);
+      frame.remove();
+      settle(value);
+    };
+    const hear = ({ source, data }) => {
+      if (source !== frame.contentWindow || !data) return;
+      if (data.kit === "ready") frame.contentWindow.postMessage({ kit: method, args }, "*");
+      else if (data.kit === "done") finish(resolve, data.value);
+      else if (data.kit === "failed") finish(reject, new Error(String(data.message).slice(0, 400)));
+    };
+    const stop = () => finish(reject, abortReason(signal));
+    const timer = view.setTimeout(() => finish(reject, new Error("the page stopped answering (an endless loop?)")), PLAY_TIMEOUT_MS);
+    if (signal?.aborted) return stop();
+    signal?.addEventListener("abort", stop, { once: true });
+    view.addEventListener("message", hear);
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.style.cssText = "position:fixed;left:-20000px;top:0;width:1100px;height:700px;border:0;pointer-events:none";
+    frame.srcdoc = html;
+    document.body.append(frame);
+  });
+  // One after another: the frames may share this page's thread, where side by side is no faster.
+  return (html, method, args) => {
+    const run = last.then(() => one(html, method, args));
+    last = run.catch(() => {});
+    return run;
+  };
+}
+
+__x.framePlayer = framePlayer;
+});
+__def("game.mjs", function (__x, __req) {
+/**
+ * The Game step: a model builds a whole browser game, the host plays it, and the model repairs its own
+ * page from what the playtest saw. Edits are Patchling diffs. The best version so far is kept, so a
+ * repair can never make the result worse.
+ *
+ * The host supplies two things (ctx): `chat`, and `play(html, method, args)`, which opens the page
+ * fresh, with the play kit in front, and returns what `window.__kit[method](...args)` answers.
+ */
+const { NanoodleError } = __req("errors.mjs");
+const { gamePage } = __req("game-kit.mjs");
+const { GAME_ROUNDS } = __req("model-rules.mjs");
+
+const GAME_ROUNDS_MAX = 8;
+/** Mends a hunk that no longer fits its place. It gets a few lines, never the whole job. */
+const GAME_REPAIR_MODEL = "tencent/hy4-flash";
+
+const CONTRACT = `HOW THE PAGE MUST WORK
+1. One HTML document with everything inline. No network, libraries, web fonts, storage, alert or prompt.
+2. One <canvas id="game" width="960" height="540">. CSS scales it to fit the window and keeps its shape. Draw everything on it. Text is at least 16 px.
+3. Arrow keys and WASD move, Space is the main action, Enter starts and restarts. Touch also works. Text never touches other text, a picture or the edge of its box: measure it with measureText first, also in show().
+4. requestAnimationFrame drives the game. Movement uses elapsed time, capped at 50 ms per frame. Use performance.now, setTimeout and Math.random normally.
+5. Set window.game before the first frame:
+   window.game = {
+     state(),     // plain JSON: { scene: "title" | "play" | "won" | "lost", player: { x, y, ... }, ... } with everything the plays need
+     show(name),  // stops the loop and draws one picture that fills the canvas.
+                  // "map": the whole world, scaled to fit, using the game's own drawing code.
+                  // "cast": every character, creature and moving object, one labelled row each, with the frames of each animation side by side.
+     plays: [     // 4 to 6 scripted playtests. Each runs on a freshly loaded page with a virtual clock and a fixed random seed.
+       { name: "walls stop the player", steps: [["tap","Enter"],["ArrowRight",800],["wait",300],["ArrowUp+Space",200]],
+         check: (before, after) => after.player.x < 400 || "walked through the wall, x = " + after.player.x },
+       { name: "win", seconds: 240, steps: (state, tick) => ["ArrowRight"], check: (before, after) => after.scene === "won" || "stuck at ..." }
+     ]
+   };
+   Each play may take up to 300 seconds of game time. Steps are holds [keys, milliseconds], ["tap", key], ["wait", ms] or ["click", x, y] in canvas pixels.
+   Keys use KeyboardEvent.code names.
+   Steps can also be an autopilot function. It gets a copy of state() every 100 ms and returns the keys to hold, or null to stop. It runs for at most \`seconds\`.
+   One play named "win" must use an autopilot that starts on the title screen and really wins by pressing keys. Its key presses are recorded and replayed without it, so it cannot touch the game's variables. Give it path finding over the map if it needs to steer.
+   Also test movement, a wall or edge, the main action and a way to lose.`;
+
+const BUILD = `You build small, finished browser games and do the whole job yourself. Plan the world as real map data. Draw the terrain, characters and objects in code, with a consistent style, light and depth. Animate them with real poses: legs that step, bodies that lean, squash and settle, water and plants that move. Then write the rules, the feedback and the ending, and scripted plays that prove it works.
+
+${CONTRACT}
+
+Reply with the complete page in one \`\`\`html block and nothing after it.`;
+
+const EMPTY = "the model sent an empty answer. It may have thought for too long. Ask for less and add the rest with another Game step, lower the reasoning effort, or choose a model that is marked for games";
+
+const CHECKS = {
+  runs: "the page loads and answers",
+  clean: "no errors",
+  painted: "the canvas is painted",
+  alive: "something moves without input",
+  answers: "the arrow keys change something after Enter and Space",
+  map: 'show("map") draws a picture',
+  cast: 'show("cast") draws a picture',
+  plays: "at least 3 plays, all pass",
+  winnable: "the recorded keys of the win play win again on a fresh page",
+};
+
+/** The files a game can use, as the model reads about them. */
+function artNote(art) {
+  const names = Object.keys(art);
+  if (!names.length) return "";
+  return `\n\nFILES\nThe page already has window.art, an object of data: URLs. Use every one of these:\n${names.map((name) =>
+    `- art.${name}: ${name === "audio" ? "a sound file. Loop it quietly as music after the first key press." : "a picture, attached in this order. Draw it in the game (as a sprite, a background or a texture), or cut parts out of it. If its background is one flat color, make that color transparent."}`).join("\n")}\nWait until pictures are decoded before the first frame. Never copy the data into the page.`;
+}
+
+/** The page inside a reply: the longest fenced block that looks like one, or a bare document. */
+function gamePageOf(reply) {
+  const blocks = [...String(reply).matchAll(/```(?:html)?[ \t]*\r?\n([\s\S]*?)(?:\r?\n```|$)/g)].map((m) => m[1])
+    .filter((block) => /<canvas|<script/i.test(block)).sort((a, b) => b.length - a.length);
+  if (blocks[0]) return blocks[0];
+  const at = String(reply).search(/<!doctype html|<html[\s>]/i);
+  return at < 0 ? null : String(reply).slice(at);
+}
+
+/** Play a page and say what holds. `play` is the host's. */
+async function playtestGame(play, html, { art = {}, signal } = {}) {
+  const page = gamePage(html, { art, playtest: true });
+  const call = async (method, ...args) => {
+    signal?.throwIfAborted();
+    try { return (await play(page, method, args)) || { failed: true, errors: ["the page gave no answer"] }; }
+    catch (error) {
+      signal?.throwIfAborted();
+      if (error?.code === "missing-tool") throw error;
+      return { failed: true, errors: [String(error?.message || error).slice(0, 300)] };
+    }
+  };
+  const info = await call("info");
+  // The page is a model's work: take pictures from it only as pictures.
+  const picture = (src) => (typeof src === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src) ? src : null);
+  const none = { basics: {}, map: {}, cast: {}, plays: [], passed: 0, winLog: null };
+  if (info.failed) return { ...none, checks: { runs: false }, score: 0, info, errors: info.errors || [] };
+  const count = Math.min(8, info.plays?.length || 0);
+  const [basics, map, cast, ...plays] = await Promise.all([call("basics"), call("view", "map"), call("view", "cast"),
+    ...Array.from({ length: count }, (_, i) => call("play", i))]);
+  for (const r of [basics, map, cast, ...plays]) for (const key of ["title", "start", "end", "picture"]) if (key in r) r[key] = picture(r[key]);
+  plays.forEach((p, i) => { p.name = String(p.name ?? info.plays[i]).slice(0, 80); if (p.failed) { p.ok = false; p.why = p.errors?.[0]; } });
+  // A win counts when its recorded keys win again without the autopilot.
+  const pilot = plays.find((p) => p.log?.length && p.after?.scene === "won");
+  const again = pilot && await call("replay", pilot.log);
+  const winnable = again?.state?.scene === "won";
+  const errors = [...new Set([info, basics, map, cast, ...plays].flatMap((r) => r.errors || []))].slice(0, 12);
+  if (art.audio && !basics.failed && ![basics, ...plays].some((r) => r.sound)) errors.push("art.audio is there and no playtest heard it: play it in a loop after the first key press");
+  const checks = {
+    runs: !basics.failed, clean: !errors.length, painted: (basics.colors || 0) >= 12, alive: (basics.idle || 0) > 0.002,
+    answers: (basics.moved || 0) > 0 || (basics.seen || 0) > 0,
+    map: !!map.ok && map.colors >= 8, cast: !!cast.ok && cast.colors >= 6,
+    plays: count >= 3 && plays.every((p) => p.ok), winnable,
+  };
+  const passed = plays.filter((p) => p.ok).length;
+  return { checks, score: Object.values(checks).filter(Boolean).length + (count ? passed / count : 0), info, basics, map, cast, plays, passed, errors, winLog: winnable ? pilot.log : null };
+}
+
+const gameFinished = (result) => Object.keys(CHECKS).every((name) => result.checks[name]);
+
+/** What the playtest found, in words. The model reads it, and it is the step's `report`. */
+function gameReport(result) {
+  return [
+    ...Object.keys(result.checks).map((name) => `${result.checks[name] ? "ok  " : "FAIL"}  ${CHECKS[name]}`),
+    ...result.plays.map((p) => `${p.ok ? "ok  " : "FAIL"}  play "${p.name}"${p.ok ? "" : ": " + p.why}${p.log ? ` (autopilot, ${Math.round(p.seconds)} s, ended in scene ${p.after?.scene})` : ""}`),
+    ...result.errors.map((error) => "error: " + error),
+  ].join("\n");
+}
+
+function pictures(result, max = 9) {
+  const all = [["title screen", result.basics.title], ["after Enter + Space", result.basics.start],
+    ...result.plays.map((p) => [(p.ok ? "PASS " : "FAIL ") + p.name, p.picture]),
+    ["show(map)", result.map.picture], ["show(cast)", result.cast.picture]].filter(([, src]) => src);
+  return all.length > max ? [...all.slice(0, max - 2), ...all.slice(-2)] : all;
+}
+
+const fixGoal = (brief, files, result, trouble, wish, sees) => `This page is a game made for the brief below. It was played in a real browser. ${wish ? "Make the requested change." : "Improve it."}
+
+BRIEF
+${brief}${files}
+
+${CONTRACT}
+
+PLAYTEST
+${gameReport(result)}${result.plays.filter((p) => !p.ok && p.after).map((p) => `\nstate after "${p.name}": ${JSON.stringify(p.after).slice(0, 700)}`).join("")}${trouble}
+${wish ? `\nREQUESTED CHANGE\n${wish}\n` : ""}
+${sees ? "The picture shows what the playtest saw. Look at it as a player would. " : ""}${wish ? "Make the requested change completely, and add or adjust the plays so that they prove it. Fix every failure." : "First fix every failure. Then improve the one or two things that hurt the game most: a map that is hard to read, stiff or missing animation, weak drawing, unclear goals, poor feel."} Keep what already works. Change index.html with small hunks and copy the context lines exactly. If nothing is worth changing, answer DONE without a diff.`;
+
+/**
+ * Apply a diff to the page. When one part does not fit, the others go in without it, and a small
+ * model gets the page and the parts that are left, to quote their lines again as they stand there.
+ * It never writes the page itself. → the page, and the parts that fit nowhere.
+ */
+async function applyParts(diff, html, smartapply, ask) {
+  const refuse = async () => { throw new Error("does not fit"); };
+  const apply = async (patch, page) => (await smartapply(patch, { "index.html": page }, { model: GAME_REPAIR_MODEL, apiKey: "host", callLlmForApply: refuse }))["index.html"] || page;
+  try {
+    const whole = await apply(diff, html);
+    if (whole !== html) return { html: whole, missed: [] };
+  } catch { /* part by part */ }
+  const partsOf = (text) => text.split(/^(?=@@ )/m).filter((part) => part.startsWith("@@ ")).map((part) => part.replace(/\n(?:```|diff --git |--- )[\s\S]*$/, "\n"));
+  const each = async (parts) => {
+    const missed = [];
+    for (const part of parts) {
+      try { html = await apply("--- a/index.html\n+++ b/index.html\n" + part.trimEnd() + "\n", html); } catch { missed.push(part.trimEnd()); }
+    }
+    return missed;
+  };
+  let missed = await each(partsOf(diff));
+  if (!missed.length) return { html, missed };
+  const content = `The parts of a diff below do not fit the file, because their context lines or removed lines are not quoted exactly. Write them again as a unified diff of index.html. Copy every context line and removed line from the file character by character, and keep each change as it was meant. Leave out a part whose change is already in the file. Reply with the diff only.
+
+FILE index.html
+${html}
+
+PARTS THAT DO NOT FIT
+${missed.join("\n")}`;
+  try {
+    const reply = await ask({ messages: [{ role: "user", content }] });
+    const again = partsOf(reply.choices[0].message.content);
+    // Nothing usable came back: the parts are still open.
+    if (again.length) missed = await each(again);
+  } catch { /* the main model hears of them */ }
+  return { html, missed };
+}
+
+/**
+ * @param {object} job
+ * @param {string} job.brief what to build. With `start`, what to change.
+ * @param {string} [job.start] a finished page to change instead of building one
+ * @param {Record<string, string>} [job.art] name → data: URL, for the page
+ * @param {string[]} [job.images] what the model sees of them
+ * @param {boolean} [job.sees] the model can look at pictures
+ * @param {number} [job.rounds] how many repairs at most. It stops as soon as every check holds.
+ * @param {(messages: object[], model?: string) => Promise<string>} job.chat
+ * @param {(html: string, method: string, args: any[]) => Promise<any>} job.play
+ * @param {() => Promise<object>} job.patchling
+ */
+async function buildGame({ brief, start, art = {}, images = [], rounds = GAME_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, signal }) {
+  const files = artNote(art), changing = !!start;
+  const chat = (...request) => send(...request).catch((error) => {
+    if (error?.code === "empty-result") error.message = EMPTY; // it keeps what the error knows about the bill
+    throw error;
+  });
+  let html = start;
+  if (!html) {
+    progress("building the game…");
+    const text = "BRIEF\n" + brief + files;
+    const reply = await chat([{ role: "system", content: BUILD }, { role: "user", content: images.length
+      ? [{ type: "text", text }, ...images.map((url) => ({ type: "image_url", image_url: { url } }))] : text }]);
+    html = gamePageOf(reply);
+    if (!html) throw new NanoodleError(reply.trim() ? "the model answered without a page. Choose a model that builds games on its own" : EMPTY, { code: "empty-result" });
+  }
+  const test = async (page) => {
+    const result = await playtestGame(play, page, { art, signal });
+    result.sheet = await Promise.resolve(play(gamePage("", { playtest: true }), "sheet", [pictures(result)])).catch(() => null);
+    return result;
+  };
+  progress("playing it…");
+  let best = { html, result: await test(html) }, trouble = "", wish = changing ? brief : "";
+  let stopped = "";
+  for (let round = 1; round <= rounds && (wish || !gameFinished(best.result)); round++) {
+    signal?.throwIfAborted();
+    const failing = Object.values(best.result.checks).filter((ok) => !ok).length;
+    progress(wish ? "making the change…" : `repair ${round} of ${rounds}: ${failing} check${failing === 1 ? "" : "s"} left…`);
+    const { buildEnvironment, generateDiff, smartapply } = await patchling();
+    const answers = [], ask = (model) => async ({ messages }) => {
+      const text = await chat(messages, model);
+      answers.push(text);
+      return { choices: [{ message: { content: text } }] };
+    };
+    const sheet = best.result.sheet;
+    let diff;
+    try {
+      diff = await generateDiff(buildEnvironment({ "index.html": best.html }), fixGoal(changing ? "Keep the game as it is, except for the requested change." : brief, files, best.result, trouble, wish, sees),
+      { model: "game", apiKey: "host", callLlm: ask(), signal, images: sheet && sees ? [{ media_type: "image/jpeg", data: sheet.split(",")[1] }] : null });
+    } catch (error) {
+      signal?.throwIfAborted();
+      // The game so far is paid for. A repair that cannot be asked for does not lose it.
+      if (wish) throw error;
+      stopped = String(error?.message || error).slice(0, 240);
+      break;
+    }
+    if (!diff.trim()) {
+      if (/\bDONE\b/.test(answers[0] || "")) break;
+      trouble = "\nYour last reply held no diff.";
+      continue;
+    }
+    const { html: next, missed } = await applyParts(diff, best.html, smartapply, ask(GAME_REPAIR_MODEL));
+    signal?.throwIfAborted();
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + missed.join("\n").slice(0, 6000) : "";
+    if (left && next === best.html) { trouble = left; continue; }
+    if (!next || next === best.html) { trouble = "\nYour last diff changed nothing in index.html."; continue; }
+    progress("playing it again…");
+    const result = await test(next);
+    // A wish may cost a check for one round; the repairs that follow bring it back.
+    if (result.score >= best.result.score || (wish && result.checks.runs)) { best = { html: next, result }; trouble = left; wish = ""; }
+    else trouble = "\nYour last diff made it worse and was undone:\n" + gameReport(result).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
+  }
+  if (wish) throw new NanoodleError("the change could not be made: " + (trouble.trim() || "the model sent no edit"), { code: "empty-result" });
+  return { ...best, stopped };
+}
+
+__x.GAME_ROUNDS_MAX = GAME_ROUNDS_MAX; __x.GAME_REPAIR_MODEL = GAME_REPAIR_MODEL; __x.gamePageOf = gamePageOf; __x.playtestGame = playtestGame; __x.gameFinished = gameFinished; __x.gameReport = gameReport; __x.applyParts = applyParts; __x.buildGame = buildGame;
+});
+__def("game-kit.mjs", function (__x, __req) {
+/**
+ * The play kit: runs inside a game's page, before the game's own code. It collects errors, and for a
+ * playtest it replaces the clock, the timers and Math.random, so that a minute of play takes about a
+ * second and gives the same result every time. It presses keys, reads window.game and takes pictures.
+ *
+ * It is sent to the page as text, so it can use nothing from outside this function.
+ */
+function playKit(playtest) {
+  const errors = [], real = { raf: requestAnimationFrame.bind(window), now: performance.now.bind(performance), st: setTimeout.bind(window), DateNow: Date.now };
+  const note = m => { m = String(m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
+  addEventListener("error", e => note(e.target && e.target !== window ? "failed to load " + (e.target.src || e.target.href || e.target.tagName).slice(0, 120) : (e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
+  addEventListener("unhandledrejection", e => note("unhandled rejection: " + (e.reason?.stack || e.reason)));
+  const ce = console.error; console.error = (...a) => { note("console.error: " + a.join(" ")); ce.apply(console, a); };
+  if (!playtest) return;
+  let now = 0, id = 1, seed = 1234567; const t0 = 1.8e12, timers = new Map(), frames = new Map(), images = new Set();
+  Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  performance.now = () => now; Date.now = () => t0 + now;
+  window.requestAnimationFrame = f => (frames.set(id, f), id++); window.cancelAnimationFrame = i => frames.delete(i);
+  const later = every => (f, ms = 0, ...a) => (timers.set(id, { f: typeof f === "function" ? f : () => (0, eval)(f), at: now + Math.max(every ? 1 : 0, +ms || 0), every: every ? Math.max(1, +ms || 0) : 0, a }), id++);
+  window.setTimeout = later(false); window.setInterval = later(true); window.clearTimeout = window.clearInterval = i => timers.delete(i);
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { images.add(this); src.set.call(this, v); } });
+  // A scripted key is not a person's, so the browser would refuse to play sound. Stay silent and note that the game plays a file.
+  let sound = false; HTMLMediaElement.prototype.play = async () => { sound = true; };
+  const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { sound = true; return decode.apply(this, a); };
+  window.alert = m => note("alert(): " + m); window.confirm = () => true; window.prompt = () => "";
+  const guard = (f, ...a) => { try { f(...a); } catch (e) { note(e?.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e); } };
+  const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+  const DT = 1000 / 60, MAX = 300000; let ticks = 0;
+  // Nobody sees most frames of a long play. Skip painting the visible canvas until just before a picture.
+  let quiet = false; const seen = canvasOf => quiet && canvasOf === canvas();
+  for (const m of ["fillRect", "strokeRect", "clearRect", "fill", "stroke", "drawImage", "fillText", "strokeText", "putImageData"]) { const f = CanvasRenderingContext2D.prototype[m]; CanvasRenderingContext2D.prototype[m] = function (...a) { if (!seen(this.canvas)) return f.apply(this, a); }; }
+  // Long waits and autopilots use longer frames, never above the 50 ms that a game has to accept.
+  async function step(ms, dt = ms > 3000 ? 50 : DT) {
+    const end = now + ms;
+    while (now < end - .01) {
+      if (ms > 1000) quiet = end - now > 250;
+      now += Math.min(dt, end - now);
+      for (const [i, t] of [...timers]) if (timers.has(i) && t.at <= now) { if (t.every) t.at += t.every; else timers.delete(i); guard(t.f, ...t.a); }
+      const due = [...frames.values()]; frames.clear(); for (const f of due) guard(f, now);
+      if (++ticks % 6 === 0) await breathe();
+    }
+  }
+  const canvas = () => document.querySelector("canvas#game") || document.querySelector("canvas");
+  const LEGACY = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, Enter: 13, Escape: 27, ShiftLeft: 16 };
+  function key(type, code) {
+    const k = code === "Space" ? " " : /^Key/.test(code) ? code.slice(3).toLowerCase() : /^Digit/.test(code) ? code.slice(5) : code.replace(/(Left|Right)$/, m => /^Arrow/.test(code) ? m : "");
+    const e = new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }), kc = LEGACY[code] || (/^Key/.test(code) ? code.charCodeAt(3) : 0);
+    Object.defineProperty(e, "keyCode", { get: () => kc }); Object.defineProperty(e, "which", { get: () => kc });
+    guard(() => (document.activeElement && document.activeElement !== document.body ? document.activeElement : canvas() || document.body).dispatchEvent(e));
+  }
+  function pointer(type, x, y) {
+    const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(), o = { clientX: r.left + x / c.width * r.width, clientY: r.top + y / c.height * r.height, bubbles: true, cancelable: true, button: 0, buttons: /up|click/.test(type) ? 0 : 1, pointerId: 1, pointerType: "mouse", isPrimary: true };
+    guard(() => c.dispatchEvent(/^pointer/.test(type) ? new PointerEvent(type, o) : new MouseEvent(type, o)));
+  }
+  async function act(steps) {
+    for (const s of Array.isArray(steps) ? steps : []) {
+      const [a, b, c] = Array.isArray(s) ? s : [s];
+      if (a === "wait") await step(Math.min(MAX, +b || 0));
+      else if (a === "tap") { key("keydown", b); await step(80); key("keyup", b); await step(60); }
+      else if (a === "click") { for (const t of ["pointerdown", "mousedown"]) pointer(t, b, c); await step(60); for (const t of ["pointerup", "mouseup", "click"]) pointer(t, b, c); await step(60); }
+      else { const ks = String(a).split("+"); ks.forEach(k => key("keydown", k)); await step(Math.min(MAX, +b || 100)); ks.forEach(k => key("keyup", k)); await step(DT); }
+    }
+  }
+  // An autopilot: called every 100 ms of game time with the state, returns the keys to hold, null to stop.
+  async function drive(next, seconds, film) {
+    quiet = !film; const held = new Set(), log = [], n = Math.min(MAX / 100, Math.round((+seconds || 120) * 10));
+    for (let i = 0; i < n; i++) {
+      let want = next(i); if (want === null || want === undefined) break; want = [].concat(want).flatMap(k => String(k).split("+")).filter(Boolean); log.push(want.join("+"));
+      for (const k of [...held]) if (!want.includes(k)) { held.delete(k); key("keyup", k); } for (const k of want) if (!held.has(k)) { held.add(k); key("keydown", k); }
+      await step(100, 100 / 3);
+    }
+    for (const k of held) key("keyup", k); quiet = false; await step(200); return log;
+  }
+  function shot(w = 640) { const c = canvas(); if (!c || !c.width) return null; const o = document.createElement("canvas"); o.width = w; o.height = Math.round(w * c.height / c.width); const x = o.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingEnabled = c.width > w; try { x.drawImage(c, 0, 0, o.width, o.height); } catch (e) { note(e); } return o; }
+  function look(o) { if (!o) return { colors: 0 }; const s = document.createElement("canvas"); s.width = 96; s.height = 54; const x = s.getContext("2d", { willReadFrequently: true }); x.drawImage(o, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data, set = new Set(); for (let i = 0; i < d.length; i += 4) set.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return { colors: set.size, d }; }
+  const differ = (a, b) => { if (!a.d || !b.d) return 0; let n = 0; for (let i = 0; i < a.d.length; i += 4) if (Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]) > 24) n++; return n / (a.d.length / 4); };
+  const clone = v => { try { return v === undefined ? null : JSON.parse(JSON.stringify(v)); } catch (e) { return { unreadable: String(e) }; } };
+  const state = () => { let s = null; guard(() => { s = clone(window.game?.state?.()); }); return s; };
+  async function ready() {
+    for (let i = 0; i < 100 && document.readyState !== "complete"; i++) await new Promise(r => real.st(r, 20));
+    for (let i = 0; i < 100 && [...images].some(m => !m.complete); i++) await new Promise(r => real.st(r, 20));
+    await breathe(); await step(400);
+  }
+  window.__kit = {
+    async info() { await ready(); const g = window.game || {}; return { canvas: canvas() ? [canvas().width, canvas().height] : null, state: state(), plays: (Array.isArray(g.plays) ? g.plays : []).map(p => String(p?.name || "play")), views: ["map", "cast"].filter(() => typeof g.show === "function"), errors }; },
+    // The page's own checks, which the game cannot influence: painted, moves by itself, answers the keys.
+    async basics() {
+      await ready(); const a = shot(), la = look(a), s0 = state(); await step(700); const lb = look(shot());
+      const out = { title: a?.toDataURL("image/jpeg", .85), colors: la.colors, idle: differ(la, lb) };
+      await act([["tap", "Enter"], ["wait", 300], ["tap", "Space"], ["wait", 900]]); const b = shot(), l0 = look(b), s1 = state(); out.start = b?.toDataURL("image/jpeg", .85); out.colors = Math.max(out.colors, l0.colors);
+      const px = s => { const p = s?.player; return p && Number.isFinite(p.x) ? [p.x, p.y] : null; }; let moved = 0, seen = 0;
+      for (const k of ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]) { const p = px(state()), l = look(shot()); await act([[k, 500]]); const q = px(state()); if (p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3) moved++; if (differ(l, look(shot())) > .01) seen++; }
+      return { ...out, moved, seen, sound, end: shot()?.toDataURL("image/jpeg", .85), s0, s1, s2: state(), errors };
+    },
+    async play(i) {
+      await ready(); const p = window.game?.plays?.[i]; const before = state(), t = real.now(); let ok = false, why = "";
+      let log = null; if (typeof p?.steps === "function") log = await drive(i => { try { return p.steps(state(), i); } catch (e) { note("autopilot threw " + e); return null; } }, p.seconds); else await act(p?.steps); const after = state();
+      try { const r = p.check(before, after); ok = r === true; why = ok ? "" : String(r).slice(0, 300); } catch (e) { why = "check threw " + e; }
+      return { name: String(p?.name), log, ok, why, sound, before, after, picture: shot()?.toDataURL("image/jpeg", .85), seconds: now / 1000, realMs: Math.round(real.now() - t), errors };
+    },
+    // The recorded keys again on a fresh page, without the autopilot: a win that was not played does not repeat.
+    async replay(log, every = 0) { await ready(); const film = []; await drive(i => { if (every && i % every === 0) film.push(shot().toDataURL("image/jpeg", .8)); return i < log.length ? log[i] : null; }, log.length / 10 + 1, every); return { state: state(), picture: shot()?.toDataURL("image/jpeg", .85), film, errors }; },
+    async view(name) { await ready(); let ok = true; try { const r = window.game.show(name); if (r?.then) await r; } catch (e) { ok = false; note("show(" + name + ") threw " + e); } if (frames.size && ok) { /* the picture is what show() left on the canvas */ } return { name, ok, picture: shot(960)?.toDataURL("image/jpeg", .88), colors: look(shot()).colors, errors }; },
+    // One picture of everything a playtest saw: [label, data URL] pairs.
+    async sheet(tiles, width = 520) {
+      const all = (await Promise.all(tiles.map(async ([label, src]) => { const image = new Image(); image.src = src; try { await image.decode(); return { label, image }; } catch { return null; } }))).filter(Boolean);
+      if (!all.length) return null;
+      const cols = Math.min(3, all.length), tall = i => Math.round(width * i.height / i.width), h = Math.max(...all.map(t => tall(t.image))) + 24;
+      const c = document.createElement("canvas"); c.width = width * cols; c.height = h * Math.ceil(all.length / cols);
+      const x = c.getContext("2d"); x.fillStyle = "#111"; x.fillRect(0, 0, c.width, c.height); x.font = "15px sans-serif";
+      all.forEach(({ label, image }, k) => { const left = k % cols * width, top = Math.floor(k / cols) * h; x.drawImage(image, left + 2, top + 22, width - 4, tall(image) - 4); x.fillStyle = /^FAIL/.test(label) ? "#f77" : "#fff"; x.fillText(label.slice(0, 64), left + 6, top + 16); });
+      return c.toDataURL("image/jpeg", .85);
+    },
+  };
+  // In a frame the player asks by message. In a page of its own it calls the kit itself.
+  if (parent !== window) {
+    const kit = window.__kit, tell = m => parent.postMessage(m, "*");
+    addEventListener("message", async e => {
+      if (e.source !== parent || !Object.hasOwn(kit, e.data?.kit)) return;
+      try { tell({ kit: "done", value: await kit[e.data.kit](...e.data.args) }); } catch (error) { tell({ kit: "failed", message: String(error) }); }
+    });
+    tell({ kit: "ready" });
+  }
+}
+
+/** Nothing in a game's page may load or send anything. */
+const GAME_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:";
+
+/** The page with the kit, or only its wired files under window.art, in front of everything else. */
+function gamePage(html, { art = {}, playtest = false } = {}) {
+  const files = JSON.stringify(art).replace(/</g, "\\u003c");
+  const head = `<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script id="nanoodle-files">window.art=${files};${playtest ? `(${playKit})(true)` : ""}<\/script>`;
+  const doctype = /^\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i.exec(html);
+  const cut = doctype ? doctype[0].length : 0;
+  return (cut ? html.slice(0, cut) : "<!doctype html>") + head + html.slice(cut);
+}
+
+/** A page from gamePage() taken apart again: what the model wrote, and the files that came with it. */
+function unpackGame(page) {
+  const head = /<meta http-equiv="Content-Security-Policy" content="[^"]*"><script id="nanoodle-files">window\.art=(.*?);<\/script>/s.exec(page);
+  if (!head) return { html: page, art: {} };
+  let art = {};
+  try { art = JSON.parse(head[1]); } catch { /* not ours after all */ }
+  return { html: page.replace(head[0], () => ""), art };
+}
+
+__x.playKit = playKit; __x.GAME_CSP = GAME_CSP; __x.gamePage = gamePage; __x.unpackGame = unpackGame;
 });
 __def("sprite-slices.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -10603,7 +11155,7 @@ const PROMPT_CAPS = {
 // the types that take no prompt (transcribe) — chat is present so promptCap can say "no" for it:
 // an LLM's own limit is tokens, and it is never the node being fitted.
 const CAP_KIND = {
-  llm: "chat", vision: "chat",
+  llm: "chat", vision: "chat", game: "chat",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio",
@@ -12747,5 +13299,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-306966eedba3";
+  window.NanoodleEngine.version = "src-3691672ce9a8";
 })();
