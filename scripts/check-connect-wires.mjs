@@ -166,7 +166,8 @@ ok(vm.runInContext("lid", ctx) === 3, "connect retains a safe next counter after
   is("two separate Decides", draw(["d.yes>a.p", "e.no>b.p"], "a", "b"), "b");
   is("a Decide on one side of another", draw(["d.yes>a.p", "d.no>e.text", "e.yes>b.p"], "a", "b"), "a+b!");
   is("a step both sides feed", draw(["d.yes>a.p", "d.no>b.p", "a>x.p", "b>x.p"], "a", "x"), "x");
-  is("the two ports themselves", draw([], "d.yes", "d.no"), "d+d!");
+  is("from yes to no of the same Decide", draw([], "d.yes", "d.no"), "d");
+  is("a side joined to the port of the other", draw(["d.yes>a.p"], "a", "d.no"), "a+d!");
   is("the same wire again", draw(["d.yes>a.p", "d.no>b.p"], "a", "a"), "a");
   is("a loop in a loaded file", draw(["d.yes>a.p", "b>c.p", "c>b.p"], "a", "b"), "b");
 }

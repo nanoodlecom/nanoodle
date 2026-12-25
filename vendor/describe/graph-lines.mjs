@@ -28,7 +28,8 @@ export const guide = (file) => String.raw`The workflow lives in ${file}, a SIMPL
   node n5 image              a node: its id, then its type
   n5.size = "1024x1024"      one field of node n5. The value is JSON on ONE line: write a line break as \n and a quote as \"
   n5.prompt <- n4.text       a wire INTO the prompt port of n5 FROM the text port of n4. An input port holds one wire,
-                             and a wire wins over a field of the same name
+                             and a wire wins over a field of the same name. Only the two sides of a branching decide can
+                             meet in one input: one wire from a step behind its yes, one from a step behind its no
 Every line starts with the id of the node it belongs to. There are no braces, no indentation and no commas between lines.
 - To change a field or a wire, remove its line and add the new one.
 - To add a node, add its node line, then its fields and its incoming wires, at the end of the file.
@@ -100,8 +101,9 @@ function readRows(rows, known, was) {
 /** Whether a patch edits the JSON the planner used to be shown. */
 export const isJson = (patch) => /^[-+]\s*(?:"[^"]*"\s*:|[{}[\]]+,?\s*$)/m.test(patch);
 
-/** The graph with a unified diff of toLines(graph) applied. Throws, with the reason, when the diff is not clear. */
-export function applyLinesDiff(graph, patch) {
+/** The graph with a unified diff of toLines(graph) applied. Throws, with the reason, when the diff is not clear.
+ *  A new wire takes the place of the one in its input. With both = true they all stay, for the caller to sort out. */
+export function applyLinesDiff(graph, patch, both = false) {
   const minus = [], plus = [], context = [];
   for (const line of patch.split(/\r?\n/)) {
     const mark = /^(?:--- |\+\+\+ )/.test(line) ? '@' : line[0], text = line.slice(1);
@@ -119,6 +121,7 @@ export function applyLinesDiff(graph, patch) {
   const need = (s) => nodes.get(s.id) || fail(`there is no node ${s.id}`);
   const seen = new Map();
   for (const s of added) {
+    if (both && s.kind === 'wire') continue;
     const v = JSON.stringify([s.type, s.from, s.value]);
     if (seen.has(s.key) && seen.get(s.key) !== v) fail(`it gives two different new values for ${s.name}`);
     seen.set(s.key, v);
@@ -165,7 +168,7 @@ export function applyLinesDiff(graph, patch) {
   for (const s of added) {
     if (s.kind === 'node') continue;
     const n = need(s);
-    if (s.kind === 'wire') { wires = wires.filter((l) => l.to !== s.to).concat({ from: s.from, to: s.to }); continue; }   // an input holds one wire, as on the canvas
+    if (s.kind === 'wire') { wires = wires.filter((l) => l.to !== s.to || (both && l.from !== s.from)).concat({ from: s.from, to: s.to }); continue; }   // an input holds one wire, as on the canvas
     const old = was.get(s.id)?.get(s.field);   // a number written where text was stays text
     n.fields.set(s.field, typeof old === 'string' && /^(?:number|boolean)$/.test(typeof s.value) ? String(s.value) : s.value);
   }

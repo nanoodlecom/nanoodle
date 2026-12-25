@@ -12288,8 +12288,10 @@ function allocateLinkId(reserved){
 
 // Two wires into one input can both stay when they come from opposite sides of the same Decide: a run uses only one
 // of them. Returns that Decide. This reads the wires the way planBranches does when it picks the side during a run.
+// Both ports of one Decide wired straight into an input would run the step on either answer: there a new wire replaces.
 function splitBetween(a, b, links = graph.links, find = byId){
   const fork = (l)=>{ const s = /^(yes|no)$/.test(l.from.port) && find(l.from.node); return s?.type==="decide" && s.fields?.branch===true ? s : null; };
+  if(fork(a) && fork(a)===fork(b)) return null;
   return [...new Set([a, b, ...links].map(fork))].find(d=> d && ["yes","no"].every(side=>{
     const seen = new Map();                          // step → does a Decide route it, and is it off on this side
     const off = (l)=> fork(l)===d ? l.from.port!==side : step(l.from.node).off;
@@ -14447,6 +14449,24 @@ function unconditionalInputConflict(links, byId, ids){
   }
   return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
 }
+// Two wires can share an input when a Decide runs only one of them (splitBetween). Without the wire that put one on its
+// side, both can bring a value whenever the step runs. It would stop there, with the steps before it already paid for.
+// Tries every set of answers the way a run reads them (plan() is a fresh planBranches) and returns what the step would say.
+function neverOneWire(plan, order){
+  const shared = order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id)), stuck = new Map(), fine = new Set();
+  const asked = order.filter(id=> byId(id)?.type==="decide" && byId(id).fields?.branch===true);
+  if(!shared.length || asked.length>8) return null;
+  for(let set=0; set < 1<<asked.length; set++){
+    const branches = plan(), answer = (id)=> ({ decision:{ branch: set>>asked.indexOf(id) & 1 ? "yes" : "no" } });
+    for(const id of order){
+      const active = branches?.activeLinks(id, answer);
+      if(!active || !shared.includes(id)) continue;
+      const both = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
+      if(both) stuck.set(id, both); else fine.add(id);
+    }
+  }
+  return stuck.get([...stuck.keys()].find(id=> !fine.has(id))) || null;
+}
 // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
 // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
 // just says whether the step runs.
@@ -14573,6 +14593,8 @@ async function runGroup(seedIds, ctx){
         const engine = await loadNjsEngine();
         if(!engine?.planBranches) throw new Error("Branch routing is unavailable. Reload to run this workflow.");
         branches = engine.planBranches(graph, order);
+        const stuck = typeof neverOneWire==="function" && neverOneWire(()=> engine.planBranches(graph, order), order);
+        if(stuck) throw new Error(stuck);
       }catch(err){ seedSet.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
     }
     cyclic.forEach(id=> setStatus(byId(id), "error", "cycle detected"));
@@ -26419,15 +26441,22 @@ $("signout").onclick = ()=> setKey(null);
     return node;
   }
 
+  function wireEnds(l){
+    const end = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
+    return { from:end(l.from), to:end(l.to) };
+  }
   // An input holds one wire, so a new wire takes the place of the one that was there, as it does by hand (connect()).
-  function replaceWires(links, before){
-    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`), out = [];
+  // Two wires from opposite sides of a Decide both stay, as they do there.
+  function replaceWires(links, before, nodes){
+    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`);
+    const ends = new Map(links.map(l=>[l, wireEnds(l)])), all = [...ends.values()], find = id=> nodes.find(n=> String(n.id)===id);
+    let out = [];
     for(const l of links){
-      const i = out.findIndex(o=> o.to===l.to);
-      if(i<0 || (fresh(l) && fresh(out[i]) && l.from!==out[i].from)) out.push(l);   // two new wires for one input: validate says so
-      else if(fresh(l) || !fresh(out[i])) out[i] = l;
+      const rivals = out.filter(o=> o.to===l.to && !splitBetween(ends.get(o), ends.get(l), all, find));
+      if(!rivals.length || (fresh(l) && rivals.some(o=> fresh(o) && o.from!==l.from))) out.push(l);   // two new wires for one input: validate says so
+      else if(fresh(l) || !rivals.some(fresh)) out = out.map(o=> o===rivals[0] ? l : o).filter(o=> !rivals.includes(o));
     }
-    return out;
+    return out.length<links.length ? replaceWires(out, before, nodes) : out;   // a wire that went may have been what put another on its side
   }
 
   // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
@@ -26482,8 +26511,7 @@ $("signout").onclick = ()=> setKey(null);
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
       || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
         : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
-    const held = new Set(), ends = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
-    const wires = (simple.links||[]).map(l=>({ from:ends(l.from), to:ends(l.to) }));
+    const held = new Set(), wires = (simple.links||[]).map(wireEnds);
     for(const [i, l] of (simple.links||[]).entries()){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
@@ -26651,8 +26679,8 @@ RULES for the diff:
     } });
     if(!lines) return applyJson(gd, rawDiff, json, prevSimple, key, model);
     try{
-      const next = lines.applyLinesDiff(prevSimple, rawDiff);
-      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links) } };
+      const next = lines.applyLinesDiff(prevSimple, rawDiff, true);
+      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links, next.nodes) } };
     }catch(e){
       if(!lines.isJson(rawDiff)) throw unusable(e.message);
     }
@@ -26679,7 +26707,7 @@ RULES for the diff:
       catch(e){ throw unusable("the edited file is not valid JSON: "+e.message); }
     }
     if(!next || !Array.isArray(next.nodes)) throw unusable("the edited file has no list of nodes");
-    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links) } }; }
+    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links, next.nodes) } }; }
     catch(_){ throw unusable("a node or link in the edited file has the wrong shape"); }
   }
 

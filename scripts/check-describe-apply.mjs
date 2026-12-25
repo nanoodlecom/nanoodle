@@ -77,7 +77,7 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["splitBetween", "strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
+const COPILOT_FNS = ["splitBetween", "strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "wireEnds", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
@@ -256,12 +256,19 @@ function runInvariants(mod) {
     const fork = [{ id: "d", type: "decide", fields: { mode: "yesno", branch: true } }, ...["a", "b"].map((id) => ({ id, type: "llm", fields: {} })), { id: "v", type: "tts", fields: {} }];
     const met = validate({ nodes: fork, links: L("d.yes>a.prompt", "d.no>b.prompt", "a.text>v.prompt", "b.text>v.prompt") }).errs;
     if (met.length) F.push(`WIRES: the two sides of a Decide in one input were refused (${met})`);
-    const swap = (links, before) => replaceWires(L(...links), L(...before)).map((l) => l.from + ">" + l.to).join();
+    const swap = (links, before) => replaceWires(L(...links), L(...before), [...nodes, ...fork]).map((l) => l.from + ">" + l.to).join();
+    const sides = ["d.yes>a.prompt", "d.no>b.prompt"], [a, b] = ["a.text>v.prompt", "b.text>v.prompt"];
     for (const [what, got, want] of [
       ["a new wire after the old one", swap(["n2.image>n3.image", "n5.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],
       ["a new wire before the old one", swap(["n5.image>n3.image", "n2.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],
       ["the same wire twice", swap(["n2.image>n3.image", "n2.image>n3.image"], []), "n2.image>n3.image"],
       ["two new wires", swap(["n2.image>n3.image", "n5.image>n3.image"], []), "n2.image>n3.image,n5.image>n3.image"],
+      ["the two sides of a Decide, both there before", swap([...sides, a, b], [...sides, a, b]), [...sides, a, b].join()],
+      ["the second side added to the first", swap([...sides, a, b], [...sides, a]), [...sides, a, b].join()],
+      ["the second side written first", swap([...sides, b, a], [...sides, a]), [...sides, b, a].join()],
+      ["a wire that replaces both sides", swap([...sides, a, b, "n1.text>v.prompt"], [...sides, a, b]), [...sides, "n1.text>v.prompt"].join()],
+      ["both sides once the Decide no longer picks one", swap(["n1.text>a.prompt", ...sides, a, b], [...sides, a, b]), ["n1.text>a.prompt", sides[1], b].join()],
+      ["from yes to no", swap(["d.yes>a.prompt", "d.no>a.prompt"], ["d.yes>a.prompt"]), "d.no>a.prompt"],
     ]) if (got !== want) F.push(`WIRES: ${what}: ${got}, want ${want}`);
   }
 
