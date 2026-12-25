@@ -229,7 +229,7 @@ for (const [name, src, end] of [["editor", IDX, "function nodeUnitUsd("], ["play
     block(PLAY, "function dimNum(v){"),
     block(PLAY, "function nearestDimOption(cur, options, def){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function dimOptionsFromItem(type, m){"),
+    block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
     block(PLAY, "async function videoDimParams(n){"),
     "var CAT = {};",
     "async function rawCatItem(kind, id){ return CAT[kind+':'+id] || null; }",

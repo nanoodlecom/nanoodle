@@ -145,7 +145,7 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function dimOptionsFromItem(type, m){"),
+    block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
     block(PLAY, "function snapImageSize(n, raw){"),
   ].join("\n");
   const ctx = { console, Math };
@@ -705,8 +705,8 @@ vm.runInContext([
   if (!/refreshDims\(n\)/.test(pick)) fail("editor: the model picker no longer rebuilds dims");
   else ok("editor: the model picker rebuilds dims on pick");
 
-  const optsBody = block(IDX, "function refreshModelOpts(n){");
-  if (!/nearestDimOption\(/.test(optsBody)) fail("editor: refreshModelOpts no longer clamps quality/mode selects");
+  const optsBody = block(IDX, "function pruneModelOpts(cur, type, model){");
+  if (!/pruneModelOpts\(cur/.test(block(IDX, "function refreshModelOpts(n){")) || !/nearestDimOption\(/.test(optsBody)) fail("editor: refreshModelOpts no longer clamps quality/mode selects");
   else ok("editor: refreshModelOpts clamps catalog selects (quality/mode)");
 }
 
@@ -758,7 +758,7 @@ vm.runInContext([
     fail("editor: dimDefs no longer treats inpaint as an image-size node");
   } else ok("editor: dimDefs treats inpaint like image/edit");
 
-  if (!/type==="image" \|\| type==="edit" \|\| type==="inpaint"/.test(block(PLAY, "function dimOptionsFromItem(type, m){"))) {
+  if (!/type==="image" \|\| type==="edit" \|\| type==="inpaint"/.test(block(PLAY, "function dimOptionsFromItem(type, m, fields){"))) {
     fail("play: dimOptionsFromItem no longer treats inpaint as an image-size node");
   } else ok("play: dimOptionsFromItem treats inpaint like image/edit");
 
@@ -777,8 +777,8 @@ vm.runInContext([
   }
 
   const njsIdx = block(IDX, "function njsRunFor(type, rn, inp, n){");
-  if (!/type==="image" \|\| type==="edit" \|\| type==="inpaint"/.test(njsIdx) || !/applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\)/.test(njsIdx)) {
-    fail("editor: njsRunFor no longer snaps leftover image/edit/inpaint size before the library send");
+  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\);/m.test(njsIdx)) {
+    fail("editor: njsRunFor no longer snaps leftover image and video dimensions before the library send");
   } else ok("editor: njsRunFor snaps leftover size on the default (njs) paid path");
 
   const njsPlay = block(PLAY, "function njsRunFor(type, rn, inp, runKey");

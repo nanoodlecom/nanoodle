@@ -80,7 +80,7 @@ function loadPlayHelpers() {
     block(PLAY, "function aspectFromParams(sp){"),
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
-    block(PLAY, "function dimOptionsFromItem(type, m){"),
+    block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
   ].join("\n");
   const ctx = { console, Math };
   vm.createContext(ctx);

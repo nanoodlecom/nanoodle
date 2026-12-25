@@ -149,8 +149,8 @@ const REAL = [
   grab(/const DURATION_FALLBACK = [^\n]*;/, "DURATION_FALLBACK"),
   grab(/const dimNum = [^\n]*;/, "dimNum"),
   extractConst("DIM_TIER_PX"),
-  extractFn("dimShape"), extractFn("nearestDimOption"), extractFn("applyDimFields"),
-  extractFn("selOpts"), extractFn("paramDef"), extractFn("dimDefs"),
+  extractFn("dimShape"), extractFn("sizeInShape"), extractFn("nearestDimOption"), extractFn("applyDimFields"),
+  extractFn("selOpts"), extractFn("paramDef"), extractFn("dimDefs"), extractFn("videoDimParams"), extractFn("videoLoraOn"), extractFn("rangeDurOpts"), extractFn("checkAvatarAudio"),
   extractFn("numRangeDim"), extractFn("clampNumDim"), extractFn("videoMultiplierDim"),   // number-range duration + Samples dims (SFX 2.0)
   extractFn("audioIsSfx"), extractFn("audioMultiplierSpec"), extractFn("audioUploadFormat"),   // njsRunFor's SFX veto
   grab(/const portIdx = [^\n]*/, "portIdx"),
@@ -494,6 +494,33 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
   }
 }
 
+// A length and resolution left from another video model are snapped before the library posts them (the built-in
+// senders do it in videoDimParams, see check-model-knob-clamp).
+{
+  const pick = (...values) => ({ type: "select", options: values.map((value) => ({ value, label: value })), default: values[0] });
+  const prevRaw = RAW_CAT["/api/v1/video-models"];
+  try {
+    // Kling 4.5 Preview lists its resolutions as a bare enum
+    for (const resolutions of [pick("480p", "720p"), { type: "string", enum: ["480p", "720p"], default: "720p" }])
+    for (const [type, inp] of [["tvideo", {}], ["ivideo", { image: IMG }], ["vedit", { video: "https://cdn.example.test/in.mp4" }], ["lipsync", { image: IMG, audio: "https://cdn.example.test/in.mp3" }]]) {
+      const parameters = { duration: pick("5", "10"), resolution: resolutions };
+      RAW_CAT["/api/v1/video-models"] = [{ id: "short-clips", capabilities: { image_to_video: true }, supported_parameters: { parameters } }];
+      const n = { id: "n1", type, fields: { model: "short-clips", prompt: "walk", duration: "20", resolution: "4k" } };
+      calls.length = 0;
+      const ctx = makeCtx({ flagOn: true });
+      ctx.catalogs.video = [{ id: "short-clips", i2v: true, params: parameters, defaults: {} }];
+      await ctx.njsRunFor(type, n, inp, n)().catch(() => {});   // only the request matters here
+      const post = calls.find((x) => /generate-video$/.test(x.url) && x.body);
+      assert.ok(post, type + " posted a request");
+      const { duration, resolution } = JSON.parse(post.body);
+      assert.ok(["5", "10", undefined].includes(duration && String(duration)) && ["480p", "720p"].includes(resolution), `${type} posted leftover sizes: ${post.body}`);
+    }
+    console.log("✓ leftover 20 s 4k is snapped for every video step before the library posts it");
+  } finally {
+    RAW_CAT["/api/v1/video-models"] = prevRaw;
+  }
+}
+
 // guards: keyless session never delegates; drift preflight blocks BEFORE any paid request
 {
   const keyless = makeCtx({ flagOn: true, key: null });
@@ -709,6 +736,34 @@ console.log("✓ a credential switch pauses the accepted job for the owning acco
   await assert.rejects(run, {code:"credential-changed"});
 }
 console.log("✓ editor delegation checks the credential before starting paid work");
+
+// The library runs on the settings this page resolved: no aspect for a model that lists none, a combined size it does
+// not know yet, and nothing at all when the audio is longer than the avatar takes.
+{
+  const on = makeCtx({flagOn:true}), seen = [];
+  const size = {type:"select", default:"720p_16:9", options:[{value:"720p_16:9"}, {value:"720p_9:16"}]};
+  on.catalogs.video = [{id:"fixed", params:{}}, {id:"sized", params:{size}}, {id:"avatar", params:{}, i2v:true, audioMax:30}];
+  on.njsCtx = () => ({ runNode:(run) => run(), video:(model, prompt, opts) => { seen.push(opts); return "https://cdn.example/clip.mp4"; } });
+  on.NanoodleEngine.RUNNERS.tvideo = (n, inp, ctx) => ctx.video(n.fields.model, "", { aspect_ratio:n.fields.aspect, extra:{ size:"stale" } });
+  on.NanoodleEngine.RUNNERS.lipsync = () => { seen.push("avatar"); };
+  const run = (type, fields, inp = {}) => { const n = {id:"n1", type, fields}; return on.njsRunFor(type, n, inp, n)().then(() => n); };
+  const n = await run("tvideo", {model:"fixed", aspect:"9:16"});
+  assert.equal(seen[0].aspect_ratio, "", "an aspect the model does not list never reaches the library");
+  assert.equal(n.fields.aspect, "9:16", "the graph keeps it");
+  await run("tvideo", {model:"unknown", aspect:"9:16"});
+  assert.equal(seen[1].aspect_ratio, "9:16", "an unknown model still gets it");
+  await run("tvideo", {model:"sized", size:"720p_9:16"});
+  assert.equal(seen[2].extra.size, "720p_9:16");
+  await run("tvideo", {model:"sized", aspect:"9:16"});
+  assert.equal(seen[3].extra.size, "720p_9:16", "a saved portrait shape carries over to the size");
+  on.cleanVoiceMediaSeconds = async () => 31;
+  await assert.rejects(run("lipsync", {model:"avatar"}, {audio:"https://cdn.example/voice.mp3"}), /31|takes up to/);
+  assert.equal(seen.length, 4, "a too long track sends nothing");
+  on.cleanVoiceMediaSeconds = async () => null;
+  await run("lipsync", {model:"avatar"}, {audio:"https://cdn.example/voice.mp3"});
+  assert.equal(seen[4], "avatar", "a length the browser cannot read goes to the model");
+}
+console.log("✓ editor delegation leaves out an unlisted aspect, adds a combined size and stops at a too long track");
 
 // The library alone gives up after 60 checks in a row that fail. The editor waits, like its built-in poll.
 {
