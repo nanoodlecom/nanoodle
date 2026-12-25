@@ -10717,6 +10717,7 @@ function openTextureMaker(n, toggle, useImage){
   const dialog = $("texstudio"), life = new AbortController(), listen = { signal:life.signal }, past = [];
   const own = textureRecipe(n.fields.texture);
   let want = own ? textureChosen(own) : {...(textureChoice || textureChosen({v:1, a:50, b:-1, mix:.5, seed:1, size:256}))};
+  if(n.card) want.size = 512;                              // a QR code draws the material at its own scale, so there is none to choose
   // `shown` is the finished picture and the history that led to it. `slot` is the end of a blend that the shelf changes,
   // the second one on a blend, as it was when the partner was picked. `early` marks a close-up standing in for a larger picture.
   let T = null, shown = null, job = null, slot = want.b===-1 ? "a" : "b", picking = false, tiled = false, full = false, early = false, walking = "", noted = 0;
@@ -10821,7 +10822,7 @@ function openTextureMaker(n, toggle, useImage){
     const count = finds.filter(f=> !f.gone).length;
     at("finds").hidden = !count && box!=="finds"; at("finds").setAttribute("aria-pressed", box==="finds");
     one(".txcount").textContent = count;
-    textureChoice = {...want, round:0};
+    textureChoice = {...want, round:0, ...(n.card ? { size:textureChoice?.size || 256 } : {})};
     if(!T) return;
     at("rel").disabled = false;
     one(".txname").textContent = caption(want);
@@ -11282,6 +11283,7 @@ function openTextureMaker(n, toggle, useImage){
   // Someone with finds, or on a texture that used them, has the whole studio from the start.
   dialog.classList.toggle("txdeep", !!finds.length || textureRecipeOf(want).v===2);
   if(own && n.fields.image){ ghost.style.backgroundImage = `url("${n.fields.image}")`; ghost.hidden = false; }   // the card's own picture, at once
+  one(".tx-scale").hidden = !!n.card;
   dialog.showModal(); dialog.focus({preventScroll:true});
   sync(); draw();
 }
