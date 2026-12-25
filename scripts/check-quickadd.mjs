@@ -77,6 +77,7 @@ vm.createContext(ctx);
 const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
   extractFn(SRC, "spriteNumber") + "\n" +
+  SRC.match(/^const QR_TEXTURES = [\s\S]*?(?=^function mountQr\()/m)[0] + "\n" +   // what the QR code card's body draws its two sides with
   extractObj(SRC, "const NODE_TYPES = {") + "\n" +
   "const ADD_GROUPS = ['Inputs','Text','Image','Video','Audio','3D','Notes'];\n" +
   SRC.match(/^const MAX_FRAMES = \d+;$/m)[0] + "\n" +

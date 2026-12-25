@@ -8570,7 +8570,7 @@ const NODE_TYPES = {
       ${qrSideHTML(n,0)}${qrSideHTML(n,1)}
       <div data-qr-place hidden><label>Place on the picture</label><select data-f="place">${optsHTML([["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], n.fields.place||"bottom right")}</select></div>
       <div class="fhint" data-qr-hint>Scan it with your phone before you print it.</div>`,
-    mount:mountQr,
+    mount:(n)=> mountQr(n),
     async run(n, inp){
       const url = "./vendor/qr/qr.mjs", Q = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
       const hint = (text)=>{ const el = byId(n.id)?.el?.querySelector("[data-qr-hint]"); if(el) el.textContent = text; };
