@@ -267,13 +267,13 @@ export function trimPlan({ width, height, fps = 30, seconds, size = "send", soun
   const good = (at, rate, share) => clamp(at.width * at.height * rate * share, 2e5, 4e7);
   if (size !== "send") {
     const at = fit(size === "keep" ? 4096 : number(size, 1280)), rate = Math.min(60, fps);
-    return { ...at, fps: rate, bitrate: Math.round(good(at, rate, .2)) };   // as Combine encodes
+    return { ...at, fps: rate, most: 60, bitrate: Math.round(good(at, rate, .2)) };   // as Combine encodes
   }
   // The largest picture that still looks right with the bits there are.
   const rate = Math.min(30, fps), bits = (room * .92 - sound) * 8 / seconds;
   for (const side of SIDES) {
     const at = fit(side), need = at.width * at.height * rate * (side === SIDES.at(-1) ? .03 : .07);
-    if (bits >= need) return { ...at, fps: rate, bitrate: Math.round(Math.min(bits, good(at, rate, .5))) };
+    if (bits >= need) return { ...at, fps: rate, most: 30, bitrate: Math.round(Math.min(bits, good(at, rate, .5))) };
   }
   throw new Error(TOO_LONG);
 }
@@ -374,7 +374,7 @@ async function encodePictures(feed, plan, turn, { start, end, signal }, { box, f
     await feed((picture, from, to) => {
       if (failure) throw failure;
       const at = times.length ? from - start : 0;
-      if (times.length && at - times.at(-1) < .97 / plan.fps) return;   // more pictures a second than the result has
+      if (times.length && at - times.at(-1) < .97 / plan.most - .0005) return;   // more pictures a second than allowed. Some files count in milliseconds
       const asIs = !turn && picture instanceof VideoFrame && picture.displayWidth === width && picture.displayHeight === height;
       if (!asIs) {
         const [w, h] = turn % 2 ? [height, width] : [width, height];
@@ -483,8 +483,8 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
       const cfg = film?.codecCfg; turn = quarterTurns(u8);
       if (cfg && !film.edit?.complex && turn !== null && film.width && film.height && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC") {
         config = { codec: "avc1." + [...cfg.subarray(9, 12)].map((n) => n.toString(16).padStart(2, "0")).join(""), description: cfg.subarray(8) };
-        // A small video that does not name its colors is played as BT.601. Chrome's decoder takes it for BT.709 unless told.
-        if (Math.min(film.width, film.height) < 720 && globalThis.navigator?.userAgentData) config.colorSpace = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
+        // A video of less than 720 lines that does not name its colors is played as BT.601. Chrome's decoder takes it for BT.709 unless told.
+        if (film.height < 720 && globalThis.navigator?.userAgentData) config.colorSpace = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
         if (!(await VideoDecoder.isConfigSupported(config)).supported) config = null;
       }
     } catch (e) { if (e?.name === "AbortError") throw e; film = config = null; }
