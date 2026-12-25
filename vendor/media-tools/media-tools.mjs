@@ -540,6 +540,7 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
 // their own instead, and only the piece that is needed is decoded.
 const PIECE = 300;   // seconds that are decoded at a time
 const MP3_KBPS = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+// What an MP3 frame says about itself: { rate, samples, mono, first: of MPEG 1, size in bytes }, or null when none begins here.
 function mp3Frame(u8, at) {
   if (at + 4 > u8.length || u8[at] !== 0xff || (u8[at + 1] & 0xe6) !== 0xe2) return null;   // the marker of an MPEG frame, Layer III
   const version = (u8[at + 1] >> 3) & 3, first = version === 3, kbps = MP3_KBPS[first ? 0 : 1][u8[at + 2] >> 4], hz = [44100, 48000, 32000][(u8[at + 2] >> 2) & 3];
@@ -738,15 +739,15 @@ export function mark(data) {
 }
 // Paid requests that make one result together, sent one after another. What is paid for stays in `kept` (a Map) under `key` until finish()
 // has made the result, so after a Stop or a failed part the next run sends only the rest. Stop does not end a request that is on its way:
-// its answer is kept too. send(i) sends part i, step(i) tells that it begins, t translates.
-export async function inParts({ kept, key, count, send, finish, step, signal, t = (s) => s }) {
+// its answer is kept too. send(i) sends part i, step(i) tells that it begins, last(part) says whether the rest is of no use, t translates.
+export async function inParts({ kept, key, count, send, finish, step, last, signal, t = (s) => s }) {
   if (!kept.has(key)) kept.set(key, []);
   const done = kept.get(key), stopped = new Promise((_, no) => signal?.addEventListener("abort", () => no(signal.reason), { once: true }));
   stopped.catch(() => {});
   for (let i = 0; i < count;) {
     signal?.throwIfAborted();
     if (!done[i]) { step?.(i); const sent = send(i).catch((e) => { if (done[i] === sent) delete done[i]; throw e; }); done[i] = sent; }
-    try { await Promise.race([done[i], stopped]); i++; }
+    try { const part = await Promise.race([done[i], stopped]); i++; if (last?.(part)) break; }
     catch (e) {
       if (signal?.aborted) throw e;
       if (e?.name === "AbortError") continue;   // it belonged to the run before and never left
@@ -754,7 +755,33 @@ export async function inParts({ kept, key, count, send, finish, step, signal, t 
       throw e;
     }
   }
-  const out = await finish(await Promise.all(done));
+  const out = await finish(await Promise.all(done.filter(Boolean)));
   kept.delete(key);
   return out;
+}
+
+// Sounds of the same kind as one file, one after another: a Speech model's answers. MP3s and WAVs that match are put together as they are.
+// Others are decoded and become a WAV.
+export async function joinSounds(files) {
+  const all = await Promise.all(files.map(async (f) => new Uint8Array(await f.arrayBuffer()))), alike = (list, ...keys) => list.every((x) => x && keys.every((k) => String(x[k]) === String(list[0][k])));
+  const wavs = all.map(wavParts);
+  if (alike(wavs, "head")) return new Blob(wavFile(wavs[0].head, wavs.map((w) => w.data)), { type: "audio/wav" });
+  const mp3s = all.map((u8, i) => wavs[i] ? null : mp3Frames(u8));
+  if (alike(mp3s, "rate", "first", "mono")) return new Blob(mp3File(mp3s.map((m, i) => ({ ...m, u8: all[i] }))), { type: "audio/mpeg" });
+  try {
+    const sounds = []; for (const u8 of all) sounds.push(await offlineAudio(1, 1, 48000).decodeAudioData(u8.slice().buffer));
+    const channels = Math.min(2, Math.max(...sounds.map((s) => s.numberOfChannels))), data = [];
+    for (const sound of sounds) data.push(new Blob([pcm(await readPart({ sound }, 0, sound.duration, 48000, channels))]));
+    return new Blob(wavFile(wavHead(48000, channels), data), { type: "audio/wav" });
+  } catch { return new Blob(files, { type: files[0].type }); }   // sound without a header, or nothing this browser can read: still all of it
+}
+// The frames of several MP3s, with a first frame that tells players how long it all is and where to find a place in it.
+function mp3File(list) {
+  const frames = list.flatMap((m) => m.at.map((at, i) => m.u8.subarray(at, at + m.size[i]))), { first, mono } = list[0], side = 4 + (first ? (mono ? 17 : 32) : mono ? 9 : 17);
+  const head = frames[0].slice(0, 4); head[1] |= 1;   // no checksum
+  for (let kbps = 1; kbps < 15; kbps++) { head[2] = (kbps << 4) | (head[2] & 12); if (mp3Frame(head, 0).size >= side + 116) break; }
+  const top = new Uint8Array(mp3Frame(head, 0).size), dv = new DataView(top.buffer), total = top.length + frames.reduce((sum, f) => sum + f.length, 0);
+  top.set(head); top.set([73, 110, 102, 111, 0, 0, 0, 7], side); dv.setUint32(side + 8, frames.length); dv.setUint32(side + 12, total);   // "Info", then: frames, bytes and places follow
+  for (let i = 0, n = 0, at = top.length; i < 100; i++) { for (; n < Math.floor(i * frames.length / 100); n++) at += frames[n].length; top[side + 16 + i] = Math.min(255, Math.floor(at * 256 / total)); }
+  return [top, ...frames];
 }

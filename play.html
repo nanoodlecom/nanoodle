@@ -16341,6 +16341,8 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.":{es:"Este texto es demasiado largo para este modelo: tiene {n} caracteres y en una ejecución caben unos {most} como máximo. Acórtalo o elige otro modelo.",fr:"Ce texte est trop long pour ce modèle : {n} caractères, pour environ {most} au maximum par exécution. Raccourcissez-le ou choisissez un autre modèle.",de:"Dieser Text ist zu lang für dieses Modell: {n} Zeichen, höchstens etwa {most} passen in einen Durchlauf. Kürze ihn oder wähle ein anderes Modell.",pt:"Este texto é longo demais para este modelo: são {n} caracteres, e cabem no máximo cerca de {most} por execução. Encurte-o ou escolha outro modelo.",ja:"このテキストはこのモデルには長すぎます。{n} 文字ありますが、1 回の実行で送れるのは最大で約 {most} 文字です。短くするか、別のモデルを選んでください。"},
+  "The parts can’t be joined here, so only the first {to} of {from} characters are read out.":{es:"Las partes no se pueden unir aquí, así que solo se leen los primeros {to} de {from} caracteres.",fr:"Les parties ne peuvent pas être assemblées ici : seuls les {to} premiers caractères sur {from} sont lus.",de:"Die Teile lassen sich hier nicht verbinden. Vorgelesen werden nur die ersten {to} von {from} Zeichen.",pt:"As partes não podem ser unidas aqui, então só os primeiros {to} de {from} caracteres são lidos.",ja:"ここでは音声をつなげられないため、{from} 文字のうち最初の {to} 文字だけを読み上げます。"},
   "Couldn’t read this sound. Use an MP3 or WAV file.":{es:"No se pudo leer este sonido. Usa un archivo MP3 o WAV.",fr:"Impossible de lire ce son. Utilisez un fichier MP3 ou WAV.",de:"Dieser Ton konnte nicht gelesen werden. Verwende eine MP3- oder WAV-Datei.",pt:"Não foi possível ler este som. Use um arquivo MP3 ou WAV.",ja:"この音声を読み込めませんでした。MP3 か WAV のファイルを使ってください。"},
   "This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.":{es:"Esta grabación es demasiado larga para abrirla en este formato. Guárdala como MP3, M4A o WAV e inténtalo de nuevo.",fr:"Cet enregistrement est trop long pour être ouvert dans ce format. Enregistrez-le en MP3, M4A ou WAV, puis réessayez.",de:"Diese Aufnahme ist zu lang, um sie in diesem Format zu öffnen. Speichere sie als MP3-, M4A- oder WAV-Datei und versuche es noch einmal.",pt:"Esta gravação é longa demais para abrir neste formato. Salve-a como MP3, M4A ou WAV e tente de novo.",ja:"この形式のままでは長すぎて開けません。MP3、M4A、WAV のいずれかで保存し直してください。"},
   "Part {i} of {n} failed. Run this step again: it sends only the parts that are missing.":{es:"Falló la parte {i} de {n}. Ejecuta este paso otra vez: solo envía las partes que faltan.",fr:"La partie {i} sur {n} a échoué. Relancez cette étape : elle n’envoie que les parties manquantes.",de:"Teil {i} von {n} ist fehlgeschlagen. Führe diesen Schritt noch einmal aus: Er sendet nur die fehlenden Teile.",pt:"A parte {i} de {n} falhou. Execute esta etapa de novo: ela envia só as partes que faltam.",ja:"{n} 個中 {i} 個目が失敗しました。このステップをもう一度実行すると、足りない分だけを送信します。"},
@@ -18437,18 +18439,24 @@ window.NoodleApp = (function () {
     if(n.type==="transcribe" && pricing?.per_minute!=null){ const seconds = (await sendsInPartsPlay(n))?.seconds; if(seconds) return _num(pricing.per_minute)*seconds/60; }
     if(kind==="audio"){ const chars = n.type==="transcribe" ? undefined : ((f.prompt||"").length || EST.ttsChars);
       const secs = audioBilledSeconds(m.supported_parameters, f);   // per_second music meters off the chosen duration, not a fixed 30s
-      const u = audioUnitUsd(pricing, chars, secs); if(u==null) return null;
+      const texts = n.type==="tts" && typeof sendsInPartsPlay==="function" ? (await sendsInPartsPlay(n))?.texts || [] : [];
+      const u = texts.length>1 ? texts.reduce((sum, text)=> sum + audioUnitUsd(pricing, text.length, secs), 0) : audioUnitUsd(pricing, chars, secs); if(u==null) return null;
       const songs = audioBilledSongs(m.supported_parameters, f);   // always 1 — collectAudioParams clamps the sent song count so a run only ever bills for one track
       return u*songs*pricingMultiplier(pricing, f); }   // × num_samples (pricing.multiplier_parameter) — twin of the editor
     return null;
   }
   // The parts a step sends as separate paid requests, as far as they are known before the run (twin of the editor's sendsInParts).
   async function sendsInPartsPlay(n){
-    if(n.type!=="transcribe" || !STATE || !STATE.graph) return null;
+    if(!/^(transcribe|tts)$/.test(n.type) || !STATE || !STATE.graph) return null;
     const g = STATE.graph, model = effectiveModelFieldsPlay(n).model, m = await rawCatItem("audio", model); if(!m) return null;
+    if(speaksInParts({ type:n.type, fields:{ model } })){
+      const text = String(wiredFieldValuePlay(n, "prompt") ?? n.fields.prompt ?? ""), texts = text.startsWith("<wired ") ? [] : speechTexts(text, m.supported_parameters?.max_chars);
+      return { count:texts.length>MOST_PARTS ? 1 : texts.length || 1, texts };
+    }
+    if(n.type!=="transcribe") return null;
     const up = (id, port)=>{ const l = g.links.find(l=> l.to.node===id && l.to.port===port); return l && g.nodes.find(x=> x.id===l.from.node); };
     const { seconds, parts } = transcriptForecast(n, model, m.supported_parameters, up, refreshRunCost);
-    return { count:parts?.count || 1, seconds };
+    return { count:parts?.count>MOST_PARTS ? 1 : parts?.count || 1, seconds };   // too many are refused before the first
   }
   let _runCostToken = 0;
   let _runCost = null;   // last per-run forecast {usd,priced,unpriced,exact}; repainted (×RUNS_N) without recompute
@@ -18752,12 +18760,13 @@ function imgExtra(n){
   }
   // Per-run cost-tracking context: each node gets its own makeCtx(onCost) so a
   // generation's price lands on the right card even when siblings/lanes run at once.
-  function makeCtx(onCost, runKey, credential = currentCredential()){
-    const { video:PENDING_VIDEO, audio:PENDING_AUDIO } = accountRunState(credential);
-    const signal = ABORT?.signal;
+  function makeCtx(onCost, runKey, credential = currentCredential(), signal = ABORT?.signal){
+    const { video:PENDING_VIDEO, audio:PENDING_AUDIO, parts:kept } = accountRunState(credential);
     const send = (url, opts)=> apiFetch(url, {...opts, signal}, credential);
     return {
     resolveMedia: url=> resolveContentMedia(url, signal, credential),
+    // For a step that sends several requests. Stop does not end a part that is on its way: the next run uses its answer.
+    forParts: { kept, signal, ctx:name=> makeCtx(onCost, runKey + " " + name, credential, new AbortController().signal) },
     // opts.n = images to request (default 1); opts.multi=true returns ALL of them as an array (the gen
     // node's pick-one gallery). Every other caller omits opts and gets one url back, unchanged. Some
     // models always return 4 regardless of n — multi callers surface them all instead of discarding 3.
@@ -20167,12 +20176,42 @@ function imgExtra(n){
       return out;
     };
   }
+  // One sound from a text that is too long for one request. o: { extra: the settings, kept: what earlier runs paid for, signal, step(part),
+  // send(text, name, part) → the sound of one part }
+  async function speakInParts(n, texts, o){
+    if(texts.length>MOST_PARTS) throw new Error(tooMuchText(texts));
+    const M = await loadMediaTools(), key = n.id + " " + M.mark(JSON.stringify([n.fields.model, o.extra, texts])), nth = i=> (i+1) + "/" + texts.length;
+    return await M.inParts({ kept:o.kept, key, count:texts.length, signal:o.signal, t,
+      step:i=> o.step(nth(i)),
+      async send(i){
+        const audio = await o.send(texts[i], key + " part " + i, nth(i));
+        const file = await fetch(audio).then(r=> r.ok ? r.blob() : null).catch(()=> null);
+        return { audio, file };
+      },
+      last:part=> !part.file,   // a link that this page can’t read can’t be joined, so nothing more is paid
+      async finish(parts){
+        const read = parts.filter(p=> p.file), heard = texts.slice(0, read.length || 1).join(" ").length;
+        if(read.length<texts.length) n._sent = { text:t("The parts can’t be joined here, so only the first {to} of {from} characters are read out.").replace("{to}", heard).replace("{from}", texts.join(" ").length) };
+        if(!read.length) return { audio:parts[0].audio };
+        const audio = URL.createObjectURL(read.length>1 ? await M.joinSounds(read.map(p=> p.file)) : read[0].file);
+        read.forEach(p=> URL.revokeObjectURL(p.audio));
+        return { audio };
+      } });
+  }
+  function tooMuchText(texts){
+    return t("This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.")
+      .replace("{n}", texts.join(" ").length).replace("{most}", texts.slice(0, MOST_PARTS).join(" ").length);
+  }
   async function audioRun(n, inp, ctx, onProgress){
     const text = (inp.text != null ? inp.text : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
     if(!text) throw new Error("no text");
-    const model = mdl(n), addSample = await voiceSampleFor(n, await rawCatItem("audio", model).catch(()=>null), inp.audio);
-    return { audio: await ctx.genAudio(model, text, addSample(await collectAudioParams(n)),
-      (q,ms)=> onProgress && onProgress("generating audio… " + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""))) };
+    const model = mdl(n), it = await rawCatItem("audio", model).catch(()=>null), addSample = await voiceSampleFor(n, it, inp.audio), extra = addSample(await collectAudioParams(n));
+    const say = (part, q, ms)=> onProgress && onProgress("generating audio… " + part + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""));
+    const texts = speaksInParts(n) ? speechTexts(text, await promptCapFor(n)) : [text];
+    if(texts.length===1) return { audio: await ctx.genAudio(model, text, extra, (q,ms)=> say("", q, ms)) };
+    const { kept, signal } = ctx.forParts;
+    return await speakInParts(n, texts, { extra, kept, signal, step:part=> onProgress && onProgress("generating audio… " + part),
+      send:(text, name, part)=> ctx.forParts.ctx(name).genAudio(model, text, extra, (q,ms)=> signal?.aborted || say(part + " · ", q, ms)) });
   }
   // Resolve the source track for Remix (twin of the editor's remixSourceAudio):
   // a chained https output rides as-is — every provider takes a hosted URL; anything local (upload
@@ -22324,15 +22363,29 @@ const PROMPT_CAPS = {
   // data — the raw catalog is already fetched-and-cached here for the model-swap dropdown, and a
   // catalog that can't be read just means "no cap", never a blocked run.
   async function promptCapFor(n){
-    const ty = NODE_TYPES[n && n.type] || {}, id = n && n.fields && n.fields.model;
-    if(!ty.modelKind || !id) return null;
-    const kind = ty.modelKind;
+    const kind = SETTING_MODEL_KIND[n && n.type], id = n && n.fields && n.fields.model;
+    if(!kind || !id) return null;
     if(learnedCaps[kind+":"+id]) return learnedCaps[kind+":"+id];
     if(kind==="audio"){
       try{ const m = (await loadCatalogRaw("audio")).find(x=> x.id===id);
            return (m && m.supported_parameters && m.supported_parameters.max_chars) || null; }catch(e){ return null; }
     }
     return (PROMPT_CAPS[kind] && PROMPT_CAPS[kind][id]) || null;
+  }
+  // Speech reads a text over the cap in parts, one request each. A model that makes up a voice would give every part another one,
+  // so for it the text is cut like any other.
+  const speaksInParts = (n)=> n?.type==="tts" && !/voice-design/i.test(n.fields?.model || "");
+  // The parts: each ends with a sentence, else at a comma, else between two words.
+  function speechTexts(text, cap){
+    const parts = []; let rest = text.trim();
+    while(cap && rest.length>cap){
+      const head = rest.slice(0, cap+1), least = cap*0.4;
+      const ends = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g].map(re=> [...head.matchAll(re)].map(m=> m.index + m[0].length).filter(at=> at<=cap).pop() || 0);
+      const at = ends.find(at=> at>=least) || cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0);
+      parts.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim();
+    }
+    if(rest) parts.push(rest);
+    return parts;
   }
   // Cut to the last sentence end inside the cap, then the last word — never mid-word, never below
   // 70% of the cap (where honouring a boundary throws away more than the overflow did).
@@ -22347,6 +22400,7 @@ const PROMPT_CAPS = {
   async function withFittedPrompt(rn, n){
     const cap = await promptCapFor(rn), p = rn.fields && rn.fields.prompt;
     if(!cap || typeof p!=="string" || p.length<=cap) return { rn: rn, trimmed: null };
+    if(speaksInParts(rn)) return { rn: rn, trimmed: null, parts: true };
     const cut = fitPromptText(p, cap);
     return { rn: Object.assign({}, rn, { fields: Object.assign({}, rn.fields, { prompt: cut }) }),
              trimmed: { from: p.length, to: cut.length, cap: cap } };
@@ -23128,7 +23182,7 @@ const PROMPT_CAPS = {
             shaped = await withSourceShape(rn, ready);
             checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
             if(isPaidNanoType(n.type)) checkCredential(credential);
-            const njsR = njsRunFor(n.type, shaped, ready, runKey, credential);
+            const njsR = fitted.parts ? null : njsRunFor(n.type, shaped, ready, runKey, credential);   // the library sends one request
             return njsR ? njsR(shaped, ready, onCostCb, runKey, noteCb) : t.run(shaped, ready, ctx, noteCb);
           })();
           if(seeded) RUN_CACHE.set(id, { sig, pending: p });
@@ -27025,7 +27079,7 @@ const PROMPT_CAPS = {
     // ran the app to shorten a prompt written inside the graph. Bank the cap instead: the next run
     // budgets the LLM above it and fits anything left over, so "run it again" is the honest advice.
     if(isPromptTooLong(m)){
-      const cap = promptCapFromError(m), kind = (NODE_TYPES[n && n.type] || {}).modelKind;
+      const cap = promptCapFromError(m), kind = SETTING_MODEL_KIND[n && n.type];
       if(cap && kind && n && n.fields && n.fields.model) learnPromptCap(kind, n.fields.model, cap);
       if(cap) return "this model takes prompts of at most " + cap + " characters — noted. Run again: a longer prompt is trimmed to fit.";
     }
@@ -27886,7 +27940,7 @@ function packLettering(source, fonts){
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
-const MEDIA_TOOL_STEPS = /^(mask|composite|mixaudio|soundtrack|trimvideo|trim|extractaudio|transcribe)$/;
+const MEDIA_TOOL_STEPS = /^(mask|composite|mixaudio|soundtrack|trimvideo|trim|extractaudio|transcribe|tts)$/;
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";

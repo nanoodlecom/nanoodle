@@ -1,5 +1,9 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "A text over {cap} characters goes in parts, one paid request each.":"{cap} 文字を超えるテキストは分割して送信します。1 個ごとに有料リクエスト 1 回です。",
+  "This text goes in {n} parts, one paid request each.":"このテキストは {n} 個に分けて送信します。1 個ごとに有料リクエスト 1 回です。",
+  "This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.":"このテキストはこのモデルには長すぎます。{n} 文字ありますが、1 回の実行で送れるのは最大で約 {most} 文字です。短くするか、別のモデルを選んでください。",
+  "The parts can’t be joined here, so only the first {to} of {from} characters are read out.":"ここでは音声をつなげられないため、{from} 文字のうち最初の {to} 文字だけを読み上げます。",
   "Couldn’t read this sound. Use an MP3 or WAV file.":"この音声を読み込めませんでした。MP3 か WAV のファイルを使ってください。",
   "This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.":"この形式のままでは長すぎて開けません。MP3、M4A、WAV のいずれかで保存し直してください。",
   "Part {i} of {n} failed. Run this step again: it sends only the parts that are missing.":"{n} 個中 {i} 個目が失敗しました。このステップをもう一度実行すると、足りない分だけを送信します。",

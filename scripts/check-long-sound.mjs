@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Long recordings into Transcribe: what is too large or too long for one request goes in parts, cut where it is quiet, as Opus where the
- * model was tried with it and else as WAV. The texts and times come back in one piece, and a part that is paid for is never bought twice.
+ * model was tried with it and else as WAV. The texts and times come back in one piece. A text that is too long for a Speech model goes in
+ * parts too, and the sounds are joined. A part that is paid for is never bought twice.
  * Runs the real editor and the real player in Chrome with made-up sound and canned replies. Skipped without a browser. No key, no request
  * leaves this computer.
  */
@@ -39,18 +40,28 @@ function stub() {
   const model = (id, category, params, pricing) => ({ id, name: id, object: "model", category, capabilities: category === "audio_stt" ? { speech_to_text: true } : { text_to_speech: true }, architecture: { modality: category === "audio_stt" ? "audio->text" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: params });
   const hears = (id, params = {}) => model(id, "audio_stt", params, { per_minute: 0.6 });
   const audio = [hears("t/wav"), hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
-    hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] })];
-  const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+    hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] }),
+    ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => model("say/" + id, "audio_tts", { max_chars: 40, voices: ["amy", "bob"] }, { per_generation: 1, per_thousand_chars: 100 }))];
+  const real = window.real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
   const samples = async (blob) => (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer()));
   const loud = (x, from, to) => { let most = 0; for (let i = Math.max(0, from); i < Math.min(to, x.length); i++) most = Math.max(most, Math.abs(x[i])); return most; };
   window.sends = []; window.broken = {}; window.hold = null; let jobs = 0;
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || u.protocol === "blob:") return real(input, opt);
-    if (u.protocol === "data:") throw new TypeError("Refused by the site's policy");
+    if (u.protocol === "data:") throw new TypeError("Refused by the site’s policy");
+    if (u.hostname === "media.example.test") return new Response(Uint8Array.from(atob(P.brief.split(",")[1]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "audio/wav" } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
+    if (u.pathname === "/api/tts/status") { const runId = u.searchParams.get("runId"); sends.push({ status: runId }); return broken[runId]-- > 0 ? json({ error: "not now" }, 401) : json({ status: "completed", audioUrl: "https://media.example.test/" + runId + ".wav" }); }
     if ((opt.method || "GET") === "GET") return json({ data: u.pathname === "/api/v1/audio-models" ? audio : [] });
     if (u.pathname === "/api/transcribe/status") { const { runId } = JSON.parse(opt.body); sends.push({ status: runId }); return broken[runId]-- > 0 ? json({ error: "not now" }, 401) : json({ status: "completed", transcription: "job " + runId, metadata: { chargedDuration: 1 } }); }
+    if (u.pathname === "/api/v1/audio/speech") {
+      const body = JSON.parse(opt.body), nth = sends.filter((s) => s.model === body.model && !s.failed).length + 1, note = { ...body }; sends.push(note);
+      if (broken[body.model] === nth) { broken[body.model] = 0; note.failed = true; return json({ error: { message: "part refused" } }, 503); }
+      if (/link/.test(body.model)) return json({ url: "https://far.example.test/" + nth + ".mp3", cost: 0 });
+      if (/later/.test(body.model)) { const runId = "v" + ++jobs; if (nth === 2) broken[runId] = 1; return json({ status: "pending", runId, cost: 0 }, 202); }
+      return /mp3/.test(body.model) || /mixed/.test(body.model) && nth === 1 ? real("/demo-narration.mp3") : new Response(await (await real(URL.createObjectURL(new Blob([Uint8Array.from(atob(P.brief.split(",")[1]), (c) => c.charCodeAt(0))])))).arrayBuffer(), { headers: { "Content-Type": "audio/wav" } });
+    }
     if (!/transcriptions$/.test(u.pathname)) return json({});
     const { file, ...body } = Object.fromEntries(opt.body), sound = await samples(file), x = sound.getChannelData(0), note = { ...body, name: file.name, type: file.type, bytes: file.size, seconds: sound.duration, mono: sound.numberOfChannels === 1, edge: Math.max(loud(x, 0, 160), loud(x, x.length - 160, x.length)), heard: loud(x, 0, x.length) };
     const nth = sends.filter((s) => s.language === body.language && !s.failed).length + 1; sends.push(note);
@@ -83,11 +94,14 @@ function stub() {
 }
 
 async function browser({ run, open, until }) {
+  const TEXT = "This is the first sentence. This is the second one. And here is the third, the last.", PARTS = ["This is the first sentence.", "This is the second one.", "And here is the third, the last."];
   const hear = (id, model, from = "talk", more = {}) => [id, "transcribe", { model, language: id, ...more }, from];
   const CASES = [
     hear("wav", "t/wav"), hear("ogg", "qwen/qwen3-asr-0.6b"), hear("srt", "t/timed", "talk", { output: "srt" }), hear("broken", "t/wav"), hear("jobs", "t/job"),
     hear("short", "t/short"), hear("small", "t/wav", "brief"), hear("kind", "meta/muse-voice-transcribe-1.0", "mp3"),
     ["cut", "trim", { start: 1000, length: 20 }, "hour"], hear("late", "t/wav", "cut"), ["most", "trim", { start: 0, length: 120 }, "hour"], hear("cutlong", "t/wav", "most"),
+    ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => ["say" + id, "tts", { model: "say/" + id, voice: "bob", prompt: TEXT }]),
+    ["saybook", "tts", { model: "say/wav", voice: "amy", prompt: "A sentence of thirty letters. ".repeat(41) }], ["sayshort", "tts", { model: "say/wav", voice: "amy", prompt: "Short enough." }],
   ];
   const ids = JSON.stringify(CASES.map((c) => c[0]));
   const check = (where, round, sends, view) => {
@@ -106,12 +120,22 @@ async function browser({ run, open, until }) {
     ok(of("kind").length === 1 && of("kind")[0].type === "audio/wav" && of("kind")[0].name === "audio.wav" && view.kind.text === "text 1.", "a model that takes only WAV gets WAV" + say("kind"));
     ok(Math.abs(view.cut.seconds - 20) < .01 && view.cut.heard > .02 && of("late").length === 1 && Math.abs(of("late")[0].seconds - 20) < .01, "Trim audio cuts out of a long file" + say("late"));
     ok(Math.abs(view.most.seconds - 120) < .01 && of("cutlong").length === 2 && Math.abs(of("cutlong")[0].seconds + of("cutlong")[1].seconds - 120) < .05, "a cut that is too long for one request goes in parts" + say("cutlong"));
+    // Speech: one request for each part, with the same voice, and one sound.
+    const said = (id) => sends.filter((s) => s.model === "say/" + id && s.voice === "bob"), told = (id) => ` (${where}, run ${round}: ${JSON.stringify(said(id))} ${JSON.stringify(view["say" + id])})`;
+    const spoken = (id, seconds) => ok(JSON.stringify(said(id).map((s) => s.input)) === JSON.stringify(PARTS) && Math.abs(view["say" + id].seconds - seconds) < .2 && view["say" + id].heard > .1, `Speech, ${id}: three parts, ${seconds} seconds in all` + told(id));
+    const tale = 42.86;
+    ok(odd ? said("broken").length === 2 && /Part 2 of 3 failed/.test(view.saybroken.error) : said("broken").map((s) => s.input).join("|") === PARTS.slice(1).join("|") && Math.abs(view.saybroken.seconds - 15) < .1, "a part that is paid for is not bought again" + told("broken"));
+    spoken("wav", 15); spoken("mp3", 3 * tale); spoken("mixed", tale + 10);
+    ok(said("link").length === 1 && view.saylink.audio === "https://far.example.test/1.mp3" && (where === "player" || /only the first 27 of 84 characters/.test(view.saylink.notes)), "sounds that can’t be read here are not joined, and no more of them are bought" + told("link"));
+    ok(odd ? said("later").length === 2 && /HTTP 401.*Part 2 of 3 failed/.test(view.saylater.error) : said("later").length === 1 && Math.abs(view.saylater.seconds - 15) < .1, "a job that was accepted is asked for again" + told("later"));
+    ok(said("voice-design").length === 1 && said("voice-design")[0].input === "This is the first sentence. This is the", "a model that makes up a voice gets one request" + told("voice-design"));
+    ok(!sends.some((s) => /thirty/.test(s.input)) && /too long for this model: 1229 characters, and at most about 1199 /.test(view.saybook.error) && sends.filter((s) => s.input === "Short enough.").length === 1, "too many parts: nothing is sent" + JSON.stringify(view.saybook));
   };
-  const facts = `async (out, error) => { const o = { text: out.text, error }; if (out.audio) { const s = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await (await fetch(out.audio)).arrayBuffer()), x = s.getChannelData(0); o.seconds = s.duration; o.heard = 0; for (const v of x) if (v > o.heard) o.heard = v; } return o; }`;
+  const facts = `async (out, error, notes) => { const o = { text: out.text, error, notes: notes || "" }; if (/^https/.test(out.audio)) o.audio = out.audio; else if (out.audio) { const s = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await (await real(out.audio)).arrayBuffer()), x = s.getChannelData(0); o.seconds = s.duration; o.heard = 0; for (const v of x) if (v > o.heard) o.heard = v; } return o; }`;
   const rounds = async (where, start, look) => {
     for (let round = 1; round <= 4; round++) {
       if (round === 3) { await until("!!window.NanoodleEngine"); await run(`localStorage.removeItem("njs_engine")`); }
-      if (round % 2) await run("broken.broken = 2, 0");
+      if (round % 2) await run(`broken.broken = broken["say/broken"] = 2, 0`);
       await run(start);
       check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
     }
@@ -146,10 +170,12 @@ async function browser({ run, open, until }) {
   await until(`/3 parts/.test(byId("ogg").el.querySelector(".partnote")?.textContent) && /parts/.test(byId("cutlong").el.querySelector(".partnote")?.textContent)`, 20000);
   const notes = JSON.parse(await run(`JSON.stringify(Object.fromEntries(${ids}.map((id) => [id, byId(id).el.querySelector(".partnote")?.textContent || ""])))`));
   ok(notes.ogg === "This recording goes in 3 parts, one paid request each. All together: ~$1.30." && /2 parts/.test(notes.wav) && /in 2 parts.*~\$1\.20\.$/.test(notes.cutlong) && /too long/.test(notes.short) && !notes.small && !notes.kind && !notes.late, "the card tells the parts and the price: " + JSON.stringify(notes));
+  const book = JSON.parse(await run(`JSON.stringify(["saywav", "saybook", "sayshort", "sayvoice-design"].map((id) => [byId(id).el.querySelector(".partnote")?.textContent || "", nodeUnitUsd(byId(id)).toFixed(2)]))`));
+  ok(book[0].join() === "This text goes in 3 parts, one paid request each. All together: ~$11.20.,11.20" && /too long for this model/.test(book[1][0]) && !book[2][0] && !book[3][0], "the card tells how many requests a text takes, and what they cost: " + JSON.stringify(book));
   const usd = await run(`["ogg", "small", "late"].map((id) => nodeUnitUsd(byId(id)).toFixed(3)).join()`);
   ok(usd === "1.300,0.050,0.200", `the price goes by the length of the recording (${usd})`);
   await rounds("editor", `runGroup(${ids}).then(() => 0)`,
-    `Promise.all(${ids}.map(async (id) => { const n = byId(id), done = n.el.dataset.status === "done"; return [id, await facts(done ? n.out : {}, done ? "" : n.el.querySelector(".err")?.textContent || "")]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+    `Promise.all(${ids}.map(async (id) => { const n = byId(id), done = n.el.dataset.status === "done"; return [id, await facts(done ? n.out : {}, done ? "" : n.el.querySelector(".err")?.textContent || "", [...n.el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "))]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
 
   // ---- Stop while the second part is on its way: its answer is kept, and the next run sends what is left
   await run(`(async () => { sends.length = 0; let go; window.hold = null; const run = runGroup(["ogg"]); while (sends.length < 1) await new Promise((r) => setTimeout(r, 5)); window.hold = new Promise((r) => { go = r; }); while (sends.length < 2) await new Promise((r) => setTimeout(r, 5)); stopNodeRun("ogg"); await run; go(); window.hold = null; })()`);

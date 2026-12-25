@@ -1,5 +1,9 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "A text over {cap} characters goes in parts, one paid request each.":"Ein Text über {cap} Zeichen wird in Teilen gesendet, je Teil eine bezahlte Anfrage.",
+  "This text goes in {n} parts, one paid request each.":"Dieser Text wird in {n} Teilen gesendet, je Teil eine bezahlte Anfrage.",
+  "This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.":"Dieser Text ist zu lang für dieses Modell: {n} Zeichen, höchstens etwa {most} passen in einen Durchlauf. Kürze ihn oder wähle ein anderes Modell.",
+  "The parts can’t be joined here, so only the first {to} of {from} characters are read out.":"Die Teile lassen sich hier nicht verbinden. Vorgelesen werden nur die ersten {to} von {from} Zeichen.",
   "Couldn’t read this sound. Use an MP3 or WAV file.":"Dieser Ton konnte nicht gelesen werden. Verwende eine MP3- oder WAV-Datei.",
   "This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.":"Diese Aufnahme ist zu lang, um sie in diesem Format zu öffnen. Speichere sie als MP3-, M4A- oder WAV-Datei und versuche es noch einmal.",
   "Part {i} of {n} failed. Run this step again: it sends only the parts that are missing.":"Teil {i} von {n} ist fehlgeschlagen. Führe diesen Schritt noch einmal aus: Er sendet nur die fehlenden Teile.",
