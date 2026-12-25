@@ -52,7 +52,7 @@ const bundle = [
   videoRules,
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "refreshModelOpts"),
+  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "inLimits"), extractFn(IDX, "refreshModelOpts"),
   "globalThis.__t = { videoOptDefs, refreshModelOpts };",
 ].join("\n");
 

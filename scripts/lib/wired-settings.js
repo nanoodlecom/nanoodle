@@ -99,16 +99,23 @@ function wiredChoice(text, options, time, saved){
   const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
   return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
 }
+// A number as a setting takes it: whole where the setting is, and inside its limits.
+function inLimits(v, d){
+  if(d.int) v = Math.round(v);
+  if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
+  if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
+  return v;
+}
 // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
 // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
   const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
-  if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+  if(!d || typeof d!=="object" || d.hidden || own.test(key) && !d.more || key===it.pricing?.multiplier_parameter) return null;
   if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
   if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
   if(d.type==="switch" || d.type==="boolean") return { onoff:true };
   const options = selOpts(d);
-  return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+  return options.length && /^(select|string|text)$/.test(d.type) ? { options, num:!!d.more && typeof d.default==="number" } : null;
 }
 // Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
 // One that only other models have is left out, so that changing the model doesn't break the wire.
@@ -129,7 +136,7 @@ function wiredSettingDefs(type, base, it, fields){
   const now = image ? { size:fields.size, ...opts } : opts;
   for(const [key, d] of Object.entries(it.params || {})){
     const takes = wiredOption(type, it, key, opts);
-    if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image"))) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
   }
   return out;
 }
@@ -221,17 +228,13 @@ function fillWiredSettings(type, fields, wired, kit){
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
       v = wiredNumber(text, d.time, d.percent);
-      if(v!=null){
-        if(d.int) v = Math.round(v);
-        if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
-        if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
-      }
+      if(v!=null) v = inLimits(v, d);
     }
     if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
     if(d.match!=null && text) fields.matchSource = false;
     if(option){
       if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
-      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
+      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = d.num ? +v : v;
     }else{
       fields[key] = typeof v==="number" ? String(v) : v;
       if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)

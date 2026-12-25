@@ -69,7 +69,7 @@ const bundle =
   sizeFbLine + "\n" + aspectFbLine + "\n" + durFbLine + "\n" + imgAspLine + "\n" +
   ["modelSupportsImages", "takesNoPrompt", "promptOptional", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "pictureCard", "recompactImageLinks",
    "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "shapeChoices", "shapeFloor", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "costsMore", "dimDefs", "picturesAsked", "imageOutputIsGif", "livePrice"]
-    .map((n) => extractFn(SRC, n)).join("\n") + "\n" +
+    .map((n) => extractFn(SRC, n)).join("\n") + "\n" + readFileSync(join(ROOT, "scripts/lib/image-settings.js"), "utf8") +
   grab(/const dimNum = [^\n]*;/, "dimNum") + "\n" +
   (() => {
     const at = SRC.indexOf("const DIM_TIER_PX = {");
