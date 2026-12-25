@@ -31,9 +31,10 @@ for (const file of ["index.html", "play.html"]) {
 
   // 1. Edit run(): the "no edit instruction" throw must be gated on the upscale
   //    model check so a blank-prompt upscale run is allowed through.
-  const throwRe = /if\(!prompt && !noPrompt && !\/upscal\/i\.test\(n\.fields\.model\|\|""\) && \!\(n\.fields\.model==="ideogram\/vector" && n\.fields\.modelOpts && n\.fields\.modelOpts\.vector_operation==="convert"\)\) throw new Error\("no edit instruction/;
-  if (!throwRe.test(src))
-    fail(`${file}: Edit run() must gate the "no edit instruction" throw on !/upscal/i.test(n.fields.model||"") so upscalers run promptless`);
+  const throwRe = /if\(!prompt && !noPrompt && !promptOptional\(n\.fields\)\) throw new Error\("no edit instruction/;
+  const blank = src.match(/PROMPT_OPTIONAL = (\/.*\/i);/)?.[1], convert = /function promptOptional\(f\)\{ return PROMPT_OPTIONAL\.test\(f\.model\|\|""\) \|\| \(f\.model==="ideogram\/vector" && f\.modelOpts\?\.vector_operation==="convert"\)/;
+  if (!throwRe.test(src) || !/\|upscal\/i$/.test(blank || "") || !convert.test(src))
+    fail(`${file}: Edit run() must let a blank instruction through for upscalers (PROMPT_OPTIONAL) and for a picture to SVG`);
 
   // Guard against a stray un-gated "no edit instruction" throw creeping back in.
   const ungated = /if\(!prompt\) throw new Error\("no edit instruction/;
