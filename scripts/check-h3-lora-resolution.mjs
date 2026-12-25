@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -64,6 +65,7 @@ const code = [
   block(IDX, "function videoLoraOn(fields){"),
   block(IDX, "function dimDefs(type, model, fields){"),
   block(IDX, "function videoDimParams(n){"),
+  videoRules.replace(/^const /gm, "var "),
   `var catalogs = { image:[], video:${JSON.stringify([H3, GROK])} };`,
   "function catItem(kind,id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
 ].join("\n");

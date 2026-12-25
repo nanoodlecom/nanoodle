@@ -231,7 +231,8 @@ for (const [name, src, end] of [["editor", IDX, "function nodeUnitUsd("], ["play
     block(PLAY, "function nearestDimOption(cur, options, def){"),
     block(PLAY, "function rangeDurOpts(param){"),
     block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
-    block(PLAY, "async function videoDimParams(n){"),
+    block(PLAY, "async function videoDimParams(n){"), block(PLAY, "function videoEntry(m){"),
+    videoRules.replace(/^const /gm, "var "),
     "var CAT = {};",
     "async function rawCatItem(kind, id){ return CAT[kind+':'+id] || null; }",
   ].join("\n");
