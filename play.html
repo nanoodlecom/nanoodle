@@ -19653,13 +19653,14 @@ function imgExtra(n){
     const id = String(model||"").trim(), key = Object.keys(params||{}).find(k=> /^ref(erence)?_audio(_url)?$/.test(k) && params[k] && typeof params[k]==="object");
     return key ? { key, link:/_url$/.test(key), only:params[key].required===true } : Object.hasOwn(VOICE_SAMPLES, id) ? VOICE_SAMPLES[id] : null;
   }
+  // The steps that give a Speech step its sample. An optional input that was left empty brings nothing, so its wire doesn't count.
+  const voiceSampleSources = (n, links, byId)=> links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
+    .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
   // What is wrong with a Speech step's sample as far as the wires can tell, checked before any step is paid, or "". it: its catalog entry.
   function voiceSampleProblem(n, it, links, byId){
     if(!n || n.type!=="tts" || !it) return "";
     const spec = voiceSampleSpec(it.id, it.params || it.supported_parameters), say = (text)=> t(text).replace("{model}", ()=> it.name || it.id);
-    // An optional input that was left empty brings nothing, so its wire doesn't count.
-    const from = links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
-      .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
+    const from = voiceSampleSources(n, links, byId);
     if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
     if(!spec) return say(VOICE_REFUSED);
     const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
@@ -22195,6 +22196,14 @@ const PROMPT_CAPS = {
     const type = typeof node.type==="string" && node.type ? node.type : "(missing type)";
     return 'Unsupported node type "' + type + '" (node ' + node.id + '). Open the workflow in a version of nanoodle that supports it.';
   }
+  // The model a step will run with: typed, or named by a Text or Choice step. null when an earlier step still has to name it.
+  async function plannedModel(graph, n){
+    const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model"); if(!links.length) return n.fields.model;
+    const src = links.length===1 && graph.byId(links[0].from.node);
+    if(!/^(text|choice)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id)) return null;
+    const out = await NODE_TYPES[src.type].run(src).catch(()=> null);
+    return out && (typedFieldStays(n, links[0], src, out) ? n.fields.model : out.text.trim());
+  }
   async function runGraph(graph, opts){
     opts = opts || {};
     const signal = ABORT?.signal;
@@ -22214,11 +22223,10 @@ const PROMPT_CAPS = {
     if(invalidWire) throw new Error(invalidWire);
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
-    for(const id of ids){   // a model that a wire names is known only when its step runs
-      const n = byId(id);
-      if(!/^(tts|vedit)$/.test(n?.type) || graph.links.some(l=> l.to.node===id && l.to.port==="model")) continue;
-      const bad = n.type==="tts" ? voiceSampleProblem(n, await rawCatItem("audio", n.fields.model).catch(()=>null), graph.links, byId)
-        : quoteProblem(await videoItem(n.fields.model), n.fields.modelOpts);
+    for(const id of ids){
+      const n = byId(id), model = /^(tts|vedit)$/.test(n?.type) && await plannedModel(graph, n); if(!model) continue;
+      const bad = n.type==="tts" ? voiceSampleProblem(n, await rawCatItem("audio", model).catch(()=>null), graph.links, byId)
+        : quoteProblem(await videoItem(model), n.fields.modelOpts);
       if(bad) throw new Error(bad);
     }
     checkStopped();
@@ -22722,7 +22730,7 @@ const PROMPT_CAPS = {
               { f:"lyrics", label:"Lyrics", kind:"textarea" },
               { f:"duration", label:"Duration (s)", kind:"number", min:1 }],
     tts:     [{ f:"model", label:"Model", kind:"model" },
-              { f:"voice", label:"Voice", kind:"text", unless:"audio" },   // a voice sample replaces it
+              { f:"voice", label:"Voice", kind:"text" },
               // free text like Voice above — only a handful of TTS models (Qwen Audio 3.0 TTS Flash and
               // siblings) advertise explicit language control, and naming it beats their own Auto-detect
               // default for single-language text; collectAudioParams sends it only when the picked model
@@ -23708,6 +23716,8 @@ const PROMPT_CAPS = {
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
   function refreshWhenRows(){
     const unused = (STATE.settings || []).filter((it,i)=>{
+      if(it.node.type==="tts" && it.field==="voice")   // a voice sample replaces it
+        return document.getElementById("set_"+i).closest(".field").hidden = voiceSampleSources(it.node, STATE.graph.links, STATE.graph.byId).length>0;
       if(!it.when) return false;
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
@@ -24034,7 +24044,7 @@ const PROMPT_CAPS = {
       file.value = "";
       $("app-msg")?.querySelector('[data-st="__upsize_'+file.id+'__"]')?.remove();
       box.value = it.node.fields[it.field] = it.node.fields.url = link;
-      checkDirty();
+      checkDirty(); refreshWhenRows();
       if(!link){ prev.innerHTML = '<span class="muted">'+(k==="image" ? t("Choose an image.") : k==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>'; return; }
       if(k!=="image"){
         prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
@@ -24289,6 +24299,7 @@ const PROMPT_CAPS = {
           it.node.fields[it.field] = url;
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
+          refreshWhenRows();
           if(it.kind==="image") refreshRunCost();   // some models bill by area
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
           if(prev){

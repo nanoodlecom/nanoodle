@@ -209,10 +209,13 @@ async function browser() {
       // A voice to copy: sent whole, cut from a minute, recorded as WebM, trimmed, none, and by link for models that open it themselves.
       ...[["mine", "stereo"], ["minute1", "minute"], ["memo", "memo"], ["bit", "cut:audio"], ["preset", ""]].map(([id, audio]) => [id, "tts", { model: "voxtral-mini-tts-3-0", voice: "amy", prompt: id }, audio ? { audio } : {}]),
       ["cloned", "tts", { model: "t/clone", voice: "amy", prompt: "cloned" }, { audio: "song" }], ["f5", "tts", { model: "f5-tts", prompt: "f5" }, { audio: "song" }],
+      // An optional sample that was left out: the voice picked on the card is used.
+      ["none", "aupload", { optional: "true" }, {}], ["words", "text", { text: "empty" }, {}], ["empty", "tts", { model: "t/clone", voice: "amy" }, { audio: "none:audio", prompt: "words:text" }],
     ];
     // Stopped before anything is paid, each with what to do. The text comes from a paid step, which must not run either.
-    const REFUSED = [["afile", { model: "t/clone", voice: "amy" }, "stereo", /only takes a voice sample by public link/], ["nosample", { model: "f5-tts" }, "", /needs a voice sample/], ["novoice", { model: "t/voice" }, "stereo", /voice sample/]];
-    const refusals = REFUSED.flatMap(([id, fields, audio]) => [["say" + id, "llm", { model: "t/chat", prompt: id }, {}], [id, "tts", fields, { prompt: "say" + id + ":text", ...(audio ? { audio } : {}) }]]);
+    // The last one gets its model's name from a Text step.
+    const REFUSED = [["afile", { model: "t/clone", voice: "amy" }, "stereo", /only takes a voice sample by public link/], ["nosample", { model: "f5-tts" }, "", /needs a voice sample/], ["novoice", { model: "t/voice" }, "stereo", /voice sample/], ["named", { model: "t/voice" }, "stereo", /only takes a voice sample by public link/, { model: "name:text" }]];
+    const refusals = [["name", "text", { text: "t/clone" }, {}], ...REFUSED.flatMap(([id, fields, audio, , more]) => [["say" + id, "llm", { model: "t/chat", prompt: id }, {}], [id, "tts", fields, { prompt: "say" + id + ":text", ...(audio ? { audio } : {}), ...more }]])];
     const check = (where, round, sends, view) => {
       const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id))} ${JSON.stringify(view[id]).slice(0, 400)})`;
       const of = (id) => sends.filter((s) => s.body?.language === id);
@@ -266,7 +269,7 @@ async function browser() {
       const model = "voxtral-mini-tts-3-0", ref_audio = "UklGR";
       for (const s of sends) if (s.body?.ref_audio) s.body.ref_audio = s.body.ref_audio.slice(0, 5);   // "RIFF" in base64, with no "data:" in front
       spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 42728); spoken("preset", { model, voice: "amy" });
-      spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url });
+      spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url }); spoken("empty", { model: "t/clone", voice: "amy" });
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };
     const results = async (where, start, look, refuse) => {
@@ -291,12 +294,20 @@ async function browser() {
     await results("editor", `runGroup(${ids}).then(() => 0)`,
       `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`,
       (id) => `runGroup(["${id}"]).then(() => byId("${id}").el.querySelector(".err")?.textContent || "")`);
+    // The voice can be picked until the sample's input holds something, on the card and in the app's form.
+    const picker = () => run(`(() => { const pick = byId("empty").el.querySelector('[data-pfsel="voice"]'), drawn = document.querySelector("#wires").innerHTML; redraw(); return [pick.disabled, pick.parentElement.querySelector("[data-samplenote]")?.textContent, drawn === document.querySelector("#wires").innerHTML ? "" : "wires left behind"].join(); })()`);
+    const locked = [await picker()]; for (const audio of ["P.stereo", '""']) { await run(`byId("none").fields.audio = ${audio}, save(), 0`); locked.push(await picker()); }
+    ok(locked.join("|") === "false,,|true,The voice sample is used instead.,|false,,", `the card locks the voice only while a sample replaces it (${locked.join("|")})`);
 
     await open("/play.html", "!!window.NoodleApp?.runGraph");
     await run(`window.app = NoodleApp.materialize(graphs(${graph})), window.small = NoodleApp.materialize(graphs(${JSON.stringify(refusals)})), NoodleApp.${still}`);
     await results("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
       `Promise.all(${ids}.map(async (id) => [id, { ...app.byId(id).out, wav: await wavOf(app.byId(id).out.audio), error: seen[id] || "" }])).then((v) => JSON.stringify(Object.fromEntries(v)))`,
       (id) => `NoodleApp.runGraph(small, { seeds: ["${id}"] }).then(() => "ran", (e) => e.message)`);
+    await run(`window.NOODLE_GRAPH = graphs(${JSON.stringify(CASES.filter(([id]) => /^(none|words|empty)$/.test(id)))}), document.body.insertAdjacentHTML("beforeend", ["inputs", "status", "outputs"].map((id) => '<section id="app-' + id + '"></section>').join("")), NoodleApp.mount(), 0`);
+    const asked = (link) => run(`(() => { const box = document.querySelector("#app-inputs [data-link]"), voice = [...document.querySelectorAll("#app-inputs .field")].find((f) => f.querySelector("label")?.textContent.trim() === "Voice"); box.value = "${link}"; box.dispatchEvent(new Event("change")); return voice ? !voice.hidden : "no field"; })()`);
+    const shown = [await asked(""), await asked("https://media.example.test/me.wav"), await asked("")];
+    ok(shown.join() === "true,false,true", `the app asks for a voice only without a sample (${shown})`);
   } catch (e) { ok(false, e.message); }
   finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 }

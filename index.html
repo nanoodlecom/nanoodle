@@ -5158,13 +5158,14 @@ function voiceSampleSpec(model, params){
   const id = String(model||"").trim(), key = Object.keys(params||{}).find(k=> /^ref(erence)?_audio(_url)?$/.test(k) && params[k] && typeof params[k]==="object");
   return key ? { key, link:/_url$/.test(key), only:params[key].required===true } : Object.hasOwn(VOICE_SAMPLES, id) ? VOICE_SAMPLES[id] : null;
 }
+// The steps that give a Speech step its sample. An optional input that was left empty brings nothing, so its wire doesn't count.
+const voiceSampleSources = (n, links, byId)=> links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
+  .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
 // What is wrong with a Speech step's sample as far as the wires can tell, checked before any step is paid, or "". it: its catalog entry.
 function voiceSampleProblem(n, it, links, byId){
   if(!n || n.type!=="tts" || !it) return "";
   const spec = voiceSampleSpec(it.id, it.params || it.supported_parameters), say = (text)=> t(text).replace("{model}", ()=> it.name || it.id);
-  // An optional input that was left empty brings nothing, so its wire doesn't count.
-  const from = links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
-    .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
+  const from = voiceSampleSources(n, links, byId);
   if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
   if(!spec) return say(VOICE_REFUSED);
   const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
@@ -7420,18 +7421,24 @@ function clipMayBeClear(l){
   const fields = effectiveModelFields(src), set = { ...catItem("video", fields.model)?.defaults, ...fields.modelOpts };
   return /webm/i.test(set.output_format) || set.output_format==="" && set.background==="transparent";   // "" is Auto, which follows the background
 }
-// These steps draw every clip onto an MP4, which has no transparency.
-function refreshClearClipNotes(){
+// What a card says about a file wired into it, which can change on the other card. Combine and its like draw every clip onto
+// an MP4, which has no transparency.
+function refreshWiredFileNotes(){
+  let moved = false;   // a note makes its card taller or shorter, so its wires are drawn again
   for(const n of graph.nodes){
+    if(n.type==="tts" && noteVoiceSample(n)) moved = true;
     if(!/^(combine|soundtrack|trimvideo|vlettering)$/.test(n.type) || !n.el) continue;
     const shown = n.el.querySelector(".clearlost"), clear = graph.links.some(l=> l.to.node===n.id && /^vid(eo|\d+)$/.test(l.to.port) && clipMayBeClear(l));
-    if(shown && !clear) shown.remove();
-    if(!shown && clear) n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="clearlost">⚠ ${esc(t("This step makes an MP4: transparent parts of a WebM are lost."))}</div>`);
+    if(!shown===!clear) continue;
+    moved = true;
+    if(shown) shown.remove();
+    else n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="clearlost">⚠ ${esc(t("This step makes an MP4: transparent parts of a WebM are lost."))}</div>`);
   }
+  if(moved) redraw();
 }
 function refreshRunEstimate(){
   refreshDemoGhosts();                             // demo teaser shares this function's three trigger sites
-  if(typeof refreshClearClipNotes==="function") refreshClearClipNotes();
+  if(typeof refreshWiredFileNotes==="function") refreshWiredFileNotes();
   const el = $("runest"); if(!el) return;
   // A demo run is not billed, but the chip STAYS UP — relabelled so it clearly prices the real
   // run, not this click. Hiding it used to look harmless (nothing is charged, so nothing is
@@ -10312,16 +10319,19 @@ function refreshVoiceSample(n, col){
     n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="voiceok">${esc(t("Use a voice only with the speaker’s permission."))}</div>`);
     if(!why) col.querySelector(".audrow .port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   }
-  noteVoiceSample(n, wired && !why);
+  noteVoiceSample(n);
   refreshPortFills();
 }
-// The voice picked on the card is not used beside a sample: say so where it is picked.
-function noteVoiceSample(n, used){
-  const pick = n.el.querySelector('[data-pfsel="voice"]'), box = pick?.parentElement; if(!box) return;
+// The voice picked on the card is not used beside a sample: say so where it is picked. True when that changed.
+function noteVoiceSample(n){
+  const pick = n.el?.querySelector('[data-pfsel="voice"]'), box = pick?.parentElement; if(!box) return;
+  const used = voiceSampleSources(n, graph.links, byId).length>0 && !refusedWire(withEffectiveModel(n), "audio");
+  if(used===!!box.querySelector("[data-samplenote]")) return;
   box.querySelectorAll("select,input").forEach(el=>{ el.disabled = used; });
   box.querySelector("[data-samplenote]")?.remove();
   const hint = box.querySelector(".fhint"); if(hint) hint.hidden = used;
   if(used) box.insertAdjacentHTML("beforeend", `<div class="fhint" data-samplenote>${esc(t("The voice sample is used instead."))}</div>`);
+  return true;
 }
 
 // Render the single video input port on a video-input chat model (twin of refreshAudioInputs):
