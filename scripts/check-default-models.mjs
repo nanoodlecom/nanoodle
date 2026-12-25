@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 
-const pin = { image:"meta/muse-image/text-to-image", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
+const pin = { llm:"tencent/hy4.1-flash", vision:"tencent/hy4.1-flash", image:"meta/muse-image/text-to-image", edit:"meta/muse-image-2", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
   vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
   remix:"minimax/music-cover", transcribe:"Whisper-Large-V3" };
 const audio = editorVM(["normAudio"], { audioPriceLabel:()=>"", EST:{ ttsChars:400 },
@@ -15,7 +15,9 @@ const clip = (id, modality, usd, capabilities, more)=> video({ id, architecture:
 const t2v = { text_to_video:true, image_to_video:true }, i2v = { image_to_video:true };
 const speak = { text_to_speech:true }, sing = { text_to_music:true }, hear = { speech_to_text:true }, voices = { voices:["alloy"] };
 const catalogs = {
-  image:[{ id:"new-super-resolution", gen:true, inpaint:true, sortUsd:.025 }, { id:pin.image, gen:true, sortUsd:.011 }, { id:pin.inpaint, inpaint:true, sortUsd:.01 }],
+  // The newest rows come first and are the dear ones: a new card must not start on them.
+  chat:[{ id:"maker/new-and-dear", vision:true, sortUsd:9 }, { id:"google/gemini-3.8-flash", vision:true, sortUsd:.2 }, { id:pin.llm, vision:true, sortUsd:.05 }],
+  image:[{ id:"new-super-resolution", gen:true, inpaint:true, sortUsd:.025 }, { id:"maker/dear-edit", edit:true, sortUsd:.4 }, { id:"meta/muse-image/edit", edit:true, sortUsd:.011 }, { id:pin.edit, edit:true, sortUsd:.01 }, { id:pin.image, gen:true, sortUsd:.011 }, { id:pin.inpaint, inpaint:true, sortUsd:.01 }],
   video:[
     // Cheaper or with a longer audio limit than the plain models below, but dear, or in need of a wire these cards have no port for.
     clip("bytedance/seedance-2.6-flash", "text+image+video+audio->video", .8, { ...t2v, video_to_video:true, audio_input:true }, { description:"Animate a portrait with up to 120 seconds of audio." }),
@@ -51,12 +53,12 @@ const catalogs = {
     row(pin.transcribe, "audio->text", ["audio"], hear, { per_minute:.0005 }), row(pin.remix, "text+audio->music", ["text","audio"], { music_cover:true }, { per_generation:.15 }) ],
 };
 const NODE_TYPES = Object.fromEntries([["image","image","gen"],["inpaint","image","inpaint"],["tvideo","video","t2v"],["ivideo","video","i2v"],["vedit","video","v2v"],
-  ["lipsync","video","avatar"],["tts","audio","tts"],["music","audio","music"],["remix","audio","remix"],["transcribe","audio","stt"],["llm","chat",""]]
+  ["lipsync","video","avatar"],["tts","audio","tts"],["music","audio","music"],["remix","audio","remix"],["transcribe","audio","stt"],["llm","chat",""],["vision","chat","vision"],["edit","image","edit"]]
   .map(([type, modelKind, modelFilter])=>[type, { modelKind, modelFilter }]));
 const declaration = editorSource.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0];
 const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
 const { defModelFor, ensureModelForInput } = editorVM(["defModelFor","imageDefaultOk","passesFilter","ensureModelForInput"], { catalogs, NODE_TYPES, ...stubs }, declaration);
-const fallback = { image:"new-super-resolution", inpaint:"new-super-resolution", tvideo:"cheap-t2v", ivideo:"cheap-i2v", vedit:"maker/video-edit", lipsync:"long-avatar",
+const fallback = { llm:"google/gemini-3.8-flash", vision:"google/gemini-3.8-flash", edit:"meta/muse-image/edit", image:"new-super-resolution", inpaint:"new-super-resolution", tvideo:"cheap-t2v", ivideo:"cheap-i2v", vedit:"maker/video-edit", lipsync:"long-avatar",
   tts:"maker/fair-tts", music:"maker/fair-music", remix:"maker/fair-cover", transcribe:"maker/fair-stt" };
 for (const expected of [pin, fallback]) {
   for (const [type, id] of Object.entries(expected)) { assert.equal(defModelFor(type), id, type); console.log(type, id); }

@@ -3366,7 +3366,10 @@ function passesFilter(m, filter){
 // The newest model is a poor guess here. In December 2026 that made Speech a voice cloner, Music a sound-effects
 // model for videos, Remix a model that refuses to run without lyrics, and Avatar one that takes 8 seconds of audio.
 const RECOMMENDED_DEFAULTS = {
+  llm:["tencent/hy4.1-flash", "google/gemini-3.8-flash"],   // cheap, and both see pictures; the newest chat model can cost a hundred times more
+  vision:["tencent/hy4.1-flash", "google/gemini-3.8-flash"],
   image:["meta/muse-image/text-to-image"],
+  edit:["meta/muse-image-2", "meta/muse-image/edit"],       // $0.01 a picture, up to 10 references
   inpaint:["pruna-ai/p-image/edit"],                        // keeps to the mask best of the cheap ones (proof/inpaint-mask-verification.md)
   tvideo:["ltx-2-19b"],                                     // five-second clips with a working aspect control
   ivideo:["kandinsky6-lite"],
