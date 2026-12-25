@@ -4,6 +4,7 @@
 //   Avatar: the talking-avatar mode of models that also make plain clips.
 //   Video edit: new lips for a clip, from a sound (P-Video 2 Pro).
 //   Video edit: the video of a 3D layout rendered in the look of a picture (LTX-2.5 Upscale).
+//   Text to Video and Video edit: background music (Copycat).
 //   Text to Video and Image to Video: a list of shots in place of the prompt (Kling 3.0 Turbo).
 //   Video edit: several keyframes, each with a time (LTX-2.5 Shot Edit). Image to Video: pictures between the first and the last (Kling 4.0).
 // Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
@@ -47,6 +48,8 @@ const LISTED = {
   "kling-4": [...EVERY, { mode: pick(["text-to-video", "image-to-video", "reference-to-video", "video-edit"], { default: "image-to-video" }), keyframes: { type: "array", max_items: 9, description: "Ordered middle JPEG/PNG frame URLs in image mode; start, end and middle frames share a 10-image limit." },
     reference_images: { type: "text", max_items: 10, description: "Reference/edit mode. Up to 10 images including the optional start frame." }, imageUrl: { type: "string", aliases: ["imageDataUrl"], description: "Required starting JPEG/PNG for image-to-video; optional first numbered image in reference mode." },
     lastImageUrl: { type: "string", description: "Optional ending JPEG/PNG in image or extend mode." } }, { per_second: 0.1727 }],
+  "podcast": ["text", { image_to_video: false }, { background_music: { type: "string", label: "Background music URL (optional)", description: "Optional HTTPS URL linking directly to an audio file.", default: "" } }, { per_second: 0.1 }],
+  "clone": ["text+video", { text_to_video: false }, { background_music: { type: "string", description: "Optional HTTPS URL linking directly to an audio file.", default: "" }, videoUrl: { type: "string", required: true } }, { per_second: 0.1 }],
   "longcat": ["image+audio", { audio_input: true, text_to_video: false }, { generation_mode: pick(["single", "multi"]), resolution: pick(["480p", "720p"]) }, { per_second_by_resolution: { "480p": 0.04, "720p": 0.08 } }],
 };
 catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricing, description = ""]]) => ({ id, name: id, description, pricing, supported_parameters: { parameters },
@@ -84,7 +87,7 @@ assert.ok(!catalogs.video.some((m) => m.avatar && m.id !== "longcat"), "they are
 same(shown("lipsync", "seedance-2.6"), { resolution: "720p", output_format: "mp4 mov" }, "no length, shape or sound to choose, and only the size that has a price");
 same(shown("lipsync", "happy-wan").resolution, "480p 720p");
 same(shown("tvideo", "seedance-2.6").resolution, "720p 1080p 4k", "the other steps keep every size");
-same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, ...Array(6).fill(null)], "the longest sound");
+same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, ...Array(8).fill(null)], "the longest sound");
 near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "long > audio"])), 120 * 0.46, "no more than the longest sound");
 near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio"], { duration: "6", resolution: "1080p" })), 4 * 0.46, "four seconds at least, not the length left from another step");
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
@@ -112,6 +115,7 @@ same([ports("vedit", "kling-4").includes("keyframe 9"), ports("ivideo", "kling-4
 const moved = on("vedit", "shot-edit", ["clip > video", "pic > keyframe2", "face > keyframe3"], { keyframeTime: 1, keyframeTime2: 2, keyframeTime3: 3 });
 E.recompactRefLinks(moved);
 same([graph.links.map((l) => l.to.port), Object.entries(moved.fields).filter(([k]) => /^key/.test(k))], [["video", "keyframe", "keyframe2"], [["keyframeTime", 2], ["keyframeTime2", 3]]], "a keyframe that moves up takes its time along");
+same([ports("tvideo", "podcast"), ports("vedit", "clone"), ports("tvideo", "kling-turbo").includes("background_music")], [["background_music"], ["background_music"], false], "music for the models that list it, and never a must");
 // A 3D layout in the look of a picture.
 const LAYOUT = { modelOpts: { mode: "layout-to-render" } };
 same(shown("vedit", "upscale", LAYOUT.modelOpts), { mode: "upscale reframe layout-to-render" }, "Video edit offers the mode, which has no size to choose");
@@ -183,6 +187,9 @@ for (const library of [false, true]) {
   await stops("a layout without a prompt", ["vedit", "upscale", ["clip > video", "pic > look"], { ...LAYOUT, prompt: "" }], "This mode needs a prompt. Describe the result you want.");
   await stops("a look in another mode", ["vedit", "upscale", ["clip > video", "pic > look"]], "can’t send “look picture” to upscale.");
   near(await usd("vedit", "upscale", ["made > video", "pic > look"], { ...LAYOUT, resolution: "4k" }), 7 * 0.2, "an app shows the price of the mode");
+  await sends("music behind the voices", ["tvideo", "podcast", ["song > background_music"]], { model: "podcast", prompt: "walk", background_music: SITE + "a.mp3" });
+  await sends("music for a clip", ["vedit", "clone", ["clip > video", "song > background_music"]], { model: "clone", prompt: "walk", videoUrl: SITE + "a.mp4", background_music: SITE + "a.mp3" });
+  await stops("music without a public link", ["tvideo", "podcast", ["voice > background_music"]], "“background music” only takes a file with a public web link.");
   near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");

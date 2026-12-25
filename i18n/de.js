@@ -1159,6 +1159,7 @@ I18N.de = {
   "presenter’s voice":"Stimme des Moderators",
   "guest":"Gast",
   "guest’s voice":"Stimme des Gasts",
+  "background music":"Hintergrundmusik",
   "Waiting for the video model list":"Warten auf die Liste der Videomodelle",
   "The video model list is unavailable. Check your connection and try again once it loads.":"Die Liste der Videomodelle ist nicht verfügbar. Prüfe deine Verbindung und versuche es erneut, sobald die Liste geladen ist.",
   "keyframe at (seconds)":"Keyframe bei (Sekunden)",

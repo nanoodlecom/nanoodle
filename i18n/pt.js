@@ -1159,6 +1159,7 @@ I18N.pt = {
   "presenter’s voice":"voz do apresentador",
   "guest":"convidado",
   "guest’s voice":"voz do convidado",
+  "background music":"música de fundo",
   "Waiting for the video model list":"A aguardar a lista de modelos de vídeo",
   "The video model list is unavailable. Check your connection and try again once it loads.":"A lista de modelos de vídeo não está disponível. Verifica a ligação e tenta novamente quando a lista carregar.",
   "keyframe at (seconds)":"fotograma-chave em (segundos)",

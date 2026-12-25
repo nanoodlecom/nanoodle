@@ -165,9 +165,9 @@ const VIDEO_REF_KEYS = {
 };
 // The ports a step can grow. Which of them a model gets is up to videoPorts.
 const VIDEO_EXTRA_PORTS = {
-  tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
+  tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|background_music|multi_prompt|keyframes)$/,
   ivideo:/^(endframe|(ref|refvideo|refaudio|middle)\d*|multi_prompt|element_list|keyframes)$/,
-  vedit:/^(endframe|audio|look|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
+  vedit:/^(endframe|audio|look|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio)|background_music)$/,
   lipsync:/^audio2$/
 };
 const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
@@ -181,7 +181,7 @@ const VIDEO_JSON_PORT_RE = /^(multi_prompt|element_list|keyframes)$/;
 function videoPortType(port){
   const word = videoPortWord(port);
   if(VIDEO_JSON_PORT_RE.test(port)) return "text";
-  return word==="refvideo" ? "video" : /audio/.test(word) ? "audio" : "image";
+  return word==="refvideo" ? "video" : /audio|music/.test(word) ? "audio" : "image";
 }
 /* Catalog showWhen gate. A param descriptor may carry showWhen:{otherKey: value | [values]}
    (OpenJutsu: target/change_to only when swap_type is "object", role_1..4 only when it is
@@ -395,7 +395,7 @@ function videoPorts(type, it, opts){
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
     if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
   if(edit && p.reference_image_url && isLayoutJob(opts)) out.look = { key:"reference_image_url", required:true };
-  if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
+  if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio","background_music"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
     if(own ? shown(own) : !mods.includes("image") && (mods.includes("audio") && !/audio references?/i.test(it.description || "") || /input_audio/.test((it.pricing || {}).unit || "")))
@@ -417,7 +417,7 @@ function videoRefCounts(type, it, opts, ports){
 function videoRunPorts(type, it, opts){
   return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
     refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, keyframe:{ key:"keyframes", cap:10 }, middle:{ key:"keyframes", cap:8 }, audio:{}, audio2:{ key:"right_audio" },
-    ...Object.fromEntries(["multi_prompt","element_list","keyframes","presenter_image","presenter_audio","guest_image","guest_audio"].map(k=> [k, { key:k }])) };
+    ...Object.fromEntries(["multi_prompt","element_list","keyframes","presenter_image","presenter_audio","guest_image","guest_audio","background_music"].map(k=> [k, { key:k }])) };
 }
 // The wires that bring something. An optional input that was left empty brings "", and counts as not wired.
 const videoFilled = (inp)=> Object.keys(inp).filter(k=> inp[k]!=null && inp[k]!=="");
@@ -613,7 +613,7 @@ function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
 function modelPortName(port){
   const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
     middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
-    presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
+    presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice", background_music:"background music" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
 }
 // Two people: the longer voice when they speak together, both voices when they take turns.

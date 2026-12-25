@@ -16770,6 +16770,7 @@ window.NoodleApp = (function () {
   "ref audio":{es:"audio de ref.",fr:"audio de réf.",de:"Ref.-Audio",pt:"áudio de ref.",ja:"参照音声"},
   "presenter’s voice":{es:"voz del presentador",fr:"voix du présentateur",de:"Stimme des Moderators",pt:"voz do apresentador",ja:"司会者の声"},
   "guest’s voice":{es:"voz del invitado",fr:"voix de l’invité",de:"Stimme des Gasts",pt:"voz do convidado",ja:"ゲストの声"},
+  "background music":{es:"música de fondo",fr:"musique de fond",de:"Hintergrundmusik",pt:"música de fundo",ja:"BGM"},
   "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":{es:"«{port}» necesita una lista JSON, como {example}. Corrige el texto y vuelve a ejecutar.",fr:"« {port} » a besoin d’une liste JSON, comme {example}. Corrigez le texte et relancez.",de:"„{port}“ braucht eine JSON-Liste, zum Beispiel {example}. Korrigiere den Text und starte erneut.",pt:"“{port}” precisa de uma lista JSON, como {example}. Corrija o texto e execute de novo.",ja:"「{port}」には {example} のような JSON リストが必要です。テキストを直して、もう一度実行してください。"},
   "shots (JSON)":{es:"tomas (JSON)",fr:"plans (JSON)",de:"Einstellungen (JSON)",pt:"tomadas (JSON)",ja:"ショット (JSON)"},
   "elements (JSON)":{es:"elementos (JSON)",fr:"éléments (JSON)",de:"Elemente (JSON)",pt:"elementos (JSON)",ja:"要素 (JSON)"},
@@ -17642,9 +17643,9 @@ window.NoodleApp = (function () {
   };
   // The ports a step can grow. Which of them a model gets is up to videoPorts.
   const VIDEO_EXTRA_PORTS = {
-    tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
+    tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|background_music|multi_prompt|keyframes)$/,
     ivideo:/^(endframe|(ref|refvideo|refaudio|middle)\d*|multi_prompt|element_list|keyframes)$/,
-    vedit:/^(endframe|audio|look|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
+    vedit:/^(endframe|audio|look|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio)|background_music)$/,
     lipsync:/^audio2$/
   };
   const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
@@ -17658,7 +17659,7 @@ window.NoodleApp = (function () {
   function videoPortType(port){
     const word = videoPortWord(port);
     if(VIDEO_JSON_PORT_RE.test(port)) return "text";
-    return word==="refvideo" ? "video" : /audio/.test(word) ? "audio" : "image";
+    return word==="refvideo" ? "video" : /audio|music/.test(word) ? "audio" : "image";
   }
   /* Catalog showWhen gate. A param descriptor may carry showWhen:{otherKey: value | [values]}
      (OpenJutsu: target/change_to only when swap_type is "object", role_1..4 only when it is
@@ -17872,7 +17873,7 @@ window.NoodleApp = (function () {
     if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
       if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
     if(edit && p.reference_image_url && isLayoutJob(opts)) out.look = { key:"reference_image_url", required:true };
-    if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
+    if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio","background_music"]) if(key in p) out[key] = { key:key };
     if(edit && !out.refaudio){
       const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
       if(own ? shown(own) : !mods.includes("image") && (mods.includes("audio") && !/audio references?/i.test(it.description || "") || /input_audio/.test((it.pricing || {}).unit || "")))
@@ -17894,7 +17895,7 @@ window.NoodleApp = (function () {
   function videoRunPorts(type, it, opts){
     return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
       refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, keyframe:{ key:"keyframes", cap:10 }, middle:{ key:"keyframes", cap:8 }, audio:{}, audio2:{ key:"right_audio" },
-      ...Object.fromEntries(["multi_prompt","element_list","keyframes","presenter_image","presenter_audio","guest_image","guest_audio"].map(k=> [k, { key:k }])) };
+      ...Object.fromEntries(["multi_prompt","element_list","keyframes","presenter_image","presenter_audio","guest_image","guest_audio","background_music"].map(k=> [k, { key:k }])) };
   }
   // The wires that bring something. An optional input that was left empty brings "", and counts as not wired.
   const videoFilled = (inp)=> Object.keys(inp).filter(k=> inp[k]!=null && inp[k]!=="");
@@ -18090,7 +18091,7 @@ window.NoodleApp = (function () {
   function modelPortName(port){
     const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
       middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
-      presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
+      presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice", background_music:"background music" };
     return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
   }
   // Two people: the longer voice when they speak together, both voices when they take turns.
@@ -30519,7 +30520,7 @@ function syncAppActions(openingDraft){
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
     if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && /^(lipsync|layout-to-render)$/.test(n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
-      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*|look)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
+      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*|look|background_music)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
     const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
     if(agent && !agent.hidden) for(const n of shown.nodes)

@@ -1159,6 +1159,7 @@ I18N.fr = {
   "presenter’s voice":"voix du présentateur",
   "guest":"invité",
   "guest’s voice":"voix de l’invité",
+  "background music":"musique de fond",
   "Waiting for the video model list":"En attente de la liste des modèles vidéo",
   "The video model list is unavailable. Check your connection and try again once it loads.":"La liste des modèles vidéo est indisponible. Vérifiez votre connexion et réessayez une fois la liste chargée.",
   "keyframe at (seconds)":"image clé à (secondes)",

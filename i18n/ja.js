@@ -1159,6 +1159,7 @@ I18N.ja = {
   "presenter’s voice":"司会者の声",
   "guest":"ゲスト",
   "guest’s voice":"ゲストの声",
+  "background music":"BGM",
   "Waiting for the video model list":"動画モデル一覧を取得中",
   "The video model list is unavailable. Check your connection and try again once it loads.":"動画モデル一覧を取得できません。接続を確認し、一覧が読み込まれたら再試行してください。",
   "keyframe at (seconds)":"キーフレームの時刻（秒）",
