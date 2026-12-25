@@ -1229,6 +1229,32 @@
  ],
  "videoTiers": [
   {
+   "id": "kling-v30-std",
+   "shape": "the audio switch is called sound",
+   "pricing": {"currency": "USD", "per_duration": {"3": 0.252, "4": 0.336, "5": 0.42, "6": 0.504, "7": 0.588, "8": 0.672, "9": 0.756, "10": 0.84, "11": 0.924, "12": 1.008, "13": 1.092, "14": 1.176, "15": 1.26}, "unit": "per_video", "audio_multiplier": 1.5},
+   "cases": [
+    { "desc": "silent", "fields": {"duration": "5"}, "expect": 0.42 },
+    { "desc": "sound", "fields": {"duration": "5", "modelOpts": {"sound": true}}, "expect": 0.63 }
+   ]
+  },
+  {
+   "id": "grok-imagine-video",
+   "shape": "a dearer rate above 480p",
+   "pricing": {"currency": "USD", "per_second": 0.05, "high_resolution_per_second": 0.07, "image_input_fee": 0.002, "default_duration": 6, "max_duration": 15, "supported_durations": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]},
+   "cases": [
+    { "desc": "480p", "fields": {"duration": "6", "resolution": "480p"}, "expect": 0.3 },
+    { "desc": "720p", "fields": {"duration": "6", "resolution": "720p"}, "expect": 0.42 }
+   ]
+  },
+  {
+   "id": "google/gemini-omni-flash",
+   "shape": "a rate for each start",
+   "pricing": {"currency": "USD", "per_second_by_mode": {"text_to_video": 0.13, "image_to_video": 0.14, "reference_to_video": 0.16, "video_edit": 0.16}, "default_duration": 8, "supported_durations": [3, 4, 5, 6, 7, 8, 9, 10]},
+   "cases": [
+    { "desc": "from a picture", "fields": {"duration": "8"}, "nodeFilter": "i2v", "expect": 1.12 }
+   ]
+  },
+  {
    "id": "kling/v4.5-preview",
    "shape": "a table under price_per_second; the limits in seconds are not rates",
    "pricing": {"currency": "USD", "unit": "video_second", "minimum_seconds": 3, "maximum_seconds": 45, "price_per_second": {"480p": 0.066, "1080p": 0.246, "draft_to_video_1080p": 0.246}, "default_provider": "fal"},

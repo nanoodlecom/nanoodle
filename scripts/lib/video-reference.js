@@ -46,6 +46,9 @@ function videoTierUsd(p, f, dur, refOn, videoOn){
   return dur * rate;
 }
 
+// The setting that turns sound on, for videoAudioOn. Kling and SkyReels call it sound.
+const AUDIO_SWITCH_RE = /audio|^((generate|with|enable)_?)?sound$/i;
+
 // ---- Prices listed under the name of what they cover ----
 // Newer entries spell a rate out: price_per_second {480p, 1080p}, turbo_image_to_video_per_second,
 // without_audio_per_second_by_resolution, up_to_5s_by_resolution. This reads the one the run is billed at.

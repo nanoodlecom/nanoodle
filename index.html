@@ -5895,7 +5895,7 @@ function videoAudioOn(fields, audioCtx){
   const opts = (f.modelOpts && typeof f.modelOpts==="object") ? f.modelOpts : {};
   let explicit = false;
   for(const k in opts){
-    if(/audio/i.test(k) && !/^(no|disable|without|mute)/i.test(k)){
+    if(AUDIO_SWITCH_RE.test(k) && !/^(no|disable|without|mute)/i.test(k)){
       explicit = true;
       const val = opts[k];
       if(val===true||val==="true"||val===1||val==="1"||val==="on"||val==="yes") return true;
@@ -5907,7 +5907,7 @@ function videoAudioOn(fields, audioCtx){
     const d = pp[k];
     if(!d || typeof d!=="object") continue;
     if(d.type!=="switch" && d.type!=="boolean") continue;
-    if(!/audio/i.test(k) || /^(no|disable|without|mute)/i.test(k)) continue;
+    if(!AUDIO_SWITCH_RE.test(k) || /^(no|disable|without|mute)/i.test(k)) continue;
     const def = dflt[k]!=null ? dflt[k] : d.default;
     return def===true||def==="true"||def===1||def==="1"||def==="on"||def==="yes";
   }
@@ -5998,6 +5998,9 @@ function videoTierUsd(p, f, dur, refOn, videoOn){
   if(!Number.isInteger(dur) || dur<p.min_duration || dur>p.max_duration) return null;
   return dur * rate;
 }
+
+// The setting that turns sound on, for videoAudioOn. Kling and SkyReels call it sound.
+const AUDIO_SWITCH_RE = /audio|^((generate|with|enable)_?)?sound$/i;
 
 // ---- Prices listed under the name of what they cover ----
 // Newer entries spell a rate out: price_per_second {480p, 1080p}, turbo_image_to_video_per_second,
@@ -6434,13 +6437,13 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
   if(p.per_second_by_mode){ const mm=p.per_second_by_mode;
     v = refOn ? (_num(mm.reference_to_video) ?? _num(mm.reference_to_video_image) ?? _num(mm.reference_to_video_video)) : null;   // Omni bills reference_to_video; kling-o1 splits _image/_video
     if(v==null && videoOn) v = _num(mm.video_edit);
-    if(v==null) v = _num(mm.text_to_video) ?? pickByRes(mm);
+    if(v==null) v = (nodeFilter==="i2v" ? _num(mm.image_to_video) : null) ?? _num(mm.text_to_video) ?? pickByRes(mm);
     if(v!=null) return v*dur; }
   if(p.per_second_by_mode_and_resolution){ const mm=p.per_second_by_mode_and_resolution;   // Omni 1.1: t2v/i2v/r2v/video_edit × 360p–4k
     const pickMode = (k)=>{ const t=mm[k]; if(t==null) return null; return (typeof t==="object") ? rp(t) : _num(t); };
     v = refOn ? pickMode("reference_to_video") : null;
     if(v==null && videoOn) v = pickMode("video_edit");
-    if(v==null) v = pickMode("text_to_video") ?? pickMode("image_to_video");
+    if(v==null) v = (nodeFilter==="i2v" ? pickMode("image_to_video") : null) ?? pickMode("text_to_video") ?? pickMode("image_to_video");
     if(v!=null) return v*dur; }
   if(audioOn){ for(const k of ["text_image_with_audio_per_second","image_to_video_with_audio_per_second","text_to_video_with_audio_per_second","per_second_with_audio"]){
     if(p[k]!=null){ v = (typeof p[k]==="object") ? rp(p[k]) : _num(p[k]); if(v!=null) return v*dur; } } }   // with-audio per-second tier (veo3.x)
@@ -6448,7 +6451,7 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
     if(p[k]!=null){ v = (typeof p[k]==="object") ? rp(p[k]) : _num(p[k]); if(v!=null) return v*dur; }
   }
   if(p.base_price_per_second!=null){ const m = p.resolution_multipliers ? (rp(p.resolution_multipliers) ?? 1) : 1; v=_num(p.base_price_per_second); if(v!=null) return v*dur*m; }
-  if(p.per_second!=null){ v=_num(p.per_second); if(v!=null) return v*dur; }
+  if(p.per_second!=null){ v=_num(p.high_resolution_per_second!=null && res && res!=="480p" ? p.high_resolution_per_second : p.per_second); if(v!=null) return v*dur; }
   // ---- per-clip lookups (no × duration) ----
   if(p.per_duration){ const clips = nodeFilter==="i2v" && p.image_to_video_per_duration || p.per_duration; v=_num(clips[Math.round(dur)]) ?? _num(clips[dur]) ?? pickByRes(clips); if(v!=null) return v; }
   if(p.without_audio!=null || p.with_audio!=null){ v = audioOn ? (_num(p.with_audio) ?? _num(p.without_audio)) : (_num(p.without_audio) ?? _num(p.with_audio)); if(v!=null) return v; }

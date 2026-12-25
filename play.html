@@ -14649,7 +14649,7 @@ window.NoodleApp = (function () {
     const opts = (f.modelOpts && typeof f.modelOpts==="object") ? f.modelOpts : {};
     let explicit = false;
     for(const k in opts){
-      if(/audio/i.test(k) && !/^(no|disable|without|mute)/i.test(k)){
+      if(AUDIO_SWITCH_RE.test(k) && !/^(no|disable|without|mute)/i.test(k)){
         explicit = true;
         const val = opts[k];
         if(val===true||val==="true"||val===1||val==="1"||val==="on"||val==="yes") return true;
@@ -14661,7 +14661,7 @@ window.NoodleApp = (function () {
       const d = pp[k];
       if(!d || typeof d!=="object") continue;
       if(d.type!=="switch" && d.type!=="boolean") continue;
-      if(!/audio/i.test(k) || /^(no|disable|without|mute)/i.test(k)) continue;
+      if(!AUDIO_SWITCH_RE.test(k) || /^(no|disable|without|mute)/i.test(k)) continue;
       const def = dflt[k]!=null ? dflt[k] : d.default;
       return def===true||def==="true"||def===1||def==="1"||def==="on"||def==="yes";
     }
@@ -14752,6 +14752,9 @@ window.NoodleApp = (function () {
     if(!Number.isInteger(dur) || dur<p.min_duration || dur>p.max_duration) return null;
     return dur * rate;
   }
+
+  // The setting that turns sound on, for videoAudioOn. Kling and SkyReels call it sound.
+  const AUDIO_SWITCH_RE = /audio|^((generate|with|enable)_?)?sound$/i;
 
   // ---- Prices listed under the name of what they cover ----
   // Newer entries spell a rate out: price_per_second {480p, 1080p}, turbo_image_to_video_per_second,
@@ -15171,13 +15174,13 @@ window.NoodleApp = (function () {
     if(p.per_second_by_mode){ const mm=p.per_second_by_mode;
       v = refOn ? (_num(mm.reference_to_video) ?? _num(mm.reference_to_video_image) ?? _num(mm.reference_to_video_video)) : null;
       if(v==null && videoOn) v = _num(mm.video_edit);
-      if(v==null) v = _num(mm.text_to_video) ?? pickByRes(mm);
+      if(v==null) v = (nodeFilter==="i2v" ? _num(mm.image_to_video) : null) ?? _num(mm.text_to_video) ?? pickByRes(mm);
       if(v!=null) return v*dur; }
     if(p.per_second_by_mode_and_resolution){ const mm=p.per_second_by_mode_and_resolution;
       const pickMode = (k)=>{ const t=mm[k]; if(t==null) return null; return (typeof t==="object") ? rp(t) : _num(t); };
       v = refOn ? pickMode("reference_to_video") : null;
       if(v==null && videoOn) v = pickMode("video_edit");
-      if(v==null) v = pickMode("text_to_video") ?? pickMode("image_to_video");
+      if(v==null) v = (nodeFilter==="i2v" ? pickMode("image_to_video") : null) ?? pickMode("text_to_video") ?? pickMode("image_to_video");
       if(v!=null) return v*dur; }
     if(audioOn){ for(const k of ["text_image_with_audio_per_second","image_to_video_with_audio_per_second","text_to_video_with_audio_per_second","per_second_with_audio"]){
       if(p[k]!=null){ v = (typeof p[k]==="object") ? rp(p[k]) : _num(p[k]); if(v!=null) return v*dur; } } }
@@ -15185,7 +15188,7 @@ window.NoodleApp = (function () {
       if(p[k]!=null){ v = (typeof p[k]==="object") ? rp(p[k]) : _num(p[k]); if(v!=null) return v*dur; }
     }
     if(p.base_price_per_second!=null){ const m = p.resolution_multipliers ? (rp(p.resolution_multipliers) ?? 1) : 1; v=_num(p.base_price_per_second); if(v!=null) return v*dur*m; }
-    if(p.per_second!=null){ v=_num(p.per_second); if(v!=null) return v*dur; }
+    if(p.per_second!=null){ v=_num(p.high_resolution_per_second!=null && res && res!=="480p" ? p.high_resolution_per_second : p.per_second); if(v!=null) return v*dur; }
     if(p.per_duration){ const clips = nodeFilter==="i2v" && p.image_to_video_per_duration || p.per_duration; v=_num(clips[Math.round(dur)]) ?? _num(clips[dur]) ?? pickByRes(clips); if(v!=null) return v; }
     if(p.without_audio!=null || p.with_audio!=null){ v = audioOn ? (_num(p.with_audio) ?? _num(p.without_audio)) : (_num(p.without_audio) ?? _num(p.with_audio)); if(v!=null) return v; }
     if(p.base_prices_by_resolution){
@@ -15398,7 +15401,7 @@ window.NoodleApp = (function () {
   }
   async function nodeUnitUsdPlay(n){
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
-    let f = effectiveModelFieldsPlay(n);
+    const f = effectiveModelFieldsPlay(n);
     if(kind==="video" && f!==n.fields) await fitWiredModel({ ...n, fields:f });   // price what the run will send
     const id = kind==="decision" ? decideModelId(f?.model) || DECIDE_DEFAULT_MODEL : f?.model; if(!id) return null;
     const m = await rawCatItem(kind, id); if(!m) return null;
@@ -15418,8 +15421,8 @@ window.NoodleApp = (function () {
       // twin of the editor, off STATE.graph's wiring.
       const t = NODE_TYPES[n.type] || {}, sp = m.supported_parameters || {}, pp = sp.parameters||sp;
       const entry = videoEntry(m), wires = STATE && STATE.graph ? STATE.graph.links.filter(l=> l.to.node===n.id) : [];
-      f = Object.assign({}, f, { modelOpts:videoJobOpts(n.type, entry, f.modelOpts, Object.fromEntries(wires.map(l=> [l.to.port, true]))) });   // the job the run will ask for
-      const { refs:refCount, refVideos } = videoRefCounts(n.type, entry, f.modelOpts, wires.map(l=> l.to.port));
+      const vf = Object.assign({}, f, { modelOpts:videoJobOpts(n.type, entry, f.modelOpts, Object.fromEntries(wires.map(l=> [l.to.port, true]))) });   // the job the run will ask for
+      const { refs:refCount, refVideos } = videoRefCounts(n.type, entry, vf.modelOpts, wires.map(l=> l.to.port));
       // source-video input wired → extend-mode rates (FLUX.3) — twin of the editor.
       const videoWired = !!(STATE && STATE.graph && STATE.graph.links.some(l=> l.to.node===n.id && l.to.port==="video"));
       if((n.type==="lipsync" || /input_audio/.test((pricing || {}).unit || "")) && STATE && STATE.graph){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length — twin of the editor (no measured clip before a run here)
@@ -15427,9 +15430,9 @@ window.NoodleApp = (function () {
         const tl = src ? g.links.find(l=> l.to.node===src.id && l.to.port==="prompt") : null, ts = tl ? g.nodes.find(x=> x.id===tl.from.node) : null;
         const txt = (ts && ts.type==="text" && ts.fields && ts.fields.text) || "";
         const secs = avatarAudioEstSeconds(src, txt, null);
-        if(secs!=null){ const u = videoUnitUsd(pricing, Object.assign({}, videoPriceFields(pp, f), { duration: avatarClampSecs(f.model, secs, pricing) }), refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
+        if(secs!=null){ const u = videoUnitUsd(pricing, Object.assign({}, videoPriceFields(pp, vf), { duration: avatarClampSecs(f.model, secs, pricing) }), refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
       }
-      const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(pp, f), n, STATE && STATE.graph), { refs:refCount, refVideos });
+      const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(pp, vf), n, STATE && STATE.graph), { refs:refCount, refVideos });
       const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
     if(n.type==="decide"){   // input tokens only — twin of the editor's Decide estimate (pick asks twice: in order + reversed)
       const imgs = (STATE && STATE.graph) ? STATE.graph.links.filter(l=> l.to.node===n.id && IMG_PORT_RE.test(l.to.port)).length : 0;
