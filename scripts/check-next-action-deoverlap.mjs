@@ -71,7 +71,7 @@ function editorHarness(functions, overlapping = false) {
     addNode(type) { ctx.pushUndo(); events.push("add"); const n = node("new", type); ctx.graph.nodes.push(n); return n; },
     byId:id => ctx.graph.nodes.find(n => n.id === id),
     geoOn:() => false, spawnFirstSeat:() => null, matchMedia:() => ({ matches:true }),
-    save() {}, redraw() {}, select() {}, dismissHint() {}, rememberAdd() {},
+    save() {}, redraw() {}, select() {}, dismissHint() {}, rememberAdd() {}, isAnswer:() => false,
   };
   vm.createContext(ctx);
   new vm.Script(functions.join("\n"), { filename:"index.html#deoverlap" }).runInContext(ctx);
