@@ -3,7 +3,7 @@
  * Finished results survive a reload in the real editor, and a run uses them instead of paying again.
  * One browser profile goes through several visits: each visit loads the page anew. What a visit sends is what it would
  * pay for, so the check counts requests. Results must stay away when a setting changed, for another account, when their
- * file couldn't be read, and after their workspace was closed. They stay apart in two browser tabs, make room for the
+ * file is no longer there, and after their workspace was closed. They stay apart in two browser tabs, make room for the
  * user's own work, and don't make an old copy of a workspace look like new work. No key, no paid call: every reply is
  * written here.
  * Skipped when no browser is found.
@@ -55,7 +55,7 @@ function stub() {
     localStorage.setItem("made", n);
     if (window.slow) await new Promise((r) => setTimeout(r, window.slow));
     sends.push(/chat/.test(u.pathname) ? { kind: "chat", text: JSON.stringify(body.messages) } : /speech/.test(u.pathname) ? { kind: "voice" } : { kind: "heard", form, link: body.file_url });
-    return /chat/.test(u.pathname) ? json({ choices: [{ message: { content: "words " + n } }] }) : /speech/.test(u.pathname) ? json({ url: `https://media.example.test/${n}`, cost: 0 }) : json({ text: "heard " + n, language: "en", duration: 1 });
+    return /chat/.test(u.pathname) ? json({ choices: [{ message: { content: "words " + n } }] }) : /speech/.test(u.pathname) ? json({ url: `https://media.example.test/${n}${localStorage.getItem("sign") || ""}`, cost: 0 }) : json({ text: "heard " + n, language: "en", duration: 1 });
   };
   window.stored = async () => inResults("readonly", (s) => s.getAll()).then((all) => all.map((r) => r.k).sort().join());
   // Every record is written: the run is over and nothing changes any more.
@@ -65,11 +65,15 @@ function stub() {
 }
 
 if (!chrome) { console.log("⊘ kept-results: no Chrome, nothing checked"); process.exit(0); }
-try { await withPage(stub, visits); } catch (e) { ok(false, e.stack); }
+// What the browser gets for a link in a card, which can load what the page's own code can't read.
+let online = false;
+const wav = Buffer.alloc(1644); wav.write("RIFF"); wav.writeUInt32LE(1636, 4); wav.write("WAVEfmt ", 8); [[16, 16, 4], [1, 20, 2], [1, 22, 2], [8000, 24, 4], [16000, 28, 4], [2, 32, 2], [16, 34, 2], [1600, 40, 4]].forEach(([v, at, size]) => wav.writeUIntLE(v, at, size)); wav.write("data", 36);
+const files = new Proxy({}, { get: (_, at) => online && String(at).startsWith("https://media.example.test/") ? { body: wav, headers: { "Content-Type": "audio/wav" } } : undefined });
+try { await withPage(stub, visits, files); } catch (e) { ok(false, e.stack); }
 console.log(failed ? `✗ check-kept-results: ${failed} failed` : `✓ check-kept-results: ${passed} checks`);
 process.exit(failed ? 1 : 0);
 
-async function visits({ run, until, open, send, origin }) {
+async function visits({ run, until, open, send, origin, web }) {
   const visit = async (before = "0") => { await run(before).catch(() => {}); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0 && (typeof keptLoading === 'undefined' || keptLoading === null)"); await run("settled()"); return run("cards()"); };
   const again = () => run("runNow()"), kinds = (sent) => sent.map((s) => s.kind).join(), load = (graph) => run(`applyGraphData(${JSON.stringify(graph)}), save(), new Promise((r) => setTimeout(r, 400))`);
   const change = (id, field, value) => run(`byId(${JSON.stringify(id)}).fields[${JSON.stringify(field)}] = ${JSON.stringify(value)}, save(), new Promise((r) => setTimeout(r, 400))`);
@@ -123,12 +127,29 @@ async function visits({ run, until, open, send, origin }) {
   ok(seen.done === PAID.join(), "the text it was made from does"); count(seen, 3, "a step that was run again alone, so the ones after it are out of date");
   ok(kinds(await again()) === "voice,heard,chat", "and that is what the run buys");
 
-  // A file this page may not read can't be kept, and a link alone would be a promise.
-  await visit(`localStorage.setItem("link", "closed")`);
-  await again();
-  ok(await run("stored()") === "w1|heard,w1|last,w1|story", `a result that couldn't be read isn't kept (${await run("stored()")})`);
-  ok((await visit()).done.split(",").every((id) => id !== "voice"), "or shown");
-  await run(`localStorage.removeItem("link")`); await again();
+  // A file this page may not read: its link is kept, and the result comes back while the browser still loads it from there.
+  const all = PAID.map((id) => "w1|" + id).sort().join(), buy = async () => { await change("story", "system", "take " + Math.random()); return again(); }, seconds = (s) => Math.round(Date.now() / 1000) + s;
+  await visit(`localStorage.setItem("link", "closed")`); online = true;
+  sent = await buy();
+  ok(kinds(sent) === "chat,voice,heard,chat" && await run("stored()") === all, `a result this page may not read is kept as its link (${await run("stored()")})`);
+  seen = await visit(); count(seen, 1, "a result that is a link");
+  ok(seen.done === PAID.join() && await run("byId('voice').out.audio") === sent[2].link, `it is back (${seen.done})`);
+  ok(kinds(await again()) === "chat", "and a run doesn't buy it again");
+  await change("heard", "language", "es"); await visit(); const next = await again();
+  ok(kinds(next) === "heard,chat" && next[0].link === sent[2].link, `the next step gets the link (${JSON.stringify(next)})`);
+  online = false; seen = await visit();
+  ok(seen.done === "story,heard,last" && !/voice/.test(await run("stored()")), `once the browser can't load it, it is gone (${seen.done})`); count(seen, 3, "a link that is gone");
+  // A link says itself when it ends. Then nobody asks for it.
+  online = true;
+  const stamp = (at) => new Date(at * 1000).toISOString().replace(/[-:]|\.\d+/g, "");
+  const noon = Date.UTC(2026, 0, 2, 12), ends = await run(`[["?Expires=${noon / 1000}"], ["?X-Amz-Date=20260102T110000Z&X-Amz-Expires=3600"], ["?X-Goog-Expires=3600&X-Goog-Date=20260102T110000Z"], ["?sig=a%2Bb&se=2026-01-02T12%3A00%3A00Z"], ["?se=no&Expires=soon"], [""]].map(([q]) => linkEnds("https://media.example.test/1" + q)).join()`);
+  ok(ends === [noon, noon, noon, noon, "", ""].join(), `the end of a link is read from it (${ends})`);
+  for (const [sign, back] of [[`?X-Amz-Date=${stamp(seconds(-7200))}&X-Amz-Expires=86400`, true], [`?X-Amz-Date=${stamp(seconds(-7200))}&X-Amz-Expires=3600`, false]]) {
+    await run(`localStorage.setItem("sign", ${JSON.stringify(sign)}), 0`); await buy(); web.length = 0;
+    seen = await visit(); const asked = web.some((u) => u.startsWith("https://media.example.test/"));
+    ok(seen.done === (back ? PAID.join() : "story,heard,last") && asked === back, `${sign}: ${back ? "back" : "not shown, and not asked for"} (${seen.done}, asked: ${asked})`);
+  }
+  online = false; await run(`localStorage.removeItem("link"), localStorage.removeItem("sign")`); await change("heard", "language", "de"); await buy();
 
   // Workspaces: a second one with the same step names has its own. Closing it deletes them, Undo brings them back.
   await run(`openWorkspaceWithGraph(${JSON.stringify(GRAPH)}, "Second"), new Promise((r) => setTimeout(r, 400))`);

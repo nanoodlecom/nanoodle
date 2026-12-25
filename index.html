@@ -16837,40 +16837,68 @@ async function withRoom(bytes, write){
   for(let step = bytes/4 || 1;; step *= 2) try{ return await write(); }
     catch(error){ if(error?.name!=="QuotaExceededError" || !await freeResults(step)) throw error; }
 }
+// When a link stops working, in milliseconds, or null when it doesn't say: "Expires=1790000000", "X-Amz-Date=…&X-Amz-Expires=…",
+// Azure's "se=…".
+function linkEnds(link){
+  const q = {}; try{ for(const [k, v] of new URL(link).searchParams) q[k.toLowerCase()] = v; }catch(_){ return null; }
+  const signed = Object.keys(q).find(k=> /^x-\w+-expires$/.test(k)), day = signed && /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(q[signed.replace(/expires$/, "date")]);
+  const ends = day ? Date.UTC(day[1], day[2]-1, ...day.slice(3)) + q[signed]*1000 : /^\d{10}$/.test(q.expires || q.exp) ? (q.expires || q.exp)*1000 : q.sig && q.se ? Date.parse(q.se) : NaN;
+  return isFinite(ends) ? ends : null;
+}
+// Does a card still get its file from this link? The browser is asked for it the way the card would, up to the size or the
+// length. true or false; null when nobody can tell now, without a connection for example.
+function linkLoads({ keptLink:link, kind }){
+  const ends = linkEnds(link);
+  if(ends!=null && ends<Date.now()+10*60e3) return false;   // ten minutes are left for the steps that need it
+  return new Promise(done=>{
+    const el = kind==="image" ? new Image() : document.createElement(kind);
+    const end = (v)=>{ clearTimeout(timer); el.onload = el.onloadedmetadata = el.onerror = null; el.removeAttribute("src"); el.load?.(); done(v); };
+    const timer = setTimeout(end, 8000, null);
+    el.onload = el.onloadedmetadata = ()=> end(true); el.onerror = ()=> end(navigator.onLine ? false : null);
+    el.preload = "metadata"; el.src = link;
+  });
+}
 // Outputs as they are stored. A file is stored as plain bytes: a Blob read from there would hold its room on the disk for as
-// long as a card shows it, also after it was deleted. Throws when a file can't be read, because a link alone may stop
-// working any day.
+// long as a card shows it, also after it was deleted. A picture, sound or video on a server that lets no page read its files
+// is stored as its link, which has to prove itself before it comes back (linkLoads). Throws when there is no file.
 function packResult(type, out){
-  const packed = new Map(); let bytes = 0;
+  const packed = new Map(); let bytes = 0, linked = false;
   const foreign = (v)=> endpointUrlIsLocal(v) && !ownLocalLinks.has(v);   // leads into the user's network, but isn't from there: never opened
-  const pack = async (v, text)=>{
+  const pack = async (v, text, kind)=>{
     if(v && typeof v==="object"){
-      if(Array.isArray(v)) return Promise.all(v.map(x=> pack(x, text)));
+      if(Array.isArray(v)) return Promise.all(v.map(x=> pack(x, text, kind)));
       return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await pack(x, text)])));
     }
     const link = !text && typeof v==="string" && /^https?:/i.test(v);
     if(!link && (text || !(typeof v==="string" && /^(blob:|data:[^,]{1,99};base64,)/.test(v)))){ bytes += typeof v==="string" ? v.length : 8; return v; }
     if(!packed.has(v)){   // one picture can be there twice: the one that was picked, and in the list
       if(link && foreign(v)) throw new Error("local link");
-      if(link && !LINK_FILES.get(v)) LINK_FILES.set(v, fetch(v, { signal:AbortSignal.timeout(120000) }).then(async r=>{
+      if(link && !LINK_FILES.get(v)) LINK_FILES.set(v, fetch(v, { signal:AbortSignal.timeout(120000) }).catch(e=>{ throw Object.assign(e, { closed:e.name==="TypeError" }); }).then(async r=>{
         const file = r.ok && !(r.redirected && foreign(r.url)) && await r.blob(); if(!file?.size || /^text\/html/.test(file.type)) throw new Error("no file");   // an error page is not the result
         return file;
       }));
       packed.set(v, (async ()=>{
-        const file = link ? await LINK_FILES.get(v) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)]);
+        const file = link ? await LINK_FILES.get(v).catch(e=>{ if(!e.closed || !kind) throw e; }) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)]);
+        if(!file){ linked = true; bytes += v.length; return { keptLink:v, kind }; }
         bytes += file.size;
         return { keptFile:file.size>RESULT_MAX ? file : await file.arrayBuffer(), type:file.type, ...(link ? !endpointUrlIsLocal(v) && { link:v } : /^data:/.test(v) ? { head:v.slice(0, v.indexOf(",")+1) } : {}) };
       })());
     }
     return packed.get(v);
   };
-  return Promise.all(Object.entries(out).map(async ([port, v])=> [port, port==="assets" && v ? { keptJson:await pack(JSON.parse(v)) } : await pack(v, givesText(type, port))]))   // the list of a 3D step's files is text
-    .then(all=> Object.fromEntries(all)).then(result=> ({ result, bytes, links:[...packed.keys()].filter(v=> LINK_FILES.has(v)) }));
+  return Promise.all(Object.entries(out).map(async ([port, v])=> [port, port==="assets" && v ? { keptJson:await pack(JSON.parse(v)) } : await pack(v, givesText(type, port), /^(images?|frame\d+|video|audio)$/.test(port) ? port.replace(/^(image|frame).*/, "image") : "")]))   // the list of a 3D step's files is text
+    .then(all=> Object.fromEntries(all)).then(result=> ({ result, bytes, linked, links:[...packed.keys()].filter(v=> LINK_FILES.has(v)) }));
 }
 async function unpackResult(v, seen){   // seen: the files it has made addresses for
   if(!v || typeof v!=="object") return v;
   if(Array.isArray(v)) return Promise.all(v.map(x=> unpackResult(x, seen)));
   if(v.keptJson) return JSON.stringify(await unpackResult(v.keptJson, seen));
+  if(v.keptLink){
+    if(!seen.has(v)) seen.set(v, Promise.resolve(linkLoads(v)));
+    const loads = await seen.get(v);
+    if(!loads) throw Object.assign(new Error("no file"), { gone:loads===false });
+    return v.keptLink;
+  }
   if(!v.keptFile) return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await unpackResult(x, seen)])));
   if(!seen.has(v)) seen.set(v, (async ()=>{
     const file = new Blob([v.keptFile], { type:v.type });
@@ -16893,14 +16921,14 @@ async function keepResult(n, out, sig, made, key){
   NEWEST.set(k, out); RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
   const packing = packResult(n.type, out);   // starts reading links now, so a later step's fingerprint finds the file
   try{
-    const { result, bytes, links } = await packing;
+    const { result, bytes, linked, links } = await packing;
     // Files that are still to download, or a 3D format that only the link tells: the step would show the wrong thing.
     if(LATE_FILES.has(out) || n.type==="model3d" && links.some(v=> /^\.(gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip)$/.test(fileExt({ url:v })))) throw new Error("incomplete");
     await Promise.all(links.map(fileDigest));   // a later step's fingerprint needs only this
     links.forEach(v=> LINK_FILES.set(v, null));
     if(bytes>RESULT_MAX) throw new Error("too large");
     const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
-      out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), bytes, at:Date.now() };
+      out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), linked, bytes, at:Date.now() };
     if(NEWEST.get(k)!==out) return;   // run again since, or its workspace was closed
     try{ await inResults("readwrite", s=> s.put(row)); }
     catch(_){ await freeResults(bytes+1e6); if(NEWEST.get(k)===out) await inResults("readwrite", s=> s.put(row)); }   // no room left
@@ -16948,15 +16976,19 @@ function showKeptResults(loaded){
   if(!ws || !loaded && keptShown.has(ws) || typeof indexedDB==="undefined" || !graph.nodes.length) return;
   keptShown.add(ws);
   const job = (async ()=>{
-    const ready = [], now = new Map(), steps = graph.nodes.filter(n=> !GIVES_FIELDS.test(n.type) && !MADE.has(n.out));
+    const ready = [], checks = [], now = new Map(), steps = graph.nodes.filter(n=> !GIVES_FIELDS.test(n.type) && !MADE.has(n.out));
     steps.forEach(n=> madeFrom(n, now));
     const by = await accountPrint(key); let bytes = 0;
     for(const n of steps){   // one at a time: a result can be large
       const made = await madePrint(now.get(n.id)), row = await inResults("readonly", s=> s.index("made").get([ws+"|"+n.id, made]));
       if(!row || n.type!==row.type || (row.by && row.by!==by) || graph!==canvas || (bytes += row.bytes)>SHOWN_KEPT) continue;
       const files = new Map();
-      try{ ready.push([row, await unpackResult(row.out, files), files]); }catch(_){}
+      const back = unpackResult(row.out, files).then(out=>{ ready.push([row, out, files]); }, e=>{   // a link that is gone never comes back
+        if(e.gone) inResults("readwrite", s=>{ s.get(row.k).onsuccess = (e)=>{ if(e.target.result?.id===row.id) s.delete(row.k); }; }).catch(()=>{});
+      });
+      if(row.linked) checks.push(back); else await back;
     }
+    await Promise.all(checks);
     const unused = (files)=>{ for(const url of files) url.then(v=>{ if(/^blob:/.test(v)){ URL.revokeObjectURL(v); FILE_LINKS.delete(v); } }, ()=>{}); };
     if(graph!==canvas || getKey()!==key){   // the canvas was rebuilt meanwhile, or somebody else signed in
       ready.forEach(([,, files])=> unused(files.values()));
