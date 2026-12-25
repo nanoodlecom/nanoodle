@@ -1579,4 +1579,5 @@ I18N.ja = {
   "no paid steps":"有料ステップなし",
   "▶ Run uses the finished results again. No model is paid.":"▶ 実行では完成した結果をもう一度使います。モデルの料金はかかりません。",
   "Finished paid steps that are used again: {n}.":"再利用する完了済みの有料ステップ: {n}件。",
+  "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.":"このモデルには事前の見積もりが必要ですが、nanoodleはまだ取得できません。別のモデルを選んでください。",
 };

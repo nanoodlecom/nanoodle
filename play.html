@@ -16601,6 +16601,7 @@ window.NoodleApp = (function () {
   "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":{es:"{model} necesita una muestra de voz. Conecta una Entrada de audio con un enlace público a una grabación.",fr:"{model} a besoin d’un extrait de voix. Connectez une Entrée audio avec un lien public vers un enregistrement.",de:"{model} braucht eine Stimmprobe. Verbinde eine Audio-Eingabe mit einem öffentlichen Link zu einer Aufnahme.",pt:"{model} precisa de uma amostra de voz. Conecte uma Entrada de áudio com um link público para uma gravação.",ja:"{model} には声のサンプルが必要です。録音への公開リンクを入れた音声入力をつないでください。"},
   "{model} can’t use a voice sample. Pick another model.":{es:"{model} no puede usar una muestra de voz. Elige otro modelo.",fr:"{model} ne peut pas utiliser d’extrait de voix. Choisissez un autre modèle.",de:"{model} kann keine Stimmprobe verwenden. Wähle ein anderes Modell.",pt:"{model} não consegue usar uma amostra de voz. Escolha outro modelo.",ja:"{model} は声のサンプルを使えません。別のモデルを選んでください。"},
   "model unavailable — pick another":{es:"modelo no disponible — elige otro",fr:"modèle indisponible — choisissez-en un autre",de:"Modell nicht verfügbar — wähle ein anderes",pt:"modelo indisponível — escolha outro",ja:"モデルは利用できません — 別のモデルを選択"},
+  "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.":{es:"Este modelo necesita un presupuesto previo, que nanoodle aún no puede pedir. Elige otro modelo.",fr:"Ce modèle exige un devis, que nanoodle ne peut pas encore demander. Choisissez un autre modèle.",de:"Dieses Modell braucht ein Preisangebot, das nanoodle noch nicht anfordern kann. Wähle ein anderes Modell.",pt:"Este modelo precisa de uma cotação de preço, que o nanoodle ainda não consegue pedir. Escolha outro modelo.",ja:"このモデルには事前の見積もりが必要ですが、nanoodleはまだ取得できません。別のモデルを選んでください。"},
   "left voice":{es:"voz izquierda",fr:"voix de gauche",de:"linke Stimme",pt:"voz da esquerda",ja:"左の声"},
   "presenter":{es:"presentador",fr:"présentateur",de:"Moderator",pt:"apresentador",ja:"司会者"},
   "guest":{es:"invitado",fr:"invité",de:"Gast",pt:"convidado",ja:"ゲスト"},
@@ -17662,11 +17663,14 @@ window.NoodleApp = (function () {
     throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
       .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
   }
+  // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
+  const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
+    ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
   // Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
   // out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
   function videoInputError(type, it, opts, inp){
-    const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp));
-    return !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
+    const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts);
+    return quote ? quote : !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
       .replace("{port}", modelPortName(bad.port));
   }
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
@@ -22212,8 +22216,9 @@ const PROMPT_CAPS = {
     const byId = graph.byId;
     for(const id of ids){   // a model that a wire names is known only when its step runs
       const n = byId(id);
-      if(n?.type!=="tts" || graph.links.some(l=> l.to.node===id && l.to.port==="model")) continue;
-      const bad = voiceSampleProblem(n, await rawCatItem("audio", n.fields.model).catch(()=>null), graph.links, byId);
+      if(!/^(tts|vedit)$/.test(n?.type) || graph.links.some(l=> l.to.node===id && l.to.port==="model")) continue;
+      const bad = n.type==="tts" ? voiceSampleProblem(n, await rawCatItem("audio", n.fields.model).catch(()=>null), graph.links, byId)
+        : quoteProblem(await videoItem(n.fields.model), n.fields.modelOpts);
       if(bad) throw new Error(bad);
     }
     checkStopped();
@@ -22920,6 +22925,7 @@ const PROMPT_CAPS = {
     const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
     if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
     if(takes("video") && !takes("text") && !refs) out.push("video");
+    if(pp.quote_token?.required) out.push("quote");   // a price agreed to beforehand: no step has it
     return out;
   }
   // does a raw catalog item suit this node type? (capability flags, mirrors the editor's filters)
@@ -22935,7 +22941,7 @@ const PROMPT_CAPS = {
       case "inpaint":    return imageNeeds(m).includes("mask") || !!INPAINT_OK[m.id];
       case "tvideo":     { const im = mod.split("->")[0].split("+"); return !!c.text_to_video && !(im.includes("video") && !im.includes("image")) && !videoNeeds(m).length; }   // edit/extend models are mislabeled text_to_video but demand a source video
       case "ivideo":     return !!c.image_to_video && !videoNeeds(m).length;    // no port for a sound or a clip
-      case "vedit":      { const needs = videoNeeds(m); return !!c.video_to_video && (!needs.includes("audio") || needs.includes("video")); }   // lip-sync to a clip has a port for its sound; an avatar has no use for the clip
+      case "vedit":      { const needs = videoNeeds(m); return !!c.video_to_video && !needs.includes("quote") && (!needs.includes("audio") || needs.includes("video")); }   // lip-sync to a clip has a port for its sound; an avatar has no use for the clip
       case "lipsync":    { const sp = m.supported_parameters||{}, pp = sp.parameters||sp;
                            const canSingle = ["people","generation_mode"].some(k=> ((pp[k] && pp[k].options) || []).some(o => o && o.value==="single"));
                            const multiAudio = ("left_audio" in pp || "right_audio" in pp) && !canSingle;   // multi-speaker-only avatars need two tracks; InfiniteTalk people=single still uses one audio input (mirrors the editor's normVideo)

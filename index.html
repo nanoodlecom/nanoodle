@@ -2939,6 +2939,7 @@ function videoNeeds(m){
   const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
   if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
   if(takes("video") && !takes("text") && !refs) out.push("video");
+  if(pp.quote_token?.required) out.push("quote");   // a price agreed to beforehand: no step has it
   return out;
 }
 function normImg(m){
@@ -3527,6 +3528,7 @@ const KIND_LABEL = { chat:"Chat", decision:"Decision", image:"Image", video:"Vid
 // The first thing this model needs that the steps of this picker have no port for, or undefined.
 function lackedInput(m, filter){
   const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video"], i2v:["audio", "video"], v2v:["audio"] };
+  if(m.needs?.includes("quote")) return "quote";
   if(filter==="v2v" && m.needs?.includes("video")) return;   // lip-sync to a clip: Video edit has a port for that sound
   return (noPort[filter] || []).find(x=> m.needs?.includes(x));
 }
@@ -3534,6 +3536,7 @@ function lackedInput(m, filter){
 function misplacedModel(n){
   const ty = NODE_TYPES[n.type], m = catItem(ty.modelKind, effectiveModelFields(n).model), need = m && lackedInput(m, ty.modelFilter);
   if(!need) return "";
+  if(need==="quote") return quoteProblem(m, n.fields.modelOpts);
   const what = t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]);
   const step = Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter));
   return (step ? t("This model needs {what}. Use it on the {step} step.").replace("{step}", ()=>t(step.title))
@@ -5542,7 +5545,7 @@ function refreshModelOpts(n){
   // showWhen: render only the knobs that apply to the current controller values.
   const swItem = allDefs.some(d=> d.sw)
     ? catItem((NODE_TYPES[n.type] && NODE_TYPES[n.type].modelKind) || "video", fields.model) : null;
-  const visible = ()=> swItem ? allDefs.filter(d=> showWhenOK(d.sw, image ? { size:fields.size, ...cur } : cur, swItem)) : allDefs;
+  const visible = ()=> allDefs.filter(d=> (d.key!=="quote_token" || cur.quote_token) && (!swItem || showWhenOK(d.sw, image ? { size:fields.size, ...cur } : cur, swItem)));   // nobody can type a price quote: see quoteProblem
   const defs = visible();
   updateSounds();
   if(!defs.length){ box.innerHTML=""; return; }
@@ -6770,11 +6773,14 @@ function videoJsonList(it, port, text){
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
+// NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
+const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
+  ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
 // Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
 // out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
 function videoInputError(type, it, opts, inp){
-  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp));
-  return !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
+  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts);
+  return quote ? quote : !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
     .replace("{port}", modelPortName(bad.port));
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
@@ -10458,6 +10464,7 @@ function refusedWire(n, port){
 function missingVideoInput(n){
   const it = n && NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
   if(!it) return "";
+  const quote = quoteProblem(it, n.fields.modelOpts); if(quote) return liveNodeLabel(n).name + ": " + quote;
   // An optional input that was left empty brings nothing, so its wire doesn't count.
   const links = graph.links.filter(l=>{ const src = byId(l.from.node), f = src && src.fields;
     return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture); });

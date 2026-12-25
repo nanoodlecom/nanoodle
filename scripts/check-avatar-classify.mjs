@@ -247,6 +247,18 @@ ok(!avatars.some((m) => m.id === "minimax-h3/reference-to-video"),
     "defModelFor(lipsync) still defaults to H3 Max Lip Sync, got " + defCtx.defModelFor("lipsync"));
 }
 
+// Topaz Video Upscale is refused without the token of a price quote, which no step can ask for: neither page offers it.
+{
+  const topaz = (parameters) => ({ id: "topaz/video/upscale", capabilities: { video_generation: true, video_to_video: true, nsfw: true }, architecture: { modality: "video->video" }, supported_parameters: { parameters } });
+  const offered = (m) => {
+    const ctx = { m: idxCtx.normVideo(m) };
+    vm.runInNewContext(extractFn(IDX, "lackedInput") + "\n" + extractFn(IDX, "passesFilter") + "\nthis.fits = passesFilter(m, 'v2v');", ctx);
+    return ctx.fits + " " + playCtx.modelSuits("vedit", m);
+  };
+  ok(offered(topaz({ algorithm: { type: "select" }, quote_token: { type: "string", required: true } })) === "false false", "a model that needs a price quote is not offered on Video edit");
+  ok(offered(topaz({ algorithm: { type: "select" }, quote_token: { type: "string" } })) === "true true", "one that can do without is");
+}
+
 if (fail) {
   console.error("\n✗ " + fail + " avatar-classify checks failed");
   process.exit(1);

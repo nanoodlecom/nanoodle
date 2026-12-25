@@ -1579,4 +1579,5 @@ I18N.fr = {
   "no paid steps":"aucune étape payante",
   "▶ Run uses the finished results again. No model is paid.":"▶ Exécuter réutilise les résultats terminés. Aucun modèle n’est payé.",
   "Finished paid steps that are used again: {n}.":"Étapes payantes terminées réutilisées : {n}.",
+  "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.":"Ce modèle exige un devis, que nanoodle ne peut pas encore demander. Choisissez un autre modèle.",
 };

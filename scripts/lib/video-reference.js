@@ -348,11 +348,14 @@ function videoJsonList(it, port, text){
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
+// NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
+const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
+  ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
 // Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
 // out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
 function videoInputError(type, it, opts, inp){
-  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp));
-  return !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
+  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts);
+  return quote ? quote : !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
     .replace("{port}", modelPortName(bad.port));
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
