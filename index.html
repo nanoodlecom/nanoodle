@@ -16767,14 +16767,33 @@ const shaHex = async (data)=> Array.from(new Uint8Array(await crypto.subtle.dige
 const sortedJson = (v)=> JSON.stringify(v, (_, x)=> x && typeof x==="object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b)=> a[0]<b[0] ? -1 : 1)) : x);
 // The settings of a card, without what nodeSig leaves out too.
 function ownFields(n){ const f = { ...n.fields }; delete f.sel; delete f.brush; delete f.model3dOutKey; return f; }
+// The wires a result hangs on, each with a name: those into the step, and the "run only if" wires that decide which of several
+// steps before it bring something. Its own is left out, and so is one that keeps out all it waits for: without that the step
+// doesn't run at all.
+function madeWires(n){
+  const into = (id)=> graph.links.filter(l=> l.to.node===id), all = into(n.id), own = all.filter(l=> l.to.port!=="runIf"), named = own.map(l=> [l.to.port, l]);
+  if(!graph.links.some(l=> l.to.port==="runIf")) return named;
+  const seen = new Map();
+  const routes = (id)=>{   // the wires that decide whether this step runs, with those of the steps before it
+    if(!seen.has(id)){
+      seen.set(id, new Set());   // a loop ends here
+      seen.set(id, new Set(into(id).flatMap(l=> [...(l.to.port==="runIf" || isAnswer(l, byId) ? [l] : []), ...routes(l.from.node)])));
+    }
+    return seen.get(id);
+  };
+  const together = (set)=> set.length===1 || new Set(set.flatMap(l=> [...routes(l.from.node)].map(r=> r.from.node+" "+r.from.port))).size===1;
+  const sure = new Set(runSets(all, l=> isAnswer(l, byId), id=> routes(id).size>0).filter(together).flat());
+  const gates = new Set(own.filter(l=> !sure.has(l)).flatMap(l=> [...routes(l.from.node)]).filter(l=> l.to.port==="runIf"));
+  return [...named, ...[...gates].map(l=> [l.to.node+" runIf", l])];
+}
 // Taken when a run starts: an edit made while it runs must not count as what it was made from.
 function madeFrom(n, seen = new Map()){   // seen: one picture of the graph. null while a step is being read, so a loop ends
   if(seen.has(n.id)) return seen.get(n.id);
   seen.set(n.id, null);
   const fields = Object.fromEntries(Object.entries(ownFields(n)).map(([k, v])=> [k, v && typeof v==="object" ? JSON.parse(JSON.stringify(v)) : v]));
-  const wires = graph.links.filter(l=> l.to.node===n.id && l.to.port!=="runIf").map(l=>{   // "run only if" changes nothing in a result
+  const wires = madeWires(n).map(([port, l])=>{
     const src = byId(l.from.node);
-    return { port:l.to.port, from:l.from.node, out:l.from.port, pick:src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
+    return { port, from:l.from.node, out:l.from.port, pick:src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
   });
   const made = { type:n.type, fields, wires };
   seen.set(n.id, made);
@@ -16919,7 +16938,7 @@ async function keepResult(n, out, sig, made, key){
   MADE.set(out, made);
   if(GIVES_FIELDS.test(n.type) || typeof indexedDB==="undefined") return;
   const k = resultKey(n); if(!k) return;
-  NEWEST.set(k, out); RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
+  NEWEST.set(k, out); if(!RESULT_ID.has(out)) RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
   const packing = packResult(n.type, out);   // starts reading links now, so a later step's fingerprint finds the file
   try{
     const { result, bytes, linked, links } = await packing;
@@ -16938,6 +16957,13 @@ async function keepResult(n, out, sig, made, key){
     packing.catch(()=>{});
     if(NEWEST.get(k)===out) forgetResult(k);   // an older result is not this step's any more
   }
+}
+// A run used a result again, although a step before it was made anew: another score with the same answer, for example. From now
+// on it counts as made from what is there now.
+async function keepMaking(n, sig, made, key){
+  const out = n.out, was = MADE.get(out);
+  MADE.set(out, made);
+  if(was && await madePrint(was)!==await madePrint(made) && MADE.get(out)===made) keepResult(n, out, sig, made, key);
 }
 function forgetResult(k){
   NEWEST.delete(k);
@@ -17065,11 +17091,11 @@ function resultStands(n, seen = new Map()){
   return stands;
 }
 function sameMaking(made, n, seen){
-  const now = graph.links.filter(l=> l.to.node===n.id && l.to.port!=="runIf"), fields = ownFields(n);
+  const now = madeWires(n), fields = ownFields(n);
   const same = (a, b)=> a===b || (a && b && typeof a==="object" && typeof b==="object" && sortedJson(a)===sortedJson(b));
   return made.type===n.type && [...new Set([...Object.keys(fields), ...Object.keys(made.fields)])].every(k=> same(fields[k], made.fields[k]))
-    && now.length===made.wires.length && now.every(l=>{
-      const src = byId(l.from.node), w = made.wires.find(w=> w.port===l.to.port && w.from===l.from.node && w.out===l.from.port);
+    && now.length===made.wires.length && now.every(([port, l])=>{
+      const src = byId(l.from.node), w = made.wires.find(w=> w.port===port && w.from===l.from.node && w.out===l.from.port);
       if(!src || !w) return false;
       return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(src.fields.sel || 0) && resultStands(src, seen);
     });
@@ -17914,7 +17940,8 @@ async function runGroup(seedIds, ctx){
           catch(err){ failed.add(id); if(ctl.signal.aborted) setStopped(n); else setStatus(n, "error", friendlyRunError(err, n)); return; }
           showResult(n); setStatus(n, "done"); return;
         }
-        if(isSeeded(rn) && reusable){ showResult(n); setStatus(n, "done"); return; }
+        const useAgain = ()=>{ if(made) keepMaking(n, sig, made, credential); showResult(n); setStatus(n, "done"); };
+        if(isSeeded(rn) && reusable){ useAgain(); return; }
         // Retry reuse: an ANCESTOR the user did NOT explicitly target this run (not in seedSet) that
         // already SUCCEEDED (has output) with an unchanged signature is surfaced as-is — re-executing
         // it would just re-charge for a byte-identical result. This is what stops a Run-again after a
@@ -17922,7 +17949,7 @@ async function runGroup(seedIds, ctx){
         // it, even when that node has no visible seed (LLM, video). The explicitly targeted node(s)
         // still re-roll (excluded here); poison-propagation already ran above, so a failed upstream
         // never reaches this path; a demo run is excluded (it never mints n._sig, so this can't fire).
-        if(!ctx.demo && !seedSet.has(id) && reusable){ showResult(n); setStatus(n, "done"); return; }
+        if(!ctx.demo && !seedSet.has(id) && reusable){ useAgain(); return; }
         // A sibling Play can join the same request. If its inputs changed while
         // this node was running, wait for the old owner before taking the node.
         let priorWork;

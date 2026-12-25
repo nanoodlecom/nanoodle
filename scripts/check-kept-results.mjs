@@ -234,7 +234,21 @@ async function visits({ run, until, open, send, origin, web }) {
   ok(kinds(await again()) === "heard", "only the last step is bought");
   await change("speed", "text", "1.25"); seen = await visit(); ok(seen.done === "cut", `another value on the wire: the voice is not shown (${seen.done})`);
   ok(kinds(await again()) === "voice,heard", "and is bought again");
-  await load(GRAPH); await again();
+
+  // Steps that "run only if": which of them ran decides what the step after both was made from. One that waits for a single
+  // step stays good, since its input is the same or it doesn't run at all.
+  await load({ v: 1, nodes: [node("say", "text", { text: "8" }), node("is", "compare", { op: "at least", value: "7" }), ...["a", "b", "both", "end", "next"].map((id) => node(id, "llm", { model: "t/chat", prompt: /^[ab]$/.test(id) ? "write " + id : "" }))],
+    links: [wire("say", "text", "is", "text"), wire("is", "yes", "a", "runIf"), wire("is", "no", "b", "runIf"), wire("a", "text", "both", "prompt"), wire("b", "text", "both", "prompt"), wire("both", "text", "end", "prompt"), wire("a", "text", "next", "prompt")] });
+  const stands = () => run("graph.nodes.filter((n) => n.type === 'llm' && resultStands(n)).map((n) => n.id).join()");
+  ok(kinds(await again()) === "chat,chat,chat,chat", "yes: a, the step after both, the last one, and the one after a");
+  await change("say", "text", "3"); ok(kinds(await again()) === "chat,chat,chat", "no: b takes its place"); await change("say", "text", "8");
+  ok(await stands() === "a,b,next", `back to yes: what came after both was made from the other side (${await stands()})`); ok(await run("stepsToBuy().map((n) => n.id).join()") === "both,end,next", "and the price counts it");
+  seen = await visit(); ok(seen.done === "a,b,next", `so it is not shown after a reload (${seen.done})`);
+  await run("runGroup(['end'])"); sent = await run("sends.splice(0)"); ok(kinds(sent) === "chat,chat" && /words/.test(sent[0].text), `and the run buys it again (${JSON.stringify(sent)})`);
+  await change("say", "text", "9"); await run("runGroup(['end'])"); sent = await run("sends.splice(0)");
+  ok(kinds(sent) === "chat" && /both/.test(await stands()), `another number with the same answer: only the last step is bought, and the result before it stays good (${kinds(sent)}, ${await stands()})`);
+  await run("settled()"); seen = await visit(); ok(/a,b,both,end,next$/.test(seen.done) && /both/.test(await stands()), `also after a reload (${seen.done}, ${await stands()})`);
+  await run(`["is", "a", "b", "both", "end", "next"].forEach((id) => forgetResult("w1|" + id))`); await load(GRAPH); await again();
 
   // The oldest make room.
   await run("trimResults(1700), settled()");
