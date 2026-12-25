@@ -32,13 +32,16 @@ function stub(lists) {
   };
   window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
   const draw = (w, h, type, clear) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#28c"; x.fillRect(clear ? w / 4 : 0, 0, w, h); return c.toDataURL(type); };
-  window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png") }; };
-  // cases → one graph. Each picture wire gets its own upload step.
+  window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
+    svg: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><circle cx="30" cy="20" r="15"/></svg>'), gif: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }; };
+  // cases → one graph. Each picture wire gets its own upload step, and a Resize step after it where the case asks for one.
   window.graphOf = (cases) => {
     const nodes = [], links = [];
-    cases.forEach(({ id, type, fields, wires = {}, name }, i) => {
+    cases.forEach(({ id, type, fields, wires = {}, resize, name }, i) => {
       nodes.push({ id, type, name, x: 900, y: 500 * i, fields: { ...fields } });
-      Object.entries(wires).forEach(([port, pic], j) => { const from = id + "_" + port; nodes.push({ id: from, type: "upload", x: 300 * j, y: 500 * i, fields: { image: P[pic] } }); links.push({ id: "l_" + from, from: { node: from, port: "image" }, to: { node: id, port } }); });
+      Object.entries(wires).forEach(([port, pic], j) => { const from = id + "_" + port; nodes.push({ id: from, type: "upload", x: 300 * j, y: 500 * i, fields: { image: P[pic] } }); const last = resize ? from + "_small" : from;
+        if (resize) { nodes.push({ id: last, type: "resize", x: 300 * j + 150, y: 500 * i, fields: resize }); links.push({ id: "r_" + from, from: { node: from, port: "image" }, to: { node: last, port: "image" } }); }
+        links.push({ id: "l_" + from, from: { node: last, port: "image" }, to: { node: id, port } }); });
     });
     return { v: 1, nodes, links };
   };
@@ -74,6 +77,11 @@ const CASES = [
   { id: "auto to klein", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "auto" }, wires: { image: "wide" }, pick: "flux-2-klein-4b", want: { size: "1280*720" } },
   { id: "saved square", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
   { id: "saved without size", type: "edit", fields: { model: "flux-2-klein-4b" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
+  // Models take PNG, JPEG or WebP. Other pictures are drawn to a PNG, and Resize keeps what is see-through.
+  { id: "vector logo", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "svg", image2: "wide" }, want: { imageDataUrl: ["data:image/png;base64,", "wide"] } },
+  { id: "gif still", type: "ivideo", fields: { model: "vidu-q4" }, wires: { image: "gif" }, want: { imageDataUrl: "data:image/png;base64," } },
+  { id: "webp", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "sticker" }, want: { imageDataUrl: "sticker" } },
+  { id: "small sticker", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "sticker" }, resize: { mode: "fit", width: 80 }, want: { imageDataUrl: "data:image/png;base64," } },
 ];
 // Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
 const OFFERED = {
@@ -127,6 +135,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll("[data-df]")].pop();
       const row = [n.fields.aspect || n.fields.size, shape.selectedOptions[0].text, n.el.querySelector("[data-mp]").textContent.startsWith("from "), !!n.fields.matchSource]; if (type === "edit") { shape.value = shape.options[2].value; shape.dispatchEvent(new Event("change")); row.push(!!n.fields.matchSource); } deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
   ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
+  ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
   await open("/play.html", "!!window.NoodleApp?.mount");
