@@ -135,6 +135,7 @@ const prelude = `
   function refreshImageInputs() {}
   function recompactVideoLinks() {}
   function refreshVideoInputs() {}
+  function refreshDocumentInput() {}
   function recompactRefLinks() {}
   function refreshRefInputs() {}
   function updateNodePrice() {}

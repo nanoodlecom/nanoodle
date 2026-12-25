@@ -151,6 +151,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 [data-type="audio"] { --port-color: var(--nano-color-audio-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-audio.svg"); }
 [data-type="model3d"] { --port-color: var(--nano-color-model3d-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-model3d.svg"); }
 [data-type="game"] { --port-color: var(--nano-color-game-port, #ffa94d); --port-icon: url("/guide/type-game.svg"); }
+[data-type="document"] { --port-color: var(--nano-color-document-port, #ead9b5); --port-icon: url("/guide/type-document.svg"); }
 
 .hero-feature {
   min-width: 0;
