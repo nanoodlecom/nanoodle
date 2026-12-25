@@ -7279,6 +7279,12 @@ const takesRunIf = (type)=> !/^(text|choice|upload|aupload|vupload|mupload|duplo
 // A step that answers on one of its two ports, yes and no. A wire from one of those.
 const answersYesNo = (n)=> n?.type==="compare" || n?.type==="decide" && n.fields?.branch===true;
 const isAnswer = (l, find)=> /^(yes|no)$/.test(l.from.port) && answersYesNo(find(l.from.node));
+// Such a wire can't turn a switch: it brings the text that was judged, and on the other answer the step doesn't run at all.
+// What to say about it, or "". kit: what the page knows of the model (see fillWiredSettings).
+function answerAtSwitch(l, kit, fields, find){
+  const type = find(l.to.node)?.type, d = isAnswer(l, find) && isSettingPort(type, l.to.port) && wiredSettingDefs(type, kit.base(fields), kit.it, fields).find(d=> d.onoff && d.port===l.to.port);
+  return d ? t("A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.").replace("{setting}", ()=> t(d.label)) : "";
+}
 // Can an answer keep a step of this workflow from running?
 const canPassOver = (links, find)=> links.some(l=> l.to.port==="runIf" || isAnswer(l, find));
 // The wires into a step that can keep it from running, in sets: it runs when every set has an open wire.
@@ -7725,7 +7731,7 @@ function wiredSettingTrouble(ids){
   for(const id of ids){
     const n = byId(id), plan = n && wiresSetting(n) && plannedModel(n), kit = plan && settingKit(n.type, plan.fields.model);
     if(!kit?.known) continue;
-    const refused = graph.links.map(l=> l.to.node===id && refusedOption(n.type, l.to.port, kit, plan.fields.modelOpts)).find(Boolean);
+    const refused = graph.links.map(l=> l.to.node===id && (refusedOption(n.type, l.to.port, kit, plan.fields.modelOpts) || answerAtSwitch(l, kit, plan.fields, byId))).find(Boolean);
     const text = refused || Object.values(fillWiredSettings(n.type, { ...plan.fields }, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
     if(text) return { id, text };
   }
@@ -11389,6 +11395,7 @@ function dressSettings(n){
   const does = wires.length && (!kind || catalogs[kind]?.length) ? fillWiredSettings(n.type, { ...fields }, known, settingKit(n.type, fields.model)) : { bad:{}, set:{} };
   // A wire shows where its value goes. A shape drawn to size fills aspect on a model that has it there, "1024x1024" may fill both.
   const fills = port=> (does.set[port] || []).map(s=> s[0]).filter(has);
+  const answerHere = l=> answerAtSwitch(l, settingKit(n.type, fields.model), fields, byId);
   const rowOf = port=> fills(port).includes(port) ? port : fills(port)[0] || !has(port) && /^(size|aspect)$/.test(port) && shapeSetting(rows.map(r=> r.def || r), p=> wires.some(l=> l.to.port===p))?.port || port;
   for(const port of new Set(wires.map(l=> l.to.port))) if(!rows.some(r=> r.port===rowOf(port))){   // the model has no such control: keep the wire in sight, so it can go
     const lost = document.createElement("div");
@@ -11422,10 +11429,10 @@ function dressSettings(n){
     row.closest("details")?.setAttribute("open", "");
     if(!chip){ chip = document.createElement("span"); row.append(chip); }
     const names = here.map(l=>{ const src = byId(l.from.node); return "<b>"+esc(src?.name?.trim() || t(NODE_TYPES[src?.type]?.title || "source"))+"</b>"; }).join(" / ");
-    const text = known[port]!=null ? String(known[port]).trim().replace(/\s+/g, " ") : "", said = text.length>32 ? text.slice(0, 32)+"…" : text, got = does.set[port]?.find(s=> s[0]===shown)?.[1], bad = does.bad[port];
+    const text = known[port]!=null ? String(known[port]).trim().replace(/\s+/g, " ") : "", said = text.length>32 ? text.slice(0, 32)+"…" : text, got = does.set[port]?.find(s=> s[0]===shown)?.[1], bad = does.bad[port] || def?.onoff && here.map(answerHere).find(Boolean);
     chip.hidden = false; chip.className = "wire-chip" + (quiet || bad || !def ? " note" : "") + (bad ? " bad" : "");
-    chip.innerHTML = quiet ? "⚡ "+esc(t(quiet==="blank" ? "{name} is empty, so what is set here is used." : "{name} only controls whether this step runs.")).replace("{name}", ()=> names)
-      : bad ? esc(bad)
+    chip.innerHTML = bad ? esc(bad)
+      : quiet ? "⚡ "+esc(t(quiet==="blank" ? "{name} is empty, so what is set here is used." : "{name} only controls whether this step runs.")).replace("{name}", ()=> names)
       : "⚡ from "+names + (said ? ': "'+esc(said)+'"' : "") + (got && got.toLowerCase()!==text.toLowerCase() ? " → "+esc(got) : "")
         + (!def && text && !got ? "<br>"+esc(t("This model has no such setting, so the wire does nothing.")) : "");
   }
@@ -11448,11 +11455,13 @@ function refreshWiredSettings(n){
   refreshDims(n); refreshModelOpts(n); dressSettings(n);
   if(NODE_TYPES[n.type].modelKind) updateNodePrice(n);
 }
-// While a text wire is dragged, every setting in sight that it could fill has a socket.
-function offerSettingSockets(from){
+// A switch: a yes or no wire can't turn it (see answerAtSwitch).
+const switchSocket = p=> p.classList.contains("setport") && settingRows(byId(p.dataset.node)).some(r=> r.port===p.dataset.port && r.def?.onoff);
+// While a text wire is dragged, every setting in sight that it could fill has a socket. answer: it is a yes or no.
+function offerSettingSockets(from, answer){
   const open = [];   // look first, then add: a socket added in between makes the browser lay the page out again
   for(const n of graph.nodes) if(n.el && n.id!==from && Object.hasOwn(SETTING_WIRES, n.type) && !wouldCycle(from, n.id))
-    for(const { port, row } of settingRows(n)) if(row.offsetParent && !row.querySelector(":scope > .setport") && !row.querySelector(":scope > .setplug")?.hidden) open.push([n, port, row]);
+    for(const { port, def, row } of settingRows(n)) if(!(answer && def.onoff) && row.offsetParent && !row.querySelector(":scope > .setport") && !row.querySelector(":scope > .setplug")?.hidden) open.push([n, port, row]);
   for(const at of open) settingSocket(...at).classList.add("offer");
 }
 function endSettingOffer(){ document.querySelectorAll(".setport.offer").forEach(socket=> socket.remove()); }
@@ -14875,14 +14884,16 @@ function startWire(port, e){
     }
   }
   if(!pickup) prepareBranches(wireBranchQuery(anchor));   // ready by the time the wire is dropped
-  if(adir==="out" && ptype==="text" && typeof offerSettingSockets==="function") offerSettingSockets(anode);
   const answer = adir==="out" && typeof offerRunIf==="function" && isAnswer({ from:{ node:anode, port:anchor.dataset.port } }, byId);
+  if(adir==="out" && ptype==="text" && typeof offerSettingSockets==="function") offerSettingSockets(anode, answer);
   if(answer) offerRunIf(anode);
   if(adir==="out" && typeof refreshLetteringCards==="function") refreshLetteringCards(ptype);
   const fixed = portCenter(anchor);
   let targets = compatiblePorts(adir, ptype, anode);
   if(anchor.dataset.port==="images" && sendsSeveral(anode)) targets = targets.filter(p=> takesSeveral(byId(p.dataset.node), p.dataset.port));
   if(!answer && pickup?.to.port!=="runIf") targets = targets.filter(p=> p.dataset.port!=="runIf");   // an ordinary text says nothing about running
+  if(answer) targets = targets.filter(p=> !switchSocket(p));
+  else if(adir==="in" && typeof switchSocket==="function" && switchSocket(anchor)) targets = targets.filter(p=> !isAnswer({ from:p.dataset }, byId));
   targets.forEach(p=> p.classList.add("compatible"));   // glow every valid destination, by type
   applyPortHighlight(targets.filter(p=> !p.classList.contains("setport")), anchor);   // · 21: likely / fit rings + soft-dim from gallery priors
   tempWire = { x1:fixed.x, y1:fixed.y, x2:fixed.x, y2:fixed.y };
@@ -15015,6 +15026,9 @@ function mayShare(a, b, links, find){ return a.to.port==="runIf" ? a.from.node!=
 function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   if(fromPort==="images" && sendsSeveral(fromNode) && !takesSeveral(byId(toNode), toPort)){ toast(t("That input takes one picture. Wire the “{port}” output instead.").replace("{port}", t("image")), "warn"); return false; }
+  const into = byId(toNode), fields = into && typeof isSettingPort==="function" && isSettingPort(into.type, toPort) && effectiveModelFields(into);
+  const wrong = fields && answerAtSwitch({ from:{ node:fromNode, port:fromPort }, to:{ node:toNode, port:toPort } }, settingKit(into.type, fields.model), fields, byId);
+  if(wrong){ toast(wrong, "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
   const id = allocateLinkId(new Set(graph.links.map(l=>l.id)));
   const link = { id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} };
@@ -15144,6 +15158,7 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   let cands = originPort ? quickAddCandidates(dir, type) : Object.entries(NODE_TYPES);
   // A yes or no also lets a step run that has no text input: Combine, Resize, Mask.
   if(dir==="out" && isAnswer({ from:originPort.dataset }, byId)) cands = Object.entries(NODE_TYPES).filter(([k])=> takesRunIf(k));
+  if(dir==="in" && switchSocket(originPort)) cands = cands.filter(([k])=> k!=="compare");   // it gives only a yes or no
   if(originPort?.dataset.port==="images" && sendsSeveral(originPort.dataset.node)) cands = cands.filter(([k])=> NODE_TYPES[k].imageInputs);
   if(!cands.length){
     if(dir==="out" && type==="model3d"){
@@ -30115,7 +30130,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide and compare (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, width or height of resize, llm.temperature, or a model option (tvideo.modelOpts.NAME). An on/off setting takes the text yes or no. One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide and compare (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, width or height of resize, llm.temperature, or a model option (tvideo.modelOpts.NAME). An on/off setting takes the text yes or no from a text, choice or llm node, never the yes or no port of a compare or a branching decide. One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 Every step but text, choice and the uploads has one more input port, runIf. A yes or no port wired into it (n2.yes → n5.runIf) only decides whether that step runs; its prompt and settings stay as written. Use it when the answer is not meant to be the step's text, and for steps without a text port. With several such wires one open wire is enough.
 ${await modelHint()}
 

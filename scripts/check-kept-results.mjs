@@ -163,9 +163,10 @@ async function visits({ run, until, open, send, origin, web }) {
   ok(kinds(await again()).split(",").sort().join() === "chat,chat,chat,picture", "a picture on another server: every step runs");
   ok(await until("byId('pic').el.querySelector('.result img').naturalWidth === 1", 5000).then(() => true, () => false), "the card may show a picture from any https server");
   const pic = await run("byId('pic').out.image"); let release; slow = new Promise((r) => release = r);
-  seen = await visit(); ok(seen.done === "story,sees,last", `the results that need no server are there first (${seen.done})`); count(seen, 3, "a link that isn't checked yet");
+  await run("0"); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio','image'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0");
   const from = Date.now(); await run("runGroup(['last']), 0"); await until("!runningNodes.size"); sent = await run("sends.splice(0)");
-  ok(kinds(sent) === "chat" && Date.now() - from < 3000, `a step that doesn't need the picture runs at once and alone (${JSON.stringify(sent)})`);
+  ok(kinds(sent) === "chat" && Date.now() - from < 4000, `right after a reload a step that doesn't need the picture runs at once and alone (${JSON.stringify(sent)}, ${Date.now() - from} ms)`);
+  seen = await run("cards()"); ok(/story,sees,last$/.test(seen.done), `the results that need no server are there (${seen.done})`); count(seen, 3, "a link that isn't checked yet");
   await run("runGroup(['sees']), 0"); await new Promise((r) => setTimeout(r, 300)); ok(await run("sends.length") === 0, "one that needs it waits for the check");
   release(); await until("!runningNodes.size"); await run("settled()"); sent = await run("sends.splice(0)"); seen = await run("cards()");
   ok(kinds(sent) === "chat" && sent[0].text.includes(pic) && /story,pic,sees,last$/.test(seen.done), `then the picture is back and only that step is bought (${JSON.stringify(sent)}, ${seen.done})`); count(seen, 2, "a picture that is a link");

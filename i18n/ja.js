@@ -1,6 +1,7 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
   "{setting} got “{value}” from its wire. Use yes or no.":"{setting}に「{value}」が届きました。「yes」か「no」を使ってください。",
+  "A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.":"「はい」「いいえ」の配線は、ステップを実行するかどうかだけを決めます。「{setting}」のオン・オフはできません。代わりに「条件つきで実行」につないでください。",
   "on":"オン",
   "off":"オフ",
   "Compare":"比較",

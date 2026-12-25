@@ -7,6 +7,12 @@ const takesRunIf = (type)=> !/^(text|choice|upload|aupload|vupload|mupload|duplo
 // A step that answers on one of its two ports, yes and no. A wire from one of those.
 const answersYesNo = (n)=> n?.type==="compare" || n?.type==="decide" && n.fields?.branch===true;
 const isAnswer = (l, find)=> /^(yes|no)$/.test(l.from.port) && answersYesNo(find(l.from.node));
+// Such a wire can't turn a switch: it brings the text that was judged, and on the other answer the step doesn't run at all.
+// What to say about it, or "". kit: what the page knows of the model (see fillWiredSettings).
+function answerAtSwitch(l, kit, fields, find){
+  const type = find(l.to.node)?.type, d = isAnswer(l, find) && isSettingPort(type, l.to.port) && wiredSettingDefs(type, kit.base(fields), kit.it, fields).find(d=> d.onoff && d.port===l.to.port);
+  return d ? t("A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.").replace("{setting}", ()=> t(d.label)) : "";
+}
 // Can an answer keep a step of this workflow from running?
 const canPassOver = (links, find)=> links.some(l=> l.to.port==="runIf" || isAnswer(l, find));
 // The wires into a step that can keep it from running, in sets: it runs when every set has an open wire.

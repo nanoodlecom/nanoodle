@@ -69,6 +69,7 @@ const SAME = [
 
 // [what it shows, graph, the steps to run, how many paid requests go out, the step that stops, what it says]
 const asks = node("m", "llm", { model: "t/chat", prompt: "how long?" }), other = node("o", "llm", { model: "t/chat", prompt: "a title" });
+const seven = node("q", "compare", { op: "at least", value: "7" }), ONLY_RUNS = (name) => ({ test: (s) => s.includes(`A yes or no only decides whether a step runs, so it can’t turn “${name}” on or off. Connect it to “run only if” instead.`) });
 const STOP = [
   ["a wrong word from a Choice stops the run before anything is paid", graph([pick("diagonal", "diagonal\nportrait"), other, clip({})], "c.text > v.aspect"), ["v", "o"], 0, /Aspect got “diagonal” from its wire\. Use one of these: 16:9, 9:16\./],
   ["so does a voice nobody has", graph([says("a deep voice"), voice({})], "c.text > v.voice"), ["v"], 0, /Use one of these: alloy, ash, nova/],
@@ -77,6 +78,8 @@ const STOP = [
   ["an LLM's answer stops that step alone", graph([asks, voice({}), other], "m.text > v.response_format"), ["v", "o"], 2, /Format got “3 shots of 5 seconds” from its wire/],
   ["a switch takes yes or no", graph([says("maybe"), clip({})], "c.text > v.modelOpts.sound"), ["v"], 0, /Sound got “maybe” from its wire\. Use yes or no\./],
   ["also one of a song", graph([says("loud"), song({})], "c.text > v.instrumental"), ["v"], 0, /Instrumental \(no vocals\) got “loud” from its wire\. Use yes or no\./],
+  ["the yes of a Compare can't turn one, and nothing is paid before the run says so", graph([asks, seven, song({})], "m.text > q.text", "q.yes > v.instrumental"), ["v"], 0, ONLY_RUNS("Instrumental (no vocals)")],
+  ["nor can its no", graph([asks, seven, clip({})], "m.text > q.text", "q.no > v.modelOpts.sound"), ["v"], 0, ONLY_RUNS("Sound")],
   ["a temperature is a number", graph([says("hot"), chat({})], "c.text > v.temperature"), ["v"], 0, /Temperature got “hot” from its wire\. Use one number from 0 to 2\./],
   ["and so is a width", graph([node("p", "upload", { image: PIC }), says("as wide as it gets"), node("v", "resize", { height: 4 })], "p.image > v.image", "c.text > v.width"), ["v"], 0, /Width \(px\) got “as wide as it gets” from its wire\. Use one number\./],
   ["or fill an option no model has", graph([says("high"), clip({})], "c.text > v.modelOpts.qualty"), ["v"], 0, /A wire can’t set “qualty” on this model/],
@@ -199,6 +202,14 @@ await withPage(stub, async ({ open, run, until }) => {
   await run(`{ const s = graph.nodes.at(-1).el.querySelector("select"); s.value = "yes"; s.dispatchEvent(new Event("change", { bubbles: true })); }`); await rest(); c = await box("");
   await run("removeLink(graph.links[0].id), 0"); await rest(); c += "/" + await box("");
   ok(c === "true|true|⚡ from Sound: \"yes\" → on|false/false|false||false", "and the saved position comes back without the wire: " + c);
+  // A yes or no is not offered to a switch, is refused there, and the card of a workflow that has one says why.
+  const pull = async (port) => { await run(`(() => { const p = document.querySelector('.port[data-node="q"][data-port="${port}"]'), b = p.getBoundingClientRect(); p.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, clientX: b.x, clientY: b.y })); })()`); const seen = await sockets(); await run(`window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }))`); return seen; };
+  await run(`{ const q = addNode("compare", 0, 900); q.id = "q"; rerenderNode(q); } 0`); c = await pull("yes");
+  ok(/v\.runIf\?/.test(c) && /v\.duration\?/.test(c) && /l\.temperature\?/.test(c) && !/sound|showThinking/.test(c), "a yes is offered to every setting but the switches: " + c);
+  ok(await run(`!connect("q", "yes", "v", "modelOpts.sound") && !graph.links.some((l) => l.from.node === "q") && [...document.querySelectorAll(".toast, #toast")].some((x) => /can’t turn “Sound” on or off/.test(x.textContent))`), "a drop on one is refused, with the reason");
+  await run(`applyGraphData(${JSON.stringify(graph([seven, song({})], "q.yes > v.instrumental"))}), 0`); await rest();
+  c = await run(`byId("v").el.querySelector('[data-pf="instrumental"]').parentElement.querySelector(".wire-chip").textContent`); ok(ONLY_RUNS("Instrumental (no vocals)").test(c), "the card says so too: " + c);
+  await run(`applyGraphData(${JSON.stringify(graph([chat({ temperature: "0.4" }), node("w", "resize", {})].map((n, i) => ({ ...n, id: "lw"[i] }))))}), document.querySelectorAll(".node details").forEach((d) => { d.open = true; }), 0`); await rest();
   c = await run(`["l", "w"].map((id) => [...byId(id).el.querySelectorAll(".setplug")].map((p) => p.ariaLabel.split(":")[0]).join()).join("|")`);
   ok(c === "temperature,show thinking|width (px),height (px)", "an LLM and Resize have settings a wire can fill: " + c);
   await run(`applyGraphData(${JSON.stringify(graph([asks, clip({})], "m.text > v.duration"))}), 0`); await rest(400);

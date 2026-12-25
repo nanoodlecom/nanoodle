@@ -1,6 +1,7 @@
 // French texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.fr = {
   "{setting} got “{value}” from its wire. Use yes or no.":"{setting} a reçu « {value} » par son fil. Utilisez « yes » ou « no ».",
+  "A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.":"Un oui ou non décide seulement si une étape s’exécute, il ne peut donc pas activer ou désactiver « {setting} ». Reliez-le à « exécuter seulement si ».",
   "on":"activé",
   "off":"désactivé",
   "Compare":"Comparer",

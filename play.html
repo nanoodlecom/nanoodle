@@ -16342,6 +16342,7 @@ window.NoodleApp = (function () {
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
   "{setting} got “{value}” from its wire. Use yes or no.":{es:"{setting} recibió «{value}» por su cable. Usa «yes» o «no».",fr:"{setting} a reçu « {value} » par son fil. Utilisez « yes » ou « no ».",de:"{setting} bekam „{value}“ über die Leitung. Nimm „yes“ oder „no“.",pt:"{setting} recebeu “{value}” pelo fio. Use “yes” ou “no”.",ja:"{setting}に「{value}」が届きました。「yes」か「no」を使ってください。"},
+  "A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.":{es:"Un sí o no solo decide si un paso se ejecuta, así que no puede activar ni desactivar «{setting}». Conéctalo a «ejecutar solo si».",fr:"Un oui ou non décide seulement si une étape s’exécute, il ne peut donc pas activer ou désactiver « {setting} ». Reliez-le à « exécuter seulement si ».",de:"Ein Ja oder Nein entscheidet nur, ob ein Schritt läuft. „{setting}“ kann es nicht ein- oder ausschalten. Verbinde es stattdessen mit „nur ausführen, wenn“.",pt:"Um sim ou não só decide se uma etapa é executada, por isso não pode ligar nem desligar “{setting}”. Conecte-o a “executar só se”.",ja:"「はい」「いいえ」の配線は、ステップを実行するかどうかだけを決めます。「{setting}」のオン・オフはできません。代わりに「条件つきで実行」につないでください。"},
   "Yes, if the text":{es:"Sí, si el texto",fr:"Oui, si le texte",de:"Ja, wenn der Text",pt:"Sim, se o texto",ja:"「はい」になる条件：テキストが"},
   "This number or word":{es:"Este número o palabra",fr:"Ce nombre ou ce mot",de:"Diese Zahl oder dieses Wort",pt:"Este número ou palavra",ja:"この数値または言葉"},
   "yes":{es:"sí",fr:"oui",de:"ja",pt:"sim",ja:"はい"},
@@ -18038,6 +18039,12 @@ window.NoodleApp = (function () {
   // A step that answers on one of its two ports, yes and no. A wire from one of those.
   const answersYesNo = (n)=> n?.type==="compare" || n?.type==="decide" && n.fields?.branch===true;
   const isAnswer = (l, find)=> /^(yes|no)$/.test(l.from.port) && answersYesNo(find(l.from.node));
+  // Such a wire can't turn a switch: it brings the text that was judged, and on the other answer the step doesn't run at all.
+  // What to say about it, or "". kit: what the page knows of the model (see fillWiredSettings).
+  function answerAtSwitch(l, kit, fields, find){
+    const type = find(l.to.node)?.type, d = isAnswer(l, find) && isSettingPort(type, l.to.port) && wiredSettingDefs(type, kit.base(fields), kit.it, fields).find(d=> d.onoff && d.port===l.to.port);
+    return d ? t("A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.").replace("{setting}", ()=> t(d.label)) : "";
+  }
   // Can an answer keep a step of this workflow from running?
   const canPassOver = (links, find)=> links.some(l=> l.to.port==="runIf" || isAnswer(l, find));
   // The wires into a step that can keep it from running, in sets: it runs when every set has an open wire.
@@ -22810,7 +22817,7 @@ const PROMPT_CAPS = {
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
       if(wire && !later) await fitWiredModel(rn);
       const kit = await settingKitPlay(n.type, rn.fields.model);
-      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts)).find(Boolean)
+      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
         || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
