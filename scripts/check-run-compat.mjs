@@ -517,7 +517,7 @@ const SCENARIOS = [
     // chip prices the node field; the API billed the clobber → under-quote. Dims must win after extra.
     name: "tvideo node duration wins over stale modelOpts.duration (no price clobber)",
     data: { nodes: [node("t1", "tvideo", {
-              model: "x", prompt: "a drone shot", duration: "5", aspect: "16:9",
+              model: "vedit-dims", prompt: "a drone shot", duration: "5", aspect: "16:9",
               modelOpts: { duration: "10", style: "cinematic" },
             })], links: [] },
     check(app, g, fail) {
@@ -815,12 +815,12 @@ const SCENARIOS = [
     },
   },
   {
-    name: "LLM controls: show-thinking prepends the message.reasoning trace",
+    name: "LLM controls: show-thinking keeps the message.reasoning trace beside the answer, not in it",
     data: { nodes: [node("m1", "llm", { model: "x", prompt: "hi", showThinking: true })], links: [] },
     check(app, g, fail) {
-      const out = g.byId("m1").out.text || "";
-      if (!out.includes("THINK_TRACE")) fail(`show-thinking must include the reasoning trace, got ${JSON.stringify(out).slice(0,80)}`);
-      if (!out.includes("CHAT_REPLY")) fail("show-thinking must still include the answer content");
+      const out = g.byId("m1").out;
+      if (out.thinking !== "THINK_TRACE") fail(`show-thinking must return the reasoning trace, got ${JSON.stringify(out).slice(0,80)}`);
+      if (out.text !== "CHAT_REPLY") fail("the next step must get the answer alone");
     },
   },
 ];

@@ -17,7 +17,7 @@ assert.ok(table, "index.html has GAME_BUILDERS");
 const marked = vm.runInNewContext("(" + table[1] + ")");
 assert.deepEqual(JSON.parse(JSON.stringify(marked)), JSON.parse(JSON.stringify(engine.GAME_BUILDERS)), "index.html GAME_BUILDERS and the engine's differ: copy the engine's rows");
 for (const [model, row] of Object.entries(marked)) assert.ok(row.games >= 2, model + " is marked without finishing both test games");
-const first = editor.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0].match(/\bgame:"([^"]+)"/)?.[1];
+const first = editor.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0].match(/\bgame:\["([^"]+)"/)?.[1];
 assert.ok(Object.hasOwn(marked, first), "a new Game step starts on a marked model, not " + first);
 
 // 2. The ports, in the engine's order.

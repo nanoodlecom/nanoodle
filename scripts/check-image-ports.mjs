@@ -67,7 +67,7 @@ function extractNodeRun(src, type, alias) {
 const bundle =
   reLine + "\n" + editReLine + "\n" + portIdxLine + "\n" + rolesLine + "\n" +
   sizeFbLine + "\n" + aspectFbLine + "\n" + durFbLine + "\n" + imgAspLine + "\n" +
-  ["modelSupportsImages", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "recompactImageLinks",
+  ["modelSupportsImages", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "pictureCard", "recompactImageLinks",
    "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "dimDefs", "imageOutputIsGif", "livePrice"]
     .map((n) => extractFn(SRC, n)).join("\n") + "\n" +
   grab(/const dimNum = [^\n]*;/, "dimNum") + "\n" +
@@ -104,6 +104,7 @@ const ctx = {
   graph: { links: [] },
   NODE_TYPES: { llm: { imageInputs: "vision", modelKind: "chat" }, edit: { imageInputs: { multi: true }, modelKind: "image" }, text: {}, upload: {} },
   catItem: (_kind, id) => MODELS[id],
+  withEffectiveModel: (n) => n,   // no model is wired in here
   // stubs the extracted edit.run() closes over (toast + t + the send-path helpers)
   toast: (msg, kind) => toasts.push({ msg, kind }),
   t: (s) => s,
@@ -272,6 +273,11 @@ await T.editRun({ id: "e1", type: "edit", fields: { model: "flux-pro/v1/vto", pr
   { image: "PERSON", image2: "GARMENT" }, { genImage: (_p, _m, _s, src) => { vtoSent = src; return "OUT"; } });
 ok(Array.isArray(vtoSent) && vtoSent[0] === "PERSON" && vtoSent[1] === "GARMENT",
   `vto must send [person, garment] in that order, got ${JSON.stringify(vtoSent)}`);
+// An older graph can wire a step's list of pictures into a slot: one picture fills it, several must not spill into the next role.
+ok((await runRole({ image: ["PERSON", "PERSON 2"], image2: "GARMENT" })).called === 0, "vto with two pictures in one slot must NOT reach genImage");
+await T.editRun({ id: "e1", type: "edit", fields: { model: "flux-pro/v1/vto", prompt: "try it on" } },
+  { image: ["PERSON"], image2: "GARMENT 2" }, { genImage: (_p, _m, _s, src) => { vtoSent = src; return "OUT"; } });
+ok(JSON.stringify(vtoSent) === '["PERSON","GARMENT 2"]', `a list of one fills its slot, got ${JSON.stringify(vtoSent)}`);
 
 // ---- H. fixed_image_count: the control, the request and the price must agree
 // midjourney/higgsfield ALWAYS return (and bill) 4 images whatever `n` says. Three sites carry that

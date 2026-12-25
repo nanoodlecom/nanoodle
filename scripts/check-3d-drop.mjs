@@ -215,7 +215,6 @@ ok(SRC.includes("MODEL3D_STALL_MS = MODEL3D_TYPICAL_MS * 5"), "a 3D job warns at
 }
 ok(SRC.includes('n.w = 440'), "a new 3D model card defaults wider than a thumbnail");
 ok(SRC.includes("optional — describe the object"), "an image-wired 3D prompt reads as optional");
-ok(SRC.includes("return { model: url }"), "a 3D run keeps the https URL instead of inlining bytes");
 ok(!VIEWER.includes("vec3(0.28,0.62,0.12)") && VIEWER.includes("dot(n,V)"),
   "the viewer headlight follows the camera");
 

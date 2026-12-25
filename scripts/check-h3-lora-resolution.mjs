@@ -112,7 +112,7 @@ if (!bad) ok(`LoRA-only resolution knob: ${cases.length} visibility cases (hidde
 // Live wiring: refreshDims passes the node fields, and LoRA edits re-render dims and price.
 {
   const rd = block(IDX, "function refreshDims(n){");
-  if (!/dimDefs\(n\.type, n\.fields\.model, n\.fields\)/.test(rd)) fail("refreshDims must pass n.fields to dimDefs");
+  if (!/dimDefs\(n\.type, fields\.model, fields\)/.test(rd)) fail("refreshDims must pass the card's fields to dimDefs");
   else ok("refreshDims passes n.fields");
   const lp = block(IDX, "function refreshLoraParams(n){");
   if (!/videoLoraOn\(n\.fields\)[\s\S]*refreshDims\(n\)[\s\S]*updateNodePrice\(n\)/.test(lp))

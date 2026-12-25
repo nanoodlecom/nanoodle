@@ -570,6 +570,8 @@ console.log("• live localhost chat server");
   });
   ok(/https:\/\/httpbingo\.org/.test(withHost),
     "preview CSP includes Custom endpoint origin from fields.url");
+  const withFile = ctx.previewCspForGraph({ nodes: [{ type: "mupload", fields: { url: "https://files.example.test/fox.glb?sig=1" } }, { type: "mupload", fields: { url: "" } }, { type: "text", fields: { url: "https://other.example.test/" } }] });
+  ok(/ https:\/\/files\.example\.test"/.test(withFile) && !/other\.example/.test(withFile), "an app may read the 3D file its 3D input links to, and no other host: " + withFile);
   ok(/connect-src 'self' blob: https:\/\/nano-gpt.com/.test(withHost),
     "preview CSP keeps the sealed nano-gpt baseline");
 }

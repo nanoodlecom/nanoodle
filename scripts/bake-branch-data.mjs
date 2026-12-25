@@ -37,12 +37,12 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // ---- ports, read from the live NODE_TYPES in index.html -------------------------
 const CONFIG = new Set(["model", "url", "mode", "sep", "clip"]);            // text settings a branch must not fill by default
-const OPTIONAL = new Set(["inpaint.image", "inpaint.mask", "slice-3d.paletteImage", "lettering.material", "lettering.background", "model3d.image", "endpoint.text", "endpoint.image", "endpoint.audio", "endpoint.video"]);
+const OPTIONAL = new Set(["inpaint.image", "inpaint.mask", "slice-3d.paletteImage", "qr.image", "lettering.material", "lettering.background", "model3d.image", "endpoint.text", "endpoint.image", "endpoint.audio", "endpoint.video"]);
 const ONE_OF = new Set(["cleanvoice.audio", "cleanvoice.video"]);           // at least one must be wired
 /** Input rows are [name, kind, flags]: r required, o one of these, g needs a capable model, x a setting. "img#" = img1, img2...; "image*" = image, image2... */
 export function readPorts(html = readFileSync(join(ROOT, "index.html"), "utf8"), said = {}) {
   const cut = (head) => { const s = html.indexOf(head), e = html.indexOf("\n};", s); if (s < 0 || e < 0) throw new Error("index.html no longer has " + head); return html.slice(s + head.length - 1, e + 2); };
-  const known = { framePorts: () => [{ name: "frame1", type: "image" }], endpointOutPort: () => ({ name: "text", type: "text" }), modelFieldHTML: () => "", slicePresetValues: () => ({}), decideMode: (f) => f.mode || "yesno", DECIDE_MODES: [], SIZES: [], Object, Array, String, Number, Math, JSON, parseInt, parseFloat, RegExp, Boolean };
+  const known = { framePorts: () => [{ name: "frame1", type: "image" }], endpointOutPort: () => ({ name: "text", type: "text" }), model3dOutputPorts: () => [{ name: "model", type: "model3d" }], modelFieldHTML: () => "", slicePresetValues: () => ({}), decideMode: (f) => f.mode || "yesno", DECIDE_MODES: [], SIZES: [], Object, Array, String, Number, Math, JSON, parseInt, parseFloat, RegExp, Boolean };
   const env = new Proxy({}, { has: (_, k) => typeof k === "string", get: (_, k) => (k === Symbol.unscopables ? undefined : k in known ? known[k] : () => "") });
   const T = vm.runInNewContext(`(function(env){ with(env){ return (${cut("const NODE_TYPES = {")}); } })`)(env);
   const AUDIO = vm.runInNewContext("(" + cut("const AUDIO_PARAMS = {") + ")");
