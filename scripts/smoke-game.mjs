@@ -62,9 +62,35 @@ async function craftInApp(app, page, asked) {
   await win(page, app.frameLocator('[data-node="g"] iframe'));
 }
 
+/** The provider streams an answer when it is asked to: thoughts first, then the text in pieces. */
+function streaming() {
+  const plain = window.fetch;
+  window.fetch = async (url, how) => {
+    const answer = await plain(url, how);
+    if (!answer.ok || typeof how?.body !== "string" || !how.body.includes('"stream":true')) return answer;
+    const { choices, cost } = await answer.json(), text = choices[0].message.content, size = Math.max(1, Math.ceil(text.length / 25)), wait = ms => new Promise(r => setTimeout(r, ms)), bytes = new TextEncoder();
+    return new Response(new ReadableStream({ async start(out) {
+      const send = piece => out.enqueue(bytes.encode(`data: ${JSON.stringify(piece)}\n\n`));
+      send({ choices:[{ delta:{ reasoning:"First I think about the flag and the way to it." } }] }); await wait(900);
+      for (let i = 0; i < text.length; i += size) { send({ choices:[{ delta:{ content:text.slice(i, i + size) } }] }); await wait(60); }
+      send({ choices:[{ delta:{}, finish_reason:"stop" }] }); send({ choices:[], cost }); out.enqueue(bytes.encode("data: [DONE]\n\n")); out.close();
+    } }), { headers:{ "Content-Type":"text/event-stream" } });
+  };
+}
+/** While a step works, its panel says what it does, shows the growing code, and then what the playtest sees. */
+async function showsProgress(panel, shot) {
+  await panel.getByText("words of thought").waitFor({ timeout:60000 });
+  await panel.locator(".nn-live-text", { hasText:/[{;]/ }).waitFor({ timeout:60000 });
+  assert.match(await panel.locator(".nn-live-head").innerText(), /Writing the code · \d+ lines\s+\d+:\d\d/); await shot("writing");
+  await panel.locator(".nn-live-pics img").nth(2).waitFor({ timeout:60000 }); await shot("playing");
+  assert.ok(+await panel.getByRole("progressbar").getAttribute("aria-valuenow") >= 66);
+  await panel.getByText(/Repair 1 of 3 · \d of 9 checks hold/).waitFor({ timeout:60000 }); await shot("repairing");
+}
+
 async function open(path, { graph:shown = graph, answer } = {}) {
   const context = await browser.newContext({ viewport:{ width:1280, height:900 } }), asked = [], errors = [];
   await context.addInitScript(() => { if (window.top === window) localStorage.ngpt_key = "offline-key"; });
+  await context.addInitScript(streaming);
   await context.route(origin + "/sw.js", r => r.abort());   // not serviceWorkers:"block": its script fails inside the game's sandbox, and the step counts that as an error of the game
   await context.route(url => /^https?:$/.test(url.protocol) && url.origin !== origin, r => {
     const { pathname } = new URL(r.request().url());
@@ -105,8 +131,10 @@ const tests = {
     const card = e.page.locator('.node[data-id="g"]');
     await card.getByText("We have not seen this model finish a game.").waitFor();
     await card.locator('header [data-act="run"]').click();
+    await showsProgress(card.locator(".nn-live"), name => e.shot("editor-" + name));
     await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
     assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText());
+    assert.equal(await e.page.locator(".nn-live").count(), 0, "the panel gives way to the result");
     checkRequests(e.asked);
     assert.match(await card.locator(".gamestate").innerText(), /^Finished\./);
     assert.deepEqual(await e.page.evaluate(() => Object.entries(byId("g").out).map(([k, v]) => k + " " + v.slice(0, 15))), ["game data:text/html;", "image data:image/jpeg", "map data:image/jpeg", "cast data:image/jpeg", "report finished: every"]);
@@ -125,6 +153,7 @@ const tests = {
   async app() {
     const e = await open("/play"), app = e.page.frameLocator("#appframe");
     await app.locator("#app-run").click();
+    await showsProgress(app.locator("#app-live"), name => e.shot("app-" + name));
     const play = app.getByRole("button", { name:"Play" });
     await play.waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 600)); });
     checkRequests(e.asked);

@@ -3922,16 +3922,17 @@ function collectImageInputs(inp, n){
    always shows every wired clip port plus ONE empty trailing slot, so there's always room
    to wire another clip. Ports are vid1, vid2, … and live as links, so they serialize and
    export for free. No model/capability gate — combine just concatenates whatever it's fed. */
-// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`), and Game with 3D models: mesh, mesh2, … (`meshInputs:true`).
+// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`), and Game with 3D models: mesh, mesh2, … (`meshInputs:true`), beside its videos.
 const VID_PORT_RE = /^vid\d*$/, AUD_PORT_RE = /^audio\d*$/, MESH_PORT_RE = /^mesh\d*$/;
 function clipPorts(n){
-  const t = NODE_TYPES[n?.type];
-  return t?.videoInputs ? { re:VID_PORT_RE, type:"video", label:"clip", name:(i)=> "vid"+i }
-    : t?.audioInputs ? { re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i }
-    : t?.meshInputs ? { re:MESH_PORT_RE, type:"model3d", label:"3D model", name:(i)=> i===1 ? "mesh" : "mesh"+i } : null;
+  const t = NODE_TYPES[n?.type], lists = [];
+  if(t?.meshInputs) lists.push({ re:MESH_PORT_RE, type:"model3d", label:"3D model", name:(i)=> i===1 ? "mesh" : "mesh"+i });
+  if(t?.videoInputs) lists.push({ re:VID_PORT_RE, type:"video", label:n.type==="combine" ? "clip" : "video", name:(i)=> "vid"+i });
+  if(t?.audioInputs) lists.push({ re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i });
+  return lists;
 }
-function videoInputDefs(n){
-  const s = clipPorts(n); if(!s) return [];
+function videoInputDefs(n, s = clipPorts(n)[0]){
+  if(!s) return [];
   const wired = (graph.links||[]).filter(l=> l.to.node===n.id && s.re.test(l.to.port)).map(l=> portIdx(l.to.port));
   const maxIdx = wired.length ? Math.max(...wired) : 0;
   return Array.from({length:maxIdx+1}, (_,i)=> ({ name:s.name(i+1) }));   // wired ports + one empty trailing slot
@@ -8808,7 +8809,7 @@ const NODE_TYPES = {
     kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
     modelKind:"chat",
     inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"}],
-    meshInputs:true,             // grows mesh, mesh2, … for 3D models (see clipPorts)
+    meshInputs:true, videoInputs:true,   // grows mesh, mesh2, … for 3D models and vid1, vid2, … for videos (see clipPorts)
     imageInputs:{multi:true},   // pictures the game can use: image, image2, …
     outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
     body:(n)=>`
@@ -10110,7 +10111,9 @@ function refreshModelsPickedBy(n){
 }
 // Re-pack vid1..vidN after a disconnect so there's never a hole (mirror of recompactImageLinks).
 function recompactVideoLinks(n){
-  const s = clipPorts(n); if(!s) return;
+  for(const s of clipPorts(n)) recompactClipLinks(n, s);
+}
+function recompactClipLinks(n, s){
   const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
   const ports = compactInputSlots(links, s.name);
@@ -10134,11 +10137,11 @@ function recompactRefLinks(n){
 // Render the Combine node's dynamic clip input ports. Idempotent — safe after connect,
 // disconnect, or graph load. Shows every wired clip plus one empty trailing slot.
 function refreshVideoInputs(n){
-  const s = clipPorts(n); if(!n.el || !s) return;
+  const lists = clipPorts(n); if(!n.el || !lists.length) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.vidrow").forEach(el=> el.remove());
-  const defs = videoInputDefs(n), multi = defs.length>1;
-  defs.forEach((d,i)=>{
+  for(const s of lists) videoInputDefs(n, s).forEach((d,i,defs)=>{
+    const multi = defs.length>1;
     const row = document.createElement("div");
     row.className = "prow vidrow";
     row.innerHTML = `<i class="port ${s.type}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="${s.type}"></i>`
@@ -10146,7 +10149,7 @@ function refreshVideoInputs(n){
     col.appendChild(row);
     row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   });
-  if(s.type==="audio") drawMixTracks(n);
+  if(lists.some(s=> s.type==="audio")) drawMixTracks(n);
   refreshPortFills();
 }
 // Mix audio: a volume for every wired sound, and when it starts.
@@ -12883,9 +12886,24 @@ function fmtPollHeadline(label, st, ms){
   const stLow = String(st||"…").toLowerCase();
   return `${label} ${clock} · ${stLow}`;
 }
+// Game, Draw 2D and Build 3D take minutes. The library's panel shows the stage, the time, the code as it grows and
+// what the playtest sees. The run strip gets the same in one line.
+function setNodeLive(n, info, E){
+  if(!n.el || n.el.dataset.status!=="run" || !E.livePanel) return;
+  if(n._runT0==null) n._runT0 = Date.now();
+  if(!n._live?.host.isConnected){
+    const r = n.el.querySelector(".result"), host = document.createElement("div");
+    r.classList.add("show"); r.replaceChildren(host);
+    n._live = { host, panel:E.livePanel(host, { type:n.type, t, since:n._runT0 }) };
+  }
+  n._live.panel.update(info);
+  n._runMsg = E.liveLine(info, n.type, t);
+  paintRunLive();
+}
 // meta: { runId, polledAt, statusUrl?, kind? } — kind "video"|"audio" picks the status URL shape.
 function setNodeProgress(n, msg, meta){
   if(!n.el) return;
+  if(n._live?.host.isConnected) return;   // the panel says it better
   if(n._runT0==null) n._runT0 = Date.now();
   n._runMsg = msg;
   if(meta && meta.runId){
@@ -15668,10 +15686,11 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
     // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
     // answer alone and read the thinking from the reply (see thinking() below).
-    chat: async (messages, model, opts)=>{
+    // onText hears the answer grow: Game, Draw 2D and Build 3D show their code while the model writes it.
+    chat: async (messages, model, opts, onText)=>{
       const show = !!(opts && opts.showThinking);
       if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
-      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io);
+      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, onText ? { ...io, onText } : io);
       if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
       return text;
     },
@@ -15714,6 +15733,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     catalog: null,   // filled per run by njsRunFor (async prefetch, then cached)
     maskToSource: (mask, source)=> maskToSource(mask, source),   // canvas compositor — handles JPEG/WebP sources
     progress: (msg)=> setNodeProgress(n, msg),
+    live: (info)=> setNodeLive(n, info, E),
     patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D and Build 3D
   };
 }
@@ -28015,7 +28035,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
       rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
-    }, note:"One step makes a whole playable browser game: the model writes it, the step plays it in the browser and the model repairs it. It draws its own map, characters and animations, so it needs no other steps. Optional: image, image2, … and audio give it art and sound to use; mesh, mesh2, … are 3D models with their animations and make it a 3D game; game takes an earlier Game step to change. Outputs: game (html), image (screenshot), map, cast (characters), report" },
+    }, note:"One step makes a whole playable browser game: the model writes it, the step plays it in the browser and the model repairs it. It draws its own map, characters and animations, so it needs no other steps. Optional: image, image2, … and audio give it art and sound to use; mesh, mesh2, … are 3D models with their animations and make it a 3D game; vid1, vid2, … are videos it shows as cutscenes, backgrounds or on screens in its world; game takes an earlier Game step to change. Outputs: game (html), image (screenshot), map, cast (characters), report" },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",
