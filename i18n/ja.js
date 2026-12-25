@@ -688,6 +688,8 @@ I18N.ja = {
   "Holiday decorations":"季節の飾り",
   "Hide holiday decorations":"季節の飾りを隠す",
   "Show holiday decorations":"季節の飾りを表示",
+  "Hidden. Show again from ⋯":"非表示にしました。⋯から再表示",
+  "Hidden. Show again at the top":"非表示にしました。上部から再表示",
   "Merry Christmas":"メリークリスマス",
   "Happy New Year":"あけましておめでとう",
   "Happy Valentine’s Day":"ハッピーバレンタイン",

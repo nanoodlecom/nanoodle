@@ -688,6 +688,8 @@ I18N.de = {
   "Holiday decorations":"Festtagsdeko",
   "Hide holiday decorations":"Festtagsdeko ausblenden",
   "Show holiday decorations":"Festtagsdeko einblenden",
+  "Hidden. Show again from ⋯":"Ausgeblendet. Wieder einblenden über ⋯",
+  "Hidden. Show again at the top":"Ausgeblendet. Oben wieder einblenden",
   "Merry Christmas":"Frohe Weihnachten",
   "Happy New Year":"Frohes neues Jahr",
   "Happy Valentine’s Day":"Alles Liebe zum Valentinstag",
