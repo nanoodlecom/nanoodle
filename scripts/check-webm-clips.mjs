@@ -79,8 +79,9 @@ try {
 
     const warns = async (g, want, what) => { const said = await run(`warning(${JSON.stringify(g)})`); ok(want ? said === "⚠ " + LOST : !said, `${what}: ${said || "no warning"}`); };
     const cutout = (model, modelOpts) => graph(node("s", "vedit", { model, modelOpts }), "combine", {}, "vid1");
-    for (const [type, port] of [["combine", "vid2"], ["soundtrack"], ["trimvideo"], ["vlettering"]]) await warns(graph(file(CLEAR), type, {}, port), true, "a transparent clip into " + type);
+    for (const [type, port] of [["combine", "vid2"], ["soundtrack"], ["trimvideo"], ["overlayvideo", "video"], ["vlettering"]]) await warns(graph(file(CLEAR), type, {}, port), true, "a transparent clip into " + type);
     await warns(graph(file(CLEAR), "vframes"), false, "frames are no MP4");
+    await warns(graph(file(CLEAR), "overlayvideo", {}, "top"), false, "over another video the clear parts count");
     ok(atob(recorded.split(",")[1]).includes("\x53\xC0\x81\x01"), "the recording claims transparency");
     await warns(graph(file(recorded), "combine", {}, "vid1"), false, "a recording without any");
     await warns(graph(node("s", "vupload", { url: "https://media.example.test/a.webm?x=1" }), "combine", {}, "vid1"), true, "a link to a WebM");

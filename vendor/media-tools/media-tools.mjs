@@ -1,4 +1,4 @@
-// The free media steps that need more than a few lines: Composite images, Mask, Mix audio, Trim video and Soundtrack's sound. They run on the visitor's own device.
+// The free media steps that need more than a few lines: Composite images, Mask, Mix audio, Trim video, Overlay video and Soundtrack's sound. They run on the visitor's own device.
 // One module without imports, shared by the editor and the player. A downloaded app holds it as a plain script (packMediaTools).
 // `load` is how a page reads a web address: fetch, or the player's fetchFile where fetch may not reach other sites.
 
@@ -170,16 +170,19 @@ async function readSound(url, rate, signal, load) {
   signal?.throwIfAborted();
   return sound;
 }
-// Adds the parts up. parts: [{ sound, at (seconds), gain, loop }]. A sum louder than full scale is turned down as a whole.
-async function addUp(parts, seconds, rate, channels) {
+// Adds the parts up. parts: [{ sound, at (seconds), gain, loop, most (seconds of it that are heard) }]. A sum louder than full scale
+// is turned down as a whole.
+function addedUp(parts, seconds, rate, channels) {
   const context = offlineAudio(channels, Math.max(1, Math.round(seconds * rate)), rate);
-  for (const { sound, at = 0, gain = 1, loop = false } of parts) {
+  for (const { sound, at = 0, gain = 1, loop = false, most } of parts) {
     const source = context.createBufferSource(), level = context.createGain();
     source.buffer = sound; source.loop = loop; level.gain.value = gain;
-    source.connect(level).connect(context.destination); source.start(at);
+    source.connect(level).connect(context.destination);
+    if (most == null) source.start(at); else source.start(at, 0, most);
   }
-  return wavUrl(await context.startRendering());
+  return context.startRendering();
 }
+const addUp = async (...how) => wavUrl(await addedUp(...how));
 function wavUrl(sound) {
   const channels = sound.numberOfChannels, frames = sound.length, tracks = Array.from({ length: channels }, (_, i) => sound.getChannelData(i));
   let peak = 1;
@@ -259,6 +262,7 @@ const SIDES = [1920, 1280, 1024, 854, 640, 480, 360];
 const AT_MOST = 10 * 60;   // seconds
 const even = (v) => Math.max(2, 2 * Math.round(v / 2));
 const NO_VIDEO = "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.";
+const NO_SOUND = "Couldn’t read this video’s sound. Save it as an MP4 file and try again.";
 const TOO_LONG = "This part is too long to fit in 3 MB. Choose a shorter length, or another size.";
 
 // The size, frame rate and bits per second of the result. sound: the bytes its sound takes.
@@ -304,23 +308,40 @@ function childBoxes(dv, from, to) {
   }
   return out;
 }
-// A phone films sideways and notes how far to turn the picture. Returns the quarter turns, or null for any other change.
-function quarterTurns(u8) {
+// The first track of a kind ("vide" or "soun") of an MP4, and a way to look into its boxes.
+function trackOf(u8, kind) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), inside = (b, type) => (b ? childBoxes(dv, b.body, b.end).filter((c) => c.type === type) : []);
   const moov = childBoxes(dv, 0, u8.length).find((b) => b.type === "moov");
-  const film = inside(moov, "trak").find((t) => { const h = inside(inside(t, "mdia")[0], "hdlr")[0]; return h && dv.getUint32(h.body + 8) === 0x76696465; }), head = inside(film, "tkhd")[0];
+  return { dv, inside, moov, track: inside(moov, "trak").find((t) => { const h = inside(inside(t, "mdia")[0], "hdlr")[0]; return h && String.fromCharCode(...u8.subarray(h.body + 8, h.body + 12)) === kind; }) };
+}
+// A phone films sideways and notes how far to turn the picture. Returns the quarter turns, or null for any other change.
+function quarterTurns(u8) {
+  const { dv, inside, track } = trackOf(u8, "vide"), head = inside(track, "tkhd")[0];
   if (!head || head.end - head.body < 44) return null;
   const at = (i) => dv.getInt32(head.end - 44 + 4 * i) / 65536, turn = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]].findIndex((m) => m.every((v, i) => at([0, 1, 3, 4][i]) === v));
   return turn < 0 ? null : turn;
 }
+// How many seconds pass before the sound begins. The file says so with an empty edit, which decodeAudioData leaves out.
+function soundWait(u8) {
+  const { dv, inside, moov, track } = trackOf(u8, "soun"), list = inside(inside(track, "edts")[0], "elst")[0], head = inside(moov, "mvhd")[0];
+  if (!list || !head) return 0;
+  const long = dv.getUint8(list.body) === 1, step = long ? 20 : 12, scale = dv.getUint32(head.body + (dv.getUint8(head.body) === 1 ? 20 : 12)); let wait = 0;
+  for (let at = list.body + 8; at + step <= list.end && (long ? dv.getBigInt64(at + 8) : dv.getInt32(at + 4)) < 0; at += step) wait += long ? Number(dv.getBigUint64(at)) : dv.getUint32(at);
+  return scale ? wait / scale : 0;
+}
 
-// Pictures handed over by the browser's decoder, straight from the file.
-async function decodeFrames(u8, track, config, { start, end, signal }, add, busy) {
-  const { samples, timescale } = track, zero = track.edit ? track.edit.start : samples[0].cts, us = (t) => Math.round(t * 1e6);
-  let at = 0; const shown = samples.map((s) => { const t = (at + s.cts - zero) / timescale; at += s.dur; return t; });
+// When each picture of a track shows, in seconds, in the order of the file.
+function shownAt({ samples, timescale, edit }) {
+  const zero = edit ? edit.start : samples[0].cts; let at = 0;
+  return samples.map((s) => { const t = (at + s.cts - zero) / timescale; at += s.dur; return t; });
+}
+// Pictures handed over by the browser's decoder, straight from the file. idle: a number that changes while nobody needs the next
+// picture, for being ahead is not being stuck.
+async function decodeFrames(u8, track, config, { start, end, signal, idle = () => 0 }, add, busy) {
+  const { samples, timescale } = track, us = (t) => Math.round(t * 1e6), shown = shownAt(track);
   const order = [...shown].sort((a, b) => a - b), until = new Map(order.map((t, i) => [us(t), order[i + 1] ?? t + samples.at(-1).dur / timescale]));
   const first = samples.findLastIndex((s, i) => s.sync && shown[i] <= start + 1e-4), last = shown.findLastIndex((t) => t < end - 1e-4);
-  let failure, out = 0;
+  let failure, out = 0; const moved = () => out + idle();
   const decoder = new VideoDecoder({ error: (e) => { failure ??= e; }, output(frame) {
     out++;
     try { const from = frame.timestamp / 1e6, to = until.get(frame.timestamp); if (!failure && to > start + 1e-3 && from < end - 1e-3) add(frame, from, to); }
@@ -330,12 +351,12 @@ async function decodeFrames(u8, track, config, { start, end, signal }, add, busy
     decoder.configure(config);
     for (let i = Math.max(0, first); i <= last; i++) {
       const full = () => !failure && (decoder.decodeQueueSize > 8 || busy() > 8);
-      if (full()) await patient(drained(full, signal), signal, () => out);
+      if (full()) await patient(drained(full, signal), signal, moved);
       signal?.throwIfAborted(); if (failure) throw failure;
       const s = samples[i];
       decoder.decode(new EncodedVideoChunk({ timestamp: us(shown[i]), type: s.sync ? "key" : "delta", data: u8.subarray(s.offset, s.offset + s.size) }));
     }
-    await patient(decoder.flush(), signal, () => out);
+    await patient(decoder.flush(), signal, moved);
     if (failure) throw failure;
   } finally { if (decoder.state !== "closed") decoder.close(); }
 }
@@ -376,7 +397,8 @@ async function encodePictures(feed, plan, turn, { start, end, signal }, { box, f
       const at = times.length ? from - start : 0;
       if (times.length && at - times.at(-1) < .97 / plan.most - .0005) return;   // more pictures a second than allowed. Some files count in milliseconds
       const asIs = !turn && picture instanceof VideoFrame && picture.displayWidth === width && picture.displayHeight === height;
-      if (!asIs) {
+      if (typeof picture === "function") picture(ctx);   // draws it itself
+      else if (!asIs) {
         const [w, h] = turn % 2 ? [height, width] : [width, height];
         ctx.setTransform(1, 0, 0, 1, width / 2, height / 2); ctx.rotate(turn * Math.PI / 2);
         ctx.drawImage(picture, -w / 2, -h / 2, w, h);
@@ -409,11 +431,12 @@ function keptSound(u8, track, start, end) {
   if (!chunks.length || begins > from) return chunks.length ? null : { chunks };
   return { kind: "audio", timescale, stsdRaw, chunks, durs, start: Math.round(from - begins) };
 }
+// A start below 0 leaves it silent until the sound begins.
 async function encodeSound(sound, start, end, bitrate, signal, { box, fullbox, u16, u32 }) {
   const rate = 48000, channels = Math.min(2, sound.numberOfChannels), settings = { codec: "opus", sampleRate: rate, numberOfChannels: channels, bitrate };
   if (!globalThis.AudioEncoder || !(await AudioEncoder.isConfigSupported(settings)).supported) return null;
   const context = offlineAudio(channels, Math.max(1, Math.round((end - start) * rate)), rate), source = context.createBufferSource();
-  source.buffer = sound; source.connect(context.destination); source.start(0, start);
+  source.buffer = sound; source.connect(context.destination); source.start(Math.max(0, -start), Math.max(0, start));
   const cut = await context.startRendering(), chunks = [], block = 960; let failure, skip = 312;
   const encoder = new AudioEncoder({ error: (e) => { failure ??= e; }, output(chunk, meta) {
     const head = meta?.decoderConfig?.description;
@@ -455,45 +478,69 @@ async function openVideo(src, signal) {
 // The browser encodes a video a little differently each time, and a paid step after this one finds the job it already
 // paid for by exactly what it sent. So the same part of the same video is made once, and returned again.
 const made = new Map();
-export async function trimVideo(url, fields, { mp4, load, signal } = {}) {
-  if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_VIDEO);
-  const u8 = new Uint8Array(await bytesOf(url, signal, NO_BYTES, load));
-  const part = { start: Math.max(0, number(fields.start, 0)), length: Math.max(0, number(fields.length, 0)), size: String(fields.size || "send") };
-  const key = new Uint8Array(await crypto.subtle.digest("SHA-256", u8)).join() + JSON.stringify(part);
+// files: what the video is made of; plan: how. asIs: an address that make() may hand back, which is no new file and is not kept.
+async function madeOnce(files, plan, signal, make, asIs) {
+  let key = JSON.stringify(plan);
+  for (const u8 of files) key += new Uint8Array(await crypto.subtle.digest("SHA-256", u8)).join() + ";";
   for (let known; (known = made.get(key));) {   // several runs of one app at once want the same part: one makes it
     signal?.throwIfAborted();
     try { return await Promise.race([known, new Promise((_, stop) => signal?.addEventListener("abort", () => stop(signal.reason), { once: true }))]); }
     catch (e) { signal?.throwIfAborted(); if (e?.name !== "AbortError") throw e; }   // the other run was stopped, this one was not
   }
   signal?.throwIfAborted();
-  const work = cutVideo(url, u8, part, mp4, signal);
+  const work = make();
   made.set(key, work);
-  // Only a new file is kept, not the address of a video that was fine as it is.
-  work.then((out) => { if (out === url) made.delete(key); }, () => made.delete(key));
+  work.then((out) => { if (out === asIs) made.delete(key); }, () => made.delete(key));
   return work;
+}
+export async function trimVideo(url, fields, { mp4, load, signal } = {}) {
+  if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_VIDEO);
+  const u8 = new Uint8Array(await bytesOf(url, signal, NO_BYTES, load));
+  const part = { start: Math.max(0, number(fields.start, 0)), length: Math.max(0, number(fields.length, 0)), size: String(fields.size || "send") };
+  return madeOnce([u8], part, signal, () => cutVideo(url, u8, part, mp4, signal), url);
+}
+const BT601 = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
+// The file's own list of pictures and sounds, when it is an MP4 this can read. Without a config only the browser's player may read it.
+async function readMp4(u8, mp4) {
+  let film = null, sound = null, config = null, turn = null, late = 0;
+  if (mp4.isMp4(u8)) try {
+    late = soundWait(u8);
+    const { tracks } = mp4.parseMp4(u8); film = tracks.find((t) => t.kind === "video"); sound = tracks.find((t) => t.kind === "audio") || null;
+    const cfg = film?.codecCfg; turn = quarterTurns(u8);
+    if (cfg && !film.edit?.complex && turn !== null && film.width && film.height && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC") {
+      config = { codec: "avc1." + [...cfg.subarray(9, 12)].map((n) => n.toString(16).padStart(2, "0")).join(""), description: cfg.subarray(8) };
+      // A video of less than 720 lines that does not name its colors is played as BT.601. Chrome's decoder takes it for BT.709 unless told.
+      if (film.height < 720 && globalThis.navigator?.userAgentData) config.colorSpace = BT601;
+      if (!(await VideoDecoder.isConfigSupported(config)).supported) config = null;
+    }
+  } catch (e) { if (e?.name === "AbortError") throw e; film = config = null; }
+  if (!config) return { film, sound, late };
+  const total = film.samples.reduce((sum, s) => sum + s.dur, 0) / film.timescale, [width, height] = turn % 2 ? [film.height, film.width] : [film.width, film.height];
+  return { film, sound, late, config, turn, width, height, fps: film.samples.length / total,
+    seconds: Math.min(total, film.edit ? (film.edit.end - film.edit.start) / film.timescale : Infinity) };
+}
+// The sound of a part of a video: the packets as they are, or encoded again when they would take more than `most` bytes or are not
+// AAC, or begin `late`. null when there is none.
+async function ownSound(u8, { film, sound, late = 0 }, start, end, most, mp4, signal) {
+  let heard = sound && keptSound(u8, sound, start, end);
+  if (heard && !heard.chunks.length) heard = null, sound = null;   // the part lies after the last sound
+  if ((sound || !film) && (!heard || weight(heard) > most)) {
+    const decoded = await offlineAudio(1, 1, 48000).decodeAudioData(u8.slice().buffer).catch(() => null);
+    signal?.throwIfAborted();
+    if (!decoded && !heard && (sound || namesSound(u8.buffer))) throw new Error(NO_SOUND);
+    const smaller = decoded && await encodeSound(decoded, start - late, end - late, Math.round(clamp(most * 8 / (end - start), 24000, 128000)), signal, mp4.writer);
+    if (decoded && !smaller && !heard) throw new Error("This browser can’t shorten this video’s sound. Use a current version of Chrome or Edge.");
+    heard = smaller || heard;
+  }
+  return heard;
 }
 async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
   const local = URL.createObjectURL(new Blob([u8], { type: "video/mp4" }));
   let video;
   try {
-    // The file's own list of pictures and sounds, when it is an MP4 this can read.
-    let film = null, sound = null, config = null, turn = null, whole;
-    if (mp4.isMp4(u8)) try {
-      const { tracks } = mp4.parseMp4(u8); film = tracks.find((t) => t.kind === "video"); sound = tracks.find((t) => t.kind === "audio") || null;
-      const cfg = film?.codecCfg; turn = quarterTurns(u8);
-      if (cfg && !film.edit?.complex && turn !== null && film.width && film.height && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC") {
-        config = { codec: "avc1." + [...cfg.subarray(9, 12)].map((n) => n.toString(16).padStart(2, "0")).join(""), description: cfg.subarray(8) };
-        // A video of less than 720 lines that does not name its colors is played as BT.601. Chrome's decoder takes it for BT.709 unless told.
-        if (film.height < 720 && globalThis.navigator?.userAgentData) config.colorSpace = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
-        if (!(await VideoDecoder.isConfigSupported(config)).supported) config = null;
-      }
-    } catch (e) { if (e?.name === "AbortError") throw e; film = config = null; }
-    let width, height, fps = 30;
-    if (config) {
-      const total = film.samples.reduce((sum, s) => sum + s.dur, 0) / film.timescale;
-      whole = Math.min(total, film.edit ? (film.edit.end - film.edit.start) / film.timescale : Infinity);
-      [width, height] = turn % 2 ? [film.height, film.width] : [film.width, film.height]; fps = film.samples.length / total;
-    } else {
+    const read = await readMp4(u8, mp4);
+    let { film, config, turn, width, height, fps = 30, seconds: whole } = read;
+    if (!config) {
       whole = await videoSeconds(local, signal); video = await openVideo(local, signal);
       if (!video.requestVideoFrameCallback) throw new Error(NO_VIDEO);
       width = video.videoWidth; height = video.videoHeight;
@@ -504,18 +551,7 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
     if (all && mp4.isMp4(u8) && (size === "keep" || (size === "send" ? u8.length <= SEND_BYTES : Math.max(width, height) <= number(size, 1280)))) return url;
     if (seconds > AT_MOST) throw new Error("The result would be longer than 10 minutes. Choose a shorter length.");
 
-    // Sound: the packets as they are, or encoded again when they would take more than a quarter of the room or are not AAC.
-    const quarter = size === "send" ? SEND_BYTES / 4 : Infinity;
-    let heard = sound && keptSound(u8, sound, start, end);
-    if (heard && !heard.chunks.length) heard = null, sound = null;   // the part lies after the last sound
-    if ((sound || !film) && (!heard || weight(heard) > quarter)) {
-      const decoded = await offlineAudio(1, 1, 48000).decodeAudioData(u8.slice().buffer).catch(() => null);
-      signal?.throwIfAborted();
-      if (!decoded && !heard && (sound || namesSound(u8.buffer))) throw new Error("Couldn’t read this video’s sound. Save it as an MP4 file and try again.");
-      const smaller = decoded && await encodeSound(decoded, start, end, Math.round(clamp(quarter * 8 / seconds, 24000, 128000)), signal, mp4.writer);
-      if (decoded && !smaller && !heard) throw new Error("This browser can’t shorten this video’s sound. Use a current version of Chrome or Edge.");
-      heard = smaller || heard;
-    }
+    const heard = await ownSound(u8, read, start, end, size === "send" ? SEND_BYTES / 4 : Infinity, mp4, signal);
 
     const part = { start, end, signal };
     for (let room = SEND_BYTES, tries = 0; ; tries++) {
@@ -532,6 +568,246 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
       room *= .92 * SEND_BYTES / bytes.length;
     }
   } finally { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } URL.revokeObjectURL(local); }
+}
+
+/* ---------- Overlay video ---------- */
+
+const UNREAD_VIDEO = "Couldn’t read one of the videos. Use an MP4 file.";
+
+// Where the upper video goes on the lower one, in pixels: { x, y, w, h }. Its size is a percentage of the width, whatever its shape, so a
+// tall one may reach over the edge. place names one of nine spots. x and y take its place: 0 is the left or top edge, 50 the
+// middle and 100 the other edge, as in Composite images.
+export function overlayPlan(below, top, fields = {}) {
+  const { x, y, scale } = overlaySpot(fields), w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  return { x: Math.round((below.width - w) * x / 100), y: Math.round((below.height - h) * y / 100), w, h };
+}
+const overlaySpot = ({ place, x, y, scale }) => {
+  const spot = String(place || "bottom right"), at = (value, low, high) => clamp(number(value, low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100);
+  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400) };
+};
+// Which moment of the upper video shows at time t of the lower one, or null when it isn't there. After its end the last picture
+// stays, or it starts again ("loop"), or it is gone ("leave").
+export function overlayMoment(t, { start = 0, ending, seconds }) {
+  const at = t - start;
+  return at < 0 || (at >= seconds && ending === "leave") ? null : at < seconds ? at : ending === "loop" ? at % seconds : seconds;
+}
+// From when to when each picture of the result shows. There is one for every picture of the lower video, which starts at one of
+// `starts`, and more in between when the upper one has more a second, so that neither jerks.
+export function overlayTimes(starts, seconds, rate) {
+  const at = [0, ...new Set(starts.filter((t) => t > 1e-4 && t < seconds - 1e-4))].sort((a, b) => a - b);
+  return at.flatMap((from, i) => {
+    const long = (at[i + 1] ?? seconds) - from, n = Math.max(1, Math.round(long * rate));
+    return Array.from({ length: n }, (_, k) => [from + long * k / n, from + long * (k + 1) / n]);
+  });
+}
+
+// The pictures of a WebM with VP8 or VP9, as decodeFrames reads them, or null for another file. Transparency is a second picture beside
+// each one, whose brightness says how solid it is: `clear` lists those. The file is a tree of [name, size, content]. Reading it flat,
+// from one name to the next, also works for a recording that was never finished. late: how many seconds after the pictures its sound begins.
+const WEBM_OPEN = new Set([0x18538067, 0x1549a966, 0x1654ae6b, 0xae, 0xe0, 0x1f43b675, 0xa0, 0x75a1, 0xa6]);   // Segment, Info, Tracks, TrackEntry, Video, Cluster, BlockGroup, BlockAdditions, BlockMore
+export function readWebm(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), tracks = [], shots = [];
+  if (u8.length < 64 || dv.getUint32(0) !== 0x1a45dfa3) return null;
+  const num = (at, size) => { let n = 0; for (let i = 0; i < size; i++) n = n * 256 + u8[at + i]; return n; };
+  let scale = 1e6, length = 0, cluster = 0, video, sound = null, mine = false;
+  for (let at = 0; at + 2 <= u8.length;) {
+    const a = Math.clz32(u8[at]) - 23, id = num(at, a); at += a;
+    if (a > 4 || at >= u8.length) break;
+    const b = Math.clz32(u8[at]) - 23;
+    if (b > 8 || at + b > u8.length) break;
+    let size = u8[at] & (0xff >> b), endless = size === 0xff >> b;
+    for (let i = 1; i < b; i++) { size = size * 256 + u8[at + i]; endless &&= u8[at + i] === 0xff; }
+    at += b;
+    if (id === 0xae) tracks.push({});
+    if (WEBM_OPEN.has(id)) continue;
+    if (endless || at + size > u8.length) break;   // cut off: what came before still counts
+    const track = tracks.at(-1);
+    if (id === 0x2ad7b1) scale = num(at, size);
+    else if (id === 0x4489) length = size === 4 ? dv.getFloat32(at) : size === 8 ? dv.getFloat64(at) : 0;
+    else if (id === 0xd7) track.number = num(at, size);
+    else if (id === 0x83) track.kind = num(at, size);
+    else if (id === 0x86) track.codec = String.fromCharCode(...u8.subarray(at, at + size));
+    else if (id === 0xb0) track.width = num(at, size);
+    else if (id === 0xba) track.height = num(at, size);
+    else if (id === 0x54b0) track.wide = num(at, size);   // the size to show it in
+    else if (id === 0x54ba) track.high = num(at, size);
+    else if (id === 0x54b2) track.unit = num(at, size);
+    else if (id === 0x6d80) track.packed = true;
+    else if (id === 0xe7) cluster = num(at, size);
+    else if (id === 0xfb && mine) shots.at(-1).sync = false;   // this block leans on another one
+    else if (id === 0xa5 && mine) shots.at(-1).clear = { offset: at, size };
+    else if (id === 0xa3 || id === 0xa1) {
+      video ??= tracks.find((t) => t.kind === 1);
+      const n = Math.clz32(u8[at]) - 23, whose = num(at, n) - 2 ** (7 * n), flags = u8[at + n + 2];
+      if (n > 8 || size < n + 3) break;
+      const from = Math.round((cluster + dv.getInt16(at + n)) * scale / 1000);
+      mine = whose === video?.number;
+      if (!mine && sound == null && tracks.some((t) => t.kind === 2 && t.number === whose)) sound = from;
+      if (mine && flags & 6) return null;
+      if (mine) shots.push({ from, offset: at + n + 3, size: size - n - 3, cts: 0, sync: id === 0xa1 || !!(flags & 0x80) });
+    }
+    at += size;
+  }
+  if (!/^V_VP[89]$/.test(video?.codec) || video.packed || !video.width || !video.height || !shots[0]?.sync || shots.some((s, i) => i && s.from < shots[i - 1].from)) return null;
+  const first = shots[0].from, last = shots.at(-1).from, step = shots.length > 1 ? (last - first) / (shots.length - 1) : 1e6 / 30, end = last - first + step, whole = length * scale / 1000 - first;
+  const seconds = (whole > end + step ? whole : end) / 1e6;   // the file's own length may count a sound that goes on for a moment
+  shots.forEach((s, i) => { s.dur = (shots[i + 1]?.from ?? first + seconds * 1e6) - s.from; });
+  const key = u8.subarray(shots[0].offset), old = video.codec === "V_VP8", profile = key[0] >> 5 & 1 | key[0] >> 3 & 2, shown = video.unit ? {} : video;
+  const config = { codec: old ? "vp8" : `vp09.0${profile}.10.${profile > 1 ? 10 : "08"}` };
+  // As in readMp4, Chrome's decoder has to be told about BT.601. Its player takes a VP9 that doesn't name its colors for it at any size.
+  if ((old ? video.height < 720 : profile < 1 && [0, 1, 3].includes(key[4] >> 5)) && globalThis.navigator?.userAgentData) config.colorSpace = BT601;
+  const track = (samples) => ({ samples, timescale: 1e6 }), clear = shots.filter((s) => s.clear).map((s) => ({ ...s, ...s.clear, sync: s === shots[0] }));
+  return { track: track(shots), clear: clear.length ? track(clear) : null, config, turn: 0, width: shown.wide || video.width, height: shown.high || video.height, fps: 1e6 / step, seconds, late: sound == null ? 0 : Math.max(0, sound - first) / 1e6 };
+}
+
+// The pictures of a track one after another: at(t) gives { frame, from } for the one that shows at time t. Ask in rising order. An earlier
+// time starts the track again. A picture lasts until the next call.
+function reel(u8, track, config, seconds, signal) {
+  let queue = [], last = Infinity, over, failure, wake, own, asked = false, calm = 0;
+  const close = () => { own?.abort(); queue.forEach((p) => p.frame.close()); queue = []; }, begin = () => {
+    close(); over = false; failure = null;
+    const now = own = new AbortController(), done = (e) => { if (now === own) { over = true; failure = e; wake?.(); } };
+    decodeFrames(u8, track, config, { start: 0, end: seconds, signal: now.signal, idle: () => asked ? calm : ++calm }, (frame, from) => { if (!now.signal.aborted) { queue.push({ frame: frame.clone(), from }); wake?.(); } }, () => queue.length > 2 ? 9 : 0).then(() => done(), done);
+  };
+  const stop = () => { own?.abort(signal.reason); wake?.(); };
+  signal?.addEventListener("abort", stop);
+  return {
+    async at(t) {
+      if (t < last) begin();
+      for (last = t; ;) {
+        signal?.throwIfAborted(); if (failure) throw failure;
+        while (queue.length > 1 && queue[1].from <= t) queue.shift().frame.close();
+        if (queue.length > 1 || over && queue.length) return queue[0];
+        if (over) throw new Error(UNREAD_VIDEO);
+        calm++; asked = true; await new Promise((r) => { wake = r; }); asked = false;
+      }
+    },
+    close() { signal?.removeEventListener("abort", stop); close(); own = null; },
+  };
+}
+// One picture with the colors of the first and as solid as the second is bright.
+async function seeThrough(colors, solid) {
+  const { width, height } = colors.visibleRect, size = colors.allocationSize(), all = new Uint8Array(size + width * height), other = new Uint8Array(solid.allocationSize());
+  if (colors.format !== "I420" || solid.visibleRect.width !== width || solid.visibleRect.height !== height) throw new Error(UNREAD_VIDEO);
+  await Promise.all([colors.copyTo(all.subarray(0, size)), solid.copyTo(other)]);
+  all.set(other.subarray(0, width * height), size);
+  return new VideoFrame(all, { format: "I420A", codedWidth: width, codedHeight: height, timestamp: 0, colorSpace: colors.colorSpace });
+}
+// A video as the two are read here: at(t) fetches the picture that shows at a moment, draw() puts it on a canvas. read is what
+// readWebm or readMp4 found. Without a config, or byPlayer, the browser's player looks up every picture. That is slow, but reads more files.
+async function openLayer(u8, read, byPlayer, signal) {
+  if (read.config && !byPlayer) {
+    const { film, track = film, clear, turn, seconds } = read, config = clear ? { ...read.config, hardwareAcceleration: "prefer-software" } : read.config;
+    const colors = reel(u8, track, config, seconds, signal), solid = clear && reel(u8, clear, config, seconds, signal); let from = null, picture = null;
+    return { ...read, starts: shownAt(track),
+      async at(t) {
+        const now = await colors.at(t);
+        if (!solid) { picture = now.frame; return; }
+        if (now === from) return;
+        const how = await solid.at(t), next = how.from === now.from ? await seeThrough(now.frame, how.frame) : now.frame.clone();
+        picture?.close(); picture = next; from = now;
+      },
+      draw(ctx, x, y, w, h) {
+        const [a, b] = turn % 2 ? [h, w] : [w, h];
+        ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(turn * Math.PI / 2); ctx.drawImage(picture, -a / 2, -b / 2, a, b); ctx.restore();
+      },
+      close() { colors.close(); solid?.close(); if (solid) picture?.close(); picture = null; },
+    };
+  }
+  const src = URL.createObjectURL(new Blob([u8])); let video, call = 0;
+  const close = () => { if (video) { video.onerror = video.onseeked = null; video.removeAttribute("src"); video.load(); } URL.revokeObjectURL(src); };
+  try {
+    const seconds = await videoSeconds(src, signal); video = await openVideo(src, signal);
+    const { videoWidth: width, videoHeight: height } = video;
+    if (!width || !height || !video.requestVideoFrameCallback) throw new Error(UNREAD_VIDEO);
+    return { width, height, fps: 30, seconds, starts: Array.from({ length: Math.ceil(seconds * 30) }, (_, i) => i / 30),
+      async at(t) {
+        const to = Math.min(t, Math.max(0, seconds - .001)), was = video.currentTime;
+        if (Math.abs(was - to) < 1e-4) return;
+        video.cancelVideoFrameCallback(call);
+        await patient(new Promise((ok, no) => {
+          // "seeked" can come before the new picture does, and a call for the old one may still be on its way. None comes when the picture stays the same.
+          const look = (_, { mediaTime }) => { if (mediaTime > to + 1e-6 || to > was && mediaTime <= was) call = video.requestVideoFrameCallback(look); else ok(); };
+          call = video.requestVideoFrameCallback(look);
+          video.onseeked = () => setTimeout(ok, 60); video.onerror = () => no(new Error(UNREAD_VIDEO));
+          video.currentTime = to;
+        }), signal, undefined, UNREAD_VIDEO);
+      },
+      draw(ctx, x, y, w, h) { ctx.drawImage(video, x, y, w, h); }, close };
+  } catch { close(); signal?.throwIfAborted(); throw new Error(UNREAD_VIDEO); }
+}
+
+// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, start,
+// ending ("stay", "loop" or "leave") and sound ("below", "top" or "both"). progress(k) is told how much is done, from 0 to 1.
+export async function overlayVideo(below, top, fields, { mp4, load, signal, progress } = {}) {
+  if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_OVERLAY);
+  if (!below) throw new Error("Connect the video below.");
+  if (!top) throw new Error("Connect the video on top.");
+  const files = []; for (const url of [below, top]) files.push(new Uint8Array(await bytesOf(url, signal, NO_BYTES, load)));
+  const how = { ...overlaySpot(fields), start: Math.max(0, number(fields.start, 0)), ending: String(fields.ending || "stay"), sound: String(fields.sound || "below") };   // only what counts: with both numbers a place changes nothing
+  return madeOnce(files, how, signal, () => layOver(files, how, mp4, signal, progress));
+}
+const NO_OVERLAY = "This browser can’t lay one video over another. Use a current version of Chrome, Edge or Safari.";
+async function layOver(files, how, mp4, signal, progress) {
+  const reads = []; for (const u8 of files) reads.push(readWebm(u8) || await readMp4(u8, mp4));
+  for (const read of reads) if (read.config && !(await VideoDecoder.isConfigSupported(read.config)).supported) read.config = null;
+  for (let byPlayer = false; ; byPlayer = true) {
+    const layers = [];
+    try {
+      for (let i = 0; i < 2; i++) layers.push(await openLayer(files[i], reads[i], byPlayer, signal));
+      const [low, high] = layers, { seconds } = low, when = { ...how, seconds: high.seconds };
+      if (seconds > AT_MOST || high.seconds > AT_MOST) throw said("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
+      if (how.start >= seconds - .01) throw said("The video on top starts after the other one has ended. Set an earlier start.");
+      const plan = trimPlan({ width: low.width, height: low.height, fps: Math.max(low.fps, high.fps), seconds, size: "keep" }), at = overlayPlan(plan, high, how);
+      if (!(await VideoEncoder.isConfigSupported(encoding(plan))).supported) throw said(NO_OVERLAY);
+      const heard = await overlaySound(files, reads, when, seconds, mp4, signal);
+      const pictures = await encodePictures(async (add, busy) => {
+        for (const [from, to] of overlayTimes(low.starts, seconds, plan.fps)) {
+          const middle = (from + to) / 2, moment = overlayMoment(middle, when);   // the middle: a start that is off by a thousandth, as in a WebM, picks no other picture
+          await low.at(middle); if (moment != null) await high.at(moment);
+          signal?.throwIfAborted();
+          add((ctx) => {
+            ctx.fillRect(0, 0, plan.width, plan.height); low.draw(ctx, 0, 0, plan.width, plan.height);
+            if (moment != null) high.draw(ctx, at.x, at.y, at.w, at.h);
+          }, from, to);
+          progress?.(to / seconds);
+          if (busy() > 8) await patient(drained(() => busy() > 8, signal), signal, busy);
+        }
+      }, plan, 0, { start: 0, end: seconds, signal }, mp4.writer);
+      const bytes = writeMp4(heard ? [pictures, heard] : [pictures], mp4);
+      signal?.throwIfAborted();
+      return URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+    } catch (e) {
+      signal?.throwIfAborted();
+      if (byPlayer || e?.said) throw e;   // else the player may still read them
+    } finally { layers.forEach((l) => l.close()); }
+  }
+}
+const said = (text) => Object.assign(new Error(text), { said: true });
+// The sound of the lower video as it is, or both or the upper one written again. The upper one is heard while it shows.
+async function overlaySound(files, reads, { start, ending, sound, seconds: long }, seconds, mp4, signal) {
+  const decode = async (i) => {
+    const heard = await offlineAudio(1, 1, 48000).decodeAudioData(files[i].slice().buffer).catch(() => null);
+    signal?.throwIfAborted();
+    if (!heard && namesSound(files[i].buffer)) throw said(NO_SOUND);
+    return heard;
+  };
+  const above = /^(top|both)$/.test(sound) && await decode(1);
+  if (!above) return sound === "top" ? null : ownSound(files[0], reads[0], 0, seconds, Infinity, mp4, signal);
+  const parts = [], [wait, late] = reads.map((read) => read.late || 0), other = sound === "both" && await decode(0);
+  if (other) parts.push({ sound: other, at: wait });
+  for (let at = start; at < seconds; at += long) {
+    if (late < long) parts.push({ sound: above, at: at + late, most: long - late });
+    if (ending !== "loop") break;
+  }
+  if (!parts.length) return null;
+  const sum = await addedUp(parts, seconds, 48000, parts.some((p) => p.sound.numberOfChannels > 1) ? 2 : 1), tracks = Array.from({ length: sum.numberOfChannels }, (_, c) => sum.getChannelData(c));
+  signal?.throwIfAborted();
+  let peak = 1; for (const track of tracks) for (const v of track) peak = Math.max(peak, Math.abs(v));
+  if (peak > 1) for (const track of tracks) for (let i = 0; i < track.length; i++) track[i] /= peak;   // turned down as a whole, not cut off
+  const heard = await encodeSound(sum, 0, seconds, 128000, signal, mp4.writer);
+  if (!heard) throw said("This browser can’t write this sound. Keep the sound of the video below, or use a current version of Chrome or Edge.");
+  return heard;
 }
 
 /* ---------- Long sounds: a part of a file, quiet places, Opus, parts put together ---------- */
