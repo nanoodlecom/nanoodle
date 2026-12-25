@@ -1469,6 +1469,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
   .voiceok{ font-size:.68rem; color:var(--dim); padding:0 .6rem .3rem }   /* under the voice sample port of a Speech card */
+  .partnote{ font-size:.72rem; line-height:1.35; opacity:.75; padding:0 .6rem .3rem }
+  .partnote.over{ opacity:1; color:#ffb454 }
   .clearlost{ font-size:.72rem; line-height:1.35; color:#ffb454; padding:0 .6rem .3rem }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
   .body [data-slice-hint]:empty, .body [data-slice-source-hint]:empty{ display:none }
@@ -7750,6 +7752,7 @@ function nodeUnitUsd(n){
   if(kind==="audio" && t.modelFilter==="denoise"){   // 🎧 Clean voice bills the source's length: the wired node's duration knob, else 30 s
     const l = graph.links.find(l=> l.to.node===n.id && (l.to.port==="audio" || l.to.port==="video")), src = l && byId(l.from.node);
     return audioUnitUsd(it.pricing, undefined, cleanVoiceEstSeconds(src && src.fields)); }
+  if(n.type==="transcribe" && it.pricing?.per_minute!=null){ const seconds = sendsInParts(n)?.seconds; if(seconds) return _num(it.pricing.per_minute)*seconds/60; }
   if(kind==="audio"){ const chars = t.modelFilter==="stt" ? undefined : (((fields||{}).prompt||"").length || EST.ttsChars);
     const secs = audioBilledSeconds(it.params, fields||{});   // per_second music meters off the chosen duration, not a fixed 30s
     const u = audioUnitUsd(it.pricing, chars, secs); if(u==null) return null;
@@ -7758,13 +7761,32 @@ function nodeUnitUsd(n){
   if(kind==="model3d") return model3dPriceLabels(it.pricing, fields, it.defaults, it.params, it.pricing?.per_started_input_megapixel && wiredPixels(n, it)).selected ?? _num(it.pricing && it.pricing.per_run);
   return null;
 }
+// The parts a step sends as separate paid requests, as far as they are known before the run: { count, note }, or null when nothing is known.
+function sendsInParts(n){
+  const model = effectiveModelFields(n).model, it = catItem("audio", model);
+  if(n.type!=="transcribe" || !it) return null;
+  const up = (id, port)=>{ const l = graph.links.find(l=> l.to.node===id && l.to.port===port); return l && byId(l.from.node); };
+  const { seconds, parts } = transcriptForecast(n, model, it.params, up, refreshRunEstimate), count = parts?.count || 1;
+  return { count, seconds, over:count>MOST_PARTS && tooManyParts(seconds, parts), note:t("This recording goes in {n} parts, one paid request each.") };
+}
+// The same on its card, with the price of all of them. Returns whether the card changed.
+function noteParts(n){
+  if(n.type!=="transcribe" || !n.el) return false;
+  const plan = sendsInParts(n), usd = plan?.count>1 ? nodeUnitUsd(n) : null, old = n.el.querySelector(".partnote");
+  const text = !(plan?.count>1) ? "" : plan.over ? "⚠ " + plan.over : plan.note.replace("{n}", plan.count) + (usd!=null ? " " + t("All together: {usd}.").replace("{usd}", ()=> (usd>=0.01 ? "~" : "") + fmtUsd(usd)) : "");
+  if((old?.textContent || "")===text) return false;
+  old?.remove();
+  if(text) n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="partnote${plan.over ? " over" : ""}">${esc(text)}</div>`);
+  return true;
+}
 // total across the whole graph — matches ▶ Run all (every disconnected flow fires)
 function workflowCost(nodes = graph.nodes){
-  let usd=0, priced=0, unpriced=0, exact=true, videoUnknown=false;
+  let usd=0, priced=0, unpriced=0, more=0, exact=true, videoUnknown=false;   // more: requests of a step after its first
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
   for(const n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
     const u = nodeUnitUsd(n);
+    if(typeof sendsInParts==="function") more += (sendsInParts(n)?.count || 1) - 1;
     if(u==null){
       unpriced++;
       if(t.modelKind==="video"){
@@ -7789,7 +7811,7 @@ function workflowCost(nodes = graph.nodes){
       if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null){ estimate = true; exact = false; }
     }
   }
-  return { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
+  return { usd, priced, unpriced, more, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
 }
 const fmtUsd = (v)=> v>=0.01 ? `$${v.toFixed(2)}` : v>0 ? `<$0.01` : `$0.00`;
 // True while a signed-out visitor can still free-sample Run (pristine starter, same topology with
@@ -7886,6 +7908,7 @@ function refreshWiredFileNotes(){
   let moved = false;   // a note makes its card taller or shorter, so its wires are drawn again
   for(const n of graph.nodes){
     if(n.type==="tts" && noteVoiceSample(n)) moved = true;
+    if(typeof noteParts==="function" && noteParts(n)) moved = true;
     if(!/^(combine|soundtrack|trimvideo|vlettering)$/.test(n.type) || !n.el) continue;
     const shown = n.el.querySelector(".clearlost"), clear = graph.links.some(l=> l.to.node===n.id && /^vid(eo|\d+)$/.test(l.to.port) && clipMayBeClear(l));
     if(!shown===!clear) continue;
@@ -7908,7 +7931,7 @@ function refreshRunEstimate(){
   const demo = inDemoRun();
   const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy();   // a finished step that still stands isn't bought again
   if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
-  const { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
+  const { usd, priced, unpriced, more, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes();   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && byId(l.from.node)?.fields?.branch===true);
@@ -7921,7 +7944,7 @@ function refreshRunEstimate(){
   el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
     ? amt + `${esc(t("subtotal + unknown GIF"))}`
     : (demo ? amt + `${esc(t("with live models"))}` : waits ? amt + `${esc(t("depends on a wire"))}` : branching ? amt + `${esc(t("all branches"))}` : !buy ? amt + `${esc(t("to run"))}`
-      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)));
+      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)) + (more ? ` · ${esc(t("{n} requests").replace("{n}",()=>steps+more))}` : ""));
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
       : !steps ? t("▶ Run uses the finished results again. No model is paid.")
@@ -7929,6 +7952,7 @@ function refreshRunEstimate(){
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
     + (steps && again>0 ? "\n" + t("Finished paid steps that are used again: {n}.").replace("{n}",()=>again) : "")
+    + (more ? "\n" + t("A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}",()=>steps+more) : "")
     + (gifUnknown ? "\n" + t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill") : "")
     + (waits ? "\n" + priceWaitsNote() : "")
     + (branching ? "\n" + t("The estimate includes all branches. You pay for the steps that run.") : "")
@@ -10299,7 +10323,7 @@ const NODE_TYPES = {
         <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" placeholder="whole clip" value="${esc(n.fields.length ?? "")}"/></div>
       </div>
-      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.</div>`,
+      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.</div>`,
     async run(n, inp){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       const start = parseFloat(n.fields.start) || 0;
@@ -10322,12 +10346,12 @@ const NODE_TYPES = {
       ${modelFieldHTML(n)}
       <div data-langbox></div>
       <div><label>${esc(t("or a public link"))}</label><input data-f="url" spellcheck="false" placeholder="https://…/interview.mp3" value="${esc(n.fields.url||"")}"/></div>
-      <div class="fhint">${esc(t("NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB."))}</div>`,
+      <div class="fhint">${esc(t("A long recording goes in parts. NanoGPT opens a public link itself, in one request."))}</div>`,
     async run(n, inp, ctx){
       const audio = transcriptSource(inp, n.fields);
       if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
       const reply = await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(), n.fields.output,
-        ms=> setNodeProgress(n, `${t("transcribing…")} ${Math.round(ms/1000)}s`), n.id);
+        (ms, part)=> setNodeProgress(n, [t("transcribing…"), part, ms!=null && Math.round(ms/1000)+"s"].filter(Boolean).join(" ")), n.id);
       return { text: transcriptText(n, reply, n.fields.output) };
     }
   },
@@ -18415,29 +18439,41 @@ const CTX = {
   // so an unchanged re-run asks for the same job again and does not pay for a second one.
   async transcribe(model, audioUrl, language, output, onProgress, runKey){
     const k = this?.getRunCredential?.() ?? getKey();
-    const PENDING_AUDIO = pendingMediaJobs(k).audio;
+    const { audio:PENDING_AUDIO, parts:kept } = pendingMediaJobs(k);
     const signal = runSignal(runKey), it = catItem("audio", model), fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, it?.params, it?.diarize) };
+    const post = (body, headers, signal)=>{
+      assertRunCredential(k);
+      return fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST", headers, body, signal});
+    };
+    const upload = (fd, signal)=> post(fd, { Authorization:`Bearer ${k}`, "x-api-key":k }, signal);   // multipart: let the browser set Content-Type (boundary) — don't use authHeaders()
+    // The transcript in a response, after its job if there is one. The job waits under key.
+    const read = async (r, key, sig, signal)=>{
+      if(!r.ok){ await throwHttp(r, k); }
+      const j = await r.json();
+      const job = transcriptJob({ ...fields, ...j });
+      if(!job){ accrueTranscript(j, model, r, k); return j; }
+      if(job.cost!=null) accrue(j, undefined, r, k);   // a reply without a price is counted when the job is done
+      if(key) PENDING_AUDIO.set(key, { sig, job });
+      return await pollTranscript(model, job, (...a)=> signal?.aborted || onProgress?.(...a), key, signal, PENDING_AUDIO, k);
+    };
+    const inParts = clip=> transcribeInParts(clip, model, it?.params, fields, async (fd, name)=>{
+      const job = PENDING_AUDIO.get(name)?.job;
+      return job ? await pollTranscript(model, job, onProgress, name, undefined, PENDING_AUDIO, k) : await read(await upload(fd), name, name);
+    }, { key:runKey, kept, signal, onProgress });
     const link = /^https:/i.test(audioUrl) && it?.params?.supports_remote_url!==false;
-    const form = link ? null : await transcriptForm(audioUrl, fields, signal);
+    let clip = link ? null : await transcriptClip(audioUrl, signal), whole = clip && await inParts(clip);
+    if(whole) return whole;
     const sig = sigHash(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
     const pend = runKey && PENDING_AUDIO.get(runKey);
     if(pend?.job && pend.sig===sig) return await pollTranscript(model, pend.job, onProgress, runKey, signal, PENDING_AUDIO, k);
     if(pend) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
-    const post = (body, headers)=>{
-      assertRunCredential(k);
-      return fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST", headers, body, signal});
-    };
-    const upload = fd=> post(fd, { Authorization:`Bearer ${k}`, "x-api-key":k });   // multipart: let the browser set Content-Type (boundary) — don't use authHeaders()
-    let r = await (link ? post(JSON.stringify({ ...fields, file_url:audioUrl }), authHeaders(k)) : upload(form));
+    let r = await (link ? post(JSON.stringify({ ...fields, file_url:audioUrl }), authHeaders(k), signal) : upload(transcriptForm(clip, fields), signal));
     // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
-    if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
-    if(!r.ok){ await throwHttp(r, k); }
-    const j = await r.json();
-    const job = transcriptJob({ ...fields, ...j });
-    if(!job){ accrueTranscript(j, model, r, k); return j; }
-    if(job.cost!=null) accrue(j, undefined, r, k);   // a reply without a price is counted when the job is done
-    if(runKey) PENDING_AUDIO.set(runKey, { sig, job });
-    return await pollTranscript(model, job, onProgress, runKey, signal, PENDING_AUDIO, k);
+    if(link && r.status===400 && (clip = await transcriptClip(audioUrl, signal).catch(()=>null))){
+      if(whole = await inParts(clip)) return whole;
+      r = await upload(transcriptForm(clip, fields), signal);
+    }
+    return await read(r, runKey, sig, signal);
   }
 };
 
@@ -19076,6 +19112,7 @@ async function withFittedSound(n, inp, links, byId){
   for(const l of links){
     const port = l.to.port, url = inp[port], cut = /^(trim|extractaudio)$/.test(byId(l.from.node)?.type);
     if(l.to.node!==n.id || !isLocalMedia(url) || !cut && (speech || n.type==="endpoint" || !/audio/.test(videoPortType(port)))) continue;
+    if(n.type==="transcribe" && await cleanVoiceMediaSeconds(url, false) > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
     const file = await urlToDataUrl(url), was = wavSound(file);
     if(speech ? was && was.rate<=16000 && was.channels===1 : file.length<=PICTURE_ROOM) continue;
     if(!speech && await cleanVoiceMediaSeconds(url, false) > most) continue;
@@ -19110,13 +19147,24 @@ async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
+  // A long file is read in pieces: decoded at once, an hour takes over a gigabyte.
+  let M, long = null;
+  if(arr.byteLength > 6e6){
+    let mp4; [M, mp4] = await soundTools();
+    const file = URL.createObjectURL(new Blob([arr]));
+    try{ long = M.longSound(arr, mp4, await cleanVoiceMediaSeconds(file, false)); } finally { URL.revokeObjectURL(file); }
+    if(!(long?.seconds>600)) long = null;
+  }
   // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
   const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
   let dec, src;
-  try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
-  try{ src = await dec.decodeAudioData(arr); }
-  catch(e){ throw new Error(decodeFail); }
-  finally{ try{ dec.close(); }catch(e){} }
+  if(long) src = { duration:long.seconds, sampleRate:long.rate, numberOfChannels:long.channels };
+  else{
+    try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
+    try{ src = await dec.decodeAudioData(arr); }
+    catch(e){ throw new Error(decodeFail); }
+    finally{ try{ dec.close(); }catch(e){} }
+  }
   const dur = src.duration;
   if(onLength) onLength(dur);
   if((start||0) >= dur)
@@ -19127,6 +19175,7 @@ async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
   if(rate==="speech") rate = take>600 ? 16000 : "full";
   if(rate==="full" || rate==="fit")
     [rate, ch] = rate==="fit" ? soundThatFits(take, src.sampleRate, Math.min(2, src.numberOfChannels)) : [src.sampleRate, Math.min(2, src.numberOfChannels)];
+  if(long) return URL.createObjectURL(await M.cutLongSound(long, s, take, rate, ch, endpointRunSignal()));
   const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
   const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
   node.start(0, s, take);
@@ -19322,7 +19371,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
 const sleep = (ms)=> new Promise(res=> setTimeout(res, ms));
 // A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
 // A data URL is decoded, because the site's connect-src disallows fetch(data:...). A dead link's error page is not a clip.
-async function transcriptForm(audioUrl, fields, signal){
+async function transcriptClip(audioUrl, signal){
   let blob;
   try{
     if(audioUrl.startsWith("data:")) blob = new Blob([dataUrlToBytes(audioUrl)], { type:audioUrl.slice(5).split(/[;,]/)[0] });
@@ -19333,13 +19382,93 @@ async function transcriptForm(audioUrl, fields, signal){
       if(/html|json/i.test(blob.type)) throw new Error(blob.type);
     }
   }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
-  if(blob.size > 3.5*1024*1024)
-    throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+  return blob;
+}
+function transcriptForm(blob, fields){
   const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
   const fd = new FormData();
   fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
   for(const f in fields) if(Array.isArray(fields[f])) fields[f].forEach(v=> fd.append(f + "[]", v)); else fd.append(f, fields[f]);
   return fd;
+}
+/* A recording that can't go in one request goes in parts, cut where it is quiet. An upload holds 3.5 MB: 15 minutes of Opus in an OGG
+   file, for the models that were tried with it, else under two minutes of 16 kHz WAV. Every part is a paid request.
+   Shared twin: index.html and play.html RUNTIME_JS. NO backticks (String.raw template). */
+const UPLOAD_SOUND_MAX = 3.5*1024*1024, MOST_PARTS = 40;
+const HEARS_OGG = /^(nvidia\/parakeet-tdt|gemini-transcribe-1$|voxtral-mini-transcribe|qwen\/qwen3-asr-|elevenlabs\/scribe-v3$)/;
+const ONLY_LISTED = /^(meta\/muse-voice-transcribe|qwen\/qwen3-asr-|voxtral-)/;   // these refuse a kind of file that their catalog entry doesn't list
+let OPUS_WORKS = null;   // whether this browser can write Opus, once it was asked
+async function opusWorks(){
+  return OPUS_WORKS ??= !!window.AudioEncoder && !!window.AudioData && (await AudioEncoder.isConfigSupported({ codec:"opus", sampleRate:16000, numberOfChannels:1, bitrate:24000 }).catch(()=> null))?.supported===true;
+}
+// The parts for a file of this type and size that plays so many seconds: { count, length of each, give, ogg }, or null when it goes as it is.
+// give: a cut may move by half of it to either side.
+function transcriptParts(model, params, type, bytes, seconds){
+  const p = params || {}, kind = (/wav|mpeg|mp3|ogg|opus|flac|webm|aac|m4a|mp4/.exec(type || "") || [""])[0].replace("mpeg", "mp3").replace("mp4", "m4a").replace("opus", "ogg").toUpperCase();
+  const unread = kind && ONLY_LISTED.test(model) && p.supported_formats?.length && !p.supported_formats.includes(kind), max = +p.max_duration_seconds || Infinity;
+  if(bytes<=UPLOAD_SOUND_MAX && !(seconds>max) && !unread) return null;
+  const ogg = !!OPUS_WORKS && HEARS_OGG.test(model), most = Math.min(ogg ? 900 : 110, max), give = seconds>most ? Math.min(20, most/10) : 0;
+  const count = give ? Math.ceil(seconds/(most-give) - 1e-9) : 1;
+  return { count, length:seconds/count, give, ogg };
+}
+// The media tools and the engine's MP4 reader.
+async function soundTools(){
+  const [M, engine] = await Promise.all([loadMediaTools(), typeof loadNjsEngine==="function" ? loadNjsEngine() : window.NanoodleEngine]);
+  return [M, engine?.MP4CAT];
+}
+// A clip that can't go as it is, sent in parts: { parts:[{ start, reply }] }, else null. ask(form, name) sends one of them, and its
+// name is always the same.
+// o: { key, kept: what earlier runs paid for, signal, onProgress }
+async function transcribeInParts(clip, model, params, fields, ask, o){
+  await opusWorks();
+  let seconds = null;
+  if(clip.size>UPLOAD_SOUND_MAX || clip.size>400000 && params?.max_duration_seconds){
+    const url = URL.createObjectURL(clip);
+    try{ seconds = await cleanVoiceMediaSeconds(url, false); } finally { URL.revokeObjectURL(url); }
+  }
+  if(!transcriptParts(model, params, clip.type, clip.size, seconds)) return null;
+  const [M, mp4] = await soundTools(), bytes = await clip.arrayBuffer(), key = [o.key, M.mark(bytes), JSON.stringify(fields)].join(" ");
+  const sound = await M.openSound(bytes, { mp4, seconds, signal:o.signal }), plan = transcriptParts(model, params, "", Infinity, sound.seconds);
+  if(plan.count>MOST_PARTS) throw new Error(tooManyParts(sound.seconds, plan));
+  return await M.inParts({ kept:o.kept, key, count:plan.count, signal:o.signal, t,
+    step:i=> o.onProgress && o.onProgress(null, plan.count>1 ? (i+1) + "/" + plan.count : ""),
+    async send(i){
+      const { file, start } = await M.speechPart(sound, plan, i, o.signal);
+      o.signal?.throwIfAborted();
+      return { start, reply:await ask(transcriptForm(file, fields), key + " part " + i) };
+    },
+    finish:parts=> ({ parts }) });
+}
+// How long a sound plays, how large it is and what kind of file it is, once the browser has looked. again: called then.
+const SOUND_FACTS = new Map();
+function soundFacts(url, again){
+  if(!url || typeof url!=="string") return null;
+  if(SOUND_FACTS.has(url)) return SOUND_FACTS.get(url);
+  SOUND_FACTS.set(url, null);
+  const file = /^data:/.test(url) ? { size:(url.length-url.indexOf(",")-1)*3/4, type:url.slice(5, 60).split(/[;,]/)[0] } : /^blob:/.test(url) ? fetch(url).then(r=> r.blob()).catch(()=> null) : null;
+  Promise.all([cleanVoiceMediaSeconds(url, false), file, opusWorks()]).then(([seconds, file])=>{
+    if(!seconds && !file) return;
+    SOUND_FACTS.set(url, { seconds, bytes:file?.size || 0, type:file?.type || "" }); again();
+  });
+  return null;
+}
+// What a Transcribe step will send, as far as it is known before the run: { seconds, parts }, see transcriptParts. up(id, port): the step
+// that is wired into this input.
+function transcriptForecast(n, model, params, up, again){
+  const file = src=> src.type==="aupload" ? String(src.fields.audio || src.fields.url || "") : String(src.out?.audio || "");
+  const src = up(n.id, "audio"), url = src ? file(src) : String(n.fields.url || "").trim(), facts = soundFacts(url, again);
+  if(!/^(trim|extractaudio)$/.test(src?.type)){
+    const link = /^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url);
+    return { seconds:facts?.seconds, parts:facts && !(link && params?.supports_remote_url!==false) ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null };
+  }
+  // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
+  const from = src.type==="trim" && up(src.id, "audio"), whole = from && soundFacts(file(from), again)?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
+  const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
+  return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
+}
+function tooManyParts(seconds, plan){
+  return t("This recording is too long for this model: {n} minutes, and at most {most} go in one run. Shorten it with Trim audio, or choose another model.")
+    .replace("{n}", Math.ceil(seconds/60)).replace("{most}", Math.floor(MOST_PARTS*seconds/plan.count/60));
 }
 // Transcribe's audio: the wired clip, else the pasted link.
 function transcriptSource(inp, f){
@@ -19368,8 +19497,13 @@ function transcriptFields(output, sp, tellsSpeakers){
   const verbose = !sp || transcriptOutputs(sp).includes("times");
   return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
 }
+const transcriptWords = (j)=> j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
 // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
 function transcriptLines(j, bySpeaker){
+  if(j.parts){   // the times of a part begin at 0. A part without times is one line.
+    const own = j.parts.map(p=> transcriptLines(p.reply, bySpeaker));
+    return !own.some(l=> l.length) ? [] : j.parts.flatMap((p, i)=> (own[i].length ? own[i] : [{ start:0, text:transcriptWords(p.reply) || "" }].filter(l=> l.text)).map(l=> ({ ...l, start:l.start+p.start, end:l.end+p.start })));
+  }
   const d = [j, j.data, j.metadata].find(x=> x && (x.segments?.length || x.words?.length || x.diarization)) || j;   // a finished job keeps them in metadata
   const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
   const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
@@ -19387,7 +19521,12 @@ function transcriptLines(j, bySpeaker){
 }
 // The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
 function transcriptText(n, j, output){
-  const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+  // Speakers are told apart in each part on its own, so every part has a heading.
+  if(j.parts?.length>1 && output==="speakers") return j.parts.map((p, i)=>{
+    const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
+    return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output);
+  }).join("\n\n");
+  const txt = !j.parts ? transcriptWords(j) : j.parts.some(p=> transcriptWords(p.reply)!=null) ? j.parts.map(p=> String(transcriptWords(p.reply) ?? "").trim()).filter(Boolean).reduce((all, s)=> all + (!all || /[\u3040-\u30ff\u3400-\u9fff。！？]$/.test(all) ? "" : " ") + s, "") : null;
   if(output && output!=="text"){
     const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
     if(output==="speakers" && lines.some(l=> l.who!=null)){
@@ -22330,7 +22469,7 @@ function pendingMediaJobs(key = getKey()){
   let accounts = workspaceMediaJobs.get(id);
   if(!accounts) workspaceMediaJobs.set(id, accounts = new Map());
   let jobs = accounts.get(key);
-  if(!jobs) accounts.set(key, jobs = {video:new Map(), audio:new Map()});
+  if(!jobs) accounts.set(key, jobs = {video:new Map(), audio:new Map(), parts:new Map()});   // parts: see inParts in vendor/media-tools
   return jobs;
 }
 // Closed tabs are reversible for the visible notice, in this visit only. Keep
@@ -29486,7 +29625,7 @@ $("signout").onclick = ()=> setKey(null);
     trimvideo:{ fields:{ start:"seconds (default 0)", length:"seconds (empty = to the end)", size:"send (default, at most 3 MB) | keep | longest side in pixels: 1920, 1280, 854, 640" }, note:"Free, on the device. Put it before a Video edit or an LLM that watches when the clip is an upload, or to shorten any video. Keeps the sound." },
     trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; transcribe, llm and lipsync are sent a 16 kHz mono copy" },
     extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (transcribe, llm and lipsync are sent a 16 kHz mono copy). Fails on a video without sound." },
-    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" } },
+    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" }, note:"a long recording goes in parts, one paid request each, and comes back as one text. A public link is one request." },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },
     endpoint:{ main:"prompt", fields:{

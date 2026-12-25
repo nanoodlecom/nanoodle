@@ -533,3 +533,228 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
     }
   } finally { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } URL.revokeObjectURL(local); }
 }
+
+/* ---------- Long sounds: a part of a file, quiet places, Opus, parts put together ---------- */
+
+// A long recording is never decoded at once: an hour would take over a gigabyte. A WAV, MP3 or M4A can be cut into files of
+// their own instead, and only the piece that is needed is decoded.
+const PIECE = 300;   // seconds that are decoded at a time
+const MP3_KBPS = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+function mp3Frame(u8, at) {
+  if (at + 4 > u8.length || u8[at] !== 0xff || (u8[at + 1] & 0xe6) !== 0xe2) return null;   // the marker of an MPEG frame, Layer III
+  const version = (u8[at + 1] >> 3) & 3, first = version === 3, kbps = MP3_KBPS[first ? 0 : 1][u8[at + 2] >> 4], hz = [44100, 48000, 32000][(u8[at + 2] >> 2) & 3];
+  if (version === 1 || !kbps || !hz) return null;
+  const rate = first ? hz : version === 2 ? hz / 2 : hz / 4, samples = first ? 1152 : 576;
+  return { rate, samples, mono: u8[at + 3] >> 6 === 3, first, size: Math.floor((samples / 8) * kbps * 1000 / rate) + ((u8[at + 2] >> 1) & 1) };
+}
+const textAt = (u8, at, length = 4) => String.fromCharCode(...u8.subarray(at, at + length));
+// The frames of an MP3: { rate, samples (in each), mono, first, at: where each one begins, size: how long it is }, or null. A first frame
+// that only describes the file is left out.
+function mp3Frames(u8) {
+  let at = textAt(u8, 0, 3) === "ID3" ? 10 + ((u8[6] << 21) | (u8[7] << 14) | (u8[8] << 7) | u8[9]) + (u8[5] & 16 ? 10 : 0) : 0;
+  const same = (a, b) => a && b && a.rate === b.rate && a.first === b.first, start = Math.min(u8.length, at + 65536), out = { at: [], size: [] };
+  let head = null;
+  for (; at < start; at++) { head = mp3Frame(u8, at); if (head && same(head, mp3Frame(u8, at + head.size))) break; head = null; }
+  if (!head) return null;
+  const tag = at + 4 + (head.first ? (head.mono ? 17 : 32) : head.mono ? 9 : 17);
+  if (/^(Xing|Info)$/.test(textAt(u8, tag)) || textAt(u8, at + 36) === "VBRI") at += head.size;
+  for (let frame, lost = 0; at < u8.length && lost < 65536;) {
+    frame = mp3Frame(u8, at);
+    if (!same(head, frame) || at + frame.size > u8.length) { at++; lost++; continue; }
+    out.at.push(at); out.size.push(frame.size); at += frame.size; lost = 0;
+  }
+  return out.at.length ? Object.assign(out, { rate: head.rate, samples: head.samples, mono: head.mono, first: head.first }) : null;
+}
+// The format and the samples of a WAV: { head: its fmt chunk, bytes: a second takes, block: a sample takes, rate, channels, data }, or null.
+function wavParts(u8) {
+  if (textAt(u8, 0) !== "RIFF" || textAt(u8, 8) !== "WAVE") return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  for (let at = 12, head = null; at + 8 <= u8.length;) {
+    const size = dv.getUint32(at + 4, true), name = textAt(u8, at);
+    if (name === "fmt ") head = u8.slice(at, at + 8 + size);
+    if (name === "data") {
+      if (!head) return null;
+      const fmt = new DataView(head.buffer), bytes = fmt.getUint32(16, true), block = fmt.getUint16(20, true);
+      return bytes && block ? { head, bytes, block, channels: fmt.getUint16(10, true), rate: fmt.getUint32(12, true), data: u8.subarray(at + 8, Math.min(u8.length, size && size < 0xffffffff - 64 ? at + 8 + size : u8.length)) } : null;
+    }
+    at += 8 + size + (size & 1);
+  }
+  return null;
+}
+function wavFile(head, data) {
+  const size = data.reduce((sum, d) => sum + (d.size ?? d.length), 0), top = new Uint8Array(20 + head.length), dv = new DataView(top.buffer);
+  top.set([82, 73, 70, 70]); dv.setUint32(4, 12 + head.length + size, true); top.set([87, 65, 86, 69], 8); top.set(head, 12);
+  top.set([100, 97, 116, 97], 12 + head.length); dv.setUint32(16 + head.length, size, true);
+  return [top, ...data];
+}
+// What stands in front of every AAC packet when it travels without its MP4, or null for a kind of AAC that can't. esds: the box with the settings.
+function adtsHead(esds) {
+  const u8 = esds.subarray(12); let at = 0;
+  const open = () => { const tag = u8[at++]; let size = 0, byte; do { byte = u8[at++]; size = (size << 7) | (byte & 127); } while (byte & 128); return { tag, end: at + size }; };
+  while (at < u8.length) {
+    const { tag, end } = open();
+    if (tag === 3) at += 3; else if (tag === 4) at += 13;
+    else if (tag === 5) {
+      const bits = (u8[at] << 16) | (u8[at + 1] << 8) | u8[at + 2], kind = bits >> 19, rate = (bits >> 15) & 15, channels = (bits >> 11) & 15, profile = kind === 5 || kind === 29 ? 1 : kind - 1;
+      if (profile < 0 || profile > 3 || rate > 12 || !channels || channels > 7) return null;
+      return Object.assign((length) => { const n = length + 7; return Uint8Array.of(0xff, 0xf1, (profile << 6) | (rate << 2) | (channels >> 2), ((channels & 3) << 6) | (n >> 11), (n >> 3) & 255, ((n & 7) << 5) | 31, 0xfc); }, { channels: Math.min(2, channels) });
+    } else at = end;
+  }
+  return null;
+}
+const joined = (chunks) => { const out = new Uint8Array(chunks.reduce((sum, c) => sum + c.length, 0)); let at = 0; for (const c of chunks) { out.set(c, at); at += c.length; } return out; };
+// A long WAV, MP3, M4A or MP4: { seconds, rate, channels, part(start, seconds) }. part gives { bytes, offset }, a small file and where in it
+// the part begins. null for any other file: that is decoded at once, so it may not be too long. mp4 is the engine's MP4CAT, seconds what the
+// browser says about its length, if anything.
+export function longSound(buffer, mp4, seconds) {
+  const u8 = new Uint8Array(buffer), wav = wavParts(u8);
+  if (wav) return { seconds: wav.data.length / wav.bytes, rate: wav.rate, channels: wav.channels, part(start, seconds) {   // a tenth of a second more on both sides, for a clean change of rate
+    const at = (t) => Math.max(0, Math.floor(t * wav.bytes / wav.block) * wav.block), from = at(start - .1);
+    return { bytes: joined(wavFile(wav.head, [wav.data.subarray(from, at(start + seconds + .1))])).buffer, offset: start - from / wav.bytes };
+  } };
+  // Frames or packets in a row. A few more on both sides: a decoder needs the ones before to get the first right.
+  const row = (rate, channels, count, long, zero, bytes) => ({ rate, channels, seconds: count * long - zero, part(start, seconds) {
+    const from = Math.max(0, Math.floor((start + zero) / long) - 12), to = Math.min(count, Math.ceil((start + zero + seconds) / long) + 3);
+    return { bytes: bytes(from, to).buffer, offset: start + zero - from * long };
+  } });
+  if (mp4?.isMp4(u8)) try {
+    const track = mp4.parseMp4(u8).tracks.find((t) => t.kind === "audio"), cfg = track?.codecCfg, first = track?.samples[0]?.dur;
+    const head = cfg && textAt(cfg, 4) === "esds" && !track.edit?.complex && track.samples.every((s, i) => s.dur === first || i === track.samples.length - 1) && adtsHead(cfg);
+    if (head) return row(track.timescale >= 8000 && track.timescale <= 96000 ? track.timescale : 48000, head.channels, track.samples.length, first / track.timescale, (track.edit?.start || 0) / track.timescale,
+      (from, to) => joined(track.samples.slice(from, to).flatMap((s) => [head(s.size), u8.subarray(s.offset, s.offset + s.size)])));
+  } catch {}
+  const mp3 = !mp4?.isMp4(u8) && mp3Frames(u8);
+  if (mp3) return row(mp3.rate, mp3.mono ? 1 : 2, mp3.at.length, mp3.samples / mp3.rate, 0, (from, to) => u8.slice(mp3.at[from], mp3.at[to - 1] + mp3.size[to - 1]));
+  if (seconds > 2700 || (!seconds && u8.length > 3e7)) throw new Error("This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.");
+  return null;
+}
+const UNREAD = "Couldn’t read this sound. Use an MP3 or WAV file.";
+// Any sound, to be read in parts. A file that can't be cut is decoded at once, at the low rate of speech.
+export async function openSound(buffer, { mp4, seconds, signal } = {}) {
+  const long = longSound(buffer, mp4, seconds);
+  if (long) return long;
+  const sound = await offlineAudio(1, 1, 16000).decodeAudioData(buffer).catch(() => { throw new Error(UNREAD); });
+  signal?.throwIfAborted();
+  return { seconds: sound.duration, sound };
+}
+// `seconds` of it from `start` on, at this rate and with so many channels.
+async function readPart(from, start, seconds, rate, channels, signal) {
+  const small = from.sound ? { offset: start } : from.part(start, seconds);
+  const sound = from.sound || await offlineAudio(1, 1, rate).decodeAudioData(small.bytes).catch(() => { throw new Error(UNREAD); });
+  signal?.throwIfAborted();
+  const context = offlineAudio(channels, Math.max(1, Math.round(seconds * rate)), rate), source = context.createBufferSource();
+  source.buffer = sound; source.connect(context.destination); source.start(0, Math.max(0, small.offset));
+  return context.startRendering();
+}
+const wavHead = (rate, channels) => { const dv = new DataView(new ArrayBuffer(24)); [102, 109, 116, 32].forEach((c, i) => dv.setUint8(i, c)); dv.setUint32(4, 16, true); dv.setUint16(8, 1, true); dv.setUint16(10, channels, true);
+  dv.setUint32(12, rate, true); dv.setUint32(16, rate * channels * 2, true); dv.setUint16(20, channels * 2, true); dv.setUint16(22, 16, true); return new Uint8Array(dv.buffer); };
+function pcm(sound) {
+  const channels = sound.numberOfChannels, out = new Int16Array(sound.length * channels);
+  for (let c = 0; c < channels; c++) { const from = sound.getChannelData(c); for (let i = 0, at = c; i < from.length; i++, at += channels) { const v = Math.max(-1, Math.min(1, from[i])); out[at] = v < 0 ? v * 0x8000 : v * 0x7fff; } }
+  return new Uint8Array(out.buffer);
+}
+// A part of a long sound as a WAV file, five minutes at a time.
+export async function cutLongSound(sound, start, seconds, rate, channels, signal) {
+  const data = [];
+  for (let at = 0; at < seconds - 1e-6; at += PIECE) data.push(new Blob([pcm(await readPart(sound, start + at, Math.min(PIECE, seconds - at), rate, channels, signal))]));   // a Blob may leave the memory
+  return new Blob(wavFile(wavHead(rate, channels), data), { type: "audio/wav" });
+}
+
+// The middle of the quietest third of a second. Of several that are as quiet, the one nearest to the middle of the samples.
+export function quietPlace(samples, rate) {
+  const step = Math.round(rate / 20), loud = [];
+  for (let at = 0; at + step <= samples.length; at += step) { let sum = 0; for (let i = at; i < at + step; i++) sum += samples[i] * samples[i]; loud.push(sum / step); }
+  let best = Math.floor(samples.length / 2), least = Infinity, far = Infinity;
+  for (let i = 0; i + 6 <= loud.length; i++) {
+    const sum = Math.max(1e-7, loud.slice(i, i + 6).reduce((a, b) => a + b, 0)), off = Math.abs(i + 3 - loud.length / 2);   // below that everything counts as silence
+    if (sum < least || (sum === least && off < far)) { least = sum; far = off; best = (i + 3) * step; }
+  }
+  return best;
+}
+
+const OGG_CRC = new Uint32Array(256).map((_, i) => { let v = i << 24; for (let k = 0; k < 8; k++) v = v & 0x80000000 ? (v << 1) ^ 0x04c11db7 : v << 1; return v >>> 0; });
+// Opus packets of 20 ms each as an OGG file. skip and length count samples at 48 kHz: what the decoder drops first, and the sound itself.
+export function oggFile(packets, length, skip = 312) {
+  const text = (s) => [...s].map((c) => c.charCodeAt(0)), u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, v >>> 24], out = [];
+  const page = (list, granule, kind) => {
+    const laces = list.flatMap((p) => [...Array(Math.floor(p.length / 255)).fill(255), p.length % 255]);
+    const bytes = joined([Uint8Array.of(...text("OggS"), 0, kind, ...u32(granule >>> 0), ...u32(Math.floor(granule / 2 ** 32)), ...u32(1), ...u32(out.length), 0, 0, 0, 0, laces.length, ...laces), ...list]);
+    let crc = 0; for (const b of bytes) crc = ((crc << 8) ^ OGG_CRC[(crc >>> 24) ^ b]) >>> 0;
+    bytes.set(u32(crc), 22); out.push(bytes);
+  };
+  page([Uint8Array.of(...text("OpusHead"), 1, 1, skip & 255, skip >> 8, ...u32(16000), 0, 0, 0)], 0, 2);
+  page([Uint8Array.of(...text("OpusTags"), 8, 0, 0, 0, ...text("nanoodle"), 0, 0, 0, 0)], 0, 0);
+  for (let i = 0; i < packets.length; i += 50) {
+    const last = i + 50 >= packets.length;
+    page(packets.slice(i, i + 50), last ? skip + length : (i + 50) * 960, last ? 4 : 0);
+  }
+  return new Blob(out, { type: "audio/ogg" });
+}
+// Mono sound at 16 kHz as Opus in an OGG file, about 180 kB a minute.
+async function encodeSpeech(samples, signal) {
+  const block = 320, packets = []; let failure, skip = 312;
+  const encoder = new AudioEncoder({ error: (e) => { failure ??= e; }, output(chunk, meta) {
+    const head = meta?.decoderConfig?.description;
+    if (head) { const v = ArrayBuffer.isView(head) ? new DataView(head.buffer, head.byteOffset, head.byteLength) : new DataView(head); if (v.byteLength >= 12) skip = v.getUint16(10, true); }
+    const bytes = new Uint8Array(chunk.byteLength); chunk.copyTo(bytes); packets.push(bytes);
+  } });
+  try {
+    encoder.configure({ codec: "opus", sampleRate: 16000, numberOfChannels: 1, bitrate: 24000 });
+    for (let at = 0; at < samples.length + block; at += block) {   // one block more, because the decoder drops the first few milliseconds
+      const full = () => !failure && encoder.encodeQueueSize > 64;
+      if (full()) await patient(drained(full, signal), signal, () => packets.length);
+      signal?.throwIfAborted(); if (failure) throw failure;
+      const data = new Float32Array(block); data.set(samples.subarray(at, Math.min(at + block, samples.length)));
+      const piece = new AudioData({ format: "f32-planar", sampleRate: 16000, numberOfFrames: block, numberOfChannels: 1, timestamp: Math.round(at * 1e6 / 16000), data });
+      try { encoder.encode(piece); } finally { piece.close(); }
+    }
+    await patient(encoder.flush(), signal, () => packets.length);
+  } finally { if (encoder.state !== "closed") encoder.close(); }
+  if (failure) throw failure;
+  return oggFile(packets, samples.length * 3, skip);
+}
+// One part of a recording for a speech model: { file, start, end }. plan: { count, length of each part in seconds, give, ogg }. The place of a
+// cut may move by half of give to either side, to where it is quiet, and it is always the same place, so a part can be made again. ogg: as
+// Opus in an OGG file, else as WAV.
+export async function speechPart(sound, plan, nth, signal) {
+  const rate = 16000, cut = async (i) => {
+    if (i <= 0) return 0; if (i >= plan.count) return sound.seconds;
+    const from = i * plan.length - plan.give / 2, near = await readPart(sound, from, plan.give, rate, 1, signal);
+    return from + quietPlace(near.getChannelData(0), rate) / rate;
+  };
+  const start = await cut(nth), end = await cut(nth + 1), pieces = [];
+  for (let at = start; at < end - 1e-6; at += PIECE) pieces.push(await readPart(sound, at, Math.min(PIECE, end - at), rate, 1, signal));
+  if (!plan.ogg) return { file: new Blob(wavFile(wavHead(rate, 1), pieces.map(pcm)), { type: "audio/wav" }), start, end };
+  const samples = new Float32Array(pieces.reduce((sum, p) => sum + p.length, 0)); let at = 0;
+  for (const p of pieces) { samples.set(p.getChannelData(0), at); at += p.length; }
+  return { file: await encodeSpeech(samples, signal), start, end };
+}
+
+// A name for a file or a text that costs little: the same bytes get the same one.
+export function mark(data) {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data); let a = 0x811c9dc5, b = 5381;
+  for (let i = 0; i < bytes.length; i++) { a = Math.imul(a ^ bytes[i], 0x01000193); b = (Math.imul(b, 33) + bytes[i]) | 0; }
+  return [bytes.length, a >>> 0, b >>> 0].map((v) => v.toString(36)).join("-");
+}
+// Paid requests that make one result together, sent one after another. What is paid for stays in `kept` (a Map) under `key` until finish()
+// has made the result, so after a Stop or a failed part the next run sends only the rest. Stop does not end a request that is on its way:
+// its answer is kept too. send(i) sends part i, step(i) tells that it begins, t translates.
+export async function inParts({ kept, key, count, send, finish, step, signal, t = (s) => s }) {
+  if (!kept.has(key)) kept.set(key, []);
+  const done = kept.get(key), stopped = new Promise((_, no) => signal?.addEventListener("abort", () => no(signal.reason), { once: true }));
+  stopped.catch(() => {});
+  for (let i = 0; i < count;) {
+    signal?.throwIfAborted();
+    if (!done[i]) { step?.(i); const sent = send(i).catch((e) => { if (done[i] === sent) delete done[i]; throw e; }); done[i] = sent; }
+    try { await Promise.race([done[i], stopped]); i++; }
+    catch (e) {
+      if (signal?.aborted) throw e;
+      if (e?.name === "AbortError") continue;   // it belonged to the run before and never left
+      if (count > 1) try { e.message += " " + t("Part {i} of {n} failed. Run this step again: it sends only the parts that are missing.").replace("{i}", i + 1).replace("{n}", count); } catch {}
+      throw e;
+    }
+  }
+  const out = await finish(await Promise.all(done));
+  kept.delete(key);
+  return out;
+}

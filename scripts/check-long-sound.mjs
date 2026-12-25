@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+/**
+ * Long recordings into Transcribe: what is too large or too long for one request goes in parts, cut where it is quiet, as Opus where the
+ * model was tried with it and else as WAV. The texts and times come back in one piece, and a part that is paid for is never bought twice.
+ * Runs the real editor and the real player in Chrome with made-up sound and canned replies. Skipped without a browser. No key, no request
+ * leaves this computer.
+ */
+import { readFileSync } from "node:fs";
+import * as tools from "../vendor/media-tools/media-tools.mjs";
+import { chrome, withPage } from "./lib/chrome-page.mjs";
+
+let failed = 0, passed = 0;
+const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ long-sound: " + m); } };
+
+// ---- quiet places, and what is paid for ------------------------------------------------
+{
+  const loud = (n, from, to) => Float32Array.from({ length: n }, (_, i) => i >= from && i < to ? 0 : i % 2 ? .3 : -.3);
+  const at = (from, to) => tools.quietPlace(loud(16000, from, to), 16000);
+  ok(at(3200, 9600) >= 3200 && at(3200, 9600) <= 9600, "a cut goes to the quiet place");
+  ok(tools.quietPlace(new Float32Array(16000), 16000) === 8000, "and to the middle when all of it is quiet");
+  const kept = new Map(), log = []; let broken = true, stop = new AbortController();
+  const go = (signal) => tools.inParts({ kept, key: "k", count: 3, signal, send: async (i) => { log.push(i); await 0; if (i === 1 && broken) throw new Error("HTTP 500"); return i; }, finish: (all) => all.join("") }).catch((e) => e.message);
+  const said = [await go()]; broken = false; said.push(await go(), await go());
+  ok(/HTTP 500 Part 2 of 3 failed/.test(said[0]) && said[1] === "012" && log.join("") === "01" + "12" + "012", `a failed part is sent again and the paid one is not (${said}, ${log})`);
+  log.length = 0; let answer; const wait = new Promise((r) => { answer = r; });
+  const slow = (signal) => tools.inParts({ kept, key: "s", count: 2, signal, send: async (i) => { log.push(i); if (!i) await wait; return i; }, finish: (all) => all.join("") }).catch((e) => e.name);
+  const first = slow(stop.signal); stop.abort(); const second = slow(); answer();
+  ok(await first === "AbortError" && await second === "01" && log.join("") === "01", `Stop keeps the answer that is on its way (${log})`);
+}
+
+if (!chrome) console.log("⊘ long-sound: no Chrome, so only the arithmetic was checked");
+else await withPage(stub, browser);
+console.log(failed ? `✗ check-long-sound: ${failed} failed` : `✓ check-long-sound: ${passed} checks`);
+process.exit(failed ? 1 : 0);
+
+// Runs in every page first: made-up sound, canned replies, and a note of every request that would have left this computer.
+function stub() {
+  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
+  const model = (id, category, params, pricing) => ({ id, name: id, object: "model", category, capabilities: category === "audio_stt" ? { speech_to_text: true } : { text_to_speech: true }, architecture: { modality: category === "audio_stt" ? "audio->text" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: params });
+  const hears = (id, params = {}) => model(id, "audio_stt", params, { per_minute: 0.6 });
+  const audio = [hears("t/wav"), hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
+    hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] })];
+  const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+  const samples = async (blob) => (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer()));
+  const loud = (x, from, to) => { let most = 0; for (let i = Math.max(0, from); i < Math.min(to, x.length); i++) most = Math.max(most, Math.abs(x[i])); return most; };
+  window.sends = []; window.broken = {}; window.hold = null; let jobs = 0;
+  window.fetch = async (input, opt = {}) => {
+    const u = new URL(String(input.url || input), location.href);
+    if (u.origin === location.origin || u.protocol === "blob:") return real(input, opt);
+    if (u.protocol === "data:") throw new TypeError("Refused by the site's policy");
+    if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
+    if ((opt.method || "GET") === "GET") return json({ data: u.pathname === "/api/v1/audio-models" ? audio : [] });
+    if (u.pathname === "/api/transcribe/status") { const { runId } = JSON.parse(opt.body); sends.push({ status: runId }); return broken[runId]-- > 0 ? json({ error: "not now" }, 401) : json({ status: "completed", transcription: "job " + runId, metadata: { chargedDuration: 1 } }); }
+    if (!/transcriptions$/.test(u.pathname)) return json({});
+    const { file, ...body } = Object.fromEntries(opt.body), sound = await samples(file), x = sound.getChannelData(0), note = { ...body, name: file.name, type: file.type, bytes: file.size, seconds: sound.duration, mono: sound.numberOfChannels === 1, edge: Math.max(loud(x, 0, 160), loud(x, x.length - 160, x.length)), heard: loud(x, 0, x.length) };
+    const nth = sends.filter((s) => s.language === body.language && !s.failed).length + 1; sends.push(note);
+    if (window.hold) await window.hold;
+    if (broken[body.language] === nth) { broken[body.language] = 0; note.failed = true; return json({ error: { message: "part refused" } }, 503); }
+    if (body.model === "t/job") { const run_id = "j" + ++jobs; if (nth === 2) broken[run_id] = 1; return json({ status: "pending", run_id }, 202); }
+    return json({ text: `text ${nth}.`, duration: sound.duration, ...(body.response_format ? { segments: [{ start: 0.5, end: 1, text: ` begins ${nth}` }, { start: sound.duration - 1, end: sound.duration, text: ` ends ${nth}` }] } : {}) });
+  };
+  const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
+  // Somebody talking: a tone for six tenths of every second, then nothing. The first and the last second have no tone.
+  window.talk = (secs, rate) => {
+    const b = new Uint8Array(44 + secs * rate * 2), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+    str(0, "RIFF"); v.setUint32(4, b.length - 8, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, b.length - 44, true);
+    for (let i = rate; i < (secs - 1) * rate; i++) if (i % rate < rate * .6) v.setInt16(44 + i * 2, 9000 * Math.sin(i * (.1 + .002 * Math.floor(i / rate))), true);
+    let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+    return "data:audio/wav;base64," + btoa(s);
+  };
+  window.dataUrl = (blob) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  window.sounds = async () => {
+    const mp3 = await (await real("/demo-narration.mp3")).blob();
+    window.P = { talk: talk(130, 16000), brief: talk(5, 16000), mp3: await dataUrl(new Blob([mp3], { type: "audio/mpeg" })), hour: await dataUrl(new Blob(Array(24).fill(mp3), { type: "audio/mpeg" })) };   // the same MP3 over and over: a long one
+  };
+  window.graphOf = (cases) => {
+    const nodes = Object.keys(P).map((id, i) => ({ id, type: "aupload", x: 0, y: 400 * i, fields: { audio: P[id] } })), links = [];
+    cases.forEach(([id, type, fields, from], i) => {
+      nodes.push({ id, type, x: 900, y: 500 * i, fields }); if (from) links.push({ id: "l_" + id, from: { node: from, port: "audio" }, to: { node: id, port: "audio" } });
+    });
+    return { v: 1, nodes, links };
+  };
+}
+
+async function browser({ run, open, until }) {
+  const hear = (id, model, from = "talk", more = {}) => [id, "transcribe", { model, language: id, ...more }, from];
+  const CASES = [
+    hear("wav", "t/wav"), hear("ogg", "qwen/qwen3-asr-0.6b"), hear("srt", "t/timed", "talk", { output: "srt" }), hear("broken", "t/wav"), hear("jobs", "t/job"),
+    hear("short", "t/short"), hear("small", "t/wav", "brief"), hear("kind", "meta/muse-voice-transcribe-1.0", "mp3"),
+    ["cut", "trim", { start: 1000, length: 20 }, "hour"], hear("late", "t/wav", "cut"), ["most", "trim", { start: 0, length: 120 }, "hour"], hear("cutlong", "t/wav", "most"),
+  ];
+  const ids = JSON.stringify(CASES.map((c) => c[0]));
+  const check = (where, round, sends, view) => {
+    const of = (id) => sends.filter((s) => s.language === id), say = (id) => ` (${where}, run ${round}: ${JSON.stringify(of(id))} ${JSON.stringify(view[id])})`;
+    const whole = (id, count, seconds, type) => { const list = of(id); ok(list.length === count && Math.abs(list.reduce((sum, s) => sum + s.seconds, 0) - seconds) < .05 && list.every((s) => s.type === type && s.mono && s.edge < .01 && s.heard > .1 && s.bytes < 3.5 * 1024 * 1024), `${id}: ${count} parts of ${seconds} seconds as ${type}, cut in silence` + say(id)); };
+    whole("wav", 2, 130, "audio/wav"); ok(view.wav.text === "text 1. text 2.", "the texts are joined" + say("wav"));
+    whole("ogg", 3, 130, "audio/ogg"); ok(of("ogg").every((s) => s.name === "audio.ogg" && s.bytes < 4000 * s.seconds && s.seconds <= 50), "Opus is small, has its ending and keeps to the model's limit" + say("ogg"));
+    const srt = view.srt.text?.split("\n\n") || [], half = of("srt")[0]?.seconds || 0, stamp = (s) => `00:0${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, "0").replace(".", ",")}`;
+    ok(srt.length === 4 && srt[0].startsWith("1\n00:00:00,500 --> ") && srt[2] === `3\n${stamp(half + .5)} --> ${stamp(half + 1)}\nbegins 2` && srt[3].includes("--> 00:02:10,000"), `the times go on over the parts (${half})` + say("srt"));
+    // The second part is refused in the odd runs. The next run sends that part only.
+    const odd = round % 2 === 1;
+    ok(odd ? of("broken").length === 2 && /Part 2 of 2 failed/.test(view.broken.error) : of("broken").length === 1 && of("broken")[0].seconds < 70 && /^text \d\. text \d\.$/.test(view.broken.text), "a paid part is not sent again" + say("broken"));
+    ok(odd ? of("jobs").length === 2 && /won’t pay twice/.test(view.jobs.error) : of("jobs").length === 0 && /^job j\d+ job j\d+$/.test(view.jobs.text), "an accepted job of a part is asked for again, not sent again" + say("jobs"));
+    ok(!of("short").length && /too long for this model: 3 minutes, and at most 1 /.test(view.short.error), "too many parts: nothing is sent" + say("short"));
+    ok(of("small").length === 1 && of("small")[0].bytes === 160044 && view.small.text === "text 1.", "a short clip goes as it is" + say("small"));
+    ok(of("kind").length === 1 && of("kind")[0].type === "audio/wav" && of("kind")[0].name === "audio.wav" && view.kind.text === "text 1.", "a model that takes only WAV gets WAV" + say("kind"));
+    ok(Math.abs(view.cut.seconds - 20) < .01 && view.cut.heard > .02 && of("late").length === 1 && Math.abs(of("late")[0].seconds - 20) < .01, "Trim audio cuts out of a long file" + say("late"));
+    ok(Math.abs(view.most.seconds - 120) < .01 && of("cutlong").length === 2 && Math.abs(of("cutlong")[0].seconds + of("cutlong")[1].seconds - 120) < .05, "a cut that is too long for one request goes in parts" + say("cutlong"));
+  };
+  const facts = `async (out, error) => { const o = { text: out.text, error }; if (out.audio) { const s = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await (await fetch(out.audio)).arrayBuffer()), x = s.getChannelData(0); o.seconds = s.duration; o.heard = 0; for (const v of x) if (v > o.heard) o.heard = v; } return o; }`;
+  const rounds = async (where, start, look) => {
+    for (let round = 1; round <= 4; round++) {
+      if (round === 3) { await until("!!window.NanoodleEngine"); await run(`localStorage.removeItem("njs_engine")`); }
+      if (round % 2) await run("broken.broken = 2, 0");
+      await run(start);
+      check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
+    }
+  };
+
+  // ---- a piece of a file is the same sound as in the whole file
+  await open("/play.html", "!!window.NoodleApp?.runGraph && !!window.NanoodleEngine"); await run("sounds()");
+  const slices = await run(`(async () => {
+    const M = await import("/vendor/media-tools/media-tools.mjs"), mp4 = NanoodleEngine.MP4CAT, out = [];
+    for (const [file, at] of [["/demo-narration.mp3", 11.3], ["/examples/gallery/local-edits/seasons.mp4", 7.7], [URL.createObjectURL(new Blob([NanoodleEngine.dataUrlBytes(P.talk).bytes])), 63.21]]) {
+      const bytes = await (await fetch(file)).arrayBuffer(), long = M.longSound(bytes.slice(0), mp4), whole = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(bytes.slice(0)));
+      const mono = whole.numberOfChannels === 1 ? whole.getChannelData(0) : whole.getChannelData(0).map((v, i) => (v + whole.getChannelData(1)[i]) / 2);
+      const cut = new Int16Array(await (await M.cutLongSound(long, at, 2, 16000, 1)).arrayBuffer(), 44); let best = 0;
+      for (let lag = -800; lag <= 800; lag++) { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < 32000; i += 4) { const a = cut[i] / 32768, b = mono[Math.round(at * 16000) + i + lag] || 0; ab += a * b; aa += a * a; bb += b * b; } best = Math.max(best, ab / Math.sqrt(aa * bb)); }
+      out.push([Math.abs(long.seconds - whole.duration) < .1, cut.length, +best.toFixed(3)]);
+    }
+    let refused = ""; try { M.longSound(new Uint8Array(3.1e7).buffer, mp4); } catch (e) { refused = e.message; }
+    return [out, refused];
+  })()`);
+  ok(slices[0].every(([same, length, like]) => same && length === 32000 && like > .98), `a piece of an MP3, an MP4 and a WAV sounds like the whole file (${JSON.stringify(slices[0])})`);
+  ok(/too long to open in this format/.test(slices[1]), `an unknown format that is too long is refused (${slices[1]})`);
+
+  // ---- the player
+  await run(`window.facts = ${facts}, window.app = NoodleApp.materialize(graphOf(${JSON.stringify(CASES)})), 0`);
+  await rounds("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
+    `Promise.all(${ids}.map(async (id) => [id, await facts(app.byId(id).out || {}, seen[id] || "")])).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+
+  // ---- the editor
+  await open("/", "typeof catalogs !== 'undefined' && !!catalogs.audio?.length && !!loadNjsEngine()"); await run("sounds()");
+  await run(`window.facts = ${facts}, applyGraphData(graphOf(${JSON.stringify(CASES)})), 0`);
+  // Before the run: the parts and the price on the card, and the requests in the estimate.
+  await until(`/3 parts/.test(byId("ogg").el.querySelector(".partnote")?.textContent) && /parts/.test(byId("cutlong").el.querySelector(".partnote")?.textContent)`, 20000);
+  const notes = JSON.parse(await run(`JSON.stringify(Object.fromEntries(${ids}.map((id) => [id, byId(id).el.querySelector(".partnote")?.textContent || ""])))`));
+  ok(notes.ogg === "This recording goes in 3 parts, one paid request each. All together: ~$1.30." && /2 parts/.test(notes.wav) && /in 2 parts.*~\$1\.20\.$/.test(notes.cutlong) && /too long/.test(notes.short) && !notes.small && !notes.kind && !notes.late, "the card tells the parts and the price: " + JSON.stringify(notes));
+  const usd = await run(`["ogg", "small", "late"].map((id) => nodeUnitUsd(byId(id)).toFixed(3)).join()`);
+  ok(usd === "1.300,0.050,0.200", `the price goes by the length of the recording (${usd})`);
+  await rounds("editor", `runGroup(${ids}).then(() => 0)`,
+    `Promise.all(${ids}.map(async (id) => { const n = byId(id), done = n.el.dataset.status === "done"; return [id, await facts(done ? n.out : {}, done ? "" : n.el.querySelector(".err")?.textContent || "")]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+
+  // ---- Stop while the second part is on its way: its answer is kept, and the next run sends what is left
+  await run(`(async () => { sends.length = 0; let go; window.hold = null; const run = runGroup(["ogg"]); while (sends.length < 1) await new Promise((r) => setTimeout(r, 5)); window.hold = new Promise((r) => { go = r; }); while (sends.length < 2) await new Promise((r) => setTimeout(r, 5)); stopNodeRun("ogg"); await run; go(); window.hold = null; })()`);
+  const stopped = await run(`sends.length`); await run(`runGroup(["ogg"]).then(() => 0)`);
+  const after = JSON.parse(await run(`JSON.stringify([sends.length, sends.reduce((sum, s) => sum + s.seconds, 0), byId("ogg").out.text])`));
+  ok(stopped === 2 && after[0] === 3 && Math.abs(after[1] - 130) < .05 && after[2] === "text 1. text 2. text 3.", `Stop loses no part (${stopped}, ${after})`);
+}
