@@ -13959,6 +13959,25 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Composite images":{es:"Superponer imágenes",fr:"Superposer des images",de:"Bilder zusammensetzen",pt:"Sobrepor imagens",ja:"画像を重ねる"},
+  "Layout":{es:"Disposición",fr:"Disposition",de:"Anordnung",pt:"Disposição",ja:"配置"},
+  "On top of each other":{es:"Una encima de otra",fr:"L’une sur l’autre",de:"Übereinander",pt:"Uma sobre a outra",ja:"重ねる"},
+  "One under the other":{es:"Una debajo de otra",fr:"L’une sous l’autre",de:"Untereinander",pt:"Uma abaixo da outra",ja:"縦に並べる"},
+  "Side by side":{es:"Una al lado de otra",fr:"Côte à côte",de:"Nebeneinander",pt:"Lado a lado",ja:"横に並べる"},
+  "Grid":{es:"Cuadrícula",fr:"Grille",de:"Raster",pt:"Grade",ja:"グリッド"},
+  "Size (%)":{es:"Tamaño (%)",fr:"Taille (%)",de:"Größe (%)",pt:"Tamanho (%)",ja:"大きさ (%)"},
+  "Left to right (%)":{es:"De izquierda a derecha (%)",fr:"De gauche à droite (%)",de:"Links nach rechts (%)",pt:"Da esquerda para a direita (%)",ja:"左から右 (%)"},
+  "Top to bottom (%)":{es:"De arriba abajo (%)",fr:"De haut en bas (%)",de:"Oben nach unten (%)",pt:"De cima para baixo (%)",ja:"上から下 (%)"},
+  "Empty parts":{es:"Partes vacías",fr:"Parties vides",de:"Leere Stellen",pt:"Partes vazias",ja:"何もない部分"},
+  "See-through":{es:"Transparente",fr:"Transparent",de:"Durchsichtig",pt:"Transparente",ja:"透明"},
+  "Dark":{es:"Oscuro",fr:"Sombre",de:"Dunkel",pt:"Escuro",ja:"暗い色"},
+  "Light":{es:"Claro",fr:"Clair",de:"Hell",pt:"Claro",ja:"明るい色"},
+  "Connect at least two pictures.":{es:"Conecta al menos dos imágenes.",fr:"Connectez au moins deux images.",de:"Verbinde mindestens zwei Bilder.",pt:"Conecte pelo menos duas imagens.",ja:"画像を2枚以上つないでください。"},
+  "Couldn’t read one of the pictures.":{es:"No se pudo leer una de las imágenes.",fr:"Impossible de lire l’une des images.",de:"Eines der Bilder konnte nicht gelesen werden.",pt:"Não foi possível ler uma das imagens.",ja:"画像の1つを読み込めませんでした。"},
+  "Couldn’t download one of the pictures. Save it to your device and add it with an Image input.":{es:"No se pudo descargar una de las imágenes. Guárdala en tu dispositivo y añádela con una Entrada de imagen.",fr:"Impossible de télécharger l’une des images. Enregistrez-la sur votre appareil et ajoutez-la avec une Entrée image.",de:"Eines der Bilder konnte nicht heruntergeladen werden. Speichere es auf deinem Gerät und füge es über eine Bildeingabe hinzu.",pt:"Não foi possível baixar uma das imagens. Salve-a no seu dispositivo e adicione-a com uma Entrada de imagem.",ja:"画像の1つをダウンロードできませんでした。端末に保存して、画像入力から追加してください。"},
+  "The result is too large for this device. Make the pictures smaller with Resize / crop first.":{es:"El resultado es demasiado grande para este dispositivo. Reduce antes las imágenes con Resize / crop.",fr:"Le résultat est trop grand pour cet appareil. Réduisez d’abord les images avec Resize / crop.",de:"Das Ergebnis ist zu groß für dieses Gerät. Verkleinere die Bilder zuerst mit Resize / crop.",pt:"O resultado é grande demais para este dispositivo. Reduza antes as imagens com Resize / crop.",ja:"結果がこの端末には大きすぎます。先に Resize / crop で画像を小さくしてください。"},
+  "The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.":{es:"El resultado superaría los 8192 píxeles. Reduce antes las imágenes con Resize / crop.",fr:"Le résultat dépasserait 8192 pixels. Réduisez d’abord les images avec Resize / crop.",de:"Das Ergebnis wäre größer als 8192 Pixel. Verkleinere die Bilder zuerst mit Resize / crop.",pt:"O resultado passaria de 8192 pixels. Reduza antes as imagens com Resize / crop.",ja:"結果が8192ピクセルを超えます。先に Resize / crop で画像を小さくしてください。"},
+  "Couldn’t load the media tools. Check your connection and run it again.":{es:"No se pudieron cargar las herramientas multimedia. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger les outils multimédias. Vérifiez votre connexion et relancez.",de:"Die Medienwerkzeuge konnten nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar as ferramentas de mídia. Verifique sua conexão e execute de novo.",ja:"メディアツールを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Link or text":{es:"Enlace o texto",fr:"Lien ou texte",de:"Link oder Text",pt:"Link ou texto",ja:"リンクまたはテキスト"},
   "Look":{es:"Aspecto",fr:"Aspect",de:"Aussehen",pt:"Aparência",ja:"見た目"},
   "Place on the picture":{es:"Lugar en la imagen",fr:"Position sur l’image",de:"Platz auf dem Bild",pt:"Posição na imagem",ja:"画像の中の位置"},
@@ -17549,6 +17568,11 @@ return "image/png";
     return window.NoodleQr ? Promise.resolve(window.NoodleQr)
       : import("./vendor/qr/qr.mjs").catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
   }
+  // The builder packs vendor/media-tools into an app that uses it. See packMediaTools.
+  function loadMediaTools(){
+    return window.NoodleMediaTools ? Promise.resolve(window.NoodleMediaTools)
+      : import("./vendor/media-tools/media-tools.mjs").catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
+  }
   // The builder packs vendor/lettering into an app that uses it. See packLettering.
   function loadLettering(){
     return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
@@ -17577,6 +17601,7 @@ const STEP_SYMBOLS = {
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
   "qr":["image","M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
+  "composite":["image","M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"],
   "lettering":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
   "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
@@ -17821,6 +17846,14 @@ const STEP_SYMBOLS = {
         const h = Math.max(0, parseInt(n.fields.height,10) || 0);
         if(!w && !h) throw new Error("set a width or height to resize to");
         return { image: await resizeCropImage(inp.image, mode, w, h) };
+      }
+    },
+    composite: {
+      em:"🖇️", title:"Composite images",
+      inputs:[], imageInputs:{multi:true, re:EDIT_IMG_RE}, outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const M = await loadMediaTools();
+        return { image: await M.composite(collectImageInputs(inp, EDIT_IMG_RE), n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     lettering: {
@@ -18591,7 +18624,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
+    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
     combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -18602,7 +18635,7 @@ const PROMPT_CAPS = {
     if(typeof port!=="string" || !port) return false;
     const t = NODE_TYPES[n.type];
     if(t.inputs?.some(p=>p.name===port)) return true;
-    if(t.imageInputs && (n.type==="edit" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
+    if(t.imageInputs && (typeof t.imageInputs==="object" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
     if(t.videoInputs && VID_PORT_RE.test(port)) return true;
     if(t.refInputs && REF_PORT_RE.test(port)) return true;
     if(t.audioInput && port==="audio") return true;
@@ -19039,6 +19072,7 @@ const PROMPT_CAPS = {
     if(p==="keyframe") return "Keyframe";
     if(p==="material") return "Material";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="qr"; })) return "Picture";
+    if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="composite" && x.fields.layout==="layer"; })) return "Background";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="vedit"; })) return "Character";
     if(REF_PORT_RE.test(p)) return "Reference " + portIdx(p);
     // Role-ordered edit models: the slot IS the meaning, so name it — including slot 1, which would
@@ -19212,6 +19246,11 @@ const PROMPT_CAPS = {
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
+    composite:[{ f:"layout", label:"Layout", kind:"select", options:[["layer","On top of each other"],["over","One under the other"],["row","Side by side"],["grid","Grid"]], def:"over" },
+              { f:"scale", label:"Size (%)", kind:"number", min:1, step:"any", def:"50", when:["layout","layer"] },
+              { f:"x", label:"Left to right (%)", kind:"number", step:"any", def:"50", when:["layout","layer"] },
+              { f:"y", label:"Top to bottom (%)", kind:"number", step:"any", def:"50", when:["layout","layer"] },
+              { f:"background", label:"Empty parts", kind:"select", options:[["transparent","See-through"],["dark","Dark"],["light","Light"]], def:"transparent" }],
     lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
               { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
@@ -19258,6 +19297,7 @@ const PROMPT_CAPS = {
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || l.to.port===s.unless))) continue;
         if(s.needs && !graph.links.some(l=> l.to.node===n.id && l.to.port===s.needs)) continue;
+        if(s.when && n.fields[s.when[0]]!==s.when[1]) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)
         const min = (n.type==="vframes" && s.f==="frames")
@@ -20084,6 +20124,7 @@ const PROMPT_CAPS = {
     vframes:"pulls still frames out of a video",
     qr:     "draws a QR code people can scan, on its own or on a picture",
     lettering: "makes words out of cloth, thread or another material",
+    composite: "puts pictures on top of each other or side by side",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
@@ -20301,7 +20342,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|composite)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -23200,6 +23241,12 @@ function packLettering(source, fonts){
   return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
 }
+// vendor/media-tools goes into an app that uses it the same way.
+const MEDIA_TOOL_STEPS = /^(composite)$/;
+function packMediaTools(source){
+  const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
+  return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
+}
 async function loadLetteringPack(){
   const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
   const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
@@ -23218,6 +23265,7 @@ function packRotoscopePlayer(graph){
   if(render3d) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player-scene.js"));
   if(nodes.some(n=>n?.type==="qr")) parts.push(Promise.all(["./vendor/qr/qr.mjs", "./vendor/texture/texture.mjs", "./vendor/texture/texture-net.json"].map(loadRotoscopePlayerScript)).then(packQr));
   if(nodes.some(n=>n?.type==="lettering")) parts.push(loadLetteringPack());
+  if(nodes.some(n=>MEDIA_TOOL_STEPS.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/media-tools.mjs").then(packMediaTools));
   if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
@@ -25042,7 +25090,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering)$/.test(n?.type));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer"));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

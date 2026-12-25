@@ -99,6 +99,11 @@
       "kind": "image",
       "path": "M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"
     },
+    "composite": {
+      "label": "Composite images",
+      "kind": "image",
+      "path": "M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"
+    },
     "lettering": {
       "label": "Lettering",
       "kind": "image",

@@ -2037,6 +2037,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
   <path id="step-drawing-qr" data-kind="image" d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
+  <path id="step-drawing-composite" data-kind="image" d="M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"/>
   <path id="step-drawing-lettering" data-kind="image" d="M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
   <path id="step-drawing-render3d" data-kind="image" d="M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"/>
@@ -3710,6 +3711,7 @@ function imgSpec(n){
     if(t.modelKind==="decision"){ const dm = catItem("decision", decideModelId(n.fields.model)); const lim = decideImageLimits(dm && dm.decisionInput, !!dm?.decisionInput); cap = lim ? lim.maxImages : Infinity; }
     return { re:IMG_PORT_RE, name:(i)=> "img"+i, capable:modelSupportsImages(n), cap, min:1, roles:null };
   }
+  if(!t.modelKind) return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:Infinity, min:2, roles:null };   // Composite takes any number, and needs two
   const m = catItem(t.modelKind, n.fields.model);
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
@@ -7999,6 +8001,35 @@ const NODE_TYPES = {
     }
   },
 
+  composite: {
+    em:"🖇️", title:"Composite images", desc:"Put pictures on top of each other or side by side", group:"Image",
+    kw:"composite overlay layer logo watermark caption cutout background collage side by side grid stack merge combine join paste sticker",
+    inputs:[], imageInputs:{multi:true},   // grows image, image2, … like Edit
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    fresh:{ layout:"layer" },
+    body:(n)=>`
+      <div><label>Layout</label><select data-f="layout">${optsHTML([["layer","On top of each other"],["over","One under the other"],["row","Side by side"],["grid","Grid"]], n.fields.layout||"over")}</select></div>
+      <div data-layer>
+        <div><label>Size (%)</label><input type="number" min="1" step="5" data-f="scale" value="${esc(n.fields.scale ?? 50)}"/></div>
+        <div class="two">
+          <div><label>Left to right (%)</label><input type="number" step="5" data-f="x" value="${esc(n.fields.x ?? 50)}"/></div>
+          <div><label>Top to bottom (%)</label><input type="number" step="5" data-f="y" value="${esc(n.fields.y ?? 50)}"/></div>
+        </div>
+        <div class="fhint">The first picture is the background and keeps its size. The others go on top. 0% is the left or top edge, 100% the right or bottom edge.</div>
+      </div>
+      <div data-gap><label>Gap (px)</label><input type="number" min="0" step="1" data-f="gap" value="${esc(n.fields.gap ?? 0)}"/></div>
+      <div><label>Empty parts</label><select data-f="background">${optsHTML([["transparent","See-through"],["dark","Dark"],["light","Light"], ...(/^#?[0-9a-f]{6}$/i.test(n.fields.background||"") ? [[n.fields.background, n.fields.background]] : [])], n.fields.background||"transparent")}</select></div>`,
+    mount:(n)=>{
+      const layout = n.el.querySelector('[data-f="layout"]');
+      const sync = ()=>{ const layer = layout.value==="layer"; n.el.querySelector("[data-layer]").hidden = !layer; n.el.querySelector("[data-gap]").hidden = layer; };
+      layout.addEventListener("change", sync); sync();
+    },
+    async run(n, inp){
+      const M = await loadMediaTools();
+      return { image: await M.composite(collectImageInputs(inp, n), n.fields, { toData:urlToDataUrl, signal:runSignal(n.id) }) };
+    }
+  },
+
   lettering: {
     em:"🪡", title:"Lettering", desc:"Make words out of cloth, thread or any material", group:"Image",
     kw:"font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge",
@@ -8602,7 +8633,8 @@ function addNode(type, x, y, fields){
   if(!undoMuted){ try{ claimInitialCanvas(); }catch(_){} }
   pushUndo();
   const t = NODE_TYPES[type];
-  const n = { id:"n"+(nid++), type, x, y, fields:Object.assign({}, fields), out:{}, el:null };
+  // fresh: what a new card starts with when that differs from what a missing field means in a saved workflow.
+  const n = { id:"n"+(nid++), type, x, y, fields:Object.assign({}, fields || t.fresh), out:{}, el:null };
   if(t.modelKind && !n.fields.model) n.fields.model = defModelFor(type);
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
@@ -9946,6 +9978,11 @@ function textureHalved(src, to){
   return src;
 }
 let textureWeights;   // asked for beside the module, until one caller hands them over (then null)
+// The free media steps with more than a few lines of work, shared with the player.
+function loadMediaTools(){
+  const url = "./vendor/media-tools/media-tools.mjs";
+  return import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
+}
 async function loadTextureModule(shelf){
   const url = "./vendor/texture/texture.mjs";
   // The first time, ask for the weights beside the module instead of after it, and hand them over.
@@ -12535,7 +12572,7 @@ const branchTyped = (id, port, kind)=> kind==="text" && !!String(byId(id).fields
 // The inputs a card cannot run without. A row takes from a card only when that card has these and something to
 // send: words in a Text or Choice, a wire into a Join, a prompt on a generator, each wired one from a card that
 // is ready itself. An empty upload counts, since the app asks for it when it runs.
-const BRANCH_NEEDS = "slice-3d.model sprite-stack-render.sheet render3d.model resize.image vision.image decide.text edit.image ivideo.image vedit.video vframes.video combine.vid1 soundtrack.video soundtrack.audio lipsync.image lipsync.audio remix.audio trim.audio extractaudio.video transcribe.audio";
+const BRANCH_NEEDS = "slice-3d.model sprite-stack-render.sheet render3d.model resize.image composite.image vision.image decide.text edit.image ivideo.image vedit.video vframes.video combine.vid1 soundtrack.video soundtrack.audio lipsync.image lipsync.audio remix.audio trim.audio extractaudio.video transcribe.audio";
 function branchReady(id){
   const { type, fields } = byId(id), typed = key=> !!String(fields[key] ?? "").trim();
   const wired = port=> graph.links.some(l=> l.to.node===id && l.to.port===port && branchReady(l.from.node));
@@ -14187,7 +14224,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -14198,7 +14235,7 @@ function declaresWireInput(n, port){
   if(typeof port!=="string" || !port) return false;
   const t = NODE_TYPES[n.type];
   if(t.inputs?.some(p=>p.name===port)) return true;
-  if(t.imageInputs && (n.type==="edit" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
+  if(t.imageInputs && (typeof t.imageInputs==="object" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
   if(t.refInputs && REF_PORT_RE.test(port)) return true;
   if(t.audioInput && port==="audio") return true;
@@ -22472,7 +22509,7 @@ function populateOutline(g,nodes){
       ul.append(buildOutlineRow(g,n));
       const {incoming,to}=connections.get(n.id);
       // File order can differ from the actual text or clip order.
-      if(n.type==="join" || n.type==="combine"){
+      if(/^(join|combine|composite)$/.test(n.type)){
         incoming.sort((a,b)=>a.to.port.localeCompare(b.to.port,"en",{numeric:true}));
       }
       const row=g.rows.get(n.id);
@@ -26005,6 +26042,8 @@ $("signout").onclick = ()=> setKey(null);
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
     lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
+    composite:{ fields:{ layout:"layer (the others on top of the first) | over (one under the other, default) | row (side by side) | grid", scale:"layer: size in % of what fits on the first picture (default 50)", x:"layer: 0 left edge, 50 middle, 100 right edge", y:"layer: 0 top edge, 50 middle, 100 bottom edge", gap:"over, row, grid: pixels between pictures", background:"transparent (default) | dark | light | #rrggbb" },
+      note:"Free, on the device. Needs two or more pictures and changes no pixels of them, so it fits logos, captions and exact product cutouts. Wire the background into image and what goes on it into image2. For different positions, chain two of these." },
     tvideo:{ main:"prompt", fields:{
       model:"t2v model id (optional)", prompt:"video prompt", duration:"seconds",
       aspect:"e.g. 16:9", resolution:"catalog resolution tier (optional)",
@@ -26065,7 +26104,7 @@ $("signout").onclick = ()=> setKey(null);
         if(t.imageInputs === "vision" || t.imageInputs === true)
           ins.push("img1:image, … (vision models grow ports as needed)");
         else if(t.imageInputs.multi)
-          ins.push("image, image2, … (up to model's max_input_images)");
+          ins.push("image, image2, …" + (t.modelKind ? " (up to model's max_input_images)" : ""));
       }
       if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
