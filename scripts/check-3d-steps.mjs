@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The 3D model step, for every kind of model the catalog lists: what a finished job returned is kept and can be wired on,
- * whether or not there is a mesh in it.
+ * whether or not there is a mesh in it, and every wired picture is sent under the name the model lists.
  * Runs the real editor in Chrome against a saved copy of the 3D model list, each graph twice on the built-in senders and
  * twice on the bundled library, and looks at what it sends. No key, no paid call: every reply is written here.
  */
@@ -16,7 +16,9 @@ const ROOT = resolve(import.meta.dirname, "..");
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ 3d-steps: " + m); } };
 
-for (const line of ["The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire."])
+for (const line of ["back view", "left view", "right view", "top view", "bottom view", "left front view", "right front view", "texture picture", "style picture", "mask picture",
+  "Connect the {side} too. This model takes the views in a fixed order.", "This model takes a 3D file or several pictures, not both. Remove one of them.",
+  "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire."])
   ok(inAllLanguages(line), "translated: " + line);
 
 const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
@@ -64,17 +66,17 @@ function stub(models) {
     return json({ runId, status: "pending", cost: 0 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
-  // cases: { id: [type, fields, { port: "photo" | "mesh" | "step.port" }] }
+  // cases: { id: [type, fields, { port: "photo" | "mesh" | "=some text" | "step.port" }] }
   window.loadSteps = (cases) => {
     const nodes = [], links = [];
     Object.entries(cases).forEach(([id, [type, fields, wires]], i) => {
       nodes.push({ id, type, x: 900, y: 600 * i, fields });
       Object.entries(wires || {}).forEach(([port, from], j) => {
-        let [node, out] = from.split(".");
+        let [node, out] = /^=/.test(from) ? [] : from.split(".");
         if (!out) {
-          node = id + "_" + port; out = from === "mesh" ? "model" : from === "words" ? "text" : "image";
+          node = id + "_" + port; out = from === "mesh" ? "model" : from === "photo" ? "image" : "text";
           nodes.push({ id: node, type: { model: "mupload", text: "text", image: "upload" }[out], x: 100 + 200 * j, y: 600 * i,
-            fields: out === "model" ? { model: "data:model/gltf-binary;base64,Z2xURgIAAAA=" } : out === "text" ? { text: from } : { image: PIC_ + "#" + id + "." + port } });
+            fields: out === "model" ? { model: "data:model/gltf-binary;base64,Z2xURgIAAAA=" } : out === "text" ? { text: from.slice(1) } : { image: PIC_ + "#" + id + "." + port } });
         }
         links.push({ id: node + "_" + port + "_" + id, from: { node, port: out }, to: { node: id, port } });
       });
@@ -86,6 +88,7 @@ function stub(models) {
     await runGroup(ids);
     return { posts: window.posts, cards: Object.fromEntries(graph.nodes.map((n) => [n.id, { status: n.el.dataset.status, error: n.el.dataset.status === "error" ? n.el.querySelector(".err").textContent : "", text: n.el.querySelector(".result").textContent, pictures: n.el.querySelectorAll(".result img").length, out: n.out || {} }])) };
   };
+  window.shownPictures = (id) => [...byId(id).el.querySelectorAll('.col.in .port[data-ptype="image"]')].map((p) => (p.classList.contains("disabled") ? "off: " : "") + p.parentElement.textContent.trim()).join();
   window.shownPorts = (id, dir) => [...byId(id).el.querySelectorAll(`.port[data-dir="${dir}"]:not(.disabled)`)].map((p) => p.dataset.port).join();
 }
 
@@ -157,6 +160,49 @@ async function browser() {
     ok(got.posts.length === 0 && /^data:image\/png/.test(got.cards.relief.out.depth), "Run again collects it without paying again: " + JSON.stringify(got));
     await run(`outputs["meshy/relief"] = { kind: "3d" }, 0`); await load({ relief: step("meshy/relief", { image: "photo" }, { size_mm: 90 }) }); got = await run(`playSteps(["relief"], "0")`);
     ok(/nanoodle found no file or report/.test(got.cards.relief.error), "an empty reply is still an error: " + got.cards.relief.error);
+
+    // Several pictures. Each made-up picture carries its step and port, so a request shows which one it got.
+    const views = {
+      one: step("tripo3d/v2.5", { image: "photo" }),
+      three: step("tripo3d/v2.5", { image: "photo", image2: "photo", image3: "photo" }, { texture: true }),
+      named: step("hunyuan-3d/v3.6", { image: "photo", image4: "photo" }),
+      loose: step("meshy/v7.5", { image: "photo", image2: "photo", reference: "photo" }),
+      guided: step("meshy/v7.5", { image: "photo", reference: "photo" }),
+      paint: step("meshy/n1/retexture", { model: "mesh", image: "photo", image2: "photo" }),
+      split: step("tripo3d/segment", { model: "mesh", reference: "photo" }),
+      dress: step("tripo3d/texture", { model: "mesh", image: "photo", reference: "photo" }),
+      picked: step("speridlabs/idol/max", { model: "=tripo3d/v2.5", image: "photo", image2: "photo" }),
+    };
+    const refused = {
+      hole: [step("tripo3d/v2.5", { image: "photo", image3: "photo" }), /Connect the left view too/],
+      single: [step("speridlabs/idol/max", { image: "photo", image2: "photo" }), /picture limit for .* is 1\. Remove the wire to “image 2”/],
+      both: [step("hyper3d/lowpoly", { model: "mesh", image: "photo", image2: "photo" }), /3D file or several pictures, not both/],
+      style: [step("speridlabs/idol/max", { image: "photo", reference: "photo" }), /can’t send “reference”/],
+    };
+    const refusedSteps = Object.fromEntries(Object.entries(refused).map(([id, [card]]) => [id, card]));
+    await load({ ...views, ...refusedSteps, none: step("tripo3d/v2.5") });
+    for (const [id, want] of Object.entries({ none: "image", one: "image,left view", three: "image,left view,back view,right view", named: "image,back view,left view,right view,top view,bottom view,left front view,right front view",
+      loose: "image,image 2,image 3,texture picture", split: "off: image,mask picture", dress: "image,style picture", picked: "image,left view,back view", single: "image,off: image 2", style: "image,off: reference" }))
+      ok(await run(`shownPictures("${id}")`) === want, `the ${id} step shows the pictures its model takes: ${await run(`shownPictures("${id}")`)}`);
+    const names = (v) => typeof v === "string" ? v.split("#")[1] : Array.isArray(v) ? v.map(names) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^data:/.test(x) ? names(x) : x]));
+    const pictures = (b) => JSON.stringify(Object.fromEntries(Object.entries(b || {}).filter(([k, v]) => k !== "model_url" && JSON.stringify(v).includes("data:image")).map(([k, v]) => [k, names(v)]).sort()));
+    await four(views, Object.keys(views), ({ posts, cards }, at) => {
+      const left = [...posts], want = (id, sent, model) => { const i = left.findIndex((b) => JSON.stringify(b).includes("#" + id + ".")), b = left.splice(i, i < 0 ? 0 : 1)[0]; ok(pictures(b) === JSON.stringify(sent) && b.model === model && cards[id].status === "done", `${id} sends its pictures under the model's own names${at}: ${pictures(b)} ${cards[id].error}`); };
+      want("one", { imageDataUrl: "one.image" }, "tripo3d/v2.5");
+      want("three", { images: ["three.image", "three.image2", "three.image3"] }, "tripo3d/v2.5");
+      want("named", { imageDataUrl: "named.image", view_images: [{ view: "right", image_url: "named.image4" }] }, "hunyuan-3d/v3.6");
+      want("loose", { image_urls: ["loose.image", "loose.image2"], texture_image_urls: ["loose.reference"] }, "meshy/v7.5");
+      want("guided", { imageDataUrl: "guided.image", texture_image_url: "guided.reference" }, "meshy/v7.5");
+      want("paint", { multiview_image_urls: ["paint.image", "paint.image2"] }, "meshy/n1/retexture");
+      want("split", { ref_image: "split.reference" }, "tripo3d/segment");
+      want("dress", { imageDataUrl: "dress.image", style_image: "dress.reference" }, "tripo3d/texture");
+      want("picked", { images: ["picked.image", "picked.image2"] }, "tripo3d/v2.5");
+      ok(!left.length, "nothing else is sent" + at + left.map(pictures));
+    });
+    await load(refusedSteps);
+    for (const [id, [, why]] of Object.entries(refused)) { got = await run(`playSteps(["${id}"], "0")`); ok(!got.posts.length && why.test(got.cards[id].error), `the ${id} step stops before it is paid for: ` + got.cards[id].error); }
+    await load({ three: views.three }); await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);
+    ok(await run(`graph.links.map((l) => l.to.port).sort().join()`) === "image,image3", "taking out one side leaves the others in their places");
   } catch (e) { ok(false, e.message); }
   finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 }

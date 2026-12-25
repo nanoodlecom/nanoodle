@@ -16771,7 +16771,7 @@ return "image/png";
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
   const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
-  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
+  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^(image\d*|reference)$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
   const isPicture = (u)=> /^data:image\//.test(u);

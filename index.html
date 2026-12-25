@@ -3244,12 +3244,20 @@ function norm3d(m){
   const extras = returns.includes("image") ? [["depth",/\bdepth\b/i], ["normals",/\bnormals\b/i], ["mask",/\b(mask|validity)\b/i], ["points",/\bpoint cloud\b/i]]
     .filter(([, named])=> named.test(m.description || "")).map(([port])=> port).concat("assets") : [];
   if(returns.includes("json")) extras.push("text");
+  // Several pictures: the setting that takes them, and the side each one shows when the order or a name decides that.
+  const key = ["images","image_urls","view_images","multiview_image_urls"].find(k=> params[k]?.type==="array"), list = params[key] || {};
+  const named = list.items?.properties?.view?.enum;
+  const sides = named ? ["front", ...named] : String(list.description || "").toLowerCase().match(/\bfront(, (back|left|right|top|bottom))+/)?.[0].split(", ");
+  const views = key ? { key:key, max:named ? sides.length : list.maxItems || 4, named:!!named, sides:sides ? sides.map(x=> x.replace(/_/g, " ")+" view") : null } : null;
+  const reference = ["texture_image","texture_image_url","style_image","ref_image"].find(k=> params[k]) || "";
   const row = {
     id: m.id,
     name: m.name || m.id,
     created: m.created,
     sortUsd: labels.per,
     modalities: mods,
+    views: views,
+    reference: reference,
     returns: returns,
     extras: extras,
     params: params,
@@ -3771,6 +3779,13 @@ function collectRefInputs(inp){
      • edit (imageInputs:{multi:true}) → max_input_images-gated, ports image,image2,… , capped at the model's maxIn
    The edit node keeps the legacy port name "image" for slot 1, so already-wired/saved graphs still load. */
 function imgSpec(n){
+  if(n?.type==="model3d"){   // its own picture, then more views of the same object. Until the list loads, only what is wired.
+    const it = catItem("model3d", n.fields.model), views = it?.views;
+    const wired = graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).map(l=> portIdx(l.to.port));
+    const cap = it ? views?.max || 1 : Math.max(1, ...wired);
+    return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:model3dInputMods(n.fields.model).image, cap,
+             min:views?.named && wired.length ? cap : 1, roles:null, sides:views?.sides };
+  }
   const t = n && NODE_TYPES[n.type], ii = t && t.imageInputs; if(!ii) return null;
   if(typeof ii==="string"){
     // ⚖️ Decide: decision models take a fixed number of inline images (catalog image_limits.maxImages)
@@ -3794,7 +3809,7 @@ function imageInputDefs(n){
   // wired ports + one empty trailing slot, capped at the model's max — but never FEWER than the
   // model requires, so a role model (vto) shows both labelled slots the instant it's picked.
   const count = Math.max(s.min||1, Math.min(maxIdx+1, s.cap));
-  const defs = Array.from({length:count}, (_,i)=> ({ name:s.name(i+1), label:(s.roles && s.roles[i]) || null }));
+  const defs = Array.from({length:count}, (_,i)=> ({ name:s.name(i+1), label:(s.roles || s.sides)?.[i] || null }));
   // A wire above the limit keeps a disabled end, so it can be seen and removed (refusedWire stops the run).
   for(const i of [...new Set(wired)].sort((a,b)=> a-b)) if(i>count) defs.push({ name:s.name(i), disabled:true, over:true });
   return defs;
@@ -8253,7 +8268,9 @@ const NODE_TYPES = {
         const b = await r.blob();
         image = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload=()=>res(String(fr.result||"")); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(b); });
       }
-      const extra = { ...n.fields.modelOpts };
+      const extra = { ...n.fields.modelOpts }, pictured = !!image;
+      if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && k!=="image" && inp[k]) || inp.reference)
+        image = await model3dPictures(n, { ...inp, image }, extra);
       const lowPoly = n.fields.model==="hyper3d/lowpoly";
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
@@ -8261,9 +8278,9 @@ const NODE_TYPES = {
         if(lowPoly) extra.input_mode = "mesh";
       }else{
         if(mods.mesh && (!lowPoly || extra.input_mode==="mesh")) throw new Error("Connect a 3D file first.");
-        if(mods.image && !mods.text && !image) throw new Error("Connect an image first.");
+        if(mods.image && !mods.text && !pictured) throw new Error("Connect an image first.");
         if(mods.text && !mods.image && !prompt) throw new Error("Add a prompt first.");
-        if(mods.image && mods.text && !image && !prompt) throw new Error("Add a prompt or connect an image first.");
+        if(mods.image && mods.text && !pictured && !prompt) throw new Error("Add a prompt or connect an image first.");
       }
       delete n._m3dKeepWaiting;
       const opts = { extra, runKey:n.id, mediaKind:"model3d", node:n, wantAssets:true };
@@ -8916,7 +8933,8 @@ function recompactImageLinks(n){
   // NOT for role-ordered models: there the slot IS the meaning (image = person, image2 = garment),
   // so re-packing after unwiring slot 1 would silently promote the garment into the person slot and
   // ship a wrong-but-plausible paid render. Leave the hole; edit.run() refuses to send with one.
-  if(s.roles) return;
+  // The same goes for the named views of a 3D step.
+  if(s.roles || s.sides) return;
   const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
   compactInputSlots(links, s.name);
@@ -8926,15 +8944,18 @@ function recompactImageLinks(n){
 // rows from the current model + wiring, so it's safe to re-run after a model pick, connect,
 // disconnect, or graph load. A disabled stub can't be wired (startWire bails on .disabled).
 function refreshImageInputs(n){
-  if(!n.el || !NODE_TYPES[n.type].imageInputs) return;
+  const is3d = n.type==="model3d";
+  if(!n.el || !(NODE_TYPES[n.type].imageInputs || is3d)) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.imgrow").forEach(el=> el.remove());
   const picked = withEffectiveModel(n), defs = imageInputDefs(picked), multi = defs.length>1;
+  if(is3d) defs.push(...model3dReferencePort(picked));
   defs.forEach((d,i)=>{
+    if(is3d && !i) return;   // the 3D step's own picture has a fixed row
     const row = document.createElement("div");
     row.className = "prow imgrow" + (d.disabled?" off":"");
     row.innerHTML = `<i class="port image${d.disabled?" disabled":""}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="image"`
-      + (d.over?` title="${esc(refusedWire(picked, d.name))}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
+      + (d.over || is3d && d.disabled?` title="${esc(refusedWire(picked, d.name))}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
       + `<span>${d.label ? esc(d.label) : (multi?("image "+(i+1)):"image")}</span>`;   // role models label the slot (person / garment) — order is load-bearing
     col.appendChild(row);
     translateTree(row);   // localize the disabled-port tooltip (port label stays English, like the static ports)
@@ -9148,6 +9169,34 @@ function pendingVideoPort(n, port){
   return !catalogs.video?.length && modelVideoPort(n, port);
 }
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
+// Further views and the guiding picture go into the request under the names the model lists. The views take the place of
+// the single picture, which is returned when it is still sent on its own.
+async function model3dPictures(n, inp, extra){
+  if(!catItem("model3d", n.fields.model)) await ensureModel3dCatalog();
+  const it = catItem("model3d", n.fields.model), views = it?.views, urls = collectImageInputs(inp, n), several = urls.length>1 && !!model3dInputMods(n.fields.model).image;
+  if(!it || several && !views) throw new Error(t("model unavailable — pick another"));
+  if(several){
+    if(!inp.image) throw new Error("Connect an image first.");
+    if(inp.model && views.key!=="multiview_image_urls") throw new Error(t("This model takes a 3D file or several pictures, not both. Remove one of them."));
+    for(const k of ["images","image_urls","imageDataUrl","image_url"]) delete extra[k];
+    if(views.named) extra[views.key] = views.sides.slice(1).map((side, i)=> ({ view:side.replace(/ view$/, "").replace(/ /g, "_"), image_url:inp["image"+(i+2)] })).filter(v=> v.image_url);
+    else{
+      const gap = views.sides?.find((side, i)=> i && i<urls.length && !inp["image"+(i+1)]);
+      if(gap) throw new Error(t("Connect the {side} too. This model takes the views in a fixed order.").replace("{side}", ()=>t(gap)));
+      extra[views.key] = urls;
+    }
+  }
+  if(inp.reference){
+    if(several && it.params.texture_image_urls && it.reference==="texture_image_url") extra.texture_image_urls = [inp.reference];   // its own name beside several views
+    else extra[it.reference] = inp.reference;
+  }
+  return several && !views.named ? "" : inp.image;
+}
+// The one picture that guides the look: a texture, a style, or a mask. Kept on the card while it is wired.
+function model3dReferencePort(n){
+  const key = catItem("model3d", n.fields.model)?.reference, wired = graph.links.some(l=> l.to.node===n.id && l.to.port==="reference");
+  return key || wired ? [{ name:"reference", label:!key ? "reference" : /^t/.test(key) ? "texture picture" : key==="style_image" ? "style picture" : "mask picture", disabled:!key }] : [];
+}
 function modelPortName(port){
   const [, word, i] = port.match(/^(\D*)(\d*)$/);
   return t(port==="image" ? "character" : word==="endframe" ? "end frame" : word==="img" ? "image" : word) + (i ? " "+i : "");
@@ -9161,7 +9210,11 @@ function refusedWire(n, port){
   const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
-  if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
+  if(n.type==="model3d"){
+    if(port==="reference") ok = !!it.reference;
+    else if(port!=="image" && images.re.test(port)){ ok = images.capable; cap = images.cap; }   // "image" itself stays on a text model: the card says it is ignored
+  }
+  else if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(modelVideoPort(n, port)){
@@ -9364,7 +9417,7 @@ const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON 
 const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
 const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
 const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
-const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
+const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^(image\d*|reference)$/ };
 const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
 const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
 const isPicture = (u)=> /^data:image\//.test(u);
@@ -9514,7 +9567,8 @@ function fitForLibrary(ctx, n){
 }
 // The pictures this step will really send. runGroup has already left out the video roles its model lacks.
 function sentPictures(n, inp){
-  if(n.type==="llm" && !modelSupportsImages(n) || n.type==="model3d" && !model3dInputMods(n.fields.model).image) return [];
+  if(n.type==="llm" && !modelSupportsImages(n)) return [];
+  if(n.type==="model3d") return wiredPictures(n, inp).filter(p=> p.port==="reference" || model3dInputMods(n.fields.model).image);
   const counted = n.type==="edit" ? EDIT_IMG_RE : REF_PORT_RE;
   let left = n.type==="edit" ? imgSpec(n).cap : (videoRefSpec(n) || {cap:0}).cap;
   return wiredPictures(n, inp).filter(p=> !counted.test(p.port) || left-- > 0);
@@ -10776,7 +10830,7 @@ function refreshModel3dPorts(n){
   else if(!mods.text && textWire) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
   note.hidden = !msg;
   note.textContent = msg;
-  if(typeof refreshPortFills==="function") refreshPortFills();
+  refreshImageInputs(n);
 }
 function releaseGlb(n, which){
   if(!n) return;
@@ -14303,6 +14357,7 @@ function declaresWireInput(n, port){
   const t = NODE_TYPES[n.type];
   if(t.inputs?.some(p=>p.name===port)) return true;
   if(t.imageInputs && (n.type==="edit" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
+  if(n.type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
   if(t.refInputs && REF_PORT_RE.test(port)) return true;
   if(t.audioInput && port==="audio") return true;
@@ -14568,7 +14623,7 @@ async function runGroup(seedIds, ctx){
           if(l) inp[port.name] = byId(l.from.node)?.out?.[l.from.port];
         }
         // dynamic image ports (llm: img1,img2,…  edit: image,image2,…) → collected by run() via collectImageInputs()
-        const imgRe = t.imageInputs ? imgSpec(n).re : null;
+        const imgRe = imgSpec(n)?.re;
         if(imgRe) for(const l of activeLinks){
           if(l.to.node===id && imgRe.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
         }
@@ -14630,6 +14685,7 @@ async function runGroup(seedIds, ctx){
             inp.model = v;
             continue;
           }
+          if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = v; continue; }
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
             inp[l.to.port] = v;
             continue;
@@ -26209,6 +26265,7 @@ $("signout").onclick = ()=> setKey(null);
         else if(t.imageInputs.multi)
           ins.push("image, image2, … (up to model's max_input_images)");
       }
+      if(type==="model3d") ins.push("image2, image3, … (more views of the object, when the model takes several)", "reference:image (texture or style picture, when the model takes one)");
       if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
       // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
@@ -26434,6 +26491,7 @@ $("signout").onclick = ()=> setKey(null);
       const t = NODE_TYPES[type];
       if((t.inputs||[]).some(p=> p.name===port)) return true;
       if(t.imageInputs && (typeof t.imageInputs==="string" ? IMG_PORT_RE : EDIT_IMG_RE).test(port)) return true;
+      if(type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
       if(t.videoInputs && VID_PORT_RE.test(port)) return true;
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
@@ -26445,7 +26503,7 @@ $("signout").onclick = ()=> setKey(null);
     };
     // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
-      || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
+      || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe|reference)$/].some(re=> re.test(port)) ? "image"
         : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
     const held = new Set();
     for(const l of simple.links||[]){
