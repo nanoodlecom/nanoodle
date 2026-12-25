@@ -8,7 +8,7 @@
 // Anything that would take a guess is refused with a reason, which goes back to the planner.
 const TOKEN = '("(?:[^"\\\\]|\\\\.)*"|[\\w-]+)', END = '\\s*(?:[,;]\\s*)?$';   // names with spaces or dots are quoted
 const PORT = TOKEN + '\\.' + TOKEN;
-const PLUG = TOKEN + '\\.("(?:[^"\\\\]|\\\\.)*"|[\\w-]+(?:\\.[\\w-]+)*)';   // an end of a wire. An output of Split text can be a path: n4.scenes.0.prompt
+const PLUG = TOKEN + '\\.("(?:[^"\\\\]|\\\\.)*"|[\\w-]+(?:\\.[\\w-]+)*)';   // an end of a wire. An output of Split text can be a path: n4.scenes.0.prompt. A wire can also fill an option of the model: n5.modelOpts.quality
 const NODE = new RegExp('^\\s*node\\s+' + TOKEN + '\\s+' + TOKEN + END);
 const WIRE = new RegExp('^\\s*' + PLUG + '\\s*(<-|->)\\s*' + PLUG + END);
 const FIELD = new RegExp('^\\s*' + PORT + '\\s*=\\s*([^]*)$');

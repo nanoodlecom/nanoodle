@@ -6,8 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-const source = readFileSync(new URL('./lib/video-reference.js', import.meta.url), 'utf8');
-assert(!/`|\$\{|<\/script/i.test(source), 'Video helpers live inside the exported app template');
+const source = ['./lib/video-reference.js', './lib/wired-settings.js'].map(file=> readFileSync(new URL(file, import.meta.url), 'utf8')).join('');
+assert(!/`|\$\{|<\/script/i.test(source), 'These helpers live inside the exported app template');
 export function videoBlock(file) {
   const code = '/* === VIDEO-REFERENCE-BEGIN === */\n' + source + '/* === VIDEO-REFERENCE-END === */';
   return file === 'play.html' ? code.replace(/^(?=.)/gm, '  ') : code;
@@ -17,7 +17,7 @@ if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     const path = new URL('../' + file, import.meta.url);
     const html = readFileSync(path, 'utf8');
     const marker = /^ *\/\* === VIDEO-REFERENCE-BEGIN === \*\/[\s\S]*?\/\* === VIDEO-REFERENCE-END === \*\/$/gm;
-    assert.equal(html.match(marker)?.length, 1, file + ' needs one block for video references');
+    assert.equal(html.match(marker)?.length, 1, file + ' needs one block for the shared helpers');
     const next = html.replace(marker, () => videoBlock(file));
     if (next === html) continue;
     assert(!process.argv.includes('--check'), file + ' needs node scripts/sync-video-reference.mjs');

@@ -146,6 +146,16 @@
         the prompt at run time. Disconnect it to use the value typed in the box again.
         The same pattern works for fields with sockets, including the model picker.
         Text, Choice and Comment have no input sockets in the editor.</li>
+        <li><strong>Settings.</strong> A text wire can fill a setting of a step: the length or shape of a
+        picture or video, the seed, the voice and speed of Speech, the start and length of a trim, or an option of
+        the model. The port has the field’s name, such as <code>duration</code> or <code>size</code>. A model option is
+        <code>modelOpts.</code> and its name, such as <code>modelOpts.quality</code>. In the editor, drag a text wire onto the setting,
+        or press the ring beside its label. One Choice with <code>portrait</code> and <code>landscape</code> can set the shape
+        of every picture and video step. A number between two values goes to the nearest one, and a tie to the
+        lower. On a model with a size and an aspect, <code>portrait</code> in <code>size</code> sets the aspect, and
+        <code>1024x1024</code> sets both. A text that fits nothing stops the step before it sends anything. A setting the model
+        doesn’t have is ignored. A switch, a free text or a name that no model has stops the run before it starts. These wires work in the editor and in apps. The command-line runners don’t
+        read them this way yet.</li>
       </ul>
 
       <h2 id="node-types">Node types</h2>

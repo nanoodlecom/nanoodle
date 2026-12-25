@@ -98,6 +98,14 @@ test('a reply in the old JSON shape is told apart from a line that is only wrong
   for (const p of ['+n9.size = "1"', '+n1.text = "cut off', '+n3.loras = [{"a":1}']) assert(!isJson(HEAD + p), p);
 });
 
+test('a wire into an option of the model stays when something else changes, and can be moved', () => {
+  const g = { nodes: [{ id: 'n1', type: 'text', fields: { text: 'high' } }, { id: 'n2', type: 'image', fields: { size: '1:1' } }], links: [{ from: 'n1.text', to: 'n2.modelOpts.quality' }] };
+  assert.match(toLines(g), /\nn2\.modelOpts\.quality <- n1\.text\n/);
+  assert.deepEqual(applyLinesDiff(g, HEAD + '-n2.size = "1:1"\n+n2.size = "2:3"').links, g.links);
+  assert.deepEqual(applyLinesDiff(g, HEAD + '-n2.modelOpts.quality <- n1.text\n+n2.modelOpts.style <- n1.text').links, [{ from: 'n1.text', to: 'n2.modelOpts.style' }]);
+  assert.throws(() => applyLinesDiff(g, HEAD + '+n2.modelOpts.quality = "low"'), /cannot be read/);
+});
+
 test('a plan never sets media, a port’s name as text, or a field that a wire overrides', () => {
   const g = { nodes: [{ id: 'n1', type: 'text', fields: { text: 'a' } }, { id: 'n2', type: 'image', fields: { prompt: 'old' } }, { id: 'n3', type: 'vframes', fields: { frames: 2 } }, { id: 'n4', type: 'endpoint', fields: {} }, { id: 'n5', type: 'mesh', fields: {} }, { id: 'n6', type: 'model3d', fields: {} }, { id: 'n7', type: 'split', fields: {} }],
     links: [{ from: 'n1.text', to: 'n2.prompt' }, { from: 'n1.text', to: 'n4.url' }, { from: 'n5.model', to: 'n6.model' }] };
