@@ -813,6 +813,7 @@ I18N.ja = {
   "{node}: {model} needs “{port}”. Connect it or pick another model.":"{node}: {model} には「{port}」が必要です。接続するか、別のモデルを選んでください。",
   "{node}: {model} takes an end frame or references, not both. Remove one of them.":"{node}: {model} では最終フレームと参照を同時に使えません。どちらかを外してください。",
   "This model needs “{port}”. Connect it or pick another model.":"このモデルには「{port}」が必要です。接続するか、別のモデルを選んでください。",
+  "This model takes an end frame or references, not both. Remove one of them.":"このモデルでは最終フレームと参照を同時に使えません。どちらかを外してください。",
   "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":"「{port}」には {example} のような JSON リストが必要です。テキストを直して、もう一度実行してください。",
   "one prompt for each shot, as a JSON list — write it in a Text step or let an LLM step write it":"ショットごとのプロンプトを並べた JSON リスト — テキストステップに書くか、LLM ステップに書かせます",
   "shots (JSON)":"ショット (JSON)",

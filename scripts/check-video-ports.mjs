@@ -19,7 +19,8 @@ const list = (max, aliases = []) => ({ type: "array", maxItems: max, aliases });
 // Entries as NanoGPT lists them, cut down to what decides an input. [what it reads, parameters, more]
 const LISTED = {
   "kling-4.0": ["text+image+video+audio", { mode: mode("image-to-video", "text-to-video", "reference-to-video", "video-edit", "video-extend"),
-    lastImageUrl: text("End frame in image or extend mode."), reference_images: list(10), reference_videos: list(3), reference_audios: list(5) }],
+    task: { type: "string", options: ["generate", "edit", "extend"].map((value) => ({ value })) },
+    videoUrl: text("Source video for editing or extending."), lastImageUrl: text("End frame in image or extend mode."), reference_images: { ...list(10), description: "Reference/edit mode. Up to 10 images including the optional start frame." }, reference_videos: list(3), reference_audios: list(5) }],
   "seedance/extend": ["text+video", { last_image: text("Optional last frame.") }],
   "latentsync": ["video+audio", {}, { pricing: { unit: "USD/input_audio_second", price_per_second: 0.01 } }],
   "speaks": ["text+video+audio", { audio: { type: "text", aliases: ["audioUrl"], description: "Optional sound." } }],
@@ -27,8 +28,13 @@ const LISTED = {
   "vidu-q4": ["image+audio", { reference_images: text("Up to 12 images. The start image counts as one of them.") }, { t2v: false }],
   "happy-wan": ["text+image+video+audio", { reference_audios: { ...list(5), description: "Public HTTPS audio links." } }],
   "couple": ["image+audio", { people: mode("single", "two"), left_audio: text("Left voice.", { showWhen: { people: "two" } }), right_audio: text("Right voice.", { showWhen: { people: "two" } }) }, { avatar: true }],
+  "public couple": ["image+audio", { left_audio: text("Public HTTPS link."), right_audio: text("Public HTTPS link.") }, { avatar: true }],
   "interview": ["text+image+audio", { guest_image: text("Guest portrait."), guest_audio: text("Guest voice.") }],
   "kling-v3": ["text+image", { multi_prompt: text("Optional JSON array for multi-shot storyboards.", { placeholder: '[{"prompt":"Shot 1"}]' }), element_list: text("Optional JSON array.") }],
+  "seedance-2.5-flash": ["text+image+video", { mode: mode("auto", "text-to-video", "video-edit", "video-extend", "motion-control") }],
+  "p-video-2-pro": ["text+image+video+audio", { reference_images: text("URLs."), images: { ...list(9, ["reference_images"]), description: "Reference images. Images and start/end keyframes share a 9-image maximum." },
+    start_image: text("Optional opening keyframe. Can be combined with reference media."), end_image: text("Optional ending keyframe. Can be combined with reference media.") }],
+  "kling-v3-turbo": ["text+image", { multi_prompt: text("Optional JSON array for multi-shot storyboards. Use either prompt or multi_prompt.") }],
   "plain": ["text+image+video", { duration: { type: "number" } }],
 };
 const entry = (id) => ({ id, params: LISTED[id][1], defaults: {}, pricing: LISTED[id][2]?.pricing || {}, mods: LISTED[id][0].split("+"), description: "", t2v: LISTED[id][2]?.t2v !== false });
@@ -36,11 +42,11 @@ const entry = (id) => ({ id, params: LISTED[id][1], defaults: {}, pricing: LISTE
 /* ---- the shared rules ---- */
 const R = new Function("t", "esc", "_num", videoRules + `
 const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];
-return { videoPorts, videoMode, videoModeOK, videoJobOpts, videoWireProblem, withVideoWires };`)((s) => s, String, Number);
+return { videoPorts, videoMode, videoModeOK, videoJobOpts, withVideoWires };`)((s) => s, String, Number);
 const names = (type, id, opts) => Object.fromEntries(Object.entries(R.videoPorts(type, entry(id), opts)).map(([k, p]) => [k, (p.key || "sound") + (p.cap ? " " + p.cap : "") + (p.required ? " !" : "")]));
 
 same(names("tvideo", "kling-4.0"), { ref: "reference_images 10", refvideo: "reference_videos 3", refaudio: "reference_audios 5" }, "references of all three kinds");
-same(names("ivideo", "kling-4.0"), { endframe: "lastImageUrl" }, "the end frame has the name the entry gives it");
+same(names("ivideo", "kling-4.0"), { endframe: "lastImageUrl", ref: "reference_images 9", refvideo: "reference_videos 3", refaudio: "reference_audios 5" }, "the end frame has the name the entry gives it");
 same(names("vedit", "kling-4.0", { mode: "video-edit" }).endframe, null, "an edit has no end frame here");
 same(names("vedit", "kling-4.0", { mode: "video-extend" }).endframe, "lastImageUrl", "a longer clip can end on a picture");
 same(names("vedit", "seedance/extend"), { endframe: "last_image" });
@@ -53,6 +59,9 @@ same(names("lipsync", "couple", { people: "two" }), { audio2: "right_audio !" })
 same(names("tvideo", "interview"), { guest_image: "guest_image", guest_audio: "guest_audio" });
 same(names("tvideo", "kling-v3"), { multi_prompt: "multi_prompt" }, "a shot list; saved elements need a start picture");
 same(Object.keys(names("ivideo", "kling-v3")), ["multi_prompt", "element_list"]);
+same(names("tvideo", "kling-v3-turbo"), {}, "no port for a list that has to replace the prompt, which the step always sends");
+same(names("ivideo", "p-video-2-pro"), { endframe: "end_image", ref: "reference_images 7" }, "the start picture and the end frame take two of the nine places");
+same(names("tvideo", "p-video-2-pro"), { ref: "reference_images 9" });
 same(names("ivideo", "kling-4.0").keyframes, null, "a list of pictures is not a text");
 for (const type of ["tvideo", "ivideo", "vedit", "lipsync"]) same(names(type, "plain"), {}, "nothing listed, no port: " + type);
 
@@ -63,9 +72,19 @@ assert.ok(kept("ivideo").includes("image-to-video") && !kept("ivideo").includes(
 same(R.videoJobOpts("tvideo", kling, undefined, {}), { mode: "text-to-video" }, "the entry's default job starts from a picture this step doesn't have");
 same(R.videoJobOpts("tvideo", kling, { mode: "text-to-video", seed: 1 }, { ref1: "x" }), { mode: "reference-to-video", seed: 1 }, "references choose the job that uses them");
 same(R.videoJobOpts("ivideo", kling, undefined, {}), null, "a default the step can feed is left alone");
+same(R.videoJobOpts("tvideo", kling, { mode: "text-to-video" }, { ref1: "", refvideo1: null }), { mode: "text-to-video" }, "a reference left empty changes nothing");
+same(R.videoJobOpts("vedit", kling, { task: "extend" }, {}), { task: "extend", mode: "video-extend" }, "mode and a saved task name the same job");
+same(R.videoJobOpts("vedit", kling, { task: "edit" }, {}), { task: "edit", mode: "video-edit" });
+same(R.videoJobOpts("vedit", kling, { task: "generate" }, {}), { task: "generate" }, "no mode is added that contradicts the task");
+same(names("vedit", "kling-4.0", { task: "extend" }).endframe, "lastImageUrl", "a saved task decides the ports too");
+same(R.videoJobOpts("vedit", entry("seedance-2.5-flash"), { mode: "motion-control" }, {}), { mode: "motion-control" }, "a clip is enough for motion control");
+same(R.videoJobOpts("vedit", entry("seedance-2.5-flash"), { task: "extend" }, {}), { task: "extend" }, "a default the step can feed needs no second name");
+same(["tvideo", "ivideo", "vedit"].filter((type) => R.videoModeOK(type, entry("seedance-2.5-flash"), "mode", "motion-control")), ["vedit"]);
 assert.equal(R.videoModeOK("lipsync", entry("couple"), "people", "two"), true);
 assert.equal(R.videoModeOK("tvideo", entry("couple"), "people", "two"), false, "no second voice port, no choice for two people");
 same((await R.withVideoWires("tvideo", { id: "not-loaded" }, {}, { refaudio1: "https://a/b.mp3" }, async (u) => u)).extra, { reference_audios: ["https://a/b.mp3"] }, "without a catalog a saved app's wires still go");
+same((await R.withVideoWires("tvideo", { id: "not-loaded" }, {}, { presenter_image: "p", presenter_audio: "https://a/p.mp3", guest_image: "g", guest_audio: "https://a/g.mp3" }, async (u) => u)).extra,
+  { presenter_image: "p", presenter_audio: "https://a/p.mp3", guest_image: "g", guest_audio: "https://a/g.mp3" }, "nor are the presenter and the guest dropped");
 console.log("ok ports, names, limits and jobs come from the model's entry");
 
 /* ---- the editor stops a run before anything is paid ---- */
@@ -89,7 +108,13 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   const shots = (words) => { const n = step("tvideo", "kling-v3", ["multi_prompt"]); graph.nodes.push({ id: "s0", type: "text", fields: { text: words } }); return E.missingVideoInput(n); };
   assert.equal(shots('[{"prompt":"a cat"}]'), "");
   assert.equal(shots("a cat, then a dog"), 'Step: “shots (JSON)” needs a JSON list, such as [{"prompt":"Shot 1"}]. Fix the text and run again.');
-  for (const s of ["“{port}” needs a JSON list, such as {example}. Fix the text and run again.", "{node}: {model} needs “{port}”. Connect it or pick another model.", "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.",
+  // An optional input that was left empty brings nothing: it is no second voice, no reference and no list.
+  const left = (type, model, port, source, fields, wired, modelOpts) => { const n = step(type, model, wired, modelOpts), i = wired.indexOf(port); graph.nodes.push({ id: "s" + i, type: source, fields: { optional: true, ...fields } }); graph.links[i].from.port = { upload: "image", aupload: "audio", text: "text" }[source]; return E.missingVideoInput(n); };
+  assert.match(left("ivideo", "kling-4.0", "ref1", "upload", { image: "a.png" }, ["image", "endframe", "ref1"]), /takes an end frame or references, not both/);
+  assert.equal(left("ivideo", "kling-4.0", "ref1", "upload", {}, ["image", "endframe", "ref1"]), "");
+  assert.match(left("vedit", "latentsync", "audio", "aupload", {}, ["video", "audio"]), /needs “audio”/);
+  assert.equal(left("tvideo", "kling-v3", "multi_prompt", "text", { text: "" }, ["multi_prompt"]), "");
+  for (const s of ["This model takes an end frame or references, not both. Remove one of them.", "“{port}” needs a JSON list, such as {example}. Fix the text and run again.", "{node}: {model} needs “{port}”. Connect it or pick another model.", "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.",
     "{node}: {model} takes an end frame or references, not both. Remove one of them.", "This model needs “{port}”. Connect it or pick another model.",
     "“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model."]) assert.ok(inAllLanguages(s), "not in all five languages: " + s);
   console.log("ok the editor names a missing sound or voice and a wire too many before the run");
@@ -104,7 +129,7 @@ catalog.video = Object.entries(LISTED).map(([id, [reads, parameters, more = {}]]
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const CLIP = "https://media.example.test/a.mp4", SONG = "https://media.example.test/a.mp3", WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
-const FILES = { shots: ["text", '\x60\x60\x60json\n[{"prompt":"a cat"}, {"prompt":"a dog"}]\n\x60\x60\x60'], words: ["text", "a cat, then a dog"], image: ["upload", PNG], video: ["vupload", CLIP], audio: ["aupload", SONG], wav: ["aupload", WAV] };
+const FILES = { shots: ["text", '\x60\x60\x60json\n[{"prompt":"a cat"}, {"prompt":"a dog"}]\n\x60\x60\x60'], words: ["text", "a cat, then a dog"], image: ["upload", PNG], video: ["vupload", CLIP], audio: ["aupload", SONG], wav: ["aupload", WAV], blank: ["upload", ""] };
 for (const library of bundle ? [false, true] : [false]) {
   const used = new Set(), by = library ? "library" : "built-in";
   const app = loadEngine((ctx) => {
@@ -115,8 +140,8 @@ for (const library of bundle ? [false, true] : [false]) {
   // wires: "file > port". Returns what was sent, and why nothing was.
   const send = async (type, model, wires, modelOpts) => {
     const nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...(modelOpts ? { modelOpts } : {}) } }], links = [], notes = [];
-    wires.forEach((w, i) => { const [file, port] = w.split(" > "), [kind, value] = FILES[file], out = kind === "text" ? kind : file === "wav" ? "audio" : file;
-      nodes.push({ id: "s" + i, type: kind, fields: { [out]: value } }); links.push({ id: "l" + i, from: { node: "s" + i, port: out }, to: { node: "v", port } }); });
+    wires.forEach((w, i) => { const [file, port] = w.split(" > "), [kind, value] = FILES[file], out = kind === "text" ? kind : file === "wav" ? "audio" : file === "blank" ? "image" : file;
+      nodes.push({ id: "s" + i, type: kind, fields: { [out]: value, ...(value ? {} : { optional: true }) } }); links.push({ id: "l" + i, from: { node: "s" + i, port: out }, to: { node: "v", port } }); });
     calls.length = 0;
     await app.runGraph(app.materialize({ nodes, links }), { onStatus: (id, status, message) => { if (message) notes.push(message); } }).catch((e) => notes.push(e.message));
     const body = calls.find((c) => c.body && /generate-video/.test(c.url))?.body;
@@ -126,6 +151,16 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("mode", "reference_images", "reference_videos", "reference_audios"), { mode: "reference-to-video", reference_images: [PNG, PNG], reference_videos: [CLIP], reference_audios: [SONG] }, by + " references: " + r.said);
   r = await send("tvideo", "kling-4.0", []);
   same(r.has("mode"), { mode: "text-to-video" }, by + " sends the job the menu shows");
+  r = await send("tvideo", "kling-4.0", ["blank > ref1"], { mode: "text-to-video" });
+  same(r.has("mode", "reference_images"), { mode: "text-to-video", reference_images: null }, by + " a reference left empty changes nothing: " + r.said);
+  r = await send("ivideo", "kling-4.0", ["image > image", "image > endframe", "blank > ref1"]);
+  same(r.has("mode", "lastImageUrl"), { mode: null, lastImageUrl: PNG }, by + " an empty reference does not cost the end frame: " + r.said);
+  r = await send("ivideo", "kling-4.0", ["image > image", "image > endframe", "image > ref1"]);
+  assert.ok(!r.body && /an end frame or references, not both/.test(r.said), by + " pays nothing for two inputs that rule each other out: " + r.said);
+  r = await send("vedit", "kling-4.0", ["video > video"], { task: "extend" });
+  same(r.has("mode", "task"), { mode: "video-extend", task: "extend" }, by + " mode and task agree");
+  r = await send("vedit", "seedance-2.5-flash", ["video > video"], { mode: "motion-control" });
+  same(r.has("mode"), { mode: "motion-control" }, by + " keeps a saved motion-control job");
   r = await send("vedit", "kling-4.0", ["video > video", "image > endframe"], { mode: "video-extend" });
   same(r.has("lastImageUrl", "last_image"), { lastImageUrl: PNG, last_image: null }, by + " end frame of a longer clip");
   r = await send("vedit", "seedance/extend", ["video > video", "image > endframe"]);
@@ -148,6 +183,8 @@ for (const library of bundle ? [false, true] : [false]) {
   assert.ok(!r.body && /needs a JSON list/.test(r.said), by + " pays nothing for a list it can't read: " + r.said);
   r = await send("lipsync", "couple", ["image > image", "audio > audio", "wav > audio2"], { people: "two" });
   same(r.has("left_audio", "right_audio", "audioUrl"), { left_audio: SONG, right_audio: WAV, audioUrl: null }, by + " two voices: " + r.said);
+  r = await send("lipsync", "public couple", ["image > image", "wav > audio", "audio > audio2"]);
+  assert.ok(!r.body && /“left voice” only takes a file with a public web link/.test(r.said), by + " names the voice as the card does: " + r.said);
   r = await send("lipsync", "couple", ["image > image", "audio > audio"], { people: "two" });
   assert.ok(!r.body && /needs “right voice”/.test(r.said), by + " pays nothing without the second voice: " + r.said);
   r = await send("tvideo", "plain", ["audio > refaudio1", "image > ref1"]);

@@ -72,7 +72,7 @@ function extractFunction(src, name) {
     ["livePrice signature accepts the node",
       /function livePrice\(kind, fields, nodeFilter, n\)\{/],
     ["livePrice counts wired refN ports from the node",
-      /refs:refCount, refVideos \} = n && ty \? videoRefCounts\(n\.type, it, fields\.modelOpts, graph\.links\.filter\(l=> l\.to\.node===n\.id\)/],
+      /wiredRefs = n && ty \? videoRefCounts\(n\.type, it, fields\.modelOpts, graph\.links\.filter\(l=> l\.to\.node===n\.id\)\.map\(l=> l\.to\.port\)\) : \{ refs:0, refVideos:0 \}, refCount = wiredRefs\.refs;/],
     // The trailing { params, defaults } is the untouched-audio catalog context.
     // refCount (not a hardcoded false), videoWired, and nodeFilter stay required.
     ["livePrice forwards refCount (not hardcoded false) to videoUnitUsd",

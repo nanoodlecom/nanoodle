@@ -813,6 +813,7 @@ I18N.fr = {
   "{node}: {model} needs “{port}”. Connect it or pick another model.":"{node} : {model} a besoin de « {port} ». Connectez-le ou choisissez un autre modèle.",
   "{node}: {model} takes an end frame or references, not both. Remove one of them.":"{node} : {model} accepte une image de fin ou des références, pas les deux. Retirez l’un des deux.",
   "This model needs “{port}”. Connect it or pick another model.":"Ce modèle a besoin de « {port} ». Connectez-le ou choisissez un autre modèle.",
+  "This model takes an end frame or references, not both. Remove one of them.":"Ce modèle accepte une image de fin ou des références, pas les deux. Retirez l’un des deux.",
   "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":"« {port} » a besoin d’une liste JSON, comme {example}. Corrigez le texte et relancez.",
   "one prompt for each shot, as a JSON list — write it in a Text step or let an LLM step write it":"un prompt par plan, dans une liste JSON — écrivez-la dans une étape Texte ou laissez une étape LLM l’écrire",
   "shots (JSON)":"plans (JSON)",

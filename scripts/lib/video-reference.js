@@ -65,7 +65,7 @@ function videoListedUsd(p, f, run){
   // The listed names that fit, narrowed by the words that describe this run.
   const pick = (re)=>{
     let keys = Object.keys(p).filter(k=> re.test(k));
-    for(const [word, on] of [["reference_video", run.refVideos>0], ["with_audio", run.audio], ["fast", tier==="fast"], ["turbo", tier==="turbo"], ["image_to_video", run.image]]){
+    for(const [word, on] of [["reference_video", run.refVideos>0 || run.video], ["with_audio", run.audio], ["fast", tier==="fast"], ["turbo", tier==="turbo"], ["image_to_video", run.image]]){
       const fit = keys.filter(k=> k.includes(word)===!!on); if(fit.length) keys = fit; }
     return keys[0];
   };
@@ -83,7 +83,7 @@ function videoListedUsd(p, f, run){
   if(minute!=null) return minute * Math.ceil(dur/60);
   const key = pick(/^(?!.*(minimum|maximum|transition|source|input)).*per_(requested_)?second(_by_resolution|_by_mode_and_resolution)?$|^pricePerSecond$/);
   const each = key ? rate(p[key]) : null; if(each==null) return null;
-  const secs = Math.max(_num(p.minimum_seconds ?? p.minimum_billable_duration) || 0, Math.min(dur, _num(p.maximum_seconds ?? p.maximum_billable_duration) || dur));
+  const secs = Math.max(_num(p.minimum_seconds ?? p.minimum_billable_duration ?? (key.includes("reference_video") ? p.reference_video_minimum_billable_duration : null)) || 0, Math.min(dur, _num(p.maximum_seconds ?? p.maximum_billable_duration) || dur));
   const source = run.video ? rate(p.source_video_per_second ?? p.input_video_per_second) : null;
   if(source!=null && p.video_edit_billing) return least(source*secs);   // an edit is billed by the clip alone
   const both = run.video && /\(source-video seconds \+ output/i.test(p.billing || "");
@@ -91,22 +91,51 @@ function videoListedUsd(p, f, run){
   return least(Math.max(each*secs*(both ? 2 : 1) + (source || 0)*dur, (floor || 0)*secs));
 }
 
-// An edit can have a rate of its own, and so can wired references. A clip that goes in is often billed for its own
-// seconds too: its length isn't known before the run, so it counts as long as the new video.
-// clip: something is wired into the step's video port. f.refs and f.refVideos: how many references are wired.
+// An edit, a longer clip, borrowed motion and wired references can each have a rate of their own, and a clip that goes
+// in is often billed for its own seconds too. Its length isn't known before the run, so each wired clip counts as long
+// as the new video. clip: something is wired into the step's video port. f.refs and f.refVideos: how many references are
+// wired. null: the entry has no such rule, so the new video alone is billed.
 function videoJobUsd(p, f, dur, clip){
-  const at = (v)=> v && typeof v==="object" ? pickByRes(v, f.resolution, p.default_resolution) : _num(v);
-  const edit = clip && p.output_per_second==null && !/extend/i.test(String((f.modelOpts || {}).mode || "")) ? at(p.video_edit_per_second_by_resolution) : null;
-  if(edit!=null) return edit*dur*(/input plus output/i.test(p.video_edit_billing) ? 2 : 1);
-  if(!(f.refs>0 || f.refVideos>0) || p.lora && videoLoraOn(f)) return null;
-  const job = at(p.reference_mode && p.reference_mode.per_second);
-  if(job!=null || !f.refVideos) return job==null ? null : job*dur;
-  const counted = at(p.video_input_per_counted_second_by_resolution);
-  if(counted!=null) return counted*2*dur;
-  const own = "text_to_video_with_reference_video_", all = /reference video/i.test(p.formula || "") ? at(p.per_second) : null;
+  const at = (v)=> v && typeof v==="object" ? pickByRes(v.per_second_by_resolution || v, f.resolution, p.default_resolution) : _num(v);
+  const o = f.modelOpts || {}, job = String(o.mode && o.mode!=="auto" ? o.mode : o.task || "");
+  const longer = /extend/.test(job), refs = /reference/.test(job);
+  if(clip){
+    const moved = /motion/.test(job) ? at(p.motion_control ?? p.motion_control_per_second_by_resolution) : null;
+    if(moved!=null) return moved*dur;
+    // MiniMax H3 bills "auto" by its output rate, so its edit and extend rates wait until the job is named.
+    const own = longer ? p.video_extend ?? p.video_extend_per_second_by_resolution
+      : !refs && (p.output_per_second==null || /edit/.test(job)) ? p.video_edit ?? p.video_edit_per_second_by_resolution : null;
+    const both = longer ? /source/i.test((own && own.billing) || "") : /input plus output/i.test(p.video_edit_billing);
+    if(at(own)!=null) return at(own)*dur*(both ? 2 : 1);
+  }
+  // Without an edit rate the clip is one more reference video.
+  const clips = (clip && (refs || !(p.video_edit ?? p.video_edit_per_second_by_resolution)) ? 1 : 0) + (f.refVideos || 0);
+  if(!(clips || f.refs>0) || p.lora && videoLoraOn(f)) return null;
+  const named = longer ? null : at((p.reference_mode || {}).per_second);
+  if(named!=null) return named*dur;
+  // "5 reference seconds plus generated output seconds", "first up to 5 seconds of input video plus …"
+  const rule = (p.mode_billing || {})[clips ? "reference_to_video_with_video" : "reference_to_video_image_only"] || "", more = /(\d+)[^.]* seconds.* plus /.exec(rule);
+  if(more) return at(p.per_second_by_resolution)*(dur + (/up to/.test(rule) ? Math.min(+more[1], dur) : +more[1]));
+  if(!clips) return null;
+  const says = [p.billing, p.note, p.formula, p.video_reference_billing, p.reference_video_billing].join(" ");
+  const cap = /(\d+) ?s(?:econds)? (?:combined|total)|capped at (\d+)/i.exec(says) || [];
+  const most = _num(p.max_reference_video_seconds ?? p.maximum_reference_video_seconds ?? (p.with_video_reference || {}).max_reference_seconds ?? cap[1] ?? cap[2]);
+  const secs = Math.min(clips*dur, most || Infinity);
+  const counted = longer ? null : at(p.video_input_per_counted_second_by_resolution);
+  if(counted!=null) return counted*(dur + Math.max(dur, secs));
+  const mixed = at(p.with_video_reference ?? p.video_reference_per_second_by_resolution);
+  if(mixed!=null) return mixed*(dur + Math.max(p.with_video_reference ? Math.ceil(2*dur/3) : 0, secs));
+  const own = "text_to_video_with_reference_video_", all = !longer && /\+[^.]*reference[ -]video/i.test(says) ? at(p.per_second ?? p.per_second_by_resolution) : null;
   const input = all ?? at(p.reference_video_input_per_second ?? p[own+"input_per_second"] ?? p.input_video_per_second_by_resolution);
   const output = all ?? at(p[own+"output_per_second"] ?? p.output_per_second ?? p.per_second_by_resolution);
-  return input==null || output==null ? null : Math.max(input+output, at(p[own+"minimum_per_output_second"]) || 0)*dur;
+  return input==null || output==null ? null : Math.max(input*secs + output*dur, (at(p[own+"minimum_per_output_second"]) || 0)*dur);
+}
+
+// What wired reference pictures add to the bill: a fee for each, or only for those past the included ones.
+function videoRefFeeUsd(p, f){
+  const each = _num(p.reference_image_price ?? (p.reference_mode || {}).per_reference_image);
+  if(each!=null) return each*(f.refImages || 0);
+  return p.extra_reference_image==null || videoLoraOn(f) ? 0 : _num(p.extra_reference_image)*Math.max(0, (f.refImages || 0) - (_num(p.included_reference_images) || 0));
 }
 
 // The last resort for an entry nothing above understands: its lowest price. A name with "second" in it scales with
@@ -185,12 +214,11 @@ function videoModeOK(type, it, key, value){
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
   if(/^(two|multi)$/.test(v)) return type==="lipsync";
   if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
-  if(/^(edit|video-edit|extend|video-extend|hdr)$/.test(v)) return edit;   // these start from a clip
+  if(/^(edit|video-edit|extend|video-extend|motion-control|hdr)$/.test(v)) return edit;   // these start from a clip
   if(v==="image") return !edit;
   if(v==="layout-to-render") return false;   // no step has a port for its look picture
   if(v==="text-to-video") return type!=="ivideo" && !edit;
   if(v==="image-to-video") return type==="ivideo";
-  if(v==="motion-control") return edit && /motion.control/i.test(videoSays(it, videoListKey(it, "ref")));
   // On Video edit the clip is what such a mode refers to, unless the entry keeps its clip and its references apart.
   if(/^reference(-to-video)?$/.test(v)) return edit
     ? !("videoUrl" in it.params && videoListKey(it, "refvideo") && !videoAlias(it, videoListKey(it, "refvideo"), "videoUrl"))
@@ -198,15 +226,17 @@ function videoModeOK(type, it, key, value){
   return true;
 }
 // The setting that picks the job: { key, value, def }, or null. refs: something is wired into a reference port.
-// A catalog default this step can't feed gives way to the first job it can, and wired references to the job that uses them.
+// A catalog default this step can't feed gives way to the job a saved task names, else to the first job the step can
+// feed, and wired references to the job that uses them.
 function videoMode(type, it, opts, refs){
   if(type==="lipsync" || !it || !it.params) return null;
   const jobs = (k)=> ((it.params[k] || {}).options || []).map(o=> o && o.value).filter(v=> v!=null && v!=="").map(String);
   const key = ["generation_mode","mode"].find(k=> jobs(k).some(v=> /-to-video$|^(reference|edit|extend)$/.test(v)));
   if(!key) return null;
   const kept = jobs(key).filter(v=> videoModeOK(type, it, key, v)), def = String((it.defaults || {})[key] ?? it.params[key].default ?? "");
-  const saved = opts && opts[key]!=null ? String(opts[key]) : "";
-  let value = kept.includes(saved) ? saved : kept.includes(def) || !kept.length ? def : kept[0];
+  const saved = opts && opts[key]!=null ? String(opts[key]) : "", task = String((opts && opts.task) || "");
+  let value = kept.includes(saved) ? saved : kept.includes(def) || !kept.length ? def
+    : task ? kept.find(v=> task==="generate" ? !/(edit|extend)$/.test(v) : v.endsWith(task)) || def : kept[0];   // no such job: the task goes out alone
   if(refs && type!=="vedit" && !/^(auto|reference)/.test(value)) value = kept.find(v=> /^reference/.test(v)) || value;
   return { key:key, value:value, def:def };
 }
@@ -258,12 +288,17 @@ function videoPorts(type, it, opts){
     // Video edit sends its clip as videoUrl. Where that is another name for the list, a second clip would replace the first.
     if(edit && word==="refvideo" && Object.keys(p).some(k=> videoAlias(it, k, "videoUrl") && videoAlias(it, k, key))) continue;
     let cap = videoListMax(it, key) || (word==="ref" ? refMaxFor(it.id, it.pricing) : 3);
-    if(word==="ref" && type==="ivideo" && /\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;   // the start image is one of them
+    if(word==="ref" && type==="ivideo"){   // the start image can be one of them, and so can the end frame
+      const says = Object.keys(p).filter(k=> videoAlias(it, k, key)).map(k=> videoSays(it, k)).join(" ");
+      if(/images and [^.]*(start|end)[^.]*\bshare\b/i.test(says)) cap -= out.endframe ? 2 : 1;
+      else if(/\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;
+    }
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
     out[word] = { key:key, cap:cap };
   }
+  // No port for a list that must replace the prompt: these steps always send one.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
-    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key };
+    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key) && !/\beither prompt or\b/i.test(videoSays(it, key))) out[key] = { key:key };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -276,29 +311,32 @@ function videoPorts(type, it, opts){
   }
   return out;
 }
-// The wired references a price depends on: { refs: pictures and sounds, refVideos }. ports: the names of the wired ports.
+// The wired references a price depends on: { refs: pictures and sounds, refImages, refVideos }. ports: the names of the wired ports.
 function videoRefCounts(type, it, opts, ports){
   const takes = videoPorts(type, it, opts), used = ports.filter(p=> VIDEO_LIST_PORT_RE.test(p) && takes[videoPortWord(p)]);
-  const clips = used.filter(p=> videoPortType(p)==="video").length;
-  return { refs:used.length-clips, refVideos:clips };
+  const count = (kind)=> used.filter(p=> videoPortType(p)===kind).length, clips = count("video");
+  return { refs:used.length-clips, refImages:count("image"), refVideos:clips };
 }
 // The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
 function videoRunPorts(type, it, opts){
   return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
     refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" },
-    multi_prompt:{ key:"multi_prompt" }, element_list:{ key:"element_list" }, keyframes:{ key:"keyframes" } };
+    ...Object.fromEntries(["multi_prompt","element_list","keyframes","presenter_image","presenter_audio","guest_image","guest_audio"].map(k=> [k, { key:k }])) };
 }
+// The wires that bring something. An optional input that was left empty brings "", and counts as not wired.
+const videoFilled = (inp)=> Object.keys(inp).filter(k=> inp[k]!=null && inp[k]!=="");
 // What a run can't do with these wires, or null: { port, why:"missing" | "both" }. wired: the names of the wired ports.
 function videoWireProblem(type, it, opts, wired){
   const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !wired.includes(k));
   if(missing) return { port:missing, why:"missing" };
-  const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k));
+  const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k) && ports[videoPortWord(k)]);
   return both && !/combined with reference/i.test(videoSays(it, "end_image")) ? { port:"endframe", why:"both" } : null;
 }
 // The model options to send. They name the job when the catalog's default is one this step can't feed, or when
-// wired references need another one. Otherwise they are the saved options, untouched.
+// wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
+// { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
-  const job = videoMode(type, it, opts, Object.keys(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
+  const job = videoMode(type, it, opts, videoFilled(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
   if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
   return Object.assign({}, opts, { [job.key]:job.value });
 }
@@ -310,18 +348,19 @@ function videoJsonList(it, port, text){
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
-// Stop before anything is paid when the model can't do without an input that has nothing in it.
-function needVideoInputs(ports, inp){
-  const port = Object.keys(ports).find(k=> ports[k].required && !inp[k]);
-  if(port) throw new Error(t("This model needs “{port}”. Connect it or pick another model.").replace("{port}", modelPortName(port)));
+// Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
+// out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
+function videoInputError(type, it, opts, inp){
+  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp));
+  return !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
+    .replace("{port}", modelPortName(bad.port));
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
 // address to send: a public link where there is one, else the file. note(msg) reports what is left out.
 async function withVideoWires(type, it, opts, inp, link, note){
-  const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k) && inp[k]!=null && inp[k]!=="").sort((a,b)=> portIdx(a)-portIdx(b));
-  const ports = videoRunPorts(type, it, opts.extra);
-  if(it && it.params) needVideoInputs(ports, inp);
+  const wired = videoFilled(inp).filter(k=> isVideoExtraPort(type, k)).sort((a,b)=> portIdx(a)-portIdx(b));
   if(!wired.length) return opts;
+  const ports = videoRunPorts(type, it, opts.extra);
   if(type==="lipsync" && ports.audio2){ ports.audio = { key:"left_audio" }; wired.unshift("audio"); }   // two people: the avatar's own sound port is the left voice
   const out = Object.assign({}, opts), extra = out.extra = Object.assign({}, opts.extra), lists = {}, unused = new Set();
   for(const port of wired){
@@ -333,7 +372,7 @@ async function withVideoWires(type, it, opts, inp, link, note){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
       const d = it && it.params && it.params[spec.key] || {}, says = (d.label || "") + " " + (d.description || "");
       if(/\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says) && files.some(f=> !/^https?:/.test(f)))
-        throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", modelPortName(port)));
+        throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port)));
     }
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
     else if(word==="endframe" && spec.key==="last_image") out.last_image = files[0];
@@ -353,7 +392,7 @@ async function withVideoWires(type, it, opts, inp, link, note){
 // The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
 function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
   const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
-  if(!wired.length){ if(it && it.params) needVideoInputs(videoPorts(type, it, opts), inp); return inp; }
+  if(!wired.length) return inp;
   const rest = Object.assign({}, inp), send = ctx.video;
   for(const k of wired) delete rest[k];
   ctx.video = async (model, prompt, opts, image)=> send(model, prompt, await withVideoWires(type, it, opts, inp, link, note), image);
