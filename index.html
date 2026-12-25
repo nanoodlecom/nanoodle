@@ -12010,7 +12010,7 @@ function refreshMusicFiles(n){
   for(const port of NODE_TYPES.music.fileInputs){
     const why = wired(port) ? refusedWire(picked, port) : "";
     if(!wired(port) && !musicFileKey(params, port)) continue;
-    col.insertAdjacentHTML("beforeend", `<div class="prow filerow${why?" off":""}"><i class="port ${port}${why?" disabled":""}" data-node="${esc(n.id)}" data-port="${port}" data-dir="in" data-ptype="${port}" title="${esc(why || t(MUSIC_FILE_TIPS[port]))}"></i><span>${port}</span></div>`);
+    col.insertAdjacentHTML("beforeend", `<div class="prow filerow${why?" off":""}"><i class="port ${port}${why?" disabled":""}" data-node="${esc(n.id)}" data-port="${port}" data-dir="in" data-ptype="${port}" title="${esc(why || t(MUSIC_FILE_TIPS[port]))}"></i><span>${esc(t(port))}</span></div>`);
     if(!why) col.lastElementChild.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   }
   // The length the model takes when none is typed is another one with a video.
