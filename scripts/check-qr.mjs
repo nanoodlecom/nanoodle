@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// The QR code card, offline: the code writer against known codes, the tones, one small drawing by the network, and
+// that the editor and the player both know the card. scripts/smoke-qr.mjs draws whole codes in a browser.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { LOOKS, PLACES, QUIET, code, contents, qr, readBack, shortfall, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
+import * as texture from "../vendor/texture/texture.mjs";
+import { loadEngine } from "./play-engine.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
+
+const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const source = read("vendor/qr/qr.mjs"), editor = read("index.html"), player = read("play.html");
+let n = 0; const ok = (v, what) => { assert.ok(v, what); n++; };
+
+// ---- what goes in --------------------------------------------------------------------------
+for (const [typed, held] of [["nanoodle.com", "https://nanoodle.com"], [" https://a.co/x?y=1#z ", "https://a.co/x?y=1#z"], ["WIFI:T:WPA;S:Home;P:secret;;", "WIFI:T:WPA;S:Home;P:secret;;"], ["nano:nano_1abc?amount=1", "nano:nano_1abc?amount=1"], ["me@home.com", "me@home.com"], ["Table 4", "Table 4"]]) { assert.equal(contents(typed), held); n++; }
+for (const none of ["", "  \n", null, undefined]) { assert.throws(() => contents(none), /Type a link/); n++; }
+
+// ---- the code writer ------------------------------------------------------------------------
+// Every size and level the card can reach was read back with zxing-cpp when these sums were taken. Same text, same squares.
+const SUMS = [
+  [1, 3, "H", "133f87d19c86"],
+  [25, 3, "Q", "d642d5697dec"],
+  [33, 3, "M", "c1df86fc52fb"],
+  [43, 4, "Q", "2d6d34f9de16"],
+  [47, 4, "M", "5f10c13a6534"],
+  [63, 5, "M", "3aca5ea208ea"],
+  [85, 6, "M", "516cdad810a1"],
+  [107, 7, "M", "68562b4ebc31"],
+  [123, 8, "M", "64a4083c6d2d"],
+  [153, 9, "M", "02941c0cab64"],
+  [181, 10, "M", "d5f7a8036834"],
+  [214, 11, "M", "91e210e27a4b"],
+  [252, 12, "M", "114c7a37250b"],
+  [288, 13, "M", "e75f4e785ba8"],
+  [332, 14, "M", "5dc22b3b9d08"],
+  [363, 15, "M", "e43d51692ed8"],
+  [413, 16, "M", "2b82881c4fb5"],
+  [451, 17, "M", "6aaa7b3f9fb0"],
+  [505, 18, "M", "b2b4701cabeb"],
+  [561, 19, "M", "00975b8bec6b"],
+  [625, 20, "M", "8e324e6ea3fa"],
+];
+for (const [bytes, version, level, sum] of SUMS) {
+  const c = qr("https://nanoodle.com/".padEnd(bytes, "aZ9-").slice(0, bytes));
+  assert.deepEqual([c.version, c.level, createHash("sha256").update(c.modules).digest("hex").slice(0, 12)], [version, level, sum]); n++;
+}
+assert.throws(() => qr("x".repeat(667)), /too long/); ok(qr("x".repeat(666)).version === 20, "666 bytes fit");
+const link = qr("https://nanoodle.com"), squares = squaresFor(link), side = link.size + 2 * QUIET;
+ok(squares.length === side * side && squares.slice(0, side * QUIET).every((v) => !v) && squares[QUIET * side + QUIET] === 1, "four empty squares all round");
+
+// ---- tones -----------------------------------------------------------------------------------
+const cell = 9, W = side * cell, paint = (tone) => { const d = new Uint8ClampedArray(W * W * 4).fill(255); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = (y / cell | 0) * side + (x / cell | 0), v = tone(i, squares[i], x, y); for (let c = 0; c < 3; c++) d[(y * W + x) * 4 + c] = Array.isArray(v) ? v[c] : v; } return d; };
+const good = paint((i, on) => on ? 60 : 210);
+ok(readBack(good, W, squares, cell, 0, 0).ok, "a clear code reads"); ok(shortfall(tones(good, W, side, cell, 0, 0), squares).every((v) => v === 0), "and asks for nothing more");
+const lost = new Set([...squares.keys()].filter((i) => squares[i] && i % 11 === 0)), bad = paint((i, on) => on && !lost.has(i) ? 60 : [220, 205, 190]);
+ok(!readBack(bad, W, squares, cell, 0, 0).ok, "one with dark squares missing is refused");
+const short = shortfall(tones(bad, W, side, cell, 0, 0), squares); ok([...short.keys()].every((i) => (short[i] > .1) === lost.has(i)), "and exactly those are asked for again");
+tint(bad, W, squares, cell, 0, 0); ok(readBack(bad, W, squares, cell, 0, 0).ok, "tinting them is enough");
+{ const [i] = lost, p = ((i / side | 0) * cell * W + (cell >> 1) * W + i % side * cell + (cell >> 1)) * 4; ok(bad[p] > bad[p + 1] && bad[p + 1] > bad[p + 2] && bad[p] < 110, "and a tinted square keeps its hue"); }
+ok(!readBack(paint((i, on) => on ? 120 : 160), W, squares, cell, 0, 0).ok, "too little contrast is refused");
+
+// ---- the network draws both materials ---------------------------------------------------------
+const w = await texture.decodeWeights(JSON.parse(read("vendor/texture/texture-net.json")));
+const draw = (dark, light, sq, c, size) => { const g = texture.generateJS(w, texture.code(w, { particle: light }), 1, size / 16, size / 16, undefined, 1, dark < 0 ? null : texture.growing(w, { dark, squares: sq, cell: c }, size)); let s; while (!(s = g.next()).done); return s.value; };
+const four = Float32Array.of(1, 0, 0, 1);
+for (const [name, look] of Object.entries(LOOKS)) if (look) {
+  ok(look.dark < texture.PARTICLES && look.light < texture.PARTICLES, name + " names two rows");
+  const L = tones(draw(look.dark, look.light, four, 48, 96), 96, 2, 48, 0, 0, .2);
+  ok(Math.max(L[0], L[3]) + .3 < Math.min(L[1], L[2]), `${name}: dark squares dark, light ones light (${[...L].map((v) => v.toFixed(2))})`);
+}
+const alone = Buffer.from(draw(-1, 273, null, 0, 64)), all = (v) => Buffer.from(draw(361, 273, new Float32Array(16).fill(v), 16, 64));
+ok(alone.equals(all(0)), "with no dark squares it is the light material, to the byte"); ok(!alone.equals(all(1)), "and with only dark ones it is not");
+{ const dark = Buffer.from(draw(-1, 361, null, 0, 64)), grown = all(1); let far = 0; dark.forEach((v, i) => { far = Math.max(far, Math.abs(v - grown[i])); }); ok(far <= 2, "but the dark material, within rounding: " + far); }
+
+// ---- registered everywhere ----------------------------------------------------------------------
+ok(typeof code === "function" && editor.split("vendor/qr/qr.mjs").length === 2, "the editor names the module once, inside the card's run");
+ok(/\n  qr: \{\n    em:"[^"]+", title:"QR code"/.test(editor) && /\n    qr: \{\n      em:"[^"]+", title:"QR code"/.test(player) && /qr:'QR code'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.qr, "in the editor, the player, the share card and the icons");
+ok([editor, player].every((h) => h.includes('qr:"text look place"')), "both accept the same wires");
+const options = (html, key) => [...html.matchAll(/\[\["[^\n]*?\]\]/g)].map((m) => { try { return JSON.parse(m[0]); } catch { return []; } }).filter((l) => l[0]?.[0] === key);
+for (const [key, names] of [["snow", Object.keys(LOOKS)], ["bottom right", [...PLACES]]]) for (const html of [editor, player]) { assert.deepEqual(options(html, key).map((l) => l.map((o) => o[0])), [names]); n++; }
+const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 5, "found the card's messages: " + spoken.length);
+for (const s of [...spoken, "Couldn’t load the QR code maker. Check your connection and run it again.", "Link or text", "Look", "Place on the picture", ...options(editor, "snow")[0].map((o) => o[1]), ...options(editor, "bottom right")[0].map((o) => o[1])]) {
+  ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
+  ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
+}
+{ // the script that a preview or a downloaded app holds
+  const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack([source, read("vendor/texture/texture.mjs"), '{"weights":1}']);
+  ok(!/^(import|export)\b/m.test(script), "it is a plain script"); ok(!script.includes("import.meta"), "nothing in it asks for a module's own address");
+  const window = {}, blobs = [], workers = []; class Worker { constructor(...a) { workers.push(a); } postMessage() {} }
+  vm.runInNewContext(script, { window, Worker, DecompressionStream, AbortController, URL: Object.assign(function (...a) { return new URL(...a); }, { createObjectURL: (b) => { blobs.push(b); return "blob:x"; } }), TextEncoder, Blob });
+  ok(typeof window.NoodleQr.code === "function" && typeof (await window.NoodleQr.texture()).render === "function", "and it runs");
+  // A sandboxed app can't start a module worker from a blob, so the worker has to run as a plain script too.
+  (await window.NoodleQr.texture()).load().catch(() => {});
+  ok(workers.length === 1 && workers[0][0] === "blob:x" && workers[0][1].name && workers[0][1].type !== "module", "its worker is a plain script");
+  const out = [], heard = (...keys) => new Promise((done) => { const look = () => { const m = out.find((m) => keys.some((k) => m[k])); m ? done(m) : setTimeout(look, 10); }; look(); });
+  const scope = { WorkerGlobalScope: { [Symbol.hasInstance]: () => true }, name: workers[0][1].name, postMessage: (m) => out.push(m), setTimeout, performance, MessageChannel, TextDecoder, TextEncoder, DecompressionStream, Response, Blob, atob, btoa, URL, DOMException, console, fetch: async () => { throw new Error("offline"); } };
+  scope.self = scope; vm.runInNewContext(await blobs[0].text(), scope);
+  scope.onmessage({ data: { load: "x", path: "js", bytes: new TextEncoder().encode(read("vendor/texture/texture-net.json")).buffer } });
+  ok(!(await heard("ready", "failed")).failed, "which starts with the weights it is handed: " + JSON.stringify(out[0]));
+  scope.onmessage({ data: { id: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
+  const drawn = await heard("pixels", "error"); ok(drawn.pixels?.length === 32 * 32 * 4, "and draws: " + drawn.error);
+}
+{ // the app: what it asks for and what it lets people change
+  const app = loadEngine(), graph = (...wires) => app.materialize({ v: 1, nodes: [{ id: "u", type: "upload", x: 0, y: 0, fields: {} }, { id: "t", type: "text", x: 0, y: 0, fields: {} }, { id: "q", type: "qr", x: 0, y: 0, fields: {} }], links: wires.map(([from, port, to], i) => ({ id: "l" + i, from: { node: from, port }, to: { node: "q", port: to } })) });
+  const asks = (g) => [...app.deriveInputs(g)].filter((i) => i.nodeId === "q").map((i) => i.label), sets = (g) => [...app.deriveSettings(g)].filter((i) => i.nodeId === "q").map((i) => i.field).join();
+  assert.deepEqual(asks(graph()), ["Link or text"]); assert.deepEqual(asks(graph(["t", "text", "text"])), []); n += 2;
+  ok(app.deriveInputs(graph(["u", "image", "image"])).find((i) => i.nodeId === "u").label === "Picture", "a wired picture is asked for by its part");
+  assert.deepEqual([sets(graph()), sets(graph(["u", "image", "image"]))], ["look", "look,place"]); n++;
+  ok(app.runRequirements(graph()).local === true, "it needs no key");
+}
+console.log(`✓ check-qr: ${n} checks`);

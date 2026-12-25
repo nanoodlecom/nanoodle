@@ -2020,6 +2020,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-image" data-kind="image" d="M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"/>
   <path id="step-drawing-edit" data-kind="image" d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"/>
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
+  <path id="step-drawing-qr" data-kind="image" d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
   <path id="step-drawing-lettering" data-kind="image" d="M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
@@ -7359,6 +7360,10 @@ function refreshSliceOutputs(source){
       refreshSliceOutput(n);
   }
 }
+// Where the code goes only matters once a picture is connected.
+function refreshQrCards(){
+  for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
+}
 // On a Lettering card a connected picture takes the place of a color, so that control goes away.
 function refreshLetteringCards(){
   for(const n of graph.nodes) if(n.type==="lettering" && n.el)
@@ -7797,6 +7802,26 @@ const NODE_TYPES = {
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
       return out;
+    }
+  },
+
+  qr: {
+    em:"🔳", title:"QR code", desc:"A code people can scan, grown from hedges, marble or cloth", group:"Image",
+    kw:"qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth",
+    inputs:[{name:"image", type:"image", label:"picture"}],
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    body:(n)=>`
+      <div><label>Link or text</label><textarea data-f="text" style="min-height:44px" placeholder="https://example.com">${esc(n.fields.text||"")}</textarea></div>
+      <div><label>Look</label><select data-f="look">${optsHTML([["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], n.fields.look||"snow")}</select></div>
+      <div data-qr-place hidden><label>Place on the picture</label><select data-f="place">${optsHTML([["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], n.fields.place||"bottom right")}</select></div>
+      <div class="fhint">Scan it with your phone before you print it.</div>`,
+    async run(n, inp){
+      const url = "./vendor/qr/qr.mjs", Q = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      let T; textureRedraws++;   // keeps the Texture maker's worker while this draws. See drawSharedTexture.
+      const texture = async ()=> T ||= await loadTextureModule().catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, texture, signal:runSignal(n.id),
+        onProgress:v=>setNodeProgress(n, `${t("running…")} ${Math.round(v*100)}%`) }) }; }
+      finally{ if(!--textureRedraws && !textureMaker) T?.dispose(); }
     }
   },
 
@@ -11369,6 +11394,7 @@ function refreshPortFills(){
   if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
+  if(typeof refreshQrCards==="function") refreshQrCards();
   if(typeof refreshLetteringCards==="function") refreshLetteringCards();
   try{ syncRunFailPort(); }catch(_){}
 }
@@ -13781,7 +13807,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", resize:"mode width height", lettering:"text font finish color backgroundColor",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -25560,6 +25586,8 @@ $("signout").onclick = ()=> setKey(null);
       note:"Wire a model or rigged GLB into model. One frame uses its rest pose or a named clip’s start. Multiple frames sample a named clip or the first animation and pack the bottom-to-top tile strips into an animated PNG on sheet. image is a preview." },
     "sprite-stack-render":{ fields:{ yaw:"degrees", pitch:"0–90 degrees", spacing:"0–4", scale:"1–8", turntable:"boolean",
       duration:"0.25–30 seconds", fps:"1–60", yawStart:"degrees", yawEnd:"degrees" }, note:"Wire slice-3d.sheet into sheet. An animated sheet produces a fixed-yaw MP4 by default. Enable turntable to rotate while the poses play." },
+    qr:{ main:"text", fields:{ text:"the link, wallet address or words to put in the code", look:"snow (hedges in snow, default) | lawn | marble | walnut | velvet | cotton | plain (black and white)", place:"with image wired: bottom right (default) | bottom left | top right | top left | center" },
+      note:"Free, on the device. Without image the result is a 1024 px code. With image the code is set on that picture and still scans, so put this step last, after image or edit: a picture model that redraws the code can break it." },
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
     lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
