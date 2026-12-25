@@ -3589,8 +3589,7 @@ const VIDEO_IMG_ROLE_KEYS = { last:["last_image","end_image"], refs:["reference_
 //     (2026-11-06): video-models params are duration/resolution/aspect_ratio/mode only; marketing
 //     /api/models sets supportsLastImage:true. Drop v1.1/v1.2 once NanoGPT lists the param.
 //     minimax/h3-max-turbo: live-verified 2026-10-22 (the same still on image + endframe came back
-//     as a closed loop, last frame 1.2/255 from the first). Its catalog entry now lists lastImageUrl, a
-//     key VIDEO_IMG_ROLE_KEYS doesn't read yet, so it rides the family list like h3-max.
+//     as a closed loop, last frame 1.2/255 from the first).
 const VIDEO_REF_PRICE_KEYS = ["included_reference_images","extra_reference_image"];
 // A billed `reference_to_video` MODE (Omni v1 / v1.1) is the catalog advertising refs the same way
 // extra_reference_image does for minimax-h3 — no reference_images param. Exact key only; kling-o1's
@@ -3610,7 +3609,9 @@ function modelHasImageRole(n, role){
   if(!m || !m.params) return false;
   if((VIDEO_IMG_ROLE_KEYS[role]||[]).some(k=> k in m.params)) return true;
   if(role==="refs") return videoRefsPriced(m);
-  if(role==="last") return !!m.startEndFrames || VIDEO_LAST_FRAME_FAMILIES.test(String(n.fields.model||""));
+  // Newer entries call the end frame lastImageUrl. The request names it last_image, so the entry has to list
+  // that name as an alias too (HappyWan, MAGI-2, H3 Lite do; Kling 4.0 doesn't, so it stays without the port).
+  if(role==="last") return !!m.startEndFrames || !!m.params.lastImageUrl?.aliases?.includes("last_image") || VIDEO_LAST_FRAME_FAMILIES.test(String(n.fields.model||""));
   return false;
 }
 // Resolve a video node's reference-image port config: does the picked model expose one of the ref-image
@@ -3675,7 +3676,10 @@ function imageInputDefs(n){
   // wired ports + one empty trailing slot, capped at the model's max — but never FEWER than the
   // model requires, so a role model (vto) shows both labelled slots the instant it's picked.
   const count = Math.max(s.min||1, Math.min(maxIdx+1, s.cap));
-  return Array.from({length:count}, (_,i)=> ({ name:s.name(i+1), label:(s.roles && s.roles[i]) || null }));
+  const defs = Array.from({length:count}, (_,i)=> ({ name:s.name(i+1), label:(s.roles && s.roles[i]) || null }));
+  // A wire above the limit keeps a disabled end, so it can be seen and removed (refusedWire stops the run).
+  for(const i of [...new Set(wired)].sort((a,b)=> a-b)) if(i>count) defs.push({ name:s.name(i), disabled:true, over:true });
+  return defs;
 }
 // pull wired image ports out of a run's inp map, in port order (n selects the port family)
 function collectImageInputs(inp, n){
@@ -5087,11 +5091,12 @@ function pruneModelOpts(cur, type, model){
       if(d.required && !choices.includes(d.required)) choices.unshift(d.required);
       if(!Array.isArray(v) || choices.length!==v.length || choices.some((x,i)=>x!==v[i])) cur[d.key] = choices;
     }
-    if(d.type!=="select") continue;
     if(v==null || v==="") continue;
-    const pairs = d.options.map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)]);
-    if(!pairs.some(o=> o[0]===String(v))){
-      const next = nearestDimOption(v, pairs, d.def!=null?String(d.def):(pairs[0]||[""])[0]);
+    // A text box can have a closed list too: `task` names the one job most video models do.
+    const pairs = d.type==="select" ? d.options.map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)])
+      : /^text/.test(d.type) ? selOpts((item.params||{})[d.key]) : [];
+    if(pairs.length && !pairs.some(o=> o[0]===String(v))){
+      const next = pairs.length>1 ? nearestDimOption(v, pairs, d.def!=null?String(d.def):pairs[0][0]) : "";
       if(next==="") delete cur[d.key];
       else cur[d.key] = next;
     }
@@ -5331,9 +5336,11 @@ const SIZE_FALLBACK     = SIZES;                                       // [[valu
 const ASPECT_FALLBACK   = [["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]];
 const DURATION_FALLBACK = [["5","5 sec"],["10","10 sec"]];
 const DIM_NODES = { image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1 };
-// a catalog select param → [[value,label],…] (real options only)
+// a catalog param's choices → [[value,label],…] (real options only). Kling 4.5 Preview lists its
+// resolutions and aspects as a bare `enum`.
 function selOpts(param){
-  return ((param&&param.options)||[]).filter(o=> o && o.value!=="" && o.value!=null)
+  const listed = param?.options?.length ? param.options : (Array.isArray(param?.enum) ? param.enum.map(value=>({ value })) : []);
+  return listed.filter(o=> o && o.value!=="" && o.value!=null)
     .map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)]);
 }
 function paramDef(param, opts){ return (param && param.default!=null) ? String(param.default) : (opts[0]||[""])[0]; }
@@ -7740,10 +7747,9 @@ const NODE_TYPES = {
         if(gaps.length) throw new Error(t("this model needs {n} images ({roles}) — wire all of them")
           .replace("{n}", String(spec.roles.length)).replace("{roles}", spec.roles.map(r=> t(r)).join(", ")));
       }
-      // A model downgrade hides the ports past its max_input_images (imageInputDefs caps what's
-      // RENDERED) but leaves their LINKS, which still collect here — cap the send so we never post
-      // more references than the model composites (a paid call that errors/misbehaves). imgSpec.cap
-      // is the same maxIn the ports are drawn from, so the send matches the UI. No cap → unchanged.
+      // refusedWire stops the run when a wire sits past the model's max_input_images. This cap keeps the
+      // send within it for any caller that skips that check. imgSpec.cap is the same maxIn the ports are
+      // drawn from, so the send matches the UI. No cap → unchanged.
       const cap = spec.cap;
       if(imgs.length > cap){
         toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", imgs.length-cap).replace("{max}", cap), "warn");
@@ -8721,12 +8727,12 @@ function refreshImageInputs(n){
   if(!n.el || !NODE_TYPES[n.type].imageInputs) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.imgrow").forEach(el=> el.remove());
-  const defs = imageInputDefs(withEffectiveModel(n)), multi = defs.length>1;
+  const picked = withEffectiveModel(n), defs = imageInputDefs(picked), multi = defs.length>1;
   defs.forEach((d,i)=>{
     const row = document.createElement("div");
     row.className = "prow imgrow" + (d.disabled?" off":"");
     row.innerHTML = `<i class="port image${d.disabled?" disabled":""}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="image"`
-      + (d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
+      + (d.over?` title="${esc(refusedWire(picked, d.name))}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
       + `<span>${d.label ? esc(d.label) : (multi?("image "+(i+1)):"image")}</span>`;   // role models label the slot (person / garment) — order is load-bearing
     col.appendChild(row);
     translateTree(row);   // localize the disabled-port tooltip (port label stays English, like the static ports)
@@ -8939,31 +8945,30 @@ function modelVideoPort(n, port){
 function pendingVideoPort(n, port){
   return !catalogs.video?.length && modelVideoPort(n, port);
 }
-// What the card calls a port that comes and goes with the model.
+// What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
 function modelPortName(port){
   const [, word, i] = port.match(/^(\D*)(\d*)$/);
-  return t(word==="image" ? "character" : word==="endframe" ? "end frame" : word==="img" ? "image" : word) + (i ? " "+i : "");
+  return t(port==="image" ? "character" : word==="endframe" ? "end frame" : word==="img" ? "image" : word) + (i ? " "+i : "");
 }
-// Why the model on this card can't use the wire at `port`, or "". Sending the request without it would
-// charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
+// Why nanoodle can't send the wire at `port` to the model on this card, or "". Sending the request without it
+// would charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
+// The wording is about nanoodle, not the model: some limits here are our own, below what the provider takes.
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
   const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(port));
-  let ok = true;
-  if(ty.modelKind==="chat") ok = ty.imageInputs && IMG_PORT_RE.test(port) ? modelSupportsImages(n)
-    : ty.audioInput && port==="audio" ? modelSupportsAudio(n)
-    : ty.videoInput && port==="video" ? modelSupportsVideo(n) : true;
+  const images = imgSpec(n);
+  let ok = true, cap = Infinity;
+  if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
+  else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
+  else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(modelVideoPort(n, port)){
-    if(REF_PORT_RE.test(port)){
-      const spec = videoRefSpec(n);
-      if(spec && portIdx(port)>spec.cap) return say("{node}: {model} takes up to {max} reference images. Remove the wire to “{port}” or pick another model.").replace("{max}", spec.cap);
-      ok = !!spec;
-    }
+    if(REF_PORT_RE.test(port)){ const spec = videoRefSpec(n); ok = !!spec; cap = spec?.cap; }
     else ok = port==="image" ? modelTakesCharacter(n) : port==="background" ? videoTakesBackground(n)
       : modelHasImageRole(n, port==="endframe" ? "last" : "keyframes");
   }
-  return ok ? "" : say("{node}: {model} does not use “{port}”. Remove that wire or pick another model.");
+  if(!ok) return say("{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.");
+  return portIdx(port)>cap ? say("{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.").replace("{max}", cap) : "";
 }
 // A wire whose port the model doesn't have ends in a disabled one, so it can be seen and removed.
 function refreshUnusedVideoPorts(n){
@@ -14134,7 +14139,8 @@ async function runGroup(seedIds, ctx){
         const conflict = competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
-        const modelLink = activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
+        // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
+        const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
         const wiredModel = modelLink && String(byId(modelLink.from.node).out[modelLink.from.port]).trim();
         const picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n;
         const refused = activeLinks.map(l=> refusedWire(picked, l.to.port)).find(Boolean);
@@ -14218,8 +14224,8 @@ async function runGroup(seedIds, ctx){
           await Promise.race([n._texture, new Promise(r=> ctl.signal.aborted ? r() : ctl.signal.addEventListener("abort", r, {once:true}))]);
           if(ctl.signal.aborted || (stoppedSeeds.has(id) && seedSet.has(id))){ failed.add(id); setStopped(n); return; }
         }
-        const rn0 = Object.keys(fieldOverrides).length ? { ...n, fields:{...n.fields, ...fieldOverrides} } : n;
-        if(modelLink) rn0.fields = fitModelFields(rn0, wiredModel);
+        const run0 = Object.keys(fieldOverrides).length ? { ...n, fields:{...n.fields, ...fieldOverrides} } : n;
+        const rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel) } : run0;
         // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
         // trimmed to fit rather than sent to a certain 400. Lands before nodeSig so the signature
         // describes what actually goes out — switch the Image node to a tighter model and the run
@@ -17839,7 +17845,7 @@ function applyGraphData(d, opts){
     const unsupportedIds = new Set(graph.nodes.filter(n=>n._unsupportedNode).map(n=>n.id));
     const unsupportedTargets = new Set(graph.links.filter(l=>unsupportedIds.has(l.from.node)).map(l=>l.to.node));
     graph.nodes.forEach(n=>{
-      if(!unsupportedTargets.has(n.id)){ recompactImageLinks(n); recompactVideoLinks(n); }
+      if(!unsupportedTargets.has(n.id)){ recompactImageLinks(n); recompactVideoLinks(n); recompactRefLinks(n); }
       refreshImageInputs(n); refreshVideoInputs(n);
       if(n.type==="model3d") refreshModel3dPorts(n);
     });

@@ -145,7 +145,7 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function dimOptionsFromItem(type, m){"),
+    block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m){"),
     block(PLAY, "function snapImageSize(n, raw){"),
   ].join("\n");
   const ctx = { console, Math };

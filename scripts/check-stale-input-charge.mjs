@@ -163,7 +163,7 @@ function bindWorld(world, opts = {}) {
     AUDIO_PARAMS: {},
     graph: { links: world.links, nodes: Object.values(world.nodes) },
     catalogs: {}, catItem: () => null,   // no catalog here, so no wire can be judged
-    imgSpec: () => ({ re: /never/ }), VID_PORT_RE: /^vid\d+$/,
+    imgSpec: (n) => ({ re: n.type === "touchup" ? /^image\d*$/ : /never/, capable: true, cap: 1 }), VID_PORT_RE: /^vid\d+$/,
     nodeSig: opts.nodeSig || (() => 0), isSeeded: () => false, showResult: () => {}, rerenderNode: () => {}, CTX: {},
     // prompt-length caps (PROMPT LENGTH CAPS): identity here — this harness is about stale inputs
     // reaching a paid call, not about how long the prompt that reaches it is.
@@ -274,13 +274,14 @@ for(const held of [true, false]){
       choice: { inputs: [], outputs: [{ name: "text", type: "text" }], async run(n) { return { text: n.fields.selected }; } },
       llm: { inputs: [], outputs: [{ name: "text", type: "text" }], modelKind: "chat", async run() { paid.push("pick"); return { text: named }; } },
       tvideo: { inputs: [], refInputs: true, modelKind: "video", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "CLIP" }; } },
+      touchup: { inputs: [], imageInputs: { multi: true }, modelKind: "image", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "EDITED" }; } },
       reader: { inputs: [], videoInput: true, modelKind: "chat", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "TEXT" }; } },
     };
     w.links = [{ id: "a", from: { node: "pic", port: "image" }, to: { node: "clip", port } },
       ...(source ? [{ id: "b", from: { node: "pick", port: "text" }, to: { node: "clip", port: "model" } }] : [])];
     const ctx = bindWorld(w);
     Object.assign(ctx, {
-      catalogs: { video: [{ id: "listed" }] }, catItem: (k, id) => k === "image" ? null : MODELS[id] || null, REF_PORT_RE: /^ref\d*$/, IMG_PORT_RE: /^img\d*$/,
+      catalogs: { video: [{ id: "listed" }] }, catItem: (k, id) => MODELS[id] || null, REF_PORT_RE: /^ref\d*$/, IMG_PORT_RE: /^img\d*$/,
       portIdx: (p) => +(p.match(/\d+$/) || [1])[0], liveNodeLabel: (n) => ({ name: n.id }), modelLabel: (n) => n.fields.model,
       modelHasImageRole: (n, role) => !!MODELS[n.fields.model]?.[role], videoRefSpec: (n) => MODELS[n.fields.model]?.refs ? { cap: 3 } : null,
       modelSupportsVideo: (n) => !!MODELS[n.fields.model]?.caps.video, declaresWireInput: () => true,
@@ -292,20 +293,43 @@ for(const held of [true, false]){
   const steps = (r) => r.paid.join(",");
 
   let r = await wiredRun({ typed: "plain" });
-  ok(steps(r) === "" && r.status === "error" && /clip: plain does not use “ref 1”/.test(r.message), "a leftover reference wire stops before its paid picture: " + r.message);
+  ok(steps(r) === "" && r.status === "error" && /clip: nanoodle can’t send “ref 1” to plain/.test(r.message), "a leftover reference wire stops before its paid picture: " + r.message);
   r = await wiredRun({ typed: "pictures", source: "choice", named: "plain" });
-  ok(steps(r) === "" && /plain does not use “ref 1”/.test(r.message), "a Choice that picks a model without the port stops before the paid picture");
+  ok(steps(r) === "" && /can’t send “ref 1” to plain/.test(r.message), "a Choice that picks a model without the port stops before the paid picture");
   r = await wiredRun({ typed: "plain", source: "choice", named: "pictures" });
   ok(steps(r) === "pic,clip" && r.sent[0].ref1 === "PICTURE" && r.sent[0].model === "pictures" && r.sent[0].duration === "5",
     "a Choice that picks a model with the port sends the picture, with settings fitted to that model: " + JSON.stringify(r.sent));
   r = await wiredRun({ typed: "pictures", source: "llm", named: " plain " });
-  ok(!r.paid.includes("clip") && r.status === "error" && /plain does not use “ref 1”/.test(r.message), "a model named during the run is checked before that card's own request");
+  ok(!r.paid.includes("clip") && r.status === "error" && /can’t send “ref 1” to plain/.test(r.message), "a model named during the run is checked before that card's own request");
   r = await wiredRun({ typed: "plain", source: "llm", named: "pictures" });
   ok(r.paid.includes("clip") && r.sent[0].ref1 === "PICTURE", "and a model named during the run can use the port the typed one lacks");
   r = await wiredRun({ typed: "reader", kind: "reader", port: "video" });
-  ok(steps(r) === "" && r.status === "error" && /reader does not use “video”/.test(r.message), "a clip wired to a model that can't watch video is not sent as text only");
+  ok(steps(r) === "" && r.status === "error" && /can’t send “video” to reader/.test(r.message), "a clip wired to a model that can't watch video is not sent as text only");
   r = await wiredRun({ typed: "watcher", kind: "reader", port: "video" });
   ok(steps(r) === "pic,clip" && r.sent[0].video === "PICTURE", "a model that watches video gets the clip");
+  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2" });
+  ok(steps(r) === "" && /picture limit for plain is 1\. Remove the wire to “image 2”/.test(r.message), "an Edit picture over the model's limit stops before anything is paid: " + r.message);
+  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image" });
+  ok(steps(r) === "pic,clip" && r.sent[0].image === "PICTURE", "an Edit picture within the limit is sent");
+}
+
+// Render 3D and Slice 3D call their file input "model" too. It is not a model choice: the file's address,
+// which can be a signed one, must never be written into the card and saved with the workflow.
+for (const type of ["render3d", "slice-3d"]) {
+  const w = makeWorld(1, false), file = "https://cdn.example.test/private/out.glb?X-Signature=abc123", got = [];
+  w.nodes = Object.fromEntries([["mesh", "model3d"], ["view", type]].map(([id, t]) => [id, { id, type: t, fields: t === type ? { size: "9" } : {}, out: {}, el: elStub() }]));
+  w.NODE_TYPES = {
+    model3d: { inputs: [], outputs: [{ name: "model", type: "model3d" }], modelKind: "model3d", async run() { return { model: file }; } },
+    [type]: { inputs: [{ name: "model", type: "model3d" }], async run(rn, inp) { got.push({ fields: { ...rn.fields }, ...inp }); return { image: "SHOT" }; } },
+  };
+  w.links = [{ id: "a", from: { node: "mesh", port: "model" }, to: { node: "view", port: "model" } }];
+  const fields = w.nodes.view.fields, ctx = bindWorld(w);
+  ctx.fitModelFields = (n, model) => ({ ...n.fields, model });
+  ctx.refreshPickedModel = () => {};
+  await ctx.runGroup(["view"]);
+  ok(w.nodes.view._st === "done" && got[0]?.model === file, type + " gets the 3D file");
+  ok(w.nodes.view.fields === fields && JSON.stringify(fields) === '{"size":"9"}' && !("model" in got[0].fields),
+    type + " keeps its own settings, without the file's address: " + JSON.stringify(w.nodes.view.fields));
 }
 
 for (const [endpoint, edit, expected] of [

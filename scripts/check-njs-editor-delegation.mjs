@@ -497,11 +497,13 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
 // senders do it in videoDimParams, see check-model-knob-clamp).
 {
   const pick = (...values) => ({ type: "select", options: values.map((value) => ({ value, label: value })), default: values[0] });
-  const parameters = { duration: pick("5", "10"), resolution: pick("480p", "720p") };
   const prevRaw = RAW_CAT["/api/v1/video-models"];
-  RAW_CAT["/api/v1/video-models"] = [{ id: "short-clips", capabilities: { image_to_video: true }, supported_parameters: { parameters } }];
   try {
+    // Kling 4.5 Preview lists its resolutions as a bare enum
+    for (const resolutions of [pick("480p", "720p"), { type: "string", enum: ["480p", "720p"], default: "720p" }])
     for (const [type, inp] of [["tvideo", {}], ["ivideo", { image: IMG }], ["vedit", { video: "https://cdn.example.test/in.mp4" }], ["lipsync", { image: IMG, audio: "https://cdn.example.test/in.mp3" }]]) {
+      const parameters = { duration: pick("5", "10"), resolution: resolutions };
+      RAW_CAT["/api/v1/video-models"] = [{ id: "short-clips", capabilities: { image_to_video: true }, supported_parameters: { parameters } }];
       const n = { id: "n1", type, fields: { model: "short-clips", prompt: "walk", duration: "20", resolution: "4k" } };
       calls.length = 0;
       const ctx = makeCtx({ flagOn: true });

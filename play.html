@@ -19170,7 +19170,9 @@ const PROMPT_CAPS = {
       const m = raw.find(x=> x && x.id===model);
       if(!m) return true;   // unknown / typed-in / offline → honor the authored wire
       const sp = m.supported_parameters||{}, pp = sp.parameters||sp;
-      return !!(m.capabilities && m.capabilities.start_end_frames) || ("last_image" in pp) || ("end_image" in pp) || VIDEO_LAST_FRAME_FAMILIES.test(String(model||""));
+      return !!(m.capabilities && m.capabilities.start_end_frames) || ("last_image" in pp) || ("end_image" in pp)
+        || !!pp.lastImageUrl?.aliases?.includes("last_image")   // newer entries call it lastImageUrl; the request says last_image
+        || VIDEO_LAST_FRAME_FAMILIES.test(String(model||""));
     }catch(e){ return true; }
   }
   async function modelAllowsBackground(model){
@@ -19448,6 +19450,12 @@ const PROMPT_CAPS = {
     for(let v=lo; v<=hi+1e-9; v+=st){ const n = Math.round(v*1000)/1000; out.push([String(n), n+" sec"]); }
     return out;
   }
+  // a catalog param's choices → [[value,label],…] (real options only), or its bare enum — twin of the editor's selOpts
+  function selOpts(param){
+    const listed = param?.options?.length ? param.options : (Array.isArray(param?.enum) ? param.enum.map(value=>({ value })) : []);
+    return listed.filter(o=> o && o.value!=="" && o.value!=null)
+      .map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)]);
+  }
   function dimOptionsFromItem(type, m){
     const out = { def:{} }; if(!m) return out;
     if(type==="image" || type==="edit" || type==="inpaint"){
@@ -19462,13 +19470,11 @@ const PROMPT_CAPS = {
       return out;
     }
     const p = (m.supported_parameters && m.supported_parameters.parameters) || {};
-    const sel = (param)=> ((param&&param.options)||[]).filter(o=> o && o.value!=="" && o.value!=null)
-      .map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)]);
-    const r = sel(p.resolution);                    if(r.length){ out.resolution = [["","model default"], ...r]; out.def.resolution = p.resolution && p.resolution.default!=null ? String(p.resolution.default) : ""; }
+    const r = selOpts(p.resolution);                    if(r.length){ out.resolution = [["","model default"], ...r]; out.def.resolution = p.resolution && p.resolution.default!=null ? String(p.resolution.default) : ""; }
     const aP = p.aspect_ratio || p.orientation || p.resolution_ratio;
-    const a = sel(aP); if(a.length){ out.aspect = a; out.def.aspect = aP && aP.default!=null ? String(aP.default) : a[0][0]; }    // Sora/WAN name it orientation; PixVerse v5.5/5.6 name it resolution_ratio
+    const a = selOpts(aP); if(a.length){ out.aspect = a; out.def.aspect = aP && aP.default!=null ? String(aP.default) : a[0][0]; }    // Sora/WAN name it orientation; PixVerse v5.5/5.6 name it resolution_ratio
     const dP = p.duration || p.seconds;
-    let d = sel(dP);
+    let d = selOpts(dP);
     if(!d.length) d = rangeDurOpts(dP);             // Wan 3.0 number-range (2–30s step 1) → every value, twin of editor rangeDurOpts
     if(d.length){ out.duration = d; out.def.duration = dP && dP.default!=null ? String(dP.default) : d[0][0]; }  // Sora names it seconds (4/8/12)
     else if(dP && dP.min!=null && dP.max!=null && isFinite(+dP.min) && isFinite(+dP.max) && +dP.max>=+dP.min && +(dP.step!=null?dP.step:1)>0){
@@ -19482,7 +19488,7 @@ const PROMPT_CAPS = {
       out.def.duration = String(dd);
     }
     else if(dP){ out.duration = DURATIONS; out.def.duration = dP.default!=null ? String(dP.default) : DURATIONS[0][0]; }  // catalogued number param with no usable range — same 5/10 the editor falls back to
-    const fP = p.fps || p.frames_per_second, f = sel(fP);
+    const fP = p.fps || p.frames_per_second, f = selOpts(fP);
     if(f.length){ out.fps = f; out.def.fps = fP && fP.default!=null ? String(fP.default) : f[0][0]; }
     return out;
   }
@@ -19566,10 +19572,9 @@ const PROMPT_CAPS = {
     const sp = m.supported_parameters || {}, params = sp.parameters || {}, dflt = sp.defaults || {}, cur = {};
     for(const k of Object.keys(opts)){
       const d = params[k]; if(!d || typeof d!=="object" || opts[k]==null || opts[k]==="") continue;
-      const vals = (Array.isArray(d.options) ? d.options : []).filter(o=> o && o.value!=null && o.value!=="");
-      const listed = (d.type==="select" || d.type==="string" || d.type==="text") && vals.length > 1;
-      cur[k] = !listed || vals.some(o=> String(o.value)===String(opts[k])) ? opts[k]
-        : nearestDimOption(opts[k], vals, dflt[k] ?? d.default ?? vals[0].value);
+      const vals = d.type==="select" || d.type==="string" || d.type==="text" ? selOpts(d) : [];
+      if(!vals.length || vals.some(o=> o[0]===String(opts[k]))) cur[k] = opts[k];
+      else if(vals.length>1) cur[k] = nearestDimOption(opts[k], vals, String(dflt[k] ?? d.default ?? vals[0][0]));   // one listed value is no choice, so it is left to the model
     }
     // catalog showWhen: an option that depends on another one goes out only while that one is on a matching value
     for(const k of Object.keys(cur)){
