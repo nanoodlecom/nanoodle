@@ -2979,25 +2979,14 @@ function imageSizePrices(pricing, resolutions, src){
   for(const r of (resolutions.length ? resolutions : [""])){ const u = blockTariffUsd(pricing, r, src); if(u!=null) floor[r || "default"] = u; }
   return Object.keys(floor).length ? { per:floor, floor:true } : { per, floor:false };
 }
-// What a model cannot run without, read from its raw catalog entry: "picture", "mask", "audio" or "video". The catalog has
-// no field for it, so this goes by the tags and the input types.
+// What an image model cannot run without, read from its raw catalog entry: "picture" or "mask". The catalog has no field
+// for it, so this goes by the tags and the input types. For video models see videoNeeds.
 function imageNeeds(m){
   const id = m.id || "", tags = m.tags || [];
   if(/inpaint|\/erase/i.test(id)) return ["mask"];
   const edits = tags.some(x=> x==="image-edit" || x==="image-to-image") || /[-\/]edit\b/i.test(id);
   const fromText = tags.some(x=> /^text-to-|^image-generation$/.test(x));
   return NEEDS_SRC_IDS.has(id) || /upscal|image-to-image|img2img/i.test(id) || (m.capabilities?.image_to_image && edits && !fromText) ? ["picture"] : [];
-}
-function videoNeeds(m){
-  const sp = m.supported_parameters || {}, pp = sp.parameters || sp, tags = (m.tags || []).map(x=> String(x).toLowerCase());
-  const mods = ((m.architecture || {}).modality || "").split("->")[0].split("+"), takes = (x)=> mods.includes(x), out = [];
-  // Reference models take pictures, clips or sounds as they come. A few talking heads list their picture or clip but not the voice.
-  const refs = /reference-to-video/i.test(m.id || "") || ["reference_images", "reference_audios", "reference_audio", "reference_audio_urls"].some(k=> k in pp);
-  const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
-  if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
-  if(takes("video") && !takes("text") && !refs) out.push("video");
-  if(pp.quote_token?.required) out.push("quote");   // a price agreed to beforehand: no step has it
-  return out;
 }
 function normImg(m){
   const mod = m.architecture?.modality || "";   // text->image | text+image->image | image->image
@@ -3205,7 +3194,7 @@ function normAudio(m){
   const fresh = !dead && !needsLyrics && !/preview/i.test(m.id) && !/\bwill be retired\b/i.test(about) && (
     tts ? voices.length>0 && !wants.includes("audio")
     : stt ? !sp.language_required && m.id!=="Elevenlabs-STT"   // answers with a job, not a transcript
-    : remix ? !!(c.music_cover || c.audio_to_music)
+    : remix ? !!(c.music_cover || c.audio_to_music || c.music_extension) && !remixWantsLink(m.id, sp)   // an uploaded song has no link
     : wants.join()==="text" && !/sfx|sound-effect|podcast|bgm|instrumental/i.test(m.id));
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
     voiceSample: tts && ((v)=> v && (v.link ? "link" : "file"))(voiceSampleSpec(m.id, sp)),   // copies the voice of a recording → Speech grows a port for it
@@ -3578,22 +3567,32 @@ function startCatalogStaleWatch(){
 const catItem = (kind,id)=> (catalogs[kind]||[]).find(m=>m.id===(kind==="decision" ? decideModelId(id) : id));
 const KIND_LABEL = { chat:"Chat", decision:"Decision", image:"Image", video:"Video", audio:"Audio", model3d:"3D" };
 // capability filter shared by the picker and the default-model resolver — metadata only, no model names
-// The first thing this model needs that the steps of this picker have no port for, or undefined.
-function lackedInput(m, filter){
-  const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video"], i2v:["audio", "video"], v2v:["audio"] };
-  if(m.needs?.includes("quote")) return "quote";
-  if(filter==="v2v" && m.needs?.includes("video")) return;   // lip-sync to a clip: Video edit has a port for that sound
-  return (noPort[filter] || []).find(x=> m.needs?.includes(x));
-}
 // A saved card can hold a model its picker no longer offers. It keeps it; the card says what is missing and which step has it.
-function misplacedModel(n){
-  const ty = NODE_TYPES[n.type], m = catItem(ty.modelKind, effectiveModelFields(n).model), need = m && lackedInput(m, ty.modelFilter);
+function misplacedModel(n, model = effectiveModelFields(n).model){
+  const ty = NODE_TYPES[n.type], m = catItem(ty.modelKind, model), need = m && lackedInput(m, ty.modelFilter);
   if(!need) return "";
   if(need==="quote") return quoteProblem(m, n.fields.modelOpts);
-  const what = t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]);
-  const step = Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter));
-  return (step ? t("This model needs {what}. Use it on the {step} step.").replace("{step}", ()=>t(step.title))
-    : t("This model needs {what}, which this step can’t take. Pick another model.")).replace("{what}", ()=>what);
+  return lackedText(need, Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter))?.title);
+}
+// What this card can't run with, as far as its model and its wires can tell before any step has run, or "". The card shows it, and Run
+// stops with it before anything is paid for. n: the card with the model it will use (plannedModel).
+function cardProblem(n){
+  const kind = NODE_TYPES[n.type]?.modelKind, it = kind ? catItem(kind, n.fields.model) : null;
+  if(n.waits?.length) return sureProblem(n, it, cardProblem);
+  if(it){
+    const misplaced = misplacedModel(n, n.fields.model); if(misplaced) return misplaced;
+    // A role-ordered model (vto) 400s upstream unless EVERY slot is filled.
+    const s = imgSpec(n), roles = s?.roles;
+    if(roles?.some((_,i)=> !graph.links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
+      return t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", "));
+    const mode = VIDEO_EXTRA_PORTS[n.type] && videoLostMode(n.type, it, n.fields.modelOpts); if(mode) return lostModeText(mode);
+    if(it.params?.texture_model && n.type==="model3d"){
+      const o = n.fields.modelOpts || {}, pictured = graph.links.some(l=> l.to.node===n.id && (EDIT_IMG_RE.test(l.to.port) || l.to.port==="reference") && !leftEmpty(byId(l.from.node)));
+      if(o.texture_model==="meshy-n1" && String(o.should_texture)!=="false" && !pictured)
+        return t("Meshy N1 paints from a picture. Connect one, or pick another texture model.");
+    }
+  }
+  return linkProblem(n, it, graph.links, byId);
 }
 function passesFilter(m, filter){
   if(filter==="decision-vision") return !!m.decision && m.vision;
@@ -3619,7 +3618,7 @@ const RECOMMENDED_DEFAULTS = {
   lipsync:["longcat-avatar-1.5"],                           // up to 30 s of audio, and its price follows the audio
   tts:["gpt-4o-mini-tts-2025-12-15", "Kokoro-82m"],         // preset voices that speak whatever language the text is in
   music:["ACE-Step-v1.5-Turbo", "ACE-Step", "stable-audio-3/medium/text-to-audio"],
-  remix:["minimax/music-cover"],                            // a track plus a style, no lyrics
+  remix:["mureka-ai/mureka-v7.6/extend-song", "mureka-ai/mureka-v8/extend-song"],   // takes an uploaded song, but needs lyrics (lyricsProblem); MiniMax Music Cover only opens a public link
   transcribe:["Whisper-Large-V3", "microsoft/mai-transcribe-2.5"],
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
@@ -4234,21 +4233,11 @@ function updateModelWarn(n){
         return;
       }
     }
-    const misplaced = misplacedModel(n);
-    if(misplaced){ w.hidden = false; w.textContent = "⚠ " + misplaced; return; }
-    // Not drifted, but possibly under-wired: a role-ordered model (vto) 400s upstream unless EVERY
-    // slot is filled, so say so on the node instead of letting Run be the place they find out.
-    const s = imgSpec(n), roles = s && s.roles;
-    if(roles){
-      const gaps = roles.filter((_,i)=> !(graph.links||[]).some(l=> l.to.node===n.id && l.to.port===s.name(i+1)));
-      if(gaps.length){
-        w.hidden = false;
-        w.textContent = "⚠ " + t("needs {n} images ({roles})").replace("{n}", roles.length)
-          .replace("{roles}", roles.map(r=> t(r)).join(", "));
-        return;
-      }
-    }
-    w.hidden = true; w.textContent = ""; return;
+    // Not drifted, but it may still lack something. Say so on the card, not only when Run stops with it.
+    let now = withEffectiveModel(n); const shown = n.type==="lipsync" && catItem("video", now.fields.model);
+    if(typeof wiresSetting==="function" && wiresSetting(n)) now = { ...now, waits:wiredSettings(n).waiting.filter(port=> port.startsWith("modelOpts.")).map(port=> port.slice(10)) };
+    const problem = cardProblem(now) || (shown && !shown.i2v && graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? t("This model takes no portrait, so the picture is left out.") : n.type==="model3d" ? unopenedNote(n) : "");
+    w.hidden = !problem; w.textContent = problem && "⚠ " + problem; return;
   }
   w.hidden = false;
   w.innerHTML = `⚠ ${esc(t("model unavailable — pick another"))} <button type="button" class="mwswap" data-mws>${esc(t("use default"))}</button>`;
@@ -4291,7 +4280,7 @@ const AUDIO_PARAMS = {
     { id:"response_format", label:"Format",          type:"select",   appliesTo:"all", options:["mp3","opus","aac","flac","wav","pcm"], default:"mp3", advanced:true },
   ],
   remix: [
-    { id:"lyrics",          label:"Lyrics",          type:"textarea", appliesTo:"all", ph:"[Verse] rain on the underpass / fox-mask catching neon…", hint:"song-extend models (e.g. Mureka) continue these lyrics; leave empty for instrumental" },
+    { id:"lyrics",          label:"Lyrics",          type:"textarea", appliesTo:"all", ph:"[Verse] rain on the underpass / fox-mask catching neon…", hint:"Extend Song needs the words to go on with. Other models work without." },
     // duration ONLY when the model both prices per second and advertises a range — for cover models
     // min/max_duration constrain the SOURCE track, not an output knob, so a plain cat:duration would lie
     { id:"duration",        label:"Duration (sec)",  type:"number",   appliesTo:"cat:secduration" },
@@ -5313,6 +5302,7 @@ function assertGenerateSongLyrics(model, lyrics){
   // Yue2 text-to-music / music-to-music both require lyrics (+ style via the prompt).
   if(/yue2-3b\/(?:text|music)-to-music$/i.test(String(model||"")) && (lyrics==null || String(lyrics).trim()===""))
     throw new Error(String(model) + " needs Lyrics — fill the Lyrics field (style is the prompt above).");
+  if(/\/extend-song$/i.test(String(model||"")) && !String(lyrics ?? "").trim()) throw new Error(t(LYRICS_NEEDED));
 }
 function audioApiMessage(body){
   try{
@@ -5382,9 +5372,9 @@ function voiceSampleSpec(model, params){
   const id = String(model||"").trim(), key = Object.keys(params||{}).find(k=> /^ref(erence)?_audio(_url)?$/.test(k) && params[k] && typeof params[k]==="object");
   return key ? { key, link:/_url$/.test(key), only:params[key].required===true } : Object.hasOwn(VOICE_SAMPLES, id) ? VOICE_SAMPLES[id] : null;
 }
-// The steps that give a Speech step its sample. An optional input that was left empty brings nothing, so its wire doesn't count.
+// The steps that give a Speech step its sample.
 const voiceSampleSources = (n, links, byId)=> links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
-  .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
+  .filter(src=> src && !leftEmpty(src));
 // What is wrong with a Speech step's sample as far as the wires can tell, checked before any step is paid, or "". it: its catalog entry.
 function voiceSampleProblem(n, it, links, byId){
   if(!n || n.type!=="tts" || !it) return "";
@@ -5392,8 +5382,7 @@ function voiceSampleProblem(n, it, links, byId){
   const from = voiceSampleSources(n, links, byId);
   if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
   if(!spec) return say(VOICE_REFUSED);
-  const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
-  return spec.link && from.every(isFile) ? say(VOICE_LINK_ONLY) : "";
+  return spec.link && from.every(src=> givesFile(src, links, byId)) ? say(VOICE_LINK_ONLY) : "";
 }
 // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
 // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
@@ -5449,11 +5438,11 @@ async function remixSourceAudio(url){
 // link there, and so does music-cover. A model with modes must be told what to do with the track: without a mode it
 // could write a new song from the text alone.
 function addRemixTrack(model, sp, extra, source){
-  const listed = !!sp?.audio_url, cover = String(model).trim().toLowerCase()==="minimax/music-cover";
-  const typed = (listed || cover) && String(extra.audio_url||"").trim();
+  const wantsLink = remixWantsLink(model, sp);
+  const typed = wantsLink && String(extra.audio_url||"").trim();
   const link = typed ? extra.audio_url : /^https?:/i.test(source) && source;
-  if(listed && !link) throw new Error(t("This model needs a hosted track. Wire one from a Music step, or pick another model."));
-  if((listed || cover) && link){
+  if(wantsLink && sp && !link) throw new Error(t(REMIX_LINK));
+  if(wantsLink && link){
     extra.audio_url = link;
     delete extra.audio;
   }else extra.audio = source;
@@ -5469,7 +5458,7 @@ async function remixRun(n, inp, ctx){
   const model = mdl(n);
   const extra = collectAudioParams(n);
   const sp = catItem("audio", model)?.params;
-  const manual = (sp?.audio_url || /^minimax\/music-cover$/i.test(model.trim())) && String(extra.audio_url||"").trim();
+  const manual = remixWantsLink(model, sp) && String(extra.audio_url||"").trim();
   const source = manual ? extra.audio_url : await remixSourceAudio(inp.audio);
   return { audio: await ctx.genAudio(model, text, addRemixTrack(model, sp, extra, source),
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
@@ -5492,6 +5481,7 @@ async function remixRun(n, inp, ctx){
 var CLEANVOICE_DEFAULT_MODEL = "elevenlabs/audio-isolation";   // $0.121/min, ~5 s for a 25 s clip; VEED Clean Audio is the cheaper pick ($0.01375 per started minute)
 var CLEANVOICE_FALLBACK_SECS = 60;                              // length unknown → quote a minute; the server re-measures before billing
 var CLEANVOICE_VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|avi)(\?|#|$)/i;
+var CLEANVOICE_FILE = "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.";
 // Which file to clean: a wired audio clip, else a wired video, else the pasted link.
 function cleanVoiceSource(inp, f){
   var a = inp && typeof inp.audio==="string" ? inp.audio.trim() : "";
@@ -5500,7 +5490,7 @@ function cleanVoiceSource(inp, f){
   var url = a || v || link, video = a ? false : (v ? true : CLEANVOICE_VIDEO_EXT.test(link));
   if(!url) throw new Error("no audio — wire audio or a video in, or paste a public link to the recording");
   if(!/^https?:\/\//i.test(url))
-    throw new Error("Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.");
+    throw new Error(CLEANVOICE_FILE);
   return { url:url, video:video };
 }
 // duration quote NanoGPT requires (0.6–3600 s); unknown → CLEANVOICE_FALLBACK_SECS
@@ -5619,7 +5609,8 @@ function videoFreetextSkip(key, d){
   if(/\bJSON (array|object)\b|\bURLs?\b/i.test(txt)) return true;                           // descriptor itself declares a URL/list
   return false;
 }
-function videoOptDefs(model, nodeType){
+// saved: the options of a card. A mode there that this step can't do keeps its place in the menu, so it can be seen and changed.
+function videoOptDefs(model, nodeType, saved){
   const kind = (nodeType && NODE_TYPES[nodeType] && NODE_TYPES[nodeType].modelKind) || "video";
   const it = catItem(kind, model) || {};
   const p = it.params || {}, dflt = it.defaults || {};
@@ -5650,8 +5641,9 @@ function videoOptDefs(model, nodeType){
     if(d.type==="select" || stringEnum){
       let opts = (d.options||[]).filter(o=> o && o.value!=null && (kind!=="video" || o.value!==""));
       if(kind==="video") opts = opts.filter(o=> videoModeOK(nodeType, { ...it, params:p }, key, o.value));   // hide generation-type modes this node can't satisfy
-      if(opts.length<2 || kind==="image" && key==="vector_operation" && nodeType!=="edit") continue;   // nothing meaningful to choose; only Edit has the picture a conversion needs
-      defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
+      const lost = saved && VIDEO_EXTRA_PORTS[nodeType] ? videoLostMode(nodeType, { ...it, params:p }, { [key]:saved[key] }) : "";
+      if(opts.length<2 && !lost || kind==="image" && key==="vector_operation" && nodeType!=="edit") continue;   // nothing meaningful to choose; only Edit has the picture a conversion needs
+      defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen, ...(lost ? { lost } : {}) });
     } else if(d.type==="switch" || d.type==="boolean"){
       defs.push({ key, label:d.label||key, type:"bool", def, desc:d.description, sw:d.showWhen });
     } else if(kind==="model3d" && d.type==="multiselect" && Array.isArray(d.options)){
@@ -5695,7 +5687,7 @@ function videoOptDefs(model, nodeType){
 // Drop the options `model` doesn't have and move the rest onto a value it offers. Changes `cur` in place.
 // An id the catalog doesn't have keeps them all: we don't know its list.
 function pruneModelOpts(cur, type, model){
-  const allDefs = videoOptDefs(model, type);
+  const allDefs = videoOptDefs(model, type, cur);
   const item = catItem((NODE_TYPES[type] && NODE_TYPES[type].modelKind) || "video", model);
   if(!item) return;
   const declared = item.params || {};
@@ -5716,7 +5708,7 @@ function pruneModelOpts(cur, type, model){
     // A text box can have a closed list too: `task` names the one job most video models do.
     const pairs = d.type==="select" ? d.options.map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)])
       : /^text/.test(d.type) ? selOpts((item.params||{})[d.key]) : [];
-    if(pairs.length && !pairs.some(o=> o[0]===String(v))){
+    if(pairs.length && !pairs.some(o=> o[0]===String(v)) && !d.lost){   // such a mode stops the run instead
       const next = pairs.length>1 ? nearestDimOption(v, pairs, d.def!=null?String(d.def):pairs[0][0]) : "";
       if(next==="") delete cur[d.key];
       else cur[d.key] = next;
@@ -5745,7 +5737,7 @@ function refreshModelOpts(n){
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
   if(typeof dressSoon==="function") dressSoon(n);
   const fields = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields;   // a wired model's knobs, else the typed one's
-  const allDefs = videoOptDefs(fields.model, n.type);
+  const allDefs = videoOptDefs(fields.model, n.type, fields.modelOpts);
   // Late catalog results and price changes rebuild the controls. Keep
   // a recording mounted while it is playing unless its source changes.
   function updateSounds(){
@@ -5808,6 +5800,7 @@ function refreshModelOpts(n){
     }
     const sel = (v!=null) ? v : (d.def!=null ? d.def : "");
     return `<div style="margin:3px 0"><label>${esc(d.label)}</label><select data-of="${esc(d.key)}">${
+      d.lost ? `<option value="${esc(v)}" disabled selected>${esc(d.lost)}</option>` : ""}${
       d.options.map(o=>`<option value="${esc(o.value)}"${String(o.value)===String(sel)?" selected":""}>${esc(o.label!=null?o.label:o.value)}</option>`).join("")}</select>${hint}</div>`;
   };
   // Expanding every T3 control on import shrinks the entire canvas to fit
@@ -5864,6 +5857,7 @@ function refreshModelOpts(n){
       // mode and task name the same choice on some video models: the one picked last decides, and the other follows it
       const mode = VIDEO_EXTRA_PORTS[n.type] && videoMode(n.type, catItem("video", fields.model), cur)?.key, other = mode && (key==="task" ? mode : key===mode ? "task" : "");
       if(other && cur[other]!=null){ delete cur[other]; if(n.fields.modelOpts) delete n.fields.modelOpts[other]; refreshModelOpts(n); }
+      else if(defs.some(d=> d.lost)) refreshModelOpts(n);
       // a showWhen controller (e.g. Edit type) changed which knobs apply → re-render now (prunes the hidden ones)
       if(allDefs.some(d=> d.sw && key in d.sw) && visible().map(d=>d.key).join("\n")!==visSig) refreshModelOpts(n);
       else showSettings();
@@ -6233,12 +6227,13 @@ function dimDefs(type, model, fields){
     const res = listed ? it.resolutions.map(r=>[r,r]) : SIZE_FALLBACK;
     // GPT Image 2.6 accepts custom pixels beyond its tier presets. This square
     // keeps seven GIF frames within both padded 4x2/2x4 sheet limits (3840x1920).
-    if(listed && /^gpt-image-2\.6-(flare|sunburst)$/.test(model) && !res.some(o=>o[0]==="960x960")) res.push(["960x960","960x960"]);
+    const square = listed && /^gpt-image-2\.6-(flare|sunburst)$/.test(model) && "960x960";
+    if(square && !res.some(o=>o[0]===square)) res.push([square, square]);
     const defs = [{ f:"size", label:"size", options:res, def:res[0][0], known:listed }];
     const asp = imageAspectSpec(model);
     // An older graph may keep its shape among the model's settings (modelOpts.aspect_ratio): the control starts there.
     const kept = asp && fields?.modelOpts?.aspect_ratio;
-    if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true });
+    if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true, ...(square && fields?.size===square ? { off:"1:1" } : {}) });   // pixels win over a shape
     if(type!=="image" && listed){ const d = defs[defs.length-1], shapes = shapeChoices(d.options); if(shapes.auto) d.auto = shapes.auto; else if(shapes.list.length) d.shapes = shapes.list; }
     const maxOut = (it && it.maxOut) || 1;                  // several pictures in one request, when the model supports it
     const fixed = (it && it.fixedCount) || 0;               // ALWAYS returns this many (catalog: midjourney/higgsfield = 4)
@@ -6342,6 +6337,7 @@ function refreshDims(n){
   if(!shown.length){ box.innerHTML=audioHint; updateNodePrice(n); return; }
   const ctl = (d)=> d.type==="number"
     ? `<div><label>${esc(d.label)}</label><input type="number" data-df="${esc(d.f)}" min="${esc(d.min)}" max="${esc(d.max)}" step="${esc(d.step)}" title="${esc(d.min)}–${esc(d.max)} s" value="${esc(fields[d.f]??d.def)}"/></div>`
+    : d.off ? `<div><label>${esc(d.label)}</label><select data-df="${esc(d.f)}" disabled><option>${esc(d.off)}</option></select></div>`
     : `<div><label>${esc(d.label)}</label><select data-df="${esc(d.f)}"${d.locked?" disabled":""}>${
     d.shapes ? `<option value="match_source"${fields.matchSource?" selected":""}>match source</option>` : ""}${
     d.options.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(fields[d.f]) && !(d.shapes && fields.matchSource)?" selected":""}>${esc(o[1])}</option>`).join("")}</select></div>`;
@@ -6366,8 +6362,8 @@ function refreshDims(n){
       if(d?.auto || d?.shapes || !d?.known){ if(el.value===(d?.auto || "match_source")) n.fields.matchSource = true; else if(fields!==n.fields) n.fields.matchSource = false; else delete n.fields.matchSource; }   // false: the typed model may still say auto
       if(el.value!=="match_source") n.fields[f] = el.value;
       if(f==="size" && NODE_TYPES[n.type].modelKind==="image"){ if(n.fields.modelOpts) dropIdleImageOpts(n, n.fields.modelOpts); refreshModelOpts(n); }
-      if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n);
-      save(); });   // a size can change which lengths are on offer
+      if(f==="size" && (/video$/.test(n.type) || defs.some(x=> x.f==="aspect"))) refreshDims(n); else updateNodePrice(n);
+      save(); });   // a size can change which lengths are on offer, and a size in pixels sets the shape
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
   });
   updateNodePrice(n);
@@ -6867,6 +6863,34 @@ function showWhenOK(sw, cur, it){
   }
   return true;
 }
+// What a model cannot run without, read from its raw catalog entry: "audio", "video", "picture", "photo" (a reference picture the
+// entry has no setting for) or "quote" (a price agreed to beforehand). The catalog has no field for it, so this goes by the tags, the input types and the words.
+function videoNeeds(m){
+  const sp = m.supported_parameters || {}, pp = sp.parameters || sp, c = m.capabilities || {}, tags = (m.tags || []).map(x=> String(x).toLowerCase()), about = m.description || "";
+  const mods = ((m.architecture || {}).modality || "").split("->")[0].split("+"), takes = (x)=> mods.includes(x), out = [];
+  // Reference models take pictures, clips or sounds as they come. A few talking heads list their picture or clip but not the voice.
+  const refs = /reference-to-video/i.test(m.id || "") || ["reference_images", "reference_audios", "reference_audio", "reference_audio_urls"].some(k=> k in pp);
+  const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
+  if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(about))) out.push("audio");
+  // Some models that only edit or lengthen a clip say they start from words too.
+  const jobs = ((pp.task || {}).options || []).map(o=> o && o.value).filter(Boolean);
+  if((pp.videoUrl || {}).required || (jobs.length && jobs.every(v=> /^(edit|extend)$/.test(v))) || (takes("video") && !refs && !(takes("text") && takes("image")))) out.push("video");
+  if(c.image_to_video && !c.text_to_video && !refs && !takes("video") && !takes("text")) out.push("picture");
+  if(!takes("image") && !Object.keys(pp).some(k=> /image|photo/i.test(k)) && /\b(using|with)\b[^.;]*\breference (photo|image|picture)/i.test(about) && !/optional [^.]*\bimage/i.test(about)) out.push("photo");
+  if(pp.quote_token?.required) out.push("quote");
+  return out;
+}
+// The first thing a model needs that the steps of this picker have no port for, or undefined. m.needs: from imageNeeds or videoNeeds.
+function lackedInput(m, filter){
+  const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video", "picture"], i2v:["audio", "video"], v2v:["audio"] };
+  const never = ["quote", "photo"].find(x=> m.needs?.includes(x)); if(never) return never;   // no step has these
+  if(filter==="v2v" && m.needs?.includes("video")) return;   // lip-sync to a clip: Video edit has a port for that sound
+  return (noPort[filter] || []).find(x=> m.needs?.includes(x));
+}
+// What the card says about it. step: the name of a step that has the port, if there is one.
+const lackedText = (need, step)=> need==="photo" ? t("This model needs a reference picture, which nanoodle can’t send yet. Pick another model.")
+  : t(step ? "This model needs {what}. Use it on the {step} step." : "This model needs {what}, which this step can’t take. Pick another model.")
+    .replace("{step}", ()=>t(step)).replace("{what}", ()=> t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]));
 const videoSays = (it, key)=> String((it.params[key] || {}).description || "");
 const videoListKey = (it, word)=> VIDEO_REF_KEYS[word].find(k=> k in it.params) || null;
 const videoAlias = (it, key, name)=> key===name || !!((it.params[key] || {}).aliases || []).includes(name);
@@ -6888,6 +6912,16 @@ function videoModeOK(type, it, key, value){
     : videoTakesRefs(type, it);
   return true;
 }
+// A saved mode that needs a sound, a clip or a picture this step has no port for, by the name on its menu, or "". It stays as it is and
+// stops the run: the model's own choice would make a plain clip instead. Other modes give way to the one this step does.
+function videoLostMode(type, it, opts){
+  for(const key of ["generation_mode", "mode"]){
+    const v = String((opts && opts[key]) ?? ""), option = ((it && it.params && it.params[key] || {}).options || []).find(o=> o && String(o.value)===v);
+    if(option && /^(talking-avatar|lipsync|(video-)?(edit|extend)|motion-control|hdr|layout-to-render)$/.test(v) && !videoModeOK(type, it, key, v)) return option.label || v;
+  }
+  return "";
+}
+const lostModeText = (mode)=> t("This step can’t do “{mode}”. Pick another mode or model.").replace("{mode}", ()=>mode);
 // The setting that picks the job: { key, value, def }, or null. refs: something is wired into a reference port.
 // A catalog default this step can't feed gives way to the job a saved task names, else to the first job the step can
 // feed, and wired references to the job that uses them.
@@ -6898,6 +6932,7 @@ function videoMode(type, it, opts, refs){
   if(!key) return null;
   const kept = jobs(key).filter(v=> videoModeOK(type, it, key, v)), def = String((it.defaults || {})[key] ?? it.params[key].default ?? "");
   const saved = opts && opts[key]!=null ? String(opts[key]) : "", task = String((opts && opts.task) || "");
+  if(saved && videoLostMode(type, it, opts)) return { key:key, value:saved, def:def };
   let value = kept.includes(saved) ? saved : kept.includes(def) || !kept.length ? def
     : task ? kept.find(v=> task==="generate" ? !/(edit|extend)$/.test(v) : v.endsWith(task)) || def : kept[0];   // no such job: the task goes out alone
   if(refs && type!=="vedit" && !/^(auto|reference)/.test(value)) value = kept.find(v=> /^reference/.test(v)) || value;
@@ -6957,7 +6992,7 @@ function videoPorts(type, it, opts){
       else if(/\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;
     }
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
-    out[word] = { key:key, cap:cap };
+    out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
   }
   // No port for a list that must replace the prompt: these steps always send one.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
@@ -6988,10 +7023,29 @@ function videoRunPorts(type, it, opts){
 }
 // The wires that bring something. An optional input that was left empty brings "", and counts as not wired.
 const videoFilled = (inp)=> Object.keys(inp).filter(k=> inp[k]!=null && inp[k]!=="");
-// What a run can't do with these wires, or null: { port, why:"missing" | "both" }. wired: the names of the wired ports.
+// Video edit's picture of whoever takes over the clip: for models that read a picture and a clip but no text. They can't do without it,
+// except OpenJutsu when it changes an object, and models that take their references as they come.
+const videoTakesPicture = (it)=> it.mods.includes("image") && it.mods.includes("video") && !it.mods.includes("text");
+const videoNeedsPicture = (it, opts)=> videoTakesPicture(it) && !/reference-to-video/i.test(it.id || "") && String((opts && opts.swap_type) || "")!=="object"
+  && !["image", "images", "imageUrl", "image_url", "imageDataUrl"].some(k=> opts && opts[k]);
+// How many wires the model takes at a port that comes and goes with it. 0: it has no such input.
+function videoPortCap(type, it, opts, port){
+  if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;
+  if(type==="vedit" && port==="background") return it.params.background_image ? 1 : 0;
+  if(type==="vedit" && port==="keyframe") return "keyframes" in it.params ? 1 : 0;
+  const spec = videoPorts(type, it, opts)[videoPortWord(port)];
+  return spec ? spec.cap || Infinity : 0;
+}
+// The sentence for a wire over that number, or "". name: what the card calls the port.
+const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
+  : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
+  : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
+// What a run can't do with these settings and wires, or null: { why:"mode", mode } or { port, why:"missing" | "both" }. wired: the names of the wired ports.
 function videoWireProblem(type, it, opts, wired){
-  const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !wired.includes(k));
-  if(missing) return { port:missing, why:"missing" };
+  const mode = videoLostMode(type, it, opts); if(mode) return { why:"mode", mode:mode };
+  const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !(opts && opts[ports[k].key]) && !wired.some(w=> videoPortWord(w)===k));
+  if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
+  if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
   const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k) && ports[videoPortWord(k)]);
   return both && !/combined with reference/i.test(videoSays(it, "end_image")) ? { port:"endframe", why:"both" } : null;
 }
@@ -6999,6 +7053,7 @@ function videoWireProblem(type, it, opts, wired){
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
   const job = videoMode(type, it, opts, videoFilled(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
   if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
   return Object.assign({}, opts, { [job.key]:job.value });
@@ -7014,12 +7069,66 @@ function videoJsonList(it, port, text){
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
   ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
-// Why this step can't run with what arrived, or "": an input the model can't do without is empty, or two rule each other
-// out. opts: the saved options, before videoJobOpts. Asked before the step pays for anything.
-function videoInputError(type, it, opts, inp){
-  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts);
-  return quote ? quote : !bad ? "" : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them.")
-    .replace("{port}", modelPortName(bad.port));
+// Why this step can't run with what arrived, or "": an input the model can't do without is empty, two rule each other out, or the
+// saved mode is not for this step. opts: the saved options, before videoJobOpts. Asked before anything is paid for, with the names of the
+// step and its model, and again when the step runs.
+function videoInputError(type, it, opts, inp, node, model){
+  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
+  if(quote) return named(quote);
+  if(!bad) return "";
+  if(bad.why==="mode") return named(lostModeText(bad.mode));
+  return (node ? t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
+    : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them."))
+    .replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>modelPortName(bad.port));
+}
+// The provider fetches some sounds and clips itself. Their entry asks for a public link, and mentions no data in the request.
+const videoLinkOnly = (it, key)=>{
+  const d = it && it.params && it.params[key] || {}, says = (d.label || "") + " " + (d.description || "");
+  return /\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says);
+};
+const linkOnlyText = (type, port)=> t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", ()=> port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port));
+// Which of these wired ports take nothing but a link.
+function videoLinkOnlyPorts(type, it, opts, wired){
+  const ports = videoPorts(type, it, opts);
+  if(type==="lipsync" && ports.audio2) ports.audio = { key:"left_audio" };
+  return wired.filter(port=> videoPortType(port)!=="image" && ports[videoPortWord(port)] && videoLinkOnly(it, ports[videoPortWord(port)].key));
+}
+/* ---------- inputs that need a public link ----------
+   NanoGPT opens some files itself, so those inputs take a link and no file. */
+// An optional input that was left empty brings nothing, so its wires don't count.
+const leftEmpty = (src)=> !!src && /^([av]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "texture", "url"].some(k=> src.fields[k]);
+// Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
+function givesFile(src, links, byId){
+  if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included
+    const into = (port)=> links.filter(l=> l.to.node===src.id && l.to.port===port).map(l=> byId(l.from.node)), clips = into("video"), above = links.filter(l=> l.to.node!==src.id);
+    return parseFloat(src.fields.start)>=0.01 && !into("start").length || clips.length>0 && clips.every(clip=> clip && givesFile(clip, above, byId));
+  }
+  const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
+  return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
+}
+const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
+const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
+// What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
+function linkProblem(n, it, links, byId){
+  const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
+  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
+  if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
+  if(!it) return "";
+  if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
+  if(!VIDEO_EXTRA_PORTS[n.type]) return "";
+  if(n.type==="vedit" && it.params.background_image && from("background").length){
+    if((n.fields.modelOpts?.output_format || "mp4")!=="mp4") return t("Choose MP4 to use a background image.");
+    if(isFile("background")) return t("Use the sample background or connect an image with a public HTTPS URL.");
+  }
+  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
+  return file ? linkOnlyText(n.type, file) : "";
+}
+// What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
+const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
+function lyricsProblem(n, links, byId){
+  if(!/^(music|remix)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
+  try{ assertGenerateSongLyrics(n.fields.model, n.fields.lyrics); return ""; }catch(e){ return e.message; }
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
 // address to send: a public link where there is one, else the file. note(msg) reports what is left out.
@@ -7036,10 +7145,10 @@ async function withVideoWires(type, it, opts, inp, link, note){
     let files = [].concat(inp[port]).filter(Boolean);
     if(kind!=="image"){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
-      const d = it && it.params && it.params[spec.key] || {}, says = (d.label || "") + " " + (d.description || "");
-      if(/\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says) && files.some(f=> !/^https?:/.test(f)))
-        throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port)));
+      if(videoLinkOnly(it, spec.key) && files.some(f=> !/^https?:/.test(f))) throw new Error(linkOnlyText(type, port));
     }
+    const on = kind==="audio" && it && it.params && /\bEnable (\w+)/.exec(videoSays(it, spec.key));   // "Enable generate_audio": the voice counts only with that switch on
+    if(on && it.params[on[1]]) extra[on[1]] = true;
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
     else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
     else if(spec.key) extra[spec.key] = files[0];
@@ -7071,9 +7180,16 @@ function modelPortName(port){
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
 }
+// Two people: the longer voice when they speak together, both voices when they take turns.
+function avatarVoiceSecs(opts, left, right){
+  return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
+}
+// These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
+const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
+function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -7225,6 +7341,26 @@ function sureSettings(type, id, links, find){
     if(String(text ?? "").trim()) out[l.to.port] = text;
   }
   return out;
+}
+// A step as its run will find it, with the texts that are sure to arrive filled in. waits: the options of the model that an earlier
+// step still has to write. kit: as for fillWiredSettings.
+function settledStep(n, links, find, kit){
+  const sure = sureSettings(n.type, n.id, links, find), fields = { ...n.fields };
+  if(kit.known) fillWiredSettings(n.type, fields, sure, kit);
+  return { ...n, fields, waits:links.filter(l=> l.to.node===n.id && l.to.port.startsWith("modelOpts.") && !(l.to.port in sure) && !leftEmpty(find(l.from.node))).map(l=> l.to.port.slice(10)) };
+}
+// What stops a step whatever an earlier step still writes into its options (n.waits), or "": the saved value and every choice they have
+// are tried (a Decide can leave the saved one as it is).
+// test(n) gives the sentence that stops the step, or "". it: the catalog entry of its model.
+function sureProblem(n, it, test){
+  let all = [n.fields.modelOpts];
+  for(const key of it ? n.waits : []){
+    const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
+    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+    if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
+  }
+  const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
+  return said.every(Boolean) ? said[0] : "";
 }
 // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
 const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
@@ -7651,7 +7787,9 @@ function speechEstUsd(pricing, params, input, extra){
 function meshSource(link){
   const src = byId(link.from.node);
   if(src?.type==="model3d") return /^(model\d*|points)$/.test(link.from.port);   // not outputsOf: it asks for the wired model, which asks here
-  return !!src && outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d");
+  if(!src || outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d")) return !!src;
+  const said = (src.type==="text" && src.fields.text) || (src.type==="choice" && src.fields.selected) || src.out?.[link.from.port];
+  return typeof said==="string" && /^https:\/\/\S+$/i.test(said.trim());   // text that is a link: a 3D file on the web, not the name of a model
 }
 // Before a run: "blank" for a wire from an optional Text step that is empty, "control" for one that only decides
 // whether the next step runs, because its Decide has no text to pass on. The card then shows the typed value, which
@@ -7792,13 +7930,15 @@ function withEffectiveModel(n){
   const fields = effectiveModelFields(n);
   return fields===n.fields ? n : { ...n, fields };
 }
-// The card as Run will find it, or null when an earlier step still has to name the model.
+// The card as Run will find it, or null when an earlier step still has to name the model. Its waits are the options that an
+// earlier step still has to write.
 function plannedModel(n){
   const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l));
-  if(!links.length) return n;
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
-  return known ? withEffectiveModel(n) : null;
+  if(links.length && !known) return null;
+  const card = known ? withEffectiveModel(n) : n;
+  return typeof wiresSetting==="function" && wiresSetting(n) ? settledStep(card, graph.links, byId, settingKit(n.type, card.fields.model)) : card;
 }
 // USD for one execution of a node with its chosen model + settings. null = no price (no model / uncatalogued / omni).
 // measured lengths of wired audio outputs (url → s), probed once off the metadata; the chip re-renders when one lands
@@ -7851,10 +7991,13 @@ function nodeUnitUsd(n){
     // source-video input wired → extend-mode rates on nested mode×resolution tables (FLUX.3).
     const videoWired = graph.links.some(l=> l.to.node===n.id && l.to.port==="video");
     if(n.type==="lipsync" || /input_audio/.test((it.pricing || {}).unit || "")){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length (see avatarAudioEstSeconds)
-      const al = graph.links.find(l=> l.to.node===n.id && l.to.port==="audio"), src = al && byId(al.from.node);
-      const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
-      const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
-      const secs = avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out.audio));
+      const voice = (port)=>{
+        const al = graph.links.find(l=> l.to.node===n.id && l.to.port===port), src = al && byId(al.from.node);
+        const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
+        const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
+        return avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out.audio));
+      };
+      const secs = avatarVoiceSecs(fields.modelOpts, voice("audio"), videoPorts(n.type, it, fields.modelOpts).audio2 ? voice("audio2") : null);
       if(secs!=null){ const u = videoUnitUsd(applyVideoQuotePricing(fields.model, it.pricing), Object.assign({}, videoPriceFields(it.params, fields), { duration: avatarClampSecs(fields.model, secs, it.pricing) }), refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
     }
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
@@ -8024,9 +8167,20 @@ function refreshWiredFileNotes(){
   }
   if(moved) redraw();
 }
+// What a card says is missing can depend on the steps wired into it: an uploaded file that got a link, a picture that was chosen.
+function refreshModelWarns(){
+  let moved = false;
+  for(const n of graph.nodes){
+    const w = n.el?.querySelector("[data-mw]"); if(!w || modelDrifted(n)) continue;
+    const was = w.textContent; updateModelWarn(n);
+    if(w.textContent!==was) moved = true;
+  }
+  if(moved) redraw();
+}
 function refreshRunEstimate(){
   refreshDemoGhosts();                             // demo teaser shares this function's three trigger sites
   if(typeof refreshWiredFileNotes==="function") refreshWiredFileNotes();
+  if(typeof refreshModelWarns==="function") refreshModelWarns();
   const el = $("runest"); if(!el) return;
   // A demo run is not billed, but the chip STAYS UP — relabelled so it clearly prices the real
   // run, not this click. Hiding it used to look harmless (nothing is charged, so nothing is
@@ -9701,8 +9855,7 @@ const NODE_TYPES = {
         imgs = imgs.slice(0, cap);
       }
       const noPrompt = takesNoPrompt(n.fields.model), prompt = noPrompt ? "" : (inp.prompt ?? n.fields.prompt ?? "").trim();
-      // Upscalers just enlarge — they need no instruction. Ideogram Vector convert also needs no instruction.
-      if(!prompt && !noPrompt && !/upscal/i.test(n.fields.model||"") && !(n.fields.model==="ideogram/vector" && n.fields.modelOpts && n.fields.modelOpts.vector_operation==="convert")) throw new Error("no edit instruction — describe the change to make");
+      if(!prompt && !noPrompt && !promptOptional(n.fields)) throw new Error("no edit instruction — describe the change to make");
       // N inlined refs add up fast — refuse before any paid call (mirrors the inpaint guard)
       if(imgs.reduce((s,u)=> s + (u?u.length:0), 0) > MEDIA_INLINE_MAX)
         throw new Error("reference images too large (~4 MB combined limit) — use fewer or smaller images");
@@ -11302,7 +11455,7 @@ function model3dReferencePort(n){
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : modelPortName(port));
+  if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
@@ -11314,29 +11467,27 @@ function refusedWire(n, port){
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(ty.documentInput && port==="document") ok = modelSupportsDocument(n);
-  else if(isVideoExtraPort(n.type, port)){ const spec = videoExtraPorts(n)[videoPortWord(port)]; ok = !!spec; cap = spec?.cap ?? Infinity; }
-  else if(modelVideoPort(n, port)) ok = port==="image" ? modelTakesCharacter(n) : port==="background" ? videoTakesBackground(n) : modelHasImageRole(n, "keyframes");
-  if(!ok) return say("{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.");
-  if(portIdx(port)<=cap) return "";
-  return say(videoPortType(port)==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
-    : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{max}", cap);
+  else if(modelVideoPort(n, port)) cap = videoPortCap(n.type, it, n.fields.modelOpts, port);
+  return wireRefusal(ok ? cap : 0, port, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
 function missingVideoInput(n){
   const it = n && NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
   if(!it) return "";
-  const quote = quoteProblem(it, n.fields.modelOpts); if(quote) return liveNodeLabel(n).name + ": " + quote;
-  // An optional input that was left empty brings nothing, so its wire doesn't count.
-  const links = graph.links.filter(l=>{ const src = byId(l.from.node), f = src && src.fields;
-    return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture && !f.url); });
+  const links = graph.links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node)));
   // A list typed in a Text step can be checked now; one an LLM writes is checked when it arrives.
   for(const l of links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
     if(src && src.type==="text" && !graph.links.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
   }
-  const bad = videoWireProblem(n.type, it, n.fields.modelOpts, links.map(l=> l.to.port));
-  return !bad ? "" : t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
-    .replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(bad.port));
+  return videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(links.map(l=> [l.to.port, true])), liveNodeLabel(n).name, modelLabel(n));
+}
+// What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
+// an earlier step still has to name it.
+function stepProblem(n, card){
+  if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card));
+  const problem = card ? cardProblem(card) : linkProblem(n, null, graph.links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
+  return problem ? (n.type==="cleanvoice" ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId)) : "";
 }
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
@@ -13224,12 +13375,25 @@ async function openMesh(source, opens, signal, work){
   }
 }
 const GLB_MADE = new WeakSet();   // outputs of a 3D step that was asked for GLB: a link need not say what it holds
-// The local 3D step this 3D step feeds, and the setting that makes it export GLB for it. null when nothing has to change.
+// The local 3D steps that open what this 3D step makes.
+const localMeshSteps = (n)=> graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).filter(x=> /^(render3d|slice-3d)$/.test(x?.type));
+// What this 3D step makes when its model has no GLB for it, or "". Tripo's quad meshes are always FBX.
+function onlyFormat(model, opts){
+  if(opts.quad && opts.quad!=="false" && /^tripo3d\/(v2\.5|h3\.0|p2|convert)$/.test(model)) return "FBX";
+  return { "meshy/print/multi-color":"3MF", "tripo3d/splat":"SPLAT", "speridlabs/idol":"PLY" }[model] || "";
+}
+// Said beside the model, before the run: a local step can't open what this one makes. The file itself is still good to save.
+function unopenedNote(n){
+  const { model, modelOpts={} } = effectiveModelFields(n), made = onlyFormat(model, modelOpts), to = made && localMeshSteps(n).find(x=> !(made==="PLY" && x.type==="slice-3d"));
+  return !to ? "" : t(made==="FBX" ? "Quads make this an FBX file, which {node} can’t open. Turn quads off." : "This model makes a {format} file, which {node} can’t open. Pick another model.")
+    .replace("{format}", made).replace("{node}", ()=>liveNodeLabel(to).name);
+}
+// The first of these steps, and the setting that makes this step export GLB for it, or glTF when that is what the model has. null when nothing has to change.
 function glbForLocalStep(n){
-  const to = graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).find(x=> /^(render3d|slice-3d)$/.test(x?.type));
-  const { model, modelOpts={} } = effectiveModelFields(n), it = to && catItem("model3d", model);
+  const to = localMeshSteps(n)[0];
+  const { model, modelOpts={} } = effectiveModelFields(n), it = to && !onlyFormat(model, modelOpts) && catItem("model3d", model);
   for(const [key, d] of Object.entries(it?.params || {})){
-    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && d.options.find(o=> /^glb$/i.test(o?.value))?.value;
+    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
     if(!glb) continue;
     const now = modelOpts[key] ?? it.defaults[key] ?? d.default;
     if(d.type==="multiselect" ? Array.isArray(now) && now.length && !now.includes(glb) : now!=null && now!=="" && now!==glb)
@@ -13326,10 +13490,12 @@ function refreshModel3dNote(n){
   else if(glb){
     // A finished file is used again, so the step it feeds would get the old format until this one is run again.
     const old = n._sig && n.out?.model && !GLB_MADE.has(n.out) && !/^\.gl(b|tf)$/.test(fileExt({ url:n.out.model }));
-    msg = t(old ? "{node} can’t open the file this step made. Run this step again to export GLB." : "This step will export GLB, because {node} can’t open other formats.").replace("{node}", ()=>liveNodeLabel(glb.to).name);
+    msg = t(old ? "{node} can’t open the file this step made. Run this step again to export GLB." : "This step will export GLB, because {node} can’t open other formats.")
+      .replace("GLB", /^gltf$/i.test(Object.values(glb.extra)[0]) ? "glTF" : "GLB").replace("{node}", ()=>liveNodeLabel(glb.to).name);
   }
   note.hidden = !msg;
   note.textContent = msg;
+  updateModelWarn(n);
 }
 function releaseGlb(n, which){
   if(!n) return;
@@ -13788,9 +13954,23 @@ function maskToSource(maskUrl, sourceUrl){
       const m = new Image();
       m.onload = ()=>{
         const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
-        const ctx = c.getContext("2d");
-        ctx.fillStyle="#000"; ctx.fillRect(0,0,c.width,c.height);   // black = keep
-        ctx.drawImage(m, 0, 0, c.width, c.height);                  // white strokes = repaint
+        const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
+        // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
+        // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
+        ctx.drawImage(m, ...all);
+        const px = ctx.getImageData(...all).data; let clear = false, white = true, seen = 0, hued = 0, dark = 255, light = 0;
+        for(let i=0; i<px.length; i+=4){
+          const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
+          if(px[i+3]<250) clear = true;
+          if(px[i+3] && lo<250) white = false;
+          if(px[i+3]<32) continue;
+          seen++; if(hi-lo>24) hued++;
+          if(hi<dark) dark = hi; if(lo>light) light = lo;
+        }
+        const cutout = clear && !white && (hued>seen/100 || light-dark<96);
+        if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
+        ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
+        if(!cutout) ctx.drawImage(m, ...all);           // white strokes = repaint
         resolve(c.toDataURL("image/png"));
       };
       m.onerror = ()=> reject(new Error("couldn’t read the mask"));
@@ -14678,7 +14858,8 @@ function refreshPromptCaps(){
     if(!n.el) continue;
     const ask = n.el.querySelector("[data-instruction]");
     if(ask){   // a wire keeps the box in sight, so it can be removed
-      const none = takesNoPrompt(effectiveModelFields(n).model), port = ask.querySelector(".fieldport");
+      const now = effectiveModelFields(n), none = takesNoPrompt(now.model), port = ask.querySelector(".fieldport");
+      if(n.type==="edit") ask.querySelector("label").textContent = t(promptOptional(now) ? "edit instruction (optional)" : "edit instruction");
       ask.hidden = none && !graph.links.some(l=> l.to.node===n.id && l.to.port==="prompt");
       if(port){
         port.classList.toggle("disabled", none); port.title = none ? t("this model takes no instruction") : "";
@@ -17370,7 +17551,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
           throw apiMsg ? new Error(apiMsg) : e;
         }));
     },
-    fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
+    fetchMedia: (url)=> client.fetchMediaDataUrl(url, io).catch(e=>{ throw e?.code==="download" ? mediaFetchError(url, e.status ? "HTTP " + e.status : "Failed to fetch") : e; }),
     resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
     fetch: (u,o)=> contentFetchForEngine(u, o),
     signal: io.signal,
@@ -17464,9 +17645,9 @@ function njsRunFor(type, rn, inp, n){
     }
     // The library always sends the track as audio, and knows no modes.
     const remixSp = type==="remix" && catItem("audio", rn.fields.model)?.params;
-    if(remixSp && remixSp.audio_url){
+    if(remixSp && remixWantsLink(mdl(rn), remixSp)){
       const sendAudio = ctx.audio, extra = collectAudioParams(rn);
-      ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio));
+      ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio_url || params.audio));
     }
     // The library's Speech step has no input for a voice sample yet.
     if(type==="tts"){
@@ -17477,8 +17658,8 @@ function njsRunFor(type, rn, inp, n){
     // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses. The card's own
     // aspect wins over a copy in modelOpts there too, so flag-on and flag-off stay byte-identical.
     if(type==="image"||type==="edit"||type==="inpaint"){
-      const sendImage = ctx.image, noPrompt = type!=="image" && takesNoPrompt(rn.fields.model);
-      // The library refuses a step without an instruction, also for a model that takes none. The dash gets past that; it is not sent.
+      const sendImage = ctx.image, noPrompt = type!=="image" && (takesNoPrompt(rn.fields.model) || (type==="edit" && promptOptional(rn.fields) && !String(inp2.prompt ?? rn.fields.prompt ?? "").trim()));
+      // The library refuses a step without an instruction, also for a model that needs none. The dash gets past that; it is not sent.
       if(noPrompt){ rn = { ...rn, fields:{ ...rn.fields, prompt:"-" } }; inp2 = { ...inp2 }; delete inp2.prompt; }
       ctx.image = (args)=>{
         args = args || {};
@@ -17602,13 +17783,14 @@ function invalidWireMessage(links, byId, ids){
   }
   return null;
 }
-// Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+// Render 3D and Sprite stack render make a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
 // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
 function stillRenderMessage(links, id, nodeOf, outOf){
   const here = links.filter(l=> l.to.node===id);
-  const still = here.some(({from, to})=> from.port==="video" && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image
+  const still = here.find(({from, to})=> from.port==="video" && /^(render3d|sprite-stack-render)$/.test(nodeOf(from.node)?.type) && outOf(from.node)?.image && !outOf(from.node).video
     && !here.some(l=> l.from.node===from.node ? l.from.port==="image" : l.to.port===to.port && outOf(l.from.node)?.[l.from.port]!=null));
-  return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
+  return !still ? "" : t(nodeOf(still.from.node).type==="render3d" ? "Render 3D is set to Still image. Set its Output to Video to use its video."
+    : "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.");
 }
 function competingInputMessage(links, include){
   const destinations = new Map();
@@ -17805,8 +17987,8 @@ async function runGroup(seedIds, ctx){
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
     return;
   }
-  for(const id of typeof missingVideoInput==="function" ? ids : []){
-    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId);
+  for(const id of typeof stepProblem==="function" ? ids : []){
+    const missing = stepProblem(byId(id), plannedModel(byId(id)));
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;
@@ -17913,14 +18095,20 @@ async function runGroup(seedIds, ctx){
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
         const wiredModel = modelLink && String(wireValue(modelLink)).trim();
-        const picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n;
+        let picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n, unread = false;
         if(modelLink && n.type==="model3d"){   // its views in the order of the model this run named
           if(!catItem("model3d", wiredModel)) await ensureModel3dCatalog();
           const places = viewPorts(picked);
           activeLinks = activeLinks.map(l=> places.has(l) ? { ...l, to:{ ...l.to, port:places.get(l) } } : l);
         }
+        const texts = typeof isSettingPort!=="function" ? [] : activeLinks.filter(l=> isSettingPort(n.type, l.to.port)).map(l=> [l.to.port, byId(l.from.node).out[l.from.port]]);
+        if(texts.length){   // the ports and what the step needs can depend on these
+          picked = { ...picked, fields:{ ...picked.fields } };
+          unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
+        }
         const refused = activeLinks.map(l=> refusedWire(picked, l.to.port)).find(Boolean);
-        if(refused){ failed.add(id); setStatus(n, "error", refused); return; }
+        const lacking = refused || (picked!==n && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings
+        if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};
         for(const port of t.inputs){
           const l = activeLinks.find(x=> x.to.node===id && x.to.port===port.name);
@@ -17993,7 +18181,7 @@ async function runGroup(seedIds, ctx){
           const v = wireValue(l);
           if(v==null) continue;
           if(n.type==="model3d" && l.to.port==="model" && meshSource(l)){
-            inp.model = v;
+            inp.model = typeof v==="string" ? v.trim() : v;
             continue;
           }
           if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = v; continue; }
@@ -18216,10 +18404,7 @@ function missingRequiredPrompt(n){
     return mods.text && !(mods.image && feeds("image")) ? "prompt" : "";
   }
   if((n.type==="edit" || n.type==="inpaint") && takesNoPrompt(effectiveModelFields(n).model)) return "";
-  if(n.type==="edit"){
-    const model = effectiveModelFields(n).model || "";
-    return /upscal/i.test(model) || (model==="ideogram/vector" && n.fields.modelOpts?.vector_operation==="convert") ? "" : "prompt";
-  }
+  if(n.type==="edit") return promptOptional(effectiveModelFields(n)) ? "" : "prompt";
   if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
   return ["llm","image","inpaint","tvideo"].includes(n.type) ? "prompt" : "";
 }
@@ -19584,16 +19769,16 @@ async function concatViaRecorder(handles, dedup, onProgress){
    video stays MUTED (we only want its picture; any existing audio is dropped). Output is mp4 where the
    browser records it (current Chrome/Edge/Safari), else webm — same as Combine. Same-origin throughout.
    Some generated songs sit on an audio CDN with no CORS. Those can't be downloaded or captured untainted
-   (the track would come out silent), so when the download fails, say so with the way out, like lipsync.
+   (the track would come out silent), so when the download fails, say so with the way out: a saved copy.
    A linked sound whose site allows it is read. */
 async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
-  const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
+  const blocked = ()=> new Error(t("The browser couldn’t download this sound. The site it is on may not allow that. Save the sound and add it with an Audio input step."));
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
   let ah = null, ac = null, vid = null, el = null, track = null;
   try{
-    ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
+    ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" || /HTTP \d/.test(e?.message) ? e : blocked(); });
     track = ah.src;
     if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
       onProgress && onProgress("mixing the sound…");

@@ -347,6 +347,7 @@ const SCENARIOS = [
     // ("FLUX Virtual Try-On requires two input images…", uncharged). The exported runtime must
     // refuse it locally — a 400 the app could have predicted is still a round trip the user waits on.
     name: "NEW: vto with only the person image never reaches the API (zero fetches)",
+    stops: /needs 2 images \(person, garment\)/,
     data: { nodes: [node("p", "upload", { image: IMG + "PERSON" }),
                     node("e1", "edit", { model: "flux-pro/v1/vto", prompt: "try it on" })],
             links: [link("p", "image", "e1", "image")] },
@@ -358,6 +359,7 @@ const SCENARIOS = [
     // A HOLE is not coverage: image + image3 is two images by length but the garment slot (image2)
     // is empty, and the runtime deliberately does not re-pack role models' ports.
     name: "NEW: vto with a port hole (image + image3) also sends nothing",
+    stops: /needs 2 images \(person, garment\)/,
     data: { nodes: [node("p", "upload", { image: IMG + "PERSON" }), node("gm", "upload", { image: IMG + "GARMENT" }),
                     node("e1", "edit", { model: "flux-pro/v1/vto", prompt: "try it on" })],
             links: [link("p", "image", "e1", "image"), link("gm", "image", "e1", "image3")] },
@@ -1008,7 +1010,8 @@ if (app) {
     try {
       undo = s.prep ? s.prep(app) : null;   // optional engine tweak (e.g. stub a browser-only node); returns a restore fn
       const g = app.materialize(s.data);
-      await app.runGraph(g, {});
+      const why = await app.runGraph(g, {}).then(() => "", (e) => { if (!s.stops) throw e; return e.message; });
+      if (s.stops && !s.stops.test(why)) fail(`must stop with ${s.stops}, got "${why}"`);
       s.check(app, g, fail);
     } catch (e) {
       fail("threw: " + (e && e.message || e));

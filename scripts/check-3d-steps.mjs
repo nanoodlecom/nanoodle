@@ -25,6 +25,7 @@ for (const line of ["back view", "left view", "right view", "top view", "bottom 
   "This 3D file is {format}, and this step opens {opens}. Use a GLB file, or set the step that made it to export GLB.",
   "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.", "The link to the 3D file must start with https://",
   "This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.",
+  "Quads make this an FBX file, which {node} can’t open. Turn quads off.", "This model makes a {format} file, which {node} can’t open. Pick another model.", "Meshy N1 paints from a picture. Connect one, or pick another texture model.",
   "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.",
   "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire.",
   "Connect the front view to “image” too. The other views can’t be sent without it.", "{node} can’t open the file this step made. Run this step again to export GLB.",
@@ -289,6 +290,30 @@ async function browser() {
       ok(JSON.stringify(sent) === '[["-","glb"],["glb"],[["fbx","glb"]],[]]', "GLB is asked for only where it is needed and offered" + at + JSON.stringify(sent));
     });
     ok(await run(`JSON.stringify(byId("chosen").fields.modelOpts)`) === '{"geometry_file_format":"usdz"}', "the card keeps the format that was picked");
+    // glTF where the model has no GLB, and a word before the run where it makes neither.
+    const shut = { gltf: step("tripo3d/convert", { model: "mesh" }), quads: step("tripo3d/v2.5", { image: "photo" }, { quad: true }), print: step("meshy/print/multi-color", { model: "mesh" }), splat: step("speridlabs/idol", { image: "photo" }), spz: step("tripo3d/splat", { image: "photo" }) };
+    await load({ ...shut, ...Object.fromEntries(Object.keys(shut).map((id) => ["on" + id, ["render3d", {}, { model: id + ".model" }]])) });
+    got = JSON.parse(await run(`JSON.stringify(${JSON.stringify(Object.keys(shut))}.map((id) => byId(id).el.querySelector(id === "gltf" ? "[data-m3d-note]" : "[data-mw]").textContent))`));
+    const cant = (format) => `⚠ This model makes a ${format} file, which Render 3D can’t open. Pick another model.`;
+    ok(JSON.stringify(got) === JSON.stringify(["This step will export glTF, because Render 3D can’t open other formats.", "⚠ Quads make this an FBX file, which Render 3D can’t open. Turn quads off.", cant("3MF"), cant("PLY"), cant("SPLAT")]), "the card says what Render 3D can't open: " + JSON.stringify(got));
+    const slices = { ...shut, ongltf: ["slice-3d", {}, { model: "gltf.model" }], onsplat: ["slice-3d", {}, { model: "splat.model" }] };
+    await four(slices, ["gltf", "splat"], ({ posts }, at) => ok(posts.find((b) => b.model === "tripo3d/convert").format === "GLTF", "glTF is asked for" + at + JSON.stringify(posts)));
+    ok(await run(`byId("splat").el.querySelector("[data-mw]").hidden`), "Slice 3D opens a PLY splat");
+    await load({ quads: shut.quads, show: ["render3d", {}, {}] }); const quads = () => run(`byId("quads").el.querySelector("[data-mw]").textContent`), before = await quads();
+    await run(`connect("quads", "model", "show", "model"), 0`); const wired = await quads();
+    await run(`{ const el = byId("quads").el.querySelector('[data-of="quad"]'); el.checked = false; el.value = "false"; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")); }`);
+    ok(!before && /^⚠ Quads/.test(wired) && !await quads(), "the note comes with the wire and goes with the quads: " + JSON.stringify([before, wired, await quads()]));
+    // Meshy N1 paints from a picture. Without one the run stops, before the Text to Image step above it too.
+    const n1 = { texture_model: "meshy-n1" }, bare = /3D model: Meshy N1 paints from a picture/;
+    for (const engine of ["0", "1"]) {
+      await load({ text: step("meshy/t3-preview", { prompt: "=a cup" }, n1) }); got = await run(`playSteps(["text"], "${engine}")`);
+      ok(!got.posts.length && bare.test(got.said + got.cards.text.error), "Meshy N1 without a picture isn't sent: " + JSON.stringify([got.posts, got.said, got.cards.text]));
+      await load({ photo1: step("meshy/t3-preview", { image: "photo" }, n1), plain: step("meshy/t3-preview", { prompt: "=a cup" }, { ...n1, should_texture: false }), oak: step("meshy/t3-preview", { prompt: "=a cup", reference: "photo" }, n1) });
+      got = await run(`playSteps(["photo1", "plain", "oak"], "${engine}")`); ok(got.posts.length === 3, "…with one, or without textures, it is: " + JSON.stringify([got.posts.length, got.cards]));
+      // A link that a Text step gives is the 3D file. It is not the name of a model.
+      await load({ own: step("meshy/convert", { model: "= https://files.example.test/own.fbx " }) }); got = await run(`playSteps(["own"], "${engine}")`);
+      ok(got.posts.length === 1 && got.posts[0].model === "meshy/convert" && got.posts[0].model_url === "https://files.example.test/own.fbx", "a 3D file by its link in a Text step: " + JSON.stringify([got.posts, got.cards.own]));
+    }
     await load({ fbx: step("tripo3d/convert", { model: "mesh" }), rig: step("hyper3d/rigging", { model: "mesh" }), show: ["render3d", {}, { model: "fbx.model" }] });
     got = await run(`playSteps(["show", "rig"], "1")`);
     ok(/This 3D file is FBX, and this step opens GLB, glTF\./.test(got.cards.show.error), "a file a local step can't open is named: " + got.cards.show.error);

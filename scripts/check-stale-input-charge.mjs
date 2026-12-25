@@ -35,7 +35,7 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "cardProblem", "stepProblem", "misplacedModel", "passesFilter", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
   .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + runRules + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
@@ -260,7 +260,7 @@ for(const held of [true, false]){
 // A wire into a port the model lacks stops the run before anything is paid, ancestors included. When an earlier
 // step names the model, only the card that can't use the wire is left unpaid.
 {
-  const MODELS = { plain: { caps: {}, params: {} }, pictures: { caps: {}, params: { reference_images: { max: 3 } } }, reader: { caps: {} }, watcher: { caps: { video: true } } };
+  const MODELS = { moving: { caps: {}, params: {}, needs: ["video"], v2v: true }, plain: { caps: {}, params: {} }, pictures: { caps: {}, params: { reference_images: { max: 3 } } }, reader: { caps: {} }, watcher: { caps: { video: true } } };
   const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1" }) => {
     const w = makeWorld(1, false), paid = w.paid;
     w.nodes = Object.fromEntries([
@@ -274,7 +274,8 @@ for(const held of [true, false]){
       image: { inputs: [], modelKind: "image", async run() { paid.push("pic"); return { image: "PICTURE" }; } },
       choice: { inputs: [], outputs: [{ name: "text", type: "text" }], async run(n) { return { text: n.fields.selected }; } },
       llm: { inputs: [], outputs: [{ name: "text", type: "text" }], modelKind: "chat", async run() { paid.push("pick"); return { text: named }; } },
-      tvideo: { inputs: [], refInputs: true, modelKind: "video", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "CLIP" }; } },
+      vedit: { inputs: [], title: "Video edit", modelKind: "video", modelFilter: "v2v" },
+      tvideo: { inputs: [], refInputs: true, modelKind: "video", modelFilter: "t2v", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "CLIP" }; } },
       touchup: { inputs: [], imageInputs: { multi: true }, modelKind: "image", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "EDITED" }; } },
       reader: { inputs: [], videoInput: true, modelKind: "chat", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "TEXT" }; } },
     };
@@ -294,6 +295,11 @@ for(const held of [true, false]){
 
   let r = await wiredRun({ typed: "plain" });
   ok(steps(r) === "" && r.status === "error" && /clip: nanoodle can’t send “ref 1” to plain/.test(r.message), "a leftover reference wire stops before its paid picture: " + r.message);
+  const misplaced = /clip: This model needs a video\. Use it on the Video edit step\./;
+  r = await wiredRun({ typed: "moving", port: "prompt" });
+  ok(steps(r) === "" && r.status === "error" && misplaced.test(r.message), "a model that this step can't feed stops before the step in front of it is paid: " + r.message);
+  r = await wiredRun({ typed: "plain", source: "llm", named: "moving", port: "prompt" });
+  ok(!r.paid.includes("clip") && misplaced.test(r.message), "and before its own request, when an earlier step named the model: " + r.message);
   r = await wiredRun({ typed: "pictures", source: "choice", named: "plain" });
   ok(steps(r) === "" && /can’t send “ref 1” to plain/.test(r.message), "a Choice that picks a model without the port stops before the paid picture");
   r = await wiredRun({ typed: "plain", source: "choice", named: "pictures" });

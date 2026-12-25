@@ -119,6 +119,13 @@ const play = loadPlayHelpers();
   if (editor.dimDefs("image", "recraft-v4").some((d) => d.f === "aspect"))
     fail("editor dimDefs: Recraft V4 grew an aspect knob");
   else ok("editor dimDefs: Recraft V4 has no aspect knob");
+  // GPT Image 2.6 at 960x960 is square whatever the shape says, so the shape can't be changed there.
+  const keep = editor.catalogs.image;
+  editor.catalogs.image = [{ id: "gpt-image-2.6-flare", resolutions: ["1k", "2k"], aspect: { options: [["1:1", "1:1"], ["16:9", "16:9"]], def: "1:1" } }];
+  const off = (size) => editor.dimDefs("image", "gpt-image-2.6-flare", { size, aspect: "16:9" }).find((d) => d.f === "aspect").off;
+  if (off("960x960") !== "1:1" || off("1k")) fail("editor dimDefs: a size in pixels turns the shape control off, a size step does not");
+  else ok("editor dimDefs: a size in pixels turns the shape control off");
+  editor.catalogs.image = keep;
 }
 
 {

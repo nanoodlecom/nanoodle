@@ -58,7 +58,7 @@ vm.runInContext(
 
 const playCtx = { INPAINT_OK: {}, NEEDS_SRC_IDS: {} };
 vm.createContext(playCtx);
-vm.runInContext(extractFn(PLAY, "videoNeeds") + "\n" + extractFn(PLAY, "modelSuits") + "\nthis.modelSuits = modelSuits;", playCtx);
+vm.runInContext(extractFn(PLAY, "videoNeeds") + "\n" + extractFn(PLAY, "lackedInput") + "\n" + extractFn(PLAY, "modelSuits") + "\nthis.modelSuits = modelSuits;", playCtx);
 
 // Shapes copied from the public video catalog (capabilities, modality, param keys, created).
 // created stamps are what made reference-to-video the default: it ties H3 Max Lip Sync and
