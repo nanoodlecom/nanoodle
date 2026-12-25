@@ -7,7 +7,9 @@ const kit = JSON.parse(readFileSync(file, 'utf8'));
 const GAME = 'M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1';
 export const siteTypes = { game: GAME };
 export const types = { ...kit.types, ...siteTypes };
-export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: GAME } };
+export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: GAME },
+  draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },
+  build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' } };
 export const { actions } = kit;
 const allowed = ['text', 'image', 'video', 'audio', 'model3d', 'game'];
 if (Object.keys(types).sort().join() !== [...allowed].sort().join()) throw Error('Unknown port palette');

@@ -31,7 +31,7 @@ const KINDS = ["text", "image", "video", "audio", "model3d"];
 // Steps that no training graph has. The engine passes over a card whose type it does not know, and the ordinary rows still
 // serve it. Adding "game" made the net larger, taught it nothing and pushed "forward" below its 60% bar (2026-12-25).
 // Take a step out of this list once the corpus has pipelines with it.
-const UNSEEN = new Set(["game"]);
+const UNSEEN = new Set(["game", "draw2d", "build3d"]);
 const base = (p) => p.replace(/\d+$/, "");
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 

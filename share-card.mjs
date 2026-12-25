@@ -7,7 +7,7 @@ const labels = {
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
   vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', soundtrack:'Soundtrack',
   lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
-  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint', game:'Game',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint', game:'Game', draw2d:'Draw 2D', build3d:'Build 3D',
 };
 // BEGIN PORT SYMBOLS
 const portSymbols = {

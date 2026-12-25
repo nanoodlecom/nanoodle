@@ -477,8 +477,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>The executors also support <code>cleanvoice</code> for voice isolation,
       <code>model3d</code> for 3D generation, <code>mupload</code> for 3D inputs,
       and <code>endpoint</code> for custom endpoints.</p>
-      <p>The <code>game</code> step runs in the JavaScript library and command line only.
-      It needs Chrome or Chromium on the machine, because it plays every game before it returns it.</p>
+      <p>The <code>game</code>, <code>draw2d</code> and <code>build3d</code> steps run in the JavaScript library and command line only.
+      They need Chrome or Chromium on the machine, because they run what the model wrote and look at it before they return it.</p>
       <p>If a workflow includes an unknown step, the JavaScript and Python libraries
       warn when loading it and stop before making a model call. Older files that use
       the retired <code>draw</code> step are one example. The full node table is on the
