@@ -3,7 +3,9 @@
  * Finished results survive a reload in the real editor, and a run uses them instead of paying again.
  * One browser profile goes through several visits: each visit loads the page anew. What a visit sends is what it would
  * pay for, so the check counts requests. Results must stay away when a setting changed, for another account, when their
- * file couldn't be read, and after their workspace was closed. No key, no paid call: every reply is written here.
+ * file couldn't be read, and after their workspace was closed. They stay apart in two browser tabs, make room for the
+ * user's own work, and don't make an old copy of a workspace look like new work. No key, no paid call: every reply is
+ * written here.
  * Skipped when no browser is found.
  */
 import { chrome, withPage } from "./lib/chrome-page.mjs";
@@ -21,22 +23,33 @@ function stub() {
   const set = (k, v) => localStorage.getItem(k) ?? localStorage.setItem(k, v);
   set("noodle_hint_dismissed", "1"); set("noodle_lang", "en"); set("ngpt_key", "offline-key"); set("njs_engine", "0");
   const model = (id, category, caps, modality) => ({ id, name: id, object: "model", category, capabilities: caps, architecture: { modality, input_modalities: modality.split("->")[0].split("+"), output_modalities: [modality.split("->")[1]] }, pricing: { prompt: 1, completion: 1, per_thousand_chars: 0.01, per_minute: 0.06, currency: "USD" }, supported_parameters: {} });
-  const lists = { "/api/v1/models": [model("t/chat", "", { vision: true }, "text+image->text")], "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true } }], "/api/v1/audio-models": [model("t/voice", "audio_tts", { text_to_speech: true }, "text->audio"), model("t/ears", "audio_stt", { speech_to_text: true }, "audio->text")] };
+  const lists = { "/api/v1/models": [model("t/chat", "", { vision: true }, "text+image->text")], "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true } }], "/api/v1/audio-models": [model("t/voice", "audio_tts", { text_to_speech: true }, "text->audio"), { ...model("t/short", "audio_tts", { text_to_speech: true }, "text->audio"), supported_parameters: { max_chars: 20 } }, model("t/ears", "audio_stt", { speech_to_text: true }, "audio->text")] };
   const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } });
   const clip = (seed) => { const b = new Uint8Array(1644), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0)); str(0, "RIFF"); v.setUint32(4, 1636, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, 1600, true); b[50] = seed; return b; };
+  const noise = (size) => { const b = new Uint8Array(size); for (let i = 0; i < size; i += 65536) crypto.getRandomValues(b.subarray(i, Math.min(size, i + 65536))); return b; };   // doesn't get smaller on the disk
+  window.picture = (size) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([noise(size)], { type: "image/png" })); });
+  if (localStorage.getItem("slowdb")) {   // the workspace database answers after the page stopped waiting for it
+    const open = IDBFactory.prototype.open; let first = true;
+    IDBFactory.prototype.open = function (name, ...rest) {
+      if (name !== "nanoodle-workspaces" || !first) return open.call(this, name, ...rest);
+      first = false; const late = {};
+      setTimeout(() => { const r = open.call(this, name, ...rest); for (const on of ["onupgradeneeded", "onerror", "onsuccess"]) r[on] = (e) => { late.result = on === "onerror" ? undefined : r.result; late.error = on === "onerror" ? r.error : null; late[on]?.(e); }; }, 3000);
+      return late;
+    };
+  }
   window.sends = []; window.reads = [];
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.hostname === "media.example.test") {   // "link" says how the provider's files behave: gone, or closed to this page
       const how = localStorage.getItem("link"); if (how === "closed") throw new TypeError("Failed to fetch");
-      return how === "gone" ? new Response("<h1>gone</h1>", { status: 404 }) : new Response(clip(+u.pathname.slice(1)), { headers: { "Content-Type": "audio/wav" } });
+      return how === "gone" ? new Response("<h1>gone</h1>", { status: 404 }) : new Response(new Blob([clip(+u.pathname.slice(1)), noise(+localStorage.getItem("pad"))]), { headers: { "Content-Type": "audio/wav" } });
     }
     if (u.port === "8787") { if (opt.body) return json({ data: [{ url: "http://127.0.0.1:8787/mine.png" }] }); reads.push(u.pathname); return new Response(Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "image/png" } }); }
     if (u.hostname === "public.example.test") return json({ data: [{ url: "http://127.0.0.1:8787/camera.png" }] });
     if (u.pathname.endsWith("/decisions")) return json({ answers: { answer: { type: "noul", noul: 0.9 } }, usage: { cost: 0 } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
-    if ((opt.method || "GET") === "GET") return json({ data: lists[u.pathname] || [] });
+    if ((opt.method || "GET") === "GET") { if (lists[u.pathname]) await new Promise((r) => setTimeout(r, +localStorage.getItem("slowlists"))); return json({ data: lists[u.pathname] || [] }); }
     if (!/transcri|chat\/completions|audio\/speech/.test(u.pathname)) return json({});
     const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), n = +localStorage.getItem("made") + 1;   // each reply is new, also across visits
     localStorage.setItem("made", n);
@@ -56,12 +69,13 @@ try { await withPage(stub, visits); } catch (e) { ok(false, e.stack); }
 console.log(failed ? `✗ check-kept-results: ${failed} failed` : `✓ check-kept-results: ${passed} checks`);
 process.exit(failed ? 1 : 0);
 
-async function visits({ run, until, open }) {
-  const visit = async (before = "0") => { await run(before).catch(() => {}); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0 && (typeof keptLoading === 'undefined' || keptLoading === null && keptShown.size > 0)"); await run("settled()"); return run("cards()"); };
+async function visits({ run, until, open, send, origin }) {
+  const visit = async (before = "0") => { await run(before).catch(() => {}); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0 && (typeof keptLoading === 'undefined' || keptLoading === null)"); await run("settled()"); return run("cards()"); };
   const again = () => run("runNow()"), kinds = (sent) => sent.map((s) => s.kind).join(), load = (graph) => run(`applyGraphData(${JSON.stringify(graph)}), save(), new Promise((r) => setTimeout(r, 400))`);
   const change = (id, field, value) => run(`byId(${JSON.stringify(id)}).fields[${JSON.stringify(field)}] = ${JSON.stringify(value)}, save(), new Promise((r) => setTimeout(r, 400))`);
   const count = (seen, n, what) => ok(seen.chip.endsWith(n === 1 ? " 1 paid step" : ` ${n} paid steps`), `${what}: ${n} to pay for, shown before the run (${seen.chip})`);
 
+  await send("Storage.overrideQuotaForOrigin", { origin, quotaSize: 26e6 });   // 26 MB for this site, set first because Chrome looks it up only now and then
   await visit("localStorage.clear()");
   await load(GRAPH);
   count(await run("cards()"), 4, "a new workflow");
@@ -128,6 +142,23 @@ async function visits({ run, until, open }) {
   await run("closeWorkspace('w2'), settled()"); ok(!/w2/.test(await run("stored()")), "closing a workspace deletes its results");
   await run("restoreClosedWorkspace(), settled()"); ok(await run("stored()") === both, "Undo brings them back");
 
+  // A second browser tab is on the other workspace, which makes that one the active one in the list they share.
+  const stamps = (ws) => run(`inResults("readonly", (s) => s.getAll()).then((all) => all.filter((r) => r.ws === ${JSON.stringify(ws)}).map((r) => r.k + r.at).sort().join())`);
+  const theirs = await stamps("w2");
+  await run(`document.body.insertAdjacentHTML("beforeend", '<iframe id="tab2" src="/" style="width:900px;height:700px"></iframe>'), 0`);
+  const tab2 = (code) => `document.getElementById("tab2").contentWindow.eval(${JSON.stringify(code)})`;
+  await until(tab2("typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && wsCanvasOwner.id === 'w1' && graph.nodes.length > 0 && keptLoading === null"));
+  await run(tab2("switchWorkspace('w2'), 0")); await until(tab2("wsCanvasOwner.id === 'w2' && keptLoading === null"));
+  ok(await run("readWorkspaces().active === 'w2' && byId('last').out.text !== undefined && wsCanvasOwner.id === 'w1'"), "two tabs: this one still holds the first workspace");
+  await change("heard", "language", "it");
+  ok(kinds(await again()) === "heard,chat", "two tabs: a run here buys what changed here");
+  ok(await stamps("w2") === theirs, "two tabs: and leaves the other workspace's results alone");
+  const here = await run("wsCanvasOwner.id"), text = (await run("cards()")).text;
+  await run("document.getElementById('tab2').remove(), 0"); await visit();
+  ok((await run("cards()")).text === second.replace("a fox", ""), "two tabs: the other workspace has its results after a reload");
+  await run(`switchWorkspace(${JSON.stringify(here)}), new Promise((r) => setTimeout(r, 300))`); await until("keptLoading === null"); seen = await run("cards()");
+  ok(seen.done === PAID.join() && seen.text === text.replace("a fox", ""), `two tabs: and this one has its own (${JSON.stringify(seen)}, was ${text})`);
+
   // Text that is a link stays text. A file from your own server comes back as the file, since NanoGPT can't open its link.
   // A link into your network from somebody else's server is never opened.
   const LINKS = { v: 1, nodes: [node("say", "text", { text: "https://media.example.test/7" }), node("d", "decide", { model: "t/decide", mode: "yesno", branch: true, question: "yes?" }), node("mine", "endpoint", { mode: "image", url: "http://127.0.0.1:8787/picture", prompt: "p" }),
@@ -140,9 +171,39 @@ async function visits({ run, until, open }) {
   ok(sent.some((s) => /data:image\/png/.test(s.text || "")) && !/127\.0\.0\.1/.test(JSON.stringify(sent)), `the next step gets the file (${JSON.stringify(sent).slice(0, 300)})`);
   await load(GRAPH); await again();
 
+  // A picture too large for localStorage: the page shows an older copy until the database has the saved workspace. Results on
+  // its cards are no new work.
+  const add = (size) => run(`picture(${size}).then((image) => { addNode("upload", 900, 0, { image }); save(); return new Promise((r) => setTimeout(r, 400)); }).then(settleWorkspaceStorage).then(() => 0)`).then(() => until("wsSavedRevision === wsRevision || workspacePersistence().persistenceError", 20000));
+  const tabs = () => run("readWorkspaces().tabs.map((t) => t.id + t.name).join()"), has = "graph.nodes.some((n) => n.type === 'upload') && keptLoading === null";
+  await add(5e6); await visit(); await until(has); const one = await tabs(); seen = await run("cards()");
+  await visit(`localStorage.setItem("slowdb", 1)`); ok(await run("graph.nodes.every((n) => n.type !== 'upload')"), "an older copy is shown first");
+  await until(has, 15000); const late = await run("cards()");
+  ok(await tabs() === one && late.done === seen.done && seen.done === PAID.join(), `then the saved one takes its place, with its results (${await tabs()}, ${late.done}, was ${seen.done})`);
+  await run(`localStorage.removeItem("slowdb"), 0`); await load(GRAPH);
+
   // The oldest make room.
   await run("trimResults(1700), settled()");
   const left = (await run("stored()")).split(","); ok(left.length > 0 && left.length < 8, `the oldest results make room (${left})`);
+
+  // A nearly full disk: kept results, also those on the cards, make room for a picture the user adds.
+  await visit(`localStorage.setItem("pad", 6e6)`);
+  await load({ v: 1, nodes: ["one", "two", "three"].map((id) => node(id, "tts", { model: "t/voice", prompt: id })), links: [] }); await again(); await visit(); await run("Promise.all(graph.nodes.map((n) => fetch(n.out.audio).then((r) => r.blob())))");
+  await add(9e6);
+  const saved = await run("workspacePersistence()"), fewer = await run("stored()");
+  ok(saved.mode === "browser" && !saved.persistenceError, `the picture is saved (${JSON.stringify(saved)})`);
+  ok(fewer.length > 0 && !["one", "two", "three"].every((id) => fewer.includes(id)), `and only as many results went as had to (${fewer})`);
+  ok(await run("Promise.all(['one', 'two', 'three'].map((id) => fetch(byId(id).out.audio).then((r) => r.blob()))).then((all) => all.every((b) => b.size > 6e6))"), "the cards still have theirs in this visit");
+  await visit(); await until(has).catch(() => {}); ok(await run("graph.nodes.some((n) => n.fields.image?.length > 12e6)"), "the picture is there after a reload");
+  await run(`localStorage.setItem("pad", 0), 0`);
+
+  // ▶ Run before the model lists are there: this text is cut to what the model takes, and only its list says so.
+  await load({ v: 1, nodes: [node("say", "text", { text: "a text of more than twenty characters" }), node("voice", "tts", { model: "t/short", prompt: "" }), node("heard", "transcribe", { model: "t/ears" })], links: [wire("say", "text", "voice", "prompt"), wire("voice", "audio", "heard", "audio")] });
+  ok(kinds(await again()) === "voice,heard", "a long text is read"); await run("settled()");
+  const early = async (then) => { await run(`Object.keys(localStorage).filter((k) => /^nn_catalog/.test(k)).forEach((k) => localStorage.removeItem(k)), localStorage.setItem("slowlists", 1500), 0`); await open("/", "graph.nodes.length === 3 && !!readWorkspaces() && keptLoading === null && !!byId('voice').out?.audio"); return run(`catalogs.audio?.length ? "too late" : (${then})`); };
+  sent = await early("runNow()"); ok(kinds(sent) === "heard", `Run waits for the model list and uses the kept result (${JSON.stringify(sent)})`);
+  sent = await early("CARRIED.set(byId('voice').out, 'another request'), runAll(), new Promise((r) => setTimeout(r, 300)).then(abortAllRuns).then(() => new Promise((r) => setTimeout(r, 2000))).then(() => ({ sent: sends.length, running: runningNodes.size }))");
+  ok(sent.sent === 0 && sent.running === 0, `Stop during that wait sends nothing (${JSON.stringify(sent)})`);
+  await run(`localStorage.setItem("slowlists", 0), 0`); await visit();
 
   // A browser that stores nothing: everything runs, nothing is kept.
   await run("IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }, 0"); await load({ ...GRAPH, nodes: GRAPH.nodes.map((n) => n.id === "say" ? node("say", "text", { text: "an owl" }) : n) });

@@ -276,7 +276,7 @@ I18N.es = {
   "Retry saving":"Reintentar guardado",
   "Saving workspaces in this browser…":"Guardando espacios en este navegador…",
   "These workspaces are available for this visit only. Save each workflow before refreshing.":"Estos espacios solo están disponibles durante esta visita. Guarda cada flujo antes de actualizar.",
-  "Save backs up the workflow and uploaded inputs. Generated results are kept for this visit only.":"Guardar incluye el flujo y las entradas subidas. Los resultados generados solo se conservan durante esta visita.",
+  "Save backs up the workflow and uploaded inputs, but not generated results.":"Guardar incluye el flujo y las entradas subidas, pero no los resultados generados.",
   "Uses this output":"Usa esta salida",
   "Provides this input":"Proporciona esta entrada",
   "Uses this text":"Usa este texto",

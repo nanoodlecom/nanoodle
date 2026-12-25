@@ -11116,15 +11116,15 @@ async function pictureStore(small, full){
       req.onupgradeneeded = ()=> req.result.createObjectStore("files").createIndex("at", "at");
       req.onsuccess = ()=> res(req.result); req.onerror = ()=> rej(req.error);
     });
-    return await new Promise((res, rej)=>{
+    return await withRoom(full?.url.length, ()=> new Promise((res, rej)=>{
       const tx = db.transaction("files", full ? "readwrite" : "readonly"), files = tx.objectStore("files");
       const req = full ? files.put({ ...full, at:Date.now() }, key) : files.get(key);
       if(full) files.count().onsuccess = (e)=>{   // the oldest make room
         let extra = e.target.result - PICTURES_KEPT;
         if(extra>0) files.index("at").openKeyCursor().onsuccess = (c)=>{ const at = c.target.result; if(at && extra-- > 0){ files.delete(at.primaryKey); at.continue(); } };
       };
-      tx.oncomplete = ()=> res(full || req.result || null); tx.onabort = tx.onerror = ()=> rej(tx.error);
-    });
+      tx.oncomplete = ()=> res(full || req.result || null); tx.onabort = tx.onerror = (e)=> rej(tx.error || e.target.error);
+    }));
   }catch(_){ return null; }
   finally{ db?.close(); }
 }
@@ -12308,17 +12308,18 @@ function glbPreviewUrl(url, opts){
 }
 function idbPutGlb(id, rec){
   if(typeof indexedDB==="undefined" || !id) return;
-  try{
+  withRoom(rec.bytes.byteLength, ()=> new Promise((res, rej)=>{
     const req = indexedDB.open("nanoodle-glb", 1);
     req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files"); };
+    req.onerror = ()=> rej(req.error);
     req.onsuccess = ()=>{
       const db = req.result;
       const tx = db.transaction("files", "readwrite");
       tx.objectStore("files").put(rec, id);
-      tx.oncomplete = ()=> db.close();
-      tx.onerror = ()=> db.close();
+      tx.oncomplete = ()=>{ db.close(); res(); };
+      tx.onabort = ()=>{ db.close(); rej(tx.error); };
     };
-  }catch(_){}
+  })).catch(()=>{});
 }
 function idbGetGlb(id){
   return new Promise(res=>{
@@ -15699,8 +15700,11 @@ function nodeSig(n, inp){
    result stays in this browser with what it was made from. It comes back the first time its workspace opens, only on a
    step whose settings, wires and earlier steps are the same, and only for the account that made it. A run then uses it
    under the same rule as within one visit (see runGroup). The graph itself never holds it, so shared and exported
-   workflows don't either. Closing a workspace deletes its results. A browser that stores nothing works as before. */
+   workflows don't either. Closing a workspace deletes its results. When the browser runs out of room, results are
+   deleted so that the user's own work can be saved (withRoom). A browser that stores nothing works as before. */
 const RESULTS_KEPT = 400*1024*1024, RESULT_MAX = 80*1024*1024;   // for all of them, the oldest make room; for one step
+const CLOSED_KEPT = 100*1024*1024;   // of a closed workspace, for Undo: this much waits in memory
+const SHOWN_KEPT = (navigator.deviceMemory || 4)*64*1024*1024;   // read into memory when a workspace opens: 256 MB on a device with 4 GB
 const GIVES_FIELDS = /^(text|choice|upload|aupload|vupload|mupload|comment)$/;   // what they give is on the card: nothing to keep
 // A link in one of these outputs is text, not a file. Decide passes its text on under the names of its answers.
 const givesText = (type, port)=> type==="decide" ? port!=="image" : /^(text|thinking|report|layout|json)$/.test(port);
@@ -15755,7 +15759,10 @@ let resultsDb = null;
 function openResults(){
   return resultsDb ||= new Promise((res, rej)=>{
     const req = indexedDB.open("nanoodle-results", 1);
-    req.onupgradeneeded = ()=> req.result.createObjectStore("results", { keyPath:"k" }).createIndex("ws", "ws");
+    req.onupgradeneeded = ()=>{
+      const s = req.result.createObjectStore("results", { keyPath:"k" });
+      s.createIndex("ws", "ws"); s.createIndex("made", ["k", "made"]); s.createIndex("age", ["at", "bytes"]);
+    };
     req.onsuccess = ()=>{ req.result.onversionchange = req.result.onclose = ()=>{ req.result.close(); resultsDb = null; }; res(req.result); };
     req.onerror = req.onblocked = ()=>{ resultsDb = null; rej(req.error || new Error("blocked")); };
   });
@@ -15765,16 +15772,28 @@ async function inResults(mode, work){
   const db = await openResults();
   return new Promise((res, rej)=>{
     const tx = db.transaction("results", mode), req = work(tx.objectStore("results"));
-    tx.oncomplete = ()=> res(req?.result); tx.onabort = tx.onerror = ()=> rej(tx.error);
+    tx.oncomplete = ()=> res(req?.result); tx.onabort = tx.onerror = (e)=> rej(tx.error || e.target.error);
   });
 }
-async function trimResults(room){
-  const all = (await inResults("readonly", s=> s.getAll())).sort((a, b)=> b.at-a.at);   // the newest first
-  let bytes = 0; const old = all.filter(r=> (bytes += r.bytes) > room);
-  if(old.length) await inResults("readwrite", s=>{ old.forEach(r=> s.delete(r.k)); });
+// Goes through the results by age without reading them. drop gets the size of each and says whether it goes.
+const sweepResults = (direction, drop)=> inResults("readwrite", s=>{
+  s.index("age").openKeyCursor(null, direction).onsuccess = (e)=>{ const at = e.target.result; if(!at) return; if(drop(at.key[1])) s.delete(at.primaryKey); at.continue(); };
+});
+function trimResults(room){ let bytes = 0; return sweepResults("prev", size=> (bytes += size) > room); }   // the newest stay
+// Deletes the oldest results until this much is free. False when there were none.
+function freeResults(bytes){
+  let freed = 0;
+  return sweepResults("next", size=> freed<bytes && !!(freed += size || 1)).then(()=> freed>0, ()=> false);
 }
-// Outputs as they are stored: a file is a Blob, which stays on disk until it is needed. Throws when a file can't be read,
-// because a link alone may stop working any day.
+// For what the user made. When the browser has no room for it, kept results give way, the oldest first and only as many as
+// needed: they can be made again.
+async function withRoom(bytes, write){
+  for(let step = bytes/4 || 1;; step *= 2) try{ return await write(); }
+    catch(error){ if(error?.name!=="QuotaExceededError" || !await freeResults(step)) throw error; }
+}
+// Outputs as they are stored. A file is stored as plain bytes: a Blob read from there would hold its room on the disk for as
+// long as a card shows it, also after it was deleted. Throws when a file can't be read, because a link alone may stop
+// working any day.
 function packResult(type, out){
   const packed = new Map(); let bytes = 0;
   const foreign = (v)=> endpointUrlIsLocal(v) && !ownLocalLinks.has(v);   // leads into the user's network, but isn't from there: never opened
@@ -15792,9 +15811,9 @@ function packResult(type, out){
         return file;
       }));
       packed.set(v, (async ()=>{
-        const file = link ? await LINK_FILES.get(v) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)], { type:v.slice(5, v.indexOf(";base64,")) });
+        const file = link ? await LINK_FILES.get(v) : /^blob:/.test(v) ? await (await fetch(v)).blob() : new Blob([dataUrlToBytes(v)]);
         bytes += file.size;
-        return { keptFile:file, ...(link ? !endpointUrlIsLocal(v) && { link:v } : /^data:/.test(v) ? { head:v.slice(0, v.indexOf(",")+1) } : {}) };
+        return { keptFile:file.size>RESULT_MAX ? file : await file.arrayBuffer(), type:file.type, ...(link ? !endpointUrlIsLocal(v) && { link:v } : /^data:/.test(v) ? { head:v.slice(0, v.indexOf(",")+1) } : {}) };
       })());
     }
     return packed.get(v);
@@ -15802,25 +15821,29 @@ function packResult(type, out){
   return Promise.all(Object.entries(out).map(async ([port, v])=> [port, port==="assets" && v ? { keptJson:await pack(JSON.parse(v)) } : await pack(v, givesText(type, port))]))   // the list of a 3D step's files is text
     .then(all=> Object.fromEntries(all)).then(result=> ({ result, bytes, links:[...packed.keys()].filter(v=> LINK_FILES.has(v)) }));
 }
-async function unpackResult(v, seen = new Map()){
+async function unpackResult(v, seen){   // seen: the files it has made addresses for
   if(!v || typeof v!=="object") return v;
   if(Array.isArray(v)) return Promise.all(v.map(x=> unpackResult(x, seen)));
   if(v.keptJson) return JSON.stringify(await unpackResult(v.keptJson, seen));
   if(!v.keptFile) return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x])=> [k, await unpackResult(x, seen)])));
   if(!seen.has(v)) seen.set(v, (async ()=>{
-    if(v.head) return v.head + await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result.split(",")[1]); fr.onerror = ()=> rej(fr.error); fr.readAsDataURL(v.keptFile); });
-    const url = URL.createObjectURL(v.keptFile);
+    const file = new Blob([v.keptFile], { type:v.type });
+    if(v.head) return v.head + await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result.split(",")[1]); fr.onerror = ()=> rej(fr.error); fr.readAsDataURL(file); });
+    const url = URL.createObjectURL(file);
     if(v.link) FILE_LINKS.set(url, v.link);
     return url;
   })());
   return seen.get(v);
 }
 const accountPrint = (key)=> key ? shaHex("nanoodle results "+key) : "";
+// Where a step's result is stored: under the workspace this canvas belongs to. The one that is active in the shared list can
+// be another browser tab's.
+const resultKey = (n)=>{ const ws = workspaceView()?.active; return ws ? ws+"|"+n.id : ""; };
 // After a step finished. Never throws and is never waited for: keeping a result is extra.
 async function keepResult(n, out, sig, made, key){
   MADE.set(out, made);
   if(GIVES_FIELDS.test(n.type) || typeof indexedDB==="undefined") return;
-  const ws = readWorkspaces()?.active, k = ws+"|"+n.id; if(!ws) return;
+  const k = resultKey(n); if(!k) return;
   NEWEST.set(k, out); RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
   const packing = packResult(n.type, out);   // starts reading links now, so a later step's fingerprint finds the file
   try{
@@ -15830,48 +15853,75 @@ async function keepResult(n, out, sig, made, key){
     await Promise.all(links.map(fileDigest));   // a later step's fingerprint needs only this
     links.forEach(v=> LINK_FILES.set(v, null));
     if(bytes>RESULT_MAX) throw new Error("too large");
-    const row = { k, ws, node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
+    const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
       out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), bytes, at:Date.now() };
     if(NEWEST.get(k)!==out) return;   // run again since, or its workspace was closed
     try{ await inResults("readwrite", s=> s.put(row)); }
-    catch(_){ await trimResults(RESULTS_KEPT/4); if(NEWEST.get(k)===out) await inResults("readwrite", s=> s.put(row)); }   // the disk is full
+    catch(_){ await freeResults(bytes+1e6); if(NEWEST.get(k)===out) await inResults("readwrite", s=> s.put(row)); }   // no room left
     await trimResults(RESULTS_KEPT);
   }catch(_){
     packing.catch(()=>{});
-    if(NEWEST.get(k)===out) forgetResult(n);   // an older result is not this step's any more
+    if(NEWEST.get(k)===out) forgetResult(k);   // an older result is not this step's any more
   }
 }
-function forgetResult(n){
-  const k = readWorkspaces()?.active+"|"+n.id;
+function forgetResult(k){
   NEWEST.delete(k);
   if(typeof indexedDB!=="undefined") inResults("readwrite", s=>{ s.delete(k); }).catch(()=>{});
+}
+// This canvas became a workspace of its own, a "Recovered visit": its results are kept for that one too.
+async function copyKeptResults(from){
+  keptShown.delete(from); keptShown.add(workspaceView()?.active);
+  const mine = graph.nodes.filter(n=> RESULT_ID.has(n.out)).map(n=> [from+"|"+n.id, resultKey(n), RESULT_ID.get(n.out)]);
+  try{
+    for(const [was, k, id] of mine){
+      const row = was!==k && k && await inResults("readonly", s=> s.get(was));
+      if(row && row.id===id && !NEWEST.has(k)) await inResults("readwrite", s=> s.put({ ...row, k, ws:k.split("|")[0] }));
+    }
+    await trimResults(RESULTS_KEPT);
+  }catch(_){}
 }
 // Closing a workspace deletes its results. Returns them, for Undo.
 async function forgetWorkspaceResults(ws){
   for(const k of [...NEWEST.keys()]) if(k.startsWith(ws+"|")) NEWEST.delete(k);
+  const rows = []; let bytes = 0;
   try{
-    const rows = await inResults("readonly", s=> s.index("ws").getAll(ws));
-    if(rows.length) await inResults("readwrite", s=>{ rows.forEach(r=> s.delete(r.k)); });
+    await inResults("readwrite", s=>{ s.index("ws").openCursor(ws).onsuccess = (e)=>{
+      const at = e.target.result; if(!at) return;
+      if((bytes += at.value.bytes) <= CLOSED_KEPT) rows.push(at.value);
+      at.delete(); at.continue();
+    }; });
     return rows;
   }catch(_){ return []; }
 }
 const returnWorkspaceResults = (rows)=> rows?.length && inResults("readwrite", s=>{ rows.forEach(r=> s.put(r)); }).catch(()=>{});
-// Puts the kept results of the workspace on screen back on their cards, once in a visit.
-function showKeptResults(){
-  const ws = readWorkspaces()?.active, canvas = graph, key = getKey();
+// Puts the kept results of the workspace on screen back on the cards that have none, once in a visit. loaded: the workspace
+// that was just read from storage, which can happen twice (see restoreWorkspaceStorage).
+function showKeptResults(loaded){
+  const ws = loaded || workspaceView()?.active, canvas = graph, key = getKey();
   let late = false;
-  if(!ws || keptShown.has(ws) || typeof indexedDB==="undefined" || !graph.nodes.length) return;
+  if(!ws || !loaded && keptShown.has(ws) || typeof indexedDB==="undefined" || !graph.nodes.length) return;
   keptShown.add(ws);
   const job = (async ()=>{
-    const [rows, by] = await Promise.all([inResults("readonly", s=> s.index("ws").getAll(ws)), accountPrint(key)]), ready = [], now = new Map();
-    for(const row of rows){
-      const n = byId(row.node);
-      if(!n || n.type!==row.type || (row.by && row.by!==by) || await madePrint(madeFrom(n, now))!==row.made) continue;
-      try{ ready.push([row, await unpackResult(row.out)]); }catch(_){}   // its file is gone
+    const ready = [], now = new Map(), steps = graph.nodes.filter(n=> !GIVES_FIELDS.test(n.type) && !MADE.has(n.out));
+    steps.forEach(n=> madeFrom(n, now));
+    const by = await accountPrint(key); let bytes = 0;
+    for(const n of steps){   // one at a time: a result can be large
+      const made = await madePrint(now.get(n.id)), row = await inResults("readonly", s=> s.index("made").get([ws+"|"+n.id, made]));
+      if(!row || n.type!==row.type || (row.by && row.by!==by) || graph!==canvas || (bytes += row.bytes)>SHOWN_KEPT) continue;
+      const files = new Map();
+      try{ ready.push([row, await unpackResult(row.out, files), files]); }catch(_){}
     }
-    if(graph!==canvas){ keptShown.delete(ws); return showKeptResults(); }   // the canvas was rebuilt meanwhile
-    if(getKey()!==key) return;
-    const placed = new Map(ready.filter(([row])=>{ const n = byId(row.node); return n && !MADE.has(n.out) && !(late && runningNodes.has(n.id)); }).map(([row, out])=> [byId(row.node), [row, out]]));
+    const unused = (files)=>{ for(const url of files) url.then(v=>{ if(/^blob:/.test(v)){ URL.revokeObjectURL(v); FILE_LINKS.delete(v); } }, ()=>{}); };
+    if(graph!==canvas || getKey()!==key){   // the canvas was rebuilt meanwhile, or somebody else signed in
+      ready.forEach(([,, files])=> unused(files.values()));
+      if(graph!==canvas){ keptShown.delete(ws); showKeptResults(); }
+      return;
+    }
+    const placed = new Map();
+    for(const [row, out, files] of ready){
+      const n = byId(row.node);
+      if(n && !MADE.has(n.out) && !(late && runningNodes.has(n.id))) placed.set(n, [row, out]); else unused(files.values());
+    }
     for(const [n, [row, out]] of placed){
       if(out.images?.[n.fields.sel]) out.image = out.images[n.fields.sel];
       n.out = out; delete n._sig;
@@ -15897,6 +15947,15 @@ function showKeptResults(){
     if(placed.size){ refreshRunEstimate(); redraw(); }
   })().catch(()=>{});
   const wait = keptLoading = Promise.race([job, new Promise(r=> setTimeout(r, 5000)).then(()=>{ late = true; })]).then(()=>{ if(keptLoading===wait) keptLoading = null; });
+}
+// What a step of a run waits for after a reload, or null: the kept results, then the model list. A result is used only for the
+// request that made it, and what a step sends depends on its model: a text is cut to what the model takes, for example.
+const listWaits = {};
+function keptWait(n){
+  if(keptLoading) return keptLoading.then(()=> keptWait(n));
+  const kind = NODE_TYPES[n.type]?.modelKind;
+  if(!kind || catalogs[kind] || n._sig!=null || !CARRIED.has(n.out)) return null;
+  return listWaits[kind] ||= (async ()=>{ for(let i = 0; i<80 && !catalogs[kind]; i++) await new Promise(r=> setTimeout(r, 100)); })();
 }
 // A file of an earlier visit goes out by its public link while that works, as it did then. Otherwise the file itself goes.
 async function withLiveLinks(inp){
@@ -16587,9 +16646,10 @@ async function runGroup(seedIds, ctx){
     for(const id of order){                            // topo order → every dep's promise exists before we read it
       const deps = depsOf(id);
       done[id] = (async ()=>{
-        if(typeof keptLoading!=="undefined" && keptLoading) await keptLoading;   // results of an earlier visit are on their way
         await Promise.all(deps.map(d=> done[d]));       // wait on this node's inputs only
         const n = byId(id); if(!n) return;
+        const kept = typeof keptWait==="function" && keptWait(n);
+        if(kept) await Promise.race([kept, new Promise(r=> ctl.signal.aborted ? r() : ctl.signal.addEventListener("abort", r, {once:true}))]);
         // Stop on this Play's seed: don't start (or re-roll) the seed itself.
         // Shared ancestors keep going when another Play still holds them.
         if((ctl.signal.aborted || (typeof stoppedSeeds!=="undefined" && stoppedSeeds.has(id))) && seedSet.has(id)){ setStopped(n); return; }
@@ -16787,6 +16847,7 @@ async function runGroup(seedIds, ctx){
             return;
           }
         }
+        if(ctl.signal.aborted){ failed.add(id); setStopped(n); return; }   // stopped while it waited for kept results: nothing is sent
         setStatus(n, "run");
         // Announce a fit only for a request we're actually about to send (the skips above return
         // before this): a trimmed prompt is a real change to what the user paid for, so it gets a
@@ -16845,7 +16906,7 @@ async function runGroup(seedIds, ctx){
             const workCancelled = !!(work && work.ctl && work.ctl.signal.aborted);
             const seedAlone = ctl.signal.aborted && !(work && work.holders && work.holders.size);
             if(workCancelled || seedAlone || err?.name==="AbortError"){ failed.add(id); setStopped(n); }   // neutral Stop UI; dependents still have no valid input
-            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; if(made) forgetResult(n); setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
+            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; if(made) forgetResult(resultKey(n)); setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
             else {
               // An Inpaint node that just failed "no mask" is the FIRST run of the wire-then-brush flow:
               // its upstream produced the source within this same group, but the loop above skips nodes
@@ -20624,7 +20685,7 @@ function applyGraphData(d, opts){
       graph.nodes.forEach(n=>{ if(n.out && Object.keys(n.out).length) markDemoResult(n); });
     }
   }catch(_){}
-  try{ if(typeof showKeptResults==="function") showKeptResults(); }catch(_){}
+  try{ if(typeof showKeptResults==="function") showKeptResults(opts?.owner); }catch(_){}
 }
 
 const RESUME_KEY = "noodle_resume";  // sessionStorage: the graph, stashed across an OAuth full-page redirect
@@ -20786,7 +20847,7 @@ function load(){
   const raw = (typeof workspaceStorage==="object" ? workspaceStorage : localStorage).getItem("noodle_graph");
   if(!raw) return false;
   try{
-    applyGraphData(JSON.parse(raw));
+    applyGraphData(JSON.parse(raw), {owner});
     try{ if(typeof wsRememberCanvas==="function") wsRememberCanvas(owner, raw, JSON.stringify(serializeGraph())); }catch(_){}
     try{ restoreModel3dOuts({legacy:true}); }catch(_){}
     if(typeof wsRememberRecoveryCanvas==="function") wsRememberRecoveryCanvas(raw);
@@ -21354,7 +21415,7 @@ function updateTitle(){
    so a returning visitor's graph becomes tab 1 without a rewrite. Inactive tabs live in
    noodle_ws_<id>. The index (noodle_workspaces) holds tab metadata such as the name,
    app binding and the local catalog reference for an example.
-   Paid results and undo stacks are memory-only, same as a reload today. */
+   Undo stacks are memory-only. Finished results are kept apart from the workspaces (see keepResult). */
 const WS_INDEX_KEY = "noodle_workspaces";
 // Node IDs are local to a workflow. Keep accepted jobs with the canvas and
 // exact credential that submitted them. Both scopes are page memory only.
@@ -21706,9 +21767,10 @@ function wsRecoveryHasRuntime(values, d, tab){
   const describe = history?.describe;
   const accounts = workspaceMediaJobs.get(tab.id);
   const hasJobs = accounts && [...accounts.values()].some(jobs=> jobs.video.size || jobs.audio.size);
+  // A result that came back from storage is not work of this visit, until a run uses it.
+  const made = r=>Object.keys(r.out||{}).length && !(typeof CARRIED!=="undefined" && CARRIED.has(r.out)) || r._sig!=null;
   return !!(hasJobs || history?.undo?.length || history?.redo?.length || describe?.versions?.length || describe?.draft
-    || (active ? graph.nodes.some(n=>Object.keys(n.out||{}).length || n._sig!=null || n._glbBytes)
-               : workspaceResults.get(tab.id)?.size));
+    || (active ? graph.nodes.some(n=>made(n) || n._glbBytes) : [...workspaceResults.get(tab.id)?.values() || []].some(made)));
 }
 function wsMarkLegacyRecovery(values, d){
   // The old merge wrote its active copy to both graph keys. Ordinary opens
@@ -21861,7 +21923,7 @@ function wsPersistenceNotice(saving){
       if(ready) await ready;
       wsQueuePersist();
     };
-    box.title = wsT("Save backs up the workflow and uploaded inputs. Generated results are kept for this visit only.");
+    box.title = wsT("Save backs up the workflow and uploaded inputs, but not generated results.");
     // A browser that cannot open IndexedDB at all (private mode, blocked
     // storage, a full disk) has nothing to "restore": say it is session-only.
     // Only when this visit started with no saved index at all: a returning
@@ -21917,7 +21979,7 @@ function wsQueuePersist(){
     // ancestor, even if unload interrupts the last write after that commit.
     const recoveryId = wsRecoveryId, generation = recoveryId;
     wsPendingGenerations.add(generation);
-    wsPersistTail = wsPersistTail.then(()=>new Promise((resolve, reject)=>{
+    const commit = ()=>new Promise((resolve, reject)=>{
       const superseded = ()=>{const e=new Error("WorkspaceSuperseded");e.name="WorkspaceSuperseded";return e;};
       if(authority!==wsAuthorityEpoch){reject(superseded());return;}
       if(!wsDatabase || wsRestoreFailed){ reject(new Error("BrowserStorageUnavailable")); return; }
@@ -21930,7 +21992,7 @@ function wsQueuePersist(){
           try{ tx.abort(); }catch(_){}
           reject(new Error("BrowserStorageTimeout"));
         }, 5000);
-        const fail = ()=>{ clearTimeout(timer); reject(tx.error || new Error("BrowserStorageUnavailable")); };
+        const fail = e=>{ clearTimeout(timer); reject(tx.error || e?.target?.error || new Error("BrowserStorageUnavailable")); };
         let wrote=false;
         tx.oncomplete = ()=>{ clearTimeout(timer); if(wrote){ if(authority===wsAuthorityEpoch) wsKnownRecord=generation; resolve(); }else reject(new Error("BrowserStorageUnavailable")); };
         tx.onerror = tx.onabort = fail;
@@ -21947,7 +22009,9 @@ function wsQueuePersist(){
           }catch(error){clearTimeout(timer);reject(error);try{tx.abort();}catch(_){}}
         };
       }catch(e){ reject(e); }
-    })).then(()=>{
+    });
+    const size = Object.values(values).reduce((sum, v)=> sum+v.length, 0);
+    wsPersistTail = wsPersistTail.then(()=> typeof withRoom==="function" ? withRoom(size, commit) : commit()).then(()=>{
       wsPendingGenerations.delete(generation);
       // Windows still on localStorage must stop writing where a reload no longer looks.
       try{ wsPeerChannel?.postMessage({type:"committed"}); }catch(_){}
@@ -22194,7 +22258,7 @@ async function restoreWorkspaceStorage(automatic){
       wsInterruptedSave=null;
       if(!wasLive && recovery) wsRecoveryId=recovery.id;
       wsRecoveryActive=!resume; wsRestoreFailed=false; wsSavedRevision=-1;
-      if(liveCanvas) wsRememberCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
+      if(liveCanvas) wsMoveCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
       if(wasLive){ try{ renderWorkspaces(); }catch(_){} }
       wsQueuePersist();
     }else if(!wsValues && Object.keys(restored).length){
@@ -22208,7 +22272,7 @@ async function restoreWorkspaceStorage(automatic){
       // tab, and carry the visit's work over as recovered tabs if it has any.
       const live = wsValues;
       wsValues = wsVisitHasWork(live) ? wsMergeRecovery(restored,live,liveCanvas) : wsReconcileRecovery(restored,{legacy:true}) || restored;
-      if(liveCanvas) wsRememberCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
+      if(liveCanvas) wsMoveCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
       wsRecoveryId=record.recoveryId || null; wsSavedRevision=-1;
       try{ renderWorkspaces(); }catch(_){}
       wsQueuePersist();
@@ -22348,6 +22412,12 @@ function wsRememberCanvas(id, source, loaded = source){
   const tab = readWorkspaces()?.tabs.find(t => t.id===id);
   wsCanvasOwner = { id, source, loaded, tab:tab && copyWorkspaces(tab) };
 }
+// The merge after a late or repeated restore can give this canvas another ID.
+function wsMoveCanvas(id, source){
+  const from = wsCanvasOwner?.id;
+  wsRememberCanvas(id, source);
+  if(from && from!==id && typeof copyKeptResults==="function") copyKeptResults(from);
+}
 // True while boot waits for IndexedDB to hand back the saved workspaces. Any
 // tab change in that window would write a partial index that the restore
 // never merges, and the next save would overwrite the saved tabs. So every
@@ -22448,6 +22518,7 @@ function wsSaveCanvas(json, retried=false){
       const mediaJobs = workspaceMediaJobs.get(id);
       if(mediaJobs){ workspaceMediaJobs.set(recoveredId, mediaJobs); workspaceMediaJobs.delete(id); }
       wsRememberSavedCanvas(recoveredId, json);
+      if(typeof copyKeptResults==="function") copyKeptResults(id);
       if(wsValues && !wsAttachSavedCanvas(json)) throw wsStorageException("WorkspaceCheckpointFailed");
       try{ renderWorkspaces(); }catch(_){}
       return;

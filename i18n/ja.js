@@ -276,7 +276,7 @@ I18N.ja = {
   "Retry saving":"保存を再試行",
   "Saving workspaces in this browser…":"このブラウザにワークスペースを保存中…",
   "These workspaces are available for this visit only. Save each workflow before refreshing.":"これらのワークスペースは今回の訪問中のみ利用できます。再読み込みする前に各ワークフローを保存してください。",
-  "Save backs up the workflow and uploaded inputs. Generated results are kept for this visit only.":"保存にはワークフローとアップロードした入力が含まれます。生成結果は今回の訪問中のみ保持されます。",
+  "Save backs up the workflow and uploaded inputs, but not generated results.":"保存にはワークフローとアップロードした入力が含まれますが、生成結果は含まれません。",
   "Uses this output":"この出力を使う",
   "Provides this input":"この入力を供給する",
   "Uses this text":"このテキストを使う",

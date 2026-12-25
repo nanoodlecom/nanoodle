@@ -276,7 +276,7 @@ I18N.de = {
   "Retry saving":"Speichern erneut versuchen",
   "Saving workspaces in this browser…":"Arbeitsbereiche werden in diesem Browser gespeichert…",
   "These workspaces are available for this visit only. Save each workflow before refreshing.":"Diese Arbeitsbereiche sind nur für diesen Besuch verfügbar. Speichere jeden Workflow vor dem Neuladen.",
-  "Save backs up the workflow and uploaded inputs. Generated results are kept for this visit only.":"Speichern sichert den Workflow und hochgeladene Eingaben. Generierte Ergebnisse bleiben nur für diesen Besuch erhalten.",
+  "Save backs up the workflow and uploaded inputs, but not generated results.":"Speichern sichert den Workflow und hochgeladene Eingaben, aber keine generierten Ergebnisse.",
   "Uses this output":"Verwendet diese Ausgabe",
   "Provides this input":"Liefert diese Eingabe",
   "Uses this text":"Verwendet diesen Text",

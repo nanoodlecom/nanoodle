@@ -98,8 +98,8 @@ steps you run and the way you share the result.
   **Save** before clearing site data, switching devices or closing a
   session with a storage warning. Treat that JSON file as private.
   It can contain your uploaded files. Finished results stay in this
-  browser, up to 400 MB, until you close their workspace. **Save**
-  doesn't include them.
+  browser, up to 400 MB, until you close their workspace or your
+  workflows need the room. **Save** doesn't include them.
 - **Share a workflow.** Choose **Share workflow** and **Copy** in the
   editor. Upload fields are cleared. Anyone with the link can read
   prompts, settings, notes and URLs. Check all four before sharing.

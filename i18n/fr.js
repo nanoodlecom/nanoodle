@@ -276,7 +276,7 @@ I18N.fr = {
   "Retry saving":"Réessayer l’enregistrement",
   "Saving workspaces in this browser…":"Enregistrement des espaces dans ce navigateur…",
   "These workspaces are available for this visit only. Save each workflow before refreshing.":"Ces espaces sont disponibles uniquement pour cette visite. Enregistrez chaque workflow avant d’actualiser.",
-  "Save backs up the workflow and uploaded inputs. Generated results are kept for this visit only.":"Enregistrer sauvegarde le workflow et les fichiers importés. Les résultats générés sont conservés uniquement pour cette visite.",
+  "Save backs up the workflow and uploaded inputs, but not generated results.":"Enregistrer sauvegarde le workflow et les fichiers importés, mais pas les résultats générés.",
   "Uses this output":"Utilise cette sortie",
   "Provides this input":"Fournit cette entrée",
   "Uses this text":"Utilise ce texte",
