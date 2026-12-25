@@ -68,7 +68,7 @@ const bundle =
   reLine + "\n" + editReLine + "\n" + portIdxLine + "\n" + rolesLine + "\n" +
   sizeFbLine + "\n" + aspectFbLine + "\n" + durFbLine + "\n" + imgAspLine + "\n" +
   ["modelSupportsImages", "takesNoPrompt", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "pictureCard", "recompactImageLinks",
-   "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "shapeChoices", "shapeFloor", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "dimDefs", "picturesAsked", "imageOutputIsGif", "livePrice"]
+   "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "shapeChoices", "shapeFloor", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "costsMore", "dimDefs", "picturesAsked", "imageOutputIsGif", "livePrice"]
     .map((n) => extractFn(SRC, n)).join("\n") + "\n" +
   grab(/const dimNum = [^\n]*;/, "dimNum") + "\n" +
   (() => {

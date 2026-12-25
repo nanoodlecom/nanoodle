@@ -225,6 +225,10 @@ const GRAPHS = [
     nodes: [node("i1", "image", { model: "blackforestlabs/flux-3/klein/base/text-to-image", prompt: "a fox", variations: "1", loras: LORA_STACK1 })],
     links: [],
   }, ["image"], PIN_H3_IMAGE],
+  ["flux3 klein edit lora reaches delegated request", {
+    nodes: [node("u1", "upload", { image: IMG }), node("e1", "edit", { model: "blackforestlabs/flux-3/klein/edit-image", prompt: "a fox", loras: LORA_STACK1 })],
+    links: [link("u1", "image", "e1", "image")],
+  }, ["edit"], { must: { lora_url_1: LORA_A, lora_scale_1: 1 }, forbid: ["lora_url", "lora_strength"] }],
 ];
 
 // Veto shapes (mirrors check-njs-editor-delegation.mjs): the library doesn't yet match the

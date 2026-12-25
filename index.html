@@ -2942,12 +2942,13 @@ function blockTariffUsd(pricing, size, src){
 // Topaz Restore charges its listed price for every started 4 megapixels of the picture. The catalog says so in the description only.
 function imageAreaPricing(m){
   const p = m?.pricing || {}, usd = p.per_image?.source;
+  if(m?.id==="ideogram/vector" && p.per_image?.auto===0.272) return { ...p, per_conversion:0.17 };   // NanoGPT's public list of 2026-12-25: a picture turned into an SVG
   return m?.id==="topaz/restore/image" && usd ? { ...p, per_image:{}, tariffs:[{ source:{ usd_per_started_block:usd, megapixels_per_block:4 } }] } : p;
 }
-// An image model's price list with the chosen settings applied: a rendering speed has prices of its own, a Topaz algorithm
+// An image model's price list with the chosen settings applied: a rendering speed or a conversion has prices of its own, a Topaz algorithm
 // a rate of its own, and a web search is paid on top.
 function imagePricing(pricing, opts){
-  const p = pricing || {}, o = opts || {}, per = (p.by_rendering_speed || {})[o.rendering_speed] || p.per_image;
+  const p = pricing || {}, o = opts || {}, per = o.vector_operation==="convert" && p.per_conversion ? { auto:p.per_conversion } : (p.by_rendering_speed || {})[o.rendering_speed] || p.per_image;
   const rows = (p.tariffs || []).filter(r=> r.algorithm===o.topaz_model), search = String(o.enable_web_search)==="true" ? +p.web_search_per_call || 0 : 0;
   return Object.assign({}, p, { per_image:search && per ? Object.fromEntries(Object.entries(per).map(([size, usd])=> [size, +usd + search])) : per, tariffs:rows.length ? rows : p.tariffs });
 }
@@ -3025,11 +3026,11 @@ function normImg(m){
     maxOut: m.supported_parameters?.max_output_images || 1,             // can return N images per call → the "variations" control (gen only)
     fixedCount: m.supported_parameters?.fixed_image_count || 0,          // ALWAYS returns this many (e.g. midjourney/higgsfield = 4), regardless of n
     sizePrices: per,                                                     // per-size price map → live price as the size changes
-    optPricing: pricing.by_rendering_speed || pricing.tariffs || pricing.web_search_per_call ? pricing : undefined,   // a setting changes the price → imagePricing
+    optPricing: pricing.by_rendering_speed || pricing.tariffs || pricing.per_conversion || pricing.web_search_per_call ? pricing : undefined,   // a setting changes the price → imagePricing
     priceFrom,                                                           // sizePrices are lower bounds (block-billed, source-size dependent) → "from"
     promptNA: m.supported_parameters?.prompt_length?.status==="not_applicable",   // takes no instruction (eraser/upscaler/cutout) → never a default
     nsfw: !!m.capabilities?.nsfw,
-    params: imageParams(m.supported_parameters),                       // the rest of its declared settings → the ⚙️ Model options block
+    params: imageParams(m.supported_parameters, m.id),                 // the rest of its declared settings → the ⚙️ Model options block
     limit: pictureLimit(m),                                             // the largest picture it takes
     knobs: imageKnobSpec(m.supported_parameters),                      // negative prompt / steps / guidance / prompt expansion the catalog advertises (MOSS Image)
     price: v!=null ? `${priceFrom?"from ":""}$${(+v).toFixed(3)}/img` : "" };
@@ -4999,11 +5000,22 @@ function imageKnobExtra(fields, spec){
   if(spec.expand && typeof fields.promptExpansion==="boolean") e.enable_prompt_expansion = fields.promptExpansion;
   return e;
 }
+/* Settings NanoGPT documents and its image catalog leaves out, as of 2026-12-25: "GPT Image output controls" in its docs, and its
+   public list (nano-gpt.com/api/models) for the defaults and Ideogram Vector. What a catalog entry declares itself wins. */
+function moreImageSettings(id){
+  const pick = (values, def, only)=> ({ values:values, default:def, applies_to:only }), levels = ["low", "medium", "high"];
+  const background = pick(["auto", "opaque", "transparent"], "auto");
+  if(id==="gpt-image-1") return { quality:pick(levels, "high"), background:background };
+  if(id==="gpt-image-2") return { quality:pick(levels, "medium") };   // always draws a background
+  if(/^openai\/gpt-image-2\.5\//.test(id)) return { quality:pick(levels.concat("xhigh", "max"), "high"), background:background };
+  if(id==="ideogram/vector") return { vector_operation:pick(["generate", "convert"], "generate"), mode:pick(["default", "simple"], "default", ["convert"]) };
+  return {};
+}
 /* The other settings an image model declares, in the form the video catalog uses, so one Model options panel shows both.
    supported_parameters lists them flat and in several shapes: a plain list, {values, default}, {options, default}, a range or
    a typed value. Left out: what the card already has a control for, and limits that are no choice. */
-function imageParams(sp){
-  sp = sp || {};
+function imageParams(sp, id){
+  sp = Object.assign(moreImageSettings(id), sp);
   const out = {}, sizes = Array.isArray(sp.resolutions) ? sp.resolutions : [];
   const skip = /^(resolutions|aspect_ratio|image_size|seed|loras|markup|negative_prompt|num_inference_steps|guidance_scale|enable_prompt_expansion)$|^(max|min|fixed|target|exact|quote|input|optional|prompt)_|_(algorithms|dimensions|constraints)$/;
   const words = (key)=> (key[0].toUpperCase() + key.slice(1)).replace(/_/g, " ");
@@ -5221,7 +5233,7 @@ function refreshLoraParams(n){
     save();
   };
   const cap = loraCap(n.fields.model);
-  const eg = LORA_EXAMPLES[loraFamily(n.fields.model)];         // verified example for this family (or none)
+  const eg = /flux-3/.test(n.fields.model) ? null : LORA_EXAMPLES[loraFamily(n.fields.model)];   // verified example for this family (or none); FLUX.3 takes no FLUX.2 adapter
   const open = rows.some(r=>(r.url||"").trim()) ? " open" : "";
   const rowHTML = (r,i)=>`<div class="lorarow" data-i="${i}" style="display:flex;gap:4px;align-items:center;margin:3px 0">
       <input data-lu aria-label="LoRA ${i+1} · URL" style="flex:1;min-width:0" placeholder="${esc(t("Paste a LoRA .safetensors URL"))}" value="${esc(r.url||"")}"/>
@@ -5619,7 +5631,7 @@ function videoOptDefs(model, nodeType){
     if(d.type==="select" || stringEnum){
       let opts = (d.options||[]).filter(o=> o && o.value!=null && (kind!=="video" || o.value!==""));
       if(kind==="video") opts = opts.filter(o=> videoModeOK(nodeType, { ...it, params:p }, key, o.value));   // hide generation-type modes this node can't satisfy
-      if(opts.length<2) continue;                              // nothing meaningful to choose
+      if(opts.length<2 || kind==="image" && key==="vector_operation" && nodeType!=="edit") continue;   // nothing meaningful to choose; only Edit has the picture a conversion needs
       defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
     } else if(d.type==="switch" || d.type==="boolean"){
       defs.push({ key, label:d.label||key, type:"bool", def, desc:d.description, sw:d.showWhen });
@@ -5829,6 +5841,7 @@ function refreshModelOpts(n){
       else if(defs.find(d=>d.key===key)?.type==="list") { if(el.value.trim()) store(readList(el.value)); else drop(); }
       else store(el.value);                                // select / text / textarea
       if(image) dropIdleImageOpts(n, cur);
+      if(key==="vector_operation") refreshDims(n);   // a conversion makes one
       // mode and task name the same choice on some video models: the one picked last decides, and the other follows it
       const mode = VIDEO_EXTRA_PORTS[n.type] && videoMode(n.type, catItem("video", fields.model), cur)?.key, other = mode && (key==="task" ? mode : key===mode ? "task" : "");
       if(other && cur[other]!=null){ delete cur[other]; if(n.fields.modelOpts) delete n.fields.modelOpts[other]; refreshModelOpts(n); }
@@ -6214,7 +6227,7 @@ function dimDefs(type, model, fields){
     // n=1, so the catalog field is the whole truth here — no curated override list.
     if(fixed>1){
       defs.push({ f:"variations", label:"variations", options:[[String(fixed), String(fixed)]], def:String(fixed), locked:fixed, known:true });
-    } else if(maxOut>1){
+    } else if(maxOut>1 && !(type!=="image" && fields?.modelOpts?.vector_operation==="convert")){   // one picture becomes one SVG
       const vopts=[]; for(let i=1;i<=maxOut;i++) vopts.push([String(i), String(i)]);
       defs.push({ f:"variations", label:"variations", options:vopts, def:"1", known:true, blank:type!=="image" });   // Edit and Inpaint got it later: a saved card without it stays as it is
     }
@@ -6387,7 +6400,7 @@ function livePrice(kind, fields, nodeFilter, n){
     // A fixed_image_count model bills unit × N every single run, so "$0.020/img" is the headline lie
     // on the node chip — show what one Run actually costs, with the ×N that makes it.
     const fixed = it.fixedCount||0;
-    const from = it.priceFrom || floor!=null ? "from " : "";   // block-billed (Topaz): a floor until the source size is known
+    const from = it.priceFrom || floor!=null || costsMore(it, fields) ? "from " : "";   // block-billed (Topaz): a floor until the source size is known
     if(fixed>1) return `${from}$${(+v*fixed).toFixed(3)}/run ×${fixed}`;
     return `${from}$${(+v).toFixed(3)}/img`;
   }
@@ -6414,6 +6427,12 @@ function livePrice(kind, fields, nodeFilter, n){
     if(u!=null) return u<0.0001 ? "<$0.0001/decision" : `~$${u.toFixed(4)}/decision`;
   }
   return it.price||"";
+}
+// A listed price holds for the quality a model starts with. A higher one costs more, and so does a LoRA on FLUX.3 Klein, but
+// no list says how much: the price is a "from" one.
+function costsMore(it, fields){
+  const picked = fields.modelOpts?.quality, d = picked && it?.params?.quality, all = (d?.options || []).map(o=> o.value);
+  return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url);
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
 // string. Used to estimate image spend, which /v1/images/generations omits from its response.
@@ -7786,7 +7805,7 @@ function workflowCost(nodes = graph.nodes){
       } else { lo += u; hi += u; if(it?.pricing?.per_started_input_megapixel && !wiredPictureSize(n)){ estimate = true; exact = false; } }
     } else {
       lo += u; hi += u;
-      if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null){ estimate = true; exact = false; }
+      if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null || costsMore(catItem("image", effectiveModelFields(n).model), effectiveModelFields(n))){ estimate = true; exact = false; }
     }
   }
   return { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
@@ -10489,7 +10508,7 @@ function makesSeveral(n){
 }
 // How many pictures one request asks for and is billed. A model with a fixed count makes that many whatever it is asked for.
 function picturesAsked(f){
-  const it = catItem("image", f.model), maxOut = it?.maxOut || 1, fixed = it?.fixedCount || 0;
+  const it = catItem("image", f.model), maxOut = f.modelOpts?.vector_operation==="convert" ? 1 : it?.maxOut || 1, fixed = it?.fixedCount || 0;
   return fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(f.variations,10)||1));
 }
 // The same number, or 0 when only the run can tell: layers, a set, a model that is not in the list, or a setting an earlier step brings.
@@ -17171,7 +17190,7 @@ function njsRunFor(type, rn, inp, n){
         // catalog knobs (MOSS negative prompt / steps / guidance / expansion) — same helper as imgExtra
         const kx = imageKnobExtra(rn.fields, (catItem("image", args.model)||{}).knobs);
         for(const k of Object.keys(kx)) if(!(k in extra)) extra[k] = kx[k];
-        // FLUX.3 Klein t2i is LoRA-capable here, but the generated njs-engine still rejects it (nanoodle-js imageTakesLora, #732). Stamp built-in LoRA keys the engine omitted; never override a key it already set.
+        // FLUX.3 Klein is LoRA-capable here, but the generated njs-engine still rejects it (nanoodle-js imageTakesLora, #732). Stamp built-in LoRA keys the engine omitted; never override a key it already set.
         const lx = loraParams(rn);
         for(const k of Object.keys(lx)) if(!(k in extra)) extra[k] = lx[k];
         return sendImage(Object.assign({}, args, { extra }, noPrompt ? { prompt:"" } : {}));
@@ -18024,7 +18043,7 @@ function imageTakesLora(id){
   id = String(id||"");
   if(/inpaint/i.test(id)) return false;            // flux-lora/inpainting etc. carry no lora_url
   if(/flux-2-klein/i.test(id)) return true;         // flux-2-klein-* only (lora-capable per catalog)
-  if(/flux-3\/klein\/(base\/)?text-to-image/i.test(id)) return true;  // FLUX.3 klein t2i gained lora_url_1..3 in the catalog (2026-10-27)
+  if(/flux-3\/klein\/(base\/)?(text-to-image|edit-image)/i.test(id)) return true;  // lora_url_1..3 in the catalog for text to image (2026-10-27), in its description for edits (2026-12-25)
   if(/minimax-h3\/(text-to-image|image-edit)/i.test(id)) return true;  // wavespeed H3 image ids (no "lora" in the id)
   if(/p-h3-image/i.test(id)) return true;                  // Pruna P-H3 Image (2026-11-05): lora_url_1..3, no "lora" in id
   return /(^|[-\/])lora($|[-\/])/i.test(id);        // *-lora variants (flux-lora, *-dev-lora, p-image/*-lora)

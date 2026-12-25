@@ -18278,12 +18278,13 @@ window.NoodleApp = (function () {
   // Topaz Restore charges its listed price for every started 4 megapixels of the picture. The catalog says so in the description only.
   function imageAreaPricing(m){
     const p = m?.pricing || {}, usd = p.per_image?.source;
+    if(m?.id==="ideogram/vector" && p.per_image?.auto===0.272) return { ...p, per_conversion:0.17 };   // NanoGPT's public list of 2026-12-25: a picture turned into an SVG
     return m?.id==="topaz/restore/image" && usd ? { ...p, per_image:{}, tariffs:[{ source:{ usd_per_started_block:usd, megapixels_per_block:4 } }] } : p;
   }
-  // An image model's price list with the chosen settings applied: a rendering speed has prices of its own, a Topaz algorithm
+  // An image model's price list with the chosen settings applied: a rendering speed or a conversion has prices of its own, a Topaz algorithm
   // a rate of its own, and a web search is paid on top.
   function imagePricing(pricing, opts){
-    const p = pricing || {}, o = opts || {}, per = (p.by_rendering_speed || {})[o.rendering_speed] || p.per_image;
+    const p = pricing || {}, o = opts || {}, per = o.vector_operation==="convert" && p.per_conversion ? { auto:p.per_conversion } : (p.by_rendering_speed || {})[o.rendering_speed] || p.per_image;
     const rows = (p.tariffs || []).filter(r=> r.algorithm===o.topaz_model), search = String(o.enable_web_search)==="true" ? +p.web_search_per_call || 0 : 0;
     return Object.assign({}, p, { per_image:search && per ? Object.fromEntries(Object.entries(per).map(([size, usd])=> [size, +usd + search])) : per, tariffs:rows.length ? rows : p.tariffs });
   }
@@ -18336,11 +18337,17 @@ window.NoodleApp = (function () {
     return !!(o && typeof o==="object" && String(o.output_format||"").toLowerCase()==="gif");
   }
   // true when an image node's model has no per_image price (block-billed Topaz): its forecast is a floor
+  // A listed price holds for the quality a model starts with. A higher one costs more, and so does a LoRA on FLUX.3 Klein, but
+  // no list says how much: the price is a "from" one.
+  function costsMore(m, fields){
+    const picked = fields.modelOpts?.quality, d = picked && imageParams(m.supported_parameters, m.id).quality, all = (d?.options || []).map(o=> o.value);
+    return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url);
+  }
   async function imageFloorPricedPlay(n){
     let f = effectiveModelFieldsPlay(n); if(typeof withKnownSettingsPlay==="function") f = await withKnownSettingsPlay(n, f);
     const m = f && f.model ? await rawCatItem("image", f.model) : null;
     const per = imageAreaPricing(m).per_image;
-    return !!m && (!(per && Object.keys(per).length) || matchFloorPlay(f, m)!=null);
+    return !!m && (!(per && Object.keys(per).length) || matchFloorPlay(f, m)!=null || costsMore(m, f));
   }
   // one node's USD/run from its chosen model + settings (pricing pulled from the public catalog)
   function inputVideoFieldsForNode(pricing, fields, n, g){
@@ -18584,7 +18591,7 @@ window.NoodleApp = (function () {
     id = String(id||"");
     if(/inpaint/i.test(id)) return false;
     if(/flux-2-klein/i.test(id)) return true;         // flux-2-klein-* only (lora-capable per catalog)
-    if(/flux-3\/klein\/(base\/)?text-to-image/i.test(id)) return true;  // FLUX.3 klein t2i gained lora_url_1..3 in the catalog (2026-10-27)
+    if(/flux-3\/klein\/(base\/)?(text-to-image|edit-image)/i.test(id)) return true;  // lora_url_1..3 in the catalog for text to image (2026-10-27), in its description for edits (2026-12-25)
     if(/minimax-h3\/(text-to-image|image-edit)/i.test(id)) return true;  // wavespeed H3 image ids (no "lora" in the id)
     if(/p-h3-image/i.test(id)) return true;                  // Pruna P-H3 Image (2026-11-05): lora_url_1..3, no "lora" in id
     return /(^|[-\/])lora($|[-\/])/i.test(id);
@@ -22471,7 +22478,7 @@ const PROMPT_CAPS = {
           var raw = null, list = (ctx.catalog && ctx.catalog.image) || [], i;
           for(i=0;i<list.length;i++) if(list[i] && list[i].id===args.model) raw = list[i];
           var extra = withImageKnobs(withImageAspect(args.extra, rn, raw), rn, raw);
-          // FLUX.3 Klein t2i is LoRA-capable here, but the generated njs-engine still rejects it (nanoodle-js imageTakesLora, #732). Stamp built-in LoRA keys the engine omitted; never override a key it already set.
+          // FLUX.3 Klein is LoRA-capable here, but the generated njs-engine still rejects it (nanoodle-js imageTakesLora, #732). Stamp built-in LoRA keys the engine omitted; never override a key it already set.
           const lx = loraParams(rn);
           for(const k of Object.keys(lx)) if(!(k in extra)) extra[k] = lx[k];
           return _sendImage(Object.assign({}, args, { extra: extra }, noPrompt ? { prompt:"" } : {}));
@@ -22592,7 +22599,7 @@ const PROMPT_CAPS = {
   // How many pictures one request asks for and is billed. A model with a fixed count makes that many whatever it is asked for. m = its catalog item, or null.
   function picturesAsked(f, m){
     const sp = m?.supported_parameters || {}, want = Math.max(1, parseInt(f.variations,10)||1);
-    return !m ? want : sp.fixed_image_count>1 ? sp.fixed_image_count : Math.min(sp.max_output_images || 1, want);
+    return !m ? want : sp.fixed_image_count>1 ? sp.fixed_image_count : Math.min(f.modelOpts?.vector_operation==="convert" ? 1 : sp.max_output_images || 1, want);
   }
   // A wired picture that won't be made stops the run before anything is paid for. "" also when only the run can tell the number:
   // layers, a set, a model that is not in the list, or a setting an earlier step brings.
@@ -23827,11 +23834,22 @@ const PROMPT_CAPS = {
     if(spec.expand && typeof fields.promptExpansion==="boolean") e.enable_prompt_expansion = fields.promptExpansion;
     return e;
   }
+  /* Settings NanoGPT documents and its image catalog leaves out, as of 2026-12-25: "GPT Image output controls" in its docs, and its
+     public list (nano-gpt.com/api/models) for the defaults and Ideogram Vector. What a catalog entry declares itself wins. */
+  function moreImageSettings(id){
+    const pick = (values, def, only)=> ({ values:values, default:def, applies_to:only }), levels = ["low", "medium", "high"];
+    const background = pick(["auto", "opaque", "transparent"], "auto");
+    if(id==="gpt-image-1") return { quality:pick(levels, "high"), background:background };
+    if(id==="gpt-image-2") return { quality:pick(levels, "medium") };   // always draws a background
+    if(/^openai\/gpt-image-2\.5\//.test(id)) return { quality:pick(levels.concat("xhigh", "max"), "high"), background:background };
+    if(id==="ideogram/vector") return { vector_operation:pick(["generate", "convert"], "generate"), mode:pick(["default", "simple"], "default", ["convert"]) };
+    return {};
+  }
   /* The other settings an image model declares, in the form the video catalog uses, so one Model options panel shows both.
      supported_parameters lists them flat and in several shapes: a plain list, {values, default}, {options, default}, a range or
      a typed value. Left out: what the card already has a control for, and limits that are no choice. */
-  function imageParams(sp){
-    sp = sp || {};
+  function imageParams(sp, id){
+    sp = Object.assign(moreImageSettings(id), sp);
     const out = {}, sizes = Array.isArray(sp.resolutions) ? sp.resolutions : [];
     const skip = /^(resolutions|aspect_ratio|image_size|seed|loras|markup|negative_prompt|num_inference_steps|guidance_scale|enable_prompt_expansion)$|^(max|min|fixed|target|exact|quote|input|optional|prompt)_|_(algorithms|dimensions|constraints)$/;
     const words = (key)=> (key[0].toUpperCase() + key.slice(1)).replace(/_/g, " ");
@@ -24097,7 +24115,7 @@ const PROMPT_CAPS = {
     const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
     if(!made?.modelOpts) return;
     const id = n.fields.model, m = id===made.model ? null : await rawCatItem("image", id).catch(()=> null);
-    if(n.fields.model===id) n.fields.modelOpts = m ? fitImageOpts(made.modelOpts, imageParams(m.supported_parameters), n.fields.size) : made.modelOpts;
+    if(n.fields.model===id) n.fields.modelOpts = m ? fitImageOpts(made.modelOpts, imageParams(m.supported_parameters, m.id), n.fields.size) : made.modelOpts;
   }
   // A wire picked the model. Its sizes and lengths replace the ones saved for the author's model, and only the
   // options it lists stay, each on a value it offers (twin of the editor's fitModelFields). A model missing from
@@ -24137,7 +24155,7 @@ const PROMPT_CAPS = {
   async function settingKitPlay(type, model){
     const kind = SETTING_MODEL_KIND[type], raw = kind ? await loadCatalogRaw(kind) : [], m = raw.find(m=> m?.id===model) || null;
     const sp = m?.supported_parameters || {}, pr = m?.pricing || {}, known = !kind || !!m;
-    const listed = !kind || raw.length>0, elsewhere = (key)=> raw.some(m=>{ const sp = m?.supported_parameters || {}; return Object.hasOwn(kind==="video" ? sp.parameters || sp : imageParams(sp), key); });
+    const listed = !kind || raw.length>0, elsewhere = (key)=> raw.some(m=>{ const sp = m?.supported_parameters || {}; return Object.hasOwn(kind==="video" ? sp.parameters || sp : imageParams(sp, m?.id), key); });
     const list = (values)=> values?.length ? { options:[...new Set(values)].map(v=> [String(v), String(v) || "Auto"]) } : null;
     const count = (max, min)=> max>1 ? list(Array.from({ length:max-min+1 }, (_, i)=> min+i)) : null;
     const samples = pr.multiplier_max!=null ? count(Math.round(+pr.multiplier_max), Math.max(1, Math.round(+(pr.multiplier_min ?? 1)))) : null;
@@ -24165,7 +24183,7 @@ const PROMPT_CAPS = {
       else if(kind==="image" && !(sp.fixed_image_count>1)) has.variations = count(sp.max_output_images || 1, 1);
       return defs(has);
     };
-    return { base, listed, known, elsewhere, it:!m ? null : kind==="video" ? videoEntry(m) : kind==="image" ? { params:imageParams(sp) } : null };
+    return { base, listed, known, elsewhere, it:!m ? null : kind==="video" ? videoEntry(m) : kind==="image" ? { params:imageParams(sp, model) } : null };
   }
   // Best-effort: rewrite each dimension <select> from the chosen model's live catalog options. Never
   // blocks the run; an absent/empty catalog just leaves the fallback options in place.
@@ -24232,7 +24250,7 @@ const PROMPT_CAPS = {
           const fixed = (m && m.supported_parameters && m.supported_parameters.fixed_image_count) || 0;
           const el = document.getElementById("set_"+i); if(!el) return;
           const row = el.closest(".field");
-          if(row && it.node.type==="edit") row.hidden = !(picturesAsked({ variations:2 }, m)>1);   // most edit models make one picture
+          if(row && it.node.type==="edit") row.hidden = !(picturesAsked({ variations:2, modelOpts:it.node.fields.modelOpts }, m)>1);   // most edit models make one picture
           el.disabled = fixed > 1;
           if(fixed > 1){
             const cur = it.node.fields.variations;
