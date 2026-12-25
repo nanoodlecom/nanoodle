@@ -1,5 +1,8 @@
 // Portuguese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.pt = {
+  "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":"A transcrição ainda está em andamento na NanoGPT. Execute esta etapa de novo para consultar o mesmo trabalho. Você não paga duas vezes.",
+  "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":"Não foi possível verificar a transcrição (HTTP {status}). Execute esta etapa de novo: ela consulta o mesmo trabalho, e você não paga duas vezes.",
+  "transcribing…":"transcrevendo…",
   "Choose MP4 to use a background image.":"Selecione MP4 para usar uma imagem de fundo.",
   "Use the sample background or connect an image with a public HTTPS URL.":"Use o fundo do exemplo ou conecte uma imagem com um URL HTTPS público.",
   "background":"fundo",

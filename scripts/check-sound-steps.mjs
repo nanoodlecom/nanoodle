@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/**
+ * The sound steps in the real editor and the real player: Transcribe and Soundtrack.
+ * Each graph runs four times in one page, twice with the built-in senders and twice with the bundled library, and the
+ * check looks at what is sent and what comes back. Skipped when no browser is found. No key and no paid call: every
+ * reply is written here.
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
+
+const ROOT = resolve(import.meta.dirname, "..");
+let failed = 0, passed = 0;
+const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ sound-steps: " + m); } };
+
+// Every sentence these steps show is translated.
+for (const s of ["transcribing…",
+  "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.",
+  "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.",
+]) for (const page of ["index.html", "play.html"]) {
+  const src = readFileSync(join(ROOT, page), "utf8");
+  ok(src.includes(JSON.stringify(s)) && (page === "index.html" ? inAllLanguages(s) : src.includes(JSON.stringify(s) + ":{es:")), `${page}: missing or not translated: ${s}`);
+}
+
+const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
+  ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
+if (!chrome) console.log("⊘ sound-steps: no Chrome, so only the texts were checked");
+else await browser();
+console.log(failed ? `✗ check-sound-steps: ${failed} failed` : `✓ check-sound-steps: ${passed} checks`);
+process.exit(failed ? 1 : 0);
+
+// Runs in the page before anything else: canned NanoGPT replies, and every request kept for a look.
+function stub() {
+  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
+  const stt = (id, params = {}, caps = {}) => ({ id, name: id, object: "model", category: "audio_stt", capabilities: { speech_to_text: true, ...caps }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.06, currency: "USD" }, supported_parameters: params });
+  const lists = {
+    "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
+    "/api/v1/image-models": [], "/api/v1/video-models": [],
+    "/api/v1/audio-models": [stt("t/plain"), stt("t/job"), stt("t/fail")],
+  };
+  const real = window.fetch, json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...headers } });
+  window.sends = []; let jobs = 0; const checks = {};
+  window.fetch = async (input, opt = {}) => {
+    const u = new URL(String(input.url || input), location.href), method = opt.method || "GET";
+    if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
+    if (u.hostname === "media.example.test") { sends.push({ path: "download " + u.pathname }); if (u.pathname === "/song.wav") return new Response(await (await real(P.stereo)).blob()); throw new TypeError("Failed to fetch"); }
+    if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
+    if (method === "GET") return json({ data: lists[u.pathname] || [] });
+    if (!/transcri|chat\/completions/.test(u.pathname)) return json({});
+    const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), file = body.file;
+    if (file) body.file = { type: file.type, bytes: file.size };
+    sends.push({ path: u.pathname, form, body });
+    if (u.pathname === "/api/transcribe/status") {   // the first check waits, the second is refused, the third has the text
+      const n = checks[body.runId] = (checks[body.runId] || 0) + 1;
+      if (/^fail/.test(body.runId)) return json({ data: { status: "FAILED", error: "no speech found" } });
+      return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "unknown job" }, 404)
+        : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
+    }
+    if (body.model === "t/job" || body.model === "t/fail") return json({ status: "pending", run_id: body.model.slice(2) + ++jobs, request_id: "x" }, 202);
+    return json({ text: "plain words", language: "en", duration: 2 });
+  };
+  const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
+
+  window.sound = () => window.P = { song: "https://media.example.test/song.wav", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", stereo: wav(2, 48000, 2) };
+  const wav = (secs, rate, channels) => {
+    const b = new Uint8Array(44 + secs * rate * channels * 2), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+    str(0, "RIFF"); v.setUint32(4, b.length - 8, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true); v.setUint32(24, rate, true); v.setUint32(28, rate * channels * 2, true); v.setUint16(32, channels * 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, b.length - 44, true);
+    for (let i = 0; i < secs * rate; i++) for (let c = 0; c < channels; c++) v.setInt16(44 + (i * channels + c) * 2, c ? 0 : 8000 * Math.sin(i / 9), true);   // sound on the left only
+    let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+    return "data:audio/wav;base64," + btoa(s);
+  };
+  window.graphs = (cases) => {   // one graph with every case, its inputs side by side
+    const nodes = [], links = [];
+    cases.forEach(([id, type, fields, wires], i) => {
+      nodes.push({ id, type, x: 900, y: 500 * i, fields });
+      Object.entries(wires).forEach(([port, name], j) => {
+        const [other, out] = name.split(":"), from = out ? other : id + "_" + port;   // "step:port" is another step of this graph
+        if (out) return links.push({ id: "l_" + from + id, from: { node: other, port: out }, to: { node: id, port } });
+        const link = /^https?:/.test(P[name]);   // an upload step keeps no links, so a text step hands them over
+        nodes.push({ id: from, type: link ? "text" : { audio: "aupload", video: "vupload" }[port], x: 300 * j, y: 500 * i, fields: { [link ? "text" : port]: P[name] } });
+        links.push({ id: "l_" + from, from: { node: from, port: link ? "text" : port }, to: { node: id, port } });
+      });
+    });
+    return { v: 1, nodes, links };
+  };
+  // Which engine ran: the library's own runners are counted.
+  window.useLibrary = () => { const E = window.NanoodleEngine; window.byLibrary = 0; for (const k of Object.keys(E.RUNNERS)) { const f = E.RUNNERS[k]; E.RUNNERS[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
+}
+
+async function browser() {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4" };
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, "http://x").pathname, file = resolve(ROOT, "." + (path === "/" ? "/index.html" : path));
+    if (!file.startsWith(ROOT + sep) || path === "/sw.js") return res.writeHead(404).end();
+    try { const body = readFileSync(file); res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" }).end(body); } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const origin = "http://localhost:" + server.address().port, profile = mkdtempSync(join(tmpdir(), "nanoodle-sound-"));
+  const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--no-default-browser-check", "--password-store=basic", "--use-mock-keychain", "--window-size=1366,900", "--autoplay-policy=no-user-gesture-required",
+    "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  let socket;
+  try {
+    const port = await new Promise((yes, no) => {
+      let log = ""; const timer = setTimeout(() => no(new Error("Chrome did not start")), 60000);
+      proc.once("error", no); proc.once("exit", () => no(new Error("Chrome exited: " + log.slice(-500))));
+      proc.stderr.on("data", (d) => { log += d; const m = log.match(/DevTools listening on ws:\/\/[^:]+:(\d+)/); if (m) { clearTimeout(timer); yes(m[1]); } });
+    });
+    socket = new WebSocket((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page").webSocketDebuggerUrl);
+    await new Promise((yes, no) => { socket.addEventListener("open", yes); socket.addEventListener("error", no); });
+    let seq = 0; const waiting = new Map();
+    const send = (method, params = {}) => new Promise((r) => { waiting.set(++seq, r); socket.send(JSON.stringify({ id: seq, method, params })); });
+    socket.addEventListener("message", (e) => {
+      const m = JSON.parse(e.data);
+      if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); }
+      if (m.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true });   // the editor asks before it is left
+    });
+    const run = async (expression) => {
+      const { result: r, error } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+      if (error || r.exceptionDetails) throw new Error((error?.message || r.exceptionDetails.exception?.description || r.exceptionDetails.text) + "\n" + expression.slice(0, 400));
+      return r.result.value;
+    };
+    const until = async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
+    await send("Runtime.enable"); await send("Page.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
+    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("sound(), 0"); };
+
+    // id, type, fields, wires. The id is also the language, so a request can be told from the others.
+    const hear = (id, model, audio = "stereo", more = {}) => [id, "transcribe", { model, language: id, ...more }, { audio }];
+    const CASES = [
+      hear("plain", "t/plain"), hear("job", "t/job"), hear("fail", "t/fail"),
+      ["cut", "trim", { start: 0, length: 1 }, { audio: "stereo" }], hear("cutjob", "t/job", "cut:audio"),
+      ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
+      ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }],
+    ];
+    const check = (where, round, sends, view) => {
+      const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id || s.path.startsWith("download")))} ${JSON.stringify(view[id])})`;
+      const of = (id) => sends.filter((s) => s.body?.language === id);
+      ok(of("plain").length === 1 && of("plain")[0].form && of("plain")[0].body.file.bytes === 384044 && view.plain.text === "plain words", "a local clip is uploaded as it is" + say("plain"));
+      // The second status check is refused, so the first run fails. The next run asks for the same job and gets the text.
+      const first = round % 2 === 1;
+      for (const id of ["job", "cutjob"]) {
+        ok(of(id).length === (first ? 1 : 0), "a job is submitted once and picked up by the next run" + say(id));
+        ok(first ? /HTTP 404/.test(view[id].error) && /won’t pay twice/.test(view[id].error) : view[id].text === "words from the job", "a job ends in its text, or says that a new run costs nothing" + say(id));
+      }
+      ok(of("fail").length === 1 && /no speech found/.test(view.fail.error), "a failed job shows the reason, and a new run starts a new job" + say("fail"));
+      ok(/^(blob|data):/.test(view.scored.video), "a linked song that downloads becomes the soundtrack" + say("scored"));
+      ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
+    };
+    const results = async (where, start, look) => {
+      for (let round = 1; round <= 4; round++) {
+        if (round === 3) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
+        await run(start); check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
+      }
+    };
+    const ids = JSON.stringify(CASES.map((c) => c[0])), graph = JSON.stringify(CASES);
+
+    await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
+    await run(`applyGraphData(graphs(${graph})), 0`);
+    await results("editor", `runGroup(${ids}).then(() => 0)`,
+      `JSON.stringify(Object.fromEntries(${ids}.map((id) => { const n = byId(id), el = n.el; return [id, { ...n.out, error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })))`);
+
+    await open("/play.html", "!!window.NoodleApp?.runGraph");
+    await run(`window.app = NoodleApp.materialize(graphs(${graph})), 0`);
+    await results("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
+      `JSON.stringify(Object.fromEntries(${ids}.map((id) => [id, { ...app.byId(id).out, error: seen[id] || "" }])))`);
+  } catch (e) { ok(false, e.message); }
+  finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
+}

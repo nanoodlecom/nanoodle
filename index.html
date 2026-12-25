@@ -8481,7 +8481,8 @@ const NODE_TYPES = {
       <div data-langbox></div>`,
     async run(n, inp, ctx){
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
-      return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim()) };
+      return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim(),
+        ms=> setNodeProgress(n, `${t("transcribing…")} ${Math.round(ms/1000)}s`), n.id) };
     }
   },
 
@@ -13880,8 +13881,9 @@ function nodeSig(n, inp){
    Opt out: ?engine=play or localStorage njs_engine="0"; ?engine=js forces
    on. Demo runs and custom run contexts always use the built-in path.
    ===================================================================== */
-// every network type delegates (wired video refs stay vetoed per-run — see njsRunFor)
-const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1, transcribe:1 };
+// every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
+// the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
+const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -14026,7 +14028,6 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
           throw apiMsg ? new Error(apiMsg) : e;
         }));
     },
-    transcribe: (model, audioUrl, language)=> client.transcribe(model, audioUrl, language, io),
     fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
     resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
     fetch: (u,o)=> contentFetchForEngine(u, o),
@@ -15266,13 +15267,20 @@ const CTX = {
   },
   // speech→text: multipart upload to /api/v1/audio/transcriptions (audio file + model + language).
   // The in-graph audio is a blob/data URL, so we re-fetch its bytes and post them as a file.
-  async transcribe(model, audioUrl, language){
+  // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO under runKey (the node id),
+  // so an unchanged re-run asks for the same job again and does not pay for a second one.
+  async transcribe(model, audioUrl, language, onProgress, runKey){
     const k = this?.getRunCredential?.() ?? getKey();
+    const PENDING_AUDIO = pendingMediaJobs(k).audio;
     let blob;
     try{ blob = await (await fetch(audioUrl, {signal:runSignal()})).blob(); }
     catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
     if(blob.size > 3.5*1024*1024)
       throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+    const sig = sigHash(JSON.stringify([model, language, await urlToDataUrl(audioUrl)]));
+    const pend = runKey && PENDING_AUDIO.get(runKey);
+    if(pend?.job && pend.sig===sig) return transcriptText(await pollTranscript(model, pend.job, onProgress, runKey, runSignal(runKey), PENDING_AUDIO, k));
+    if(pend) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
     const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
     const fd = new FormData();
     fd.append("file", blob, `audio.${ext}`);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
@@ -15283,18 +15291,55 @@ const CTX = {
       headers:{ Authorization:`Bearer ${k}`, "x-api-key":k }, body:fd, signal:runSignal()});
     if(!r.ok){ await throwHttp(r, k); }
     const j = await r.json();
-    // The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
-    // providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
-    // × the catalog per-minute rate so a paid run never reads as $0 — real metered cost always wins.
-    const mUsd = j?.metadata?.cost, dur = +j?.duration;
-    const perMin = catItem("audio", model)?.pricing?.per_minute;
-    const estUsd = (isFinite(dur) && perMin!=null && isFinite(+perMin)) ? (dur/60)*(+perMin) : null;
-    accrue((mUsd!=null && isFinite(+mUsd)) ? Object.assign({}, j, {cost:+mUsd}) : j, estUsd, r, k);
-    const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
-    if(txt==null) throw new Error("no transcription in response");
-    return txt;
+    const job = transcriptJob(j);
+    if(!job){ accrueTranscript(j, model, r, k); return transcriptText(j); }
+    if(job.cost!=null) accrue(j, undefined, r, k);   // a reply without a price is counted when the job is done
+    if(runKey) PENDING_AUDIO.set(runKey, { sig, job });
+    return transcriptText(await pollTranscript(model, job, onProgress, runKey, runSignal(runKey), PENDING_AUDIO, k));
   }
 };
+// The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
+// providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
+// × the catalog per-minute rate so a paid run never reads as $0 — real metered cost always wins.
+function accrueTranscript(j, model, r, k){
+  const meta = j?.metadata || {}, perMin = catItem("audio", model)?.pricing?.per_minute;
+  const min = j?.duration!=null ? +j.duration/60 : +(meta.chargedDuration ?? meta.actualDuration);   // a finished job counts in minutes
+  const estUsd = (isFinite(min) && perMin!=null && isFinite(+perMin)) ? min*(+perMin) : null;
+  accrue((meta.cost!=null && isFinite(+meta.cost)) ? Object.assign({}, j, {cost:+meta.cost}) : j, estUsd, r, k);
+}
+// Ask for an accepted transcription job until it ends (docs: allow 30 minutes, wait as long as the reply says,
+// never submit again). Stop, a lost connection and a refused status check all leave the job in PENDING_AUDIO.
+async function pollTranscript(model, job, onProgress, runKey, sig, PENDING_AUDIO, key){
+  const t0 = Date.now();
+  let wait = 3;
+  while(Date.now()-t0 < 1800000){
+    for(let left=wait; left>0; left--){ await sleep(1000); sig?.throwIfAborted(); }
+    assertRunCredential(key);
+    let r, s;
+    try{
+      r = await fetch(`${NANOGPT}/api/transcribe/status`, {method:"POST", headers:authHeaders(key), body:JSON.stringify(job), signal:sig});
+      if(r.ok) s = await r.json();
+    }catch(e){ if(e?.name==="AbortError") throw e; }
+    sig?.throwIfAborted();
+    wait = Math.min(60, Math.max(3, parseFloat(r?.headers.get("retry-after") || r?.headers.get("x-poll-after")) || 0));
+    if(r && !r.ok && r.status<500 && ![408,429].includes(r.status))
+      throw new Error(t("Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.").replace("{status}", r.status));
+    const st = String(s?.status==="completed" ? s.status : s?.data?.status || s?.status || "").toLowerCase();
+    if(st==="completed"){
+      if(job.cost==null) accrueTranscript(s, model, r, key); else if(key===getKey()) applyPollSettlement(s, r, false);
+      if(runKey) PENDING_AUDIO.delete(runKey);
+      return s;
+    }
+    if(["error","failed","canceled","cancelled"].includes(st)){
+      if(runKey) PENDING_AUDIO.delete(runKey);
+      if(key===getKey()) applyPollSettlement(s, r, true);
+      const why = s.data?.error || s.error;
+      throw new Error("transcription failed: " + (why?.message || why || st));
+    }
+    onProgress && onProgress(Date.now()-t0);
+  }
+  throw new Error(t("The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice."));
+}
 
 /* ---------- DEMO MODE (signed-out Run) ----------
    No key yet → the Run click still delivers the moment: the graph "runs" on canned sample
@@ -15544,7 +15589,9 @@ function framePorts(n){
 // already allows this — same path the save buttons use). Caller must revoke() when done.
 async function toLocalMediaUrl(url){
   if(/^(data:|blob:)/.test(url)) return { src:url, revoke:null };
-  const blob = await (await fetch(url, {signal:runSignal()})).blob();
+  const r = await fetch(url, {signal:runSignal()});
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  const blob = await r.blob();
   const o = URL.createObjectURL(blob);
   return { src:o, revoke:()=> URL.revokeObjectURL(o) };
 }
@@ -15974,17 +16021,16 @@ async function concatViaRecorder(handles, dedup, onProgress){
    fill, otherwise it just ends (the keep-alive source holds the track open → trailing silence). The
    video stays MUTED (we only want its picture; any existing audio is dropped). Output is mp4 where the
    browser records it (current Chrome/Edge/Safari), else webm — same as Combine. Same-origin throughout.
-   A generated song on the provider's audio CDN has no CORS, so its bytes can't be captured untainted
-   (the track would come out silent) — refuse it up front with the way out, exactly like lipsync. */
+   Some generated songs sit on an audio CDN with no CORS. Those can't be downloaded or captured untainted
+   (the track would come out silent), so when the download fails, say so with the way out, like lipsync. */
 async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
-  if(/^https?:/.test(audioUrl))
-    throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
+  const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
-  const ah = await toLocalMediaUrl(audioUrl);
-  let ac = null, vid = null, el = null;
+  let ah = null, ac = null, vid = null, el = null;
   try{
+    ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
     const engine = await loadNjsEngine();
     const timed = await engine?.tryTimedSoundtrack?.(vh.src, ah.src, loop, runSignal());
     if(timed) return timed;
@@ -16007,7 +16053,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
     // a short, non-looped track finishes before the video ends.
     const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
     el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
-    await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(new Error("could not load the audio clip")); el.load(); });
+    await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(ah.src) ? blocked() : new Error("could not load the audio clip")); el.load(); });
     try{ ac.createMediaElementSource(el).connect(dest); }
     catch(e){ throw new Error("could not route the audio for muxing"); }
     // Video: muted; we only paint its frames and use its end to bound the mux.
@@ -16039,11 +16085,24 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
   } finally {
     if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch{} }
     if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch{} }
-    vh.revoke && vh.revoke(); ah.revoke && ah.revoke();
+    vh.revoke && vh.revoke(); ah?.revoke?.();
     try{ ac && ac.close(); }catch{}
   }
 }
 const sleep = (ms)=> new Promise(res=> setTimeout(res, ms));
+// The job in a transcription reply, or null when the reply is the transcript. v1 says run_id, the older route runId.
+function transcriptJob(j){
+  const runId = j && (j.run_id || j.runId);
+  if(!runId || (j.transcription ?? j.text)!=null) return null;
+  const job = { runId };
+  for(const k of ["cost","paymentSource","isApiRequest","fileName","fileSize","chargedDuration","diarize"]) if(j[k]!=null) job[k] = j[k];
+  return job;
+}
+function transcriptText(j){
+  const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+  if(txt==null) throw new Error("no transcription in response");
+  return txt;
+}
 // async audio (music / some TTS): submit returns {status:"pending", runId} → poll /api/tts/status until completed.
 // runKey + bodySig: the job is stashed in PENDING_AUDIO so a re-run resumes without re-charging.
 async function pollAudio(model, j, onProgress, runKey, bodySig, sig, PENDING_AUDIO, key){

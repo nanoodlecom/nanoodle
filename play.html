@@ -14002,6 +14002,9 @@ window.NoodleApp = (function () {
   "Type some words first.":{es:"Primero escribe unas palabras.",fr:"Saisissez d’abord des mots.",de:"Gib zuerst Wörter ein.",pt:"Digite algumas palavras primeiro.",ja:"先に言葉を入力してください。"},
   "That’s too many letters. Use up to 120 on at most 6 lines.":{es:"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",fr:"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",de:"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",pt:"São letras demais. Use até 120 em no máximo 6 linhas.",ja:"文字が多すぎます。120文字以内、6行以内にしてください。"},
   "Couldn’t load the font. Check your connection and run it again.":{es:"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger la police. Vérifiez votre connexion et relancez.",de:"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",ja:"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。"},
+  "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":{es:"La transcripción sigue en curso en NanoGPT. Vuelve a ejecutar este paso para consultar el mismo trabajo. No pagarás dos veces.",fr:"La transcription est toujours en cours chez NanoGPT. Relancez cette étape pour vérifier la même tâche. Vous ne paierez pas deux fois.",de:"Die Transkription läuft bei NanoGPT noch. Starte diesen Schritt erneut, um denselben Auftrag abzufragen. Du zahlst nicht doppelt.",pt:"A transcrição ainda está em andamento na NanoGPT. Execute esta etapa de novo para consultar o mesmo trabalho. Você não paga duas vezes.",ja:"NanoGPT で文字起こしがまだ続いています。このステップをもう一度実行すると、同じジョブを確認します。二重に課金されることはありません。"},
+  "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":{es:"No se pudo comprobar la transcripción (HTTP {status}). Vuelve a ejecutar este paso: consulta el mismo trabajo y no pagas dos veces.",fr:"Impossible de vérifier la transcription (HTTP {status}). Relancez cette étape : elle vérifie la même tâche, vous ne payez pas deux fois.",de:"Die Transkription konnte nicht geprüft werden (HTTP {status}). Starte diesen Schritt erneut: Er fragt denselben Auftrag ab, du zahlst nicht doppelt.",pt:"Não foi possível verificar a transcrição (HTTP {status}). Execute esta etapa de novo: ela consulta o mesmo trabalho, e você não paga duas vezes.",ja:"文字起こしの状態を確認できませんでした（HTTP {status}）。このステップをもう一度実行してください。同じジョブを確認するので、二重に課金されることはありません。"},
+  "transcribing…":{es:"transcribiendo…",fr:"transcription en cours…",de:"wird transkribiert…",pt:"transcrevendo…",ja:"文字起こし中…"},
   "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
   "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
@@ -15686,13 +15689,19 @@ function imgExtra(n){
     // speech→text: multipart upload to /api/v1/audio/transcriptions. Multipart can't ride the
     // parent-proxied apiFetch (it serializes bodies as strings), so the in-editor preview can't
     // run it — it works in the editor and in exported/standalone apps where auth is local.
-    async transcribe(model, audioUrl, language){
+    // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO, so an unchanged
+    // re-run asks for the same job again and does not pay for a second one. The key is what was sent,
+    // not runKey: runKey holds the clip's blob: link, and Trim makes a new link on every run.
+    async transcribe(model, audioUrl, language, onProgress){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
       let blob;
       try{ blob = await (await fetch(audioUrl)).blob(); }
       catch(e){ throw mediaFetchError(audioUrl, e); }
       if(blob.size > 3.5*1024*1024)
         throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+      const jobKey = "transcribe " + videoSig(JSON.stringify([model, language, await urlToDataUrl(audioUrl)]));
+      const pend = PENDING_AUDIO.get(jobKey);
+      if(pend) return transcriptText(await pollTranscript(model, pend.job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost));
       const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
       const fd = new FormData();
       fd.append("file", blob, "audio." + ext);    // OpenAI-compatible endpoint: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
@@ -15701,14 +15710,11 @@ function imgExtra(n){
       const r = await send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body:fd});
       if(!r.ok) throw httpRunError(r.status, await r.text());
       const j = await r.json();
-      const c = costFromJson(j);   // endpoint returns {text, language, duration} with no cost → estimate from duration × catalog per_minute
-      if(c.usd==null){ const est = await estTranscribeUsd(model, +j.duration); if(est!=null){ c.usd = est; c.estimate = true; } }
-      onCost(c);
-      const txt = j.transcription != null ? j.transcription
-                : j.text != null ? j.text
-                : (j.data && (j.data.transcription != null ? j.data.transcription : j.data.text));
-      if(txt==null) throw new Error("no transcription in response");
-      return txt;
+      const job = transcriptJob(j);
+      if(!job){ onCost(await transcriptCost(j, model)); return transcriptText(j); }
+      if(job.cost!=null) onCost(costFromJson(j));   // a reply without a price is counted when the job is done
+      PENDING_AUDIO.set(jobKey, { job });
+      return transcriptText(await pollTranscript(model, job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost));
     }
   }; }
   // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
@@ -16090,7 +16096,9 @@ function imgExtra(n){
     // A standalone (un-sandboxed) export can still fetch a blob for smoother seeking; the sandbox streams
     // (range requests are supported, so seeking still works). Try the blob, fall back to the raw URL.
     try{
-      const blob = await (await fetch(url)).blob();
+      const r = await fetch(url);
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      const blob = await r.blob();
       const o = URL.createObjectURL(blob);
       return { src:o, revoke:()=> URL.revokeObjectURL(o) };
     }catch(e){ return { src:url, revoke:null }; }
@@ -16159,18 +16167,18 @@ function imgExtra(n){
   // Soundtrack node (twin of index.html): mux ONE audio track onto a (usually silent) video by
   // re-recording the video's frames plus a single <audio> element mixed through Web Audio. The video's
   // end bounds the recording, so the audio is trimmed to the video's length; loop repeats a short
-  // track, else the keep-alive source holds the track open (trailing silence). A provider-CDN song has
-  // no CORS, so its bytes can't be captured untainted (silent track) — refuse it with the way out.
+  // track, else the keep-alive source holds the track open (trailing silence). Some provider-CDN songs
+  // have no CORS, so their bytes can't be captured untainted (silent track): when the track doesn't load,
+  // say so with the way out.
   // No backticks (RUNTIME_JS is a String.raw template).
   async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
-    if(/^https?:/.test(audioUrl))
-      throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
+    const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
     const vh = await toLocalMediaUrl(videoUrl);
-    const ah = await toLocalMediaUrl(audioUrl);
-    let ac = null, vid = null, el = null;
+    let ah = null, ac = null, vid = null, el = null;
     try{
+      ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
       const timed = await window.NanoodleEngine.tryTimedSoundtrack(vh.src, ah.src, loop, ABORT?.signal);
       if(timed) return timed;
       const mime = pickVideoMime();
@@ -16190,7 +16198,7 @@ function imgExtra(n){
       // truncates the video) and so a short, non-looped track leaves trailing silence, not a stall.
       const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
       el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
-      await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(new Error("could not load the audio clip")); el.load(); });
+      await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(ah.src) ? blocked() : new Error("could not load the audio clip")); el.load(); });
       try{ ac.createMediaElementSource(el).connect(dest); }
       catch(e){ throw new Error("could not route the audio for muxing"); }
       vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.crossOrigin = "anonymous"; vid.preload = "auto"; vid.src = vh.src;
@@ -16221,9 +16229,62 @@ function imgExtra(n){
     } finally {
       if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch(e){} }
       if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch(e){} }
-      vh.revoke && vh.revoke(); ah.revoke && ah.revoke();
+      vh.revoke && vh.revoke(); ah?.revoke?.();
       try{ ac && ac.close(); }catch(e){}
     }
+  }
+  // The job in a transcription reply, or null when the reply is the transcript. v1 says run_id, the older route runId.
+  function transcriptJob(j){
+    const runId = j && (j.run_id || j.runId);
+    if(!runId || (j.transcription ?? j.text)!=null) return null;
+    const job = { runId };
+    for(const k of ["cost","paymentSource","isApiRequest","fileName","fileSize","chargedDuration","diarize"]) if(j[k]!=null) job[k] = j[k];
+    return job;
+  }
+  function transcriptText(j){
+    const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+    if(txt==null) throw new Error("no transcription in response");
+    return txt;
+  }
+  // The endpoint returns {text, language, duration} with no cost → estimate from duration × catalog per_minute.
+  async function transcriptCost(j, model){
+    const c = costFromJson(j), meta = j.metadata || {};
+    const secs = j.duration!=null ? +j.duration : (meta.chargedDuration ?? meta.actualDuration)*60;   // a finished job counts in minutes
+    if(c.usd==null){ const est = await estTranscribeUsd(model, secs); if(est!=null){ c.usd = est; c.estimate = true; } }
+    return c;
+  }
+  // Ask for an accepted transcription job until it ends (docs: allow 30 minutes, wait as long as the reply says,
+  // never submit again). Stop, a lost connection and a refused status check all leave the job in PENDING_AUDIO.
+  async function pollTranscript(model, job, onProgress, jobKey, sig, PENDING_AUDIO, credential, onCost){
+    const t0 = Date.now();
+    let wait = 3;
+    while(Date.now()-t0 < 1800000){
+      await sleep(wait*1000);
+      if(sig?.aborted) throw abortError();
+      let r = null, s = null;
+      try{
+        r = await apiFetch(NANOGPT + "/api/transcribe/status", {method:"POST", headers:authHeaders(), body:JSON.stringify(job), signal:sig}, credential);
+        if(r.ok) s = await r.json();
+      }catch(e){ if(e?.name==="AbortError" || e?.code==="credential-changed") throw e; }
+      if(sig?.aborted) throw abortError();
+      wait = Math.min(60, Math.max(3, parseFloat(r?.headers.get("retry-after") || r?.headers.get("x-poll-after")) || 0));
+      if(r && !r.ok && r.status<500 && ![408,429].includes(r.status))
+        throw new Error(t("Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.").replace("{status}", r.status));
+      const st = String(s?.status==="completed" ? s.status : s?.data?.status || s?.status || "").toLowerCase();
+      if(st==="completed"){
+        if(job.cost==null) onCost(await transcriptCost(s, model)); else applyPollBalance(s, r, false, credential);
+        PENDING_AUDIO.delete(jobKey);
+        return s;
+      }
+      if(["error","failed","canceled","cancelled"].includes(st)){
+        PENDING_AUDIO.delete(jobKey);
+        applyPollBalance(s, r, true, credential);
+        const why = s.data?.error || s.error;
+        throw new Error("transcription failed: " + (why?.message || why || st));
+      }
+      onProgress && onProgress(Date.now()-t0);
+    }
+    throw new Error(t("The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice."));
   }
   // async audio (music / some TTS): submit returns {status:"pending", runId} → poll /api/tts/status until completed.
   // runKey + bodySig: the job is stashed in PENDING_AUDIO so a re-run resumes without re-charging.
@@ -18035,9 +18096,10 @@ const STEP_SYMBOLS = {
     transcribe: {
       em:"🎙️", title:"Transcribe",
       inputs:[{name:"audio", type:"audio"}], outputs:[{name:"text", type:"text"}],
-      async run(n, inp, ctx){
+      async run(n, inp, ctx, onProgress){
         if(!inp.audio) throw new Error("no audio input");
-        return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim()) };
+        return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim(),
+          ms=> onProgress && onProgress(t("transcribing…") + " " + Math.round(ms/1000) + "s")) };
       }
     },
     cleanvoice: {
@@ -18306,7 +18368,8 @@ const PROMPT_CAPS = {
      the keyless x402 flow — both fall back to the built-in runners.
      No backticks (RUNTIME_JS is a String.raw template).
      ===================================================================== */
-  const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1, transcribe:1 };
+  // Transcribe stays built-in: the library doesn't wait for a transcription job yet, so it would lose one that is already paid for.
+  const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
   function njsOn(){
     try{
       const q = new URLSearchParams(location.search).get("engine");
@@ -18411,7 +18474,6 @@ const PROMPT_CAPS = {
             throw apiMsg ? new Error(apiMsg) : e;
           }));
       },
-      transcribe: (model, audioUrl, language)=> client.transcribe(model, audioUrl, language, io),
       fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
       resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
       fetch: send,

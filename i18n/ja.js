@@ -1,5 +1,8 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.":"NanoGPT で文字起こしがまだ続いています。このステップをもう一度実行すると、同じジョブを確認します。二重に課金されることはありません。",
+  "Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.":"文字起こしの状態を確認できませんでした（HTTP {status}）。このステップをもう一度実行してください。同じジョブを確認するので、二重に課金されることはありません。",
+  "transcribing…":"文字起こし中…",
   "Choose MP4 to use a background image.":"背景画像を使うには MP4 を選んでください。",
   "Use the sample background or connect an image with a public HTTPS URL.":"サンプルの背景または公開 HTTPS URL の画像を接続してください。",
   "background":"背景",
