@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { runRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -75,6 +76,7 @@ const ctx = {
   t: (s) => s,
 };
 vm.createContext(ctx);
+vm.runInContext(runRules, ctx);
 
 const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
@@ -116,7 +118,7 @@ eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "m
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "soundtrack", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["build3d", "cleanvoice", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "music", "qr", "remix", "slice-3d", "split", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "music", "qr", "remix", "slice-3d", "split", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
@@ -126,7 +128,7 @@ eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "m
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "videosound", "vupload", "vlettering"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["build3d", "choice", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "slice-3d", "split", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "slice-3d", "split", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
@@ -248,6 +250,7 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   });
   const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve"];
   vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
+  ctx.byId=()=>null;
   const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
   ctx.openQuickAdd(1198,230,origin);
   function passed(condition,name){ if(!condition) throw new Error(name); console.log("✓",name); }

@@ -143,7 +143,7 @@ function buildSandbox(src, opts = {}) {
     "normChat", "normImg", "normVideo", "normAudio", "norm3d", "NODE_TYPES"];
   const program =
     `${normChat}\n${normDecision}\n` +
-    `${slab}\n` +
+    `${slab}\n${extractFunction(src, "lackedInput")}\n` +
     `return { catalogs, CATALOG, primeCatalogsFromCache, fetchCatalog, loadCatalog,` +
     ` refreshCatalog, refreshCatalogsIfStale, catalogIsStale, catalogFetchedAt, CATALOG_STALE_MS, CATALOG_KINDS,` +
     ` readCatCache, writeCatCache, catCacheKey, catItem, passesFilter,` +

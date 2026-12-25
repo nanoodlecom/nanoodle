@@ -1,34 +1,38 @@
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
 const SETTING_WIRES = {
-  image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
+  image:"size aspect variations seed", edit:"size aspect variations seed", inpaint:"size aspect variations seed",
   tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
-  music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+  music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
   tts:"voice language speed response_format", transcribe:"language",
   trim:"start length", extractaudio:"start length", trimvideo:"start length",
+  llm:"temperature showThinking", resize:"width height",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
 function isSettingPort(type, port){
   return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
 }
-// The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
+// The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
+// the one of the keyboard, the real one or a short dash, right before the number.
 // null when there is none, more than one, or one of something else ("3 shots" is no length).
 function wiredNumber(text, time){
   const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
   if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
   const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
   if(all.length!==1) return null;
-  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
-  const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
+  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+  const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
   if(!isFinite(x) || /^\s*%/.test(rest)) return null;
   const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
 }
+// What a text says about a switch, or null.
+const wiredSwitch = (text)=> /^(yes|on|true|1)$/i.test(text) ? true : /^(no|off|false|0)$/i.test(text) ? false : null;
 // The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
 // word }. null when it names none, or more than one.
 const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
@@ -94,13 +98,14 @@ function wiredChoice(text, options, time, saved){
   const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
   return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
 }
-// What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
-// switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+// What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
+// set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
   const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
   if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
   if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
   if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+  if(d.type==="switch" || d.type==="boolean") return { onoff:true };
   const options = selOpts(d);
   return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
 }
@@ -111,10 +116,11 @@ function refusedOption(type, port, kit, opts){
   if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
   return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
 }
-// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
 function wiredSettingDefs(type, base, it, fields){
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+  if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
   if(!OPTION_WIRES.test(type) || !it) return out;
@@ -131,7 +137,7 @@ function wiredSettingProblem(d, text){
   const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
   const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
   const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
-  const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+  const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
     : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
@@ -146,6 +152,26 @@ function sureSettings(type, id, links, find){
     if(String(text ?? "").trim()) out[l.to.port] = text;
   }
   return out;
+}
+// A step as its run will find it, with the texts that are sure to arrive filled in. waits: the options of the model that an earlier
+// step still has to write. kit: as for fillWiredSettings.
+function settledStep(n, links, find, kit){
+  const sure = sureSettings(n.type, n.id, links, find), fields = { ...n.fields };
+  if(kit.known) fillWiredSettings(n.type, fields, sure, kit);
+  return { ...n, fields, waits:links.filter(l=> l.to.node===n.id && l.to.port.startsWith("modelOpts.") && !(l.to.port in sure) && !leftEmpty(find(l.from.node))).map(l=> l.to.port.slice(10)) };
+}
+// What stops a step whatever an earlier step still writes into its options (n.waits), or "": the saved value and every choice they have
+// are tried (a Decide can leave the saved one as it is).
+// test(n) gives the sentence that stops the step, or "". it: the catalog entry of its model.
+function sureProblem(n, it, test){
+  let all = [n.fields.modelOpts];
+  for(const key of it ? n.waits : []){
+    const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
+    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+    if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
+  }
+  const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
+  return said.every(Boolean) ? said[0] : "";
 }
 // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
 const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
@@ -178,7 +204,10 @@ function fillWiredSettings(type, fields, wired, kit){
       if(d.match) fields[key] = d.match;
       continue;
     }
-    if(text && d.options){
+    if(d.onoff){
+      if(!text) continue;   // nothing to read: the switch stays as it is
+      v = wiredSwitch(text);
+    }else if(text && d.options){
       v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
@@ -199,7 +228,7 @@ function fillWiredSettings(type, fields, wired, kit){
       if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
     }
     if(step!=null) fields[own.port] = step;
-    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, d.onoff ? t(v ? "on" : "off") : String(v)]];
   }
   // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
   const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};

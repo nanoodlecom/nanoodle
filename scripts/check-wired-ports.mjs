@@ -164,7 +164,7 @@ for (const library of bundle ? [false, true] : [false]) {
   const send = async (graph) => {
     const notes = [];
     calls.length = 0;
-    await app.runGraph(app.materialize(graph), { onStatus: (id, status, message) => { if (message) notes.push(message); } }).catch(() => {});
+    await app.runGraph(app.materialize(graph), { onStatus: (id, status, message) => { if (message) notes.push(message); } }).catch((e) => { notes.push(e.message); });
     return { body: calls.find((c) => c.body && /generate-video/.test(c.url))?.body, notes };
   };
   const clip = (type, fields, ...links) => ({ nodes: [{ id: "pic", type: "upload", fields: { image: IMG } }, { id: "pick", type: "choice", fields: { options: "short", selected: "short" } },
@@ -185,9 +185,8 @@ for (const library of bundle ? [false, true] : [false]) {
   for (const wired of [false, true]) {
     const r = await send(clip("ivideo", { model: wired ? "long" : "short" }, link("pic", "image", "clip", "image"), link("pic", "image", "clip", "endframe"),
       ...(wired ? [link("pick", "text", "clip", "model")] : [])));
-    assert.equal(r.body?.model, "short");
-    assert.ok(!("last_image" in r.body), by + " leaves out an end frame the model can't use");
-    assert.ok(r.notes.some((m) => /end frame ignored/.test(m)), by + " says the end frame was ignored: " + r.notes.join(" | "));
+    assert.equal(r.body, undefined, by + " pays for no clip without its end frame");
+    assert.ok(r.notes.includes("Image→Video: nanoodle can’t send “end frame” to short. Remove that wire or pick another model."), by + " says what is in the way: " + r.notes.join(" | "));
   }
   // values listed as a bare enum, and an end frame listed as lastImageUrl
   const to = (selected) => { const g = clip("ivideo", { ...typed, aspect: "9:21", modelOpts: { provider: "slow", task: "generate" } }, link("pic", "image", "clip", "image"), link("pic", "image", "clip", "endframe"), link("pick", "text", "clip", "model"));
@@ -199,7 +198,7 @@ for (const library of bundle ? [false, true] : [false]) {
   ({ body } = await send(to("ends")));
   same([body?.model, body?.end_image, "last_image" in body], ["ends", IMG, false], by + " sends the end frame as end_image where that is the name");
   ({ body } = await send(to("none")));
-  assert.ok(body?.model === "none" && !["last_image", "lastImageUrl", "end_image"].some((k) => k in body), by + " leaves out an end frame the model doesn't list");
+  assert.equal(body, undefined, by + " pays for no clip without the end frame the model doesn't list");
   if (library) assert.ok(used.includes("tvideo") && used.includes("ivideo"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") fits sizes, options and the end frame to the model that runs");
 }

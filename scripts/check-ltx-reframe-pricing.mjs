@@ -95,7 +95,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
 
   source.fields = {};
   if (file === "index.html") {
-    const names = ["normVideo", "videoNeeds", "imageOutputIsGif", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "imageUnitUsd", "livePrice", "nodeUnitUsd", "workflowCost", "refreshRunEstimate", "pickerRowPrice"];
+    const names = ["normVideo", "videoNeeds", "imageOutputIsGif", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "costsMore", "picturesAsked", "imageUnitUsd", "livePrice", "nodeUnitUsd", "workflowCost", "refreshRunEstimate", "pickerRowPrice"];
     vm.runInContext(names.map(name => fn(html, name)).join("\n") + "\nthis.api={normVideo,livePrice,nodeUnitUsd,workflowCost,refreshRunEstimate,pickerRowPrice};let picker={kind:'video',filter:'v2v'};", ctx);
     normalized = ctx.api.normVideo(model);
     assert.equal(normalized.price, "$0.20/input s");
@@ -128,7 +128,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
     assert.equal(probes, 1);
     assert.ok(repaints > 0, "measured duration refreshes the card");
   } else {
-    const names = ["nodeUnitUsdPlay", "refreshRunCost", "paintRunCost", "showRunPreflight"];
+    const names = ["picturesAsked", "nodeUnitUsdPlay", "refreshRunCost", "paintRunCost", "showRunPreflight"];
     vm.runInContext("let _runCostToken=0,_runCost=null;\n" + names.map(name => fn(html, name)).join("\n") + "\nthis.api={nodeUnitUsdPlay,refreshRunCost,paintRunCost,showRunPreflight};", ctx);
     for (const [resolution, rate] of [["720p", 0.1], ["1080p", 0.2]]) {
       reframe.fields.resolution = resolution;
