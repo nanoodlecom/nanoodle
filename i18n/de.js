@@ -1,5 +1,11 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "Use a full link that starts with https://.":"Gib einen vollständigen Link an, der mit https:// beginnt.",
+  "Only your own computer or network can open this link. Use a public one.":"Diesen Link kann nur dein eigener Computer oder dein Netzwerk öffnen. Nimm einen öffentlichen.",
+  "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":"Unter diesem Link ließ sich keine Datei öffnen. Nimm die Adresse der Datei selbst, nicht die einer Webseite.",
+  "This site doesn’t let the browser show the picture. Models can still open the link.":"Diese Website lässt den Browser das Bild nicht anzeigen. Modelle können den Link trotzdem öffnen.",
+  "Show the file from {host}":"Datei von {host} anzeigen",
+  "Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.":"Modelle nehmen hochgeladene Dateien bis etwa 3 MB an. Für ein größeres Video setze „Video zuschneiden“ dazwischen oder nimm einen öffentlichen Link.",
   "Trim video":"Video zuschneiden",
   "Cut a video to a start + length, or make it small enough to send":"Video auf Start + Länge kürzen oder klein genug zum Senden machen",
   "cut shorten clip section crop excerpt compress shrink resize smaller size mp4 convert limit 4 mb":"schneiden kürzen clip abschnitt ausschnitt komprimieren verkleinern größe kleiner mp4 umwandeln limit 4 mb",
@@ -15,7 +21,6 @@ I18N.de = {
   "trimming the video…":"Video wird gekürzt…",
   "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.":"Spiele das Ergebnis bis zum Ende ab. Ein langer Abschnitt bekommt ein kleineres Bild, damit er unter 3 MB bleibt.",
   "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.":"Das ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere ein Video mit „Video zuschneiden“ oder kürze einen Ton mit „Audio zuschneiden“ und starte erneut.",
-  "Models take videos up to about 3 MB. Put Trim video in between to make a larger one fit.":"Modelle nehmen Videos bis etwa 3 MB an. Setze „Video zuschneiden“ dazwischen, damit ein größeres passt.",
   "that {field} is ~{mb} MB — over the 4 MB send limit; put a Trim video step before the model to make it fit":"{field}: ~{mb} MB — über dem Sendelimit von 4 MB; setze einen Schritt „Video zuschneiden“ vor das Modell",
   "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.":"Dieser Browser kann keine Videos kürzen. Nutze eine aktuelle Version von Chrome, Edge oder Safari.",
   "This part is too long to fit in 3 MB. Choose a shorter length, or another size.":"Dieser Abschnitt ist zu lang für 3 MB. Wähle eine kürzere Länge oder eine andere Größe.",
@@ -382,7 +387,7 @@ I18N.de = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"Der Plan passt zu mehreren Karten: {cards}. Nenne am besten die Karte, die du meinst.",
   "The workflow changed while editing. Your current changes were kept.":"Der Arbeitsablauf wurde während der Bearbeitung geändert. Deine aktuellen Änderungen wurden beibehalten.",
   "Delete selection":"Auswahl löschen",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"foto kamera textur muster material ziegel holz stein fliesen",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url":"foto kamera textur muster material ziegel holz stein fliesen link",
   "Language":"Sprache",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"nanoodles eigener Kürzungsdienst — verarbeitet sehr lange Links (Workflow-Links können groß werden)",
   "this model can’t hear audio — pick an audio-input model":"dieses Modell kann kein Audio hören — wähle ein Modell mit Audio-Eingang",

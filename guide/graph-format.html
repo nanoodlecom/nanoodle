@@ -156,9 +156,9 @@
       <div class="tablewrap" role="region" aria-labelledby="node-types" tabindex="0"><table>
         <tr><th>Type</th><th>Editor name</th><th>Runs with</th><th>Inputs</th><th>Outputs</th><th>Key fields</th></tr>
         <tr><td><code>text</code></td><td>Text</td><td>local</td><td>—</td><td>text</td><td><code>text</code></td></tr>
-        <tr><td><code>upload</code></td><td>Image input</td><td>local</td><td>—</td><td>image</td><td><code>image</code> (data: URL)</td></tr>
-        <tr><td><code>aupload</code></td><td>Audio input</td><td>local</td><td>—</td><td>audio</td><td><code>audio</code> (data: URL)</td></tr>
-        <tr><td><code>vupload</code></td><td>Video input</td><td>local</td><td>—</td><td>video</td><td><code>video</code> (data: URL)</td></tr>
+        <tr><td><code>upload</code></td><td>Image input</td><td>local</td><td>—</td><td>image</td><td><code>image</code> (data: URL), or <code>url</code> (a public https link, used when <code>image</code> is empty)</td></tr>
+        <tr><td><code>aupload</code></td><td>Audio input</td><td>local</td><td>—</td><td>audio</td><td><code>audio</code> (data: URL), or <code>url</code> (a public https link, used when <code>audio</code> is empty)</td></tr>
+        <tr><td><code>vupload</code></td><td>Video input</td><td>local</td><td>—</td><td>video</td><td><code>video</code> (data: URL), or <code>url</code> (a public https link, used when <code>video</code> is empty)</td></tr>
         <tr><td><code>mupload</code></td><td>3D input</td><td>local</td><td>—</td><td>model (<code>model3d</code>)</td><td><code>model</code> (data: URL)</td></tr>
         <tr><td><code>slice-3d</code></td><td>Slice 3D</td><td>local</td><td>model, optional paletteImage</td><td>sheet, layout, image</td><td><code>preset</code>, <code>clip</code>, <code>frames</code>, <code>slices</code>, <code>resolution</code>, <code>palette</code>, <code>outline</code>, <code>upAxis</code></td></tr>
         <tr><td><code>sprite-stack-render</code></td><td>Sprite stack render</td><td>local</td><td>sheet</td><td>image, video for animation</td><td><code>yaw</code>, <code>pitch</code>, <code>spacing</code>, <code>scale</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>

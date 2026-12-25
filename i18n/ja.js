@@ -1,5 +1,11 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "Use a full link that starts with https://.":"https:// で始まる完全なリンクを入力してください。",
+  "Only your own computer or network can open this link. Use a public one.":"このリンクを開けるのは自分のパソコンかネットワークだけです。公開リンクを使ってください。",
+  "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":"このリンクではファイルを開けませんでした。ウェブページではなく、ファイル自体のアドレスを使ってください。",
+  "This site doesn’t let the browser show the picture. Models can still open the link.":"このサイトの画像はブラウザに表示できません。モデルはリンクを開けます。",
+  "Show the file from {host}":"{host} のファイルを表示",
+  "Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.":"モデルに送れるアップロードは約3 MBまでです。大きい動画は、間に「動画をトリム」を入れるか、公開リンクを使ってください。",
   "Trim video":"動画をトリム",
   "Cut a video to a start + length, or make it small enough to send":"動画を開始位置と長さで切り出し、送信できる大きさにします",
   "cut shorten clip section crop excerpt compress shrink resize smaller size mp4 convert limit 4 mb":"カット 短く クリップ 切り出し 圧縮 縮小 サイズ 小さく mp4 変換 上限 4 mb",
@@ -15,7 +21,6 @@ I18N.ja = {
   "trimming the video…":"動画をトリム中…",
   "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.":"結果を最後まで再生してください。長い部分は、3 MB以内に収めるため映像が小さくなります。",
   "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.":"大きすぎて送れません（最大約4 MB）。動画は「動画をトリム」で小さくし、音声は「音声をトリム」で短くしてから、もう一度実行してください。",
-  "Models take videos up to about 3 MB. Put Trim video in between to make a larger one fit.":"モデルに送れる動画は約3 MBまでです。大きい動画は、間に「動画をトリム」を入れてください。",
   "that {field} is ~{mb} MB — over the 4 MB send limit; put a Trim video step before the model to make it fit":"この{field}は約{mb} MBで、送信上限の4 MBを超えています。モデルの前に「動画をトリム」を入れてください",
   "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.":"このブラウザーでは動画をトリムできません。最新の Chrome、Edge、Safari を使ってください。",
   "This part is too long to fit in 3 MB. Choose a shorter length, or another size.":"この部分は長すぎて3 MBに収まりません。長さを短くするか、別のサイズを選んでください。",
@@ -382,7 +387,7 @@ I18N.ja = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"この案は複数のカードに当てはまります: {cards}。変更したいカードの名前を書いてみてください。",
   "The workflow changed while editing. Your current changes were kept.":"編集中にワークフローが変更されました。現在の変更はそのまま残しています。",
   "Delete selection":"選択を削除",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"写真 カメラ 質感 模様 素材 材質 レンガ 木 石 タイル",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url":"写真 カメラ 質感 模様 素材 材質 レンガ 木 石 タイル リンク",
   "Language":"言語",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"nanoodle自身の短縮サービス — とても長いリンクにも対応（ワークフローのリンクは大きくなりがちです）",
   "this model can’t hear audio — pick an audio-input model":"このモデルは音声を聞けません — 音声入力対応のモデルを選んでください",

@@ -1,5 +1,11 @@
 // French texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.fr = {
+  "Use a full link that starts with https://.":"Utilisez un lien complet qui commence par https://.",
+  "Only your own computer or network can open this link. Use a public one.":"Seul votre ordinateur ou votre réseau peut ouvrir ce lien. Utilisez un lien public.",
+  "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":"Impossible d’ouvrir un fichier à ce lien. Utilisez l’adresse du fichier lui-même, pas celle d’une page web.",
+  "This site doesn’t let the browser show the picture. Models can still open the link.":"Ce site n’autorise pas le navigateur à afficher l’image. Les modèles peuvent quand même ouvrir le lien.",
+  "Show the file from {host}":"Afficher le fichier de {host}",
+  "Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.":"Les modèles acceptent des fichiers importés jusqu’à 3 Mo environ. Pour une vidéo plus grande, placez Rogner la vidéo entre les deux ou utilisez un lien public.",
   "Trim video":"Rogner la vidéo",
   "Cut a video to a start + length, or make it small enough to send":"Coupez une vidéo (début + durée) ou réduisez-la assez pour l’envoyer",
   "cut shorten clip section crop excerpt compress shrink resize smaller size mp4 convert limit 4 mb":"couper raccourcir clip extrait compresser réduire taille plus petit mp4 convertir limite 4 mo",
@@ -15,7 +21,6 @@ I18N.fr = {
   "trimming the video…":"découpe de la vidéo…",
   "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.":"Regardez le résultat jusqu’au bout. Un long extrait a une image plus petite pour rester sous 3 Mo.",
   "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.":"C’est trop volumineux pour l’envoi (4 Mo environ au maximum). Réduisez la vidéo avec Rogner la vidéo ou coupez le son avec Rogner l’audio, puis relancez.",
-  "Models take videos up to about 3 MB. Put Trim video in between to make a larger one fit.":"Les modèles acceptent des vidéos jusqu’à 3 Mo environ. Placez Rogner la vidéo entre les deux pour qu’une plus grande passe.",
   "that {field} is ~{mb} MB — over the 4 MB send limit; put a Trim video step before the model to make it fit":"cette {field} fait ~{mb} Mo — au-delà de la limite d’envoi de 4 Mo ; placez une étape Rogner la vidéo avant le modèle",
   "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.":"Ce navigateur ne peut pas couper de vidéos. Utilisez une version récente de Chrome, Edge ou Safari.",
   "This part is too long to fit in 3 MB. Choose a shorter length, or another size.":"Cet extrait est trop long pour tenir dans 3 Mo. Choisissez une durée plus courte ou une autre taille.",
@@ -382,7 +387,7 @@ I18N.fr = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"Le plan correspond à plusieurs cartes : {cards}. Essayez de nommer celle que vous voulez.",
   "The workflow changed while editing. Your current changes were kept.":"Le flux de travail a changé pendant la modification. Vos changements actuels ont été conservés.",
   "Delete selection":"Supprimer la sélection",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"photo caméra texture motif matériau matière brique bois pierre carrelage",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url":"photo caméra texture motif matériau matière brique bois pierre carrelage lien",
   "Language":"Langue",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"Le raccourcisseur maison de nanoodle — gère les liens très longs (les liens de workflow peuvent devenir volumineux)",
   "this model can’t hear audio — pick an audio-input model":"ce modèle ne peut pas entendre l’audio — choisissez un modèle à entrée audio",

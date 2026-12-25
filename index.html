@@ -6428,7 +6428,7 @@ function inputVideoFieldsForNode(pricing, fields, n, g){
   if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
   const link = n && g && (g.links || []).find(l=> l.to.node===n.id && l.to.port==="video");
   const source = link && (g.nodes || []).find(s=> s.id===link.from.node);
-  const url = source && ((source.fields && source.fields.video) || (source.out && source.out.video));
+  const url = source && ((source.fields && (source.fields.video || openedLink(source))) || (source.out && source.out.video));
   return inputVideoPriceFields(pricing, fields, source, inputVideoMeasuredSecs(url));
 }
 const INPUT_VIDEO_SECS = new Map();
@@ -7565,6 +7565,38 @@ async function loadSampleDataUrl(value, kind, signal){
     reader.readAsDataURL(blob);
   });
 }
+// A file that is already online. Models open the address themselves, so one that only works on this computer or
+// network is refused here, before anything is sent.
+function publicLink(value){
+  let link = null;
+  try{ link = new URL(String(value).trim()); }catch(e){}
+  if(!link || link.protocol!=="https:") throw new Error(t("Use a full link that starts with https://."));
+  const host = link.hostname.replace(/\.$/, "");       // the browser has already turned 2130706433 and 0x7f.1 into 127.0.0.1
+  const own = /^\[/.test(host) ? /^\[(::|f[cd]|fe[89ab])/.test(host)
+    : /^[\d.]+$/.test(host) ? /^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\./.test(host)
+    : !host.includes(".") || /\.(localhost|local|internal|lan|home|corp|home\.arpa)$/.test(host);
+  if(own) throw new Error(t("Only your own computer or network can open this link. Use a public one."));
+  return link.href;
+}
+const linkFileError = ()=> new Error(t("Couldn’t open a file at this link. Use the address of the file itself, not of a web page."));
+// A linked picture comes in here like an upload, so every step can draw it and a large one is made to fit. Where its
+// site doesn't let this page read it, the link goes on: models can still open it. Sound and video stay links.
+async function linkedInput(value, kind, signal){
+  const link = publicLink(value);
+  if(kind!=="image") return link;
+  let blob;
+  try{
+    const r = await fetch(link, { signal, credentials:"omit", referrerPolicy:"no-referrer" });
+    blob = r.ok && await r.blob();
+  }catch(e){ if(e?.name==="AbortError") throw e; return link; }
+  try{ return await new Promise((res, rej)=> fileToDataURL(blob, res, rej)); }catch(e){ throw linkFileError(); }
+}
+// The link an Image, Audio or Video input uses. A file of its own comes first.
+const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
+async function inputMedia(n, kind){
+  const link = inputLink(n, kind);
+  return link ? linkedInput(link, kind, runSignal(n.id)) : sampleInput(n.fields[kind], kind);
+}
 const NODE_TYPES = {
   text: {
     em:"📝", title:"Text", desc:"Text you type — usually a prompt", group:"Inputs",
@@ -7576,10 +7608,10 @@ const NODE_TYPES = {
 
   upload: {
     em:"📷", title:"Image input", desc:"Upload or capture an image, or make a texture", group:"Inputs",
-    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile",
+    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url",
     inputs:[], outputs:[{name:"image", type:"image"}], preview:"none",
     body:(n)=>`
-      <div class="uprev" data-uprev>${n.fields.image ? `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>` : `<span class="dim empt">no image yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      <div class="uprev" data-uprev>${n.fields.image ? `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>` : n.fields.url ? linkPreview(n,"image") : `<span class="dim empt">no image yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div class="two upways">
         <button class="ubtn" data-up="file">⬆ <span>Upload</span></button>
         <button class="ubtn" data-up="cam">📷 <span>Webcam</span></button>
@@ -7589,32 +7621,32 @@ const NODE_TYPES = {
       <div class="cambox" data-cambox hidden>
         <video data-upvid autoplay playsinline muted></video>
         <div class="two"><button class="ubtn" data-up="snap">● <span>Capture</span></button><button class="ubtn" data-up="stop">✕ <span>Cancel</span></button></div>
-      </div>${optFlagHtml(n)}`,
+      </div>${linkFieldHTML(n,"image")}${optFlagHtml(n)}`,
     mount: mountUpload,
-    async run(n){ if(!n.fields.image){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await sampleInput(n.fields.image, "image") }; }
+    async run(n){ if(!n.fields.image && !n.fields.url){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await inputMedia(n, "image") }; }
   },
 
   aupload: {
-    em:"🎤", title:"Audio input", desc:"Upload an audio clip", group:"Inputs", kw:"sound music voice song track recording mp3 wav file",
+    em:"🎤", title:"Audio input", desc:"Upload an audio clip", group:"Inputs", kw:"sound music voice song track recording mp3 wav file link url",
     inputs:[], outputs:[{name:"audio", type:"audio"}], preview:"none",
     body:(n)=>`
-      <div class="uprev" data-uprev>${n.fields.audio ? filePreview(n,"audio") : `<span class="dim empt">no audio yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      <div class="uprev" data-uprev>${n.fields.audio ? filePreview(n,"audio") : n.fields.url ? linkPreview(n,"audio") : `<span class="dim empt">no audio yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload audio</button></div>
-      <input type="file" accept="audio/*" hidden data-upfile/>${optFlagHtml(n)}`,
+      <input type="file" accept="audio/*" hidden data-upfile/>${linkFieldHTML(n,"audio")}${optFlagHtml(n)}`,
     mount:(n)=> mountFileUpload(n, "audio"),
-    async run(n){ if(!n.fields.audio){ if(optNode(n)) return { audio:"" }; throw new Error("no audio — upload a clip first"); } return { audio: await sampleInput(n.fields.audio, "audio") }; }
+    async run(n){ if(!n.fields.audio && !n.fields.url){ if(optNode(n)) return { audio:"" }; throw new Error("no audio — upload a clip first"); } return { audio: await inputMedia(n, "audio") }; }
   },
 
   vupload: {
-    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file",
+    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url",
     inputs:[], outputs:[{name:"video", type:"video"}], preview:"none",
     body:(n)=>`
-      <div class="uprev" data-uprev>${n.fields.video ? filePreview(n,"video") : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      <div class="uprev" data-uprev>${n.fields.video ? filePreview(n,"video") : n.fields.url ? linkPreview(n,"video") : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload video</button></div>
-      <div class="fhint">Models take videos up to about 3 MB. Put Trim video in between to make a larger one fit.</div>
-      <input type="file" accept="video/*" hidden data-upfile/>${optFlagHtml(n)}`,
+      <input type="file" accept="video/*" hidden data-upfile/>${linkFieldHTML(n,"video")}
+      <div class="fhint">Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.</div>${optFlagHtml(n)}`,
     mount:(n)=> mountFileUpload(n, "video"),
-    async run(n){ if(!n.fields.video){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await sampleInput(n.fields.video, "video") }; }
+    async run(n){ if(!n.fields.video && !n.fields.url){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await inputMedia(n, "video") }; }
   },
 
   "slice-3d": {
@@ -9753,10 +9785,10 @@ async function decideRun(f, model, text, imgs, lim, send, toDataUrl){
   if(mode==="yesno" && (f.gate===true || f.gate==="true") && out.decision.yes < 0.5) throw decideGateError(out.decision);
   return out;
 }
-function fileToDataURL(file, cb){
+function fileToDataURL(file, cb, fail){
   const img = new Image();
   img.onload = ()=> cb(scaledDataURL(img, img.naturalWidth, img.naturalHeight));
-  img.onerror = ()=> flash("couldn’t read that image");
+  img.onerror = fail || (()=> flash("couldn’t read that image"));
   const fr = new FileReader(); fr.onload = ()=> img.src = fr.result; fr.readAsDataURL(file);
 }
 /* ---------- comment / sticky note ---------- */
@@ -9933,8 +9965,9 @@ function mountUpload(n){
   const video = el.querySelector("[data-upvid]");
   let stream = null;
   const closeTex = ()=>{ if(textureMaker?.n===n) closeTextureMaker(); };
+  const dropLink = mountLink(n, "image", ()=>{ n._stopCam(); delete n.fields.texture; dropTextureDrawings(); });
   // Only the texture studio passes a recipe. Any other picture replaces a texture, so its recipe goes.
-  const setImage = (url, recipe)=>{ closeTex(); n.fields.image = url;
+  const setImage = (url, recipe)=>{ closeTex(); dropLink(); n.fields.image = url;
     if(recipe) n.fields.texture = recipe; else delete n.fields.texture;
     showUploadImage(n); dropTextureDrawings(); save();
   };
@@ -9982,6 +10015,9 @@ function mountUpload(n){
 // The card's preview, and any Inpaint node brushing this wired picture: it can load its canvas right now, no run needed.
 function showUploadImage(n){
   n.el.querySelector("[data-uprev]").innerHTML = `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>`;
+  refreshInpaintsFrom(n);
+}
+function refreshInpaintsFrom(n){
   for(const l of (graph.links||[])){
     const dn = l.from.node===n.id ? byId(l.to.node) : null;
     if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
@@ -11112,7 +11148,7 @@ function inpaintWiredUpstream(n){                          // the node feeding t
 }
 function inpaintWiredSource(n){                            // wired source pixels available without a run
   const w = inpaintWiredUpstream(n); if(!w) return null;
-  return w.up.out?.[w.port] ?? (w.up.type==="upload" ? w.up.fields.image : null) ?? null;
+  return w.up.out?.[w.port] ?? (w.up.type==="upload" ? w.up.fields.image || OPENED_LINKS.get(w.up.fields.url) : null) ?? null;
 }
 function mountInpaint(n){
   const el = n.el;
@@ -11264,6 +11300,65 @@ const INPUT_PREVIEWS = {
 for(const [path,input] of Object.entries(INPUT_PREVIEWS)){
   (input.poster ? INPUT_VIDEO_SECS : AVATAR_AUDIO_SECS).set(path,input.seconds);
 }
+// Linked files this page has opened: link → what the card shows. One that arrives with a workflow waits for a click
+// or a Run, because opening it tells its site who is looking.
+const OPENED_LINKS = new Map();
+const openedLink = (n)=> OPENED_LINKS.has(n.fields.url) ? n.fields.url : "";
+function linkFieldHTML(n, kind){
+  const link = inputLink(n, kind);
+  return `<div><label>${esc(t("or a public link"))}</label><input type="url" data-link spellcheck="false" autocomplete="off" value="${esc(link)}" placeholder="https://…"/></div>
+      <div class="fhint" data-linknote role="status" hidden></div>`;
+}
+function linkPreview(n, kind){
+  const link = n.fields.url, shown = OPENED_LINKS.get(link);
+  if(!shown){
+    let host = link; try{ host = new URL(link).hostname; }catch(e){}
+    return `<button type="button" class="ubtn" data-showlink>${esc(t("Show the file from {host}").replace("{host}", ()=> host))}</button>`;
+  }
+  if(kind!=="image") return `<${kind} src="${esc(link)}" controls${kind==="video"?" playsinline":""}></${kind}>`;
+  if(shown===link) return `<span class="dim empt">${esc(t("This site doesn’t let the browser show the picture. Models can still open the link."))}</span>`;
+  return `<img src="${esc(shown)}" alt="${t("image")}"/>`;
+}
+// The link field of an Image, Audio or Video input. The last one used wins: a link takes the place of the file, and the
+// function this returns clears the link when a file takes its place.
+function mountLink(n, kind, instead){
+  const el = n.el, box = el.querySelector("[data-link]"), note = el.querySelector("[data-linknote]"), prev = el.querySelector("[data-uprev]");
+  const say = (text, bad)=>{ note.textContent = text; note.hidden = !text; box.toggleAttribute("aria-invalid", false); if(bad) box.setAttribute("aria-invalid", "true"); };
+  const open = async ()=>{
+    const link = n.fields.url, current = ()=> byId(n.id)===n && n.fields.url===link && !n.fields[kind];
+    say("");
+    try{ OPENED_LINKS.set(link, await linkedInput(link, kind)); }
+    catch(e){ if(current()) say(e.message, true); return; }
+    if(!current()) return;
+    draw();
+    if(kind==="image") refreshInpaintsFrom(n);
+  };
+  const draw = ()=>{
+    prev.innerHTML = linkPreview(n, kind);
+    const show = prev.querySelector("[data-showlink]"), media = prev.querySelector("audio,video");
+    if(show){ show.onpointerdown = e=> e.stopPropagation(); show.onclick = e=>{ e.stopPropagation(); open(); }; }
+    if(media) media.onerror = ()=> say(linkFileError().message, true);
+  };
+  const use = ()=>{
+    const typed = box.value.trim();
+    say("");
+    if(typed===inputLink(n, kind)) return;
+    let link = "";
+    try{ link = typed && publicLink(typed); }
+    catch(e){ say(e.message, true); return; }            // whatever the card had stays in use
+    pushUndo();
+    if(!link){ delete n.fields.url; save(); rerenderNode(n); return; }
+    instead?.();
+    delete n.fields[kind]; n.fields.url = box.value = link;
+    draw(); save(); open();
+  };
+  box.addEventListener("change", use);
+  box.addEventListener("input", e=>{ if(e.inputType==="insertFromPaste") use(); });
+  box.addEventListener("keydown", e=>{ if(e.key==="Enter") use(); });
+  box.addEventListener("pointerdown", e=> e.stopPropagation());
+  if(n.fields.url && !n.fields[kind]) draw();
+  return ()=>{ delete n.fields.url; box.value = ""; say(""); };
+}
 function filePreview(n, tag){
   const url = n.fields[tag];
   if(typeof url==="string" && Object.hasOwn(INPUT_PREVIEWS,url) && (tag==="video")===url.endsWith(".mp4")){
@@ -11320,7 +11415,9 @@ function mountFileUpload(n, field){
       }
     };
   };
+  const dropLink = mountLink(n, field);
   const setMedia = url=>{
+    dropLink();
     n.fields[field]=url;
     prev.innerHTML=filePreview(n,tag);
     mountPreview();
@@ -14609,7 +14706,7 @@ async function runGroup(seedIds, ctx){
         // the keyframe still on the video-edit node → read by run() as keyframes=[{time, image_url}],
         // ONLY when the picked model declares the keyframes param (same clamp as the end frame).
         if(t.backgroundInput && videoTakesBackground(picked)) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="background") inp.background = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || src?.out?.[l.from.port]; }   // sent as a link
         }
         if(t.keyframeInput && modelHasImageRole(picked,"keyframes")) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="keyframe") inp.keyframe = byId(l.from.node)?.out?.[l.from.port];
@@ -18190,7 +18287,7 @@ function shareableGraph(graph){          // no arg → the canvas; pass a stored
       const {name,size} = n.fields.modelFile;
       return {...n, fields:{...n.fields, model:"", modelFile:{name,size,key:null}}};
     }
-    if(Object.hasOwn(UPLOAD_FIELD, n.type)) return {...n, fields:{...n.fields, [UPLOAD_FIELD[n.type]]:""}};
+    if(Object.hasOwn(UPLOAD_FIELD, n.type)){ const fields = {...n.fields, [UPLOAD_FIELD[n.type]]:""}; delete fields.url; return {...n, fields}; }
     if(n.type==="audio" || n.type==="decide-branch" || Object.hasOwn(NODE_TYPES, n.type)) return n;
     // An unsupported schema may contain private media or results anywhere in its record.
     const {id,type,name,x,y,w} = n;
@@ -22297,12 +22394,12 @@ function emptySamples(copy){
   const empty = [];
   for(const [id,path] of Object.entries(copy.photos || {})){
     const n = byId(id);
-    if(n?.type==="upload" && !n.fields.image) empty.push(()=>n._setSamplePhoto(path));
+    if(n?.type==="upload" && !n.fields.image && !n.fields.url) empty.push(()=>n._setSamplePhoto(path));
   }
   for(const [id,path] of Object.entries(copy.clips || {})){
     const n = byId(id);
     const field = n?.type==="vupload" ? "video" : n?.type==="aupload" ? "audio" : "";
-    if(field && !n.fields[field]) empty.push(()=>n._setSampleMedia(path));
+    if(field && !n.fields[field] && !n.fields.url) empty.push(()=>n._setSampleMedia(path));
   }
   return empty;
 }
@@ -26087,9 +26184,10 @@ $("signout").onclick = ()=> setKey(null);
 
   // Per-type field hints; structure (ports/output/modelKind) is read live from NODE_TYPES so a
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
+  const LINK_FIELD = "public https link to the file, only one the user gave; empty = the user uploads";
   const DESC_FIELDS = {
     text:{ main:"text", fields:{ text:"the literal string" } },
-    upload:{ fields:{} }, aupload:{ fields:{} }, vupload:{ fields:{} }, mupload:{ fields:{} },
+    upload:{ fields:{ url:LINK_FIELD } }, aupload:{ fields:{ url:LINK_FIELD } }, vupload:{ fields:{ url:LINK_FIELD } }, mupload:{ fields:{} },
     model3d:{ main:"prompt", fields:{
       model:"3D model id (optional; default tripo3d/v2.5). Use a text+image model when only a prompt is wired",
       prompt:"prompt when the model accepts text",
@@ -27722,7 +27820,7 @@ function buildRunFailInputsMeta(n){
         if(src.type==="choice"){
           const opts = String(src.fields.options||"").split("\n").map(x=>x.trim()).filter(Boolean);
           v = opts.includes(src.fields.selected) ? src.fields.selected : opts[0];
-        }else v = src.type==="mupload" ? (src._glbBlob || src.fields.model) : src.fields[l.from.port];
+        }else v = src.type==="mupload" ? (src._glbBlob || src.fields.model) : src.fields[l.from.port] || src.fields.url;
       }
       empty = v==null || (typeof v==="string" && !v.trim()) || (Array.isArray(v) && !v.length);
     }else if(field && n.fields){

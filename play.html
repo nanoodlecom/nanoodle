@@ -13959,6 +13959,11 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Use a full link that starts with https://.":{es:"Usa un enlace completo que empiece por https://.",fr:"Utilisez un lien complet qui commence par https://.",de:"Gib einen vollständigen Link an, der mit https:// beginnt.",pt:"Use um link completo que comece com https://.",ja:"https:// で始まる完全なリンクを入力してください。"},
+  "Only your own computer or network can open this link. Use a public one.":{es:"Solo tu propio ordenador o tu red pueden abrir este enlace. Usa uno público.",fr:"Seul votre ordinateur ou votre réseau peut ouvrir ce lien. Utilisez un lien public.",de:"Diesen Link kann nur dein eigener Computer oder dein Netzwerk öffnen. Nimm einen öffentlichen.",pt:"Só o seu computador ou a sua rede consegue abrir este link. Use um público.",ja:"このリンクを開けるのは自分のパソコンかネットワークだけです。公開リンクを使ってください。"},
+  "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":{es:"No se pudo abrir un archivo en este enlace. Usa la dirección del propio archivo, no la de una página web.",fr:"Impossible d’ouvrir un fichier à ce lien. Utilisez l’adresse du fichier lui-même, pas celle d’une page web.",de:"Unter diesem Link ließ sich keine Datei öffnen. Nimm die Adresse der Datei selbst, nicht die einer Webseite.",pt:"Não foi possível abrir um arquivo neste link. Use o endereço do próprio arquivo, não o de uma página.",ja:"このリンクではファイルを開けませんでした。ウェブページではなく、ファイル自体のアドレスを使ってください。"},
+  "This site doesn’t let the browser show the picture. Models can still open the link.":{es:"Este sitio no deja que el navegador muestre la imagen. Los modelos sí pueden abrir el enlace.",fr:"Ce site n’autorise pas le navigateur à afficher l’image. Les modèles peuvent quand même ouvrir le lien.",de:"Diese Website lässt den Browser das Bild nicht anzeigen. Modelle können den Link trotzdem öffnen.",pt:"Este site não deixa o navegador mostrar a imagem. Os modelos ainda conseguem abrir o link.",ja:"このサイトの画像はブラウザに表示できません。モデルはリンクを開けます。"},
+  "or a public link":{es:"o un enlace público",fr:"ou un lien public",de:"oder ein öffentlicher Link",pt:"ou um link público",ja:"または公開リンク"},
   "Trim video":{es:"Recortar vídeo",fr:"Rogner la vidéo",de:"Video zuschneiden",pt:"Cortar vídeo",ja:"動画をトリム"},
   "Size":{es:"Tamaño",fr:"Taille",de:"Größe",pt:"Tamanho",ja:"サイズ"},
   "Small enough to send (3 MB)":{es:"Lo bastante pequeño para enviar (3 MB)",fr:"Assez petite pour l’envoi (3 Mo)",de:"Klein genug zum Senden (3 MB)",pt:"Pequeno o bastante para enviar (3 MB)",ja:"送信できる大きさ (3 MB)"},
@@ -17628,6 +17633,38 @@ return "image/png";
     return typeof value==="string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png)$/.test(value)
       ? "https://nanoodle.com/"+value : value;
   }
+  // A file that is already online. Models open the address themselves, so one that only works on this computer or
+  // network is refused here, before anything is sent.
+  function publicLink(value){
+    let link = null;
+    try{ link = new URL(String(value).trim()); }catch(e){}
+    if(!link || link.protocol!=="https:") throw new Error(t("Use a full link that starts with https://."));
+    const host = link.hostname.replace(/\.$/, "");       // the browser has already turned 2130706433 and 0x7f.1 into 127.0.0.1
+    const own = /^\[/.test(host) ? /^\[(::|f[cd]|fe[89ab])/.test(host)
+      : /^[\d.]+$/.test(host) ? /^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\./.test(host)
+      : !host.includes(".") || /\.(localhost|local|internal|lan|home|corp|home\.arpa)$/.test(host);
+    if(own) throw new Error(t("Only your own computer or network can open this link. Use a public one."));
+    return link.href;
+  }
+  const linkFileError = ()=> new Error(t("Couldn’t open a file at this link. Use the address of the file itself, not of a web page."));
+  // A linked picture comes in here like an upload, so every step can draw it and a large one is made to fit. Where its
+  // site doesn't let this page read it, the link goes on: models can still open it. Sound and video stay links.
+  async function linkedInput(value, kind, signal){
+    const link = publicLink(value);
+    if(kind!=="image") return link;
+    let blob;
+    try{
+      const r = await fetch(link, { signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      blob = r.ok && await r.blob();
+    }catch(e){ if(e?.name==="AbortError") throw e; return link; }
+    try{ return await imageFileToDataUrl(blob); }catch(e){ throw linkFileError(); }
+  }
+  // The link an Image, Audio or Video input uses. A file of its own comes first.
+  const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
+  async function inputMedia(n, kind){
+    const link = inputLink(n, kind);
+    return link ? linkedInput(link, kind, ABORT?.signal) : sampleInput(n.fields[kind], kind);
+  }
 // BEGIN STEP SYMBOLS
 const STEP_SYMBOLS = {
   "text":["text","M4 8V5H20V8M12 5V20M8 20H16"],
@@ -17687,15 +17724,15 @@ const STEP_SYMBOLS = {
     },
     upload: {
       em:"📷", title:"Image input", inputs:[], outputs:[{name:"image", type:"image"}],
-      async run(n){ if(!n.fields.image){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await sampleInput(n.fields.image, "image") }; }
+      async run(n){ if(!n.fields.image && !n.fields.url){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await inputMedia(n, "image") }; }
     },
     aupload: {
       em:"🎤", title:"Audio input", inputs:[], outputs:[{name:"audio", type:"audio"}],
-      async run(n){ if(!n.fields.audio){ if(optNode(n)) return { audio:"" }; throw new Error("no audio — upload a clip first"); } return { audio: await sampleInput(n.fields.audio, "audio") }; }
+      async run(n){ if(!n.fields.audio && !n.fields.url){ if(optNode(n)) return { audio:"" }; throw new Error("no audio — upload a clip first"); } return { audio: await inputMedia(n, "audio") }; }
     },
     vupload: {
       em:"📹", title:"Video input", inputs:[], outputs:[{name:"video", type:"video"}],
-      async run(n){ if(!n.fields.video){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await sampleInput(n.fields.video, "video") }; }
+      async run(n){ if(!n.fields.video && !n.fields.url){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await inputMedia(n, "video") }; }
     },
     mupload: {
       em:"📦", title:"3D input", inputs:[], outputs:[{name:"model",type:"model3d"}],
@@ -18935,7 +18972,7 @@ const PROMPT_CAPS = {
           if(l.to.node===id && l.to.port==="image") inp.image = wireValue(l);
         }
         if(t.backgroundInput) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="background") inp.background = wireValue(l);
+          if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || wireValue(l); }   // sent as a link
         }
         // the keyframe port on the vedit node → read by run() as inp.keyframe (twin of the editor); run() re-checks the model.
         if(t.keyframeInput) for(const l of activeLinks){
@@ -20365,6 +20402,49 @@ const PROMPT_CAPS = {
     });
   }
 
+  // An Image, Audio or Video input also takes a public link: the last one used wins. One typed here is held in url and in
+  // the field a file would fill, so all that follows a form's fields follows it too.
+  // The link an app came with is only opened by a Run, because opening it tells its site who is looking.
+  const takesLink = (it)=> /^[av]?upload$/.test(it.node.type);
+  const linkOf = (it)=> inputLink(it.node, it.field);
+  const linkName = (link)=>{ let host = link; try{ host = new URL(link).hostname; }catch(e){} return '<span class="muted" data-no-i18n>'+esc(host)+'</span>'; };
+  function linkHtml(it){
+    if(!takesLink(it)) return "";
+    const link = linkOf(it);
+    return '<details class="bylink"'+(link ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
+      + '<input type="url" data-link spellcheck="false" autocomplete="off" aria-label="'+esc(t("or a public link"))+'" placeholder="https://…" value="'+esc(link)+'">'
+      + '<span class="muted" data-linknote role="status" hidden></span></details>';
+  }
+  function sayLink(box, text){ const note = box.parentElement.querySelector("[data-linknote]"); note.textContent = text; note.hidden = !text; }
+  function wireLink(box, it, file){
+    const prev = file.parentElement.querySelector(".file-prev");
+    box.addEventListener("change", async ()=>{
+      const typed = box.value.trim(), k = it.kind;
+      sayLink(box, "");
+      if(typed===linkOf(it)) return;
+      let link = "";
+      try{ link = typed && publicLink(typed); }catch(e){ sayLink(box, e.message); return; }   // what was there stays in use
+      file.value = "";
+      $("app-msg")?.querySelector('[data-st="__upsize_'+file.id+'__"]')?.remove();
+      box.value = it.node.fields[it.field] = it.node.fields.url = link;
+      checkDirty();
+      if(!link){ prev.innerHTML = '<span class="muted">'+(k==="image" ? t("Choose an image.") : k==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>'; return; }
+      if(k!=="image"){
+        prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
+        prev.firstChild.onerror = ()=> sayLink(box, linkFileError().message);
+        return;
+      }
+      prev.innerHTML = linkName(link);
+      const current = ()=> it.node.fields[it.field]===link;
+      try{
+        const shown = await linkedInput(link, k);
+        if(!current()) return;
+        if(shown===link) sayLink(box, t("This site doesn’t let the browser show the picture. Models can still open the link."));
+        else prev.innerHTML = '<img src="'+esc(shown)+'" alt="">';
+      }catch(e){ if(current()) sayLink(box, e.message); }
+    });
+  }
+
   // ns ("in"=user input | "set"=optional setting) namespaces the element id and
   // the data-i index so renderInputs can wire each control back to the right list.
   // labelHtml (optional) overrides the visible <label> text with pre-built, already-
@@ -20377,6 +20457,7 @@ const PROMPT_CAPS = {
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
     if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
+    const link = takesLink(it) && linkOf(it);
     let ctrl, ownLabel = false;
     if(it.kind==="textarea" || separator){
       const ph = separator ? "No separator" : (it.node && it.node.name && String(it.node.name).trim()) || it.example || it.label;
@@ -20388,14 +20469,14 @@ const PROMPT_CAPS = {
       ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'></div>';
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(link ? linkName(link) : cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
            + '<input type="file" accept="image/*" id="'+id+'" '+di+'>'
-           + '</div>';
+           + linkHtml(it) + '</div>';
     else if(it.kind==="audio" || it.kind==="video")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(link && !cur ? linkName(link) : cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
            + '<input type="file" accept="'+it.kind+'/*" id="'+id+'" '+di+'>'
-           + '</div>';
+           + linkHtml(it) + '</div>';
     else if(it.kind==="inpaint")   // upload a source image, then brush the area to repaint (writes fields.image + fields.mask)
       // brush knobs ride hidden until pixels render (wireInpaintControl un-hides on load) — nothing
       // to brush yet. Old apps' frozen app.css has a plain display:flex on .brushrow, so the widget
@@ -20597,6 +20678,8 @@ const PROMPT_CAPS = {
           const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
           if(el.files[0]!==f) return;
           it.node.fields[it.field] = url;
+          const link = el.parentElement.querySelector("[data-link]");
+          if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
           if(prev){
             const k = it.kind;
@@ -20628,6 +20711,7 @@ const PROMPT_CAPS = {
         if(el.tagName==="SELECT") el.addEventListener("change", sync);
       }
     });
+    box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
     box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
@@ -21689,9 +21773,9 @@ const PROMPT_CAPS = {
       const id = { nodeId:it.node.id, field:it.field }, value = it.node.fields[it.field];
       let now = null;
       if(it.__media){
-        const file = inputControl(it)?.files?.[0];
-        if(file ? file!==it.__sent : it.__sent && !value) now = file ? { file } : { value:"" };
-        if(file || !value) it.__sent = file || null;
+        const file = inputControl(it)?.files?.[0], link = takesLink(it) && value===linkOf(it) ? value : "", sent = file || link;
+        if(sent ? sent!==it.__sent : it.__sent && !value) now = file ? { file } : { value:link };
+        if(sent || !value) it.__sent = sent || null;
       }else if(value!==it.__sent){ it.__sent = value; if(byHand()) now = { value:value==null ? "" : value }; }
       if(now && EARLY) EARLY.set(inputKey(id.nodeId, id.field), Object.assign(id, now));
       else if(now) set.push(Object.assign(id, now));
@@ -21723,6 +21807,8 @@ const PROMPT_CAPS = {
     });
     found.forEach(x=>{
       const it = x.it, el = x.el, v = x.v;
+      const link = it.__media && v.value && el?.parentElement.querySelector("[data-link]");
+      if(link){ it.node.fields[it.field] = ""; it.__sent = link.value = v.value; link.closest("details").open = true; refill(link, ["change"]); }
       if(!el || it.__media && !v.file) return;
       if(v.file){
         const mask = it.kind==="inpaint" && found.find(y=> y.it.node===it.node && !y.el);
@@ -22347,6 +22433,7 @@ const PROMPT_CAPS = {
         if(!v) return;
         const it = byKey[v.nodeId + " " + v.field];
         if(it && v.value != null) it.node.fields[v.field] = v.value;
+        if(it && takesLink(it) && /^https:/.test(v.value)) it.node.fields.url = v.value;
       });
     }catch(_){}
   }
@@ -23109,6 +23196,9 @@ body{ background:var(--bg);
 .saved-sound{margin:.75rem 0; line-height:1.45}
 .saved-sound audio{display:block; width:100%; max-width:24rem; margin:.3rem 0}
 .field .file-prev audio{ width:100%; max-width:280px; margin-top:.4rem; display:block; }
+.field .bylink{ margin-top:.4rem; }
+.field .bylink summary{ cursor:pointer; font-size:.8rem; color:var(--muted); }
+.field .bylink input{ margin:.3rem 0; }
 /* Inpaint control: brush canvas overlaid exactly on the source image */
 .field .maskwrap2{ position:relative; line-height:0; display:inline-block; max-width:280px; margin-top:.4rem; }
 .field .maskwrap2:has(.muted){ line-height:1.35; padding:.5rem; }   /* restore leading for the wrapping empty-state hint (base line-height:0 keeps the canvas aligned) */
@@ -25824,7 +25914,7 @@ function shareableGraph(g){
     if(n.type==="inpaint") return {...n, fields:{...(n.fields||{}), image:"", mask:""}};   // don't leak the user's photo/mask (mirror index.html shareableGraph)
     if(n.type==="endpoint") return {...n, fields:{...(n.fields||{}), auth:""}};   // optional Authorization — never ride a share card / export
     if(n.type==="mupload"){ const fields = {...n.fields, model:""}; delete fields.modelFile; return {...n, fields}; }
-    if(Object.hasOwn(UPLOAD_FIELD, n.type)) return {...n, fields:{...(n.fields||{}), [UPLOAD_FIELD[n.type]]:""}};
+    if(Object.hasOwn(UPLOAD_FIELD, n.type)){ const fields = {...n.fields, [UPLOAD_FIELD[n.type]]:""}; delete fields.url; return {...n, fields}; }
     if(n.type==="audio" || n.type==="decide-branch" || Object.hasOwn(types, n.type)) return n;
     const {id,type,name,x,y,w} = n;
     return {id,type,name,x,y,w,fields:{}};

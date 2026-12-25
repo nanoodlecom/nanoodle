@@ -1,5 +1,11 @@
 // Portuguese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.pt = {
+  "Use a full link that starts with https://.":"Use um link completo que comece com https://.",
+  "Only your own computer or network can open this link. Use a public one.":"Só o seu computador ou a sua rede consegue abrir este link. Use um público.",
+  "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":"Não foi possível abrir um arquivo neste link. Use o endereço do próprio arquivo, não o de uma página.",
+  "This site doesn’t let the browser show the picture. Models can still open the link.":"Este site não deixa o navegador mostrar a imagem. Os modelos ainda conseguem abrir o link.",
+  "Show the file from {host}":"Mostrar o arquivo de {host}",
+  "Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.":"Os modelos aceitam arquivos enviados de até cerca de 3 MB. Para um vídeo maior, coloque Cortar vídeo no meio ou use um link público.",
   "Trim video":"Cortar vídeo",
   "Cut a video to a start + length, or make it small enough to send":"Corte um vídeo por início e duração, ou deixe-o pequeno o bastante para enviar",
   "cut shorten clip section crop excerpt compress shrink resize smaller size mp4 convert limit 4 mb":"cortar encurtar clipe trecho comprimir reduzir tamanho menor mp4 converter limite 4 mb",
@@ -15,7 +21,6 @@ I18N.pt = {
   "trimming the video…":"cortando o vídeo…",
   "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.":"Reproduza o resultado até o fim. Um trecho longo fica com a imagem menor para não passar de 3 MB.",
   "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.":"Isto é grande demais para enviar (cerca de 4 MB no máximo). Diminua o vídeo com Cortar vídeo ou corte o som com Cortar áudio e execute de novo.",
-  "Models take videos up to about 3 MB. Put Trim video in between to make a larger one fit.":"Os modelos aceitam vídeos de até cerca de 3 MB. Coloque Cortar vídeo no meio para um maior caber.",
   "that {field} is ~{mb} MB — over the 4 MB send limit; put a Trim video step before the model to make it fit":"esse {field} tem ~{mb} MB — acima do limite de envio de 4 MB; coloque um passo Cortar vídeo antes do modelo",
   "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.":"Este navegador não consegue cortar vídeos. Use uma versão atual do Chrome, Edge ou Safari.",
   "This part is too long to fit in 3 MB. Choose a shorter length, or another size.":"Este trecho é longo demais para caber em 3 MB. Escolha uma duração menor ou outro tamanho.",
@@ -382,7 +387,7 @@ I18N.pt = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"O plano serve para mais de um cartão: {cards}. Tente dizer o nome do cartão que você quer.",
   "The workflow changed while editing. Your current changes were kept.":"O fluxo de trabalho mudou durante a edição. Suas alterações atuais foram mantidas.",
   "Delete selection":"Excluir a seleção",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"foto câmera textura padrão material tijolo madeira pedra azulejo",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url":"foto câmera textura padrão material tijolo madeira pedra azulejo link",
   "Language":"Idioma",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"O encurtador próprio do nanoodle — aceita links muito longos (links de fluxo podem ficar grandes)",
   "this model can’t hear audio — pick an audio-input model":"este modelo não consegue ouvir áudio — escolha um modelo com entrada de áudio",
