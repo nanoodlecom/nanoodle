@@ -9,7 +9,8 @@
 const TOKEN = '("(?:[^"\\\\]|\\\\.)*"|[\\w-]+)', END = '\\s*(?:[,;]\\s*)?$';   // names with spaces or dots are quoted
 const PORT = TOKEN + '\\.' + TOKEN;
 const NODE = new RegExp('^\\s*node\\s+' + TOKEN + '\\s+' + TOKEN + END);
-const WIRE = new RegExp('^\\s*' + PORT + '\\s*(<-|->)\\s*' + PORT + END);
+const END_PORT = TOKEN + '\\.(modelOpts\\.[\\w-]+|' + TOKEN.slice(1);   // a wire can also fill an option of the model: n5.modelOpts.quality
+const WIRE = new RegExp('^\\s*' + END_PORT + '\\s*(<-|->)\\s*' + END_PORT + END);
 const FIELD = new RegExp('^\\s*' + PORT + '\\s*=\\s*([^]*)$');
 const PORT_ONLY = new RegExp('^' + PORT + END);
 // What may not follow a value on its line: a second statement, or a comment.
@@ -19,8 +20,8 @@ const TAIL = /^(?:[^"\\]|\\.)*"\s*(?:[,;]\s*)?$/;   // the last row of a string 
 
 const word = (s) => /^[\w-]+$/.test(s) ? s : JSON.stringify(String(s));
 const unword = (s) => s[0] === '"' ? JSON.parse(s) : s;
-const cut = (end) => { const i = end.lastIndexOf('.'); return [end.slice(0, i), end.slice(i + 1)]; };   // a port has no dot, an id may
-const wordEnd = (end) => cut(end).map(word).join('.');
+const cut = (end) => { const i = /\.modelOpts\.[\w-]+$/.exec(end)?.index ?? end.lastIndexOf('.'); return [end.slice(0, i), end.slice(i + 1)]; };   // no other port has a dot, an id may
+const wordEnd = (end) => { const [id, port] = cut(end); return word(id) + '.' + (port.startsWith('modelOpts.') ? port : word(port)); };
 const fail = (why) => { throw new Error(why); };
 
 /** What the planner is told about the file. Keep it in step with the reader below. */
