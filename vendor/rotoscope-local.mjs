@@ -230,9 +230,24 @@ export async function indexedFrames(source, fields, options) {
   }
 }
 
+// The header of a WebM says when it can have transparent parts.
+function claimsAlpha(bytes) {
+  for (let i = 4, stop = Math.min(bytes.length - 3, 65536); i < stop; i++) {
+    if (bytes[i] === 0x53 && bytes[i + 1] === 0xc0 && bytes[i + 2] === 0x81 && bytes[i + 3] === 1) return true;
+  }
+  return false;
+}
+
+// A JPEG has no transparency, and its clear parts turn black. A picture that has some becomes a PNG.
+function stillUrl(canvas, ctx) {
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return canvas.toDataURL("image/png");
+  return canvas.toDataURL("image/jpeg", 0.9);
+}
+
 // A WebM gives this page no index of its frames, so the browser's player finds them by their time.
 async function framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signal, progress) {
-  const video = document.createElement("video"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  const video = document.createElement("video"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
   const src = URL.createObjectURL(new Blob([bytes], { type: "video/webm" })), out = {};
   const event = name => abortable(new Promise((resolve, reject) => {
     video.addEventListener(name, resolve, { once: true });
@@ -272,10 +287,10 @@ async function framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signa
       await abortable(Promise.race([shown, new Promise(resolve => setTimeout(resolve, 200))]), signal);   // none comes when the picture stays the same
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(video, 0, 0);
-      const jpeg = canvas.toDataURL("image/jpeg", 0.9);
-      size += jpeg.length;
+      const picture = stillUrl(canvas, ctx);
+      size += picture.length;
       if (size > MAX_BYTES) throw new Error("Selected frame images exceed 64 MiB");
-      out["frame" + (i + 1)] = jpeg;
+      out["frame" + (i + 1)] = picture;
     }
     return out;
   } finally {
@@ -295,9 +310,11 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
   if (end < start) throw new Error("Range end must be at or after range start");
   const fromEnd = (fields.dir || "end") === "end";
   const bytes = await mediaBytes(source, signal, decodeData);
-  if (!byTime && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {   // WebM
-    if (stride || count > 1 && !gap) throw new Error("Only an H.264 MP4 can be counted frame by frame. For this WebM, clear the stride and set a gap in seconds.");
-    return framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signal, progress);
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3 && (!byTime || claimsAlpha(bytes))) {   // WebM
+    if (!byTime && (stride || count > 1 && !gap)) throw new Error("Only an H.264 MP4 can be counted frame by frame. For this WebM, clear the stride and set a gap in seconds.");
+    const found = await framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signal, progress);
+    if (byTime) for (let i = 2; i <= count; i++) found["frame" + i] ??= found["frame" + (i - 1)];   // as in framesByTime
+    return found;
   }
   if (!globalThis.VideoDecoder) throw new Error("Exact frame extraction requires browser video decoding support");
   let track;

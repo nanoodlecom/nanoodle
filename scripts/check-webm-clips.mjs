@@ -27,10 +27,11 @@ function stub() {
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     return json({ data: u.pathname === "/api/v1/video-models" ? [remover("t/cutout"), remover("t/auto", true)] : [] });
   };
-  // How bright the red is in each picture. The left half was transparent: a JPEG has black there.
+  // How bright the red is in each picture, and its file type with the opacity of the left half, which is transparent in the clip.
+  const kinds = async (out) => { const r = []; for (let i = 1; out?.["frame" + i]; i++) { const p = new Image(); p.src = out["frame" + i]; await p.decode(); const c = document.createElement("canvas"); c.width = p.width; c.height = p.height; const x = c.getContext("2d"); x.drawImage(p, 0, 0); r.push(p.src.slice(11, 14) + x.getImageData(p.width * .2 | 0, p.height / 2 | 0, 1, 1).data[3]); } return [...new Set(r)].join(); };
   const seen = async (out) => { const r = []; for (let i = 1; out?.["frame" + i]; i++) { const p = new Image(); p.src = out["frame" + i]; await p.decode(); const c = document.createElement("canvas"); c.width = p.width; c.height = p.height; const x = c.getContext("2d"); x.drawImage(p, 0, 0); const [red, green] = x.getImageData(p.width * .8 | 0, p.height / 2 | 0, 1, 1).data; r.push(red + green); } return r; };
-  window.inEditor = async (g) => { applyGraphData(g); await runGroup(["f"]); const n = byId("f"); return { note: n.el.dataset.status === "error" ? n.el.querySelector(".result").textContent : "", seen: await seen(n.out) }; };
-  window.inPlayer = async (g) => { const live = NoodleApp.materialize(g); let note = ""; await NoodleApp.runGraph(live, { seeds: ["f"], onStatus: (id, s, m) => { if (id === "f" && s === "error") note = m; } }).catch((e) => { note = e.message; }); return { note, seen: await seen(live.byId("f").out) }; };
+  window.inEditor = async (g) => { applyGraphData(g); await runGroup(["f"]); const n = byId("f"); return { note: n.el.dataset.status === "error" ? n.el.querySelector(".result").textContent : "", seen: await seen(n.out), kinds: await kinds(n.out) }; };
+  window.inPlayer = async (g) => { const live = NoodleApp.materialize(g); let note = ""; await NoodleApp.runGraph(live, { seeds: ["f"], onStatus: (id, s, m) => { if (id === "f" && s === "error") note = m; } }).catch((e) => { note = e.message; }); return { note, seen: await seen(live.byId("f").out), kinds: await kinds(live.byId("f").out) }; };
   window.warning = async (g) => { applyGraphData(g); await new Promise((r) => setTimeout(r, 60)); return byId("f").el.querySelector(".clearlost")?.textContent || ""; };
   // A clip recorded in the page: 1.2 seconds that get brighter. Such a file does not say how long it is, and claims to be transparent.
   window.record = async () => {
@@ -48,11 +49,15 @@ async function reads(where, call, recorded) {
   // Every picture is a step brighter than the one before it, so the numbers tell which ones came out.
   let got = await r(frames({ frames: 3, gap: 1, dir: "start", startSec: 0.55 })); const [first, second, third] = got.seen;
   ok(!got.note && got.seen.length === 3 && rising(got.seen), "a range is read from a WebM. " + show(got));
+  ok(got.kinds === "png0", "its clear parts stay clear. " + show(got));
   got = await r(frames({ frames: 9, gap: 1, dir: "start", startSec: 0.55, endSec: 1.9 })); ok(near(got.seen, [first, second]), "and ends where it should. " + show(got));
   got = await r(frames({ frames: 3, gap: 1, dir: "end", startSec: 0.5, endSec: 2.55 })); ok(near(got.seen, [third, second, first]), "from the end it runs backwards. " + show(got));
   got = await r(frames({ frames: 1, startSec: 9 })); ok(/No video frames in the requested range/.test(got.note), "past the end there is nothing. " + show(got));
   for (const fields of [{ frames: 2, stride: 10 }, { frames: 2, gap: 0, startSec: 0 }]) { got = await r(frames(fields)); ok(/Only an H\.264 MP4 can be counted frame by frame.*set a gap in seconds/.test(got.note) && !got.seen.length, "pictures can't be counted, and it says what to do. " + show(got)); }
-  got = await r(frames({ frames: 3, gap: 0.3, dir: "start", startSec: 0.2 }, recorded)); ok(!got.note && rising(got.seen) && got.seen.length === 3, "a clip recorded in a browser. " + show(got));
+  got = await r(frames({ frames: 3, gap: 0.3, dir: "start", startSec: 0.2 }, recorded)); ok(!got.note && rising(got.seen) && got.seen.length === 3 && got.kinds === "jpe255", "a clip recorded in a browser. " + show(got));
+  // Without a range the clear parts stay clear too, and a time before the first picture gives the first one again.
+  got = await r(frames({ frames: 5, gap: 1, dir: "end" })); ok(!got.note && got.seen.length === 5 && rising(got.seen.slice(0, 3).reverse()) && got.seen[4] === got.seen[3] && got.kinds === "png0", "pictures by their time. " + show(got));
+  got = await r(frames({ frames: 1 })); ok(got.seen.length === 1 && got.kinds === "png0", "the last picture. " + show(got));
 }
 
 if (!chrome) { console.log("⊘ webm-clips: no Chrome, nothing checked"); process.exit(0); }
