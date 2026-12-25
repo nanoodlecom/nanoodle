@@ -1662,4 +1662,6 @@ I18N.ja = {
   "show all {n}":"{n} 枚すべて表示",
   "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"画像 {k} は作られません。{node} の設定は {n} 枚です。設定を変えるか、ワイヤーを外してください。",
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"画像 {k} はありません。{node} が作ったのは {n} 枚です。別の画像をつなぐか、ワイヤーを外してください。",
+  "Like the background":"背景と同じ",
+  "Square":"正方形",
 };

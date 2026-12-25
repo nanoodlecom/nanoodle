@@ -1662,4 +1662,6 @@ I18N.es = {
   "show all {n}":"mostrar las {n}",
   "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"No habrá imagen {k}: {node} está configurado para crear {n}. Cámbialo o quita el cable.",
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"No hay imagen {k}: {node} creó {n}. Conecta otra imagen o quita el cable.",
+  "Like the background":"Como el fondo",
+  "Square":"Cuadrado",
 };

@@ -1,5 +1,5 @@
 // Lettering: words cut from one material and sewn (or inlaid) on another. No imports.
-//   letter({ text, font, finish, material, background, color, backgroundColor }) -> a picture's data URL
+//   letter({ text, font, finish, material, background, shape, color, backgroundColor, backing }) -> a picture's data URL
 // engine() holds all the drawing. It needs no page, so its source also runs as a worker, and play.html packs this
 // file into exported apps. For that, keep each "export" at the start of a line, and add no import.
 export const SIZE = 1024;
@@ -383,9 +383,9 @@ return { draw, maskFromWords, FINISHES };
 }
 
 // ---------------------------------------------------------------- the words
-// Lines for the lettering: the writer's own if there are any, else whichever split fills the square best.
-// wide(line) is a line's width and tall a line's height, in the same unit.
-export function linesFor(text, wide, tall) {
+// Lines for the lettering: the writer's own if there are any, else whichever split fills the picture best.
+// wide(line) is a line's width and tall a line's height, in the same unit. ratio is the width of the room for them over its height.
+export function linesFor(text, wide, tall, ratio = 1) {
   const own = String(text ?? "").normalize("NFC").replace(/[\p{Cc}\u2028\u2029]/gu, c => /[\n\u2028\u2029]/.test(c) ? "\n" : " ").split("\n").map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
   const letters = own.join("").length;
   if (!letters) throw new Error("Type some words first.");
@@ -395,7 +395,7 @@ export function linesFor(text, wide, tall) {
   const join = (a, b) => parts.slice(a, b).join(spaced ? " " : ""), n = parts.length, w = parts.map((_, a) => parts.map((_, b) => b < a ? 0 : wide(join(a, b + 1))));
   let best = null, cost = w[0].slice(), cuts = parts.map(() => [0]); // cost[e]: the widest line when the parts up to e are on this many lines
   for (let k = 1; k <= Math.min(6, n); k++) {
-    const side = Math.max(cost[n - 1], k * tall); if (!best || side < best.side * .97) best = { side, cuts: cuts[n - 1] };
+    const side = Math.max(cost[n - 1] / ratio, k * tall); if (!best || side < best.side * .97) best = { side, cuts: cuts[n - 1] };
     const next = cost.map(() => Infinity), then = cuts.slice();
     for (let e = k; e < n; e++) for (let s = k; s <= e; s++) { const v = Math.max(cost[s - 1], w[s][e]); if (v < next[e]) { next[e] = v; then[e] = [...cuts[s - 1], s]; } }
     cost = next; cuts = then;
@@ -430,17 +430,17 @@ export async function loadFont(name, text) { // fetches only the files these wor
   return `${face}, ${OTHERS}`;
 }
 const canvas = (w, h) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); return [c, c.getContext("2d", { willReadFrequently: true })]; };
-async function letters(text, name) {
-  linesFor(text, () => 1, 1); // says what is wrong with the words before any font is fetched
+async function letters(text, name, W, H) {
   const font = await loadFont(name, text), [, probe] = canvas(8, 8), tall = 116; probe.font = font; probe.textBaseline = "alphabetic";
-  const lines = linesFor(text, s => probe.measureText(s).width, tall), size = lines.map(s => probe.measureText(s)), wide = Math.max(1, ...size.map(m => m.width));
+  const short = Math.min(W, H), room = v => v === short ? v * .8 : v - short * .2, unit = short / SIZE; // place() leaves the same margin on all sides
+  const lines = linesFor(text, s => probe.measureText(s).width, tall, room(W) / room(H)), size = lines.map(s => probe.measureText(s)), wide = Math.max(1, ...size.map(m => m.width));
   const up = m => m.actualBoundingBoxAscent, down = m => m.actualBoundingBoxDescent; // letters of one line stay clear of the next
   const at = [up(size[0])]; for (let i = 1; i < size.length; i++) at.push(at[i - 1] + Math.max(100, down(size[i - 1]) + up(size[i]) + 14));
-  const high = Math.max(1, at.at(-1) + down(size.at(-1))), k = Math.min(SIZE * .8 / wide, SIZE * .8 / high, 6), w = Math.ceil((wide + 160) * k), h = Math.ceil((high + 80) * k), [, g] = canvas(w, h); // room for swashes
+  const high = Math.max(1, at.at(-1) + down(size.at(-1))), k = Math.min(room(W) / wide, room(H) / high, 6 * unit), w = Math.ceil((wide + 160) * k), h = Math.ceil((high + 80) * k), [, g] = canvas(w, h); // room for swashes
   g.font = font.replace("100px", 100 * k + "px"); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#000";
   g.direction = /^[^\p{L}]*[\p{sc=Arabic}\p{sc=Hebrew}\p{sc=Syriac}\p{sc=Thaana}\p{sc=Nko}]/u.test(text) ? "rtl" : "ltr";
   lines.forEach((s, i) => g.fillText(s, w / 2, (40 + at[i]) * k));
-  return { words: g.getImageData(0, 0, w, h), swell: Math.min(9, Math.max(1, 1.6 * k)) * FONTS[name][0] };
+  return { words: g.getImageData(0, 0, w, h), swell: Math.min(9 * unit, Math.max(unit, 1.6 * k)) * FONTS[name][0] };
 }
 async function pixels(url, most) { // a picture's own pixels, no larger than most on its longer side
   const img = new Image();
@@ -452,8 +452,8 @@ async function pixels(url, most) { // a picture's own pixels, no larger than mos
 export function job(S, { words, cutout, ...o }) {
   const mask = words ? S.maskFromWords(words.data, words.width, words.height) : { data: new Float32Array(o.width * o.height) };
   if (!cutout) return { data: S.draw({ ...o, mask, placed: !words }).data };
-  // On black and on white: the difference says how much shows through, soft shadows included.
-  const plain = v => ({ width: 4, height: 4, data: new Uint8ClampedArray(64).fill(v) }), on = v => S.draw({ ...o, mask: { ...mask, data: mask.data.slice() }, placed: true, background: plain(v) }).data, a = on(0), b = on(255);
+  // On black and on white: the difference says how much shows through, soft shadows included. The words of a film are in their place already.
+  const plain = v => ({ width: 4, height: 4, data: new Uint8ClampedArray(64).fill(v) }), on = v => S.draw({ ...o, mask: { ...mask, data: mask.data.slice() }, placed: o.placed !== false, background: plain(v) }).data, a = on(0), b = on(255);
   for (let p = 0; p < a.length; p += 4) {
     const clear = Math.min(255, Math.max(0, ((b[p] - a[p]) + (b[p + 1] - a[p + 1]) + (b[p + 2] - a[p + 2])) / 3)), solid = 255 - clear;
     if (solid > 1) for (let c = 0; c < 3; c++) a[p + c] = a[p + c] * 255 / solid;
@@ -479,10 +479,24 @@ function inWorker(o, signal) {
     try { w = new Worker(url); w.onmessage = e => e.data.error ? end(no, new Error(e.data.error)) : end(yes, e.data); w.onerror = e => { e.preventDefault(); here(); }; w.postMessage(o); } catch { here(); }
   });
 }
-export async function letter({ text, font, finish, material, background, color, backgroundColor, signal, toData = u => u }) {
-  const o = { width: SIZE, height: SIZE, seed: 1, finish: /^(thread|inlay)$/.test(finish) ? finish : "patch", clothColor: color, backgroundColor };
-  Object.assign(o, await letters(text, Object.hasOwn(FONTS, font) ? font : "rounded"));
-  [o.cloth, o.background] = await Promise.all([material, background].map(async u => u ? pixels(await toData(u), SIZE) : null));
-  const r = await inWorker(o, signal);
-  const [c, g] = canvas(SIZE, SIZE); g.putImageData(new ImageData(r.data, SIZE, SIZE), 0, 0); return c.toDataURL("image/jpeg", .92);
+// The size of a picture shaped like this one: 1024 to 2048 pixels on its longer side, and at most four times as long as it is high.
+function sizeLike({ width: a, height: b }) {
+  const long = Math.min(2 * SIZE, Math.max(SIZE, a, b)), short = Math.round(long * Math.max(1 / 4, Math.min(a, b) / Math.max(a, b)));
+  return a < b ? [short, long] : [long, short];
+}
+// shape: "background" gives the picture the shape of the connected background. Otherwise it is a square of 1024 pixels.
+// backing: "transparent" leaves out the ground when no background is connected: a PNG, no larger than the words and their shadow.
+export async function letter({ text, font, finish, material, background, shape, color, backgroundColor, backing, signal, toData = u => u }) {
+  const alike = !!background && shape === "background", cutout = !background && backing === "transparent", face = Object.hasOwn(FONTS, font) ? font : "rounded";
+  linesFor(text, () => 1, 1); // says what is wrong with the words before a picture or a font is fetched
+  const ground = background && await pixels(await toData(background), alike ? 2 * SIZE : SIZE), [width, height] = alike ? sizeLike(ground) : [SIZE, SIZE];
+  const o = { width, height, seed: 1, finish: /^(thread|inlay)$/.test(finish) ? finish : "patch", clothColor: color, backgroundColor, background: ground || null, ...await letters(text, face, width, height) };
+  o.cloth = material ? await pixels(await toData(material), SIZE) : null;
+  if (cutout) Object.assign(o, { cutout, placed: false });
+  const r = await inWorker(o, signal), [c, g] = canvas(width, height), all = new ImageData(r.data, width, height);
+  if (!cutout) { g.putImageData(all, 0, 0); return c.toDataURL("image/jpeg", .92); }
+  let x0 = width, x1 = 0, y0 = height, y1 = 0;
+  for (let y = 0, p = 3; y < height; y++) for (let x = 0; x < width; x++, p += 4) if (r.data[p]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = y + 1; }
+  if (x1) { c.width = x1 - x0; c.height = y1 - y0; g.putImageData(all, -x0, -y0); } // nothing to see: a font without these letters
+  return c.toDataURL("image/png");
 }

@@ -1460,7 +1460,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body input{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.35rem .5rem }
   .body input[type=checkbox]{ width:auto }
   .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
-  .body [data-unwired][hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
+  .body :is([data-unwired],[data-wired],[data-solid])[hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
@@ -8978,6 +8978,8 @@ function refreshLetteringCards(offered){
     const cloth = n.type!=="vlettering" || wired("finish") || LETTERING_CLOTH.test(n.fields.finish||"patch");
     for(const box of n.el.querySelectorAll("[data-unwired]"))
       box.hidden = box.dataset.unwired.split(" ").some(wired) || ("cloth" in box.dataset && !cloth);
+    for(const box of n.el.querySelectorAll("[data-wired]")) box.hidden = !wired(box.dataset.wired);
+    for(const box of n.el.querySelectorAll("[data-solid]")) box.hidden = n.fields.backing==="transparent";
     if(n.type!=="vlettering") continue;
     // Only sockets that can do something now: one thing behind the words, and a material for a finish that is cut from one.
     // Sound and material wait with the extra settings until something is there to connect.
@@ -9749,18 +9751,18 @@ const NODE_TYPES = {
     em:"🪡", title:"Lettering", desc:"Make words out of cloth, thread or any material", group:"Image",
     kw:"font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge",
     inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}],
-    outputs:[{name:"image", type:"image"}], preview:"image",
-    // data-unwired names the port that takes over from a color. See refreshLetteringCards.
+    outputs:[{name:"image", type:"image"}], preview:"image", fresh:{ shape:"background" },   // a saved card without a shape stays a square
+    // data-unwired names the port that takes over from a color, data-wired the one a setting is for. See refreshLetteringCards.
     body:(n)=>`
       <div><label>Words</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café">${esc(n.fields.text||"")}</textarea></div>
       <div class="two">
         <div><label>Font</label><select data-f="font">${optsHTML([["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], n.fields.font||"rounded")}</select></div>
         <div><label>Finish</label><select data-f="finish">${optsHTML([["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], n.fields.finish||"patch")}</select></div>
       </div>
-      <div class="two">
-        <div data-unwired="material"><label>Letter color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#efe6d2")}"/></div>
-        <div data-unwired="background"><label>Background color</label><input type="color" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
-      </div>`,
+      <div data-unwired="material"><label>Letter color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#efe6d2")}"/></div>
+      <div class="qrside" data-unwired="background"><label>Background</label><select data-f="backing">${optsHTML([["color","Color"],["transparent","See-through"]], n.fields.backing||"color")}</select><input type="color" data-solid data-f="backgroundColor" aria-label="${esc(t("Background color"))}" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
+      <div data-wired="background" hidden><label>Shape</label><select data-f="shape">${optsHTML([["background","Like the background"],["square","Square"]], n.fields.shape||"square")}</select></div>`,
+    mount(n){ n.el.querySelector('[data-f="backing"]').addEventListener("change", ()=>refreshLetteringCards()); refreshLetteringCards(); },
     async run(n, inp){
       const L = await loadLettering("lettering");
       return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:runSignal(n.id) }) };
@@ -14956,6 +14958,7 @@ function wireDropHintMap(originPort, cands){
   const src = byId(originPort.dataset.node);
   const dir = originPort.dataset.dir, ptype = originPort.dataset.ptype;
   // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something, or to move.
+  if(dir==="out" && src?.type==="lettering" && src.fields.backing==="transparent" && cands.some(([k])=>k==="composite")) return { order:["composite","edit"], byType:{ composite:{ type:"composite" }, edit:{ type:"edit" } } };
   if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit","ivideo"], byType:{ edit:{ type:"edit" }, ivideo:{ type:"ivideo" } } };
   const query = {
     dir,
@@ -17232,7 +17235,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
   combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -29467,7 +29470,7 @@ $("signout").onclick = ()=> setKey(null);
     qr:{ main:"text", fields:{ text:"the link, wallet address or words to put in the code", look:"snow (hedges in snow, default) | lawn | marble | walnut | velvet | cotton | plain (black and white)", place:"with image wired: bottom right (default) | bottom left | top right | top left | center" },
       note:"Free, on the device. Without image the result is a 1024 px code. With image the code is set on that picture and still scans, so put this step last, after image or edit: a picture model that redraws the code can break it." },
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
-    lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
+    lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired", backing:"with background unwired: color (default) | transparent (only the words and their shadow, for composite's layer layout)", shape:"with background wired: square (default) | background (keeps the whole picture, for words sewn on a photo)" },
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
     mask:{ fields:{ from:"transparency (white where the picture is solid, default) | brightness", level:"cut-off in % (default 50)", invert:"true swaps black and white, to repaint around the subject", grow:"widens the white by this many pixels; less than 0 narrows it" }, note:"Free, on the device. Wire a cutout into image and the result into an inpaint's mask port, with the original picture in its image port." },
     composite:{ fields:{ layout:"layer (the others on top of the first) | over (one under the other, default) | row (side by side) | grid", scale:"layer: size in % of what fits on the first picture (default 50)", x:"layer: 0 left edge, 50 middle, 100 right edge", y:"layer: 0 top edge, 50 middle, 100 bottom edge", gap:"over, row, grid: pixels between pictures", background:"transparent (default) | dark | light | #rrggbb" },

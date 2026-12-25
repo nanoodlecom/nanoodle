@@ -1662,4 +1662,6 @@ I18N.pt = {
   "show all {n}":"mostrar todas as {n}",
   "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"Não haverá imagem {k}: {node} está configurado para criar {n}. Mude isso ou remova o fio.",
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Não há imagem {k}: {node} criou {n}. Conecte outra imagem ou remova o fio.",
+  "Like the background":"Como o fundo",
+  "Square":"Quadrado",
 };

@@ -1662,4 +1662,6 @@ I18N.de = {
   "show all {n}":"alle {n} zeigen",
   "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"Es wird kein Bild {k} geben: {node} ist auf {n} eingestellt. Ändere das oder entferne die Leitung.",
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Es gibt kein Bild {k}: {node} hat {n} erstellt. Verbinde ein anderes Bild oder entferne die Leitung.",
+  "Like the background":"Wie der Hintergrund",
+  "Square":"Quadrat",
 };
