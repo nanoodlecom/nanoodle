@@ -639,6 +639,8 @@ I18N.pt = {
   "save frame":"salvar quadro",
   "show thinking":"mostrar raciocínio",
   "Thinking":"Raciocínio",
+  "skipped — {name} returned no {port}":"ignorado: {name} não retornou {port}",
+  "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",
   "e.g. a red boat at dawn":"p. ex. um barco vermelho ao amanhecer",
   "optional input":"entrada opcional",
   "an app or agent running this workflow may leave this input empty":"um app ou agente que executar este fluxo pode deixar esta entrada vazia",

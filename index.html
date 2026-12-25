@@ -7124,6 +7124,11 @@ function endpointModel(n){
   var m = String((n.fields && n.fields.model) || "").trim();
   return m || "local";
 }
+// The clip's own format, from its data URL. A server that reads the label can't decode an MP3 called wav.
+function endpointAudioFormat(audio){
+  var m = /^data:audio\/(?:x-)?([\w.+-]+)/i.exec(String(audio||"")), f = m ? m[1].toLowerCase() : "wav";
+  return f==="mpeg" ? "mp3" : f==="wave" || f==="vnd.wave" ? "wav" : f;
+}
 function endpointRequestBody(mode, n, inp){
   inp = inp || {};
   var model = endpointModel(n);
@@ -7134,7 +7139,7 @@ function endpointRequestBody(mode, n, inp){
     if(sys) messages.push({ role:"system", content:sys });
     var imgs = [];
     if(inp.image) imgs = Array.isArray(inp.image) ? inp.image : [inp.image];
-    var aud = inp.audio ? { type:"input_audio", input_audio:{ data: String(inp.audio).replace(/^data:[^,]*,/, ""), format:"wav" } } : null;
+    var aud = inp.audio ? { type:"input_audio", input_audio:{ data: String(inp.audio).replace(/^data:[^,]*,/, ""), format:endpointAudioFormat(inp.audio) } } : null;
     if(imgs.length || aud){
       var parts = [{ type:"text", text:prompt || "" }];
       imgs.forEach(function(url){ parts.push({ type:"image_url", image_url:{ url:url } }); });
@@ -7193,6 +7198,64 @@ function endpointUrlIsLocal(url){
     var host = u.hostname;
     return endpointIsLoopbackHost(host) || endpointIsPrivateIPv4(host) || /\.local$/i.test(host);
   }catch(e){ return false; }
+}
+// Your server can't open a blob: link: it lives in this page. A chat clip travels as data, so a linked one is read too.
+async function endpointPortable(mode, inp){
+  var out = Object.assign({}, inp);
+  for(var k of ["image","audio","video"]){
+    var list = [].concat(inp[k]==null ? [] : inp[k]);
+    for(var i=0;i<list.length;i++){
+      if(/^blob:/i.test(list[i]) || (mode==="chat" && k==="audio" && /^https?:/i.test(list[i]))) list[i] = await urlToDataUrl(list[i]);
+    }
+    if(list.length) out[k] = Array.isArray(inp[k]) ? list : list[0];
+  }
+  return out;
+}
+// A link to your own machine opens here but not at NanoGPT, so keep the file itself for the steps that follow.
+// When this page may show the link but not read it, the link stays.
+async function endpointKeepLocal(kind, link){
+  if(!/^https?:/i.test(link) || !endpointUrlIsLocal(link)) return link;
+  var blob;
+  try{
+    var r = await fetch(link, { signal:endpointRunSignal() });
+    if(r.ok) blob = await r.blob();
+  }catch(e){ if(e && e.name==="AbortError") throw e; }
+  var type = blob && blob.size ? (blob.type||"").split(";")[0].trim().toLowerCase() : "text/html";
+  if(!type || /octet-stream$/.test(type)) type = { image:"image/png", video:"video/mp4", audio:"audio/mpeg", model:"model/gltf-binary" }[kind];
+  if(type.indexOf(kind+"/")!==0) return link;
+  var local = URL.createObjectURL(new Blob([blob], { type:type }));
+  if(kind!=="image") return local;
+  try{ return await urlToDataUrl(local); }finally{ URL.revokeObjectURL(local); }
+}
+// The same for any file wired into a paid step. Stop before paying when only a local link is left.
+async function withoutLocalLinks(n, inp){
+  var out = inp;
+  for(var k in inp){
+    if(NODE_TYPES[n.type].inputs.some(function(p){ return p.name===k && p.type==="text"; })) continue;
+    var kind = /^(audio|model)$/.test(k) ? k : /^vid/.test(k) ? "video" : "image", list = [].concat(inp[k]);
+    for(var i=0;i<list.length;i++){
+      if(typeof list[i]!=="string" || !/^https?:/i.test(list[i]) || !endpointUrlIsLocal(list[i])) continue;
+      var file = await endpointKeepLocal(kind, list[i]);
+      if(file===list[i]) throw new Error(t("NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).").replace("{link}", function(){ return file; }));
+      list[i] = file;
+      out = Object.assign({}, out);
+      out[k] = Array.isArray(inp[k]) ? list : file;
+    }
+  }
+  return out;
+}
+// A wire can switch an endpoint to another kind of result than the next step is wired to. That step would then
+// run, and be paid for, without it. The port it waits for, or "".
+function endpointGaveOther(links, byId, outOf){
+  for(var l of links){
+    var id = l.from.node, out = byId(id)?.type==="endpoint" && outOf(id);
+    if(out && links.every(function(x){ return x.from.node!==id || out[x.from.port]==null; })) return l;
+  }
+  return null;
+}
+function noPortMessage(l, byId){
+  var from = byId(l.from.node), name = (from.name||"").trim() || NODE_TYPES[from.type].title;
+  return t("skipped — {name} returned no {port}").replace("{port}", l.from.port).replace("{name}", function(){ return name; });
 }
 function endpointFetchIsOpaque(e){
   var m = ((e && e.message) || String(e)).trim();
@@ -7362,7 +7425,7 @@ async function runEndpoint(n, inp){
   var ok = endpointUrlOk(url);
   if(ok!==true) throw new Error(ok);
   var mode = target.mode;
-  var body = endpointRequestBody(mode, n, inp||{});
+  var body = endpointRequestBody(mode, n, await endpointPortable(mode, inp||{}));
   var headers = endpointHeaders(n.fields && n.fields.auth);
   var r;
   try{
@@ -7378,7 +7441,10 @@ async function runEndpoint(n, inp){
     try{ errBody = (await r.text()).slice(0,800); }catch(e2){}
     throw new Error(endpointHttpError(r.status, errBody));
   }
-  return endpointParseResponse(mode, r);
+  var out = await endpointParseResponse(mode, r);
+  if(out.images) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", u); }));
+  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" ? out.images[0] : await endpointKeepLocal(k, out[k]);
+  return out;
 }
 
 /* ======================================================================
@@ -8525,8 +8591,8 @@ const NODE_TYPES = {
     em:"🔌", title:"Custom endpoint", desc:"POST to a URL you own — a Choice can pick the path", group:"Text",
     kw:"custom url localhost webhook http api byo server endpoint chat image video audio json",
     inputs:[{name:"text", type:"text"},{name:"image", type:"image"},{name:"audio", type:"audio"},{name:"video", type:"video"}],
-    outputs:(n)=>[endpointOutPort(n)],
-    preview:(n)=> endpointOutPort(n).type==="text" ? "text" : endpointOutPort(n).type,
+    outputs:(n)=>[endpointOutPort(endpointRouted(n))],
+    preview:(n)=> n.out && ["image","video","audio","text"].find(k=> n.out[k]!=null) || endpointOutPort(endpointRouted(n)).type,
     body:(n)=>{
       const mode = (n.fields.mode||"chat");
       const url = n.fields.url || "http://127.0.0.1:8787/v1/chat/completions";
@@ -9722,6 +9788,12 @@ function endpointWiredField(n, port){
   // Shared with run-cost / node price chips (wiredFieldValue) — Choice path/mode/url + model.
   return wiredFieldValue(n, port);
 }
+// The endpoint with the mode a run would use: a wire into its URL or mode, or a mode typed in the URL, wins over the menu.
+function endpointRouted(n){
+  const inp = {};
+  for(const port of ["url","mode"]){ const v = endpointWiredField(n, port); if(v!=null) inp[port] = v; }
+  return { ...n, fields:{ ...n.fields, mode:endpointResolveTarget(n, inp).mode } };
+}
 function refreshEndpointUI(n, preserveWires=false){
   if(!n.el || n.type!=="endpoint") return;
   const urlW = endpointWiredField(n, "url");
@@ -9761,7 +9833,8 @@ function refreshEndpointUI(n, preserveWires=false){
     req.textContent = JSON.stringify(endpointRequestBody(mode, liveN, inp), null, 2);
   }
   if(res) res.textContent = JSON.stringify(endpointExpectedReturn(mode), null, 2);
-  refreshFramePorts(n, preserveWires);
+  // A Choice that switches modes comes back to this one: keep the wires of the port it hides.
+  refreshFramePorts(n, preserveWires || urlW!=null || modeW!=null);
 }
 function mountEndpoint(n){
   refreshEndpointUI(n);
@@ -11343,12 +11416,12 @@ function setStopped(n){
 }
 // A node we never ran because an upstream node failed/cycled: not its own fault and never charged,
 // so show it as blocked — no stale-input run, no misleading "missing input" error.
-function setSkipped(n, byGate, byBranch){
+function setSkipped(n, byGate, byBranch, noPort){
   if(!n?.el) return;
   n.el.dataset.status = "skip";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
   const r = n.el.querySelector(".result");
-  if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(t(byBranch ? "skipped — branch not selected" : byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"))}</div>`; }
+  if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(noPort ? noPortMessage(noPort, byId) : t(byBranch ? "skipped — branch not selected" : byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"))}</div>`; }
   paintRunLive();
 }
 // A ⚖️ Decide gate that answered no: a deliberate stop (the decision itself ran and billed its tiny
@@ -14493,6 +14566,8 @@ async function runGroup(seedIds, ctx){
         // Poison-propagate: a failed/cyclic upstream node has no valid output, so running here would
         // feed this node the parent's STALE .out and reach a PAID call. Skip (transitively) instead.
         if(activeDeps.some(d=> failed.has(d))){ failed.add(id); const byGate = activeDeps.some(d=> gated.has(d)); if(byGate) gated.add(id); setSkipped(n, byGate); return; }
+        const other = typeof endpointGaveOther==="function" && endpointGaveOther(activeLinks.filter(l=> l.to.node===id), byId, src=> byId(src)?.out);
+        if(other){ failed.add(id); setSkipped(n, false, false, other); return; }
         const paid = ctx===CTX && isPaidNanoType(n.type);
         if(paid){
           try{ assertRunCredential(credential); }
@@ -14671,7 +14746,8 @@ async function runGroup(seedIds, ctx){
           try{
             let ready = inp;
             if(!ctx.demo && typeof withFittedPictures==="function"){
-              ready = await withFittedPictures(rn, inp);
+              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, inp);
+              ready = await withFittedPictures(rn, ready);
               n._runCtl.signal.throwIfAborted();   // fitting can take seconds: after Stop or a change of account, nothing is sent
               if(paid) assertRunCredential(credential);
             }
@@ -14695,6 +14771,7 @@ async function runGroup(seedIds, ctx){
               const dn = l.from.node===n.id ? byId(l.to.node) : null;
               if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
               if(dn && l.to.port==="model" && before?.[l.from.port]!==out[l.from.port]) refreshPickedModel(dn);   // an LLM or Decide just named this card's model
+              if(dn?.type==="endpoint" && (l.to.port==="mode" || l.to.port==="url")) refreshEndpointUI(dn);
             }
           }
           catch(err){

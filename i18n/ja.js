@@ -638,6 +638,8 @@ I18N.ja = {
   "seed":"シード",
   "show thinking":"思考を表示",
   "Thinking":"思考",
+  "skipped — {name} returned no {port}":"スキップ：{name}は{port}を返しませんでした",
+  "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。",
   "e.g. a red boat at dawn":"例：夜明けの赤いボート",
   "optional input":"任意の入力",
   "an app or agent running this workflow may leave this input empty":"このワークフローを実行するアプリやエージェントは、この入力を空のままにできます",

@@ -639,6 +639,8 @@ I18N.de = {
   "seed":"Seed",
   "show thinking":"Denken anzeigen",
   "Thinking":"Überlegungen",
+  "skipped — {name} returned no {port}":"übersprungen: {name} lieferte kein {port}",
+  "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",
   "e.g. a red boat at dawn":"z. B. ein rotes Boot im Morgenlicht",
   "optional input":"optionale Eingabe",
   "an app or agent running this workflow may leave this input empty":"eine App oder ein Agent, der diesen Workflow ausführt, darf diese Eingabe leer lassen",

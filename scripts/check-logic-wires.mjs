@@ -17,6 +17,8 @@ const pic = node("pic", "upload", { image: PIC }), ask = (id, question) => node(
 const graph = (nodes, ...wires) => ({ v: 1, nodes, links: wires.map(wire) });
 const llm = (id, fields) => node(id, "llm", { model: "t/chat", ...fields });
 const maybe = (text) => node("o", "text", { text, optional: true });
+const own = (id, mode, path) => node(id, "endpoint", { mode, url: "http://127.0.0.1:8787/" + path, prompt: "p" });
+const ROUTES = ["chat · http://127.0.0.1:8787/chat", "image · http://127.0.0.1:8787/picture"], route = (mode) => node("c", "choice", { options: ROUTES.join("\n"), selected: ROUTES.find((x) => x.startsWith(mode)) });
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
 const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
 
@@ -41,6 +43,18 @@ const CASES = [
     graph([maybe(" "), llm("v", { prompt: "typed" })], "o.text > v.model"), "v", ([p]) => p?.model === "t/chat" && said(p) === "typed"],
   ["and a Decide it feeds passes on nothing but its answer",
     graph([pic, maybe(""), ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "o.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "typed"],
+  ["a clip made on this page reaches your own server as the clip, with its real format",
+    graph([own("a", "audio", "clip"), own("v", "chat", "chat")], "a.audio > v.audio"), "v", (_, n, got) => n === 0 && got.own[1].messages[0].content[1].input_audio.format === "ogg" && atob(got.own[1].messages[0].content[1].input_audio.data) === "OggS"],
+  ["in the other modes too",
+    graph([own("a", "audio", "clip"), own("v", "json", "json")], "a.audio > v.audio"), "v", (_, n, got) => got.own[1].audio === "data:audio/ogg;base64," + btoa("OggS")],
+  ["a picture link from your own server goes on as the picture",
+    graph([own("e", "image", "picture"), node("v", "vision", { model: "t/chat", q: "what?" })], "e.image > v.image"), "v", (p, n) => n === 1 && JSON.stringify(p).includes(PIC) && !JSON.stringify(p).includes("127.0.0.1")],
+  ["one this page can't read stops the paid step",
+    graph([own("e", "image", "hidden"), node("v", "vision", { model: "t/chat", q: "what?" })], "e.image > v.image"), "v", (_, n, got) => n === 0 && got.status === "error" && /NanoGPT can’t open http:\/\/127\.0\.0\.1:8787\/hidden\.png/.test(got.note)],
+  ["an endpoint switched to pictures does not leave a text step running on its typed prompt",
+    graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", (_, n, got) => n === 0 && got.status === "skip" && /returned no text/.test(got.note)],
+  ["switched back, the text arrives",
+    graph([route("chat"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", ([p]) => said(p) === "from your server"],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -60,10 +74,21 @@ function stub() {
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true, image_limits: { maxImages: 4, maxDimension: 512, maxEncodedBytes: 3e6 } } }],
   };
   const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
-  window.posts = [];
+  window.posts = []; window.own = [];
+  const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), file = (body, type) => new Response(body, { headers: { "Content-Type": type } });
+  const server = (path, opt) => {   // your own server
+    if (opt.body) window.own.push(JSON.parse(opt.body));
+    if (path === "/clip") return file("OggS", "audio/ogg");
+    if (path === "/picture") return json({ data: [{ url: "http://127.0.0.1:8787/picture.png" }] });
+    if (path === "/hidden") return json({ data: [{ url: "http://127.0.0.1:8787/hidden.png" }] });
+    if (path === "/picture.png") return file(bytes("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), "image/png");
+    if (path === "/hidden.png") throw new TypeError("Failed to fetch");
+    return json(path === "/json" ? { text: "from your server" } : { choices: [{ message: { content: "from your server" } }] });
+  };
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href), path = u.pathname;
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
+    if (u.port === "8787") return server(path, opt);
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if ((opt.method || "GET") === "GET") return path.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[path] || [] });
     if (path.endsWith("/decisions")) return json({ answers: { answer: { type: "noul", noul: 0.9 } }, usage: { cost: 0 } });
@@ -78,10 +103,10 @@ function stub() {
   window.byLibrary = 0;
   window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
   // Both return the requests and, for the step that was run, its status and its error text.
-  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), status, note, out });
+  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), status, note, out });
   window.inEditor = async (g, id) => {
     applyGraphData(structuredClone(g)); await runGroup([id]);
-    const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".err")?.textContent || "", byId(id).out);
+    const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".result").textContent, byId(id).out);
   };
   window.inPlayer = async (g, id) => {
     const seen = {}, live = NoodleApp.materialize(structuredClone(g)); await NoodleApp.runGraph(live, { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } });
@@ -117,6 +142,11 @@ await chromePage(stub, async ({ open, run, until }) => {
   ok(c.typed && c.chip === "⚡ Text is empty, so what is set here is used.", "an empty optional Text says so on the next card: " + JSON.stringify(c));
   c = await run(`(() => { const box = byId("o").el.querySelector('[data-f="optional"]'); box.checked = false; box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); return byId("v").el.querySelector('textarea[data-f="prompt"]').disabled; })()`);
   ok(c === true, "and the wire takes the field back when the Text is no longer optional");
+
+  const routed = CASES.find((x) => x[0].startsWith("an endpoint switched"))[1];
+  c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(routed)}); const ports = () => [...byId("e").el.querySelectorAll(".col.out .port")].map((p) => p.dataset.port) + " " + graph.links.length, was = ports();
+    const pick = byId("c").el.querySelector("select"); pick.value = pick.options[0].value; pick.dispatchEvent(new Event("change", { bubbles: true })); return JSON.stringify([was, ports()]); })()`));
+  ok(c.join() === "image 2,text 2", "the endpoint shows the port of the mode its Choice picks, and keeps the wires of the other: " + c);
 
   await run(`inEditor(${JSON.stringify(CASES.find((x) => x[0].startsWith("and the card has both"))[1])}, "v")`);
   ok(await run(`[...byId("v").el.querySelectorAll(".result .rtext")].map((x) => x.textContent).join(" | ")`) === MODEL_THINKS + " | the answer", "the card shows the thinking above the answer");
