@@ -6738,9 +6738,9 @@ async function withVideoWires(type, it, opts, inp, link, note){
         throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port)));
     }
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
-    else if(word==="endframe" && spec.key==="last_image") out.last_image = files[0];
+    else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
     else if(spec.key) extra[spec.key] = files[0];
-    else out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0];
+    else{ out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0]; delete extra.audioUrl; delete extra.audioDataUrl; }
   }
   for(const word of Object.keys(lists)){
     const all = lists[word], cap = ports[word].cap;
@@ -7933,6 +7933,10 @@ async function endpointPortable(mode, inp){
   }
   return out;
 }
+// Links to your own computer or network that you put into an input step, or that an endpoint on it returned.
+// Only these are read. One from a public endpoint, or written by a model, must not open anything on your network.
+var ownLocalLinks = new Set();
+function ownLocalLink(link){ if(typeof link==="string" && endpointUrlIsLocal(link)) ownLocalLinks.add(link); return link; }
 // A link to your own machine opens here but not at NanoGPT, so keep the file itself for the steps that follow.
 // When this page may show the link but not read it, the link stays.
 async function endpointKeepLocal(kind, link){
@@ -7957,6 +7961,7 @@ async function withoutLocalLinks(n, inp){
     var kind = /^(audio|model)$/.test(k) ? k : /^vid/.test(k) ? "video" : "image", list = [].concat(inp[k]);
     for(var i=0;i<list.length;i++){
       if(typeof list[i]!=="string" || !/^https?:/i.test(list[i]) || !endpointUrlIsLocal(list[i])) continue;
+      if(!ownLocalLinks.has(list[i])) throw new Error(t("NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.").replace("{link}", function(){ return list[i]; }));
       var file = await endpointKeepLocal(kind, list[i]);
       if(file===list[i]) throw new Error(t("NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).").replace("{link}", function(){ return file; }));
       list[i] = file;
@@ -8164,8 +8169,8 @@ async function runEndpoint(n, inp){
     throw new Error(endpointHttpError(r.status, errBody));
   }
   var out = await endpointParseResponse(mode, r);
-  if(out.images) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", u); }));
-  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" ? out.images[0] : await endpointKeepLocal(k, out[k]);
+  if(out.images && endpointUrlIsLocal(url)) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", ownLocalLink(u)); }));
+  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" && out.images ? out.images[0] : endpointUrlIsLocal(url) ? await endpointKeepLocal(k, ownLocalLink(out[k])) : out[k];
   return out;
 }
 
@@ -8506,7 +8511,7 @@ async function linkedInput(value, kind, signal){
 // The link an Image, Audio or Video input uses. A file of its own comes first.
 const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
 async function inputMedia(n, kind){
-  const link = inputLink(n, kind), value = link ? await linkedInput(link, kind, runSignal(n.id)) : n.fields[kind];
+  const link = inputLink(n, kind), value = ownLocalLink(link ? await linkedInput(link, kind, runSignal(n.id)) : n.fields[kind]);
   return sampleInput(kind==="image" ? await fullPicture(value) : value, kind);
 }
 const NODE_TYPES = {
@@ -8650,10 +8655,10 @@ const NODE_TYPES = {
       const source = byId(n.id) || n;
       if(!source.fields.model) await restoreUploadedModel(source);
       if(source._glbBytes || source._glbBlob) return { model: glbDownloadUrl(source) };
-      if(n.fields.model) return { model: n.fields.model };
+      if(n.fields.model) return { model: ownLocalLink(n.fields.model) };
       const link = String(n.fields.url || "").trim();
       if(link && !/^https:\/\//i.test(link)) throw new Error(t("The link to the 3D file must start with https://"));
-      if(link) return { model: link };
+      if(link) return { model: ownLocalLink(link) };
       if(optNode(n)) return { model:"" };
       throw new Error("no 3D file — drop a .glb, .gltf or .ply first");
     }
@@ -12010,7 +12015,7 @@ async function meshFormatOf(source, signal){
   const file = source instanceof Blob ? source : /^data:/.test(source) ? new Blob([dataUrlToBytes(source)]) : await (await fetch(source, {signal})).blob();
   const b = new Uint8Array(await file.slice(0, 400).arrayBuffer()), head = Array.from(b, c=> String.fromCharCode(c)).join("");
   const known = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
-    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(#.*\s+)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
+    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
   if(known) return known;
   if(b.length>=84 && 84 + 50*new DataView(b.buffer).getUint32(80, true)===file.size) return "stl";
   return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
@@ -16856,6 +16861,11 @@ const CTX = {
     if(opts.audioDataUrl) body.audioDataUrl = opts.audioDataUrl;
     if(opts.lora) Object.assign(body, opts.lora);        // LoRA params (lora_url_1.. for LTX video)
     if(opts.extra) Object.assign(body, opts.extra);      // per-model catalog options (preset/style/effect/…)
+    // What this step sends by itself wins over a copy saved in modelOpts, which no card shows. A link and a file are two names for one thing.
+    for(const names of [["imageDataUrl"], ["last_image"], ["videoUrl","videoDataUrl"], ["audioUrl","audioDataUrl"]]){
+      const own = names.map(k=> ({ ...opts, imageDataUrl })[k]);
+      if(own.some(Boolean)) names.forEach((k, i)=>{ if(own[i]) body[k] = own[i]; else delete body[k]; });
+    }
     // Node-owned dims win AGAIN after extra: ⚙️ modelOpts can still carry duration/resolution/aspect
     // (stale saved graphs, describe-copilot, hand-edited JSON) even though the UI no longer surfaces
     // those knobs. extra used to clobber dims here → the API billed the modelOpts duration while the

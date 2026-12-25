@@ -759,6 +759,7 @@ I18N.fr = {
   "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":"Impossible de télécharger le fichier depuis {host} (erreur {status}). Le lien a peut-être expiré : relancez l’étape qui l’a créé.",
   "Both wires stay: {name} runs only one side.":"Les deux liaisons restent : {name} n’exécute qu’un seul côté.",
   "skipped — {name} returned no {port}":"ignoré : {name} n’a pas renvoyé {port}",
+  "NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.":"NanoGPT ne peut pas ouvrir {link}, car ce lien mène à votre ordinateur ou à votre réseau. Utilisez un lien public ou mettez le fichier dans une étape d’entrée.",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT ne peut pas ouvrir {link}. Faites renvoyer le fichier lui-même par votre serveur, ou autorisez cette page à le lire (CORS).",
   "e.g. a red boat at dawn":"p. ex. un bateau rouge à l’aube",
   "optional input":"entrée facultative",

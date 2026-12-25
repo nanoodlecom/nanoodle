@@ -754,6 +754,7 @@ I18N.ja = {
   "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":"{host}からファイルをダウンロードできませんでした（エラー{status}）。リンクの期限が切れた可能性があります。ファイルを作ったステップをもう一度実行してください。",
   "Both wires stay: {name} runs only one side.":"両方のワイヤーを残します。{name}は片側だけを実行します。",
   "skipped — {name} returned no {port}":"スキップ：{name}は{port}を返しませんでした",
+  "NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.":"{link}はお使いのコンピューターまたはネットワーク内を指しているため、NanoGPTは開けません。公開リンクを使うか、ファイルを入力ステップに入れてください。",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。",
   "e.g. a red boat at dawn":"例：夜明けの赤いボート",
   "optional input":"任意の入力",

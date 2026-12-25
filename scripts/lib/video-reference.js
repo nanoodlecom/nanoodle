@@ -375,9 +375,9 @@ async function withVideoWires(type, it, opts, inp, link, note){
         throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port)));
     }
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
-    else if(word==="endframe" && spec.key==="last_image") out.last_image = files[0];
+    else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
     else if(spec.key) extra[spec.key] = files[0];
-    else out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0];
+    else{ out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0]; delete extra.audioUrl; delete extra.audioDataUrl; }
   }
   for(const word of Object.keys(lists)){
     const all = lists[word], cap = ports[word].cap;

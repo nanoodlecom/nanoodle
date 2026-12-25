@@ -754,6 +754,7 @@ I18N.es = {
   "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":"No se pudo descargar el archivo de {host} (error {status}). Puede que el enlace haya caducado: vuelve a ejecutar el paso que lo creó.",
   "Both wires stay: {name} runs only one side.":"Se quedan las dos conexiones: {name} ejecuta solo un lado.",
   "skipped — {name} returned no {port}":"omitido: {name} no devolvió {port}",
+  "NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.":"NanoGPT no puede abrir {link} porque lleva a tu propio ordenador o red. Usa un enlace público o pon el archivo en un paso de entrada.",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT no puede abrir {link}. Haz que tu servidor devuelva el archivo o permite que esta página lo lea (CORS).",
   "e.g. a red boat at dawn":"p. ej. un barco rojo al amanecer",
   "optional input":"entrada opcional",
