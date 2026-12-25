@@ -2052,6 +2052,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-music" data-kind="audio" d="M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"/>
   <path id="step-drawing-remix" data-kind="audio" d="M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"/>
   <path id="step-drawing-tts" data-kind="audio" d="M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"/>
+  <path id="step-drawing-mixaudio" data-kind="audio" d="M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"/>
   <path id="step-drawing-trim" data-kind="audio" d="M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"/>
   <path id="step-drawing-extractaudio" data-kind="audio" d="M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"/>
   <path id="step-drawing-cleanvoice" data-kind="audio" d="M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"/>
@@ -3745,13 +3746,18 @@ function collectImageInputs(inp, n){
    always shows every wired clip port plus ONE empty trailing slot, so there's always room
    to wire another clip. Ports are vid1, vid2, … and live as links, so they serialize and
    export for free. No model/capability gate — combine just concatenates whatever it's fed. */
-const VID_PORT_RE = /^vid\d*$/;
+// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`).
+const VID_PORT_RE = /^vid\d*$/, AUD_PORT_RE = /^audio\d*$/;
+function clipPorts(n){
+  const t = NODE_TYPES[n?.type];
+  return t?.videoInputs ? { re:VID_PORT_RE, type:"video", label:"clip", name:(i)=> "vid"+i }
+    : t?.audioInputs ? { re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i } : null;
+}
 function videoInputDefs(n){
-  if(!NODE_TYPES[n.type].videoInputs) return [];
-  const wired = (graph.links||[]).filter(l=> l.to.node===n.id && VID_PORT_RE.test(l.to.port))
-                  .map(l=> +l.to.port.slice(3));
+  const s = clipPorts(n); if(!s) return [];
+  const wired = (graph.links||[]).filter(l=> l.to.node===n.id && s.re.test(l.to.port)).map(l=> portIdx(l.to.port));
   const maxIdx = wired.length ? Math.max(...wired) : 0;
-  return Array.from({length:maxIdx+1}, (_,i)=> ({ name:"vid"+(i+1) }));   // wired ports + one empty trailing slot
+  return Array.from({length:maxIdx+1}, (_,i)=> ({ name:s.name(i+1) }));   // wired ports + one empty trailing slot
 }
 // pull wired video ports out of a run's inp map, in port order
 function mediaToggle(value, fallback){
@@ -8358,11 +8364,23 @@ const NODE_TYPES = {
         title="${esc(t("Repeat the audio to fill the whole video. Off: the audio plays once, then the rest of the video is silent. Audio longer than the video is always trimmed to the video's length."))}">
         <input type="checkbox" data-f="loop" ${mediaToggle(n.fields.loop, false)?"checked":""}/>
         <span>${esc(t("loop audio to fill video"))}</span></label>
-      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">${esc(t("the new audio replaces the video's existing sound."))}</div>`,
+      <label style="display:flex;align-items:center;gap:.45rem;cursor:pointer;margin-top:.3rem">
+        <input type="checkbox" data-f="keepSound" ${mediaToggle(n.fields.keepSound, false)?"checked":""}/>
+        <span>${esc(t("keep the video’s own sound"))}</span></label>
+      <div data-both><div class="two" style="margin-top:.3rem">
+        <div><label>${esc(t("video volume (%)"))}</label><input type="number" min="0" max="400" step="10" data-f="videoVolume" value="${esc(n.fields.videoVolume ?? 100)}"/></div>
+        <div><label>${esc(t("new audio volume (%)"))}</label><input type="number" min="0" max="400" step="10" data-f="audioVolume" value="${esc(n.fields.audioVolume ?? 100)}"/></div>
+      </div></div>
+      <div data-replaces style="opacity:.6;font-size:.8em;margin-top:.3rem">${esc(t("the new audio replaces the video's existing sound."))}</div>`,
+    mount:(n)=>{
+      const keep = n.el.querySelector('[data-f="keepSound"]');
+      const sync = ()=>{ n.el.querySelector("[data-both]").hidden = !keep.checked; n.el.querySelector("[data-replaces]").hidden = keep.checked; };
+      keep.addEventListener("change", sync); sync();
+    },
     async run(n, inp){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
-      return { video: await muxSoundtrack(inp.video, inp.audio, mediaToggle(n.fields.loop, false), (msg)=> setNodeProgress(n, msg)) };
+      return { video: await muxSoundtrack(inp.video, inp.audio, mediaToggle(n.fields.loop, false), (msg)=> setNodeProgress(n, msg), mediaToggle(n.fields.keepSound, false) && n.fields) };
     }
   },
 
@@ -8458,6 +8476,21 @@ const NODE_TYPES = {
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=> audioBody(n, "text to speak", "Stay in the flooded underpass. When the neon flips red — we move."),
     run: audioRun,
+  },
+
+  mixaudio: {
+    em:"🎧", title:"Mix audio", desc:"Voice + music → one sound, together or one after another", group:"Audio", kw:"mix merge combine join concat append blend voiceover narration background music bed podcast intro layer volume",
+    inputs:[], audioInputs:true,                       // grows audio, audio2, … input ports (see clipPorts)
+    outputs:[{name:"audio", type:"audio"}], preview:"audio",
+    body:(n)=>`
+      <div><label>Play them</label><select data-f="mode">${optsHTML([["together","Together"],["sequence","One after another"]], n.fields.mode||"together")}</select></div>
+      <div data-tracks></div>`,
+    mount:(n)=> n.el.querySelector('[data-f="mode"]').addEventListener("change", ()=> drawMixTracks(n)),
+    async run(n, inp){
+      const M = await loadMediaTools();
+      setNodeProgress(n, "mixing the sound…");
+      return { audio: await M.mixAudio(inp, n.fields, { signal:runSignal(n.id) }) };
+    }
   },
 
   trim: {
@@ -8873,6 +8906,7 @@ function compactInputSlots(links, name){
     if(!ports.has(port)) ports.set(port, name(ports.size+1));
     link.to.port = ports.get(port);
   }
+  return ports;
 }
 function recompactImageLinks(n){
   const s = imgSpec(n); if(!s) return;
@@ -8919,10 +8953,17 @@ function refreshModelsPickedBy(n){
 }
 // Re-pack vid1..vidN after a disconnect so there's never a hole (mirror of recompactImageLinks).
 function recompactVideoLinks(n){
-  if(!n || !NODE_TYPES[n.type]?.videoInputs) return;
-  const links = graph.links.filter(l=> l.to.node===n.id && VID_PORT_RE.test(l.to.port))
-    .sort((a,b)=> (+a.to.port.slice(3)) - (+b.to.port.slice(3)));
-  compactInputSlots(links, i=>"vid"+i);
+  const s = clipPorts(n); if(!s) return;
+  const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
+    .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
+  const ports = compactInputSlots(links, s.name);
+  if(s.type!=="audio") return;
+  // Mix audio: volume2 and start2 go with audio2. They move along with it, and go when it goes.
+  const was = { ...n.fields };
+  for(const k in n.fields) if(/^(volume|start)\d*$/.test(k)) delete n.fields[k];
+  for(const [from, to] of ports) for(const f of ["volume","start"]){
+    const v = was[f+from.slice(5)]; if(v!=null) n.fields[f+to.slice(5)] = v;
+  }
 }
 // Re-pack ref1..refN after a disconnect so there's never a hole (mirror of recompactVideoLinks).
 function recompactRefLinks(n){
@@ -8934,19 +8975,34 @@ function recompactRefLinks(n){
 // Render the Combine node's dynamic clip input ports. Idempotent — safe after connect,
 // disconnect, or graph load. Shows every wired clip plus one empty trailing slot.
 function refreshVideoInputs(n){
-  if(!n.el || !NODE_TYPES[n.type].videoInputs) return;
+  const s = clipPorts(n); if(!n.el || !s) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.vidrow").forEach(el=> el.remove());
   const defs = videoInputDefs(n), multi = defs.length>1;
   defs.forEach((d,i)=>{
     const row = document.createElement("div");
     row.className = "prow vidrow";
-    row.innerHTML = `<i class="port video" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="video"></i>`
-      + `<span>${multi?("clip "+(i+1)):"clip"}</span>`;
+    row.innerHTML = `<i class="port ${s.type}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="${s.type}"></i>`
+      + `<span>${multi?(s.label+" "+(i+1)):s.label}</span>`;
     col.appendChild(row);
     row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   });
+  if(s.type==="audio") drawMixTracks(n);
   refreshPortFills();
+}
+// Mix audio: a volume for every wired sound, and when it starts.
+function drawMixTracks(n){
+  const box = n.el.querySelector("[data-tracks]"); if(!box) return;
+  const together = n.fields.mode!=="sequence";
+  box.innerHTML = videoInputDefs(n).slice(0,-1).map((d,i)=>{
+    const nth = d.name.slice(5), input = (f, def, more)=> `<input type="number" min="0" data-f="${f}${nth}" value="${esc(n.fields[f+nth] ?? def)}" ${more}/>`;
+    return `<div class="two"><div><label>${i+1} · ${esc(t("volume (%)"))}</label>${input("volume", 100, 'step="10" max="400"')}</div>`
+      + (together ? `<div><label>${esc(t("start (sec)"))}</label>${input("start", 0, 'step="0.5"')}</div>` : "") + `</div>`;
+  }).join("");
+  box.querySelectorAll("input").forEach(el=>{
+    el.addEventListener("input", ()=>{ n.fields[el.dataset.f] = el.value; save(); });
+    el.addEventListener("pointerdown", e=> e.stopPropagation());
+  });
 }
 
 // Render the single audio input port on an audio-input chat model. Idempotent — safe after a
@@ -11292,7 +11348,7 @@ function removeNode(id){
   pushUndo();
   // downstream image/clip inputs this node feeds — they must recompact so no hole is left behind
   const affected = [...new Set(graph.links
-    .filter(l=> l.from.node===id && (IMG_PORT_RE.test(l.to.port) || EDIT_IMG_RE.test(l.to.port) || VID_PORT_RE.test(l.to.port))).map(l=> l.to.node))];
+    .filter(l=> l.from.node===id && (IMG_PORT_RE.test(l.to.port) || EDIT_IMG_RE.test(l.to.port) || VID_PORT_RE.test(l.to.port) || AUD_PORT_RE.test(l.to.port))).map(l=> l.to.node))];
   // …and video cards it feeds a reference, end frame or model
   const fed = [...new Set(graph.links.filter(l=> l.from.node===id).map(l=> l.to.node))];
   graph.links = graph.links.filter(l=> l.from.node!==id && l.to.node!==id);
@@ -12254,7 +12310,7 @@ function nodeAcceptsType(k, type){
   if((t.inputs||[]).some(p=> p.type===type)) return true;
   if(type==="image" && t.imageInputs) return true;
   if(type==="video" && (t.videoInputs || t.videoInput)) return true;
-  if(type==="audio" && t.audioInput) return true;
+  if(type==="audio" && (t.audioInputs || t.audioInput)) return true;
   if(type==="text"  && bodyHasTextField(k)) return true;
   return false;
 }
@@ -12280,7 +12336,7 @@ function socketsForDrop(k, dir, ptype){
     for(const p of (NODE_TYPES[k].inputs||[])) if(p.type===ptype && !names.includes(p.name)) names.push(p.name);
     if(ptype==="image" && NODE_TYPES[k].imageInputs && !names.includes("image")) names.push("image");
     if(ptype==="video" && (NODE_TYPES[k].videoInputs || NODE_TYPES[k].videoInput) && !names.includes("video")) names.push("video");
-    if(ptype==="audio" && NODE_TYPES[k].audioInput && !names.includes("audio")) names.push("audio");
+    if(ptype==="audio" && (NODE_TYPES[k].audioInputs || NODE_TYPES[k].audioInput) && !names.includes("audio")) names.push("audio");
     if(ptype==="text" && bodyHasTextField(k) && !names.includes("prompt")) names.push("prompt");
     return names;
   }
@@ -12572,7 +12628,7 @@ const branchTyped = (id, port, kind)=> kind==="text" && !!String(byId(id).fields
 // The inputs a card cannot run without. A row takes from a card only when that card has these and something to
 // send: words in a Text or Choice, a wire into a Join, a prompt on a generator, each wired one from a card that
 // is ready itself. An empty upload counts, since the app asks for it when it runs.
-const BRANCH_NEEDS = "slice-3d.model sprite-stack-render.sheet render3d.model resize.image composite.image vision.image decide.text edit.image ivideo.image vedit.video vframes.video combine.vid1 soundtrack.video soundtrack.audio lipsync.image lipsync.audio remix.audio trim.audio extractaudio.video transcribe.audio";
+const BRANCH_NEEDS = "slice-3d.model sprite-stack-render.sheet render3d.model resize.image composite.image vision.image decide.text edit.image ivideo.image vedit.video vframes.video combine.vid1 soundtrack.video soundtrack.audio lipsync.image lipsync.audio remix.audio mixaudio.audio trim.audio extractaudio.video transcribe.audio";
 function branchReady(id){
   const { type, fields } = byId(id), typed = key=> !!String(fields[key] ?? "").trim();
   const wired = port=> graph.links.some(l=> l.to.node===id && l.to.port===port && branchReady(l.from.node));
@@ -14225,7 +14281,7 @@ const WIRE_INPUT_FIELDS = {
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
-  combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
+  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
   render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -14237,6 +14293,7 @@ function declaresWireInput(n, port){
   if(t.inputs?.some(p=>p.name===port)) return true;
   if(t.imageInputs && (typeof t.imageInputs==="object" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
+  if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
   if(t.refInputs && REF_PORT_RE.test(port)) return true;
   if(t.audioInput && port==="audio") return true;
   if(t.videoInput && port==="video") return true;
@@ -14506,6 +14563,9 @@ async function runGroup(seedIds, ctx){
         if(t.videoInputs) for(const l of activeLinks){
           if(l.to.node===id && VID_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
         }
+        if(t.audioInputs) for(const l of activeLinks){
+          if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+        }
         // the single audio port on audio-input chat models → read by run() as inp.audio
         if(t.audioInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="audio") inp.audio = byId(l.from.node)?.out?.[l.from.port];
@@ -14549,6 +14609,7 @@ async function runGroup(seedIds, ctx){
           if(n.type==="decide" && l.to.port==="branch") continue;
           if(imgRe && imgRe.test(l.to.port)) continue;   // image ports aren't text-field overrides
           if(t.videoInputs && VID_PORT_RE.test(l.to.port)) continue;   // clip ports aren't text-field overrides
+          if(t.audioInputs && AUD_PORT_RE.test(l.to.port)) continue;
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(t.refInputs && REF_PORT_RE.test(l.to.port)) continue;     // ref-image ports aren't text-field overrides
@@ -16046,17 +16107,22 @@ async function concatViaRecorder(handles, dedup, onProgress){
    browser records it (current Chrome/Edge/Safari), else webm — same as Combine. Same-origin throughout.
    A generated song on the provider's audio CDN has no CORS, so its bytes can't be captured untainted
    (the track would come out silent) — refuse it up front with the way out, exactly like lipsync. */
-async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
+async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
   if(/^https?:/.test(audioUrl))
     throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
   const ah = await toLocalMediaUrl(audioUrl);
-  let ac = null, vid = null, el = null;
+  let ac = null, vid = null, el = null, track = ah.src;
   try{
+    if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
+      onProgress && onProgress("mixing the sound…");
+      track = await (await loadMediaTools()).soundtrackMix(vh.src, ah.src, { loop, videoVolume:own.videoVolume, audioVolume:own.audioVolume, signal:runSignal() });
+      loop = false;
+    }
     const engine = await loadNjsEngine();
-    const timed = await engine?.tryTimedSoundtrack?.(vh.src, ah.src, loop, runSignal());
+    const timed = await engine?.tryTimedSoundtrack?.(vh.src, track, loop, runSignal());
     if(timed) return timed;
     const mime = pickVideoMime();
     const meta = await loadVideoMeta(vh.src); const W = meta.w, H = meta.h;
@@ -16076,7 +16142,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
     // pacing and truncates the video (same guard as the Combine recorder). It also fills the gap after
     // a short, non-looped track finishes before the video ends.
     const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
-    el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
+    el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = track;
     await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(new Error("could not load the audio clip")); el.load(); });
     try{ ac.createMediaElementSource(el).connect(dest); }
     catch(e){ throw new Error("could not route the audio for muxing"); }
@@ -16109,6 +16175,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
   } finally {
     if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch{} }
     if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch{} }
+    if(track!==ah.src) URL.revokeObjectURL(track);
     vh.revoke && vh.revoke(); ah.revoke && ah.revoke();
     try{ ac && ac.close(); }catch{}
   }
@@ -22238,6 +22305,7 @@ const EXAMPLE_STEP_TIPS = {
   "ivideo": "Compare the animation with the starting picture. Watch which parts move and which stay still.",
   "tvideo": "Read the motion prompt. Can the action fit into the selected clip length?",
   "vedit": "Compare the same moment in the source and the edit. Check movement as well as appearance.",
+  "mixaudio": "Listen for words the music covers, and lower the music if you find any.",
   "soundtrack": "This replaces the original audio. Listen at the end to check that the sound lasts long enough.",
   "lipsync": "Watch the face while listening to the words. Do the mouth movements line up with the sound?",
   "music": "Check the style and any lyrics. Listen for the beat or phrase you want to use.",
@@ -22509,7 +22577,7 @@ function populateOutline(g,nodes){
       ul.append(buildOutlineRow(g,n));
       const {incoming,to}=connections.get(n.id);
       // File order can differ from the actual text or clip order.
-      if(/^(join|combine|composite)$/.test(n.type)){
+      if(/^(join|combine|composite|mixaudio)$/.test(n.type)){
         incoming.sort((a,b)=>a.to.port.localeCompare(b.to.port,"en",{numeric:true}));
       }
       const row=g.rows.get(n.id);
@@ -26059,7 +26127,8 @@ $("signout").onclick = ()=> setKey(null);
     render3d:{ fields:{ mode:"image|video", width:"16–2048 pixels", height:"16–2048 pixels", azimuth:"degrees", elevation:"degrees", distance:"camera distance", background:"dark|light|transparent|color", isolate:"part name, index or largest", explode:"part separation", clipAxis:"none|x|y|z", clipPos:"normalized clip position", animClip:"clip name or index", animTime:"seconds", fps:"1–60", duration:"0.1–10 seconds", turntable:"degrees", clipSweep:"boolean" }, note:"Editor-local. Wire a self-contained glTF or GLB into model. Produces a PNG or an H.264 MP4." },
     vframes:{ out:"image (ports frame1,frame2,… grow with fields.frames)", fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
     combine:{ fields:{ dedup:"trim duplicate seam frame (true/false, default true)" }, note:"grows vid1, vid2, … video input ports" },
-    soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)" }, note:"replaces the video's existing soundtrack" },
+    soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)", keepSound:"true keeps the video's own sound under the new audio (default false)", videoVolume:"with keepSound: the video's own sound in % (default 100)", audioVolume:"with keepSound: the new audio in % (default 100)" }, note:"replaces the video's existing soundtrack unless keepSound is true" },
+    mixaudio:{ fields:{ mode:"together (default) | sequence (one after another)", volume:"volume of audio in % (default 100)", volume2:"volume of audio2 in %; volume3 for audio3, …", start:"together: when audio starts, in seconds (default 0)", start2:"together: when audio2 starts; start3 for audio3, …" }, note:"Free, on the device. One sound from several: a voice over quiet music (music volume 20 to 30), or clips in a row. Wire the result into Soundtrack, Avatar or an output." },
     lipsync:{ fields:{ model:"avatar model id (optional)", prompt:"optional direction (mood/movement)", resolution:"optional" }, note:"image + single audio → talking video; multi-speaker avatars are filtered out" },
     music:{ main:"prompt", fields:{
       model:"music model id (optional)", prompt:"style/prompt", lyrics:"lyrics for vocal models",
@@ -26095,6 +26164,7 @@ $("signout").onclick = ()=> setKey(null);
       const t = NODE_TYPES[type], a = DESC_FIELDS[type] || { fields:{} };
       const ins = (Array.isArray(t.inputs) ? t.inputs : []).map(p=>`${p.name}:${p.type}`);
       if(t.videoInputs) ins.push("vid1:video, vid2:video, …");
+      if(t.audioInputs) ins.push("audio:audio, audio2:audio, …");
       if(t.refInputs) ins.push("ref1:image, ref2:image, … (when model supports reference images)");
       if(t.endFrame) ins.push("endframe:image (when model supports last_image morph)");
       if(t.charInput) ins.push("image:image (character still — image+video->video models like wan-22-animate)");
@@ -26332,6 +26402,7 @@ $("signout").onclick = ()=> setKey(null);
       if((t.inputs||[]).some(p=> p.name===port)) return true;
       if(t.imageInputs && (typeof t.imageInputs==="string" ? IMG_PORT_RE : EDIT_IMG_RE).test(port)) return true;
       if(t.videoInputs && VID_PORT_RE.test(port)) return true;
+      if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
       if(t.endFrame  && port==="endframe") return true;
@@ -26343,7 +26414,7 @@ $("signout").onclick = ()=> setKey(null);
     // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
       || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
-        : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
+        : VID_PORT_RE.test(port) || port==="video" ? "video" : AUD_PORT_RE.test(port) ? "audio" : "text");
     const held = new Set();
     for(const l of simple.links||[]){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");

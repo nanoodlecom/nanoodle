@@ -174,6 +174,11 @@
       "kind": "audio",
       "path": "M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"
     },
+    "mixaudio": {
+      "label": "Mix audio",
+      "kind": "audio",
+      "path": "M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"
+    },
     "trim": {
       "label": "Trim audio",
       "kind": "audio",

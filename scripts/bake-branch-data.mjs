@@ -48,6 +48,7 @@ export function readPorts(html = readFileSync(join(ROOT, "index.html"), "utf8"),
     const rows = (t.inputs || []).map((p) => { const id = k + "." + p.name; return [p.name, p.type, ONE_OF.has(id) ? "o" : OPTIONAL.has(id) ? "" : "r"]; });
     if (t.imageInputs === "vision") rows.push(["img#", "image", "g"]); else if (t.imageInputs) rows.push(["image*", "image", "r"]);
     if (t.videoInputs) rows.push(["vid#", "video", "r"]);
+    if (t.audioInputs) rows.push(["audio*", "audio", "r"]);
     if (t.audioInput) rows.push(["audio", "audio", "g"]);
     if (t.videoInput) rows.push(["video", "video", "g"]);
     if (t.refInputs) rows.push(["ref#", "image", "g"]);

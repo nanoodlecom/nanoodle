@@ -299,7 +299,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 37 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 38 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -350,6 +350,7 @@ The editor registers 37 node types. Titles and one-line descriptions below are t
 - `music` — 🎵 Music: Text → music
 - `remix` — 🎛 Remix audio: Audio + text → audio (cover / extend)
 - `tts` — 🗣️ Speech: Text → speech (TTS)
+- `mixaudio` — 🎧 Mix audio: Voice + music → one sound, together or one after another
 - `trim` — ✂️ Trim audio: Cut audio to a start + length
 - `extractaudio` — 🔊 Extract audio: Pull the soundtrack off a video (→ WAV)
 - `transcribe` — 🎙️ Transcribe: Audio → text (speech-to-text)

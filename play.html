@@ -13959,6 +13959,26 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Couldn’t read this video.":{es:"No se pudo leer este vídeo.",fr:"Impossible de lire cette vidéo.",de:"Dieses Video konnte nicht gelesen werden.",pt:"Não foi possível ler este vídeo.",ja:"この動画を読み込めませんでした。"},
+  "Mix audio":{es:"Mezclar audio",fr:"Mixer l’audio",de:"Audio mischen",pt:"Misturar áudio",ja:"音声をミックス"},
+  "Play them":{es:"Reproducir",fr:"Lecture",de:"Abspielen",pt:"Reproduzir",ja:"再生のしかた"},
+  "Together":{es:"A la vez",fr:"Ensemble",de:"Gleichzeitig",pt:"Juntos",ja:"同時"},
+  "One after another":{es:"Uno tras otro",fr:"À la suite",de:"Nacheinander",pt:"Um após o outro",ja:"順番に"},
+  "mixing the sound…":{es:"mezclando el sonido…",fr:"mixage du son…",de:"Ton wird gemischt…",pt:"misturando o som…",ja:"音声をミックス中…"},
+  "This browser can’t edit sound. Use a current version of Chrome, Edge, Firefox or Safari.":{es:"Este navegador no puede editar sonido. Usa una versión actual de Chrome, Edge, Firefox o Safari.",fr:"Ce navigateur ne peut pas modifier le son. Utilisez une version récente de Chrome, Edge, Firefox ou Safari.",de:"Dieser Browser kann keinen Ton bearbeiten. Nutze eine aktuelle Version von Chrome, Edge, Firefox oder Safari.",pt:"Este navegador não consegue editar som. Use uma versão atual do Chrome, Edge, Firefox ou Safari.",ja:"このブラウザーでは音声を編集できません。最新の Chrome、Edge、Firefox、Safari を使ってください。"},
+  "Couldn’t download one of the sounds. Save it to your device and add it with an Audio input.":{es:"No se pudo descargar uno de los sonidos. Guárdalo en tu dispositivo y añádelo con una Entrada de audio.",fr:"Impossible de télécharger l’un des sons. Enregistrez-le sur votre appareil et ajoutez-le avec une Entrée audio.",de:"Einer der Töne konnte nicht heruntergeladen werden. Speichere ihn auf deinem Gerät und füge ihn über eine Audio-Eingabe hinzu.",pt:"Não foi possível baixar um dos sons. Salve-o no seu dispositivo e adicione-o com uma Entrada de áudio.",ja:"音声の1つをダウンロードできませんでした。端末に保存して、音声入力から追加してください。"},
+  "Couldn’t read one of the sounds. Use an MP3 or WAV file.":{es:"No se pudo leer uno de los sonidos. Usa un archivo MP3 o WAV.",fr:"Impossible de lire l’un des sons. Utilisez un fichier MP3 ou WAV.",de:"Einer der Töne konnte nicht gelesen werden. Nutze eine MP3- oder WAV-Datei.",pt:"Não foi possível ler um dos sons. Use um arquivo MP3 ou WAV.",ja:"音声の1つを読み込めませんでした。MP3 か WAV のファイルを使ってください。"},
+  "Connect at least one sound.":{es:"Conecta al menos un sonido.",fr:"Connectez au moins un son.",de:"Verbinde mindestens einen Ton.",pt:"Conecte pelo menos um som.",ja:"音声を1つ以上つないでください。"},
+  "The result would be longer than 20 minutes. Use shorter sounds.":{es:"El resultado duraría más de 20 minutos. Usa sonidos más cortos.",fr:"Le résultat durerait plus de 20 minutes. Utilisez des sons plus courts.",de:"Das Ergebnis wäre länger als 20 Minuten. Nutze kürzere Töne.",pt:"O resultado passaria de 20 minutos. Use sons mais curtos.",ja:"結果が20分を超えます。短い音声を使ってください。"},
+  "This video is longer than 20 minutes. Use a shorter one to keep its own sound.":{es:"Este vídeo dura más de 20 minutos. Usa uno más corto para conservar su sonido.",fr:"Cette vidéo dure plus de 20 minutes. Utilisez-en une plus courte pour garder son propre son.",de:"Dieses Video ist länger als 20 Minuten. Nutze ein kürzeres, um seinen Originalton zu behalten.",pt:"Este vídeo tem mais de 20 minutos. Use um mais curto para manter o som dele.",ja:"この動画は20分を超えています。元の音を残すには、短い動画を使ってください。"},
+  "Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.":{es:"No se pudo leer el sonido del vídeo. Desactiva «conservar el sonido del vídeo» o usa un archivo MP4.",fr:"Impossible de lire le son de la vidéo. Désactivez « garder le son de la vidéo » ou utilisez un fichier MP4.",de:"Der Originalton des Videos konnte nicht gelesen werden. Schalte „Originalton des Videos behalten“ aus oder nutze eine MP4-Datei.",pt:"Não foi possível ler o som do vídeo. Desative “manter o som do vídeo” ou use um arquivo MP4.",ja:"動画の元の音を読み込めませんでした。「動画の元の音を残す」をオフにするか、MP4 ファイルを使ってください。"},
+  "Keep the video’s own sound":{es:"Conservar el sonido del vídeo",fr:"Garder le son de la vidéo",de:"Originalton des Videos behalten",pt:"Manter o som do vídeo",ja:"動画の元の音を残す"},
+  "Video volume (%)":{es:"Volumen del vídeo (%)",fr:"Volume de la vidéo (%)",de:"Lautstärke Video (%)",pt:"Volume do vídeo (%)",ja:"動画の音量 (%)"},
+  "New audio volume (%)":{es:"Volumen del audio nuevo (%)",fr:"Volume du nouvel audio (%)",de:"Lautstärke neues Audio (%)",pt:"Volume do novo áudio (%)",ja:"新しい音声の音量 (%)"},
+  "Volume 1 (%)":{es:"Volumen 1 (%)",fr:"Volume 1 (%)",de:"Lautstärke 1 (%)",pt:"Volume 1 (%)",ja:"音量 1 (%)"},
+  "Volume 2 (%)":{es:"Volumen 2 (%)",fr:"Volume 2 (%)",de:"Lautstärke 2 (%)",pt:"Volume 2 (%)",ja:"音量 2 (%)"},
+  "Volume 3 (%)":{es:"Volumen 3 (%)",fr:"Volume 3 (%)",de:"Lautstärke 3 (%)",pt:"Volume 3 (%)",ja:"音量 3 (%)"},
+  "Volume 4 (%)":{es:"Volumen 4 (%)",fr:"Volume 4 (%)",de:"Lautstärke 4 (%)",pt:"Volume 4 (%)",ja:"音量 4 (%)"},
   "Composite images":{es:"Superponer imágenes",fr:"Superposer des images",de:"Bilder zusammensetzen",pt:"Sobrepor imagens",ja:"画像を重ねる"},
   "Layout":{es:"Disposición",fr:"Disposition",de:"Anordnung",pt:"Disposição",ja:"配置"},
   "On top of each other":{es:"Una encima de otra",fr:"L’une sur l’autre",de:"Übereinander",pt:"Uma sobre a outra",ja:"重ねる"},
@@ -16214,16 +16234,21 @@ function imgExtra(n){
   // track, else the keep-alive source holds the track open (trailing silence). A provider-CDN song has
   // no CORS, so its bytes can't be captured untainted (silent track) — refuse it with the way out.
   // No backticks (RUNTIME_JS is a String.raw template).
-  async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
+  async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
     if(/^https?:/.test(audioUrl))
       throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
     const vh = await toLocalMediaUrl(videoUrl);
     const ah = await toLocalMediaUrl(audioUrl);
-    let ac = null, vid = null, el = null;
+    let ac = null, vid = null, el = null, track = ah.src;
     try{
-      const timed = await window.NanoodleEngine.tryTimedSoundtrack(vh.src, ah.src, loop, ABORT?.signal);
+      if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
+        onProgress && onProgress("mixing the sound…");
+        track = await (await loadMediaTools()).soundtrackMix(vh.src, ah.src, { loop, videoVolume:own.videoVolume, audioVolume:own.audioVolume, signal:ABORT?.signal });
+        loop = false;
+      }
+      const timed = await window.NanoodleEngine.tryTimedSoundtrack(vh.src, track, loop, ABORT?.signal);
       if(timed) return timed;
       const mime = pickVideoMime();
       const meta = await loadVideoMeta(vh.src), W = meta.w, H = meta.h;
@@ -16241,7 +16266,7 @@ function imgExtra(n){
       // silent keep-alive so the audio track never starves (an unfed track collapses pacing +
       // truncates the video) and so a short, non-looped track leaves trailing silence, not a stall.
       const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
-      el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
+      el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = track;
       await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(new Error("could not load the audio clip")); el.load(); });
       try{ ac.createMediaElementSource(el).connect(dest); }
       catch(e){ throw new Error("could not route the audio for muxing"); }
@@ -16273,6 +16298,7 @@ function imgExtra(n){
     } finally {
       if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch(e){} }
       if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch(e){} }
+      if(track!==ah.src) URL.revokeObjectURL(track);
       vh.revoke && vh.revoke(); ah.revoke && ah.revoke();
       try{ ac && ac.close(); }catch(e){}
     }
@@ -16666,6 +16692,7 @@ function imgExtra(n){
   }
   // dynamic clip input ports (vid1, vid2, …) on the Combine node — pulled from inp in order
   const VID_PORT_RE = /^vid\d*$/;
+  const AUD_PORT_RE = /^audio\d*$/;   // Mix audio: audio, audio2, …
   function mediaToggle(value, fallback){
     return value == null ? fallback : /^(true|1)$/i.test(String(value));
   }
@@ -17616,6 +17643,7 @@ const STEP_SYMBOLS = {
   "music":["audio","M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"],
   "remix":["audio","M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"],
   "tts":["audio","M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"],
+  "mixaudio":["audio","M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"],
   "trim":["audio","M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"],
   "extractaudio":["audio","M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"],
   "cleanvoice":["audio","M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"],
@@ -18003,7 +18031,7 @@ const STEP_SYMBOLS = {
         if(!inp.video) throw new Error("no video input");
         if(!inp.audio) throw new Error("no audio input");
         const loop = mediaToggle(n.fields.loop, false);
-        return { video: await muxSoundtrack(inp.video, inp.audio, loop, onProgress) };
+        return { video: await muxSoundtrack(inp.video, inp.audio, loop, onProgress, mediaToggle(n.fields.keepSound, false) && n.fields) };
       }
     },
     lipsync: {
@@ -18074,6 +18102,15 @@ const STEP_SYMBOLS = {
     tts: {
       em:"🗣️", title:"Speech", inputs:[], outputs:[{name:"audio", type:"audio"}],
       run: audioRun,
+    },
+    mixaudio: {
+      em:"🎧", title:"Mix audio",
+      inputs:[], audioInputs:true, outputs:[{name:"audio", type:"audio"}],
+      async run(n, inp, ctx, onProgress){
+        const M = await loadMediaTools();
+        onProgress && onProgress("mixing the sound…");
+        return { audio: await M.mixAudio(inp, n.fields, { signal:ABORT?.signal }) };
+      }
     },
     trim: {
       em:"✂️", title:"Trim audio",
@@ -18625,7 +18662,7 @@ const PROMPT_CAPS = {
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
-    combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
+    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
     render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -18637,6 +18674,7 @@ const PROMPT_CAPS = {
     if(t.inputs?.some(p=>p.name===port)) return true;
     if(t.imageInputs && (typeof t.imageInputs==="object" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
     if(t.videoInputs && VID_PORT_RE.test(port)) return true;
+    if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
     if(t.refInputs && REF_PORT_RE.test(port)) return true;
     if(t.audioInput && port==="audio") return true;
     if(t.videoInput && port==="video") return true;
@@ -18846,6 +18884,9 @@ const PROMPT_CAPS = {
         if(t.videoInputs) for(const l of activeLinks){
           if(l.to.node===id && VID_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
         }
+        if(t.audioInputs) for(const l of activeLinks){
+          if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
+        }
         // the single audio port on audio-input chat models → read by run() as inp.audio
         if(t.audioInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="audio") inp.audio = wireValue(l);
@@ -18886,6 +18927,7 @@ const PROMPT_CAPS = {
           if(n.type==="decide" && l.to.port==="branch") continue;
           if(imgRe && imgRe.test(l.to.port)) continue;   // image ports aren't text-field overrides
           if(t.videoInputs && VID_PORT_RE.test(l.to.port)) continue;   // clip ports aren't text-field overrides
+          if(t.audioInputs && AUD_PORT_RE.test(l.to.port)) continue;
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(t.refInputs && REF_PORT_RE.test(l.to.port)) continue;     // ref-image ports aren't text-field overrides
@@ -19261,7 +19303,12 @@ const PROMPT_CAPS = {
     // On-device processing nodes — no model, but their knobs must stay swappable in the app or the
     // authored trim/join/stitch settings become frozen (combine/soundtrack/vframes were missing).
     combine: [{ f:"dedup", label:"Trim duplicate seam frame", kind:"boolean", def:true }],
-    soundtrack:[{ f:"loop", label:"Loop audio to fill video", kind:"boolean", def:false }],
+    soundtrack:[{ f:"loop", label:"Loop audio to fill video", kind:"boolean", def:false },
+              { f:"keepSound", label:"Keep the video’s own sound", kind:"boolean", def:false },
+              { f:"videoVolume", label:"Video volume (%)", kind:"number", min:0, max:400, step:"any", def:"100", when:["keepSound",true] },
+              { f:"audioVolume", label:"New audio volume (%)", kind:"number", min:0, max:400, step:"any", def:"100", when:["keepSound",true] }],
+    mixaudio:[{ f:"mode", label:"Play them", kind:"select", options:[["together","Together"],["sequence","One after another"]], def:"together" },
+              ...[1,2,3,4].map(i=>({ f:"volume"+(i>1?i:""), label:"Volume "+i+" (%)", kind:"number", min:0, max:400, step:"any", def:"100", needs:"audio"+(i>1?i:"") }))],
     vframes: [{ f:"dir", label:"Start from", kind:"select", options:[["end","last frame"],["start","beginning"]], def:"end" },
               { f:"frames", label:"How many frames", kind:"number", min:1, max:MAX_FRAMES, def:"1" },
               { f:"gap", label:"Gap between frames (s)", kind:"number", min:0, step:"0.1", def:"0.5" },
@@ -20134,6 +20181,7 @@ const PROMPT_CAPS = {
     cleanvoice:"strips background noise and music from hosted audio or video, keeping just the voice",
     combine:"joins several video clips end-to-end into one video",
     soundtrack:"adds an audio track (music or narration) onto a video",
+    mixaudio:"mixes several sounds into one",
     endpoint:"calls a NanoGPT-shaped custom URL (typically localhost)",
   };
   function describeGraph(graph){
@@ -20342,7 +20390,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|composite)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|composite|mixaudio)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -23242,7 +23290,7 @@ function packLettering(source, fonts){
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
-const MEDIA_TOOL_STEPS = /^(composite)$/;
+const MEDIA_TOOL_STEPS = /^(composite|mixaudio|soundtrack)$/;
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
@@ -25090,7 +25138,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer"));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering|mixaudio)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
