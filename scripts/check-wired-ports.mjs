@@ -5,7 +5,7 @@
 // Offline: the editor's own functions in node:vm, and play.html's engine with a recording fetch. No API spend.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { editorSource, editorVM } from "./lib/editor-vm.mjs";
+import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
 import { loadEngine, calls, catalog } from "./play-engine.mjs";
 
 const same = (got, want, msg) => assert.deepEqual(JSON.parse(JSON.stringify(got)), want, msg);
@@ -23,7 +23,9 @@ const VIDEO = {
   short: { duration: select("5", "8"), resolution: select("480p", "720p"), quality: select("draft", "final"),
     polish: { type: "switch", default: false, showWhen: { quality: "final" } }, seed: { type: "number" }, task: job("generate") },
   plain: { resolution: bare("480p", "1080p"), aspect_ratio: bare("9:16", "16:9"), provider: bare("auto", "fast"), lastImageUrl: lastImage("last_image", "end_image") },
-  other: { lastImageUrl: lastImage("end_image_url") },
+  other: { lastImageUrl: lastImage("end_image_url") },   // Kling 4.0
+  ends: { end_image: lastImage("endImageUrl", "lastImageUrl") },   // P-Video 2 Pro
+  none: {},
 };
 
 /* ---- editor: what the card shows and what a run would refuse ---- */
@@ -35,14 +37,14 @@ const VIDEO = {
   const graph = { nodes: [], links: [] };
   const byId = (id) => graph.nodes.find((n) => n.id === id);
   // Everything that reads the catalog is the editor's own code, so a listing it doesn't understand shows up here.
-  const consts = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "IMG_INPUT_ROLES", "VIDEO_OPT_NODES", "DIM_TIER_PX", "VIDEO_LAST_FRAME_FAMILIES", "VIDEO_REF_MAX",
+  const consts = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "IMG_INPUT_ROLES", "VIDEO_OPT_NODES", "DIM_TIER_PX",
     "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "portIdx", "dimNum"].map((name) => {
     const m = editorSource.match(new RegExp("^const " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m"));
     if (!m) throw new Error("Missing editor constant " + name);
     return m[0];
-  }).join("\n") + "\n" + editorSource.slice(editorSource.indexOf("const VIDEO_IMG_ROLE_KEYS"), editorSource.indexOf("const VIDEO_LAST_FRAME_FAMILIES"));   // how a model says it takes references
-  const E = editorVM(["wiredFieldValue", "fitModelFields", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
-    "modelPortName", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
+  }).join("\n") + "\n" + videoRules;   // how a model says which inputs it takes
+  const E = editorVM(["quietWire", "wiredFieldValue", "fitModelFields", "dropOldImageOpts", "keepAutoShape", "fitImageOpts", "shapeChoices", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
+    "videoExtraPorts", "withVideoJob", "missingVideoInput", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
     "dimDefs", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "videoOptDefs", "videoFreetextSkip", "modelHasImageRole", "videoRefSpec",
     "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground"], {
     graph, byId, catalogs, NODE_TYPES, t: (s) => s, esc: String, refreshPortFills() {},
@@ -70,8 +72,12 @@ const VIDEO = {
   assert.match(E.refusedWire(v, "endframe"), /can’t send “end frame” to SHORT/);
   v.fields.model = "plain";
   assert.equal(E.refusedWire(v, "endframe"), "", "lastImageUrl counts when the entry takes the name the request uses");
-  v.fields.model = "other";
-  assert.match(E.refusedWire(v, "endframe"), /can’t send “end frame” to OTHER/, "and not when it doesn't");
+  for (const model of ["other", "ends"]) {
+    v.fields.model = model;
+    assert.equal(E.refusedWire(v, "endframe"), "", "a model that has a name of its own for the end frame gets it under that name");
+  }
+  v.fields.model = "none";
+  assert.match(E.refusedWire(v, "endframe"), /can’t send “end frame” to NONE/);
   v = build([pic, { id: "notes", type: "llm", fields: { model: "reads" } }], [["pic", "video", "notes", "video"]]);
   assert.match(E.refusedWire(v, "video"), /can’t send “video” to Reads/);
   v.fields.model = "watches";
@@ -189,7 +195,11 @@ for (const library of bundle ? [false, true] : [false]) {
   ({ body } = await send(to("plain")));
   same([body?.model, body?.resolution, body?.aspect_ratio, body?.provider, body?.task ?? null, !!body?.last_image], ["plain", "1080p", "16:9", "fast", null, true], by + " fits values listed as an enum: " + JSON.stringify(body));
   ({ body } = await send(to("other")));
-  assert.ok(body?.model === "other" && !("last_image" in body), by + " leaves out an end frame the model takes under another name only");
+  same([body?.model, body?.lastImageUrl, "last_image" in body], ["other", IMG, false], by + " sends the end frame under the name the model lists");
+  ({ body } = await send(to("ends")));
+  same([body?.model, body?.end_image, "last_image" in body], ["ends", IMG, false], by + " sends the end frame as end_image where that is the name");
+  ({ body } = await send(to("none")));
+  assert.ok(body?.model === "none" && !["last_image", "lastImageUrl", "end_image"].some((k) => k in body), by + " leaves out an end frame the model doesn't list");
   if (library) assert.ok(used.includes("tvideo") && used.includes("ivideo"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") fits sizes, options and the end frame to the model that runs");
 }

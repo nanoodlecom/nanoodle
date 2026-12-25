@@ -1,0 +1,252 @@
+#!/usr/bin/env node
+/**
+ * What the Image, Edit and Inpaint steps send, and what their cards offer. Every case runs in the real editor and the real
+ * player, twice on the built-in senders and twice on the bundled library, and all four requests have to be the same.
+ * The model lists are trimmed copies of NanoGPT's (scripts/fixtures/image-steps.json). No key, no paid call.
+ * Skipped when no browser is found.
+ */
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { chrome, withPage } from "./lib/chrome-page.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
+
+let failed = 0, passed = 0;
+const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ image-steps: " + m); } };
+if (!chrome) { console.log("⊘ image-steps: no Chrome, skipped"); process.exit(0); }
+const LISTS = JSON.parse(readFileSync(new URL("./fixtures/image-steps.json", import.meta.url), "utf8"));
+
+// Runs in the page before its own scripts: the model lists, canned replies, and every paid request kept for a look.
+function stub(lists) {
+  localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
+  const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }), later = window.setTimeout;
+  window.posts = []; window.asked = [];   // asked: chat and decision requests
+  window.fetch = async (input, opt = {}) => {
+    const u = new URL(String(input.url || input), location.href);
+    if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
+    if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
+    if (u.pathname.startsWith("/api/video/status")) return json({ data: { status: "COMPLETED", output: /mesh/.test(u.search) ? { kind: "3d", model_url: "https://mesh.test/a.glb" } : { video: { url: location.origin + "/demo-sample.mp4" } } } });
+    if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video|3d)-models/) || [])[1]; return json({ object: "list", data: lists[kind === "3d" ? "model3d" : kind] || [] }); }
+    if (!/generate-video|images\//.test(u.pathname)) { asked.push(opt.body || ""); return json({}); }
+    const body = JSON.parse(opt.body); window.posts.push(body);
+    return /video/.test(u.pathname) ? json({ runId: (/moge/.test(body.model) ? "mesh" : "r") + posts.length, status: "pending", cost: 0 }) : json({ data: Array(body.n || 1).fill(body.prompt === "linked" ? { url: "https://slow.test/a.png" } : { b64_json: P.dot.split(",")[1] }), cost: 0 });
+  };
+  window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms === 10000 ? 200 : ms, ...a);   // no waiting between polls, and little for a slow picture
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { if (!/slow\.test/.test(v)) src.set.call(this, v); } });   // a host that never answers
+  const draw = (w, h, type, clear) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#28c"; x.fillRect(clear ? w / 4 : 0, 0, w, h); return c.toDataURL(type); };
+  window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
+    svg: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><circle cx="30" cy="20" r="15"/></svg>'), gif: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }; };
+  // cases → one graph. Each picture wire gets its own upload step, and a Resize step after it where the case asks for one.
+  window.graphOf = (cases) => {
+    const nodes = [], links = [];
+    cases.forEach(({ id, type, fields, wires = {}, resize, name }, i) => {
+      nodes.push({ id, type, name, x: 900, y: 500 * i, fields: { ...fields } });
+      Object.entries(wires).forEach(([port, pic], j) => {
+        if (pic.startsWith("step:")) { const [, node, out] = pic.split(":"); links.push({ id: "l_" + id + port, from: { node, port: out }, to: { node: id, port } }); return; }   // the output of another case
+        if (pic.startsWith("text:")) { nodes.push({ id: id + "_" + port, type: "text", x: 0, y: 500 * i, fields: { text: pic.slice(5) } }); links.push({ id: "l_" + id + port, from: { node: id + "_" + port, port: "text" }, to: { node: id, port } }); return; }
+        const from = id + "_" + port; nodes.push({ id: from, type: "upload", x: 300 * j, y: 500 * i, fields: { image: P[pic] } }); const last = resize ? from + "_small" : from;
+        if (resize) { nodes.push({ id: last, type: "resize", x: 300 * j + 150, y: 500 * i, fields: resize }); links.push({ id: "r_" + from, from: { node: from, port: "image" }, to: { node: last, port: "image" } }); }
+        links.push({ id: "l_" + from, from: { node: last, port: "image" }, to: { node: id, port } }); });
+    });
+    return { v: 1, nodes, links };
+  };
+  window.useLibrary = (on) => { localStorage.setItem("njs_engine", "0"); if (!on) return; localStorage.removeItem("njs_engine"); if (window.byLibrary != null) return; window.byLibrary = 0;
+    const E = window.NanoodleEngine; for (const k of Object.keys(E.RUNNERS)) { const f = E.RUNNERS[k]; E.RUNNERS[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } };
+  // A 3000 × 2000 photo put into a file box, and the width of every picture the requests since then carry.
+  window.addPhoto = async (input) => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2000; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
+    const files = new DataTransfer(); files.items.add(new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "photo.jpg", { type: "image/jpeg" })); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
+  window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || p.model, await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
+  // A request, with a picture named after the one it carries.
+  window.sent = () => JSON.stringify(posts.splice(0), (k, v) => typeof v === "string" && /^data:/.test(v) ? Object.keys(P).find((n) => P[n] === v) || v.slice(0, 22) : v);
+}
+
+// id = the prompt, so a request can be told from the others; a step without a prompt is found by its model.
+// pick: the model chosen on the card afterwards. want: what has to be in the request, undefined = must be absent.
+const CASES = [
+  // The card's own aspect wins over the copy older graphs keep in modelOpts.
+  { id: "card", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "16:9", modelOpts: { aspect_ratio: "3:4" } }, wires: { image: "wide" }, want: { aspect_ratio: "16:9" } },
+  { id: "old card", type: "edit", fields: { model: "nano-banana-3", size: "1k", modelOpts: { aspect_ratio: "3:4" } }, wires: { image: "wide" }, want: { aspect_ratio: "3:4" } },
+  // Another model gets only the settings it declares. The model a setting was saved for keeps them all, declared or not.
+  { id: "gif", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k", modelOpts: { output_format: "gif", frame_count: 7, background: "opaque", quality: "medium" } }, want: { output_format: "gif", frame_count: 7, background: "opaque", quality: "medium" } },
+  { id: "gif to banana", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k", modelOpts: { output_format: "gif", frame_count: 7, background: "opaque", quality: "medium" } }, pick: "nano-banana-3", want: { background: "opaque", output_format: undefined, frame_count: undefined, quality: undefined } },
+  { id: "vector", type: "edit", fields: { model: "ideogram/vector", size: "auto", modelOpts: { vector_operation: "convert", mode: "default" } }, wires: { image: "wide" }, want: { vector_operation: "convert", mode: "default" } },
+  { id: "vector to banana", type: "edit", fields: { model: "ideogram/vector", size: "auto", modelOpts: { vector_operation: "convert", mode: "default" } }, wires: { image: "wide" }, pick: "nano-banana-3", want: { vector_operation: undefined, mode: undefined } },
+  // A model that takes no instruction runs without one, and gets none even when one was typed.
+  { id: "cutout", silent: true, type: "edit", fields: { model: "bria/rmbg-3", size: "auto" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  { id: "denoise", silent: true, type: "edit", fields: { model: "topaz-denoise-max", size: "source", prompt: "left over" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  { id: "eraser", silent: true, type: "inpaint", fields: { model: "flux-pro/v1/erase", size: "auto" }, wires: { image: "wide", mask: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  // A reference model the list calls text-to-image, and a try-on model with both of its pictures.
+  { id: "klein", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024x1024" }, wires: { image: "wide", image2: "tall" }, want: { imageDataUrl: ["wide", "tall"] } },
+  { id: "try-on", type: "edit", fields: { model: "bria/virtual-try-on", size: "auto" }, wires: { image: "tall", image2: "wide" }, want: { imageDataUrl: ["tall", "wide"] } },
+  // "match source" sends the listed shape nearest to the picture. A saved card without that wish keeps its shape.
+  { id: "wide", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024", matchSource: true }, wires: { image: "wide" }, want: { size: "1280*720" } },
+  { id: "tall", type: "edit", fields: { model: "gpt-image-2.6-flare", size: "2k", aspect: "1:1", matchSource: true }, wires: { image: "tall" }, want: { size: "2k", aspect_ratio: "9:16" } },
+  { id: "tall inpaint", type: "inpaint", fields: { model: "bria-fibo", size: "1:1", matchSource: true }, wires: { image: "tall", mask: "tall" }, want: { size: "9:16" } },
+  { id: "auto", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "1:1", matchSource: true }, wires: { image: "tall" }, want: { aspect_ratio: "auto" } },
+  { id: "auto to klein", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "auto" }, wires: { image: "wide" }, pick: "flux-2-klein-4b", want: { size: "1280*720" } },
+  // The shape someone chose stays when the model changes. "auto" as the one size next to an aspect is no wish for the source shape.
+  { id: "kept shape", type: "edit", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "9:16" }, wires: { image: "wide" }, pick: "nano-banana-3", want: { aspect_ratio: "9:16" } },
+  { id: "kept square", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "1:1" }, wires: { image: "wide", mask: "wide" }, pick: "bria-fibo", want: { size: "1:1" } },
+  { id: "kept, wired", type: "edit", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "9:16" }, wires: { image: "wide", model: "text:nano-banana-3" }, want: { model: "nano-banana-3", aspect_ratio: "9:16" } },
+  { id: "auto, wired", type: "edit", fields: { model: "pruna-ai/p-image/edit", size: "auto", aspect: "match_input_image" }, wires: { image: "wide", model: "text:flux-2-klein-4b" }, want: { model: "flux-2-klein-4b", size: "1280*720" } },
+  // The nearest shape comes first, then the number of pixels. A picture that never loads leaves the saved shape, and holds up no result.
+  { id: "small start", type: "edit", fields: { model: "z-image-turbo-image-to-image", size: "256*256", matchSource: true }, wires: { image: "wide" }, want: { size: "1280*720" } },
+  { id: "large start", type: "edit", fields: { model: "seedream-v4.5", size: "1920x1920", matchSource: true }, wires: { image: "tall" }, want: { size: "2304x4096" } },
+  { id: "linked", type: "image", fields: { model: "nano-banana-2", size: "1k" } },
+  { id: "slow link", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024", matchSource: true }, wires: { image: "step:linked:image" }, want: { size: "1024*1024" } },
+  { id: "slow upscale", type: "edit", fields: { model: "topaz-image-upscale", size: "scale" }, wires: { image: "step:linked:image" }, want: { imageDataUrl: "https://slow.test/a.png" } },
+  { id: "saved square", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
+  { id: "saved without size", type: "edit", fields: { model: "flux-2-klein-4b" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
+  // Models take PNG, JPEG or WebP. Other pictures are drawn to a PNG, and Resize keeps what is see-through.
+  { id: "vector logo", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "svg", image2: "wide" }, want: { imageDataUrl: ["data:image/png;base64,", "wide"] } },
+  { id: "gif still", type: "ivideo", fields: { model: "vidu-q4" }, wires: { image: "gif" }, want: { imageDataUrl: "data:image/png;base64," } },
+  { id: "webp", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "sticker" }, want: { imageDataUrl: "sticker" } },
+  { id: "small sticker", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "sticker" }, resize: { mode: "fit", width: 80 }, want: { imageDataUrl: "data:image/png;base64," } },
+  // The settings a model declares can be set on the card. One that stops applying is not sent, and what only the saved graph knows stays.
+  { id: "draft", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k" }, set: [["quality", "low"], ["output_format", "jpeg"], ["output_compression", "70"], ["background", "opaque"], ["background", ""]],
+    want: { quality: "low", output_format: "jpeg", output_compression: 70, background: undefined, complexity: undefined } },
+  { id: "png again", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k" }, set: [["output_format", "jpeg"], ["output_compression", "70"], ["output_format", "png"]], want: { output_format: "png", output_compression: undefined } },
+  { id: "upscale", type: "edit", fields: { model: "topaz-image-upscale", size: "scale" }, wires: { image: "wide" }, set: [["upscale_factor", "4"], ["topaz_model", "Bloom"], ["bloom_creativity", "7"], ["topaz_model", "CGI"]],
+    want: { size: "scale", topaz_model: "CGI", upscale_factor: 4, bloom_creativity: undefined } },
+  { id: "layers", type: "edit", fields: { model: "nano-banana-3", size: "1k", modelOpts: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k" } }, wires: { image: "wide" }, set: [["enable_web_search", true], ["system_prompt", "Be brief."]],
+    want: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k", enable_web_search: true, system_prompt: "Be brief." } },
+  // Every picture of a run goes on through the second output, the picked one through the first.
+  { id: "several", type: "image", fields: { model: "nano-banana-2", size: "1k", variations: "3" }, want: { n: 3 } },
+  { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot", "dot", "wide"] } },
+  { id: "one of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:image" }, want: { imageDataUrl: "dot" } },
+];
+// Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
+const OFFERED = {
+  image: ["meta/muse-image/text-to-image", "bytedance/seedream-v5.5/edit", "flux-2-klein-4b"],   // seedream's tags say it also starts from text
+  edit: ["sam3-image", "qwen-image-2.1/edit", "flux-2-klein-4b", "bria/product-holding", "bria/rmbg-3"],
+  inpaint: ["flux-pro/v1/erase", "pruna-ai/p-image/edit"],
+  tvideo: ["ltx-2-19b"], ivideo: ["kandinsky6-lite", "vidu-q4", "davinci-magihuman", "alibaba/wan-3.0/reference-to-video"], vedit: ["wan-22-animate", "blackforestlabs/flux-3/edit-video", "veed/lipsync-v2"],
+  lipsync: ["kling-v2-avatar-standard", "longcat-avatar-1.6", "music-video-generator", "heygen/avatar-6"],
+};
+const HIDDEN = {
+  image: ["sam3-image", "qwen-image-2.1/edit", "bria/virtual-try-on", "flux-pro/v1/vto", "flux-pro/v1/erase"], edit: ["flux-pro/v1/erase"], inpaint: ["flux-2-klein-4b"],
+  tvideo: ["music-video-generator"], ivideo: ["wan-22-animate", "kling-v2-avatar-standard", "longcat-avatar-1.6", "music-video-generator", "heygen/avatar-6"],
+  vedit: ["heygen/avatar-6"], lipsync: ["wan-22-animate", "veed/lipsync-v2"],
+};
+const offers = (where, lists) => { for (const [type, ids] of Object.entries(lists)) {
+  for (const id of OFFERED[type]) ok(ids.includes(id), `${where}: ${type} offers ${id}`);
+  for (const id of HIDDEN[type]) ok(!ids.includes(id), `${where}: ${type} leaves out ${id}`);
+} };
+// A saved card keeps a model its picker no longer offers, and says where it runs.
+const KEPT = [["image", "sam3-image", "This model needs a picture. Use it on the Edit step."], ["edit", "flux-pro/v1/erase", "This model needs a brushed area. Use it on the Inpaint step."],
+  ["ivideo", "kling-v2-avatar-standard", "This model needs a sound. Use it on the Avatar / lipsync step."], ["ivideo", "wan-22-animate", "This model needs a video. Use it on the Video edit step."],
+  ["vedit", "veed/lipsync-v2", ""], ["vedit", "heygen/avatar-6", "This model needs a sound. Use it on the Avatar / lipsync step."], ["edit", "google/virtual-try-on", "needs 2 images (person, garment)"], ["edit", "qwen-image-2.1/edit", ""]];
+
+const APP = '<div id="app-inputs"></div><div class="run-row"><button id="app-run">Run</button></div><div id="app-status"></div><div id="app-output"></div>';
+// The player picks with its own copy of the rules.
+const PLAY = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const suits = vm.runInNewContext(PLAY.slice(PLAY.indexOf("const INPAINT_OK = {"), PLAY.indexOf("function isDecisionRaw(m)")) + "; modelSuits", { isDecisionRaw: () => false });
+offers("player", Object.fromEntries(Object.keys(OFFERED).map((type) => [type, LISTS[/video$|vedit|lipsync/.test(type) ? "video" : "image"].filter((m) => suits(type, m)).map((m) => m.id)])));
+
+await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open }) => {
+  const graph = CASES.map((c) => ({ ...c, name: c.id, fields: { ...(c.silent ? {} : { prompt: c.id }), ...c.fields } }));
+  const rounds = async (where, start) => {
+    const seen = [];
+    for (let i = 0; i < 4; i++) { if (i === 2) await until("!!window.NanoodleEngine"); await run(`useLibrary(${i > 1}), 0`); await run(`Promise.race([${start}, new Promise((r) => setTimeout(r, 30000))]).then(() => 0)`); seen.push(JSON.parse(await run("sent()"))); }
+    ok(await run("byLibrary") > 0, where + ": the later runs used the bundled library");
+    for (const c of CASES) {
+      const mine = seen.map((posts) => posts.filter((p) => c.silent ? p.model === (c.pick || c.fields.model) : p.prompt === c.id));
+      ok(mine.every((p) => p.length === 1), `${where}, ${c.id}: sent once in each run, not ${mine.map((p) => p.length)}`);
+      ok(new Set(mine.map((p) => JSON.stringify(p[0], Object.keys(p[0] || {}).sort()))).size === 1, `${where}, ${c.id}: the built-in senders and the library send the same request: ${JSON.stringify(mine)}`);
+      for (const [key, value] of Object.entries(c.want || {})) for (const [p] of mine) if (p && JSON.stringify(p[key]) !== JSON.stringify(value)) { ok(false, `${where}, ${c.id}: ${key} is ${JSON.stringify(p[key])}, not ${JSON.stringify(value)}`); break; }
+    }
+  };
+
+  await open("/", "typeof catalogs !== 'undefined' && ['image', 'video'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
+  await run(`pictures(), applyGraphData(graphOf(${JSON.stringify(graph)})), 0`);
+  await run(`for (const c of ${JSON.stringify(CASES.filter((c) => c.pick))}) { byId(c.id).el.querySelector(".modelpick").click(); picker.onPick(c.pick); closePicker(); }`);
+  ok(await run(`["cutout", "eraser", "card"].map((id) => byId(id).el.querySelector("[data-instruction]").hidden).join()`) === "true,true,false", "editor: the instruction box is hidden for models that take none");
+  offers("editor", JSON.parse(await run(`JSON.stringify(Object.fromEntries(${JSON.stringify(Object.keys(OFFERED))}.map((type) => { const t = NODE_TYPES[type]; return [type, catalogs[t.modelKind].filter((m) => passesFilter(m, t.modelFilter)).map((m) => m.id)]; })))`)));
+  const cards = JSON.parse(await run(`{ const at = graph.nodes.length; ${JSON.stringify(KEPT)}.forEach(([type, model]) => addNode(type, 3000, 0, { model })); const all = graph.nodes.slice(at); const out = all.map((n) => [n.fields.model, n.el.querySelector("[data-mw]").textContent]); deleteNodes(all.map((n) => n.id)); JSON.stringify(out); }`));
+  KEPT.forEach(([type, model, note], i) => ok(cards[i][0] === model && cards[i][1].replace("⚠ ", "") === note, `editor: a saved ${type} card keeps ${model} and says "${note}", not ${JSON.stringify(cards[i])}`));
+  // A new card follows its picture; the card shows it, prices a size that is still open as a floor, and lets go when a shape is picked.
+  const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll("[data-df]")].pop();
+      const row = [n.fields.aspect || n.fields.size, shape.selectedOptions[0].text, n.el.querySelector("[data-mp]").textContent.startsWith("from "), !!n.fields.matchSource]; if (type === "edit") { shape.value = shape.options[2].value; shape.dispatchEvent(new Event("change")); row.push(!!n.fields.matchSource); } deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
+  // The second output is drawn when there can be several pictures, and only steps that take a list accept its wire.
+  const ports = JSON.parse(await run(`(() => { const row = (n) => [...n.el.querySelectorAll('.port[data-dir="out"]')].map((x) => x.dataset.port).join(), out = [row(byId("several"))];
+    const n = addNode("image", 3000, 0, { model: "nano-banana-2" }); out.push(row(n)); const v = n.el.querySelector('[data-df="variations"]'); v.value = "2"; v.dispatchEvent(new Event("change")); out.push(row(n));
+    const made = [n]; const to = (type, port) => { const x = addNode(type, 3400, 0, {}); made.push(x); return connect(n.id, "images", x.id, port); };
+    out.push(to("edit", "image"), to("decide", "img1"), to("llm", "img1"), to("ivideo", "image"), to("resize", "image"));
+    v.value = "1"; v.dispatchEvent(new Event("change")); out.push(row(n)); deleteNodes(made.slice(1).map((x) => x.id)); updateNodePrice(n); out.push(row(n)); deleteNodes([n.id]); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(ports) === JSON.stringify(["image,images", "image", "image,images", true, true, true, false, false, "image,images", "image"]), "editor: the output for all pictures: " + JSON.stringify(ports));
+  // The options panel: set by hand on the cards above, prices that follow, and the same numbers in the player.
+  await run(`window.setOpt = (n, key, v) => { const x = n.el.querySelector('[data-of="' + key + '"]'); if (!x) return; if (x.type === "checkbox") x.checked = v; else x.value = v; x.dispatchEvent(new Event(x.type === "checkbox" ? "change" : "input")); };
+    for (const c of ${JSON.stringify(CASES.filter((c) => c.set))}) for (const [k, v] of c.set) setOpt(byId(c.id), k, v)`);
+  const panel = JSON.parse(await run(`(() => { const out = [["image", "ideogram/v4/fast", "rendering_speed", "TURBO"], ["image", "nano-banana-3", "enable_web_search", true], ["edit", "topaz-image-upscale", "topaz_model", "Wonder 4"], ["edit", "bria/rmbg-3", "", ""]].map(([type, model, key, v]) => {
+      const n = addNode(type, 3000, 0, { model }), price = () => n.el.querySelector("[data-mp]").textContent, row = [[...n.el.querySelectorAll("[data-of]")].map((x) => x.dataset.of).join(), "modelOpts" in n.fields, price()]; setOpt(n, key, v); row.push(price(), nodeUnitUsd(n)); deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(panel) === JSON.stringify([["rendering_speed", false, "$0.010/img", "$0.005/img", 0.00525], ["thinking_level,enable_web_search,output_format,background,system_prompt", false, "$0.036/img", "$0.050/img", 0.04952],
+    ["topaz_model,output_format,upscale_factor", false, "from $0.080/img", "from $0.100/img", 0.1], ["", false, "$0.018/img", "$0.018/img", 0.018]]), "editor: the options panel and its prices: " + JSON.stringify(panel));
+  const priced = LISTS.image.flatMap((m) => ["rendering_speed", "topaz_model"].flatMap((k) => (m.supported_parameters[k] || []).flatMap((v) => m.supported_parameters.resolutions.map((size) => [m.id, size, { [k]: v }]))));
+  const inEditor = JSON.parse(await run(`JSON.stringify(${JSON.stringify(priced)}.map((x) => imageUnitUsd(...x)))`)), usd = vm.runInNewContext(PLAY.slice(PLAY.indexOf("function blockTariffUsd("), PLAY.indexOf("// Live Choice/Text value on a field in-port")) + "; (m, size, opts) => imageUsd(imagePricing(m.pricing, opts), size, 1)");
+  ok(priced.length > 20 && priced.every(([id, size, opts], i) => inEditor[i] > 0 && usd(LISTS.image.find((m) => m.id === id), size, opts) === inEditor[i]), "the player prices a setting like the editor");
+  ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
+  await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))})`);
+  ok(await run(`byId("slow upscale").el.dataset.status`) === "done", "editor: the result of an upscale is shown although the size of its source never came");
+  // A shape picked on a card whose model comes from a wire counts as well, though the typed model still says "auto".
+  const wired = JSON.parse(await run(`(() => { const n = byId("auto, wired"), pick = (v) => { const x = n.el.querySelector('[data-df="size"]'); x.value = v; x.dispatchEvent(new Event("change")); refreshDims(n); return [n.el.querySelector('[data-df="size"]').selectedOptions[0].text, effectiveModelFields(n).size]; }; return JSON.stringify([pick("720*1280"), pick("match_source")[0]]); })()`));
+  ok(JSON.stringify(wired) === '[["720*1280","720*1280"],"match source"]', "editor: a shape picked for a wired model stays: " + JSON.stringify(wired));
+  // Without the model list the general sizes stand in. They are no reason to change the saved one, and a pick there ends "match source".
+  const offline = JSON.parse(await run(`(() => { const lists = catalogs.image; catalogs.image = []; const n = addNode("edit", 3000, 0, { model: "flux-2-klein-4b", size: "1024*1024", matchSource: true }), size = n.el.querySelector('[data-df="size"]'), out = [n.fields.size];
+    size.value = "1536x1024"; size.dispatchEvent(new Event("change")); out.push(n.fields.size, !!n.fields.matchSource); deleteNodes([n.id]); catalogs.image = lists; return JSON.stringify(out); })()`));
+  ok(JSON.stringify(offline) === '["1024*1024","1536x1024",false]', "editor: sizes without a model list: " + JSON.stringify(offline));
+
+  // AI text and Decide get every picture of the list too.
+  await run(`applyGraphData({ v: 1, nodes: [{ id: "set", type: "image", x: 0, y: 0, fields: { model: "nano-banana-2", size: "1k", variations: "3", prompt: "set" } }, { id: "llm", type: "llm", x: 400, y: 0, fields: { model: "some/vision-model", prompt: "which?" } }, { id: "pick", type: "decide", x: 800, y: 0, fields: { question: "which?" } }],
+    links: ["llm", "pick"].map((to) => ({ id: "l" + to, from: { node: "set", port: "images" }, to: { node: to, port: "img1" } })) }), 0`);
+  for (const lib of [false, true]) {
+    await run(`useLibrary(${lib}), asked.length = 0, runGroup(["llm", "pick"]).then(() => 0)`);
+    const counts = JSON.parse(await run(`JSON.stringify(asked.map((b) => (b.match(/data:image|"b64|;base64,/g) || []).length).filter(Boolean))`));
+    ok(counts.length >= 2 && counts.every((n) => n >= 3), `editor: AI text and Decide receive all three pictures (library ${lib}): ${counts}`);
+  }
+  await run("posts.length = 0");
+  // A photo someone adds: the graph and the card hold a small copy, a run sends the large one. That lasts over a reload, and without it the small copy runs.
+  // The eraser takes 4 megapixels at most, MoGe 2048 px a side and DreamActor 1920 × 1080, so they get less. Models billed by area are priced by the photo.
+  const photoGraph = { v: 1, nodes: [{ id: "photo", type: "upload", x: 0, y: 0, fields: {} }, { id: "both", type: "edit", x: 400, y: 0, fields: { model: "nano-banana-3", size: "1k", prompt: "both" } }, { id: "brush", type: "inpaint", x: 800, y: 0, fields: { model: "flux-pro/v1/erase", size: "auto" } },
+    { id: "big", type: "edit", x: 400, y: 600, fields: { model: "topaz-image-upscale", size: "scale", prompt: "big", modelOpts: { topaz_model: "Bloom" } } },
+    { id: "mend", type: "edit", x: 800, y: 600, fields: { model: "topaz/restore/image", size: "source" } }, { id: "clip", type: "vupload", x: 0, y: 1200, fields: { video: "data:video/mp4;base64,AAAA" } }, { id: "dance", type: "vedit", x: 400, y: 1200, fields: { model: "bytedance/dreamactor-v2", prompt: "dance" } },
+    { id: "depth", type: "model3d", x: 1200, y: 0, fields: { model: "microsoft/moge-3" } }],
+    links: ["both", "big", "mend", "dance", "depth"].map((to) => ({ id: "l" + to, from: { node: "photo", port: "image" }, to: { node: to, port: "image" } })).concat({ id: "lclip", from: { node: "clip", port: "video" }, to: { node: "dance", port: "video" } }) };
+  const line = (id) => run(`byId("${id}").el.querySelector("[data-picsize]")?.textContent`), runPhoto = async () => { await run(`runGroup(["both", "brush", "big", "mend", "dance", "depth"]).then(() => 0)`); return await run("widths()"); };
+  await run(`applyGraphData(${JSON.stringify(photoGraph)}), 0`);
+  await run(`addPhoto(byId("photo").el.querySelector("[data-upfile]")).then(() => addPhoto(byId("brush").el.querySelector("[data-upfile]"))).then(() => 0)`);
+  await until(`["photo", "brush"].every((id) => byId(id).fields.image)`);
+  const LARGE = '{"big":[3000],"both":[3000],"dance":[1620],"flux-pro/v1/erase":[2505,2505],"microsoft/moge-3":[2048],"topaz/restore/image":[3000]}', SMALL = LARGE.replace(/\d{4}/g, "1024"), keep = await run(`byId("brush").fields.mask = P.tall, JSON.stringify(serializeGraph())`);
+  for (const [i, engine] of ["the built-in senders", "the library"].entries()) { await run(`useLibrary(${!!i}), 0`); for (const n of [1, 2]) { const got = await runPhoto(); ok(got === LARGE, `editor: run ${n} by ${engine} sends the whole photo and a mask that fits, not ${got}`); } }
+  ok(await run("pictureSize(byId('photo').fields.image).then(String)") === "1024,683" && !/3000/.test(keep) && keep.length < 9e5, "editor: the graph holds the small copy only");
+  ok(await line("photo") === "3000 × 2000" && await line("brush") === "3000 × 2000", "editor: the card shows the size a run uses, not " + await line("photo"));
+  const areaPrices = `JSON.stringify(["big", "mend", "depth"].map((id) => [nodeUnitUsd(byId(id)), byId(id).el.querySelector("[data-mp]").textContent]))`;
+  ok(await run(areaPrices) === '[[0.96,"from $0.960/img"],[0.16,"from $0.160/img"],[0.045,"$0.045"]]', "editor: models billed by area are priced by the photo, not " + await run(areaPrices));
+  ok(await run(`{ const n = addNode("model3d", 3000, 0, { model: "microsoft/moge-3" }), said = n.el.querySelector("[data-mp]").textContent; deleteNodes([n.id]); said; }`) === "from $0.015", "editor: MoGe without a known picture says from");
+  await open("/", "typeof catalogs !== 'undefined' && catalogs.image?.length > 0 && !!window.crypto");
+  await run(`useLibrary(false), applyGraphData(${keep}), 0`);
+  let got = await runPhoto(); ok(got === LARGE, "editor: a reopened graph still sends the whole photo, not " + got);
+  await run(`new Promise((r) => { const q = indexedDB.deleteDatabase("nanoodle-pictures"); q.onsuccess = q.onerror = () => r(0); }).then(() => (applyGraphData(${keep}), 0))`);
+  got = await runPhoto(); ok(got === SMALL, "editor: with the browser store cleared the small copy runs: " + got);
+  await until(`byId("photo").el.querySelector("[data-picsize]")?.textContent === "1024 × 683"`, 5000).catch(() => ok(false, "editor: the card shows the small size when only that is left"));
+
+  await open("/play.html", "!!window.NoodleApp?.mount");
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = graphOf(${JSON.stringify(graph.map((c) => c.set ? { ...c, fields: { ...c.fields, modelOpts: Object.fromEntries(Object.entries(c.want).filter(([k]) => k !== "size")) } } : c))}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
+  for (const c of CASES.filter((c) => c.pick)) {
+    const box = `[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(${JSON.stringify(c.id)})).querySelector(".modelsel")`;
+    await until(`{ const x = ${box}; x.focus(); const o = x.closest(".modelpick").querySelector('[data-id="${c.pick}"]'); if (o) { o.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); x.blur(); } !!o; }`, 10000);
+  }
+  const shapes = `JSON.stringify(["wide", "tall", "saved square"].map((id) => [...[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(" " + id)).querySelectorAll("select")].filter((x) => !x.closest(".field").hidden).map((x) => x.selectedOptions[0].text)))`;
+  await until(`${shapes} === '[["match source"],["2k","match source"],["1024*1024"]]'`, 5000).catch(async () => ok(false, "player: the size control shows what will be sent, not " + await run(shapes)));
+  await until(`[...document.querySelectorAll("textarea")].filter((x) => x.closest(".field").hidden).length === 3`, 5000).catch(() => ok(false, "player: the instruction is not asked for when the model takes none"));
+  const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
+  await rounds("player", pressRun);
+  await open("/play.html", "!!window.NoodleApp?.mount");
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...photoGraph, nodes: photoGraph.nodes.filter((n) => n.id !== "depth"), links: photoGraph.links.filter((l) => l.to.node !== "depth") })}; NoodleApp.mount(), 0`);   // 3D models run in the editor only
+  await run(`[...document.querySelectorAll('#app-inputs input[type="file"]')].reduce((done, x) => done.then(() => (x.__mask = P.tall, addPhoto(x))), Promise.resolve()).then(() => 0)`);
+  await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
+  await until(`/1\\.46/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
+  await run(pressRun); got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
+}).catch((e) => ok(false, e.message));
+console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);
+process.exit(failed ? 1 : 0);

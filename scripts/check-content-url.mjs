@@ -222,23 +222,45 @@ async function playScrub() {
   assertNoSecrets(errors.join("\n"), ["grok1", "grok-imagine"]);
 }
 
-async function playOverCap() {
-  console.log("\nplay built-in: an over-cap body with no redirect is refused locally");
-  let pulled = false;
-  const fetch = chainFetch(async () => {
-    const res = rawRes({ status: 200, headers: { "content-type": "video/mp4", "content-length": "4900000" }, body: "not-inlined" });
-    const real = res.arrayBuffer;
-    res.arrayBuffer = async () => { pulled = true; return real(); };
-    return res;
-  });
-  const app = loadEngine((ctx) => { ctx.fetch = fetch; });
-  const errors = [];
-  await app.runGraph(app.materialize({ nodes: [node("open", "tvideo", { model: "grok-imagine-video-1.5-lite", prompt: "a boat" })], links: [] }), {
-    onStatus: (id, kind, msg) => { if (kind === "error") errors.push(String(msg)); },
-  });
-  ok(/too large to send inline/.test(errors[0] || "") && /did not redirect/.test(errors[0] || ""), "over-cap content is refused (" + (errors[0] || "") + ")");
-  ok(!pulled, "the over-cap body is not downloaded");
-  assertNoSecrets(errors.join("\n"), ["grok1", "not-inlined"]);
+// Only a request body has a size limit. A finished clip is delivered whatever it weighs, and the next step that
+// would have to send it checks the size before anything else is paid.
+async function playLargeFile() {
+  console.log("\nplay built-in: a 9 MB file is delivered, and only sending it on is refused");
+  const big = new Uint8Array(9e6); big.set(MP4);
+  const fetch = chainFetch(async () => rawRes({ status: 200, headers: { "content-type": "video/mp4", "content-length": String(big.length) }, body: big }));
+  const app = loadEngine((ctx) => { ctx.fetch = (u, init) => String(u).startsWith("blob:") ? globalThis.fetch(u) : fetch(u, init); });
+  const { errors, outs } = await playOnce(app, app.materialize(chainGraph()));
+  const url = String(outs.open && outs.open.video), file = url.startsWith("blob:") ? await (await globalThis.fetch(url)).blob() : new Blob();
+  ok(file.size === big.length && file.type === "video/mp4", "the paid clip is kept whole as a blob: file (" + url.slice(0, 40) + ", " + file.size + " bytes, " + file.type + ")");
+  ok(errors.length === 1 && /4 MB/.test(errors[0]) && videoPosts(fetch.seen).length === 1, "the step that would send it on stops before its paid request (" + errors.join(" | ") + ")");
+  assertNoSecrets(errors.join("\n"), ["grok1"]);
+}
+
+// A status reply signs its links (expires + sig). Such a link needs no key, so nothing is fetched and the next step gets it.
+async function playSignedLink() {
+  console.log("\nplay built-in: a signed content link is used as it is");
+  const soon = Math.floor(Date.now() / 1000) + 86400;
+  const run = async (link, content) => {
+    const inner = chainFetch(content);
+    let first = true;
+    const fetch = async (url, init) => {
+      if (first && new URL(String(url), "https://nano-gpt.com").pathname === "/api/video/status") { first = false; await inner(url, init); return jsonRes({ data: { status: "COMPLETED", output: { video: { url: link } } } }); }
+      return inner(url, init);
+    };
+    const app = loadEngine((ctx) => { ctx.fetch = fetch; });
+    return { ...(await playOnce(app, app.materialize(chainGraph()))), seen: inner.seen };
+  };
+  for (const base of ["", "https://nano-gpt.com"]) {
+    const { errors, outs, seen } = await run(base + RELATIVE + "&expires=" + soon + "&sig=abc123", async () => opaqueRedirect());
+    const link = CONTENT + "&expires=" + soon + "&sig=abc123";
+    ok(!errors.length && outs.open && outs.open.video === link, "the clip's address is the signed link (" + errors.join(" | ") + ")");
+    ok(!contentCalls(seen).length, "the signed link is not fetched with the key");
+    ok((bodyOf(videoPosts(seen)[1]) || {}).videoUrl === link, "the next step sends the link, not the file");
+  }
+  for (const [what, query] of [["expired", "&expires=1000&sig=abc123"], ["without expires", "&sig=abc123"], ["without sig", "&expires=" + soon]]) {
+    const { errors, seen } = await run(RELATIVE + query, async () => opaqueRedirect());
+    ok(errors.some((e) => /finished job is saved/.test(e)) && contentCalls(seen).length === 1, "a link " + what + " is still read with the key, and a hidden redirect still stops");
+  }
 }
 
 async function playInline() {
@@ -338,7 +360,7 @@ async function engineUnits(E) {
   }
   {
     // The engine hands over a finished file of any size. Only a request body has a limit, and the
-    // next step meets it before anything is sent. (The pages use their own resolver, capped above.)
+    // next step meets it before anything is sent.
     const big = new Uint8Array(4900000);
     big.set(MP4);
     const sent = [];
@@ -636,7 +658,7 @@ async function playBodyRead() {
     const res = rawRes({ status: 200, headers: { "content-type": "video/mp4" }, body: MP4 });
     if (fails) {
       fails--;
-      res.arrayBuffer = async () => { throw new Error("read failed " + KEY + " " + PRESIGNED); };
+      res.blob = async () => { throw new Error("read failed " + KEY + " " + PRESIGNED); };
     }
     return res;
   });
@@ -696,64 +718,6 @@ async function engineKeyHeaders() {
     const without = [CONTENT, "https://nano-gpt.com/api/tts/content?runId=1", "https://nano-gpt.com/v1/media/content?id=1", "https://nano-gpt.com.evil.example/api/v1/chat/completions", "https://files.example/x"];
     for (const url of without) await wrapper(url, { headers: both });
     ok(seen.length === without.length && seen.every((r) => header(r.headers, "x-api-key") === undefined), file + ": content reads and other origins never get x-api-key");
-  }
-}
-
-async function playStreamCap() {
-  console.log("\nplay built-in: a chunked body with no length stops at the cap");
-  {
-    let pulled = 0;
-    let cancelled = false;
-    const chunk = 256 * 1024;
-    const fetch = chainFetch(async () => {
-      const res = rawRes({ status: 200, headers: { "content-type": "video/mp4" }, body: "" });
-      res.body = {
-        getReader() {
-          return {
-            async read() {
-              if (cancelled || pulled >= 12 * 1024 * 1024) return { done: true, value: undefined };
-              pulled += chunk;
-              return { done: false, value: new Uint8Array(chunk) };
-            },
-            async cancel() { cancelled = true; },
-            releaseLock() {},
-          };
-        },
-        cancel: async () => { cancelled = true; },
-      };
-      return res;
-    });
-    const app = loadEngine((ctx) => { ctx.fetch = fetch; });
-    const run = await playOnce(app, app.materialize({ nodes: [node("n", "tvideo", { model: "grok-imagine-video-1.5-lite", prompt: "a boat" })], links: [] }));
-    ok(/too large to send inline/.test(run.errors[0] || ""), "a body with no length is refused at the cap (" + (run.errors[0] || "") + ")");
-    ok(pulled < 8 * 1024 * 1024, "the unread tail is not buffered (pulled " + pulled + ")");
-    ok(cancelled, "the reader is cancelled");
-    assertNoSecrets(run.errors.join("\n"));
-    ok(keyedNanoodle(fetch.seen).length === 0, "the capped read sends no user key to nanoodle.com");
-  }
-  {
-    const bytes = Uint8Array.from([0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
-    const fetch = chainFetch(async () => {
-      const res = rawRes({ status: 200, headers: { "content-type": "video/mp4" }, body: bytes });
-      res.body = {
-        getReader() {
-          let sent = false;
-          return {
-            async read() {
-              if (sent) return { done: true, value: undefined };
-              sent = true;
-              return { done: false, value: bytes };
-            },
-            async cancel() {},
-            releaseLock() {},
-          };
-        },
-      };
-      return res;
-    });
-    const app = loadEngine((ctx) => { ctx.fetch = fetch; });
-    const run = await playOnce(app, app.materialize({ nodes: [node("n", "tvideo", { model: "grok-imagine-video-1.5-lite", prompt: "a boat" })], links: [] }));
-    ok(run.errors.length === 0 && String(run.outs.n && run.outs.n.video || "").startsWith("data:video/mp4;base64,"), "a short chunked body is still inlined (" + (run.errors[0] || "") + ")");
   }
 }
 
@@ -854,14 +818,14 @@ async function playImageOpaque() {
 }
 
 async function parentStreamCap() {
-  console.log("\nplay parent: a content read stops streaming at the inline cap");
+  console.log("\nplay parent: a content read has room for a large clip, and a runaway reply is cut off");
+  let size = 12;   // MB
+  const MB = new Uint8Array(1024 * 1024);
   const replies = [];
   const frameWin = { postMessage(msg) { replies.push(msg); } };
   let apiListener = null, context;
   let pulled = 0;
   let cancelled = false;
-  let reads = 0;
-  const chunk = 256 * 1024;
   loadEngine((ctx) => {
     context = ctx;
     const doc = ctx.document;
@@ -884,9 +848,9 @@ async function parentStreamCap() {
     ctx.fetch = async (url, init = {}) => {
       const u = new URL(String(url), "https://nano-gpt.com");
       if (u.pathname !== "/api/generate-video/content") return jsonRes({ data: [] });
-      ok(init.redirect === "manual", "capped content read stays redirect:manual");
-      ok(header(init.headers, "authorization") === "Bearer " + KEY, "capped content read keeps Authorization");
-      ok(!header(init.headers, "x-api-key"), "capped content read does not send x-api-key");
+      ok(init.redirect === "manual", "the content read stays redirect:manual");
+      ok(header(init.headers, "authorization") === "Bearer " + KEY, "the content read keeps Authorization");
+      ok(!header(init.headers, "x-api-key"), "the content read does not send x-api-key");
       return {
         ok: true,
         status: 200,
@@ -896,10 +860,9 @@ async function parentStreamCap() {
           getReader() {
             return {
               async read() {
-                reads++;
-                if (cancelled || pulled >= 12 * 1024 * 1024) return { done: true, value: undefined };
-                pulled += chunk;
-                return { done: false, value: new Uint8Array(chunk) };
+                if (cancelled || pulled >= size) return { done: true, value: undefined };
+                pulled++;
+                return { done: false, value: MB };
               },
               async cancel() { cancelled = true; },
               releaseLock() {},
@@ -913,15 +876,15 @@ async function parentStreamCap() {
   ok(typeof apiListener === "function", "captured the trusted iframe bridge");
   vm.runInContext("pushAuthToApp()", context);
   const [auth] = replies.splice(0);
-  await apiListener({
-    source: frameWin,
-    data: { type: "__api__", credential:auth.credential, id: 9, url: "https://nano-gpt.com" + RELATIVE, method: "GET" },
-  });
+  const data = { type: "__api__", credential:auth.credential, id: 9, url: "https://nano-gpt.com" + RELATIVE, method: "GET" };
+  await apiListener({ source: frameWin, data });
+  const file = replies.splice(0)[0] || {};
+  ok(file.ok && file.body && file.body.byteLength === 12 * MB.length && !cancelled, "a 12 MB clip reaches the preview (" + (file.error || "") + ")");
+  size = 1000; pulled = 0;
+  await apiListener({ source: frameWin, data });
   const reply = replies[0] || {};
-  ok(/inline cap/.test(reply.error || ""), "the bridge reports the cap instead of the whole file (" + (reply.error || "") + ")");
-  ok(pulled < 8 * 1024 * 1024, "the unread tail is not buffered (pulled " + pulled + ")");
-  ok(cancelled, "the bridge cancels the reader");
-  ok(reads > 1 && reads < 40, "the bridge pulled more than one chunk and then stopped (reads " + reads + ")");
+  ok(/over 256 MB/.test(reply.error || ""), "the bridge reports its cap (" + (reply.error || "") + ")");
+  ok(pulled < 300 && cancelled, "the rest is cancelled, not buffered (pulled " + pulled + " MB)");
   assertNoSecrets(JSON.stringify(reply));
   ok(!reply.body || reply.body.byteLength === 0, "the over-cap reply does not carry the buffered clip");
 }
@@ -930,7 +893,8 @@ const E = loadBundle();
 await playChain();
 await playReadableRedirect();
 await playScrub();
-await playOverCap();
+await playLargeFile();
+await playSignedLink();
 await playInline();
 await playPassthrough();
 await playVideoRetries();
@@ -940,7 +904,6 @@ await playSyncAudioUrl();
 await playBodyRead();
 await noKeyedNanoodle();
 await engineKeyHeaders();
-await playStreamCap();
 await parentContentRedirect();
 await parentStreamCap();
 await engineUnits(E);

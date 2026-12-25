@@ -28,6 +28,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { loadEngine, catalog } from "./play-engine.mjs";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -135,13 +136,8 @@ function loadAssigns(src, name) {
     return m[0];
   };
   const bundle = [
-    grab(/const VIDEO_IMG_ROLE_KEYS = \{[^}]*\};/, "VIDEO_IMG_ROLE_KEYS"),
-    grab(/const VIDEO_REF_PRICE_KEYS = \[[^\]]*\];/, "VIDEO_REF_PRICE_KEYS"),
-    grab(/const videoRefsModePriced = \(p\)=>[\s\S]*?;/, "videoRefsModePriced"),
-    grab(/const videoRefsModeOpt = \(m\)=>\{[^}]*\};/, "videoRefsModeOpt"),
-    grab(/const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
-    grab(/const VIDEO_LAST_FRAME_FAMILIES = \/[^\n]+\/i;/, "VIDEO_LAST_FRAME_FAMILIES"),
-    grab(/const VIDEO_REF_MAX = \[[\s\S]*?\];/, "VIDEO_REF_MAX"),
+    videoRules,
+    extractFn(IDX, "videoExtraPorts"),
     extractFn(IDX, "modelHasImageRole"),
     extractFn(IDX, "videoRefSpec"),
     "globalThis.__t = { modelHasImageRole, videoRefSpec, videoRefsPriced };",
@@ -154,7 +150,7 @@ function loadAssigns(src, name) {
       ivideo: { modelKind: "video" },
       vedit: { modelKind: "video" },
     },
-    catItem: (_kind, id) => MODELS[id] || null,
+    catItem: (_kind, id) => MODELS[id] ? { id, ...MODELS[id] } : null,
   };
   vm.createContext(ctx);
   new vm.Script(bundle, { filename: "index.html#video-image-roles" }).runInContext(ctx);

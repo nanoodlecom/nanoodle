@@ -54,7 +54,7 @@ const ctx = {
     `<div><label>${label}</label><textarea data-f="prompt" placeholder="${ph}"></textarea></div>`,
   audioRun: () => {},
   remixRun: () => {},
-  mountUpload: () => {},
+  mountUpload: () => {}, pictureSizeLine: () => "",
   mountMupload: () => {},
   seedOptionsHtml: () => "",
   optFlagHtml: () => "",
@@ -63,6 +63,8 @@ const ctx = {
   mountComment: () => {},
   mountEndpoint: () => {},
   endpointOutPort: () => ({ name: "text", type: "text" }),
+  model3dOutputPorts: () => [{ name: "model", type: "model3d" }],
+  endpointRouted: (n) => n,
   runEndpoint: () => {},
   runSpriteNode: () => {},
   commentBody: () => `<textarea data-f="text"></textarea>`,   // note textarea; nodeAcceptsType short-circuits on t.note so it's never a text sink

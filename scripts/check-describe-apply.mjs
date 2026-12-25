@@ -28,6 +28,7 @@
 import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -77,7 +78,7 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
+const COPILOT_FNS = ["splitBetween", "strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "wireEnds", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
@@ -86,6 +87,7 @@ function buildModule(src) {
     const MEDIA_KEYS = new Set(["image","audio","video","mask"]);
     // Port-name regexes lifted verbatim from index.html — validate()'s port check reads them.
     const IMG_PORT_RE = /^img\\d+$/, EDIT_IMG_RE = /^image\\d*$/, VID_PORT_RE = /^vid\\d+$/, AUD_PORT_RE = /^audio\\d*$/, REF_PORT_RE = /^ref\\d+$/;
+    ${videoRules}
     // Stubs of the live registry. validate() now derives a type's REAL ports from outputs/body/the
     // dynamic-port flags, so those must be present (the extracted functions are the logic under test,
     // not these shapes). bodies use single quotes so their attr quotes survive this template literal.
@@ -95,6 +97,7 @@ function buildModule(src) {
       choice:{ outputs:[{name:"text",type:"text"}], body:()=> "" },
       edit:{ modelKind:true, imageInputs:{multi:true}, outputs:[{name:"image",type:"image"}], body:()=> P("system")+P("prompt") },
       llm:{ modelKind:true, imageInputs:"vision", audioInput:"audio_input", outputs:[{name:"text",type:"text"}], body:()=> P("system")+P("prompt") },
+      decide:{ modelKind:true, inputs:[{name:"text",type:"text"}], outputs:[{name:"yes",type:"text"},{name:"no",type:"text"}], body:()=> P("question") },
       image:{ modelKind:true, outputs:[{name:"image",type:"image"}], body:()=> P("prompt") },
       tvideo:{ modelKind:true, refInputs:true, outputs:[{name:"video",type:"video"}], body:()=> P("prompt") },
       ivideo:{ modelKind:true, endFrame:true, outputs:[{name:"video",type:"video"}], body:()=> P("prompt") },
@@ -118,7 +121,7 @@ function buildModule(src) {
     // not the loop under test (sanitizeFields snaps against whatever table this yields).
     function dimDefs(type, model){
       if(type==="tvideo" || type==="ivideo") return [{ f:"duration", options:[["5","5"],["10","10"]], def:"5", known:true }];
-      if(type==="image" || type==="edit" || type==="inpaint") return [{ f:"size", options:[["1024x1024","1024x1024"],["512x512","512x512"]], def:"1024x1024", known:true }];
+      if(type==="image" || type==="edit" || type==="inpaint") return [{ f:"size", options:[["1024x1024","1024x1024"],["512x512","512x512"]], def:"1024x1024", known:true, shapes: type==="edit" ? [] : undefined }];
       return [];
     }
     function audioFields(t, it){ return []; }
@@ -210,6 +213,11 @@ function runInvariants(mod) {
       F.push(`SANITIZE: an out-of-catalog inpaint size survived (size=${JSON.stringify(inp.fields.size)})`);
     else if (String(inp.fields.size) !== "1024x1024")
       F.push(`SANITIZE: an out-of-catalog inpaint size snapped to ${JSON.stringify(inp.fields.size)} (want the catalog default)`);
+    // a described change that names a shape ends "match source"; one that doesn't keeps it, and a new card starts on it
+    const card = { model: "m", size: "1024x1024", matchSource: true }, plain = { model: "m", size: "1024x1024" };
+    const matches = [[{ ...card, size: "512x512" }, card], [{ ...card, prompt: "red" }, card], [{ model: "m" }], [{ ...plain, prompt: "red" }, plain], [{ ...plain, matchSource: "true" }, plain]]
+      .map(([fields, was]) => { const n = { id: "n6", type: "edit", fields: { ...fields } }; sanitizeFields(n, was && { fields: was }); return n.fields.matchSource === true; });
+    if (matches.join() !== "false,true,true,false,true") F.push(`SANITIZE: match source after a described change: ${matches}`);
     // vframes count over MAX_FRAMES → clamped
     const vf = { id: "n5", type: "vframes", fields: { frames: "20" } };
     sanitizeFields(vf);
@@ -252,12 +260,22 @@ function runInvariants(mod) {
     for (const w of ["n2.image>n3.image2", "n1.text>n3.model", "n7.video>n6.video", "n2.image>n7.ref1", "n1.text>n4.instructions"])
       if (errs(w).length) F.push(`WIRES: ${w} was refused (${errs(w)})`);
     if (!errs("n2.image>n3.image", "n5.image>n3.image").some((e) => /two wires/.test(e))) F.push("WIRES: two wires in one input were accepted");
-    const swap = (links, before) => replaceWires(L(...links), L(...before)).map((l) => l.from + ">" + l.to).join();
+    const fork = [{ id: "d", type: "decide", fields: { mode: "yesno", branch: true } }, ...["a", "b"].map((id) => ({ id, type: "llm", fields: {} })), { id: "v", type: "tts", fields: {} }];
+    const met = validate({ nodes: fork, links: L("d.yes>a.prompt", "d.no>b.prompt", "a.text>v.prompt", "b.text>v.prompt") }).errs;
+    if (met.length) F.push(`WIRES: the two sides of a Decide in one input were refused (${met})`);
+    const swap = (links, before) => replaceWires(L(...links), L(...before), [...nodes, ...fork]).map((l) => l.from + ">" + l.to).join();
+    const sides = ["d.yes>a.prompt", "d.no>b.prompt"], [a, b] = ["a.text>v.prompt", "b.text>v.prompt"];
     for (const [what, got, want] of [
       ["a new wire after the old one", swap(["n2.image>n3.image", "n5.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],
       ["a new wire before the old one", swap(["n5.image>n3.image", "n2.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],
       ["the same wire twice", swap(["n2.image>n3.image", "n2.image>n3.image"], []), "n2.image>n3.image"],
       ["two new wires", swap(["n2.image>n3.image", "n5.image>n3.image"], []), "n2.image>n3.image,n5.image>n3.image"],
+      ["the two sides of a Decide, both there before", swap([...sides, a, b], [...sides, a, b]), [...sides, a, b].join()],
+      ["the second side added to the first", swap([...sides, a, b], [...sides, a]), [...sides, a, b].join()],
+      ["the second side written first", swap([...sides, b, a], [...sides, a]), [...sides, b, a].join()],
+      ["a wire that replaces both sides", swap([...sides, a, b, "n1.text>v.prompt"], [...sides, a, b]), [...sides, "n1.text>v.prompt"].join()],
+      ["both sides once the Decide no longer picks one", swap(["n1.text>a.prompt", ...sides, a, b], [...sides, a, b]), ["n1.text>a.prompt", sides[1], b].join()],
+      ["from yes to no", swap(["d.yes>a.prompt", "d.no>a.prompt"], ["d.yes>a.prompt"]), "d.no>a.prompt"],
     ]) if (got !== want) F.push(`WIRES: ${what}: ${got}, want ${want}`);
   }
 

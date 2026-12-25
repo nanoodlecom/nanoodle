@@ -122,7 +122,7 @@ function loadEditor() {
     block(IDX, "function applyDimFields(fields, defs){"),
     block(IDX, "const IMAGE_ASPECT = {").replace(/^const\s/, "var "),
     block(IDX, "function imageAspectSpec(model){"),
-    block(IDX, "function dimDefs(type, model, fields){"),
+    block(IDX, "function shapeChoices(options){"), block(IDX, "function dimDefs(type, model, fields){"),
     block(IDX, "function videoDimParams(n){"),
     "var catalogs = { image:[], video:[] };",
     "function catItem(kind,id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
@@ -145,7 +145,7 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
+    block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
     block(PLAY, "function snapImageSize(n, raw){"),
   ].join("\n");
   const ctx = { console, Math };
@@ -577,6 +577,7 @@ vm.runInContext([
   "var ASPECTS = [['16:9','16:9']];",
   "var RESOLUTIONS = [['','model default']];",
   "var SIZES = [['1024x1024','1024x1024']];",
+  "var TRANSCRIPT_OUTPUTS = [['text','Text']];",
   frameCapDeclaration,
   builderSpecs(PLAY),
   "globalThis.__specs = SETTING_SPECS;",
@@ -771,13 +772,13 @@ vm.runInContext([
   }
   for (const kind of ["image", "edit", "inpaint"]) {
     const run = block(idxNT, kind + ": {");
-    if (!/applyDimFields\(n\.fields, dimDefs\(n\.type, n\.fields\.model\)\)/.test(run)) {
+    if (!/applyDimFields\(n\.fields, dimDefs\(n\.type, n\.fields\.model, n\.fields\)\)/.test(run)) {
       fail("editor: " + kind + ".run no longer clamps size via applyDimFields on send");
     } else ok("editor: " + kind + ".run clamps size through applyDimFields on send");
   }
 
   const njsIdx = block(IDX, "function njsRunFor(type, rn, inp, n){");
-  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\);/m.test(njsIdx)) {
+  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model, rn\.fields\)\);/m.test(njsIdx)) {
     fail("editor: njsRunFor no longer snaps leftover image and video dimensions before the library send");
   } else ok("editor: njsRunFor snaps leftover size on the default (njs) paid path");
 
@@ -1018,9 +1019,11 @@ async function spyVedit(fields) {
       catItem: (catalog, kind, id) => (catalog && catalog[kind] || []).find((m) => m && m.id === id) || null,
     };
     vm.createContext(ctx);
-    const isUnsetAt = njsSrc.indexOf("function isUnset(v) {");
-    if (isUnsetAt === -1) fail("njs: isUnset() not found");
-    else vm.runInContext(njsSrc.slice(isUnsetAt, njsSrc.indexOf("\n}", isUnsetAt) + 2), ctx);   // videoDims calls the engine's isUnset helper
+    for (const helper of ["isUnset(v)", "frameRateKey(params)"]) {   // the engine's own helpers that videoDims calls
+      const at = njsSrc.indexOf("function " + helper + " {");
+      if (at === -1) fail("njs: " + helper + " not found");
+      else vm.runInContext(njsSrc.slice(at, njsSrc.indexOf("\n}", at) + 2), ctx);
+    }
     vm.runInContext(njsSrc.slice(start, end), ctx);
     const cat = {
       video: [

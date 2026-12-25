@@ -35,7 +35,7 @@ console.log(failed ? `✗ check-media-links: ${failed} failed` : `✓ check-medi
 process.exit(failed ? 1 : 0);
 
 function FILES() {
-  const cors = { "Access-Control-Allow-Origin": "*" }, picture = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="20" height="30" fill="red"/></svg>', video = readFileSync(new URL("../examples/practice/2-loop-pixelcut.mp4", import.meta.url));
+  const cors = { "Access-Control-Allow-Origin": "*" }, picture = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1800" viewBox="0 0 40 30"><rect width="20" height="30" fill="red"/></svg>', video = readFileSync(new URL("../examples/practice/2-loop-pixelcut.mp4", import.meta.url));
   return globalThis.files = {
     "https://files.example/open.svg": { body: picture, headers: cors }, "https://files.example/open.svg?later": { body: picture, headers: cors }, "https://files.example/closed.svg": { body: picture },
     "https://files.example/page.html": { body: "<p>not a file</p>", headers: cors }, "https://files.example/clip.mp4": { body: video, headers: cors },
@@ -65,7 +65,8 @@ async function browser({ run, until, open, web }) {
   const ids = JSON.stringify(graph.nodes.map((n) => n.id));
   const look = async (where, results) => {
     const r = await run(results), bodies = await run("sent.splice(0)");
-    ok(/^data:image\/png;base64,/.test(r.shown.value), `${where}: a linked picture comes in like an upload: ${String(r.shown.value).slice(0, 60)} ${r.shown.error}`);
+    ok(/^data:image\/(png|webp);base64,/.test(r.shown.value), `${where}: a linked picture comes in like an upload: ${String(r.shown.value).slice(0, 60)} ${r.shown.error}`);
+    same(await run(`createImageBitmap(new Blob([Uint8Array.from(atob(${JSON.stringify(String(r.shown.value).split(",")[1] || "")}), (c) => c.charCodeAt(0))])).then((b) => [b.width, b.height])`), [2400, 1800], where + ": at its full size");
     same([r.blocked.value, r.clip.value, r.optional.value], [at + "closed.svg", at + "clip.mp4", ""], where + ": what this page may not read, and a video, go on as a link");
     same([r.page.error, r.home.error], [NOFILE, OWN], where + ": a web page and an address at home are refused");
     ok(bodies.length === 2 && bodies.some((b) => b.includes(at + "clip.mp4")) && bodies.some((b) => b.includes(at + "closed.svg") && b.includes("data:image/")) && !bodies.some((b) => b.includes("192.168")), `${where}: the models get the links, and nothing went out for the address at home: ${bodies.map((b) => b.slice(0, 300))}`);

@@ -32,8 +32,11 @@ app.NODE_TYPES.render3d.run = async () => ({image:"still-only"});
 const optional = app.materialize({nodes:[node("source","render3d",{mode:"image"}), target],
   links:[wire("source","video","paid","video")]});
 calls.length = 0;
-assert.equal((await app.runGraph(optional)).nodeErrors, 0);
-assert.equal(calls.find(call=>call.url.endsWith("/chat/completions")).body.messages.at(-1).content, "stored fallback");
+// A chat about a video that isn't there would be paid for nothing, so the step stops and says what to change.
+let why = "";
+assert.equal((await app.runGraph(optional, {onStatus:(id, _kind, message)=>{ if(id==="paid" && message) why = message; }})).nodeErrors, 1);
+assert.match(why, /Render 3D is set to Still image/);
+assert.deepEqual(calls, [], "nothing is sent without the wired video");
 
 app.NODE_TYPES.vframes.run = async n => {
   assert.equal(n.fields.frames, 48, "a valid wire still raises the authored frame count");

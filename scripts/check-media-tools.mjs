@@ -232,7 +232,7 @@ async function browser({ run, until, open, web, framed }) {
     same(await error("late"), "The start is after the end of this video.", where + ": a start past the end");
     const posts = await run("asked.splice(0)");
     ok(posts.length === 1 && posts[0] > bytes && posts[0] < 4.4 * 1024 * 1024, `${where}: a model gets the small one: ${JSON.stringify(posts)} ${await error("watch")}`);
-    same(await error("refused"), "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.", where + ": without the step nothing is sent, and it says what to do");
+    same(await error("refused"), "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.", where + ": without the step nothing is sent, and it says what to do");
     const [own, kept] = [await run("rms(clips.pumpkin)"), await run("rms(got.real.out.video)")];
     ok(own > 0.005 && Math.abs(kept / own - 1) < 0.15, `${where}: a real clip's sound is still there (${own} then ${kept})`);
   };

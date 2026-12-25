@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -114,7 +115,7 @@ for (const [name, src, end] of [["editor", IDX, "function nodeUnitUsd("], ["play
     block(IDX, "function videoLoraOn(fields){"),
     block(IDX, "function dimDefs(type, model, fields){"),
     block(IDX, "function videoDimParams(n){"),
-    "var VIDEO_IMG_ROLE_KEYS = { refs:['reference_images'] }; function videoRefsPriced(){ return false; }",
+    videoRules.replace(/^const /gm, "var "),
     "var PRICE_OR_DIM_PARAM = " + IDX.match(/const PRICE_OR_DIM_PARAM = (\/[^\n]*\/);/)[1] + ";",
     block(IDX, "function videoFreetextSkip(key, d){"),
     block(IDX, "function videoOptDefs(model, nodeType){"),

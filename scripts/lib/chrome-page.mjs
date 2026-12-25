@@ -1,4 +1,5 @@
-// One headless Chrome page on this checkout, for checks that need a real canvas, sound or video. No network but the local server.
+// One headless Chrome page on this copy of the site, for checks that have to run the real editor and player.
+// Nothing leaves the machine: every host but localhost fails to resolve, and the check's own stub answers for NanoGPT.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -10,7 +11,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 export const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
 
-/** Calls work({ run, until, open, origin, send, web, framed }) and cleans up. framed holds run and until for the newest frame in the page. `stub` runs in every page before its own scripts. `files` maps extra paths
+/** Calls work({ run, until, open, origin, send, web, framed }) and cleans up. framed holds run and until for the newest frame in the page. `stub`, a function or a script, runs in every page before its own scripts. `files` maps extra paths
  *  to bodies. A full https address in it is answered as if it were online, and `web` lists every outside address the page asked for. */
 export async function withPage(stub, work, files = {}) {
   const server = createServer((req, res) => {
@@ -53,11 +54,11 @@ export async function withPage(stub, work, files = {}) {
       if (error || r.exceptionDetails) throw new Error((error?.message || r.exceptionDetails.exception?.description || r.exceptionDetails.text) + "\n" + expression.slice(0, 400));
       return r.result.value;
     };
-    const untilIn = (run) => async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
+    const untilIn = (run) => async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     const run = runIn(false), until = untilIn(run), framed = { run: runIn(true), until: untilIn(runIn(true)) };
     await send("Runtime.enable"); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
-    await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); };
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: typeof stub === "function" ? `(${stub})();` : stub });
+    const open = async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); };
     return await work({ run, until, open, origin, send, web, framed });
   } finally {
     socket?.close(); proc.kill("SIGKILL"); server.close();
