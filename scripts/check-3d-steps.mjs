@@ -49,7 +49,7 @@ function stub(models) {
     "meshy/print/analyze": { kind: "json", report: { watertight: false, holes: 2 } },
     "meshy/relief": { kind: "3d", model3d_assets: [file("Height map", "height.png", "image/png")] },
     "tripo3d/convert": { kind: "3d", format: "fbx", model_url: cdn + "fbx/download?id=1" }, "hyper3d/rigging": { kind: "3d", format: "fbx", model_url: cdn + "fbx/rig.fbx" },
-    "microsoft/moge-3": { kind: "3d", format: "glb", model_url: cdn + "scene.glb", model3d_assets: [file("Depth map", "depth.png", "image/png"), file("Normal map", "normal.png"), file("Point cloud", "cloud.ply")] },
+    "microsoft/moge-3": { kind: "3d", format: "glb", model_url: cdn + "scene.glb", model3d_assets: [file("Textured GLB", "scene.glb"), file("Colored point cloud PLY", "cloud.ply"), file("Colorized depth PNG", "depth.png"), file("Surface normals PNG", "normal.png")] },   // the names of a live reply, 2026-12-25, without its "Validity mask PNG": that port stays empty here
   };
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],

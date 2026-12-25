@@ -577,6 +577,7 @@ vm.runInContext([
   "var ASPECTS = [['16:9','16:9']];",
   "var RESOLUTIONS = [['','model default']];",
   "var SIZES = [['1024x1024','1024x1024']];",
+  "var TRANSCRIPT_OUTPUTS = [['text','Text']];",
   frameCapDeclaration,
   builderSpecs(PLAY),
   "globalThis.__specs = SETTING_SPECS;",
@@ -777,7 +778,7 @@ vm.runInContext([
   }
 
   const njsIdx = block(IDX, "function njsRunFor(type, rn, inp, n){");
-  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\);/m.test(njsIdx)) {
+  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model, rn\.fields\)\);/m.test(njsIdx)) {
     fail("editor: njsRunFor no longer snaps leftover image and video dimensions before the library send");
   } else ok("editor: njsRunFor snaps leftover size on the default (njs) paid path");
 
@@ -1018,9 +1019,11 @@ async function spyVedit(fields) {
       catItem: (catalog, kind, id) => (catalog && catalog[kind] || []).find((m) => m && m.id === id) || null,
     };
     vm.createContext(ctx);
-    const isUnsetAt = njsSrc.indexOf("function isUnset(v) {");
-    if (isUnsetAt === -1) fail("njs: isUnset() not found");
-    else vm.runInContext(njsSrc.slice(isUnsetAt, njsSrc.indexOf("\n}", isUnsetAt) + 2), ctx);   // videoDims calls the engine's isUnset helper
+    for (const helper of ["isUnset(v)", "frameRateKey(params)"]) {   // the engine's own helpers that videoDims calls
+      const at = njsSrc.indexOf("function " + helper + " {");
+      if (at === -1) fail("njs: " + helper + " not found");
+      else vm.runInContext(njsSrc.slice(at, njsSrc.indexOf("\n}", at) + 2), ctx);
+    }
     vm.runInContext(njsSrc.slice(start, end), ctx);
     const cat = {
       video: [

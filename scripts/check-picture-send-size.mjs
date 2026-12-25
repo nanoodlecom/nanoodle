@@ -82,11 +82,14 @@ async function shared() {
   ok(portrait.length + audio.length <= PICTURE_ROOM && /jpeg;/.test(portrait), "an avatar's portrait makes room for its audio");
   const refusal = await fitPortrait(n, picture(1400, 1400, 6e6), audio.padEnd(5e6, "A")).catch((e) => e.message);
   ok(/^This audio is too large to send\. .*Trim audio step to keep 95 seconds or less/.test(refusal), "too much audio is refused with a length that fits: " + refusal);
-  // The bundled library retries a "too large" refusal with 15 s of audio unless the error is a plain one.
-  const ctx = { video: async () => { throw Object.assign(new Error("Request Entity Too Large"), { status: 413 }); } };
+  // A "too large" answer from the provider is final: the bundled library must not send a shorter sound by itself.
+  const page = {};
+  new Function("window", readFileSync(join(ROOT, "vendor/njs-engine.js"), "utf8"))(page);
+  let posts = 0;
+  const ctx = { video: async () => { posts++; throw Object.assign(new Error("Request Entity Too Large"), { status: 413 }); } };
   fitForLibrary(ctx, n);
-  const e = await ctx.video("m", "p", { audioDataUrl: audio }, small).catch((x) => x);
-  ok(e.message === "Request Entity Too Large" && e.status === undefined, "a size refusal is final for the library");
+  const e = await page.NanoodleEngine.RUNNERS.lipsync({ ...n, fields: { ...n.fields, model: "m" } }, { image: portrait, audio }, ctx).catch((x) => x);
+  ok(posts === 1 && e.message === "Request Entity Too Large", `a size refusal is final for the library: ${posts} request(s), ${e.message}`);
   const out = {}; n._sent = { pictures: "", audio: "x" }; keepSentNotes(n, out);
   ok(SENT_NOTES.get(out)?.join() === "x", "only real notes are kept with a result");
 }
@@ -254,7 +257,7 @@ async function browser() {
       once("look", 1, "1600 × 1000"); once("chat", 2, "1600 × 1000,1500 × 1100"); once("refs", 3, "1600 × 1000,1500 × 1100,1300 × 1200"); once("change", 2, "1600 × 1000,1500 × 1100");
       const [wide] = once("wide", 1); ok(wide?.size === "16383 × 116" && wide.clear && note("wide") === "Picture sent at 16383 × 116 to fit the size limit.", "a see-through picture too long for WebP arrives, as long as WebP can be" + say("wide"));
       once("list", 2, "1600 × 1000,1500 × 1100");
-      if (library) ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
+      ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
       const [hear] = of("hear"); ok(once("hear", 1).length === 1 && (!library || hear?.text.includes('"format":"mp3"')), "a picture makes room for a linked track, whose format comes from its bytes" + say("hear"));
       if (view.views) once("views", 3, "1600 × 1000,1500 × 1100,300 × 200");
       if (view.mesh) ok(posts.filter((p) => p.text.includes("tripo3d/segment") && !pics(p).length).length === 1 && !note("mesh"), "a picture a 3D step won't send takes no room and has no note" + say("mesh"));
