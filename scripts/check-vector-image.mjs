@@ -29,7 +29,7 @@ const editorCtx = vm.createContext({
   mdl: (n) => n.fields.model, applyDimFields() {}, dimDefs: () => [], SIZES: [["1024x1024"]],
   MEDIA_INLINE_MAX: 4.4 * 1024 * 1024,
 });
-vm.runInContext(fn(editor, "imageModelOpts") + "\n" + fn(editor, "imgExtra") + "\n" + fn(editor, "b64ImageMime") +
+vm.runInContext(fn(editor, "imageModelOpts") + "\n" + fn(editor, "imgExtra") + "\n" + fn(editor, "picturesAsked") + "\n" + fn(editor, "b64ImageMime") +
   "\nvar runEdit = ({ " + editRun + " }).run;", editorCtx);
 const app = loadEngine();
 for (const [surface, run] of [["editor", editorCtx.runEdit], ["play/export", app.NODE_TYPES.edit.run]]) {

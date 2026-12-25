@@ -1658,4 +1658,8 @@ I18N.fr = {
   "This model has no such setting, so the wire does nothing.":"Ce modèle n’a pas ce réglage : le fil ne fait rien.",
   "depends on a wire":"dépend d’un fil",
   "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the value saved on the card.":"Une étape précédente fixe la durée, la taille ou un autre réglage. Tant qu’elle n’a pas été exécutée, l’estimation utilise la valeur de la carte.",
+  "picture {n}":"image {n}",
+  "show all {n}":"afficher les {n}",
+  "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"Il n’y aura pas d’image {k} : {node} est réglé pour en créer {n}. Modifiez ce réglage ou retirez le fil.",
+  "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Il n’y a pas d’image {k} : {node} en a créé {n}. Reliez une autre image ou retirez le fil.",
 };

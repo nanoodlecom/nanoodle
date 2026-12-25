@@ -1658,4 +1658,8 @@ I18N.de = {
   "This model has no such setting, so the wire does nothing.":"Dieses Modell hat diese Einstellung nicht, die Leitung bewirkt nichts.",
   "depends on a wire":"hängt von einer Leitung ab",
   "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the value saved on the card.":"Ein früherer Schritt legt Länge, Größe oder eine andere Einstellung fest. Bis er gelaufen ist, rechnet die Schätzung mit dem Wert auf der Karte.",
+  "picture {n}":"Bild {n}",
+  "show all {n}":"alle {n} zeigen",
+  "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"Es wird kein Bild {k} geben: {node} ist auf {n} eingestellt. Ändere das oder entferne die Leitung.",
+  "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Es gibt kein Bild {k}: {node} hat {n} erstellt. Verbinde ein anderes Bild oder entferne die Leitung.",
 };

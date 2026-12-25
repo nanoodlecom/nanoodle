@@ -101,7 +101,7 @@ const line = (src, needle) => {
     CTX: {},
     collectImageInputs: () => [], modelSupportsImages: () => false, modelSupportsAudio: () => false, modelSupportsVideo: () => false,
     llmOpts: () => ({ response_format: { type: "json_object" } }), chatModelCan: () => false,
-    applyDimFields: () => {}, dimDefs: () => [], SIZES: [["1k"]], imgExtra: () => ({}),
+    applyDimFields: () => {}, dimDefs: () => [], SIZES: [["1k"]], imgExtra: () => ({}), picturesAsked: () => 1,
     videoDimParams: () => ({}), loraParams: () => ({}), sendVideoWires: async (n, opts) => opts,
     demoPause: async () => {}, demoImage: async () => "sample-image",
     demoClip: async () => "sample-video", demoVideoNode: () => ({ id: "sample" }),

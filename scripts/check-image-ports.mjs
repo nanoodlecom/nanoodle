@@ -68,7 +68,7 @@ const bundle =
   reLine + "\n" + editReLine + "\n" + portIdxLine + "\n" + rolesLine + "\n" +
   sizeFbLine + "\n" + aspectFbLine + "\n" + durFbLine + "\n" + imgAspLine + "\n" +
   ["modelSupportsImages", "takesNoPrompt", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "pictureCard", "recompactImageLinks",
-   "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "shapeChoices", "shapeFloor", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "dimDefs", "imageOutputIsGif", "livePrice"]
+   "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "shapeChoices", "shapeFloor", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "dimDefs", "picturesAsked", "imageOutputIsGif", "livePrice"]
     .map((n) => extractFn(SRC, n)).join("\n") + "\n" +
   grab(/const dimNum = [^\n]*;/, "dimNum") + "\n" +
   (() => {
@@ -300,8 +300,8 @@ ok(batchVar && !batchVar.locked && batchVar.def === "1" && batchVar.options.leng
 const fix1Var = dimVar("fix1model");
 ok(fix1Var && !fix1Var.locked && fix1Var.options.length === 4,
   `fixed_image_count:1 must not lock the control (fixed>1 is the predicate), got ${JSON.stringify(fix1Var)}`);
-// edit nodes never show variations (the multi path is a gen-node affordance)
-ok(!T.dimDefs("edit", "fix4model").some((d) => d.f === "variations"), "edit nodes must not grow a variations control");
+// Edit has the control too, but a saved card without a number keeps none (blank)
+ok(T.dimDefs("edit", "batch4model").find((d) => d.f === "variations")?.blank === true, "edit offers its variations without writing one into a saved card");
 
 // (b) image.run() REQUESTS the forced count, even with a stale variations:"1" stored on the node
 const imageRun = async (model, fields) => {

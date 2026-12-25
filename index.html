@@ -1319,6 +1319,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .prow[hidden]{ display:none }
   .prow span[data-no-i18n]{ max-width:8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .col.out .prow{ flex-direction:row-reverse }
+  .prow.over span{ color:var(--warn) }   /* a wired picture that will not be made */
+  .morepics{ align-self:flex-end; margin-right:1.2rem; padding:0; border:0; background:none; color:var(--muted); font-size:.74rem; text-decoration:underline; cursor:pointer }
   .port{ position:relative; width:var(--nano-noodle-port,13px); height:var(--nano-noodle-port,13px);
          border-radius:50%; border:var(--nano-noodle-rim,2px) solid var(--bg); background:var(--dim);
          cursor:crosshair; flex:0 0 auto; transition:transform .1s }
@@ -6138,7 +6140,7 @@ function applyDimFields(fields, defs){
     }
     if(d.locked) fields[d.f] = d.def;
     else if(d.auto && fields.matchSource) fields[d.f] = d.auto;
-    else if(cur==null || cur==="") fields[d.f] = d.def;
+    else if(cur==null || cur===""){ if(!d.blank) fields[d.f] = d.def; }
     else if(!d.options.some(o=> String(o[0])===String(cur))){
       if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.f==="variations" ? "" : d.def);   // fewer pictures than asked, not just one
       else d.options = [[String(cur), String(cur)], ...d.options];
@@ -6204,17 +6206,17 @@ function dimDefs(type, model, fields){
     const kept = asp && fields?.modelOpts?.aspect_ratio;
     if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true });
     if(type!=="image" && listed){ const d = defs[defs.length-1], shapes = shapeChoices(d.options); if(shapes.auto) d.auto = shapes.auto; else if(shapes.list.length) d.shapes = shapes.list; }
-    const maxOut = (it && it.maxOut) || 1;                  // generate-N-pick-one — gen node only, when the model supports it
+    const maxOut = (it && it.maxOut) || 1;                  // several pictures in one request, when the model supports it
     const fixed = (it && it.fixedCount) || 0;               // ALWAYS returns this many (catalog: midjourney/higgsfield = 4)
     // A fixed_image_count model ignores n entirely — it returns N and bills for N. Offering a 1..N
     // picker defaulting to "1" is the UI lying about what the run costs, so lock the control to the
     // real number and let refreshDims disclose it. Live-probed 2026-07-31: no other model dishonors
     // n=1, so the catalog field is the whole truth here — no curated override list.
-    if(type==="image" && fixed>1){
+    if(fixed>1){
       defs.push({ f:"variations", label:"variations", options:[[String(fixed), String(fixed)]], def:String(fixed), locked:fixed, known:true });
-    } else if(type==="image" && maxOut>1){
+    } else if(maxOut>1){
       const vopts=[]; for(let i=1;i<=maxOut;i++) vopts.push([String(i), String(i)]);
-      defs.push({ f:"variations", label:"variations", options:vopts, def:"1", known:true });
+      defs.push({ f:"variations", label:"variations", options:vopts, def:"1", known:true, blank:type!=="image" });   // Edit and Inpaint got it later: a saved card without it stays as it is
     }
     return defs;
   }
@@ -7036,7 +7038,7 @@ function modelPortName(port){
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
 const SETTING_WIRES = {
-  image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
+  image:"size aspect variations seed", edit:"size aspect variations seed", inpaint:"size aspect variations seed",
   tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
   music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
@@ -7710,11 +7712,9 @@ function nodeUnitUsd(n){
     // models (midjourney/higgsfield) always return N regardless of the request; otherwise clamp the requested
     // variations to what the model can return, so a stale/over-set count can't inflate the estimate either.
     // fixed>1 is the ONE predicate for "the model dictates the count" — shared with dimDefs' locked variations
-    // field, image run()'s want, and livePrice's ×N. fixed===1 falls through to the variations clamp so a
+    // field, the pictures a run asks for (picturesAsked), and livePrice's ×N. fixed===1 falls through to the variations clamp so a
     // 1-per-call model that still allows several images bills what the user actually asked for.
-    const maxOut=(it&&it.maxOut)||1, fixed=(it&&it.fixedCount)||0;
-    const count = fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(fields.variations,10)||1));
-    return u*count; }
+    return u*picturesAsked(fields); }
   if(kind==="video"){
     // Reference ports actually wired (and that the model takes) flip the estimate to the with-reference tier, so a
     // stale wire can't inflate it. They are counted, so LoRA per-ref surcharges (H3 $0.02 × N) land on the chip.
@@ -9512,10 +9512,9 @@ const NODE_TYPES = {
     async run(n, inp, ctx){
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
       if(!prompt) throw new Error("no prompt — describe the image to generate");
-      const it = catItem("image", n.fields.model), maxOut = (it && it.maxOut) || 1, fixed = (it && it.fixedCount) || 0;
-      // fixed_image_count models return (and bill) N whatever n says — request the real number so the
+      // fixed_image_count models return (and bill) N whatever n says — picturesAsked is the real number, so the
       // send matches the invoice; everything else clamps the picked variations to the model's max.
-      const want = fixed>1 ? fixed : Math.max(1, Math.min(maxOut, parseInt(n.fields.variations,10)||1));
+      const want = picturesAsked(n.fields);
       // always take the multi path: even a single-image request can come back with N (fixed_image_count
       // models return 4), and we want to surface every image the user paid for, not discard them.
       const urls = await ctx.genImage(prompt, mdl(n, ctx), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), undefined, undefined, imgExtra(n), {n:want, multi:true});
@@ -9566,7 +9565,7 @@ const NODE_TYPES = {
       if(imgs.reduce((s,u)=> s + (u?u.length:0), 0) > MEDIA_INLINE_MAX)
         throw new Error("reference images too large (~4 MB combined limit) — use fewer or smaller images");
       const src = imgs.length>1 ? imgs : imgs[0];   // array → multi-image composite; string → single edit (unchanged)
-      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), src, undefined, imgExtra(n), { items: true });
+      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), src, undefined, imgExtra(n), { n: picturesAsked(n.fields), items: true });
       const urls = typeof res === "string" ? [res] : (Array.isArray(res) ? res : res.urls);   // a host ctx may answer bare — normalize like the SDK does
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
@@ -9641,7 +9640,7 @@ const NODE_TYPES = {
       const mask = await maskToSource(rawMask, source);   // composite onto black at the source's pixel size
       if((source.length + mask.length) > MEDIA_INLINE_MAX)
         throw new Error("image too large (~4 MB limit) — use a smaller source image");
-      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), source, mask, imgExtra(n), { items: true });
+      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), source, mask, imgExtra(n), { n: picturesAsked(n.fields), items: true });
       const urls = typeof res === "string" ? [res] : (Array.isArray(res) ? res : res.urls);   // a host ctx may answer bare — normalize like the SDK does
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
@@ -10472,27 +10471,67 @@ function addNode(type, x, y, fields){
 // extractor exposes one image port per requested frame. inputs are always static.
 function outputsOf(n){
   const o = NODE_TYPES[n.type].outputs, ports = typeof o === "function" ? o(n) : o;
-  return makesSeveral(n) ? ports.concat({ name:"images", type:"image", label:t("all images") }) : ports;
+  return makesSeveral(n) ? ports.concat({ name:"images", type:"image", label:t("all images") }, picturePorts(n)) : ports;
 }
-// A picture step can hand over every picture of a run through a second port, "images". It is drawn when there can be more
-// than one: several variations, a model that always makes a set or splits a picture into layers, or a run that did.
-const PICTURE_STEP = /^(image|edit|inpaint)$/;
+// A picture step can hand over every picture of a run: all of them through the port "images", and each one through a port of its
+// own, "picture1", "picture2" and so on. They are drawn when there can be more than one: several variations, a model that always
+// makes a set or splits a picture into layers, or a run that did.
+const PICTURE_STEP = /^(image|edit|inpaint)$/, PICTURE_PORT = /^picture([1-9]\d?)$/, PICTURES_SHOWN = 4;
+const pictureNo = (port)=> +(PICTURE_PORT.exec(port)?.[1] || 0);
+const splitsLayers = (f)=> /layer/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition";
 function makesSeveral(n){
   if(!PICTURE_STEP.test(n.type)) return false;
-  const f = effectiveModelFields(n), it = catItem("image", f.model) || {};
-  return it.fixedCount>1 || /layer|sequential/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition"
-    || n.type==="image" && it.maxOut>1 && parseInt(f.variations,10)>1
-    || n.out?.images?.length>1 || graph.links.some(l=> l.from.node===n.id && l.from.port==="images");
+  const f = effectiveModelFields(n);
+  return splitsLayers(f) || /sequential/i.test(f.model || "") || picturesAsked(f)>1
+    || n.out?.images?.length>1 || graph.links.some(l=> l.from.node===n.id && (l.from.port==="images" || PICTURE_PORT.test(l.from.port)));
+}
+// How many pictures one request asks for and is billed. A model with a fixed count makes that many whatever it is asked for.
+function picturesAsked(f){
+  const it = catItem("image", f.model), maxOut = it?.maxOut || 1, fixed = it?.fixedCount || 0;
+  return fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(f.variations,10)||1));
+}
+// The same number, or 0 when only the run can tell: layers, a set, a model that is not in the list, or a setting an earlier step brings.
+function picturesPlanned(n){
+  const f = effectiveModelFields(n), asked = picturesAsked(f);
+  return !catItem("image", f.model) || splitsLayers(f) || asked===1 && /sequential/i.test(f.model) || !plannedModel(n) || wiredSettings(n).waiting.includes("variations") ? 0 : asked;
+}
+// One port for each picture. When the number is not known, as many as the last run made, or one more than is wired. A wire keeps
+// its port when the number goes down: "over" says that its picture will not be made. "folded" ones wait behind a button.
+function picturePorts(n){
+  const wired = new Set(graph.links.filter(l=> l.from.node===n.id).map(l=> pictureNo(l.from.port)).filter(Boolean)), last = Math.max(0, ...wired);
+  const planned = picturesPlanned(n), made = n.out?.images?.length, count = planned || (made>1 ? made : Math.max(2, last+1));
+  return Array.from({ length:Math.max(count, last) }, (_, i)=> i+1).filter(k=> wired.has(k) || k<=count && planned!==1).map(k=> ({
+    name:"picture"+k, type:"image", label:t("picture {n}").replace("{n}", k), over:!!planned && k>planned, folded:k>PICTURES_SHOWN && !wired.has(k) && !n._allPictures }));
+}
+// What a wire takes from a step's results: an output by its name, or one picture of the list a picture step made.
+const wireOutput = (out, port)=> out?.[port] ?? (PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined);
+// A wired picture that won't be made stops the run before anything is paid for.
+function pictureNotPlanned({ from }){
+  const n = byId(from.node), k = n && PICTURE_STEP.test(n.type) ? pictureNo(from.port) : 0, planned = k && picturesPlanned(n);
+  return planned && k>planned ? t("There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.").replace("{node}", ()=>liveNodeLabel(n).name).replace("{k}", k).replace("{n}", planned) : "";
+}
+// One that a finished run did not bring stops the step it is wired to.
+function pictureNotMade(links, id, nodeOf, outOf){
+  for(const { from, to } of links){
+    const n = to.node===id && nodeOf(from.node), k = n && PICTURE_STEP.test(n.type) ? pictureNo(from.port) : 0, out = k && outOf(from.node);
+    if(out && wireOutput(out, from.port)==null) return t("There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.").replace("{node}", ()=>liveNodeLabel(n).name).replace("{k}", k).replace("{n}", (out.images || [1]).length);
+  }
+  return "";
 }
 // Only Edit, Decide and AI text take a list of pictures; everything else wants one.
 const takesSeveral = (n, port)=> !!imgSpec(n)?.re.test(port);
-const sendsSeveral = (id)=> PICTURE_STEP.test(byId(id)?.type);   // asked about the port "images"
+const sendsSeveral = (id)=> PICTURE_STEP.test(byId(id)?.type);
 function refreshPicturePort(n){
-  const rows = PICTURE_STEP.test(n.type) && n.el?.querySelector(".col.out")?.children.length;
-  if(rows && rows!==outputsOf(n).length) refreshFramePorts(n, true);
+  const col = PICTURE_STEP.test(n.type) && n.el?.querySelector(".col.out");
+  if(col && col.dataset.ports!==portsKey(outputsOf(n))) refreshFramePorts(n, true);
 }
+// The wires changed: a port kept or added for one may come or go.
+function refreshPicturePorts(){ graph.nodes.forEach(refreshPicturePort); }
+const portsKey = (ports)=> ports.map(p=> p.name + (p.over ? "!" : "") + (p.folded ? "~" : "")).join();
+const outRowsHTML = (n, ports)=> ports.map(p=> portRowHTML(n.id, p, "out")).join("")
+  + (ports.some(p=> p.folded) ? `<button type="button" class="morepics" data-morepics>${esc(t("show all {n}").replace("{n}", pictureNo(ports.at(-1).name)))}</button>` : "");
 const portRowHTML = (nodeId, p, dir)=>
-  `<div class="prow"><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+  `<div class="prow${p.over ? " over" : ""}"${p.folded ? " hidden" : ""}${p.over ? ` title="${esc(pictureNotPlanned({ from:{ node:nodeId, port:p.name } }))}"` : ""}><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
 
 // Which new name each old one became: itself, or the name in its place between two that stayed.
 function renamedOutputs(was, now){
@@ -10536,7 +10575,7 @@ function refreshFramePorts(n, preserveWires=false){
   refreshStepInk(n,ports);
   const col = n.el.querySelector(".col.out");
   if(!col) return;
-  col.innerHTML = ports.map(p=> portRowHTML(n.id, p, "out")).join("");
+  col.innerHTML = outRowsHTML(n, ports); col.dataset.ports = portsKey(ports);
   col.querySelectorAll(".port").forEach(p=> p.addEventListener("pointerdown", e=>startWire(p, e)));
   if(preserveWires){ refreshPortFills(); redraw(); return; }
   const names = new Set(ports.map(p=>p.name));
@@ -10572,7 +10611,7 @@ function buildNodeEl(n){
   if(n.w){ el.style.width = n.w+"px"; el.style.maxWidth = "none"; }   // restore a horizontally-stretched card
   const inRows  = t.inputs.map(p=>portRowHTML(n.id, p, "in")).join("");
   const ports = outputsOf(n);
-  const outRows = ports.map(p=>portRowHTML(n.id, p, "out")).join("");
+  const outRows = outRowsHTML(n, ports);
   el.innerHTML = `
     <header class="t-${n.type}">
       <span class="em" aria-hidden="true">${n._unsupportedNode ? t.em : t.icon}</span>${isNote && n.name && n.name.trim() ? `<span class="ttl" data-no-i18n>${esc(n.name.trim())}</span>` : `<span class="ttl">${t.title}</span>`}
@@ -10583,7 +10622,7 @@ function buildNodeEl(n){
     ${isNote ? "" : `<div class="ports">
 
       <div class="col in">${inRows}</div>
-      <div class="col out">${outRows}</div>
+      <div class="col out" data-ports="${esc(portsKey(ports))}">${outRows}</div>
     </div>`}
     <div class="body">${t.body(n)}${isNote ? "" : `<div class="result"></div>`}</div>
     <i class="rgrip" title="drag to resize"></i>`;
@@ -10599,6 +10638,7 @@ function buildNodeEl(n){
     input.classList.add("prompt-example");
   }
 
+  el.querySelector(".ports")?.addEventListener("click", e=>{ if(e.target.closest("[data-morepics]")){ n._allPictures = true; refreshPicturePort(n); } });
   // field bindings
   el.querySelectorAll("[data-f]").forEach(inp=>{
     const f = inp.dataset.f;
@@ -13405,11 +13445,11 @@ function addFiles(files, e){
 function inpaintWiredUpstream(n){                          // the node feeding the image port, if any
   const links = (typeof graph!=="undefined" && graph && graph.links) || [];
   const from = links.filter(x=> x.to.node===n.id && x.to.port==="image" && graph.nodes).map(l=> ({ up:byId(l.from.node), port:l.from.port })).filter(w=> w.up);
-  return from.find(w=> w.up.out?.[w.port] && w.up.el?.dataset.status!=="skip") || from[0] || null;   // of a Decide's two sides, the one that ran
+  return from.find(w=> wireOutput(w.up.out, w.port) && w.up.el?.dataset.status!=="skip") || from[0] || null;   // of a Decide's two sides, the one that ran
 }
 function inpaintWiredSource(n){                            // wired source pixels available without a run
   const w = inpaintWiredUpstream(n); if(!w) return null;
-  return (w.up.type==="upload" && (w.up.fields.image || OPENED_LINKS.get(w.up.fields.url))) || w.up.out?.[w.port] || null;   // an input's small copy: the brush needs no more
+  return (w.up.type==="upload" && (w.up.fields.image || OPENED_LINKS.get(w.up.fields.url))) || wireOutput(w.up.out, w.port) || null;   // an input's small copy: the brush needs no more
 }
 function mountInpaint(n){
   const el = n.el;
@@ -13763,6 +13803,7 @@ function removeNode(id){
   if(typeof dropTextureDrawings==="function") dropTextureDrawings();
   for(const aid of affected){ const an = byId(aid); if(an){ recompactImageLinks(an); refreshImageInputs(an); recompactVideoLinks(an); refreshVideoInputs(an); if(typeof refreshDocumentInput==="function") refreshDocumentInput(an); } }
   if(typeof refreshPickedModel==="function") for(const fid of fed){ const fn = byId(fid); if(fn){ recompactRefLinks(fn); refreshPickedModel(fn); } }
+  if(typeof refreshPicturePorts==="function") refreshPicturePorts();
   refreshPortFills();   // a textarea fed by the removed node is now unwired — unlock it (don't leave it disabled)
   // endpoint previews read graph.links — repaint any endpoint whose wires just changed
   // (typeof guard: check harnesses extract removeNode() without the endpoint UI)
@@ -14011,11 +14052,11 @@ function showResult(n){
     return;
   }
   if(preview==="image" && n.out.image){
-    if(n.out.images?.length>1) refreshPicturePort(n);
+    refreshPicturePort(n);
     const imgs = (n.out.images && n.out.images.length>1) ? n.out.images : null;   // pick-one gallery only when there's more than one
     const sel = imgs ? Math.max(0, imgs.indexOf(n.out.image)) : 0;
     const strip = imgs ? `<div class="varstrip">${imgs.map((u,i)=>
-      `<img class="varthumb${i===sel?" sel":""}" data-vi="${i}" src="${esc(u)}" alt="variation ${i+1}" title="${esc(t("variation")+" "+(i+1))}"/>`).join("")}</div>` : "";
+      `<img class="varthumb${i===sel?" sel":""}" data-vi="${i}" src="${esc(u)}" alt="${esc(t("picture {n}").replace("{n}", i+1))}" title="${esc(t("picture {n}").replace("{n}", i+1))}"/>`).join("")}</div>` : "";
     r.innerHTML = `<img src="${esc(n.out.image)}" alt="output"/>${strip}<div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button></div>`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(n.out.image, `noodle-${n.id}.png`);
     if(n.type==="slice-3d" || (n.type==="sprite-stack-render" && n.out.video)){
@@ -14300,6 +14341,7 @@ function removeLink(id){
   const fn = l && byId(l.from.node);
   if(fn?.type==="model3d" && fn!==tn) refreshModel3dPorts(fn);   // a port kept only for this wire goes with it
   if(fn?.type==="mupload") noteMesh(fn);
+  if(typeof refreshPicturePorts==="function") refreshPicturePorts();
   save();
 }
 function refreshPortFills(){
@@ -14843,6 +14885,7 @@ function connect(fromNode, fromPort, toNode, toPort){
   const fn = byId(fromNode);
   for(const x of [tn, fn]) if(x?.type==="model3d") refreshModel3dPorts(x);   // a 3D step's note depends on what it feeds
   if(fn?.type==="mupload") noteMesh(fn);
+  if(typeof refreshPicturePorts==="function") refreshPicturePorts();
   save();
   return true;
 }
@@ -15191,7 +15234,7 @@ function wireBranchQuery(port){
 // The Add list continues from the selected node's first unused output, or its first one.
 function selectedBranchQuery(){
   if(!selected || multiSel.size>1 || NODE_TYPES[selected.type].note) return null;
-  const outs = branchOutputs(selected) || outputsOf(selected).filter(o=> o.name!=="images" || !sendsSeveral(selected.id)).map(o=>[o.name, o.type]);
+  const outs = branchOutputs(selected) || outputsOf(selected).filter(o=> o.name==="image" || !sendsSeveral(selected.id)).map(o=>[o.name, o.type]);
   const free = outs.find(([name])=> !graph.links.some(l=> l.from.node===selected.id && l.from.port===name)) || outs[0];
   return free ? { mode:"forward", from:{ node:selected.id, port:free[0] } } : null;
 }
@@ -16568,7 +16611,7 @@ function madeFrom(n, seen = new Map()){   // seen: one picture of the graph. nul
   const fields = Object.fromEntries(Object.entries(ownFields(n)).map(([k, v])=> [k, v && typeof v==="object" ? JSON.parse(JSON.stringify(v)) : v]));
   const wires = graph.links.filter(l=> l.to.node===n.id).map(l=>{
     const src = byId(l.from.node);
-    return { port:l.to.port, from:l.from.node, out:l.from.port, pick:src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
+    return { port:l.to.port, from:l.from.node, out:l.from.port, pick:/^picture\d/.test(l.from.port) ? 0 : src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
   });
   const made = { type:n.type, fields, wires };
   seen.set(n.id, made);
@@ -16826,7 +16869,7 @@ function sameMaking(made, n, seen){
     && now.length===made.wires.length && now.every(l=>{
       const src = byId(l.from.node), w = made.wires.find(w=> w.port===l.to.port && w.from===l.from.node && w.out===l.from.port);
       if(!src || !w) return false;
-      return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(src.fields.sel || 0) && resultStands(src, seen);
+      return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(/^picture\d/.test(l.from.port) ? 0 : src.fields.sel || 0) && resultStands(src, seen);
     });
 }
 // The paid steps ▶ Run would pay for now: every last step of a flow, and each step before it whose result doesn't stand.
@@ -17039,7 +17082,8 @@ function njsRunFor(type, rn, inp, n){
   // A fixed_image_count model is now auto-pinned to variations=N (dimDefs' locked def), so every such
   // run takes this same veto and stays on the built-in path — correct, and the reason the gallery
   // clamp above is written as ">1" rather than a variations!==1 equality.
-  if(type==="image" && (parseInt(rn.fields.variations,10)||1) > 1) return null;
+  // The library's Edit and Inpaint ask for one picture only.
+  if((type==="image" || type==="edit" || type==="inpaint") && (parseInt(rn.fields.variations,10)||1) > 1) return null;
   // Role-ordered edit models (IMG_INPUT_ROLES): the library's edit runner has its own min-input guard
   // now, but the ROLE→port mapping is curated here and the two lists can drift — a delegated run that
   // disagreed would either send a wrong-slot pair or spend where the built-in refused. Stay built-in.
@@ -17163,7 +17207,7 @@ function declaresWireOutput(n, port, routed){
   }
   if(n.type==="decide" && (port==="decision" || (n.fields?.branch===true && /^(yes|no)$/.test(port)))) return true;
   // Shared and older workflow JSON can wire the secondary values emitted by these runners.
-  if(port==="images" && /^(image|edit|inpaint)$/.test(n.type)) return true;
+  if(/^(images|picture[1-9]\d?)$/.test(port) && /^(image|edit|inpaint)$/.test(n.type)) return true;
   if(port==="layers" && /^(edit|inpaint)$/.test(n.type)) return true;
   const outputs = NODE_TYPES[n.type].outputs;
   const ports = typeof outputs==="function" ? outputs(n) : outputs;
@@ -17177,8 +17221,8 @@ const WIRE_INPUT_FIELDS = {
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
-  edit:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
-  inpaint:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
+  edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
   model3d:"model prompt modelOpts",
   tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
   ivideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
@@ -17421,6 +17465,12 @@ async function runGroup(seedIds, ctx){
     new Set([...seedSet, to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", refused); });
     return;
   }
+  for(const l of typeof pictureNotPlanned==="function" ? graph.links : []){
+    const problem = ids.has(l.to.node) && pictureNotPlanned(l);
+    if(!problem) continue;
+    new Set([...seedSet, l.to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
+    return;
+  }
   const wrong = typeof wiredSettingTrouble==="function" && wiredSettingTrouble(ids);
   if(wrong){
     new Set([...seedSet, wrong.id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", wrong.text); });
@@ -17501,6 +17551,7 @@ async function runGroup(seedIds, ctx){
     // (a→b, a→c) run concurrently rather than serializing down the topo order.
     const done = Object.create(null);                  // id → promise, so dependents await just their inputs
     const failed = new Set(cyclic);                   // ids that errored (or are in a cycle) → output is invalid, so dependents must NOT run on its stale .out
+    const wireValue = ({from})=>{ const out = byId(from.node)?.out; return typeof wireOutput==="function" ? wireOutput(out, from.port) : out?.[from.port]; };
     const gated = new Set();                          // ⚖️ Decide gates that closed (and everything they stopped) — a deliberate stop, not a failure
     const depsOf = (id)=>{                             // upstream node ids feeding this node (within the run set)
       const s = new Set();
@@ -17532,19 +17583,19 @@ async function runGroup(seedIds, ctx){
         }
         const missing = missingModel3dFile(activeLinks.filter(l=> l.to.node===id));
         if(missing){ failed.add(id); setStatus(n, "error", missing); return; }
-        const still = stillRenderMessage(activeLinks, id, byId, src=> byId(src)?.out);
-        activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
+        const still = stillRenderMessage(activeLinks, id, byId, src=> byId(src)?.out) || (typeof pictureNotMade==="function" ? pictureNotMade(activeLinks, id, byId, src=> byId(src)?.out) : "");
+        activeLinks = activeLinks.filter(l=> l.to.node===id && wireValue(l)!=null);
         const conflict = still || competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
         if(typeof typedFieldStays==="function"){
-          const wired = (port)=>{ const l = activeLinks.find(l=> l.to.port===port); return l && byId(l.from.node).out[l.from.port]; };
+          const wired = (port)=>{ const l = activeLinks.find(l=> l.to.port===port); return l && wireValue(l); };
           const mode = n.type==="endpoint" && endpointResolveTarget(n, { url:wired("url"), mode:wired("mode") }).mode;
           activeLinks = activeLinks.filter(l=>{ const src = byId(l.from.node); return !typedFieldStays(n, l, src, src.out, mode); });
         }
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
-        const wiredModel = modelLink && String(byId(modelLink.from.node).out[modelLink.from.port]).trim();
+        const wiredModel = modelLink && String(wireValue(modelLink)).trim();
         const picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n;
         if(modelLink && n.type==="model3d"){   // its views in the order of the model this run named
           if(!catItem("model3d", wiredModel)) await ensureModel3dCatalog();
@@ -17556,52 +17607,52 @@ async function runGroup(seedIds, ctx){
         const t = NODE_TYPES[n.type], inp = {};
         for(const port of t.inputs){
           const l = activeLinks.find(x=> x.to.node===id && x.to.port===port.name);
-          if(l) inp[port.name] = byId(l.from.node)?.out?.[l.from.port];
+          if(l) inp[port.name] = wireValue(l);
         }
         // dynamic image ports (llm: img1,img2,…  edit: image,image2,…) → collected by run() via collectImageInputs()
         const imgRe = imgSpec(n)?.re;
         if(imgRe) for(const l of activeLinks){
-          if(l.to.node===id && imgRe.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && imgRe.test(l.to.port)) inp[l.to.port] = wireValue(l);
         }
         // dynamic clip ports (vid1, vid2, …) on the Combine node → collected by run() via collectVideoInputs()
         if(t.videoInputs) for(const l of activeLinks){
-          if(l.to.node===id && VID_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && VID_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
         }
         if(t.audioInputs) for(const l of activeLinks){
-          if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
         }
         if(t.meshInputs) for(const l of activeLinks){
-          if(l.to.node===id && MESH_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && MESH_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
         }
         // the single audio port on audio-input chat models → read by run() as inp.audio
         if(t.audioInput) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="audio") inp.audio = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && l.to.port==="audio") inp.audio = wireValue(l);
         }
         // the single video port on video-input chat models → read by run() as inp.video
         if(t.videoInput) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="video") inp.video = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && l.to.port==="video") inp.video = wireValue(l);
         }
         if(t.documentInput) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="document") inp.document = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && l.to.port==="document") inp.document = wireValue(l);
         }
         // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
         // through withVideoWires, but ONLY those of the picked model. refusedWire already stopped a known model that
         // lacks one; this keeps it out for one the catalog can't vouch for — never sent, never charged.
         if(t.modelKind==="video"){ const extra = videoExtraPorts(picked); for(const l of activeLinks){
-          if(l.to.node===id && isVideoExtraPort(n.type, l.to.port) && extra[videoPortWord(l.to.port)]) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && isVideoExtraPort(n.type, l.to.port) && extra[videoPortWord(l.to.port)]) inp[l.to.port] = wireValue(l);
         } }
         // the character port on the vedit node → read by run() as inp.image, but ONLY when the picked model is
         // image+video->video (same clamp as the end frame).
         if(t.charInput && modelTakesCharacter(picked)) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="image") inp.image = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && l.to.port==="image") inp.image = wireValue(l);
         }
         // the keyframe still on the video-edit node → read by run() as keyframes=[{time, image_url}],
         // ONLY when the picked model declares the keyframes param (same clamp as the end frame).
         if(t.backgroundInput && videoTakesBackground(picked)) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || src?.out?.[l.from.port]; }   // sent as a link
+          if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || wireValue(l); }   // sent as a link
         }
         if(t.keyframeInput && modelHasImageRole(picked,"keyframes")) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="keyframe") inp.keyframe = byId(l.from.node)?.out?.[l.from.port];
+          if(l.to.node===id && l.to.port==="keyframe") inp.keyframe = wireValue(l);
         }
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`
@@ -17622,7 +17673,7 @@ async function runGroup(seedIds, ctx){
           if(t.modelKind==="video" && isVideoExtraPort(n.type, l.to.port)) continue;   // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
           if((t.backgroundInput && l.to.port==="background") || (t.keyframeInput && l.to.port==="keyframe")) continue;
-          const v = byId(l.from.node)?.out?.[l.from.port];
+          const v = wireValue(l);
           if(v==null) continue;
           if(n.type==="model3d" && l.to.port==="model" && meshSource(l)){
             inp.model = v;
@@ -17760,6 +17811,7 @@ async function runGroup(seedIds, ctx){
             if(paid){ assertRunCredential(credential); paidOutputCredentials.set(out, credential); }
             const before = n.out;
             n.out = out;
+            if(n.fields?.sel>0 && out.images?.[n.fields.sel]) out.image = out.images[n.fields.sel];   // the picture picked on the card, also after a new run
             if(typeof keepSentNotes==="function") keepSentNotes(shaped, out);
             // a demo run must never mint a real signature — the first REAL run after sign-in has to
             // regenerate everything, not "skip" onto a canned sample via the seeded-result cache
@@ -29402,7 +29454,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"edit model id (optional)", prompt:"edit instruction", size:"output size tier",
       aspect:"output shape when the model splits size from ratio (FIBO 1.5)",
       matchSource:"true = keep the shape of the source picture",
-      seed:"fixed seed (blank = random)",
+      variations:"how many candidates (1…max_output_images)", seed:"fixed seed (blank = random)",
     }, note:"multi-reference models grow image, image2, … up to max_input_images" },
     inpaint:{ main:"prompt", fields:{
       model:"inpaint model id (optional)", prompt:"what to paint in", size:"usually follows source",
@@ -29692,7 +29744,7 @@ $("signout").onclick = ()=> setKey(null);
 
   // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
   function outPort(node, port){ const o = NODE_TYPES[node.type]?.outputs;
-    return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port) || (port==="images" && PICTURE_STEP.test(node.type) ? { name:port, type:"image" } : undefined); }
+    return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port) || (/^(images|picture[1-9]\d?)$/.test(port) && PICTURE_STEP.test(node.type) ? { name:port, type:"image" } : undefined); }
   // ---- validation: known types, unique ids, resolvable links of matching types, feed-forward (no cycles) ----
   function validate(simple){
     const errs = []; const ids = new Set();
@@ -29845,7 +29897,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no), split (its names, e.g. n4.title or n4.scenes.0.prompt), and an image, edit or inpaint node that makes several pictures: image is the picked one, images is all of them (only for an input that takes several), picture1, picture2, … is each one (up to its variations). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 ${await modelHint()}
 
 RULES for the diff:
@@ -31027,7 +31079,7 @@ function buildRunFailInputsMeta(n){
     if(wired){
       const l = (graph.links||[]).find(x=> x.to.node===n.id && x.to.port===name);
       const src = l ? byId(l.from.node) : null;
-      let v = src?.out?.[l.from.port];
+      let v = src && wireOutput(src.out, l.from.port);
       // Source inputs are corrected before Run: read their current field, not
       // an absent/stale cached output. Generated nodes still require a result.
       if(src && isInputKind(src.type)){

@@ -1658,4 +1658,8 @@ I18N.es = {
   "This model has no such setting, so the wire does nothing.":"Este modelo no tiene este ajuste, así que el cable no hace nada.",
   "depends on a wire":"depende de un cable",
   "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the value saved on the card.":"Un paso anterior fija la duración, el tamaño u otro ajuste. Hasta que se ejecute, la estimación usa el valor guardado en la tarjeta.",
+  "picture {n}":"imagen {n}",
+  "show all {n}":"mostrar las {n}",
+  "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"No habrá imagen {k}: {node} está configurado para crear {n}. Cámbialo o quita el cable.",
+  "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"No hay imagen {k}: {node} creó {n}. Conecta otra imagen o quita el cable.",
 };

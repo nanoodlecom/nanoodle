@@ -1658,4 +1658,8 @@ I18N.ja = {
   "This model has no such setting, so the wire does nothing.":"このモデルにはこの設定がないため、ワイヤーは何もしません。",
   "depends on a wire":"ワイヤーの値で変わります",
   "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the value saved on the card.":"長さやサイズなどの設定は前のステップが決めます。実行されるまでは、カードに保存した値で見積もります。",
+  "picture {n}":"画像 {n}",
+  "show all {n}":"{n} 枚すべて表示",
+  "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":"画像 {k} は作られません。{node} の設定は {n} 枚です。設定を変えるか、ワイヤーを外してください。",
+  "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"画像 {k} はありません。{node} が作ったのは {n} 枚です。別の画像をつなぐか、ワイヤーを外してください。",
 };
