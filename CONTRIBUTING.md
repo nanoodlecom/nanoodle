@@ -84,8 +84,8 @@ write an edit for that version in `alternateEdits` in
 `scripts/lib/gallery-editorial.mjs`. Try both its original download and its
 current link. The crab and kite should never get the robot’s instructions.
 
-Translate new sample results and before-run warnings in the five language
-maps in `index.html`. The warning can combine the cost of a second attempt
+Translate new sample results and before-run warnings in the five files in
+`i18n/`, one per language. The warning can combine the cost of a second attempt
 with a recipe note. Use the complete English sentence or paragraph that
 `check-i18n-coverage.mjs` prints as the key.
 
@@ -215,7 +215,7 @@ Run `node scripts/smoke-decider-branches.mjs` to verify the expected calls
 and skipped steps for each route with simulated replies. The same graph lives
 in the JavaScript, Python, Rust and MCP test fixtures.
 Keep the first edit and final check specific to the workflow. For a new
-kind of step, add its tip and translations in `index.html`. Run
+kind of step, add its tip in `index.html` and its translations in `i18n/`. Run
 `node scripts/check-i18n-coverage.mjs` to catch missing translations or node names.
 
 To check the input previews and app forms, run

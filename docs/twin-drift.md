@@ -29,7 +29,7 @@ The counts and line numbers below describe the original investigation.
 
 **893 distinct lines longer than 40 characters are identical in both files.** They occur
 958 times in `index.html` and 1,011 times in `play.html`. The generated `<script id="njs-engine">`
-bundle, the probe-written `PROMPT-CAPS` table, the generated i18n maps and the Runware AIR table are
+bundle, the probe-written `PROMPT-CAPS` table and the Runware AIR table are
 excluded from that count, so the number is hand-maintained duplication only.
 
 **"Identical" means identical after `String.prototype.trim()`** — leading and trailing whitespace

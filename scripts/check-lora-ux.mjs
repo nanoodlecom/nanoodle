@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -49,9 +50,7 @@ const lora = block(IDX, "function refreshLoraParams(n){");
   if (stray) fail(`URL-shaped LoRA placeholder elsewhere: ${stray.join(", ")}`);
   else ok("no URL-shaped LoRA placeholder left anywhere in the editor");
   // Localized in every language map.
-  const maps = IDX.slice(IDX.indexOf("I18N-MAPS-BEGIN"), IDX.indexOf("I18N-MAPS-END"));
-  const hits = (maps.match(/"Paste a LoRA \.safetensors URL":"[^"]+"/g) || []).length;
-  if (hits !== 5) fail(`"Paste a LoRA .safetensors URL" should be in all 5 language maps, found ${hits}`);
+  if (!inAllLanguages("Paste a LoRA .safetensors URL")) fail(`"Paste a LoRA .safetensors URL" should be in all 5 languages`);
   else ok("instruction localized in es/fr/de/pt/ja");
 }
 

@@ -2,10 +2,10 @@
 // i18n coverage guard (offline, no network).
 //
 // Catches the class of regression where a user-facing chrome string exists in
-// NO language map at all — invisible to any cross-language comparison, which
+// NO language file at all — invisible to any cross-language comparison, which
 // only sees keys that exist somewhere. Two checks:
 //
-//  1. Parity: every language map (es/fr/de/pt/ja) has the exact same key set.
+//  1. Parity: every language file (i18n/es.js, fr, de, pt, ja) has the exact same key set.
 //  2. Chrome coverage: every static title= / placeholder= / aria-label=
 //     attribute and every quick-add group header in index.html must be an
 //     i18n key (or explicitly allowlisted below). Dynamic template-built
@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LANGS, langMaps, langSource } from "./lib/editor-i18n.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const src = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -32,20 +33,19 @@ const ALLOW = new Set([
 ]);
 
 // ---- parse the maps -------------------------------------------------------
-const LANGS = ["es", "fr", "de", "pt", "ja"];
-const begin = src.indexOf("I18N-MAPS-BEGIN"), end = src.indexOf("I18N-MAPS-END");
-if (begin < 0 || end < 0) { fail("I18N-MAPS markers not found"); process.exit(1); }
-const block = src.slice(begin, end);
-const maps = {};
-for (let i = 0; i < LANGS.length; i++) {
-  const from = block.indexOf(`\n  ${LANGS[i]}:{`);
-  const to = i + 1 < LANGS.length ? block.indexOf(`\n  ${LANGS[i + 1]}:{`) : block.length;
-  if (from < 0) { fail(`language block ${LANGS[i]} not found`); process.exit(1); }
-  const entries = new Map();
-  for (const m of block.slice(from, to).matchAll(/^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")/gm))
-    entries.set(JSON.parse(m[1]), JSON.parse(m[2]));
-  maps[LANGS[i]] = entries;
+// Each file is a script the page runs, so it may hold nothing but its own table of texts.
+const maps = langMaps;
+for (const lang of LANGS) {
+  const lines = langSource(lang).trimEnd().split("\n");
+  if (!lines[0].startsWith("// ") || lines[1] !== `I18N.${lang} = {` || lines.at(-1) !== "};") fail(`i18n/${lang}.js must be one comment and I18N.${lang} = { … };`);
+  lines.slice(2, -1).forEach((line, n) => { if (line.trim() && !/^  "(?:[^"\\]|\\.)*"\s*:\s*"(?:[^"\\]|\\.)*"(,?)$/.test(line)) fail(`i18n/${lang}.js line ${n + 3} is not "source":"translation",`); });
+  const table = new Function("I18N", langSource(lang) + "\nreturn I18N." + lang)({});
+  if (Object.keys(table).length !== maps[lang].size) fail(`i18n/${lang}.js: read ${maps[lang].size} texts of ${Object.keys(table).length}`);
 }
+// A visitor gets one of them, before the editor's own script runs, and English gets none.
+if (src.includes('"Saved sound for the video · Audio {n}":"') || !src.includes('const I18N = {}, i18nFile = code=> "i18n/"+code+".js";')) fail("translations belong in i18n/, not in index.html");
+const loader = '<script>if(LANG!=="en") document.write(\'<script src="\'+i18nFile(LANG)+\'"><\\/script>\');</script>\n<script>\nconst NANOGPT';
+if (!src.includes(loader)) fail("the language file must load right before the editor's script");
 
 // ---- 1. cross-language parity --------------------------------------------
 const ref = maps.es;

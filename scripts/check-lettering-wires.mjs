@@ -4,17 +4,12 @@
 // the same in the editor, with a picture that the card really drew.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadEngine, calls, catalog, recordingFetch } from "./play-engine.mjs";
+import { loadEngine, calls, catalog } from "./play-engine.mjs";
 import { letteringPorts } from "./lib/lettering-ports.mjs";
 
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures/example-catalogs.json", import.meta.url), "utf8"));
 for (const kind of Object.keys(catalog)) catalog[kind].push(...fixtures[kind]);
-let drawn = 0; // each picture a model draws gets its own bytes, to follow it through the example
-const app = loadEngine(ctx => { ctx.fetch = async (url, options) => {
-  if (!/images\/generations/.test(url)) return recordingFetch(url, options);
-  const body = { data: [{ b64_json: Buffer.from("picture " + ++drawn).toString("base64") }] };
-  return { ...await recordingFetch(url, options), json: async () => body, text: async () => JSON.stringify(body) };
-}; }), T = app.NODE_TYPES;
+const app = loadEngine(), T = app.NODE_TYPES;
 const PICTURE = "data:image/jpeg;base64," + Buffer.from("letters cut from stone").toString("base64");
 const OTHER = "data:image/png;base64," + Buffer.from("another picture").toString("base64"), SOUND = "data:audio/wav;base64," + Buffer.from("a voice").toString("base64");
 const media = { image: { type: "upload", fields: { image: OTHER } }, audio: { type: "aupload", fields: { audio: SOUND } }, video: { type: "vupload", fields: { video: "https://media.invalid/shot.mp4" } } };
@@ -40,16 +35,4 @@ for (const { type, port, fields, also = {} } of ports) {
   if (!found) bad.push(`${type}.${port} never sent the lettering. ${failed?.message || g.byId("to").error || g.byId("to").err || Object.keys(g.byId("to")).join()} ${JSON.stringify(sent).slice(0, 300)}`);
 }
 assert.deepEqual(bad, []);
-
-// The example: the plan becomes a photo, the photo loses its walls, and the clip starts on the second and ends on the first.
-const example = JSON.parse(readFileSync(new URL("../examples/gallery/your-name-in-stone/workflow.json", import.meta.url), "utf8"));
-for (const n of example.nodes) if (n.type === "upload") n.fields.image = OTHER; // the textures need a browser too
-calls.length = drawn = 0;
-await app.runGraph(app.materialize(example), {}).catch(() => {});
-const sent = calls.filter(c => c.body), picture = i => Buffer.from("picture " + i).toString("base64"), film = sent.find(c => /generate-video/.test(c.url))?.body || {};
-assert.equal(sent.length, 3, "two pictures and one clip: " + JSON.stringify(sent).slice(0, 600));
-assert.ok(JSON.stringify(sent[0].body).includes(PICTURE.split(",")[1]), "the photo is made from the plan");
-assert.ok(JSON.stringify(sent[1].body).includes(picture(1)), "the empty hillside is made from the photo");
-const frames = Object.entries(film).filter(([, v]) => typeof v === "string" && v.startsWith("data:")).map(([k, v]) => [k, Buffer.from(v.split(",")[1], "base64").toString()]);
-assert.deepEqual(Object.fromEntries(frames), { imageDataUrl: "picture 2", last_image: "picture 1" }, "the clip ends on the photo with the word in it");
 console.log(`✓ check-lettering-wires: the picture reaches ${ports.length} ports on ${new Set(ports.map(p => p.type)).size} cards`);

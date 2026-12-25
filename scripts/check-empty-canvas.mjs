@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -35,7 +36,7 @@ function extractFn(name) {
 
 const main = IDX.slice(IDX.indexOf('<main id="editor"'), IDX.indexOf("</main>"));
 ok(/<div id="emptycanvas" hidden>/.test(main), "#emptycanvas is inside the canvas and starts hidden");
-ok(IDX.indexOf('id="emptycanvas"') < IDX.indexOf("I18N-MAPS-BEGIN"), "it sits before the main script (translated at boot)");
+ok(IDX.indexOf('id="emptycanvas"') < IDX.indexOf("\n<script>\nconst NANOGPT"), "it sits before the main script (translated at boot)");
 
 ok(/syncFitBtn\(\);[^\n]*\n\s*syncEmptyCanvas\(\);/.test(extractFn("redraw")), "redraw() re-judges the empty state");
 ok(/buildNodeEl\(n\);[^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*try\{ if\(typeof syncEmptyCanvas==="function"\) syncEmptyCanvas\(\); \}catch\(_\)\{\}/.test(extractFn("addNode")), "addNode() hides the card itself — scripted adds skip redraw()");
@@ -56,10 +57,8 @@ ok(IDX.includes('$("ecadd").onclick = openCardAddMenu;'), "Add a node opens the 
 ok(/\$\("ecexamples"\)\.onclick = [^\n]*\$\("examples"\)\.click\(\)/.test(IDX), "Examples opens the real Examples dialog");
 ok(/\$\("ecstarter"\)\.onclick = [^\n]*chooseWorkspace\("starter"\)/.test(IDX), "the starter goes through chooseWorkspace(\"starter\")");
 
-const block = IDX.slice(IDX.indexOf("I18N-MAPS-BEGIN"), IDX.indexOf("I18N-MAPS-END"));
 for (const k of ["This workspace is empty", "Start from a node, an example, or the starter sample.", "Try the starter sample", "or describe what you want in the box below ↓", "Add a node", "Examples"]) {
-  const n = block.split(JSON.stringify(k) + ":").length - 1;
-  ok(n === 5, `"${k}" is translated in all 5 languages (${n})`);
+  ok(inAllLanguages(k), `"${k}" is translated in all 5 languages`);
 }
 
 if (fail) { console.log(`check-empty-canvas: ${fail} failed`); process.exit(1); }
