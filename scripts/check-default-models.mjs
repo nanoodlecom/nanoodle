@@ -56,7 +56,7 @@ const NODE_TYPES = Object.fromEntries([["image","image","gen"],["inpaint","image
   ["lipsync","video","avatar"],["tts","audio","tts"],["music","audio","music"],["remix","audio","remix"],["transcribe","audio","stt"],["llm","chat",""],["vision","chat","vision"],["edit","image","edit"]]
   .map(([type, modelKind, modelFilter])=>[type, { modelKind, modelFilter }]));
 const declaration = editorSource.match(/const RECOMMENDED_DEFAULTS = \{[\s\S]*?\n\};/)[0];
-const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
+const stubs = Object.fromEntries(["syncModelPickUI","updateNodePrice","refreshImageInputs","refreshAudioInputs","refreshAudioParams","refreshVideoInput","save"].map(name=>[name, ()=>{}]));
 const { defModelFor, ensureModelForInput } = editorVM(["defModelFor","imageDefaultOk","passesFilter","lackedInput","ensureModelForInput"], { catalogs, NODE_TYPES, ...stubs }, declaration);
 const fallback = { llm:"google/gemini-3.8-flash", vision:"google/gemini-3.8-flash", edit:"meta/muse-image/edit", image:"new-super-resolution", inpaint:"new-super-resolution", tvideo:"cheap-t2v", ivideo:"cheap-i2v", vedit:"maker/video-edit", lipsync:"long-avatar",
   tts:"maker/fair-tts", music:"maker/fair-music", remix:"maker/fair-cover", transcribe:"maker/fair-stt" };
