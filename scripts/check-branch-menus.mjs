@@ -6,7 +6,7 @@
 import { menuFilter } from "./eval-branch.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
-import { editorSource as SRC, editorVM } from "./lib/editor-vm.mjs";
+import { editorSource as SRC, editorVM, videoRules } from "./lib/editor-vm.mjs";
 import { buildBranch, createBranchEngine, readState, validateBranch } from "../vendor/next-action/branch.mjs";
 import data from "../vendor/next-action/branch-data.mjs";
 import { template } from "./bake-branch-data.mjs";
@@ -80,7 +80,7 @@ function editor({ nodes, links, na = true, vision = true, selected = null, rows 
     selected: null, multiSel: new Set(), undoMuted: false, undoStack: [], redoStack: [{ s: "a redo step" }], nid: 1, lid: 1,
     byId: (id) => env.graph.nodes.find((n) => n.id === id), outputsOf: (n) => NODE_TYPES[n.type].outputs, world: { querySelectorAll: () => env.graph.nodes.filter((n) => n.type !== "comment").flatMap((n) => sockets(n, "in")) },
     catalogs: { chat: [{ id: "blind" }, ...(vision ? [{ id: "sees", vision: true }] : [])] }, defModelFor: (type) => (type === "llm" ? "blind" : "default"), passesFilter: () => true, imageDefaultOk: () => true, MODEL3D_TEXT_DEFAULT: "text-3d",
-    model3dInputMods: () => ({ image: true, text: false }), modelHasImageRole: () => false, videoRefSpec: () => null, videoTakesBackground: () => false, modelTakesCharacter: () => false, mediaToggle: () => false, IMG_INPUT_ROLES: {}, decideModelId: (m) => m, decideImageLimits: () => null,
+    model3dInputMods: () => ({ image: true, text: false }), modelHasImageRole: () => false, videoExtraPorts: () => ({ ref: { cap: 9 } }), videoTakesBackground: () => false, modelTakesCharacter: () => false, mediaToggle: () => false, IMG_INPUT_ROLES: {}, decideModelId: (m) => m, decideImageLimits: () => null,
     snap: () => JSON.stringify([env.graph.nodes.map(({ id, type, x, y, fields, name }) => ({ id, type, x, y, fields, name })), env.graph.links]),
     _snap: () => env.snap(), pushUndo() { if (env.undoMuted) return; env.undoStack.push({ s: env.snap() }); env.redoStack.length = 0; },
     addNode(type, x, y, fields) { env.pushUndo(); const n = card({ id: "n" + next++, type, x, y, fields: { ...fields } }); env.graph.nodes.push(n); return n; },
@@ -96,7 +96,7 @@ function editor({ nodes, links, na = true, vision = true, selected = null, rows 
   env.costChipReduceMotion = () => true;
   env.graph.nodes.forEach(card); env.selected = selected && env.byId(selected);
   const api = editorVM(["wireBranchQuery", "selectedBranchQuery", "branchOutputs", "branchGraph", "prepareBranches", "modelOpensSocket", "branchModels", "branchRows", "branchText", "branchNodeName", "branchSnippet", "branchReady", "branchShape", "branchTextTarget", "branchReadsScript", "branchJob", "branchTaskFields", "glowBranch", "branchShift", "geoGlide", "branchGroup", "suggestedRows", "branchRow", "placeBranch", "insertBranch", "imgSpec", "modelSupportsImages", "geoMeasure", "geoOverlap", "geoRanks", "geoTidyPositions", "openQuickAdd", "closeQuickAdd", "quickAddOutside", "nodeRow", "renderAddList", "moveAddSel", "addMatchRank", "add3dTie"], env,
-    ["catItem", "IMG_PORT_RE", "EDIT_IMG_RE", "REF_PORT_RE", "portIdx", "BRANCH_SETTING_PORTS", "branchTyped", "BRANCH_NEEDS", "branchCardName", "branchSteps", "copyFields"].map(line).join("\n") + "\n" + SRC.slice(SRC.indexOf("const BRANCH_LYRICS"), SRC.indexOf("// Where a new LLM's text goes")) + "\n" + SRC.slice(SRC.indexOf("const BRANCH_FILLS"), SRC.indexOf("function branchText(")) + "\nvar addBranches = [], branchGlowing = false;");
+    ["catItem", "IMG_PORT_RE", "EDIT_IMG_RE", "REF_PORT_RE", "portIdx", "BRANCH_SETTING_PORTS", "branchTyped", "BRANCH_NEEDS", "branchCardName", "branchSteps", "copyFields"].map(line).join("\n") + "\n" + SRC.slice(SRC.indexOf("const BRANCH_LYRICS"), SRC.indexOf("// Where a new LLM's text goes")) + "\n" + SRC.slice(SRC.indexOf("const BRANCH_FILLS"), SRC.indexOf("function branchText(")) + "\nvar addBranches = [], branchGlowing = false;" + videoRules);
   const port = (id, name, dir) => ({ ...sockets(env.byId(id), dir).find((p) => p.dataset.port === name), closest: () => ({ getBoundingClientRect: () => ({}) }) });
   return { env, api, port, pages };
 }

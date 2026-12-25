@@ -96,7 +96,7 @@ for(const eng of ENGINES){
   // fields.modelOpts. Both engines must agree on every tier and the base rate.
   for(const f of fixtures.videoTiers || []){
     for(const c of (f.cases || [])){
-      const v = R.videoUnitUsd(f.pricing, c.fields || {}, c.refCount != null ? c.refCount : c.refWired);
+      const v = R.videoUnitUsd(f.pricing, c.fields || {}, c.refCount != null ? c.refCount : c.refWired, c.videoWired, c.nodeFilter);
       if(v == null || !isFinite(v) || Math.abs(v - c.expect) > 1e-9)
         bad("videoTier", f.id, `${c.desc}`, `${v} (expected ${c.expect})`);
     }

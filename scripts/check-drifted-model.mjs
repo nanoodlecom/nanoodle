@@ -102,7 +102,7 @@ const line = (src, needle) => {
     collectImageInputs: () => [], modelSupportsImages: () => false, modelSupportsAudio: () => false, modelSupportsVideo: () => false,
     llmOpts: () => ({ response_format: { type: "json_object" } }), chatModelCan: () => false,
     applyDimFields: () => {}, dimDefs: () => [], SIZES: [["1k"]], imgExtra: () => ({}),
-    videoDimParams: () => ({}), loraParams: () => ({}),
+    videoDimParams: () => ({}), loraParams: () => ({}), sendVideoWires: async (n, opts) => opts,
     demoPause: async () => {}, demoImage: async () => "sample-image",
     demoClip: async () => "sample-video", demoVideoNode: () => ({ id: "sample" }),
     demoDeny: async () => { throw new Error("unsupported sample"); },

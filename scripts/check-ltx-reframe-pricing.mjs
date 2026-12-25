@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { videoRuleConstants } from "./lib/editor-vm.mjs";
 
 const model = JSON.parse(readFileSync(new URL("./fixtures/ltx-reframe-catalog-2026-11-13.json", import.meta.url)));
 const id = model.id;
@@ -63,7 +64,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
     byId: (id) => graph.nodes.find(n => n.id === id),
     catItem: (kind) => kind === "video" ? normalized : { sizePrices: { square: 3 } },
     rawCatItem: async (kind) => kind === "video" ? model : image,
-    modelHasImageRole: () => false, videoRefsPriced: () => false,
+    videoEntry: () => ({}),
     t: (s) => s, esc: (s) => s, fmtUsd: (n) => `$${n.toFixed(2)}`,
     $: () => element, ensureRunCostEl: () => element,
     graphHasGifImageNodes: () => false, graphHasGifImageNodesPlay: () => false,
@@ -74,7 +75,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
   };
   vm.createContext(ctx);
   const block = html.slice(html.indexOf("const EST = {"), html.indexOf(end));
-  vm.runInContext(block + "\nthis.videoUnitUsd=videoUnitUsd; this.inputVideoPriceFields=inputVideoPriceFields; this.inputVideoSecondRate=inputVideoSecondRate;", ctx);
+  vm.runInContext(videoRuleConstants + block + "\nthis.videoUnitUsd=videoUnitUsd; this.inputVideoPriceFields=inputVideoPriceFields; this.inputVideoSecondRate=inputVideoSecondRate;", ctx);
   for (const [resolution, rate] of [["720p", 0.1], ["1080p", 0.2]]) {
     for (const seconds of [0.5, 1, 5, 5.041667, 12.25, 60]) {
       const fields = ctx.inputVideoPriceFields(model.pricing, { resolution, duration: 999 }, { fields: { duration: seconds } }, null);
