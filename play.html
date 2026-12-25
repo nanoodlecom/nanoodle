@@ -16595,6 +16595,11 @@ window.NoodleApp = (function () {
   "no document — upload one first":{es:"sin documento — sube uno primero",fr:"aucun document — importez-en un d’abord",de:"kein Dokument — lade zuerst eins hoch",pt:"sem documento — envie um primeiro",ja:"ドキュメントなし — 先にアップロードしてください"},
   "{model} can’t read documents. Pick another model.":{es:"{model} no puede leer documentos. Elige otro modelo.",fr:"{model} ne peut pas lire de documents. Choisissez un autre modèle.",de:"{model} kann keine Dokumente lesen. Wähle ein anderes Modell.",pt:"{model} não consegue ler documentos. Escolha outro modelo.",ja:"{model} はドキュメントを読めません。別のモデルを選んでください。"},
   "couldn’t read that file":{es:"no se pudo leer ese archivo",fr:"impossible de lire ce fichier",de:"diese Datei konnte nicht gelesen werden",pt:"não foi possível ler esse arquivo",ja:"そのファイルを読み込めませんでした"},
+  "Type at least one name.":{es:"Escribe al menos un nombre.",fr:"Saisissez au moins un nom.",de:"Gib mindestens einen Namen ein.",pt:"Digite pelo menos um nome.",ja:"名前を1つ以上入力してください。"},
+  "There is no text to split.":{es:"No hay texto que dividir.",fr:"Il n’y a pas de texte à découper.",de:"Es gibt keinen Text zum Aufteilen.",pt:"Não há texto para dividir.",ja:"分割するテキストがありません。"},
+  "There is no line {n} in this list of {count}.":{es:"Esta lista de {count} no tiene la línea {n}.",fr:"Il n’y a pas de ligne {n} dans cette liste de {count}.",de:"Diese Liste mit {count} Einträgen hat keine Zeile {n}.",pt:"Esta lista de {count} não tem a linha {n}.",ja:"この{count}行のリストに{n}行目はありません。"},
+  "This text has no JSON in it, so there is no “{name}”. Set the LLM’s output format to JSON, or type line numbers.":{es:"Este texto no contiene JSON, así que no hay «{name}». Pon el formato de salida del LLM en JSON o escribe números de línea.",fr:"Ce texte ne contient pas de JSON, donc pas de « {name} ». Réglez le format de sortie du LLM sur JSON ou saisissez des numéros de ligne.",de:"Dieser Text enthält kein JSON, also auch kein „{name}“. Stelle das Ausgabeformat des LLM auf JSON oder gib Zeilennummern ein.",pt:"Este texto não contém JSON, então não há “{name}”. Defina o formato de saída do LLM como JSON ou digite números de linha.",ja:"このテキストにはJSONがないため、「{name}」が見つかりません。LLMの出力形式をJSONにするか、行番号を入力してください。"},
+  "There is no “{name}” in this text. It has: {names}":{es:"No hay «{name}» en este texto. Contiene: {names}",fr:"Il n’y a pas de « {name} » dans ce texte. Il contient : {names}",de:"In diesem Text gibt es kein „{name}“. Vorhanden: {names}",pt:"Não há “{name}” neste texto. Ele tem: {names}",ja:"このテキストに「{name}」はありません。あるもの: {names}"},
   "Choose a video.":{es:"Elige un vídeo.",fr:"Choisissez une vidéo.",de:"Wähle ein Video.",pt:"Escolha um vídeo.",ja:"動画を選択してください。"},
   "Choose an audio file.":{es:"Elige un archivo de audio.",fr:"Choisissez un fichier audio.",de:"Wähle eine Audiodatei.",pt:"Escolha um arquivo de áudio.",ja:"音声ファイルを選択してください。"},
   "Animation clip":{es:"Clip de animación",fr:"Clip d’animation",de:"Animationsclip",pt:"Clipe de animação",ja:"アニメーションクリップ"},
@@ -19924,6 +19929,69 @@ function imgExtra(n){
       + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
   }
 
+  /* ---------- Split text: fields of a JSON answer, or lines of a list ---------- */
+  const SPLIT_MAX = 8;
+  // One output per name. Quotes and backslashes are left out, so a name can also be a port in the page.
+  const splitNames = (f)=> [...new Set(String(f.names ?? "title\nprompt").split("\n").map(s=> s.replace(/["\\]/g, "").trim()).filter(Boolean))].slice(0, SPLIT_MAX);
+  // Where the object or list that starts at i ends, or 0.
+  function jsonEnd(text, i){
+    for(let depth=0, quoted=false; i<text.length; i++){
+      const c = text[i];
+      if(quoted){ if(c==="\\") i++; else if(c==='"') quoted = false; }
+      else if(c==='"') quoted = true;
+      else if(c==="{" || c==="[") depth++;
+      else if((c==="}" || c==="]") && --depth===0) return i+1;
+    }
+    return 0;
+  }
+  // The JSON in an answer: the whole text, or the first object or list between the words around it. A bare [1] or [ ] is not one.
+  function findJson(text){
+    const read = (s)=>{ try{ const v = JSON.parse(s); return v && typeof v==="object" ? v : null; }catch(e){ return null; } };
+    const all = read(text);
+    if(all) return { value:all, whole:true };
+    for(let i=text.search(/[{[]/), tries=0; i>=0 && i<text.length && tries<100; i++){
+      if(text[i]!=="{" && text[i]!=="[") continue;
+      tries++;
+      const end = jsonEnd(text, i), value = end && read(text.slice(i, end));
+      if(value && (Array.isArray(value) ? value.some(v=> v && typeof v==="object" || typeof v==="string") : Object.keys(value).length)) return { value, whole:false };
+    }
+    return null;
+  }
+  // The names that can be typed, each with a value behind it.
+  function jsonPaths(value, at="", out=[]){
+    for(const [k, v] of Object.entries(value)){
+      if(out.length>12) break;
+      if(v && typeof v==="object") jsonPaths(v, at + k + ".", out);
+      else if(v!=null) out.push(at || !Array.isArray(value) ? at + k : String(+k + 1));
+    }
+    return out;
+  }
+  function splitValue(text, json, lines, name){
+    const list = json && Array.isArray(json.value), number = /^\d+$/.test(name), own = (v, k)=> v && typeof v==="object" && (!Array.isArray(v) || /^\d+$/.test(k)) && Object.hasOwn(v, k) ? v[k] : null;
+    let v = null;
+    if(number && (list || !json || !json.whole && own(json.value, name)==null)) v = (list ? json.value : lines)[name - 1];   // 1 is the first
+    else if(json) v = own(json.value, name) ?? name.split(".").reduce(own, json.value);
+    if(v!=null) return typeof v==="object" ? JSON.stringify(v) : String(v);
+    if(number && (list || !json)) throw new Error(t("There is no line {n} in this list of {count}.").replace("{n}", name).replace("{count}", (list ? json.value : lines).length));
+    if(!json) throw new Error(t("This text has no JSON in it, so there is no “{name}”. Set the LLM’s output format to JSON, or type line numbers.").replace("{name}", ()=> name));
+    const has = jsonPaths(json.value);
+    throw new Error(t("There is no “{name}” in this text. It has: {names}").replace("{name}", ()=> name).replace("{names}", ()=> has.length ? has.slice(0, 12).join(", ") + (has.length>12 ? " …" : "") : "{}"));
+  }
+  function runSplit(n, inp){
+    const names = splitNames(n.fields), fence = /^\x60{3}[^\n]*\n([\s\S]*?)\n?\x60{3}$/;
+    if(!names.length) throw new Error(t("Type at least one name."));
+    const text = String(inp.text ?? "").trim().replace(fence, "$1").trim();
+    if(!text && n.fields.missing!=="empty") throw new Error(t("There is no text to split."));
+    const json = findJson(text), all = text.split(/\r?\n/).filter(s=> s.trim()), mark = /^\s*(?:[-*•]|\d{1,3}[.)])\s+/, marked = all.filter(s=> mark.test(s));
+    const lines = (marked.length>1 ? marked : all).map(s=> s.replace(mark, "").trim());   // in a list with bullets or numbers, the words around it don't count
+    return Object.fromEntries(names.map(name=>{
+      try{ return [name, splitValue(text, json, lines, name)]; }
+      catch(e){ if(n.fields.missing==="empty") return [name, ""]; throw e; }
+    }));
+  }
+  // What the card and an app show: every value under its name.
+  const splitSummary = (out)=>{ const all = Object.entries(out || {}); return all.length===1 ? all[0][1] : all.map(([k, v])=> k + ":\n" + v).join("\n\n"); };
+
   // Sniff an image's format from its base64 magic bytes so a data: URL's MIME is honest (verbatim, index.html).
   function b64ImageMime(b64){
     if(b64.startsWith("/9j/"))  return "image/jpeg";
@@ -20983,6 +21051,7 @@ const STEP_SYMBOLS = {
   "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
   "game":["game","M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"],
   "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
+  "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
 };
@@ -21054,6 +21123,10 @@ const STEP_SYMBOLS = {
         const sep = (n.fields.sep != null ? n.fields.sep : " ").replace(/\\n/g,"\n");
         return { text: [inp.a, inp.b].filter(v=>v!=null && v!=="").join(sep) };
       }
+    },
+    split: {
+      em:"✂️", title:"Split text", inputs:[{name:"text", type:"text"}], outputs:(n)=> splitNames(n.fields).map(name=> ({ name, type:"text", own:true })),
+      run: async (n, inp)=> runSplit(n, inp)
     },
     llm: {
       em:"🧠", title:"LLM", inputs:[], imageInputs:"vision", audioInput:"audio_input", videoInput:"video_input", documentInput:"pdf_upload", outputs:[{name:"text", type:"text"}],
@@ -22060,7 +22133,7 @@ const PROMPT_CAPS = {
   // that do not have an inline socket in every canvas view.
   const WIRE_INPUT_FIELDS = {
     text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-    join:"sep", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+    join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
     vision:"model q", decide:"model mode question options levels gate",
     image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
     edit:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
@@ -23846,6 +23919,7 @@ const PROMPT_CAPS = {
     vupload:"a video clip the user uploads",
     dupload:"a PDF or text file the user uploads",
     join:   "joins two pieces of text into one",
+    split:  "takes fields out of a JSON answer, or lines out of a list",
     llm:    "writes text from a prompt",
     image:  "generates an image from a text prompt",
     edit:   "edits an existing image following an instruction",
@@ -24914,8 +24988,8 @@ const PROMPT_CAPS = {
   // Returns null when the node produced nothing renderable on its primary port.
   function resultCard(n, badge){
     if(n.type==="vframes") return vframesCard(n, badge);
-    const out = n.out || {};
-    let port = primaryOutputPort(n);
+    const split = n.type==="split" && n.out, out = split ? { text:splitSummary(split) } : n.out || {};
+    let port = split ? { name:"text", type:"text" } : primaryOutputPort(n);
     // ⚖️ Decide pick: the winning image IS the result; its "image N" answer rides as a caption below.
     const decidePick = n.type==="decide" && out.decision && out.decision.mode==="pick" && !!out.image;
     if(decidePick) port = { name:"image", type:"image" };
@@ -25252,7 +25326,7 @@ const PROMPT_CAPS = {
   function rememberLiveOut(n){
     if(!n || !n.id) return;
     var port = primaryOutputPort(n);
-    var val = n.out && n.out[port.name];
+    var val = n.type==="split" && n.out ? splitSummary(n.out) : n.out && n.out[port.name];
     if(val==null || port.type==="document") return;   // someone's own file stays out of the link
     var entry = { id:n.id, type:n.type, port:port.name||"out", ptype:port.type||"text", v:null };
     if(port.type==="image"){
@@ -29065,7 +29139,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

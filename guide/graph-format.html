@@ -153,7 +153,7 @@
       or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
-      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video and Document input run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound.</p>
+      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Document input and Split text run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound.</p>
       <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
       connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
       feeds the <code>sheet</code> input of Sprite stack render.</p>
@@ -172,6 +172,7 @@
         <tr><td><code>render3d</code></td><td>Render 3D</td><td>local</td><td>model</td><td>image or video</td><td><code>mode</code>, <code>width</code>, <code>height</code>, <code>azimuth</code>, <code>elevation</code>, <code>distance</code>, <code>background</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>
         <tr><td><code>choice</code></td><td>Choice</td><td>local</td><td>—</td><td>text</td><td><code>options</code>, <code>selected</code></td></tr>
         <tr><td><code>join</code></td><td>Join</td><td>local</td><td>a, b (text)</td><td>text</td><td><code>sep</code></td></tr>
+        <tr><td><code>split</code></td><td>Split text</td><td>local</td><td>text</td><td>one text output for each name in <code>names</code>, called like that name</td><td><code>names</code> (one per line, at most 8: a JSON field, a path such as <code>scenes.0.prompt</code>, or a line number), <code>missing</code> (<code>stop</code> / <code>empty</code>)</td></tr>
         <tr><td><code>llm</code></td><td>LLM</td><td>NanoGPT</td><td>img1… (image), audio, video, document, each when the selected model reads it</td><td>text</td><td><code>model</code>, <code>system</code>, <code>prompt</code>, <code>temperature</code>, <code>format</code>, <code>reasoningEffort</code>, <code>showThinking</code>, <code>maxTokens</code> (optional output cap)</td></tr>
         <tr><td><code>image</code></td><td>Image</td><td>NanoGPT</td><td>—</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code>, <code>customCivitaiAir</code>, <code>negativePrompt</code></td></tr>
         <tr><td><code>edit</code></td><td>Edit</td><td>NanoGPT</td><td>image, image2…</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>

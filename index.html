@@ -1317,6 +1317,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .col{ display:flex; flex-direction:column; gap:.35rem }
   .prow{ display:flex; align-items:center; gap:.4rem; font-size:.74rem; color:var(--muted) }
   .prow[hidden]{ display:none }
+  .prow span[data-no-i18n]{ max-width:8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .col.out .prow{ flex-direction:row-reverse }
   .port{ position:relative; width:var(--nano-noodle-port,13px); height:var(--nano-noodle-port,13px);
          border-radius:50%; border:var(--nano-noodle-rim,2px) solid var(--bg); background:var(--dim);
@@ -2100,6 +2101,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-comment" data-kind="note" d="M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"/>
   <path id="step-drawing-game" data-kind="game" d="M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"/>
   <path id="step-drawing-dupload" data-kind="document" d="M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"/>
+  <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
 </defs></svg>
@@ -4054,6 +4056,69 @@ function documentPreview(url){
   return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + (size<1048576 ? Math.max(1, Math.round(size/1024)) + " KB" : (size/1048576).toFixed(1) + " MB") + '</span>'
     + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
 }
+
+/* ---------- Split text: fields of a JSON answer, or lines of a list ---------- */
+const SPLIT_MAX = 8;
+// One output per name. Quotes and backslashes are left out, so a name can also be a port in the page.
+const splitNames = (f)=> [...new Set(String(f.names ?? "title\nprompt").split("\n").map(s=> s.replace(/["\\]/g, "").trim()).filter(Boolean))].slice(0, SPLIT_MAX);
+// Where the object or list that starts at i ends, or 0.
+function jsonEnd(text, i){
+  for(let depth=0, quoted=false; i<text.length; i++){
+    const c = text[i];
+    if(quoted){ if(c==="\\") i++; else if(c==='"') quoted = false; }
+    else if(c==='"') quoted = true;
+    else if(c==="{" || c==="[") depth++;
+    else if((c==="}" || c==="]") && --depth===0) return i+1;
+  }
+  return 0;
+}
+// The JSON in an answer: the whole text, or the first object or list between the words around it. A bare [1] or [ ] is not one.
+function findJson(text){
+  const read = (s)=>{ try{ const v = JSON.parse(s); return v && typeof v==="object" ? v : null; }catch(e){ return null; } };
+  const all = read(text);
+  if(all) return { value:all, whole:true };
+  for(let i=text.search(/[{[]/), tries=0; i>=0 && i<text.length && tries<100; i++){
+    if(text[i]!=="{" && text[i]!=="[") continue;
+    tries++;
+    const end = jsonEnd(text, i), value = end && read(text.slice(i, end));
+    if(value && (Array.isArray(value) ? value.some(v=> v && typeof v==="object" || typeof v==="string") : Object.keys(value).length)) return { value, whole:false };
+  }
+  return null;
+}
+// The names that can be typed, each with a value behind it.
+function jsonPaths(value, at="", out=[]){
+  for(const [k, v] of Object.entries(value)){
+    if(out.length>12) break;
+    if(v && typeof v==="object") jsonPaths(v, at + k + ".", out);
+    else if(v!=null) out.push(at || !Array.isArray(value) ? at + k : String(+k + 1));
+  }
+  return out;
+}
+function splitValue(text, json, lines, name){
+  const list = json && Array.isArray(json.value), number = /^\d+$/.test(name), own = (v, k)=> v && typeof v==="object" && (!Array.isArray(v) || /^\d+$/.test(k)) && Object.hasOwn(v, k) ? v[k] : null;
+  let v = null;
+  if(number && (list || !json || !json.whole && own(json.value, name)==null)) v = (list ? json.value : lines)[name - 1];   // 1 is the first
+  else if(json) v = own(json.value, name) ?? name.split(".").reduce(own, json.value);
+  if(v!=null) return typeof v==="object" ? JSON.stringify(v) : String(v);
+  if(number && (list || !json)) throw new Error(t("There is no line {n} in this list of {count}.").replace("{n}", name).replace("{count}", (list ? json.value : lines).length));
+  if(!json) throw new Error(t("This text has no JSON in it, so there is no “{name}”. Set the LLM’s output format to JSON, or type line numbers.").replace("{name}", ()=> name));
+  const has = jsonPaths(json.value);
+  throw new Error(t("There is no “{name}” in this text. It has: {names}").replace("{name}", ()=> name).replace("{names}", ()=> has.length ? has.slice(0, 12).join(", ") + (has.length>12 ? " …" : "") : "{}"));
+}
+function runSplit(n, inp){
+  const names = splitNames(n.fields), fence = /^\x60{3}[^\n]*\n([\s\S]*?)\n?\x60{3}$/;
+  if(!names.length) throw new Error(t("Type at least one name."));
+  const text = String(inp.text ?? "").trim().replace(fence, "$1").trim();
+  if(!text && n.fields.missing!=="empty") throw new Error(t("There is no text to split."));
+  const json = findJson(text), all = text.split(/\r?\n/).filter(s=> s.trim()), mark = /^\s*(?:[-*•]|\d{1,3}[.)])\s+/, marked = all.filter(s=> mark.test(s));
+  const lines = (marked.length>1 ? marked : all).map(s=> s.replace(mark, "").trim());   // in a list with bullets or numbers, the words around it don't count
+  return Object.fromEntries(names.map(name=>{
+    try{ return [name, splitValue(text, json, lines, name)]; }
+    catch(e){ if(n.fields.missing==="empty") return [name, ""]; throw e; }
+  }));
+}
+// What the card and an app show: every value under its name.
+const splitSummary = (out)=>{ const all = Object.entries(out || {}); return all.length===1 ? all[0][1] : all.map(([k, v])=> k + ":\n" + v).join("\n\n"); };
 
 /* one model-row in a node body — a button that opens the shared picker */
 function modelFieldHTML(node){
@@ -8814,6 +8879,28 @@ const NODE_TYPES = {
     }
   },
 
+  split: {
+    em:"✂️", title:"Split text", desc:"Take fields from a JSON answer, or lines from a list", group:"Text", kw:"json field pick extract parse key value list line item separate select",
+    inputs:[{name:"text", type:"text"}],
+    outputs:(n)=> splitNames(n.fields).map(name=> ({ name, type:"text", own:true })), preview:"split",
+    body:(n)=>`
+      <div><label>what to take, one per line</label>
+      <textarea data-names aria-label="what to take, one per line" rows="4" spellcheck="false">${esc(n.fields.names)}</textarea>
+      <div class="fhint">In JSON, type field names. Lists inside count from 0: scenes.0.prompt. In a plain list, 1 is the first line.</div></div>
+      <div><label>if one is missing</label><select data-f="missing">${optsHTML([["stop","stop and say so"],["empty","give an empty text"]], n.fields.missing || "stop")}</select></div>`,
+    mount(n){
+      n.fields.names ??= "title\nprompt";
+      const box = n.el.querySelector("[data-names]"); box.value = n.fields.names;
+      box.addEventListener("pointerdown", e=> e.stopPropagation());
+      box.addEventListener("input", ()=> setSplitNames(n, box.value));
+      box.addEventListener("change", ()=>{
+        setSplitNames(n, box.value, true);
+        if(new Set(box.value.split("\n").map(s=> s.trim()).filter(Boolean)).size>SPLIT_MAX) toast(t("Only the first {n} get an output. Add another Split text for the rest.").replace("{n}", SPLIT_MAX), "warn");
+      });
+    },
+    run: async (n, inp)=> runSplit(n, inp)
+  },
+
   llm: {
     em:"🧠", title:"LLM", desc:"Text (+ images, audio, video, PDFs) → text — any chat model", group:"Text", kw:"chat write reason gpt assistant ask prompt transcribe describe listen output result answer summarize document",
     modelKind:"chat",
@@ -9918,7 +10005,33 @@ function refreshPicturePort(n){
   if(rows && rows!==outputsOf(n).length) refreshFramePorts(n, true);
 }
 const portRowHTML = (nodeId, p, dir)=>
-  `<div class="prow"><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span>${esc(p.label || p.name)}</span></div>`;
+  `<div class="prow"><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+
+// Which new name each old one became: itself, or the name in its place between two that stayed.
+function renamedOutputs(was, now){
+  const kept = new Set(was.filter(x=> now.includes(x))), to = new Map([...kept].map(x=> [x, x]));
+  const places = (list)=>{ const m = new Map(); let after = ""; for(const x of list){ if(kept.has(x)) after = x; else m.set(after, [...(m.get(after) || []), x]); } return m; };
+  const fresh = places(now);
+  for(const [after, names] of places(was)) names.forEach((x, i)=>{ const y = fresh.get(after)?.[i]; if(y) to.set(x, y); });
+  return to;
+}
+// The names in Split text are its outputs, and their wires move along. All typing since the field was entered is compared with what
+// was there then, so that a half-typed word takes no wire from another line. A removed name loses its wire once the field is left.
+function setSplitNames(n, value, done){
+  const wires = graph.links.filter(l=> l.from.node===n.id), ids = wires.map(l=> l.id).join();
+  if(n._names?.ids!==ids) n._names = { ids, was:splitNames(n.fields), ports:wires.map(l=> l.from.port) };
+  const { was, ports } = n._names, shown = splitNames(n.fields).join("\n"), now = splitNames({ names:value }), to = renamedOutputs(was, now), gone = wires.filter((l, i)=> !to.has(ports[i]));
+  if(gone.length && !done) return;
+  if(done) n._names = null;
+  if(gone.length){
+    pushUndo(); const muted = undoMuted; undoMuted = true;
+    try{ gone.forEach(l=> removeLink(l.id)); }finally{ undoMuted = muted; }
+  }
+  wires.forEach((l, i)=>{ if(to.has(ports[i])) l.from.port = to.get(ports[i]); });
+  n.fields.names = value;
+  if(shown!==now.join("\n")) refreshFramePorts(n, true);
+  save();
+}
 
 // Rebuild a node's output port column after its dynamic-port count changes, then drop
 // any wires that fed from a port that no longer exists.
@@ -13329,11 +13442,12 @@ function showResult(n){
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    const thinking = n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
-    r.innerHTML = thinking + `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
+    const rows = preview==="split" && Object.entries(n.out || {}), text = rows ? splitSummary(n.out) : n.out.text ?? "";
+    const thinking = !rows && n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
+    r.innerHTML = thinking + `<div class="rtext">${rows?.length>1 ? rows.map(([k, v])=> `<b>${esc(k)}</b>\n${esc(v)}`).join("\n\n") : esc(text)}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
       const b=e.currentTarget, o=b.textContent;
-      b.textContent = await copyText(n.out.text ?? "") ? t("✓ copied") : t("copy failed");
+      b.textContent = await copyText(text) ? t("✓ copied") : t("copy failed");
       setTimeout(()=> b.textContent=o, 1200);
     };
   }
@@ -14387,7 +14501,7 @@ function selectedBranchQuery(){
 }
 // Outputs that depend on a node's settings. Undefined means the outputs its type always has.
 function branchOutputs(n){
-  if(n.type==="vframes" || n.type==="endpoint") return outputsOf(n).map(o=>[o.name, o.type]);
+  if(n.type==="vframes" || n.type==="endpoint" || n.type==="split") return outputsOf(n).map(o=>[o.name, o.type]);
   if(n.type==="render3d") return n.fields.mode==="video" ? [["video","video"]] : [["image","image"]];
   if(n.type==="sprite-stack-render" && !mediaToggle(n.fields.turntable, false)) return [["image","image"]];
 }
@@ -16060,7 +16174,7 @@ function declaresWireOutput(n, port, routed){
 // that do not have an inline socket in every canvas view.
 const WIRE_INPUT_FIELDS = {
   text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-  join:"sep", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
@@ -28205,6 +28319,7 @@ $("signout").onclick = ()=> setKey(null);
     }, out:"model:model3d; and only on models that return them depth, normals, mask:image, points:model3d, assets, text:text",
       note:"image and/or prompt ports follow architecture.input_modalities. A mesh check returns a report on text and no model." },
     join:{ fields:{ sep:"separator (default space; \\n = newline)" } },
+    split:{ out:"text (one port for each line of fields.names, called like that line)", fields:{ names:"what to take, one per line, at most 8: a field of a JSON answer (title), a path into it (scenes.0.prompt), or the number of a line in a plain list (1 is the first)", missing:"stop (default) | empty" }, note:"Free, on the device. Put it after an LLM with format JSON to send each field to its own step. names must be written out here, since its output ports come from it." },
     llm:{ main:"prompt", fields:{
       model:"chat model id (optional)", system:"system prompt", prompt:"user prompt",
       temperature:"0–2 sampling (default 0.8)",
@@ -28430,8 +28545,7 @@ $("signout").onclick = ()=> setKey(null);
     });
     let lid = Math.max(prev.lid||0, 0, ...(prev.links||[]).map(l=>num(l.id)));
     const links = (simple.links||[]).map(l=>{
-      const [fn,fp] = String(l.from).split("."); const [tn,tp] = String(l.to).split(".");
-      return { id:"l"+(++lid), from:{node:fn,port:fp}, to:{node:tn,port:tp} };
+      return { id:"l"+(++lid), ...wireEnds(l) };
     });
     const nid = Math.max(prev.nid||0, 0, ...nodes.map(n=>num(n.id))) + 1;
     return { v:1, nodes, links, nid, lid:lid+1, view:prev.view };
@@ -28517,8 +28631,8 @@ $("signout").onclick = ()=> setKey(null);
     return node;
   }
 
-  function wireEnds(l){
-    const end = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
+  function wireEnds(l){   // a Split text output can have dots in its name
+    const end = s=>{ const [, node, port] = String(s).match(/^([^.]*)\.?([^]*)$/); return { node, port }; };
     return { from:end(l.from), to:end(l.to) };
   }
   // An input holds one wire, so a new wire takes the place of the one that was there, as it does by hand (connect()).
@@ -28593,7 +28707,7 @@ $("signout").onclick = ()=> setKey(null);
         : VID_PORT_RE.test(port) || port==="video" ? "video" : AUD_PORT_RE.test(port) ? "audio" : MESH_PORT_RE.test(port) ? "model3d" : "text");
     const held = new Set(), wires = (simple.links||[]).map(wireEnds);
     for(const [i, l] of (simple.links||[]).entries()){
-      const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
+      const { from:{ node:f, port:fp }, to:{ node:t, port:tp } } = wires[i];
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
       if(!ids.has(t)) errs.push(`a wire ends at a missing node (${t})`);
       if(!fp || !tp){ errs.push(`a wire is missing its port — name each end as nodeId.port (e.g. n1.image)`); continue; }
@@ -28683,7 +28797,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…) and a branching decide (yes,no). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no) and split (its names, e.g. n4.title). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
 ${await modelHint()}
 
 RULES for the diff:

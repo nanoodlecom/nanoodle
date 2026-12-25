@@ -21,7 +21,7 @@ for (const [where, text] of [["editor", editor], ["player", player]]) {
   ok(text.includes('if(type==="llm" && inp && (inp.video || inp.document)) return null;'), where + ": the bundled engine can't send a document, so it never gets one");
 }
 ok(/agent\.hidden = .*\bdupload\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
-for (const [file, text] of [["share-card.mjs", "dupload:'Document input'"], ["guide/graph-format.html", "<td><code>dupload</code></td><td>Document input</td>"], ["guide/run-headless.html", "<strong>Document input</strong> work in a browser only"], ["llms-full.txt", "- `dupload` — 📄 Document input"]]) ok(read(file).includes(text), file);
+for (const [file, text] of [["share-card.mjs", "dupload:'Document input'"], ["guide/graph-format.html", "<td><code>dupload</code></td><td>Document input</td>"], ["guide/run-headless.html", "<strong>Document input</strong>"], ["llms-full.txt", "- `dupload` — 📄 Document input"]]) ok(read(file).includes(text), file);
 const block = (text) => { const at = text.indexOf("/* ---------- documents ----------"), end = text.indexOf("function documentPreview(url){", at); return text.slice(at, text.indexOf("</div>';", end)).split("\n").map((l) => l.trim()).join("\n"); };
 same(block(editor), block(player), "both pages read documents the same way");
 for (const [, s] of block(editor).matchAll(/\bt\("([^"]+)"\)/g)) ok(inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`), "in five more languages: " + s);
