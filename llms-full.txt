@@ -299,7 +299,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 39 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 40 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -331,6 +331,7 @@ The editor registers 39 node types. Titles and one-line descriptions below are t
 - `inpaint` — 🩹 Inpaint: Brush a region of an image → repaint just that area
 - `qr` — 🔳 QR code: A code people can scan, grown from hedges, marble or cloth
 - `resize` — 📐 Resize / crop: Image → image — scale, crop, fit an aspect
+- `mask` — ⬜ Mask: Black and white picture that tells Inpaint where to paint
 - `composite` — 🖇️ Composite images: Put pictures on top of each other or side by side
 - `lettering` — 🪡 Lettering: Make words out of cloth, thread or any material
 - `vision` — 👁 Vision: Image → text (describe / ask)

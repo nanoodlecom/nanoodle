@@ -13959,6 +13959,16 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Mask":{es:"Máscara",fr:"Masque",de:"Maske",pt:"Máscara",ja:"マスク"},
+  "White is":{es:"Blanco es",fr:"Blanc :",de:"Weiß ist",pt:"Branco é",ja:"白にする部分"},
+  "What is solid":{es:"Lo opaco",fr:"Ce qui est opaque",de:"Was deckend ist",pt:"O que é opaco",ja:"不透明な部分"},
+  "What is bright":{es:"Lo claro",fr:"Ce qui est clair",de:"Was hell ist",pt:"O que é claro",ja:"明るい部分"},
+  "Cut-off (%)":{es:"Umbral (%)",fr:"Seuil (%)",de:"Schwelle (%)",pt:"Limite (%)",ja:"しきい値（%）"},
+  "Grow the white (px)":{es:"Ampliar el blanco (px)",fr:"Élargir le blanc (px)",de:"Weiß erweitern (px)",pt:"Ampliar o branco (px)",ja:"白を広げる（px）"},
+  "Swap black and white":{es:"Intercambiar blanco y negro",fr:"Inverser le noir et le blanc",de:"Schwarz und Weiß tauschen",pt:"Trocar preto e branco",ja:"白と黒を入れ替える"},
+  "This picture has no see-through parts. Connect a cutout, or go by brightness instead.":{es:"Esta imagen no tiene partes transparentes. Conecta un recorte o usa el brillo.",fr:"Cette image n’a pas de parties transparentes. Reliez une image détourée ou utilisez la luminosité.",de:"Dieses Bild hat keine durchsichtigen Teile. Verbinde ein freigestelltes Bild oder nimm die Helligkeit.",pt:"Esta imagem não tem partes transparentes. Conecte um recorte ou use o brilho.",ja:"この画像には透明な部分がありません。切り抜き画像をつなぐか、明るさを使ってください。"},
+  "Nothing is white in this mask. Change the cut-off, or swap black and white.":{es:"No hay nada blanco en esta máscara. Cambia el umbral o intercambia blanco y negro.",fr:"Rien n’est blanc dans ce masque. Changez le seuil ou inversez le noir et le blanc.",de:"In dieser Maske ist nichts weiß. Ändere die Schwelle oder tausche Schwarz und Weiß.",pt:"Não há nada branco nesta máscara. Mude o limite ou troque preto e branco.",ja:"このマスクには白い部分がありません。しきい値を変えるか、白と黒を入れ替えてください。"},
+  "Connect a picture.":{es:"Conecta una imagen.",fr:"Reliez une image.",de:"Verbinde ein Bild.",pt:"Conecte uma imagem.",ja:"画像をつないでください。"},
   "Use a full link that starts with https://.":{es:"Usa un enlace completo que empiece por https://.",fr:"Utilisez un lien complet qui commence par https://.",de:"Gib einen vollständigen Link an, der mit https:// beginnt.",pt:"Use um link completo que comece com https://.",ja:"https:// で始まる完全なリンクを入力してください。"},
   "Only your own computer or network can open this link. Use a public one.":{es:"Solo tu propio ordenador o tu red pueden abrir este enlace. Usa uno público.",fr:"Seul votre ordinateur ou votre réseau peut ouvrir ce lien. Utilisez un lien public.",de:"Diesen Link kann nur dein eigener Computer oder dein Netzwerk öffnen. Nimm einen öffentlichen.",pt:"Só o seu computador ou a sua rede consegue abrir este link. Use um público.",ja:"このリンクを開けるのは自分のパソコンかネットワークだけです。公開リンクを使ってください。"},
   "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":{es:"No se pudo abrir un archivo en este enlace. Usa la dirección del propio archivo, no la de una página web.",fr:"Impossible d’ouvrir un fichier à ce lien. Utilisez l’adresse du fichier lui-même, pas celle d’une page web.",de:"Unter diesem Link ließ sich keine Datei öffnen. Nimm die Adresse der Datei selbst, nicht die einer Webseite.",pt:"Não foi possível abrir um arquivo neste link. Use o endereço do próprio arquivo, não o de uma página.",ja:"このリンクではファイルを開けませんでした。ウェブページではなく、ファイル自体のアドレスを使ってください。"},
@@ -17683,6 +17693,7 @@ const STEP_SYMBOLS = {
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
   "qr":["image","M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
+  "mask":["image","M6 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 6 3ZM12 7A5 5 0 0 1 12 17ZM12 7A5 5 0 0 0 12 17"],
   "composite":["image","M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"],
   "lettering":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
@@ -17930,6 +17941,13 @@ const STEP_SYMBOLS = {
         const h = Math.max(0, parseInt(n.fields.height,10) || 0);
         if(!w && !h) throw new Error("set a width or height to resize to");
         return { image: await resizeCropImage(inp.image, mode, w, h) };
+      }
+    },
+    mask: {
+      em:"⬜", title:"Mask", inputs:[{name:"image", type:"image"}], outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const M = await loadMediaTools();
+        return { image: await M.mask(inp.image, n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     composite: {
@@ -18727,7 +18745,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
+    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y", mask:"from level invert grow",
     combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -19357,6 +19375,10 @@ const PROMPT_CAPS = {
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
+    mask:    [{ f:"from", label:"White is", kind:"select", options:[["transparency","What is solid"],["brightness","What is bright"]], def:"transparency" },
+              { f:"level", label:"Cut-off (%)", kind:"number", min:1, max:100, step:"any", def:"50" },
+              { f:"grow", label:"Grow the white (px)", kind:"number", step:"1", def:"0" },
+              { f:"invert", label:"Swap black and white", kind:"boolean" }],
     composite:[{ f:"layout", label:"Layout", kind:"select", options:[["layer","On top of each other"],["over","One under the other"],["row","Side by side"],["grid","Grid"]], def:"over" },
               { f:"scale", label:"Size (%)", kind:"number", min:1, step:"any", def:"50", when:["layout","layer"] },
               { f:"x", label:"Left to right (%)", kind:"number", step:"any", def:"50", when:["layout","layer"] },
@@ -20240,6 +20262,7 @@ const PROMPT_CAPS = {
     vframes:"pulls still frames out of a video",
     qr:     "draws a QR code people can scan, on its own or on a picture",
     lettering: "makes words out of cloth, thread or another material",
+    mask:   "makes a black and white mask from a picture, white where Inpaint paints",
     composite: "puts pictures on top of each other or side by side",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
@@ -20504,7 +20527,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|composite|mixaudio|trimvideo)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|lettering|mask|composite|mixaudio|trimvideo)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -23416,7 +23439,7 @@ function packLettering(source, fonts){
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
-const MEDIA_TOOL_STEPS = /^(composite|mixaudio|soundtrack|trimvideo)$/;
+const MEDIA_TOOL_STEPS = /^(mask|composite|mixaudio|soundtrack|trimvideo)$/;
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
@@ -25264,7 +25287,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering|mixaudio|trimvideo)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|lettering|mask|mixaudio|trimvideo)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

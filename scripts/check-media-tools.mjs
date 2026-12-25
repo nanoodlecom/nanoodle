@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The free media steps (vendor/media-tools): Composite images, Mix audio, Trim video, and the Soundtrack step that keeps a video's own sound.
+ * The free media steps (vendor/media-tools): Composite images, Mask, Mix audio, Trim video, and the Soundtrack step that keeps a video's own sound.
  * First the parts that are plain arithmetic, and that every surface knows the steps. Then the real editor, the real player and
  * a downloaded app run them in Chrome. That part is skipped when no browser is found. No key, no request leaves this computer.
  */
@@ -28,6 +28,25 @@ same(plan(two, { layout: "layer" }), [400, 200, "0,0,400,200", "150,50,100,100"]
 same(plan(two, { layout: "layer", scale: 100, x: 100, y: 0 }), [400, 200, "0,0,400,200", "200,0,200,200"], "100% is as large as fits, and 100% across ends at the right edge");
 same(plan([[300, 300], [300, 300], [300, 300]], { layout: "layer", scale: "100", x: "0", y: "100" }), [300, 300, "0,0,300,300", "0,0,300,300", "0,0,300,300"], "layers of one size land exactly on each other");
 
+// ---- where a mask is white -----------------------------------------------------------------
+{
+  const white = (rows, fields, ink = [255, 255, 255]) => {   // rows of 0-9: how solid each pixel is
+    const w = rows[0].length, data = rows.flatMap((r) => [...r].flatMap((c) => [...ink, Math.round(c * 255 / 9)]));
+    try { const on = tools.maskOf(data, w, rows.length, fields); return rows.map((_, y) => [...on.slice(y * w, y * w + w)].join("")); } catch (e) { return e.message; }
+  };
+  const dot = ["00000", "00000", "00900", "00000", "00000"];
+  same(white(["0459"]), ["0011"], "white from half solid on");
+  same([white(["0459"], { level: 100 }), white(["0459"], { level: "10" }), white(["0459"], { invert: true })], [["0001"], ["0111"], ["1100"]], "the cut-off moves it, and it can be swapped");
+  same(white(dot, { grow: 1 }), ["00000", "00100", "01110", "00100", "00000"], "it grows by a pixel all round");
+  same(white(dot, { grow: 2 }), ["00100", "01110", "11111", "01110", "00100"], "and stays round");
+  same(white(dot, { grow: 1, invert: true }), ["11111", "11111", "11111", "11111", "11111"], "swapped first, then grown");
+  same(white(dot, { grow: -1, invert: "true" }), ["11111", "11011", "10001", "11011", "11111"], "less than nothing narrows it, and the edge of the picture takes nothing away");
+  same([white(["99"], { from: "brightness" }, [200, 200, 200]), white(["90"], { from: "brightness" }, [200, 200, 200]), white(["99"], { from: "brightness", invert: true }, [255, 0, 0])], [["11"], ["10"], ["11"]], "brightness: grey, see-through and red");
+  same([white(["99"]), white(["00"]), white(dot, { grow: -1 })], ["This picture has no see-through parts. Connect a cutout, or go by brightness instead.", "Nothing is white in this mask. Change the cut-off, or swap black and white.", "Nothing is white in this mask. Change the cut-off, or swap black and white."], "what can't work says so");
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, w = 37, h = 23, on = Array.from({ length: w * h }, () => rnd() < 0.02), data = on.flatMap((v) => [0, 0, 0, v ? 255 : 0]);
+  for (const r of [3, 8]) ok(tools.maskOf(data, w, h, { grow: r }).every((v, i) => v === +on.some((o, j) => o && (i % w - j % w) ** 2 + ((i / w | 0) - (j / w | 0)) ** 2 <= r * r)), `${r} pixels in every direction`);
+}
+
 // ---- when sounds play, and how loud -----------------------------------------------------
 const mix = (fields, ...sounds) => tools.mixPlan(sounds.map(([port, seconds]) => ({ port, seconds })), fields);
 same(mix({}, ["audio", 3], ["audio2", 5]), { seconds: 5, parts: [{ at: 0, gain: 1 }, { at: 0, gain: 1 }] }, "together, at full volume, until the longest ends");
@@ -43,7 +62,7 @@ same([small(1000, 563, 60, { size: "keep", fps: 60 }).slice(0, 2), small(1080, 1
 ok((() => { try { small(1920, 1080, 600); } catch (e) { return /too long to fit in 3 MB/.test(e.message); } })(), "ten minutes don't fit in 3 MB");
 
 // ---- registered everywhere --------------------------------------------------------------
-const STEPS = { composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video" };
+const STEPS = { mask: "Mask", composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video" };
 const icons = JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes, card = read("share-card.mjs"), guide = read("guide/graph-format.html");
 for (const [type, title] of Object.entries(STEPS)) {
   const entry = new RegExp(`\\n {2,4}${type}: \\{\\n {4,6}em:"[^"]+", title:"${title}"`);
@@ -69,6 +88,7 @@ same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => sou
   same([asks(graph({ layout: "layer" })), asks(graph({ layout: "row" }))], ["Background,Image 2", "Image,Image 2"], "an app asks for the pictures by their part");
   ok(app.runRequirements(graph({})).local === true, "and it needs no key");
   const sound = app.materialize({ v: 1, nodes: [N("a", "aupload"), N("b", "aupload"), N("v", "vupload"), N("m", "mixaudio"), N("s", "soundtrack", { keepSound: true }), N("o", "soundtrack")], links: [L("a", "audio", "m", "audio"), L("b", "audio", "m", "audio2"), L("m", "audio", "s", "audio"), L("v", "video", "s", "video"), L("s", "video", "o", "video"), L("m", "audio", "o", "audio")] });
+  same(sets(app.materialize({ v: 1, nodes: [N("a", "upload"), N("m", "mask")], links: [L("a", "image", "m", "image")] })), "from,level,grow,invert", "a mask's settings");
   same(sets(sound), "mode,volume,volume2,loop,keepSound,videoVolume,audioVolume,loop,keepSound", "a volume for every sound that is there");
 }
 
@@ -83,12 +103,13 @@ function FILES() { return globalThis.files = {}; }
 // Runs in every page first: made-up media, and a note of every request that would have left this computer.
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key");
-  const real = window.fetch; window.asked = [];
+  const real = window.fetch; window.asked = []; window.painted = [];
   window.fetch = (input, opt) => {
     const u = new URL(String(input.url || input), location.href);
     if (u.hostname === "localhost" || /^(blob|data):$/.test(u.protocol)) return real(input, opt);
     const json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } }));
     if (/\/chat\/completions$/.test(u.pathname)) { window.asked.push(opt.body.length); return json({ choices: [{ message: { content: "seen" } }] }); }
+    if (/\/images\/generations$/.test(u.pathname)) { window.painted.push(JSON.parse(opt.body)); return json({ data: [{ b64_json: window.media.blue().split(",")[1] }] }); }
     if (/\/models$/.test(u.pathname)) return json({ data: [{ id: "t/watch", name: "Watch", capabilities: { video_input: true }, architecture: { input_modalities: ["text", "video"], output_modalities: ["text"] } }] });
     if (!/models|check-balance/.test(u.pathname)) window.asked.push(u.href);
     return Promise.reject(new TypeError("Failed to fetch"));
@@ -146,6 +167,9 @@ async function browser({ run, until, open }) {
     logo: ["composite", { layout: "layer", scale: "50", x: "100", y: "0" }, { image: "image:blue", image2: "image:ring" }],
     stack: ["composite", { background: "dark", gap: 10 }, { image: "image:blue", image2: "image:ring" }],
     alone: ["composite", { layout: "row" }, { image: "image:blue" }],
+    around: ["mask", { invert: true, grow: 5 }, { image: "image:ring" }],
+    nohole: ["mask", {}, { image: "image:blue" }],
+    painted: ["inpaint", { model: "t/paint", prompt: "a window" }, { image: "image:ring", mask: "image:around" }],
     voice: ["mixaudio", { volume2: "50", start: 0.5 }, { audio: "audio:high", audio2: "audio:low" }],
     line: ["mixaudio", { mode: "sequence", volume: 40 }, { audio: "audio:high", audio2: "audio:low" }],
     loud: ["mixaudio", { volume: 300 }, { audio: "audio:low" }],
@@ -173,6 +197,11 @@ async function browser({ run, until, open }) {
     same(await color("logo", [310, 10], [350, 50], [10, 10]), ["400x200", "255,0,0,255", "0,0,255,255", "0,0,255,255"], where + ": a logo in the corner, and the background shows through its hole");
     same(await color("stack", [10, 205], [200, 410], [10, 300]), ["400x610", "24,26,32,255", "24,26,32,255", "255,0,0,255"], where + ": one under the other, empty parts dark");
     same(await error("alone"), "Connect at least two pictures.", where + ": one picture is not enough");
+    const black = "0,0,0,255", white = "255,255,255,255", hole = ["100x100", white, white, black, black];
+    same(await color("around", [50, 50], [21, 50], [19, 50], [2, 2]), hole, where + ": a mask of the hole, five pixels wider");
+    same(await error("nohole"), "This picture has no see-through parts. Connect a cutout, or go by brightness instead.", where + ": a picture without a hole");
+    same([await error("painted"), await run(`painted.length`), await run(`colors(painted[0]?.maskDataUrl, [50, 50], [21, 50], [19, 50], [2, 2])`)], ["", 1, hole], where + ": Inpaint sends it as the mask");
+    await run("painted.length = 0");
 
     const near = (got, want, m) => ok(got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) < 0.06), `${where}: ${m}\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`);
     const tones = (id, kind, ...windows) => run(`tones(got.${id}.out.${kind}, ...${JSON.stringify(windows)})`);

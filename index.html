@@ -2037,6 +2037,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
   <path id="step-drawing-qr" data-kind="image" d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
+  <path id="step-drawing-mask" data-kind="image" d="M6 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 6 3ZM12 7A5 5 0 0 1 12 17ZM12 7A5 5 0 0 0 12 17"/>
   <path id="step-drawing-composite" data-kind="image" d="M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"/>
   <path id="step-drawing-lettering" data-kind="image" d="M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
@@ -8040,6 +8041,28 @@ const NODE_TYPES = {
     }
   },
 
+  mask: {
+    em:"⬜", title:"Mask", desc:"Black and white picture that tells Inpaint where to paint", group:"Image",
+    kw:"mask matte stencil selection cutout transparency alpha brightness invert grow keep background repaint black white",
+    inputs:[{name:"image", type:"image"}],
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    body:(n)=>`
+      <div><label>White is</label><select data-f="from">${optsHTML([["transparency","What is solid"],["brightness","What is bright"]], n.fields.from||"transparency")}</select></div>
+      <div class="two">
+        <div><label>Cut-off (%)</label><input type="number" min="1" max="100" step="5" data-f="level" value="${esc(n.fields.level ?? 50)}"/></div>
+        <div><label>Grow the white (px)</label><input type="number" step="1" data-f="grow" value="${esc(n.fields.grow ?? 0)}"/></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:.45rem;cursor:pointer;margin-top:.3rem">
+        <input type="checkbox" data-f="invert" ${mediaToggle(n.fields.invert, false)?"checked":""}/>
+        <span>Swap black and white</span>
+      </label>
+      <div class="fhint">Inpaint paints where the mask is white. Connect a cutout, such as the result of a background remover.</div>`,
+    async run(n, inp){
+      const M = await loadMediaTools();
+      return { image: await M.mask(inp.image, n.fields, { toData:urlToDataUrl, signal:runSignal(n.id) }) };
+    }
+  },
+
   composite: {
     em:"🖇️", title:"Composite images", desc:"Put pictures on top of each other or side by side", group:"Image",
     kw:"composite overlay layer logo watermark caption cutout background collage side by side grid stack merge combine join paste sticker",
@@ -12746,7 +12769,7 @@ const branchTyped = (id, port, kind)=> kind==="text" && !!String(byId(id).fields
 // The inputs a card cannot run without. A row takes from a card only when that card has these and something to
 // send: words in a Text or Choice, a wire into a Join, a prompt on a generator, each wired one from a card that
 // is ready itself. An empty upload counts, since the app asks for it when it runs.
-const BRANCH_NEEDS = "slice-3d.model sprite-stack-render.sheet render3d.model resize.image composite.image vision.image decide.text edit.image ivideo.image vedit.video vframes.video combine.vid1 soundtrack.video soundtrack.audio trimvideo.video lipsync.image lipsync.audio remix.audio mixaudio.audio trim.audio extractaudio.video transcribe.audio";
+const BRANCH_NEEDS = "slice-3d.model sprite-stack-render.sheet render3d.model resize.image mask.image composite.image vision.image decide.text edit.image ivideo.image vedit.video vframes.video combine.vid1 soundtrack.video soundtrack.audio trimvideo.video lipsync.image lipsync.audio remix.audio mixaudio.audio trim.audio extractaudio.video transcribe.audio";
 function branchReady(id){
   const { type, fields } = byId(id), typed = key=> !!String(fields[key] ?? "").trim();
   const wired = port=> graph.links.some(l=> l.to.node===id && l.to.port===port && branchReady(l.from.node));
@@ -14398,7 +14421,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", composite:"layout gap background scale x y", mask:"from level invert grow",
   combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -22426,6 +22449,7 @@ const EXAMPLE_STEP_TIPS = {
   "ivideo": "Compare the animation with the starting picture. Watch which parts move and which stay still.",
   "tvideo": "Read the motion prompt. Can the action fit into the selected clip length?",
   "vedit": "Compare the same moment in the source and the edit. Check movement as well as appearance.",
+  "mask": "Check that everything you want repainted is white.",
   "mixaudio": "Listen for words the music covers, and lower the music if you find any.",
   "soundtrack": "This replaces the original audio. Listen at the end to check that the sound lasts long enough.",
   "lipsync": "Watch the face while listening to the words. Do the mouth movements line up with the sound?",
@@ -26233,6 +26257,7 @@ $("signout").onclick = ()=> setKey(null);
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
     lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
+    mask:{ fields:{ from:"transparency (white where the picture is solid, default) | brightness", level:"cut-off in % (default 50)", invert:"true swaps black and white, to repaint around the subject", grow:"widens the white by this many pixels; less than 0 narrows it" }, note:"Free, on the device. Wire a cutout into image and the result into an inpaint's mask port, with the original picture in its image port." },
     composite:{ fields:{ layout:"layer (the others on top of the first) | over (one under the other, default) | row (side by side) | grid", scale:"layer: size in % of what fits on the first picture (default 50)", x:"layer: 0 left edge, 50 middle, 100 right edge", y:"layer: 0 top edge, 50 middle, 100 bottom edge", gap:"over, row, grid: pixels between pictures", background:"transparent (default) | dark | light | #rrggbb" },
       note:"Free, on the device. Needs two or more pictures and changes no pixels of them, so it fits logos, captions and exact product cutouts. Wire the background into image and what goes on it into image2. For different positions, chain two of these." },
     tvideo:{ main:"prompt", fields:{

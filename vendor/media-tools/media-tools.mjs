@@ -1,4 +1,4 @@
-// The free media steps that need more than a few lines: Composite images, Mix audio, Trim video and Soundtrack's sound. They run on the visitor's own device.
+// The free media steps that need more than a few lines: Composite images, Mask, Mix audio, Trim video and Soundtrack's sound. They run on the visitor's own device.
 // One module without imports, shared by the editor and the player. A downloaded app holds it as a plain script (packMediaTools).
 
 const MAX_SIDE = 8192;
@@ -83,6 +83,57 @@ export async function composite(urls, fields, { toData, signal } = {}) {
   const color = BACKGROUNDS[named] || (/^#?[0-9a-f]{6}$/i.test(named) ? "#" + named.replace("#", "") : "");
   if (color) { ctx.fillStyle = color; ctx.fillRect(0, 0, width, height); }
   pictures.forEach((p, i) => ctx.drawImage(p, places[i].x, places[i].y, places[i].w, places[i].h));
+  return canvas.toDataURL("image/png");
+}
+
+/* ---------- Mask ---------- */
+
+// Every place within `reach` pixels of a marked one. A straight line up and down first, then across each row.
+function spread(on, w, h, reach) {
+  const far = new Uint16Array(w * h).fill(reach + 1), out = new Uint8Array(w * h);
+  for (let x = 0; x < w; x++) {
+    for (let y = 0, d = reach + 1; y < h; y++) { d = on[y * w + x] ? 0 : Math.min(reach + 1, d + 1); far[y * w + x] = d; }
+    for (let y = h - 1, d = reach + 1; y >= 0; y--) { d = Math.min(far[y * w + x], d + 1); far[y * w + x] = d; }
+  }
+  for (let y = 0; y < h; y++) {
+    const edges = new Int32Array(w + 1);
+    for (let x = 0; x < w; x++) {
+      const d = far[y * w + x]; if (d > reach) continue;
+      const half = Math.floor(Math.sqrt(reach * reach - d * d));
+      edges[Math.max(0, x - half)]++; edges[Math.min(w, x + half + 1)]--;
+    }
+    for (let x = 0, inside = 0; x < w; x++) { inside += edges[x]; out[y * w + x] = inside > 0 ? 1 : 0; }
+  }
+  return out;
+}
+// 1 where the mask is white. `data` holds the picture's red, green, blue and alpha.
+//   from    transparency: how solid a pixel is · brightness: how bright it is (see-through counts as dark)
+//   level   white from this percentage on · invert: swap black and white · grow: then widen the white by so many pixels (less than 0 narrows it)
+export function maskOf(data, width, height, fields = {}) {
+  const bright = fields.from === "brightness", least = clamp(number(fields.level, 50), 1, 100) * 2.55, invert = fields.invert === true || fields.invert === "true";
+  let on = new Uint8Array(width * height), solid = true;
+  for (let i = 0; i < on.length; i++) {
+    const at = i * 4, alpha = data[at + 3];
+    if (alpha < 255) solid = false;
+    const value = bright ? (0.299 * data[at] + 0.587 * data[at + 1] + 0.114 * data[at + 2]) * alpha / 255 : alpha;
+    on[i] = value + 1e-6 >= least !== invert ? 1 : 0;
+  }
+  if (!bright && solid) throw new Error("This picture has no see-through parts. Connect a cutout, or go by brightness instead.");
+  const grow = Math.round(clamp(number(fields.grow, 0), -1000, 1000));
+  if (grow > 0) on = spread(on, width, height, grow);
+  if (grow < 0) on = spread(on.map((v) => 1 - v), width, height, -grow).map((v) => 1 - v);
+  if (!on.includes(1)) throw new Error("Nothing is white in this mask. Change the cut-off, or swap black and white.");
+  return on;
+}
+export async function mask(url, fields, { toData, signal } = {}) {
+  if (!url) throw new Error("Connect a picture.");
+  const picture = await readPicture(url, toData, signal), width = picture.naturalWidth || 1, height = picture.naturalHeight || 1;
+  if (width > MAX_SIDE || height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
+  const { canvas, ctx } = canvasOf(width, height);
+  ctx.drawImage(picture, 0, 0, width, height);
+  const pixels = ctx.getImageData(0, 0, width, height), on = maskOf(pixels.data, width, height, fields);
+  for (let i = 0; i < on.length; i++) { pixels.data[i * 4] = pixels.data[i * 4 + 1] = pixels.data[i * 4 + 2] = on[i] * 255; pixels.data[i * 4 + 3] = 255; }
+  ctx.putImageData(pixels, 0, 0);
   return canvas.toDataURL("image/png");
 }
 
