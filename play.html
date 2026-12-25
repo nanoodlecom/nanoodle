@@ -19020,7 +19020,7 @@ function imgExtra(n){
   // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
   function withSoundUse(n, links, byId){
     const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
-    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack|mixaudio|vlettering)$/.test(u)) ? "fit" : "full";
     return { ...n, fields:{ ...n.fields, sound } };
   }
   // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
