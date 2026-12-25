@@ -1728,7 +1728,7 @@
   "models": [
    "google/gemini-4-helium"
   ],
-  "graphSha256": "ed335dded164ae17ccb7acf8ab0e917c4cb90d8175b58a4348eb649873695679",
+  "graphSha256": "9cce7a457817b02692ffeb6ec253f55667d6a7cd5cc7cfcdcd6b1b6ea5e57f1b",
   "inputs": [
    {
     "label": "Knight",
@@ -1786,7 +1786,7 @@
   ],
   "preview": "build-a-3d-game/preview.webp",
   "workflow": "build-a-3d-game/workflow.json",
-  "workflowSha256": "b3e1eea14717366817070d77be9a626e83d70a264614b9ab88dd124a2f53d6bf",
+  "workflowSha256": "9627afef0b146dd03bde74137af09860de58bc0afa77708049cff21ad189faea",
   "workflowNote": "The workflow you open shows the two saved models and the saved game until you run it. Prompts and settings are the same."
  },
  {
