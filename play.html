@@ -16368,6 +16368,9 @@ window.NoodleApp = (function () {
   "This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.":{es:"Esta grabación es demasiado larga para abrirla en este formato. Guárdala como MP3, M4A o WAV e inténtalo de nuevo.",fr:"Cet enregistrement est trop long pour être ouvert dans ce format. Enregistrez-le en MP3, M4A ou WAV, puis réessayez.",de:"Diese Aufnahme ist zu lang, um sie in diesem Format zu öffnen. Speichere sie als MP3-, M4A- oder WAV-Datei und versuche es noch einmal.",pt:"Esta gravação é longa demais para abrir neste formato. Salve-a como MP3, M4A ou WAV e tente de novo.",ja:"この形式のままでは長すぎて開けません。MP3、M4A、WAV のいずれかで保存し直してください。"},
   "Part {i} of {n} failed. Run this step again: it sends only the parts that are missing.":{es:"Falló la parte {i} de {n}. Ejecuta este paso otra vez: solo envía las partes que faltan.",fr:"La partie {i} sur {n} a échoué. Relancez cette étape : elle n’envoie que les parties manquantes.",de:"Teil {i} von {n} ist fehlgeschlagen. Führe diesen Schritt noch einmal aus: Er sendet nur die fehlenden Teile.",pt:"A parte {i} de {n} falhou. Execute esta etapa de novo: ela envia só as partes que faltam.",ja:"{n} 個中 {i} 個目が失敗しました。このステップをもう一度実行すると、足りない分だけを送信します。"},
   "A long recording or text goes in parts. This run sends {n} paid requests.":{es:"Una grabación o un texto largos se envían por partes. Esta ejecución envía {n} solicitudes de pago.",fr:"Un enregistrement ou un texte long est envoyé en plusieurs parties. Cette exécution envoie {n} requêtes payantes.",de:"Eine lange Aufnahme oder ein langer Text wird in Teilen gesendet. Dieser Durchlauf sendet {n} bezahlte Anfragen.",pt:"Uma gravação ou um texto longo é enviado em partes. Esta execução envia {n} solicitações pagas.",ja:"長い録音やテキストは分割して送信します。この実行では有料リクエストを {n} 回送信します。"},
+  "up to {n} requests":{es:"hasta {n} solicitudes",fr:"jusqu’à {n} requêtes",de:"bis zu {n} Anfragen",pt:"até {n} solicitações",ja:"最大 {n} リクエスト"},
+  "A long recording or text goes in parts. This run sends up to {n} paid requests.":{es:"Una grabación o un texto largos se envían por partes. Esta ejecución envía hasta {n} solicitudes de pago.",fr:"Un enregistrement ou un texte long est envoyé en plusieurs parties. Cette exécution envoie jusqu’à {n} requêtes payantes.",de:"Eine lange Aufnahme oder ein langer Text wird in Teilen gesendet. Dieser Durchlauf sendet bis zu {n} bezahlte Anfragen.",pt:"Uma gravação ou um texto longo é enviado em partes. Esta execução envia até {n} solicitações pagas.",ja:"長い録音やテキストは分割して送信します。この実行では有料リクエストを最大 {n} 回送信します。"},
+  "Only the first {to} of {from} characters were sent. This model takes no more.":{es:"Solo se enviaron los primeros {to} de {from} caracteres. Este modelo no admite más.",fr:"Seuls les {to} premiers caractères sur {from} ont été envoyés. Ce modèle n’en accepte pas plus.",de:"Nur die ersten {to} von {from} Zeichen wurden gesendet. Mehr nimmt dieses Modell nicht an.",pt:"Só os primeiros {to} de {from} caracteres foram enviados. Este modelo não aceita mais.",ja:"{from} 文字のうち最初の {to} 文字だけを送信しました。このモデルはこれ以上受け付けません。"},
   "{n} requests":{es:"{n} solicitudes",fr:"{n} requêtes",de:"{n} Anfragen",pt:"{n} solicitações",ja:"{n} リクエスト"},
   "This recording is too long for this model: {n} minutes, and at most {most} go in one run. Shorten it with Trim audio, or choose another model.":{es:"Esta grabación es demasiado larga para este modelo: dura {n} minutos y en una ejecución caben {most} como máximo. Acórtala con Recortar audio o elige otro modelo.",fr:"Cet enregistrement est trop long pour ce modèle : {n} minutes, pour {most} au maximum par exécution. Raccourcissez-le avec Rogner l’audio ou choisissez un autre modèle.",de:"Diese Aufnahme ist zu lang für dieses Modell: {n} Minuten, höchstens {most} passen in einen Durchlauf. Kürze sie mit „Audio zuschneiden“ oder wähle ein anderes Modell.",pt:"Esta gravação é longa demais para este modelo: são {n} minutos, e cabem no máximo {most} por execução. Encurte-a com Cortar áudio ou escolha outro modelo.",ja:"この録音はこのモデルには長すぎます。長さは {n} 分ですが、1 回の実行で送れるのは最大 {most} 分です。音声のトリミングで短くするか、別のモデルを選んでください。"},
   "Sound sent in mono at {rate} kHz to fit the size limit.":{es:"Sonido enviado en mono a {rate} kHz para no superar el límite de tamaño.",fr:"Son envoyé en mono à {rate} kHz pour respecter la limite de taille.",de:"Ton in Mono mit {rate} kHz gesendet, damit er unter der Größengrenze bleibt.",pt:"Som enviado em mono a {rate} kHz para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、音声を {rate} kHz のモノラルで送信しました。"},
@@ -18478,8 +18481,8 @@ window.NoodleApp = (function () {
       return { count:texts.length>MOST_PARTS ? 1 : texts.length || 1, texts };
     }
     if(n.type!=="transcribe") return null;
-    const { seconds, parts } = transcriptForecast(n, model, m.supported_parameters, wiredStepPlay, refreshRunCost);
-    return { count:parts?.count>MOST_PARTS ? 1 : parts?.count || 1, seconds };   // too many are refused before the first
+    const { seconds, parts, perhaps } = transcriptForecast(n, model, m.supported_parameters, wiredStepPlay, refreshRunCost);
+    return { count:parts?.count>MOST_PARTS ? 1 : parts?.count || 1, seconds, perhaps:perhaps<=MOST_PARTS ? perhaps : 0 };   // too many are refused before the first
   }
   let _runCostToken = 0;
   let _runCost = null;   // last per-run forecast {usd,priced,unpriced,exact}; repainted (×RUNS_N) without recompute
@@ -18488,10 +18491,10 @@ window.NoodleApp = (function () {
     const token = ++_runCostToken;
     if(typeof hideWiredShapes==="function") hideWiredShapes().catch(()=>{});
     const nodes = STATE.graph.nodes.filter(n=> SETTING_MODEL_KIND[n.type]);
-    let usd=0, priced=0, unpriced=0, more=0, exact=true, videoUnknown=false;   // more: requests of a step after its first
+    let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoUnknown=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
     for(const n of nodes){
       const u = await nodeUnitUsdPlay(n);
-      if(typeof sendsInPartsPlay==="function") more += ((await sendsInPartsPlay(n))?.count || 1) - 1;
+      if(typeof sendsInPartsPlay==="function"){ const plan = await sendsInPartsPlay(n); more += (plan?.count || 1) - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }
       if(token !== _runCostToken) return;   // a newer refresh started → drop this stale pass
       if(u==null){
         unpriced++;
@@ -18512,7 +18515,7 @@ window.NoodleApp = (function () {
     // An earlier step still has to bring a setting that decides the price (twin of the editor's priceWaits).
     const waits = typeof wiredSettingsPlay==="function" && nodes.some(n=> wiredSettingsPlay(n).waiting.some(port=> !/^(seed|voice|language|speed|response_format|start|length)$/.test(port)));
     const gifUnknown = await graphHasGifImageNodesPlay(); if(token !== _runCostToken) return;
-    _runCost = { usd:usd, priced:priced, unpriced:unpriced, more:more, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown:gifUnknown, branching: COST.branchEstimate, waits:waits };
+    _runCost = { usd:usd, priced:priced, unpriced:unpriced, more:more, perhaps:perhaps, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown:gifUnknown, branching: COST.branchEstimate, waits:waits };
     paintRunCost();
   }
   // Paint the "~$X /run" chip from the last forecast, scaled by the selected RUNS
@@ -18531,11 +18534,11 @@ window.NoodleApp = (function () {
     const gifUnknown = !!rc.gifUnknown;
     el.hidden = false;
     el.innerHTML = (rc.priced ? '<span class="rc-amt">' + (rc.exact?"":"~") + fmtUsd(total) + '</span>' : '')
-      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (rc.more ? " · " + t("{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
+      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (rc.more || rc.perhaps ? " · " + t(rc.perhaps ? "up to {n} requests" : "{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
     var tip = "Estimated cost each time you press Run — " + rc.priced + " paid step" + (rc.priced!==1?"s":"");
     if(n>1) tip += ", run " + n + " times per press (" + fmtUsd(rc.usd) + " each)";
     if(rc.unpriced) tip += ", plus " + rc.unpriced + " with no listed price";
-    if(rc.more) tip += ". " + t("A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}", rc.priced + rc.unpriced + rc.more).replace(/\.$/, "");
+    if(rc.more || rc.perhaps) tip += ". " + t(rc.perhaps ? "A long recording or text goes in parts. This run sends up to {n} paid requests." : "A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)).replace(/\.$/, "");
     if(gifUnknown) tip += ". GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill";
     if(rc.waits) tip += ". " + t("An earlier step sets the length, size or another setting. Until it has run, the estimate uses the saved value.");
     if(rc.branching) tip += ". " + t("The estimate includes all branches. You pay for the steps that run.");
@@ -19406,10 +19409,16 @@ function imgExtra(n){
     const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
     return { ...n, fields:{ ...n.fields, sound } };
   }
-  // The best sound that fits a request: the clip as it is, else mono at 44.1, 24 or 16 kHz. Returns its rate and channels.
-  function soundThatFits(seconds, rate, channels){
+  // The ways to send a sound of so many seconds, the best one first: as it is, then mono at 44.1, 24 and 16 kHz. Each is
+  // [rate, channels, its characters in a request].
+  function soundCopies(seconds, rate, channels){
     const mono = [Math.min(rate, 44100), 24000, 16000].filter(r=> r<=rate).map(r=> [r, 1]);
-    return [[rate, channels], ...mono].find(([r, c])=> seconds*r*c*2*4/3 <= PICTURE_ROOM) || [16000, 1];
+    return [[rate, channels], ...mono].map(([r, c])=> [r, c, seconds*r*c*2*4/3 + 100]);
+  }
+  // The best of them that takes at most this many characters, else the smallest.
+  function soundThatFits(seconds, rate, channels, room = PICTURE_ROOM){
+    const all = soundCopies(seconds, rate, channels);
+    return all.find(c=> c[2] <= room) || all.at(-1);
   }
   // What a WAV file says about its sound, or null for another file.
   function wavSound(file){
@@ -19417,26 +19426,54 @@ function imgExtra(n){
     return head ? { rate:head.charCodeAt(24) | head.charCodeAt(25)<<8 | head.charCodeAt(26)<<16, channels:head.charCodeAt(22) } : null;
   }
   // The step's inputs with every sound it will send made small enough. What Trim or Extract audio cut goes to Transcribe, LLM
-  // and Avatar steps as 16 kHz mono. For the others a sound that is too large to send becomes the best copy that fits. What
-  // can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
+  // and Avatar steps as 16 kHz mono. The other steps get the best copies that fit in one request together, next to their
+  // pictures (sharedSoundRoom). What can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
   async function withFittedSound(n, inp, links, byId){
     n._sent = null;   // the notes of an earlier run
-    const speech = /^(transcribe|llm|lipsync)$/.test(n.type), most = PICTURE_ROOM/TRIM_CHARS_PER_SEC;
-    let out = inp;
-    if(!speech && !/^(remix|tvideo|ivideo|vedit|endpoint)$/.test(n.type)) return out;
+    const speech = /^(transcribe|llm|lipsync)$/.test(n.type), most = PICTURE_ROOM/TRIM_CHARS_PER_SEC, sounds = [];
+    if(!speech && !/^(remix|tvideo|ivideo|vedit|endpoint)$/.test(n.type)) return inp;
+    const out = Object.assign({}, inp);
+    const reduce = async (port, rate)=>{
+      const copy = await trimAudioToWavUrl(out[port], 0, Infinity, rate);
+      try{ out[port] = await urlToDataUrl(copy); } finally { URL.revokeObjectURL(copy); }
+    };
     for(const l of links){
       const port = l.to.port, url = inp[port], cut = /^(trim|extractaudio)$/.test(byId(l.from.node)?.type);
       if(l.to.node!==n.id || !isLocalMedia(url) || !cut && (speech || n.type==="endpoint" || !/audio/.test(videoPortType(port)))) continue;
-      if(n.type==="transcribe" && await cleanVoiceMediaSeconds(url, false) > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
+      const seconds = speech && n.type!=="transcribe" ? 0 : await cleanVoiceMediaSeconds(url, false);
+      if(n.type==="transcribe" && seconds > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
+      if(!speech && cut && seconds > most){ await reduce(port, 16000); continue; }   // a server of your own may take it
       const file = await urlToDataUrl(url), was = wavSound(file);
-      if(speech ? was && was.rate<=16000 && was.channels===1 : file.length<=PICTURE_ROOM) continue;
-      if(!speech && await cleanVoiceMediaSeconds(url, false) > most) continue;
-      const copy = await trimAudioToWavUrl(url, 0, Infinity, speech ? 16000 : "fit");
-      if(out===inp) out = Object.assign({}, inp);
-      try{ out[port] = await urlToDataUrl(copy); } finally { URL.revokeObjectURL(copy); }
-      if(!speech) n._sent = { sound:t("Sound sent in mono at {rate} kHz to fit the size limit.").replace("{rate}", wavSound(out[port]).rate/1000) };
+      if(!speech) sounds.push({ port, seconds, rate:48000, channels:2, ...was, full:file.length });
+      else if(!(was && was.rate<=16000 && was.channels===1)) await reduce(port, 16000);
     }
+    if(!sounds.length) return out;
+    const copies = await sharedSoundRoom(n, out, sounds), rates = [];
+    for(let i=0; i<sounds.length; i++) if(copies[i]){ await reduce(sounds[i].port, copies[i]); rates.push(copies[i]/1000); }
+    if(rates.length) n._sent = { sound:t("Sound sent in mono at {rate} kHz to fit the size limit.").replace("{rate}", [...new Set(rates)].join(" / ")) };
     return out;
+  }
+  // How to send the sounds of one step so that they fit with its pictures: for each a rate in mono, or 0 for as it is. A sound
+  // that fits alone keeps its size and any other starts at 16 kHz. When that is too much, all of them start there. The pictures
+  // come next, and what they leave is shared by the sounds. So a better sound never costs a picture its detail.
+  async function sharedSoundRoom(n, inp, sounds){
+    const size = async (url)=> isLocalMedia(url) ? (await urlToDataUrl(url)).length : 0, total = (list)=> list.reduce((sum, v)=> sum + v, 0);
+    const shown = PICTURE_PORTS[n.type] ? await sentPictures(n, inp) : [];
+    let pictures = 0, room = PICTURE_ROOM - textWeight(n.fields);
+    for(const p of shown) pictures += await size(p.url);
+    for(const port in inp) if(!sounds.some(s=> s.port===port) && !PICTURE_PORTS[n.type]?.test(port)) for(const url of [].concat(inp[port])) room -= await size(url);
+    const known = (s)=> s.seconds > 0 && s.seconds <= PICTURE_ROOM/TRIM_CHARS_PER_SEC, least = (s)=> known(s) ? Math.min(s.full, soundCopies(s.seconds, s.rate, s.channels).at(-1)[2]) : s.full;
+    let need = sounds.map(s=> s.full<=PICTURE_ROOM ? s.full : least(s));
+    if(total(need) + Math.min(pictures, shown.length*SHARP_ROOM/4) > room) need = sounds.map(least);
+    let spare = Math.max(0, room - total(need));
+    spare -= Math.min(spare, pictures);
+    return sounds.map((s, i)=>{
+      const share = need[i] + spare/(sounds.length-i);
+      if(s.full<=share || !known(s)){ spare -= s.full - need[i]; return 0; }
+      const [rate, , chars] = soundThatFits(s.seconds, s.rate, s.channels, share);
+      spare -= chars - need[i];
+      return rate;
+    });
   }
   // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
   function encodeWav(buf){
@@ -19468,13 +19505,16 @@ function imgExtra(n){
     const AC = window.AudioContext || window.webkitAudioContext;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
-    // A long file is read in pieces: decoded at once, an hour takes over a gigabyte.
+    // More than ten minutes are read in pieces: decoded at once, an hour takes over a gigabyte.
     let M, long = null;
     if(arr.byteLength > 6e6){
-      let mp4; [M, mp4] = await soundTools();
-      const file = URL.createObjectURL(new Blob([arr]));
-      try{ long = M.longSound(arr, mp4, await cleanVoiceMediaSeconds(file, false)); } finally { URL.revokeObjectURL(file); }
-      if(!(long?.seconds>600)) long = null;
+      const file = URL.createObjectURL(new Blob([arr])), seconds = await cleanVoiceMediaSeconds(file, false);
+      URL.revokeObjectURL(file);
+      if(!(seconds<=600 && seconds>0)){
+        let mp4; [M, mp4] = await soundTools().catch(e=>{ if(seconds) throw e; return []; });
+        long = M && M.longSound(arr, mp4, seconds);
+        if(!(long?.seconds>600)) long = null;
+      }
     }
     // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
     const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
@@ -19767,28 +19807,31 @@ function imgExtra(n){
   }
   // How long a sound plays, how large it is and what kind of file it is, once the browser has looked. again: called then.
   const SOUND_FACTS = new Map();
-  function soundFacts(url, again){
+  function soundFacts(url, again, video){
     if(!url || typeof url!=="string") return null;
     if(SOUND_FACTS.has(url)) return SOUND_FACTS.get(url);
     SOUND_FACTS.set(url, null);
     const file = /^data:/.test(url) ? { size:(url.length-url.indexOf(",")-1)*3/4, type:url.slice(5, 60).split(/[;,]/)[0] } : /^blob:/.test(url) ? fetch(url).then(r=> r.blob()).catch(()=> null) : null;
-    Promise.all([cleanVoiceMediaSeconds(url, false), file, opusWorks()]).then(([seconds, file])=>{
+    Promise.all([cleanVoiceMediaSeconds(url, !!video), file]).then(([seconds, file])=>{
       if(!seconds && !file) return;
       SOUND_FACTS.set(url, { seconds, bytes:file?.size || 0, type:file?.type || "" }); again();
     });
     return null;
   }
   // What a Transcribe step will send, as far as it is known before the run: { seconds, parts }, see transcriptParts. up(id, port): the step
-  // that is wired into this input.
+  // that is wired into this input. A public link goes out as it is; perhaps: the most parts, if NanoGPT can't open it and it is uploaded.
   function transcriptForecast(n, model, params, up, again){
-    const file = src=> src.type==="aupload" ? String(inputLink(src, "audio") ? openedLink(src) : src.fields.audio || "") : String(src.out?.audio || "");   // a link waits for a click or a Run
-    const src = up(n.id, "audio"), url = src ? file(src) : "", facts = soundFacts(url, again);
+    if(OPUS_WORKS===null) opusWorks().then(again);   // the parts depend on it
+    const file = (src, kind)=> src.type===(kind==="video" ? "vupload" : "aupload") ? String(inputLink(src, kind) ? openedLink(src) : src.fields[kind] || "") : String(src.out?.[kind] || "");   // a link waits for a click or a Run
+    const src = up(n.id, "audio"), url = src ? file(src, "audio") : "", facts = soundFacts(url, again);
+    if(OPUS_WORKS===null) return { seconds:facts?.seconds, parts:null };
     if(!/^(trim|extractaudio)$/.test(src?.type)){
-      const link = /^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url);
-      return { seconds:facts?.seconds, parts:facts && !(link && params?.supports_remote_url!==false) ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null };
+      const link = (/^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url)) && params?.supports_remote_url!==false;
+      return { seconds:facts?.seconds, parts:facts && !link ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null,
+        perhaps:facts?.seconds && link ? transcriptParts(model, params, facts.type, facts.bytes || Infinity, facts.seconds)?.count : 0 };
     }
     // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
-    const from = src.type==="trim" && up(src.id, "audio"), whole = from && soundFacts(file(from), again)?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
+    const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
     const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
     return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
   }
@@ -20265,11 +20308,11 @@ function imgExtra(n){
       return out;
     };
   }
-  // One sound from a text that is too long for one request. o: { extra: the settings, kept: what earlier runs paid for, signal, step(part),
-  // send(text, name, part) → the sound of one part }
+  // One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
+  // is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
   async function speakInParts(n, texts, o){
     if(texts.length>MOST_PARTS) throw new Error(tooMuchText(texts));
-    const M = await loadMediaTools(), key = n.id + " " + M.mark(JSON.stringify([n.fields.model, o.extra, texts])), nth = i=> (i+1) + "/" + texts.length;
+    const M = await loadMediaTools(), key = [n.id, o.lane || 0, M.mark(JSON.stringify([n.fields.model, o.extra, texts]))].join(" "), nth = i=> (i+1) + "/" + texts.length;
     return await M.inParts({ kept:o.kept, key, count:texts.length, signal:o.signal, t,
       step:i=> o.step(nth(i)),
       async send(i){
@@ -20298,8 +20341,8 @@ function imgExtra(n){
     const say = (part, q, ms)=> onProgress && onProgress("generating audio… " + part + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""));
     const texts = speaksInParts(n) ? speechTexts(text, await promptCapFor(n)) : [text];
     if(texts.length===1) return { audio: await ctx.genAudio(model, text, extra, (q,ms)=> say("", q, ms)) };
-    const { kept, signal } = ctx.forParts;
-    return await speakInParts(n, texts, { extra, kept, signal, step:part=> onProgress && onProgress("generating audio… " + part),
+    const { kept, signal, lane } = ctx.forParts;
+    return await speakInParts(n, texts, { extra, kept, signal, lane, step:part=> onProgress && onProgress("generating audio… " + part),
       send:(text, name, part)=> ctx.forParts.ctx(name).genAudio(model, text, extra, (q,ms)=> signal?.aborted || say(part + " · ", q, ms)) });
   }
   // Resolve the source track for Remix (twin of the editor's remixSourceAudio):
@@ -22470,11 +22513,10 @@ const PROMPT_CAPS = {
     const kind = SETTING_MODEL_KIND[n && n.type], id = n && n.fields && n.fields.model;
     if(!kind || !id) return null;
     if(learnedCaps[kind+":"+id]) return learnedCaps[kind+":"+id];
-    if(kind==="audio"){
-      try{ const m = (await loadCatalogRaw("audio")).find(x=> x.id===id);
-           return (m && m.supported_parameters && m.supported_parameters.max_chars) || null; }catch(e){ return null; }
-    }
-    return (PROMPT_CAPS[kind] && PROMPT_CAPS[kind][id]) || null;
+    // An app sends the prompt of any other step as it is. It is only cut after the provider refused it and the app said so (friendlyRunError).
+    if(n.type!=="tts") return null;
+    try{ const m = (await loadCatalogRaw("audio")).find(x=> x.id===id);
+         return (m && m.supported_parameters && m.supported_parameters.max_chars) || null; }catch(e){ return null; }
   }
   // Speech reads a text over the cap in parts, one request each. A model that makes up a voice would give every part another one,
   // so for it the text is cut like any other.
@@ -22508,6 +22550,9 @@ const PROMPT_CAPS = {
     const cut = fitPromptText(p, cap);
     return { rn: Object.assign({}, rn, { fields: Object.assign({}, rn.fields, { prompt: cut }) }),
              trimmed: { from: p.length, to: cut.length, cap: cap } };
+  }
+  function noteShortened(n, trimmed){
+    n._sent = Object.assign({}, n._sent, { text:t("Only the first {to} of {from} characters were sent. This model takes no more.").replace("{to}", trimmed.to).replace("{from}", trimmed.from) });
   }
   // NanoGPT phrases the rejection three ways (live-verified 2026-07-26): a flat error string with
   // code prompt_too_long, the same nested under error.message, and a bare "Prompt is too long.
@@ -23266,11 +23311,10 @@ const PROMPT_CAPS = {
             return;
           }
           onStatus && onStatus(id, "run", "running…");
-          if(fitted.trimmed) onStatus && onStatus(id, "run", "prompt trimmed to " + fitted.trimmed.cap + " characters to fit this model (was " + fitted.trimmed.from + ")");
           checkStopped();
           // Accepted media jobs retain both their lane and their request identity.
           const onCostCb = (c)=>{ didGen = true; nodeCost += bumpCost(c, credential); if(c && c.usd!=null) nodeKnown = true; };
-          const ctx = makeCtx(onCostCb, runKey, credential);
+          const ctx = makeCtx(onCostCb, runKey, credential); ctx.forParts.lane = opts.lane;
           // Fixed seed: register the IN-FLIGHT generation BEFORE awaiting so a concurrent multi-count
           // lane finds {sig,pending} and awaits THIS call rather than issuing a byte-identical paid
           // one. Read→register is synchronous (no await between), so exactly one lane ever generates.
@@ -23284,6 +23328,7 @@ const PROMPT_CAPS = {
             const noteCb = (msg, live)=> onStatus && onStatus(id, "run", msg, live);
             const own = isPaidNanoType(n.type) ? await withoutLocalLinks(rn, inp) : inp;
             const ready = await withFittedPictures(rn, await withFittedSound(rn, own, activeLinks, byId));
+            if(fitted.trimmed) noteShortened(rn, fitted.trimmed);
             shaped = await withSourceShape(rn, ready);
             checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
             if(isPaidNanoType(n.type)) checkCredential(credential);
@@ -25215,7 +25260,7 @@ const PROMPT_CAPS = {
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
           refreshWhenRows();
-          if(it.kind==="image" || it.kind==="audio") refreshRunCost();   // some models bill by area, and Transcribe by length
+          if(/^(image|audio|video)$/.test(it.kind)) refreshRunCost();   // some models bill by area, and Transcribe by length
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
           if(prev){
             const k = it.kind;
@@ -28070,7 +28115,9 @@ function packLettering(source, fonts){
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
-const MEDIA_TOOL_STEPS = /^(mask|composite|mixaudio|soundtrack|trimvideo|trim|extractaudio|transcribe|tts)$/;
+// The second line has the steps that only need it for a long sound (bytesToWavUrl).
+const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|trim|extractaudio|transcribe|tts|"
+  + "lipsync|remix|tvideo|ivideo|vedit|endpoint|videosound)$");
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";

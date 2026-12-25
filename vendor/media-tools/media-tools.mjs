@@ -626,7 +626,8 @@ export function longSound(buffer, mp4, seconds) {
   } catch {}
   const mp3 = !mp4?.isMp4(u8) && mp3Frames(u8);
   if (mp3) return row(mp3.rate, mp3.mono ? 1 : 2, mp3.at.length, mp3.samples / mp3.rate, 0, (from, to) => u8.slice(mp3.at[from], mp3.at[to - 1] + mp3.size[to - 1]));
-  if (seconds > 2700 || (!seconds && u8.length > 3e7)) throw new Error("This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.");
+  const film = /V_(VP|AV|MPEG)/.test(textAt(u8, 0, 4096));   // a WebM with pictures: its size says nothing about its sound
+  if (seconds > 2700 || (!seconds && u8.length > 3e7 && !film)) throw new Error("This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.");
   return null;
 }
 const UNREAD = "Couldn’t read this sound. Use an MP3 or WAV file.";

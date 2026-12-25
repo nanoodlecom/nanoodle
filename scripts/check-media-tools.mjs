@@ -81,6 +81,11 @@ const at = player.indexOf("function packMediaTools("), pack = vm.runInNewContext
 vm.runInNewContext(packed, { window });
 ok(!/^(import|export)\b/m.test(packed) && !packed.includes("import.meta"), "an app holds it as a plain script");
 same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => source.indexOf("function " + a + "(") - source.indexOf("function " + b + "(")), "with every function the steps call");
+{ // an app is a sandboxed page or a file, so it can't fetch the tools later: every step that may cut a long sound brings them
+  const packs = new Function("return " + player.match(/const MEDIA_TOOL_STEPS = ([^;]+);/)[1])();
+  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
+  ok(!packs.test("image") && !packs.test("text"), "and other apps stay small");
+}
 { // what an app lets people change
   const app = loadEngine(), N = (id, type, fields = {}) => ({ id, type, x: 0, y: 0, fields }), L = (from, port, to, socket) => ({ id: from + to + socket, from: { node: from, port }, to: { node: to, port: socket } });
   const graph = (fields) => app.materialize({ v: 1, nodes: [N("a", "upload"), N("b", "upload"), N("c", "composite", fields)], links: [L("a", "image", "c", "image"), L("b", "image", "c", "image2")] });

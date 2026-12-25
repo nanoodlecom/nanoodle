@@ -197,6 +197,26 @@ vm.runInContext([
   check(!ctx.isPromptTooLong('400: {"error":"Invalid image input."}'), "an unrelated 400 isn't routed as a prompt-length problem");
 }
 
+// ---------------------------------------------------------------- the player
+// An app sends a prompt as it is, as it always did. Speech reads a long text in parts. Any other prompt is cut only after the
+// provider refused it once, for free, and the app said that the next run cuts it. Then the result says so.
+{
+  const app = { console, learnedCaps: {}, t: (s) => s, loadCatalogRaw: async () => [{ id: "tts-1", supported_parameters: { max_chars: 4096 } }, { id: "x/voice-design", supported_parameters: { max_chars: 500 } }, { id: "song", supported_parameters: { max_chars: 500 } }] };
+  vm.createContext(app);
+  vm.runInContext([block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "), block(PLAY, "async function promptCapFor(n){"), line(PLAY, "const speaksInParts =").replace("const ", "var "), block(PLAY, "function fitPromptText(s, cap){"), block(PLAY, "async function withFittedPrompt(rn, n){"), block(PLAY, "function noteShortened(n, trimmed){")].join("\n"), app);
+  const fit = (type, model) => { const n = { type, fields: { model, prompt: "One more word. ".repeat(400) } }; return app.withFittedPrompt(n, n); };
+  for (const [type, model] of [["image", "qwen-image"], ["tvideo", "minimax-hailuo-02"], ["music", "song"], ["llm", "any"]]) check(!(await fit(type, model)).trimmed, `an app sends the prompt of ${type} as it is`);
+  check((await fit("tts", "tts-1")).parts === true, "a long text for Speech goes in parts");
+  app.learnedCaps["image:qwen-image"] = 3000;
+  const cut = await fit("image", "qwen-image"), made = await fit("tts", "x/voice-design");
+  check(cut.trimmed?.to <= 3000 && cut.rn.fields.prompt.length === cut.trimmed.to, "after a refusal the next run fits the prompt");
+  check(made.trimmed?.to <= 500, "a model that makes up a voice gets one shorter text");
+  app.noteShortened(cut.rn, cut.trimmed);
+  check(cut.rn._sent.text === `Only the first ${cut.trimmed.to} of 6000 characters were sent. This model takes no more.`, "and the result says how much was sent: " + cut.rn._sent.text);
+  const table = PLAY.split('\n  "Only the first {to} of {from} characters were sent. This model takes no more.":{')[1]?.split("\n")[0] || "";
+  check(["es", "fr", "de", "pt", "ja"].every((l) => table.includes(l + ':"')), "in all five languages");
+}
+
 // ---------------------------------------------------------------- wiring pins
 {
   // The fit has to land BEFORE nodeSig, or the signature describes a request we didn't send —
@@ -217,8 +237,8 @@ vm.runInContext([
   const pSig = playLoop.indexOf("const sig = nodeSig(rn, inp)");
   check(pFit > -1 && pSig > -1 && pFit < pSig,
     "exported apps do the same, in the same place — an app hits this wall harder (its user can't edit the prompt at all)");
-  check(/prompt trimmed to " \+ fitted\.trimmed\.cap/.test(PLAY),
-    "…and an app says when it trimmed, too — a silent trim in someone else's app is the worst version of this");
+  check(/if\(fitted\.trimmed\) noteShortened\(rn, fitted\.trimmed\);/.test(playLoop),
+    "…and an app says when it trimmed, too, on the result — a silent trim in someone else's app is the worst version of this");
   check(/friendlyRunError\(err, n\)/.test(PLAY), "…and learn the cap the same way");
 }
 

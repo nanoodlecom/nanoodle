@@ -30,17 +30,22 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ long
 }
 
 if (!chrome) console.log("⊘ long-sound: no Chrome, so only the arithmetic was checked");
-else await withPage(stub, browser);
+else await withPage(stub, browser, { "https://media.example.test/long.wav": { body: longFile(), headers: { "Access-Control-Allow-Origin": "*" } } });
 console.log(failed ? `✗ check-long-sound: ${failed} failed` : `✓ check-long-sound: ${passed} checks`);
 process.exit(failed ? 1 : 0);
 
+// 130 seconds of 16 kHz mono WAV: over the 3.5 MB of one upload.
+function longFile() {
+  const b = Buffer.alloc(44 + 130 * 32000); b.write("RIFF"); b.writeUInt32LE(b.length - 8, 4); b.write("WAVEfmt ", 8); [[16, 16], [32000, 28], [16000, 24]].forEach(([v, at]) => b.writeUInt32LE(v, at)); [[1, 20], [1, 22], [2, 32], [16, 34]].forEach(([v, at]) => b.writeUInt16LE(v, at)); b.write("data", 36); b.writeUInt32LE(b.length - 44, 40);
+  return b;
+}
 // Runs in every page first: made-up sound, canned replies, and a note of every request that would have left this computer.
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const model = (id, category, params, pricing) => ({ id, name: id, object: "model", category, capabilities: category === "audio_stt" ? { speech_to_text: true } : { text_to_speech: true }, architecture: { modality: category === "audio_stt" ? "audio->text" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: params });
   const hears = (id, params = {}) => model(id, "audio_stt", params, { per_minute: 0.6 });
   const audio = [hears("t/wav"), hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
-    hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] }),
+    hears("nvidia/parakeet-tdt-0.6b-v3"), hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] }),
     ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => model("say/" + id, "audio_tts", { max_chars: 40, voices: ["amy", "bob"] }, { per_generation: 1, per_thousand_chars: 100 }))];
   const real = window.real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
   const samples = async (blob) => (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer()));
@@ -50,6 +55,7 @@ function stub() {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || u.protocol === "blob:") return real(input, opt);
     if (u.protocol === "data:") throw new TypeError("Refused by the site’s policy");
+    if (u.href === "https://media.example.test/long.wav") return real(input, opt);
     if (u.hostname === "media.example.test") return new Response(Uint8Array.from(atob(P.brief.split(",")[1]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "audio/wav" } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname === "/api/tts/status") { const runId = u.searchParams.get("runId"); sends.push({ status: runId }); return broken[runId]-- > 0 ? json({ error: "not now" }, 401) : json({ status: "completed", audioUrl: "https://media.example.test/" + runId + ".wav" }); }
@@ -63,6 +69,7 @@ function stub() {
       return /mp3/.test(body.model) || /mixed/.test(body.model) && nth === 1 ? real("/demo-narration.mp3") : new Response(await (await real(URL.createObjectURL(new Blob([Uint8Array.from(atob(P.brief.split(",")[1]), (c) => c.charCodeAt(0))])))).arrayBuffer(), { headers: { "Content-Type": "audio/wav" } });
     }
     if (!/transcriptions$/.test(u.pathname)) return json({});
+    if (typeof opt.body === "string") { sends.push(JSON.parse(opt.body)); return json({ error: { message: "could not open the link" } }, 400); }
     const { file, ...body } = Object.fromEntries(opt.body), sound = await samples(file), x = sound.getChannelData(0), note = { ...body, name: file.name, type: file.type, bytes: file.size, seconds: sound.duration, mono: sound.numberOfChannels === 1, edge: Math.max(loud(x, 0, 160), loud(x, x.length - 160, x.length)), heard: loud(x, 0, x.length) };
     const nth = sends.filter((s) => s.language === body.language && !s.failed).length + 1; sends.push(note);
     if (window.hold) await window.hold;
@@ -152,16 +159,22 @@ async function browser({ run, open, until }) {
       for (let lag = -800; lag <= 800; lag++) { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < 32000; i += 4) { const a = cut[i] / 32768, b = mono[Math.round(at * 16000) + i + lag] || 0; ab += a * b; aa += a * a; bb += b * b; } best = Math.max(best, ab / Math.sqrt(aa * bb)); }
       out.push([Math.abs(long.seconds - whole.duration) < .1, cut.length, +best.toFixed(3)]);
     }
-    let refused = ""; try { M.longSound(new Uint8Array(3.1e7).buffer, mp4); } catch (e) { refused = e.message; }
-    return [out, refused];
+    const open = (u8) => { try { return M.longSound(u8.buffer, mp4); } catch (e) { return e.message; } };
+    const film = new Uint8Array(3.1e7); film.set([0x1a, 0x45, 0xdf, 0xa3]); film.set(new TextEncoder().encode("V_VP9"), 300);   // a recording of the screen has no length either
+    return [out, open(new Uint8Array(3.1e7)), open(film)];
   })()`);
   ok(slices[0].every(([same, length, like]) => same && length === 32000 && like > .98), `a piece of an MP3, an MP4 and a WAV sounds like the whole file (${JSON.stringify(slices[0])})`);
-  ok(/too long to open in this format/.test(slices[1]), `an unknown format that is too long is refused (${slices[1]})`);
+  ok(/too long to open in this format/.test(slices[1]) && slices[2] === null, `an unknown format that is too long is refused, but not a large video (${slices.slice(1)})`);
 
   // ---- the player
   await run(`window.facts = ${facts}, window.app = NoodleApp.materialize(graphOf(${JSON.stringify(CASES)})), 0`);
   await rounds("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
     `Promise.all(${ids}.map(async (id) => [id, await facts(app.byId(id).out || {}, seen[id] || "")])).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+
+  // Two runs at the same time are two takes, so each buys its own parts.
+  const takes = await run(`(async () => { sends.length = 0; const two = [0, 1].map(() => NoodleApp.materialize(graphOf(${JSON.stringify(CASES.filter(([id]) => id === "saywav"))})));
+    await Promise.all(two.map((app, lane) => NoodleApp.runGraph(app, { lane }))); return [sends.splice(0).length, new Set(two.map((app) => app.byId("saywav").out.audio)).size].join(); })()`);
+  ok(takes === "6,2", `two runs of one app send all parts twice (${takes})`);
 
   // ---- the editor
   await open("/", "typeof catalogs !== 'undefined' && !!catalogs.audio?.length && !!loadNjsEngine()"); await run("sounds()");
@@ -182,4 +195,27 @@ async function browser({ run, open, until }) {
   const stopped = await run(`sends.length`); await run(`runGroup(["ogg"]).then(() => 0)`);
   const after = JSON.parse(await run(`JSON.stringify([sends.length, sends.reduce((sum, s) => sum + s.seconds, 0), byId("ogg").out.text])`));
   ok(stopped === 2 && after[0] === 3 && Math.abs(after[1] - 130) < .05 && after[2] === "text 1. text 2. text 3.", `Stop loses no part (${stopped}, ${after})`);
+  // ---- what the cards of a fresh page say before any sound was looked at
+  const wire = (a, out, b, to) => ({ id: "l_" + a + b, from: { node: a, port: out }, to: { node: b, port: to } }), step = (id, type, fields) => ({ id, type, x: 0, y: 0, fields });
+  const fresh = async (nodes, links) => { await open("/", "typeof catalogs !== 'undefined' && !!catalogs.audio?.length && !!loadNjsEngine()"); await run(`applyGraphData(${JSON.stringify({ v: 1, nodes, links })}), refreshRunEstimate(), 0`); };
+  const noted = (id) => run(`byId("${id}").el.querySelector(".partnote")?.textContent || ""`), more = () => run(`(({ more, perhaps }) => more + "+" + perhaps)(workflowCost())`);
+  await fresh([step("cut", "extractaudio", { start: 0, length: 300 }), step("ogg", "transcribe", { model: "nvidia/parakeet-tdt-0.6b-v3" })], [wire("cut", "audio", "ogg", "audio")]);
+  await until("OPUS_WORKS !== null", 20000);
+  ok(await noted("ogg") === "" && await more() === "0+0", "300 seconds go in one Opus file, and the card knows that before a sound was looked at: " + await noted("ogg"));
+  // The length of a whole video's sound is read from the video. A link goes out in one request, or in parts if NanoGPT can't open it.
+  await fresh([step("video", "vupload", { video: "" }), step("cut", "extractaudio", { start: 1, length: "" }), step("whole", "transcribe", { model: "t/wav" }), step("song", "aupload", { url: "https://media.example.test/long.wav" }), step("linked", "transcribe", { model: "t/wav", language: "linked" })],
+    [wire("video", "video", "cut", "video"), wire("cut", "audio", "whole", "audio"), wire("song", "audio", "linked", "audio")]);
+  await run(`(async () => { byId("video").fields.video = URL.createObjectURL(await (await real("/examples/gallery/local-edits/seasons.mp4")).blob()); byId("song").el.querySelector("[data-showlink]").click(); refreshRunEstimate(); })()`);
+  await until(`/parts/.test(byId("linked").el.querySelector(".partnote")?.textContent) && nodeUnitUsd(byId("whole")) < .2`, 20000);
+  const usd14 = await run(`nodeUnitUsd(byId("whole")).toFixed(2)`);
+  ok(usd14 === "0.14", `the price goes by the 14 seconds that are left of the video (${usd14})`);
+  ok(await noted("linked") === "NanoGPT opens this link itself, in one request. If it can’t, the recording goes in up to 2 parts, one paid request each. All together: ~$1.30." && await more() === "0+1" && /up to 3 requests/.test(await run(`$("runest").textContent`)), `a link says what happens if it can't be opened: ${await noted("linked")} ${await more()} ${await run(`$("runest").textContent`)}`);
+  await run(`sends.length = 0, runGroup(["linked"]).then(() => 0)`);
+  const tried = JSON.parse(await run(`JSON.stringify(sends.map((s) => s.file_url || Math.round(s.seconds)))`));
+  ok(tried.length === 3 && tried[0] === "https://media.example.test/long.wav" && tried[1] + tried[2] === 130, `and then that happens (${tried})`);
+  // A file of ten minutes or less is read without the media tools.
+  const plain = await run(`(async () => { const was = loadMediaTools, rate = 48000, b = new Uint8Array(44 + 70 * rate * 2), v = new DataView(b.buffer); loadMediaTools = () => Promise.reject(new Error("no tools"));
+    [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([at, word]) => v.setUint32(at, word)); [[4, b.length - 8], [16, 16], [24, rate], [28, rate * 2], [40, b.length - 44]].forEach(([at, n]) => v.setUint32(at, n, true)); [[20, 1], [22, 1], [32, 2], [34, 16]].forEach(([at, n]) => v.setUint16(at, n, true));
+    try { return (await (await real(await bytesToWavUrl(b.buffer, 0, 5, 16000, "unread"))).blob()).size; } catch (e) { return e.message; } finally { loadMediaTools = was; } })()`);
+  ok(plain === 44 + 5 * 32000, `a file of 6.7 MB is cut without the tools (${plain})`);
 }

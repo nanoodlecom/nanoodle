@@ -5479,11 +5479,11 @@ async function voiceSampleFor(n, it, url){
     return out;
   };
 }
-// One sound from a text that is too long for one request. o: { extra: the settings, kept: what earlier runs paid for, signal, step(part),
-// send(text, name, part) → the sound of one part }
+// One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
+// is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
 async function speakInParts(n, texts, o){
   if(texts.length>MOST_PARTS) throw new Error(tooMuchText(texts));
-  const M = await loadMediaTools(), key = n.id + " " + M.mark(JSON.stringify([n.fields.model, o.extra, texts])), nth = i=> (i+1) + "/" + texts.length;
+  const M = await loadMediaTools(), key = [n.id, o.lane || 0, M.mark(JSON.stringify([n.fields.model, o.extra, texts]))].join(" "), nth = i=> (i+1) + "/" + texts.length;
   return await M.inParts({ kept:o.kept, key, count:texts.length, signal:o.signal, t,
     step:i=> o.step(nth(i)),
     async send(i){
@@ -7881,6 +7881,7 @@ function nodeUnitUsd(n){
 }
 const wiredStep = (id, port)=>{ const l = graph.links.find(l=> l.to.node===id && l.to.port===port); return l && byId(l.from.node); };   // the step wired into this input
 // The parts a step sends as separate paid requests, as far as they are known before the run: { count, note }, or null when nothing is known.
+// perhaps: the most requests, where a link that NanoGPT can't open would be uploaded in parts.
 function sendsInParts(n){
   const model = effectiveModelFields(n).model, it = catItem("audio", model);
   if(it && speaksInParts({ type:n.type, fields:{ model } })){
@@ -7888,14 +7889,15 @@ function sendsInParts(n){
     return { count:texts.length || 1, texts, over:texts.length>MOST_PARTS && tooMuchText(texts), note:t("This text goes in {n} parts, one paid request each.") };
   }
   if(n.type!=="transcribe" || !it) return null;
-  const { seconds, parts } = transcriptForecast(n, model, it.params, wiredStep, refreshRunEstimate), count = parts?.count || 1;
+  const { seconds, parts, perhaps } = transcriptForecast(n, model, it.params, wiredStep, refreshRunEstimate), count = parts?.count || 1;
+  if(perhaps>1 && perhaps<=MOST_PARTS) return { count, seconds, perhaps, note:t("NanoGPT opens this link itself, in one request. If it can’t, the recording goes in up to {n} parts, one paid request each.") };
   return { count, seconds, over:count>MOST_PARTS && tooManyParts(seconds, parts), note:t("This recording goes in {n} parts, one paid request each.") };
 }
 // The same on its card, with the price of all of them. Returns whether the card changed.
 function noteParts(n){
   if(!/^(transcribe|tts)$/.test(n.type) || !n.el) return false;
-  const plan = sendsInParts(n), usd = plan?.count>1 ? nodeUnitUsd(n) : null, old = n.el.querySelector(".partnote");
-  const text = !(plan?.count>1) ? "" : plan.over ? "⚠ " + plan.over : plan.note.replace("{n}", plan.count) + (usd!=null ? " " + t("All together: {usd}.").replace("{usd}", ()=> (usd>=0.01 ? "~" : "") + fmtUsd(usd)) : "");
+  const plan = sendsInParts(n), count = plan?.perhaps || plan?.count, usd = count>1 ? nodeUnitUsd(n) : null, old = n.el.querySelector(".partnote");
+  const text = !(count>1) ? "" : plan.over ? "⚠ " + plan.over : plan.note.replace("{n}", count) + (usd!=null ? " " + t("All together: {usd}.").replace("{usd}", ()=> (usd>=0.01 ? "~" : "") + fmtUsd(usd)) : "");
   if((old?.textContent || "")===text) return false;
   old?.remove();
   if(text) n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="partnote${plan.over ? " over" : ""}">${esc(text)}</div>`);
@@ -7903,12 +7905,12 @@ function noteParts(n){
 }
 // total across the whole graph — matches ▶ Run all (every disconnected flow fires)
 function workflowCost(nodes = graph.nodes){
-  let usd=0, priced=0, unpriced=0, more=0, exact=true, videoUnknown=false;   // more: requests of a step after its first
+  let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoUnknown=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
   for(const n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
     const u = nodeUnitUsd(n);
-    if(typeof sendsInParts==="function") { const plan = sendsInParts(n); if(plan && !plan.over) more += plan.count - 1; }   // too many are refused before the first
+    if(typeof sendsInParts==="function") { const plan = sendsInParts(n); if(plan && !plan.over) more += plan.count - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }   // too many are refused before the first
     if(u==null){
       unpriced++;
       if(t.modelKind==="video"){
@@ -7933,7 +7935,7 @@ function workflowCost(nodes = graph.nodes){
       if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null){ estimate = true; exact = false; }
     }
   }
-  return { usd, priced, unpriced, more, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
+  return { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
 }
 const fmtUsd = (v)=> v>=0.01 ? `$${v.toFixed(2)}` : v>0 ? `<$0.01` : `$0.00`;
 // True while a signed-out visitor can still free-sample Run (pristine starter, same topology with
@@ -8053,7 +8055,7 @@ function refreshRunEstimate(){
   const demo = inDemoRun();
   const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy();   // a finished step that still stands isn't bought again
   if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
-  const { usd, priced, unpriced, more, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
+  const { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes();   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && byId(l.from.node)?.fields?.branch===true);
@@ -8066,7 +8068,7 @@ function refreshRunEstimate(){
   el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
     ? amt + `${esc(t("subtotal + unknown GIF"))}`
     : (demo ? amt + `${esc(t("with live models"))}` : waits ? amt + `${esc(t("depends on a wire"))}` : branching ? amt + `${esc(t("all branches"))}` : !buy ? amt + `${esc(t("to run"))}`
-      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)) + (more ? ` · ${esc(t("{n} requests").replace("{n}",()=>steps+more))}` : ""));
+      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)) + (more+perhaps ? ` · ${esc(t(perhaps ? "up to {n} requests" : "{n} requests").replace("{n}",()=>steps+more+perhaps))}` : ""));
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
       : !steps ? t("▶ Run uses the finished results again. No model is paid.")
@@ -8074,7 +8076,7 @@ function refreshRunEstimate(){
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
     + (steps && again>0 ? "\n" + t("Finished paid steps that are used again: {n}.").replace("{n}",()=>again) : "")
-    + (more ? "\n" + t("A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}",()=>steps+more) : "")
+    + (more+perhaps ? "\n" + t(perhaps ? "A long recording or text goes in parts. This run sends up to {n} paid requests." : "A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}",()=>steps+more+perhaps) : "")
     + (gifUnknown ? "\n" + t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill") : "")
     + (waits ? "\n" + priceWaitsNote() : "")
     + (branching ? "\n" + t("The estimate includes all branches. You pay for the steps that run.") : "")
@@ -19248,10 +19250,16 @@ function withSoundUse(n, links, byId){
   const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
   return { ...n, fields:{ ...n.fields, sound } };
 }
-// The best sound that fits a request: the clip as it is, else mono at 44.1, 24 or 16 kHz. Returns its rate and channels.
-function soundThatFits(seconds, rate, channels){
+// The ways to send a sound of so many seconds, the best one first: as it is, then mono at 44.1, 24 and 16 kHz. Each is
+// [rate, channels, its characters in a request].
+function soundCopies(seconds, rate, channels){
   const mono = [Math.min(rate, 44100), 24000, 16000].filter(r=> r<=rate).map(r=> [r, 1]);
-  return [[rate, channels], ...mono].find(([r, c])=> seconds*r*c*2*4/3 <= PICTURE_ROOM) || [16000, 1];
+  return [[rate, channels], ...mono].map(([r, c])=> [r, c, seconds*r*c*2*4/3 + 100]);
+}
+// The best of them that takes at most this many characters, else the smallest.
+function soundThatFits(seconds, rate, channels, room = PICTURE_ROOM){
+  const all = soundCopies(seconds, rate, channels);
+  return all.find(c=> c[2] <= room) || all.at(-1);
 }
 // What a WAV file says about its sound, or null for another file.
 function wavSound(file){
@@ -19259,26 +19267,54 @@ function wavSound(file){
   return head ? { rate:head.charCodeAt(24) | head.charCodeAt(25)<<8 | head.charCodeAt(26)<<16, channels:head.charCodeAt(22) } : null;
 }
 // The step's inputs with every sound it will send made small enough. What Trim or Extract audio cut goes to Transcribe, LLM
-// and Avatar steps as 16 kHz mono. For the others a sound that is too large to send becomes the best copy that fits. What
-// can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
+// and Avatar steps as 16 kHz mono. The other steps get the best copies that fit in one request together, next to their
+// pictures (sharedSoundRoom). What can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
 async function withFittedSound(n, inp, links, byId){
   n._sent = null;   // the notes of an earlier run
-  const speech = /^(transcribe|llm|lipsync)$/.test(n.type), most = PICTURE_ROOM/TRIM_CHARS_PER_SEC;
-  let out = inp;
-  if(!speech && !/^(remix|tvideo|ivideo|vedit|endpoint)$/.test(n.type)) return out;
+  const speech = /^(transcribe|llm|lipsync)$/.test(n.type), most = PICTURE_ROOM/TRIM_CHARS_PER_SEC, sounds = [];
+  if(!speech && !/^(remix|tvideo|ivideo|vedit|endpoint)$/.test(n.type)) return inp;
+  const out = Object.assign({}, inp);
+  const reduce = async (port, rate)=>{
+    const copy = await trimAudioToWavUrl(out[port], 0, Infinity, rate);
+    try{ out[port] = await urlToDataUrl(copy); } finally { URL.revokeObjectURL(copy); }
+  };
   for(const l of links){
     const port = l.to.port, url = inp[port], cut = /^(trim|extractaudio)$/.test(byId(l.from.node)?.type);
     if(l.to.node!==n.id || !isLocalMedia(url) || !cut && (speech || n.type==="endpoint" || !/audio/.test(videoPortType(port)))) continue;
-    if(n.type==="transcribe" && await cleanVoiceMediaSeconds(url, false) > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
+    const seconds = speech && n.type!=="transcribe" ? 0 : await cleanVoiceMediaSeconds(url, false);
+    if(n.type==="transcribe" && seconds > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
+    if(!speech && cut && seconds > most){ await reduce(port, 16000); continue; }   // a server of your own may take it
     const file = await urlToDataUrl(url), was = wavSound(file);
-    if(speech ? was && was.rate<=16000 && was.channels===1 : file.length<=PICTURE_ROOM) continue;
-    if(!speech && await cleanVoiceMediaSeconds(url, false) > most) continue;
-    const copy = await trimAudioToWavUrl(url, 0, Infinity, speech ? 16000 : "fit");
-    if(out===inp) out = Object.assign({}, inp);
-    try{ out[port] = await urlToDataUrl(copy); } finally { URL.revokeObjectURL(copy); }
-    if(!speech) n._sent = { sound:t("Sound sent in mono at {rate} kHz to fit the size limit.").replace("{rate}", wavSound(out[port]).rate/1000) };
+    if(!speech) sounds.push({ port, seconds, rate:48000, channels:2, ...was, full:file.length });
+    else if(!(was && was.rate<=16000 && was.channels===1)) await reduce(port, 16000);
   }
+  if(!sounds.length) return out;
+  const copies = await sharedSoundRoom(n, out, sounds), rates = [];
+  for(let i=0; i<sounds.length; i++) if(copies[i]){ await reduce(sounds[i].port, copies[i]); rates.push(copies[i]/1000); }
+  if(rates.length) n._sent = { sound:t("Sound sent in mono at {rate} kHz to fit the size limit.").replace("{rate}", [...new Set(rates)].join(" / ")) };
   return out;
+}
+// How to send the sounds of one step so that they fit with its pictures: for each a rate in mono, or 0 for as it is. A sound
+// that fits alone keeps its size and any other starts at 16 kHz. When that is too much, all of them start there. The pictures
+// come next, and what they leave is shared by the sounds. So a better sound never costs a picture its detail.
+async function sharedSoundRoom(n, inp, sounds){
+  const size = async (url)=> isLocalMedia(url) ? (await urlToDataUrl(url)).length : 0, total = (list)=> list.reduce((sum, v)=> sum + v, 0);
+  const shown = PICTURE_PORTS[n.type] ? await sentPictures(n, inp) : [];
+  let pictures = 0, room = PICTURE_ROOM - textWeight(n.fields);
+  for(const p of shown) pictures += await size(p.url);
+  for(const port in inp) if(!sounds.some(s=> s.port===port) && !PICTURE_PORTS[n.type]?.test(port)) for(const url of [].concat(inp[port])) room -= await size(url);
+  const known = (s)=> s.seconds > 0 && s.seconds <= PICTURE_ROOM/TRIM_CHARS_PER_SEC, least = (s)=> known(s) ? Math.min(s.full, soundCopies(s.seconds, s.rate, s.channels).at(-1)[2]) : s.full;
+  let need = sounds.map(s=> s.full<=PICTURE_ROOM ? s.full : least(s));
+  if(total(need) + Math.min(pictures, shown.length*SHARP_ROOM/4) > room) need = sounds.map(least);
+  let spare = Math.max(0, room - total(need));
+  spare -= Math.min(spare, pictures);
+  return sounds.map((s, i)=>{
+    const share = need[i] + spare/(sounds.length-i);
+    if(s.full<=share || !known(s)){ spare -= s.full - need[i]; return 0; }
+    const [rate, , chars] = soundThatFits(s.seconds, s.rate, s.channels, share);
+    spare -= chars - need[i];
+    return rate;
+  });
 }
 // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
 function encodeWav(buf){
@@ -19304,13 +19340,16 @@ async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
-  // A long file is read in pieces: decoded at once, an hour takes over a gigabyte.
+  // More than ten minutes are read in pieces: decoded at once, an hour takes over a gigabyte.
   let M, long = null;
   if(arr.byteLength > 6e6){
-    let mp4; [M, mp4] = await soundTools();
-    const file = URL.createObjectURL(new Blob([arr]));
-    try{ long = M.longSound(arr, mp4, await cleanVoiceMediaSeconds(file, false)); } finally { URL.revokeObjectURL(file); }
-    if(!(long?.seconds>600)) long = null;
+    const file = URL.createObjectURL(new Blob([arr])), seconds = await cleanVoiceMediaSeconds(file, false);
+    URL.revokeObjectURL(file);
+    if(!(seconds<=600 && seconds>0)){
+      let mp4; [M, mp4] = await soundTools().catch(e=>{ if(seconds) throw e; return []; });
+      long = M && M.longSound(arr, mp4, seconds);
+      if(!(long?.seconds>600)) long = null;
+    }
   }
   // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
   const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
@@ -19598,28 +19637,31 @@ async function transcribeInParts(clip, model, params, fields, ask, o){
 }
 // How long a sound plays, how large it is and what kind of file it is, once the browser has looked. again: called then.
 const SOUND_FACTS = new Map();
-function soundFacts(url, again){
+function soundFacts(url, again, video){
   if(!url || typeof url!=="string") return null;
   if(SOUND_FACTS.has(url)) return SOUND_FACTS.get(url);
   SOUND_FACTS.set(url, null);
   const file = /^data:/.test(url) ? { size:(url.length-url.indexOf(",")-1)*3/4, type:url.slice(5, 60).split(/[;,]/)[0] } : /^blob:/.test(url) ? fetch(url).then(r=> r.blob()).catch(()=> null) : null;
-  Promise.all([cleanVoiceMediaSeconds(url, false), file, opusWorks()]).then(([seconds, file])=>{
+  Promise.all([cleanVoiceMediaSeconds(url, !!video), file]).then(([seconds, file])=>{
     if(!seconds && !file) return;
     SOUND_FACTS.set(url, { seconds, bytes:file?.size || 0, type:file?.type || "" }); again();
   });
   return null;
 }
 // What a Transcribe step will send, as far as it is known before the run: { seconds, parts }, see transcriptParts. up(id, port): the step
-// that is wired into this input.
+// that is wired into this input. A public link goes out as it is; perhaps: the most parts, if NanoGPT can't open it and it is uploaded.
 function transcriptForecast(n, model, params, up, again){
-  const file = src=> src.type==="aupload" ? String(inputLink(src, "audio") ? openedLink(src) : src.fields.audio || "") : String(src.out?.audio || "");   // a link waits for a click or a Run
-  const src = up(n.id, "audio"), url = src ? file(src) : "", facts = soundFacts(url, again);
+  if(OPUS_WORKS===null) opusWorks().then(again);   // the parts depend on it
+  const file = (src, kind)=> src.type===(kind==="video" ? "vupload" : "aupload") ? String(inputLink(src, kind) ? openedLink(src) : src.fields[kind] || "") : String(src.out?.[kind] || "");   // a link waits for a click or a Run
+  const src = up(n.id, "audio"), url = src ? file(src, "audio") : "", facts = soundFacts(url, again);
+  if(OPUS_WORKS===null) return { seconds:facts?.seconds, parts:null };
   if(!/^(trim|extractaudio)$/.test(src?.type)){
-    const link = /^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url);
-    return { seconds:facts?.seconds, parts:facts && !(link && params?.supports_remote_url!==false) ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null };
+    const link = (/^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url)) && params?.supports_remote_url!==false;
+    return { seconds:facts?.seconds, parts:facts && !link ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null,
+      perhaps:facts?.seconds && link ? transcriptParts(model, params, facts.type, facts.bytes || Infinity, facts.seconds)?.count : 0 };
   }
   // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
-  const from = src.type==="trim" && up(src.id, "audio"), whole = from && soundFacts(file(from), again)?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
+  const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
   const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
   return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
 }
