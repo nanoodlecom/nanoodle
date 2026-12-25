@@ -3089,6 +3089,67 @@ function model3dStatusUrl(s, model){
   const fromList = typeof first==="string" ? first : (first?.url || "");
   return out.model_url || out.model?.url || out.video?.url || fromList || "";
 }
+// Everything a finished 3D job returned: { url, assets, text }, or null when there is nothing in it. A paid job need not
+// return a mesh: a print check returns a report, and a relief can return its height map alone.
+function model3dJobResult(s, model){
+  const reply = s?.data?.output || s?.output || {}, returns = catItem("model3d", model)?.returns;
+  const link = (v)=>{ const u = typeof v==="string" ? v : v?.url; return /^(https:\/\/|\/(api|v1)\/)/.test(u) ? u : ""; };
+  let url = model3dStatusUrl(s, model);
+  let files = [].concat(reply.model3d_assets || [], reply.processing_assets || []).filter(a=> link(a));
+  if(!url && !files.length)   // no list of files: take the links under their own names
+    files = Object.entries(reply).flatMap(([label, v])=> [].concat(v).filter(link).map(x=> ({ label:label.replace(/_/g," "), url:link(x), contentType:x.contentType })));
+  if(url && (returns && !returns.includes("3d") || /^(image|text)$/.test(fileKind({ url })))){ files.unshift({ label:"result", url }); url = ""; }
+  const assets = files.map(a=> ({ label:String(a.label || a.filename || ""), url:a.url, kind:fileKind(a) }));
+  let text = "";
+  if(returns ? returns.includes("json") : !url && !assets.length){
+    const known = /^(kind|format|model|model_url|model_mesh|video|videoUrls|model3d_assets|processing_assets)$/;
+    const said = Object.entries(reply).filter(([k, v])=> v!=null && v!=="" && !known.test(k) && ![].concat(v).some(link));
+    const body = said.length===1 ? said[0][1] : said.length ? Object.fromEntries(said) : "";
+    text = typeof body==="string" ? body : JSON.stringify(body, null, 2);
+  }
+  return url || text || assets.some(a=> !/^(video|audio)$/.test(a.kind)) ? { url, assets, text } : null;
+}
+// The ending a file is saved with: from its link, else from its kind.
+function fileExt(a){
+  const ext = String(a.url).split(/[?#]/)[0].match(/\.(glb|gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip|json|txt|png|jpe?g|webp|gif|avif|mp4|mov|webm|mp3|wav)$/i)?.[0].toLowerCase();
+  return ext || { model3d:".glb", image:".png", video:".mp4", audio:".mp3", text:".txt" }[fileKind(a)] || "";
+}
+// image, video, audio, model3d, text or file: the library's assetKindOf, with reports told apart from other files.
+function fileKind(a){
+  const type = String(a.contentType || "").toLowerCase(), path = String(a.url).split(/[?#]/)[0].toLowerCase();
+  const media = type.match(/^(image|video|audio)\//);
+  if(media) return media[1];
+  if(/gltf|model\//.test(type) || /\.(glb|gltf|fbx|obj|stl|ply|usdz|3mf)$/.test(path)) return "model3d";
+  if(/\.(png|jpe?g|webp|gif|avif)$/.test(path)) return "image";
+  if(/\.(mp4|mov|webm|mkv)$/.test(path)) return "video";
+  if(/\.(mp3|wav|ogg|flac|m4a)$/.test(path)) return "audio";
+  return /\bjson\b|^text\//.test(type) || /\.(json|txt)$/.test(path) ? "text" : "file";
+}
+// The job's files on the step's ports, under the library's names (assetOutputs there).
+function model3dOutputs(model, { url, assets, text }){
+  const out = url ? { model:url } : {}, left = assets.filter(a=> a.url!==url), extras = catItem("model3d", model)?.extras || [];
+  const claim = (port, fits)=>{ const i = left.findIndex(fits); if(i>=0) out[port] = left.splice(i, 1)[0].url; };
+  const named = (a, word)=> a.label.toLowerCase().includes(word);
+  for(const [port, word] of [["depth","depth"], ["normals","normal"], ["mask","mask"]]) claim(port, a=> a.kind==="image" && named(a, word));
+  // One picture by a name of its own, from a model that returns one: a relief's height map.
+  const pictures = extras.filter(p=> MODEL3D_OUTS[p]==="image");
+  if(pictures.length===1 && !out[pictures[0]]) claim(pictures[0], a=> a.kind==="image" && !/thumb|preview/i.test(a.label));
+  claim("points", a=> a.kind==="model3d" && (named(a, "point") || /\.ply$/i.test(a.url.split(/[?#]/)[0])));
+  for(let i = url ? 2 : 1; left.some(a=> a.kind==="model3d"); i++) claim("model"+(i>1 ? i : ""), a=> a.kind==="model3d");
+  if(text) out.text = text;
+  else if(!url || extras.includes("text")) claim("text", a=> a.kind==="text" || a.kind==="file" && !url);   // a report that came as a file
+  if(assets.length) out.assets = JSON.stringify(assets);
+  return out;
+}
+const MODEL3D_OUTS = { depth:"image", normals:"image", mask:"image", points:"model3d", assets:"text", text:"text" };   // the ports beside the mesh
+const MODEL3D_OUT_RE = /^(model\d*|depth|normals|mask|points|assets|text)$/;
+// A 3D step's outputs: what its model returns, what the last run brought, and whatever is still wired.
+function model3dOutputPorts(n){
+  const it = catItem("model3d", effectiveModelFields(n).model);
+  const names = [...(it?.returns?.includes("3d")===false ? [] : ["model"]), ...(it?.extras || []), ...Object.keys(n.out || {}).filter(p=> p!=="assets"),
+    ...graph.links.filter(l=> l.from.node===n.id).map(l=> l.from.port)];
+  return [...new Set(names)].filter(p=> MODEL3D_OUT_RE.test(p)).map(name=> ({ name, type:MODEL3D_OUTS[name] || "model3d" }));
+}
 function fmtUsdPlain(n){
   const x = +n;
   if(!isFinite(x)) return "";
@@ -3178,12 +3239,19 @@ function norm3d(m){
     defaults[key] = (params[key] && params[key].type==="select" && v!=null) ? String(v) : v;
   }
   const labels = model3dPriceLabels(m.pricing || {});
+  // What it returns: the list has the kinds, and only the description names the pictures.
+  const returns = Array.isArray(arch.output_modalities) ? arch.output_modalities : ["3d"];
+  const extras = returns.includes("image") ? [["depth",/\bdepth\b/i], ["normals",/\bnormals\b/i], ["mask",/\b(mask|validity)\b/i], ["points",/\bpoint cloud\b/i]]
+    .filter(([, named])=> named.test(m.description || "")).map(([port])=> port).concat("assets") : [];
+  if(returns.includes("json")) extras.push("text");
   const row = {
     id: m.id,
     name: m.name || m.id,
     created: m.created,
     sortUsd: labels.per,
     modalities: mods,
+    returns: returns,
+    extras: extras,
     params: params,
     defaults: defaults,
     pricing: m.pricing || {},
@@ -6355,6 +6423,7 @@ function speechEstUsd(pricing, params, input, extra){
 // use a file URL as the model ID (including in estimates or the picker).
 function meshSource(link){
   const src = byId(link.from.node);
+  if(src?.type==="model3d") return /^(model\d*|points)$/.test(link.from.port);   // not outputsOf: it asks for the wired model, which asks here
   return !!src && outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d");
 }
 function wiredFieldValue(n, port){
@@ -8163,7 +8232,7 @@ const NODE_TYPES = {
     kw:"3d glb ply splat mesh model three dimensional geometry",
     modelKind:"model3d",
     inputs:[{name:"image", type:"image"}],
-    outputs:[{name:"model", type:"model3d"}], preview:"model3d",
+    outputs:(n)=> model3dOutputPorts(n), preview:"model3d",
     body:(n)=>`
       ${modelFieldHTML(n)}
       <div data-m3d-prompt><label>prompt</label><textarea data-f="prompt" placeholder="a ceramic cup on a white sweep, soft studio light…">${esc(n.fields.prompt||"")}</textarea></div>
@@ -8197,8 +8266,8 @@ const NODE_TYPES = {
         if(mods.image && mods.text && !image && !prompt) throw new Error("Add a prompt or connect an image first.");
       }
       delete n._m3dKeepWaiting;
-      const opts = { extra, runKey:n.id, mediaKind:"model3d", node:n };
-      const url = await ctx.genVideo(mdl(n, ctx), mods.text ? prompt : "", opts, image || null,
+      const opts = { extra, runKey:n.id, mediaKind:"model3d", node:n, wantAssets:true };
+      const out = await ctx.genVideo(mdl(n, ctx), mods.text ? prompt : "", opts, image || null,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline(t("building 3D…"), st, ms), meta));
       if(n.fields && n.fields.sample) delete n.fields.sample;   // the paid result replaces the teaching sample
       // Stable key for noodle_model3d_out — node ids are reused across graphs, so
@@ -8206,7 +8275,7 @@ const NODE_TYPES = {
       // run() often sees a field-override COPY (wired prompt/image). Stamp the
       // live node so skip-already-paid / stashModel3dOuts don't wait on autosave.
       stampModel3dOutKey(n);
-      return { model: url };
+      return typeof out==="string" ? { model:out } : out;
     }
   },
 
@@ -9102,6 +9171,11 @@ function refusedWire(n, port){
   }
   if(!ok) return say("{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.");
   return portIdx(port)>cap ? say("{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.").replace("{max}", cap) : "";
+}
+// A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
+function missingModel3dFile(links){
+  const l = links.find(l=> byId(l.from.node)?.type==="model3d" && byId(l.from.node).out?.[l.from.port]==null);
+  return l ? t("{node} did not return “{port}”. Change its settings or remove that wire.").replace("{node}", ()=>liveNodeLabel(byId(l.from.node)).name).replace("{port}", ()=>l.from.port) : "";
 }
 // A wire whose port the model doesn't have ends in a disabled one, so it can be seen and removed.
 function refreshUnusedVideoPorts(n){
@@ -10643,9 +10717,14 @@ function model3dInputMods(id){
   if(id===MODEL3D_TEXT_DEFAULT) return { image:true, text:true };
   return { image:true, text:true };
 }
+function refreshModel3dOutputs(n){
+  const shown = [...n.el.querySelectorAll(".col.out .port")].map(p=> p.dataset.port).join();
+  if(shown!==outputsOf(n).map(p=> p.name).join()) refreshFramePorts(n, true);
+}
 function refreshModel3dPorts(n){
   if(!n || n.type!=="model3d" || !n.el) return;
   ensureModel3dCatalog();
+  refreshModel3dOutputs(n);
   const id = (typeof effectiveModelFields==="function" ? effectiveModelFields(n).model : "") || n.fields.model;
   const mods = model3dInputMods(id);
   const modelPort = n.el.querySelector('.fieldport[data-port="model"]');
@@ -11452,9 +11531,24 @@ function decideCardHTML(d){
   const cost = d.cost!=null ? ` · ${d.cost>0 ? "$"+(d.cost<0.0001 ? d.cost.toPrecision(2) : d.cost.toFixed(4)) : "$0"}` : "";
   return `<div class="decide"><div class="dhead" data-no-i18n>${esc(head)}</div>${rows}<div class="dmeta" data-no-i18n>${esc((d.model||"") + cost)}</div></div>`;
 }
+// What a 3D step brought beside its mesh: pictures, a report, and a button to save each file.
+function showModel3dFiles(n, box){
+  const out = n.out || {}, files = JSON.parse(out.assets || "[]").filter(a=> a.url!==out.model);
+  const pictures = ["depth","normals","mask"].filter(p=> /^(data:image\/|blob:)/.test(out[p]));
+  if(!files.length && !out.text) return;
+  const extra = document.createElement("div");
+  extra.dataset.noI18n = "";
+  extra.innerHTML = (pictures.length ? `<div class="frames">${pictures.map(p=> `<div class="fr"><img src="${esc(out[p])}" alt="${esc(p)}" title="${esc(p)}"/></div>`).join("")}</div>` : "")
+    + (out.text ? `<div class="rtext">${esc(out.text)}</div>` : "")
+    + `<div class="acts m3dfiles">${out.text ? `<button data-copy>⧉ ${esc(t("copy"))}</button>` : ""}${files.map((a, i)=> `<button data-file="${i}">⬇ ${esc(a.label || "file "+(i+2))}</button>`).join("")}</div>`;
+  extra.querySelectorAll("[data-file]").forEach((b, i)=> b.onclick = ()=> downloadUrl(files[i].url, glbFilename(n).replace(/\.glb$/i, "") + "-" + (files[i].label || i+2) + fileExt(files[i])));
+  const copy = extra.querySelector("[data-copy]");
+  if(copy) copy.onclick = async ()=>{ const o = copy.textContent; copy.textContent = await copyText(out.text) ? t("✓ copied") : t("copy failed"); setTimeout(()=> copy.textContent = o, 1200); };
+  box.appendChild(extra);
+}
 function showResult(n){
   const ty = NODE_TYPES[n.type], r = n.el.querySelector(".result");
-  if(n.type==="model3d") refreshSliceOutputs(n);
+  if(n.type==="model3d"){ refreshModel3dOutputs(n); refreshSliceOutputs(n); }
   const preview = typeof ty.preview==="function" ? ty.preview(n) : ty.preview;
   const sentNotes = ((typeof SENT_NOTES!=="undefined" && SENT_NOTES.get(n.out)) || []).map(s=> `<div class="fhint" data-no-i18n>${esc(s)}</div>`).join("");   // e.g. a picture sent smaller than it is
   r.classList.remove("ghost"); delete r.dataset.ghost;   // a real result supersedes the demo teaser (and stops refreshDemoGhosts from wiping it)
@@ -11527,8 +11621,14 @@ function showResult(n){
     const remote = n.out && n.out.model;
     const sample = !remote && n.fields && n.fields.sample;
     const url = remote || sample || "";
-    if(!glbPreviewUrl(url, { allowRemote: !!remote })){ releaseGlb(n, "out"); r.classList.remove("show"); r.innerHTML=""; return; }
     releaseGlb(n, "out");
+    if(!glbPreviewUrl(url, { allowRemote: !!remote })){
+      r.innerHTML = "";
+      showModel3dFiles(n, r);
+      if(sentNotes) r.insertAdjacentHTML("beforeend", sentNotes);
+      r.classList.toggle("show", !!r.innerHTML);
+      return;
+    }
     const cap = sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : "";
     // PLY is a Gaussian splat, not a polygon mesh. Keep the real downloadable
     // output and do not hand it to the GLTF-only orbit viewer.
@@ -11536,12 +11636,14 @@ function showResult(n){
       r.innerHTML = `<div class="fhint" role="status">${esc(t("Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer."))}</div><div class="acts"><button data-dl>⬇ ${esc(t("save .ply"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>` + sentNotes;
       r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n).replace(/(?:\.ply)?\.glb$/i, ".ply"));
       r.querySelector("[data-open]").onclick = ()=> openUrl(url);
+      showModel3dFiles(n, r);
       return;
     }
     r.innerHTML = `<div class="glb-stage" data-glb></div>${cap}<div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n));
     r.querySelector("[data-open]").onclick = ()=> openUrl(url);
     mountGlbStage(n, r.querySelector("[data-glb]"), url, "out", { allowRemote: !!remote });
+    if(remote) showModel3dFiles(n, r);
   } else if(preview==="audio" && n.out.audio){
     const ext = (n.fields.response_format || "mp3").toLowerCase();
     r.innerHTML = `<audio src="${esc(n.out.audio)}" controls></audio><div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
@@ -11710,6 +11812,8 @@ function removeLink(id){
   // is detached (typeof guard: check harnesses may extract removeLink() alone)
   if(typeof refreshEndpointUI==="function" && tn?.type==="endpoint") refreshEndpointUI(tn);
   if(tn?.type==="model3d") refreshModel3dPorts(tn);
+  const fn = l && byId(l.from.node);
+  if(fn?.type==="model3d" && fn!==tn) refreshModel3dPorts(fn);   // a port kept only for this wire goes with it
   save();
 }
 function refreshPortFills(){
@@ -14254,6 +14358,7 @@ function guaranteedWireOutput(link, byId){
   if(/^(endpoint|render3d|vframes)$/.test(source.type)) return false;
   if(source.type==="sprite-stack-render") return port==="image";
   if(source.type==="decide") return port==="text" || port==="decision";
+  if(source.type==="model3d") return port==="model";
   const outputs = NODE_TYPES[source.type].outputs;
   return Array.isArray(outputs) && outputs.some(p=>p.name===port);
 }
@@ -14445,6 +14550,8 @@ async function runGroup(seedIds, ctx){
           try{ assertRunCredential(credential); }
           catch(error){ failed.add(id); setStatus(n, "error", error.message); return; }
         }
+        const missing = missingModel3dFile(activeLinks.filter(l=> l.to.node===id));
+        if(missing){ failed.add(id); setStatus(n, "error", missing); return; }
         activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
         const conflict = competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
@@ -15070,8 +15177,10 @@ const CTX = {
     const pend = runKey && PENDING_VIDEO.get(runKey);
     // Provider already finished. The content fetch failed (or was aborted). Retry
     // only that fetch — a new generate-video would charge again.
+    const deliver = (slot, entry)=> entry.result3d ? deliverModel3d(slot, entry, model, runAbortSignal, key)
+      : deliverResolvedMedia(PENDING_VIDEO, slot, entry, entry.resultUrl, runAbortSignal, key);
     if(pend && pend.sig===bodySig && pend.resultUrl){
-      return await deliverResolvedMedia(PENDING_VIDEO, runKey, pend, pend.resultUrl, runAbortSignal, key);
+      return await deliver(runKey, pend);
     }
     let accepted = (pend && pend.sig===bodySig) ? pend : null;
     let runId = accepted?.runId;
@@ -15151,16 +15260,15 @@ const CTX = {
         const ownsJob = slot===accepted;
         if(st==="COMPLETED" || st==="SUCCEEDED"){
           const out = s.data?.output || s.output || {};
-          const url = is3d ? model3dStatusUrl(s, model)
+          const result3d = opts.wantAssets ? model3dJobResult(s, model) : null;   // for a caller that takes more than the mesh
+          const url = result3d ? result3d.url : is3d ? model3dStatusUrl(s, model)
             : (out.video?.url || out.url || (Array.isArray(out.video) ? out.video[0]?.url : null));
-          if(!url) throw new Error(is3d ? "completed but no model url" : "completed but no video url");
+          if(!url && !result3d) throw new Error(is3d ? t("The 3D job finished, but nanoodle found no file or report in the reply.") : "completed but no video url");
           if(key===getKey()) applyPollSettlement(s, pr, false);
           const vEntry = { sig:bodySig, runId, resultUrl:url };
+          if(result3d) vEntry.result3d = result3d;
           if(accepted.njs) vEntry.njs = true;
-          return await deliverResolvedMedia(
-            PENDING_VIDEO, ownsJob ? runKey : null,
-            vEntry, url, runAbortSignal, key
-          );
+          return await deliver(ownsJob ? runKey : null, vEntry);
         }
         if(failedStatuses.includes(st)){
           if(ownsJob){
@@ -15742,6 +15850,39 @@ async function deliverResolvedMedia(map, runKey, entry, url, signal, key){
   assertRunCredential(key);
   if(runKey && map && map.get(runKey)===entry) map.delete(runKey);
   return resolved;
+}
+// The files of a finished 3D job, ready to show and to send on. A file beside the mesh that can't be collected is left out.
+// The job is forgotten last, so until then Run again only downloads.
+async function deliverModel3d(runKey, entry, model, signal, key){
+  const jobs = pendingMediaJobs(key).video, assets = [], { url, text } = entry.result3d;
+  if(runKey) jobs.set(runKey, entry);
+  let missed;
+  for(const a of entry.result3d.assets){
+    try{
+      const url = await resolveContentMedia(a.url, signal, key), type = url.match(/^data:([^;,]+)/)?.[1];
+      assets.push({ ...a, url, kind:type && a.kind==="file" ? fileKind({ url:"", contentType:type }) : a.kind });
+    }
+    catch(e){ if(signal?.aborted) throw e; missed = e; }
+  }
+  if(missed && !url && !text && !assets.length) throw opaqueContentError(missed, true);
+  const out = model3dOutputs(model, { url, assets, text });
+  for(const port of ["depth","normals","mask"]) if(out[port]) out[port] = await linkedPicture(out[port], signal);
+  if(/^https:\/\//.test(out.text)) out.text = await linkedText(out.text, signal);
+  const mesh = await deliverResolvedMedia(jobs, runKey, entry, url, signal, key);
+  if(url) out.model = mesh;
+  return out;
+}
+// The page can't show a picture from another site, and most steps send bytes. A host that refuses page downloads leaves the link.
+async function linkedPicture(url, signal){
+  if(!/^https:/.test(url)) return url;
+  try{
+    const r = await fetch(url, {signal}), bytes = new Uint8Array(r.ok ? await r.arrayBuffer() : 0), mime = sniffContentMime(bytes);
+    return /^image\//.test(mime) ? contentBytesToDataUrl(bytes, mime) : url;
+  }catch(e){ if(signal?.aborted) throw e; return url; }
+}
+async function linkedText(url, signal){
+  try{ const r = await fetch(url, {signal}); return (r.ok && (await r.text()).slice(0, 200000)) || url; }
+  catch(e){ if(signal?.aborted) throw e; return url; }
 }
 async function resolveProviderMediaUrl(url, opts){
   opts = opts || {};
@@ -25963,7 +26104,8 @@ $("signout").onclick = ()=> setKey(null);
     model3d:{ main:"prompt", fields:{
       model:"3D model id (optional; default tripo3d/v2.5). Use a text+image model when only a prompt is wired",
       prompt:"prompt when the model accepts text",
-    }, note:"image and/or prompt ports follow architecture.input_modalities. Output is a GLB on the model port." },
+    }, out:"model:model3d; and only on models that return them depth, normals, mask:image, points:model3d, assets, text:text",
+      note:"image and/or prompt ports follow architecture.input_modalities. A mesh check returns a report on text and no model." },
     join:{ fields:{ sep:"separator (default space; \\n = newline)" } },
     llm:{ main:"prompt", fields:{
       model:"chat model id (optional)", system:"system prompt", prompt:"user prompt",

@@ -1113,6 +1113,8 @@ I18N.ja = {
   "A teapot photo into Tripo 2.5, plus a sample you can orbit":"ティーポットの写真を Tripo 2.5 へ。回せるサンプル付き",
   "that's a 3D file — drop it on the canvas":"これは3Dファイルです — キャンバスにドロップしてください",
   "drop a .glb, .gltf, or an image":".glb、.gltf、または画像をドロップ",
+  "The 3D job finished, but nanoodle found no file or report in the reply.":"3D の処理は完了しましたが、返答の中にファイルもレポートも見つかりませんでした。",
+  "{node} did not return “{port}”. Change its settings or remove that wire.":"{node} は「{port}」を返しませんでした。設定を変えるか、その接続を外してください。",
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":"3D モデルはエディタで生成します。アプリでは 3D 入力を使ってモデルをアップロードしてください。",
   "3D model — use a 🧊 3D model node":"3Dモデル — 🧊 3Dモデルノードを使ってください",
   "loading model…":"モデルを読み込み中…",

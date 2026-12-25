@@ -1113,6 +1113,8 @@ I18N.de = {
   "A teapot photo into Tripo 2.5, plus a sample you can orbit":"Ein Teekannen-Foto nach Tripo 2.5, plus ein Beispiel zum Drehen",
   "that's a 3D file — drop it on the canvas":"das ist eine 3D-Datei — leg sie auf die Leinwand",
   "drop a .glb, .gltf, or an image":"leg eine .glb, .gltf oder ein Bild ab",
+  "The 3D job finished, but nanoodle found no file or report in the reply.":"Der 3D-Auftrag ist fertig, aber nanoodle fand in der Antwort weder eine Datei noch einen Bericht.",
+  "{node} did not return “{port}”. Change its settings or remove that wire.":"{node} hat „{port}“ nicht geliefert. Ändere die Einstellungen oder entferne diese Verbindung.",
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":"3D-Modelle werden im Editor erzeugt. Verwende für eine App einen 3D-Eingang und lade ein Modell hoch.",
   "3D model — use a 🧊 3D model node":"3D-Modell — nimm einen 🧊 3D-Modell-Knoten",
   "loading model…":"Modell wird geladen…",
