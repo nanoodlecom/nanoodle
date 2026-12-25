@@ -310,6 +310,7 @@ I18N.ja = {
   "Nothing changed.":"変更はありません。",
   "The first plan didn’t fit your workflow. Fixing it…":"最初の案はワークフローに合いませんでした。修正しています…",
   "Couldn’t make that change. Nothing was changed, and your request is still here.":"その変更はできませんでした。何も変更されておらず、依頼の文はそのまま残っています。",
+  "Part of the editor couldn’t load. Check your connection and try again.":"エディターの一部を読み込めませんでした。接続を確認して、もう一度お試しください。",
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"この案は複数のカードに当てはまります: {cards}。変更したいカードの名前を書いてみてください。",
   "The workflow changed while editing. Your current changes were kept.":"編集中にワークフローが変更されました。現在の変更はそのまま残しています。",
   "Delete selection":"選択を削除",

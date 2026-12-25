@@ -77,7 +77,7 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
+const COPILOT_FNS = ["strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
