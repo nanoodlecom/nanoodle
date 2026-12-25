@@ -1,18 +1,18 @@
 {
   "unigram": {
-    "add:text": 484,
+    "add:text": 485,
     "add:image": 223,
-    "set:model": 653,
-    "wire": 1177,
+    "set:model": 655,
+    "wire": 1179,
     "add:ivideo": 55,
     "add:vedit": 19,
-    "add:comment": 186,
-    "run": 180,
-    "add:llm": 126,
+    "add:comment": 187,
+    "run": 181,
+    "add:llm": 127,
     "add:join": 106,
     "add:edit": 140,
     "add:resize": 46,
-    "add:music": 36,
+    "add:music": 37,
     "add:tts": 23,
     "add:lipsync": 31
   },
@@ -21,7 +21,7 @@
       "add:text": 227,
       "add:image": 131,
       "add:ivideo": 12,
-      "add:llm": 44,
+      "add:llm": 45,
       "add:join": 30,
       "add:edit": 18,
       "add:music": 10,
@@ -33,7 +33,7 @@
       "set:model": 223
     },
     "set:model": {
-      "wire": 638,
+      "wire": 640,
       "add:comment": 5,
       "add:text": 6,
       "add:edit": 1,
@@ -43,14 +43,14 @@
       "add:ivideo": 43,
       "wire": 393,
       "add:vedit": 19,
-      "add:comment": 172,
+      "add:comment": 173,
       "add:text": 78,
       "add:image": 92,
       "add:join": 71,
       "add:llm": 75,
       "add:edit": 119,
       "add:resize": 46,
-      "add:music": 26,
+      "add:music": 27,
       "add:lipsync": 27,
       "add:tts": 14,
       "run": 2
@@ -62,11 +62,11 @@
       "set:model": 19
     },
     "add:comment": {
-      "run": 178,
+      "run": 179,
       "add:comment": 8
     },
     "add:llm": {
-      "set:model": 126
+      "set:model": 127
     },
     "add:join": {
       "wire": 100,
@@ -81,7 +81,7 @@
       "wire": 46
     },
     "add:music": {
-      "set:model": 36
+      "set:model": 37
     },
     "add:tts": {
       "set:model": 23
@@ -91,14 +91,14 @@
     }
   },
   "coldStart": {
-    "add:text": 171,
+    "add:text": 172,
     "add:llm": 4,
     "add:edit": 2,
     "add:join": 1,
     "add:lipsync": 2
   },
   "firstNode": {
-    "add:text": 171,
+    "add:text": 172,
     "add:llm": 4,
     "add:edit": 2,
     "add:join": 1,
@@ -324,11 +324,19 @@
     {
       "actions": [
         "add:text",
+        "add:llm",
+        "add:music"
+      ],
+      "count": 1
+    },
+    {
+      "actions": [
+        "add:text",
         "add:tts",
         "add:llm"
       ],
       "count": 1
     }
   ],
-  "total": 3485
+  "total": 3494
 }

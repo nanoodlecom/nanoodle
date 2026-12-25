@@ -171,7 +171,7 @@ await test("Describe: a fault the workflow already had does not stand in the way
 });
 await test("Describe: every port takes what its socket on the card takes, and every example passes", async () => {
   const bad = await e.page.evaluate(() => {
-    const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"] };
+    const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"], game:["game", "game"] };
     for (const [type, model] of [...Object.keys(NODE_TYPES).map(k => [k]), ["model3d", "hyper3d/rigging"]]) {
       applyGraphData({ v:1, nodes:[{ id:"n1", type, x:0, y:0, fields:model ? { model } : {} }], links:[] });
       for (const { dataset:{ port, ptype } } of byId("n1").el.querySelectorAll('.port[data-dir="in"]')) {
@@ -284,6 +284,12 @@ await test("Describe: a wire joins ports of one type and replaces the wire that 
   assert.deepEqual((await graphNow()).links, ["n3>n2.image"]); assert.equal(await said1(), "✓ Connected Image to It moves · Disconnected Image from It moves");
   await load(CLIP); await ask(plan(g => { g.nodes.push({ id:"n100", type:"image", fields:{ prompt:"a cat" } }); g.links.push({ from:"n100.image", to:"n2.image" }); })); await idle();
   assert.deepEqual((await graphNow()).links, ["n100>n2.image"]); assert.equal(await said1(), "✓ Added Image · Disconnected Image from It moves");
+});
+await test("Describe: a Split text output with dots in its name can be wired and removed", async () => {
+  const g = { v:1, nodes:[card("n1", "text", { text:"{}" }, 0), card("n2", "split", { names:"title\nscenes.0.prompt" }, 400), card("n3", "image", { model:"offline/image" }, 800)], links:[["n1", "text", "n2", "text"], ["n2", "scenes.0.prompt", "n3", "prompt"]].map(([a, p, b, q], i) => ({ id:"l" + i, from:{ node:a, port:p }, to:{ node:b, port:q } })) };
+  const reply = rows => ({ text:fence(headLines + "@@\n" + rows) }), wired = () => e.page.evaluate(() => graph.links.filter(l => l.from.node === "n2").map(l => l.from.port + ">" + byId(l.to.node).type));
+  await load(g); await ask(reply("+node n100 image\n+n100.prompt <- n2.scenes.0.prompt")); await idle(); assert.equal(e.asked.length, 1); assert.match(e.asked[0].messages[1].content, /\nn3\.prompt <- n2\.scenes\.0\.prompt\n/); assert.deepEqual(await wired(), ["scenes.0.prompt>image", "scenes.0.prompt>image"]);
+  await load(g); await ask(reply("-node n2 split")); await idle(); assert.equal(e.asked.length, 1); assert.deepEqual(await e.page.evaluate(() => [graph.nodes.length, graph.links.length]), [2, 0]);
 });
 await test("Describe: after Enter the field keeps the focus, and Ctrl+Z there takes back the change before the words", async () => {
   await load(pair()); e.replies.push(field("n1", "size", "1:1")); await e.page.fill("#describegoal", "a change"); await e.page.press("#describegoal", "Enter"); await idle();

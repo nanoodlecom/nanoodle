@@ -113,6 +113,9 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   assert.match(left("ivideo", "kling-4.0", "ref1", "upload", { image: "a.png" }, ["image", "endframe", "ref1"]), /takes an end frame or references, not both/);
   assert.equal(left("ivideo", "kling-4.0", "ref1", "upload", {}, ["image", "endframe", "ref1"]), "");
   assert.match(left("vedit", "latentsync", "audio", "aupload", {}, ["video", "audio"]), /needs “audio”/);
+  // One that holds only a link is not empty.
+  assert.equal(left("vedit", "latentsync", "audio", "aupload", { url: "https://a.test/voice.mp3" }, ["video", "audio"]), "");
+  assert.match(left("ivideo", "kling-4.0", "ref1", "upload", { url: "https://a.test/a.png" }, ["image", "endframe", "ref1"]), /takes an end frame or references, not both/);
   assert.equal(left("tvideo", "kling-v3", "multi_prompt", "text", { text: "" }, ["multi_prompt"]), "");
   for (const s of ["This model takes an end frame or references, not both. Remove one of them.", "“{port}” needs a JSON list, such as {example}. Fix the text and run again.", "{node}: {model} needs “{port}”. Connect it or pick another model.", "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.",
     "{node}: {model} takes an end frame or references, not both. Remove one of them.", "This model needs “{port}”. Connect it or pick another model.",
@@ -165,6 +168,15 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("lastImageUrl", "last_image"), { lastImageUrl: PNG, last_image: null }, by + " end frame of a longer clip");
   r = await send("vedit", "seedance/extend", ["video > video", "image > endframe"]);
   same(r.has("last_image"), { last_image: PNG }, by + " end frame: " + r.said);
+  const SAVED = "https://media.example.test/saved";   // copies in the saved settings, which no card shows
+  r = await send("vedit", "seedance/extend", ["video > video", "image > endframe"], { last_image: SAVED });
+  same(r.has("last_image", "videoUrl"), { last_image: PNG, videoUrl: CLIP }, by + " what is wired goes out, not a saved copy: " + r.said);
+  r = await send("vedit", "latentsync", ["video > video", "wav > audio"], { audioUrl: SAVED });
+  same(r.has("audioUrl", "audioDataUrl"), { audioUrl: null, audioDataUrl: WAV }, by + " a wired sound goes out alone, not beside a saved link: " + r.said);
+  if (!library) {   // the bundled library follows with nanoodle-js 0.19.0
+    r = await send("vedit", "plain", ["video > video"], { videoUrl: SAVED, videoDataUrl: SAVED });
+    same(r.has("videoUrl", "videoDataUrl"), { videoUrl: CLIP, videoDataUrl: null }, "and so does the clip: " + r.said);
+  }
   r = await send("vedit", "latentsync", ["video > video", "audio > audio"]);
   same(r.has("audioUrl", "audioDataUrl"), { audioUrl: SONG, audioDataUrl: null }, by + " a linked sound: " + r.said);
   r = await send("vedit", "latentsync", ["video > video", "wav > audio"]);

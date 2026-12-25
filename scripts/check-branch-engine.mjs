@@ -222,5 +222,12 @@ assert(adds(canvas("a:text i:image"), to("i", "prompt"), [["text"], { into: [0] 
 }
 
 // --- shipped data matches the live ports ---
+// The Game step is not in the training graphs. On the canvas it must not silence the other cards.
+{
+  const text = { id: "a", type: "text" }, llm = { id: "b", type: "llm" }, wire = (f, t, port) => ({ from: { node: f, port: "text" }, to: { node: t, port } });
+  const game = { nodes: [text, llm, { id: "c", type: "game" }], links: [wire("a", "b", "prompt"), wire("b", "c", "prompt")] };
+  assert(B.encodeState(game, { mode: "forward", from: { node: "b", port: "text" } }, shippedNet.spec)?.every(Number.isFinite), "a Game step on the canvas silences the branches of other cards");
+  assert(B.encodeState(game, { mode: "forward", from: { node: "c", port: "image" } }, shippedNet.spec) === null, "the net answers for a step it never saw");
+}
 for (const k of ["types", "kinds", "ins", "outs"]) assert(JSON.stringify(shippedNet.spec[k]) === JSON.stringify(ports[k]), `branch-data.mjs ${k} no longer match NODE_TYPES; run node scripts/bake-branch-data.mjs --rebuild`);
 console.log(`✓ branch-engine: ${states.length} states, ${rewritten} leak rewrites, round trip ${B.MODES.slice(1).map((m) => m + " " + ((100 * trip[m][0]) / trip[m][1]).toFixed(1) + "%").join(", ")}, legal random templates ${JSON.stringify(legal)}, wired to another pipeline by their author and so out of reach ${JSON.stringify(apart)}`);

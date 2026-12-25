@@ -86,7 +86,7 @@ function buildModule(src) {
     "use strict";
     const MEDIA_KEYS = new Set(["image","audio","video","mask"]);
     // Port-name regexes lifted verbatim from index.html — validate()'s port check reads them.
-    const IMG_PORT_RE = /^img\\d+$/, EDIT_IMG_RE = /^image\\d*$/, VID_PORT_RE = /^vid\\d+$/, AUD_PORT_RE = /^audio\\d*$/, REF_PORT_RE = /^ref\\d+$/;
+    const IMG_PORT_RE = /^img\\d+$/, EDIT_IMG_RE = /^image\\d*$/, VID_PORT_RE = /^vid\\d+$/, AUD_PORT_RE = /^audio\\d*$/, MESH_PORT_RE = /^mesh\\d*$/, REF_PORT_RE = /^ref\\d+$/;
     ${videoRules}
     // Stubs of the live registry. validate() now derives a type's REAL ports from outputs/body/the
     // dynamic-port flags, so those must be present (the extracted functions are the logic under test,
@@ -102,6 +102,7 @@ function buildModule(src) {
       tvideo:{ modelKind:true, refInputs:true, outputs:[{name:"video",type:"video"}], body:()=> P("prompt") },
       ivideo:{ modelKind:true, endFrame:true, outputs:[{name:"video",type:"video"}], body:()=> P("prompt") },
       inpaint:{ modelKind:true, imageInputs:{multi:true}, outputs:[{name:"image",type:"image"}], body:()=> P("prompt") },
+      split:{ inputs:[{name:"text",type:"text"}], outputs:(n)=> String(n.fields.names || "").split("\\n").map((name)=> ({ name, type:"text" })), body:()=> "" },
       vframes:{ inputs:[{name:"video",type:"video"}], outputs:(n)=> [{name:"frame1",type:"image"}], body:()=> "" },
       music:{ modelKind:true, outputs:[{name:"audio",type:"audio"}], body:()=> P("prompt") },
       tts:{ modelKind:true, outputs:[{name:"audio",type:"audio"}], body:()=> P("prompt") },
@@ -368,6 +369,12 @@ function runInvariants(mod) {
       links: [{ from: "n1.text", to: "n2.prompt" }] };   // image DOES have a wirable prompt field port
     if (!validate(good).ok)
       F.push(`PORT EXISTS: a legal wire to a real field port was wrongly rejected (${validate(good).errs.join("; ")})`);
+
+    // Split text calls its outputs what was typed in it, dots included.
+    const path = { nodes: [{ id: "n1", type: "split", fields: { names: "title\nscenes.0.prompt" } }, good.nodes[1]], links: [{ from: "n1.scenes.0.prompt", to: "n2.prompt" }] };
+    if (!validate(path).ok) F.push(`PORT EXISTS: an output with dots in its name was rejected (${validate(path).errs.join("; ")})`);
+    const from = fromSimple(path, { nodes: [], links: [] }).links[0].from;
+    if (from.node !== "n1" || from.port !== "scenes.0.prompt") F.push(`an output with dots in its name became ${JSON.stringify(from)}`);
 
     // dynamic slots still resolve: an edit node's image2 port and a tvideo ref1 port are real.
     const dyn = { nodes: [{ id: "n1", type: "image", fields: {} }, { id: "n2", type: "edit", fields: {} }],

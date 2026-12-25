@@ -149,6 +149,11 @@ async function browser() {
     // Each graph four times in this page. Runs 3 and 4 use the bundled library for the steps it covers.
     const four = async (cases, ids, look) => { await load(cases); for (const [i, engine] of ["0", "0", "1", "1"].entries()) look(await run(`playSteps(${JSON.stringify(ids)}, "${engine}")`), ` (run ${i + 1})`, i); };
 
+    // An OBJ file is known by its first lines, however its comments look, and quickly.
+    ok(await run(`meshFormatOf(new Blob(["# made by hand\\n#\\n\\n  # two\\nmtllib a.mtl\\nv 0 0 0\\n"]))`) === "obj", "an OBJ file with comments is known");
+    const took = await run(`(async () => { const t = performance.now(); await meshFormatOf(new Blob(["# ".repeat(28) + "x"])); return performance.now() - t; })()`);
+    ok(took < 500, "a comment line of many signs does not hold up the page: " + Math.round(took) + " ms");
+
     // What a finished job returned.
     const step = (model, wires, modelOpts) => ["model3d", { model, ...(modelOpts ? { modelOpts } : {}) }, wires];
     await load({ mesh: step("tripo3d/v2.5"), scene: step("microsoft/moge-3"), relief: step("meshy/relief"), report: step("meshy/print/analyze") });

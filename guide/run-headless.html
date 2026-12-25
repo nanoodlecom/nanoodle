@@ -433,7 +433,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       work locally. Input steps provide your files and comments add notes.
       Steps that use NanoGPT can spend credit. A custom endpoint calls the URL you supply.
       See the <a href="/guide/graph-format#node-types">node table</a> to check each step.</p>
-      <p><strong>QR code</strong>, <strong>Lettering</strong>, <strong>Video lettering</strong>, <strong>Mask</strong>, <strong>Mix audio</strong> and <strong>Trim video</strong> work in a browser only, and so do the <code>layer</code> layout of <strong>Composite images</strong> and Soundtrack’s <code>keepSound</code>. Open their workflows in the editor or as an app.
+      <p><strong>QR code</strong>, <strong>Lettering</strong>, <strong>Video lettering</strong>, <strong>Mask</strong>, <strong>Mix audio</strong>, <strong>Trim video</strong>, <strong>Document input</strong> and <strong>Split text</strong> work in a browser only, and so do the <code>layer</code> layout of <strong>Composite images</strong> and Soundtrack’s <code>keepSound</code>. Open their workflows in the editor or as an app.
+      The same goes for a workflow with a <a href="/guide/graph-format">wire into a setting</a>, such as the length or shape of a video.
       The runners stop at a step they don’t know, before anything is sent.</p>
       <h3 id="media-tools">Local media tools</h3>
       <p>For the six editing steps below, install <code>ffmpeg</code> and
@@ -477,6 +478,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>The executors also support <code>cleanvoice</code> for voice isolation,
       <code>model3d</code> for 3D generation, <code>mupload</code> for 3D inputs,
       and <code>endpoint</code> for custom endpoints.</p>
+      <p>The <code>game</code>, <code>draw2d</code> and <code>build3d</code> steps run in the JavaScript library and command line only.
+      They need Chrome or Chromium on the machine, because they run what the model wrote and look at it before they return it.</p>
       <p>If a workflow includes an unknown step, the JavaScript and Python libraries
       warn when loading it and stop before making a model call. Older files that use
       the retired <code>draw</code> step are one example. The full node table is on the

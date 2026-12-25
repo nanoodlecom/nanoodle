@@ -28,6 +28,10 @@ export const EXPECT = join(ROOT, "scripts/fixtures/branch-expect.json");   // an
 export const sha = (s) => createHash("sha256").update(s).digest("hex");
 export const foldOf = (family) => Number(BigInt("0x" + sha("plan5" + family)) % 5n);
 const KINDS = ["text", "image", "video", "audio", "model3d"];
+// Steps that no training graph has. The engine passes over a card whose type it does not know, and the ordinary rows still
+// serve it. Adding "game" made the net larger, taught it nothing and pushed "forward" below its 60% bar (2026-12-25).
+// Take a step out of this list once the corpus has pipelines with it.
+const UNSEEN = new Set(["game", "draw2d", "build3d", "dupload", "split"]);
 const base = (p) => p.replace(/\d+$/, "");
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -44,11 +48,12 @@ export function readPorts(html = readFileSync(join(ROOT, "index.html"), "utf8"),
   const AUDIO = vm.runInNewContext("(" + cut("const AUDIO_PARAMS = {") + ")");
   const ins = {}, outs = {};
   for (const [k, t] of Object.entries(T)) {
-    if (t.note) continue;
+    if (t.note || UNSEEN.has(k)) continue;
     const rows = (t.inputs || []).map((p) => { const id = k + "." + p.name; return [p.name, p.type, ONE_OF.has(id) ? "o" : OPTIONAL.has(id) ? "" : "r"]; });
     if (t.imageInputs === "vision") rows.push(["img#", "image", "g"]); else if (t.imageInputs) rows.push(["image*", "image", "r"]);
     if (t.videoInputs) rows.push(["vid#", "video", "r"]);
     if (t.audioInputs) rows.push(["audio*", "audio", "r"]);
+    if (t.meshInputs) rows.push(["mesh*", "model3d", "r"]);
     if (t.audioInput) rows.push(["audio", "audio", "g"]);
     if (t.videoInput) rows.push(["video", "video", "g"]);
     if (t.refInputs) rows.push(["ref#", "image", "g"]);

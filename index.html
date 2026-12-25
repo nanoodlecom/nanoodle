@@ -124,7 +124,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     color-scheme: dark;
     --bg:var(--nano-color-canvas,#0b0d12); --panel:var(--nano-color-panel,#12151d); --panel2:var(--nano-color-raised,#171b25); --ink:var(--nano-color-ink,#eef1f7); --dim:var(--nano-color-dim,#aeb7c8); --muted:var(--nano-color-muted,#c3c9d6);
     --line:var(--nano-color-line,#262c3a); --accent:var(--nano-color-accent,#7c8cff); --accent2:var(--nano-color-image-port,#ff79c6); --good:var(--nano-color-success,#3ddc97); --bad:var(--nano-color-error,#ff6b6b); --warn:var(--nano-color-warning,#ffcf6b);
-    --text-port:var(--nano-color-text-port,#7c8cff); --image-port:var(--nano-color-image-port,#ff79c6); --video-port:var(--nano-color-video-port,#5ad1e6); --audio-port:var(--nano-color-audio-port,#3ddc97); --model3d-port:var(--nano-color-model3d-port,#a78bfa);
+    --text-port:var(--nano-color-text-port,#7c8cff); --game-port:var(--nano-color-game-port,#ffa94d); --image-port:var(--nano-color-image-port,#ff79c6); --video-port:var(--nano-color-video-port,#5ad1e6); --audio-port:var(--nano-color-audio-port,#3ddc97); --model3d-port:var(--nano-color-model3d-port,#a78bfa); --document-port:var(--nano-color-document-port,#ead9b5);
     --ws-h:34px;
   }
   *{box-sizing:border-box}
@@ -1281,6 +1281,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   [data-step-ink="video"]{ --step-ink:var(--video-port) }
   [data-step-ink="audio"]{ --step-ink:var(--audio-port) }
   [data-step-ink="model3d"]{ --step-ink:var(--model3d-port) }
+  [data-step-ink="game"]{ --step-ink:var(--game-port) }
+  [data-step-ink="document"]{ --step-ink:var(--document-port) }
   [data-step-ink="note"]{ --step-ink:var(--cmt-ink,var(--warn)) }
   .node header{ background:linear-gradient(100deg,color-mix(in srgb,var(--step-ink,var(--dim)) 12%,transparent),transparent 92%) }
   .step-symbol{ display:block; flex:none; width:1.22rem; height:1.22rem; color:var(--step-ink); pointer-events:none }
@@ -1315,6 +1317,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .col{ display:flex; flex-direction:column; gap:.35rem }
   .prow{ display:flex; align-items:center; gap:.4rem; font-size:.74rem; color:var(--muted) }
   .prow[hidden]{ display:none }
+  .prow span[data-no-i18n]{ max-width:8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .col.out .prow{ flex-direction:row-reverse }
   .port{ position:relative; width:var(--nano-noodle-port,13px); height:var(--nano-noodle-port,13px);
          border-radius:50%; border:var(--nano-noodle-rim,2px) solid var(--bg); background:var(--dim);
@@ -1329,6 +1332,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .port.text{ background:var(--text-port) } .port.image{ background:var(--image-port) }
   .port.video{ background:var(--video-port) } .port.audio{ background:var(--audio-port) }
   .port.model3d{ background:var(--model3d-port) }
+  .port.game{ background:var(--game-port) }
+  .port.document{ background:var(--document-port) }
   .port.filled{ box-shadow:0 0 0 3px #ffffff22 }
   /* a disabled image input: the model can't see images, so the socket is inert until a vision model is picked */
   .port.disabled{ cursor:not-allowed; opacity:.45; background:var(--dim) }
@@ -1336,6 +1341,23 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .prow.imgrow.off span{ opacity:.7 }
   /* inline ports: a wirable socket sitting on the left edge next to a text field */
   .body .fieldport{ position:absolute; left:-1.1rem; top:0; z-index:3 }
+  /* a setting has a socket while a text wire is dragged or connected, and a small ring that lists what can fill it */
+  .body .setrow{ position:relative }
+  .body .setrow > .setport{ position:absolute; left:-1.1rem; top:.05rem; z-index:3 }
+  .body .setrow > .setport::after{ right:0 }
+  .body .setport.offer{ width:10px; height:10px; left:-1rem; top:.15rem; opacity:.9 }
+  .body .two:has(> .wiredset){ flex-wrap:wrap } .body .two > .wiredset{ flex-basis:100% }   /* the line that names the step needs the width */
+  .body .two:not(:has(> .wiredset)) > .setrow + .setrow > .setport{ left:-.1rem }   /* the second of a pair: inside its own column */
+  .body .two:not(:has(> .wiredset)) > .setrow + .setrow:has(> .setport) > label{ padding-left:1.05rem }
+  .body .setrow:has(> .setport.snap){ outline:2px solid var(--text-port); outline-offset:3px; border-radius:.3rem }
+  .body .setrow > label{ padding-right:1.2rem }
+  .body .setplug{ position:absolute; right:0; top:-.2rem; width:20px; height:20px; padding:0; border:none; background:none; border-radius:.35rem; opacity:0 }
+  .body .setplug::before{ content:""; display:block; width:7px; height:7px; margin:auto; border:2px solid var(--text-port); border-radius:50% }
+  .body .setrow:hover > .setplug, .body .setrow:focus-within > .setplug, .node.sel .setplug{ opacity:.6 }
+  .body .setplug:hover, .body .setrow > .setplug:focus-visible{ opacity:1; background:#ffffff14 }
+  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint{ display:none }
+  .body .setrow > .wire-chip.bad{ color:var(--bad); border-color:var(--bad) }
+  .body .setrow.lost{ margin-top:.35rem }
   /* a field whose port is wired is driven by the connection — lock + dim it */
   .body textarea.wired, .body input.wired, .body select.wired{ opacity:.72; border-style:dashed; cursor:not-allowed; color:var(--muted) }
   /* a wired field collapses to a one-line chip naming its source (the control is hidden) */
@@ -1490,6 +1512,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   /* empty media input: not broken, an input slot — second line says empty = asked for at run time */
   .body .uprev .empt{ text-align:center; padding:.4rem }
   .body .uprev .empt small{ display:block; margin-top:.2rem; font-size:.68rem; opacity:.75 }
+  .body .docfile{ width:100%; padding:.6rem .7rem; line-height:1.4; overflow-wrap:anywhere }
+  .body .docfile span{ color:var(--dim); white-space:nowrap }
+  .body .docfile p{ margin:.35rem 0 0; max-height:5.6em; overflow:hidden; white-space:pre-wrap; color:var(--dim) }
   .body .maskwrap{ position:relative; line-height:0; width:100%; min-height:90px; display:flex; align-items:center;
                    justify-content:center; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem;
                    overflow:hidden; font-size:.74rem; text-align:center }
@@ -1514,6 +1539,14 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result.show{ display:block }
   .result img, .result video{ width:100%; border-radius:.45rem; display:block }
   .result audio{ width:100%; margin-top:.2rem }
+  .result .craftstage img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+  .result .gamestage{ position:relative; aspect-ratio:16/9; background:#000; border-radius:.45rem; overflow:hidden }
+  .result .gamestage iframe, .result .gamestage img{ position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; object-fit:contain }
+  .result .gamestage button{ position:absolute; inset:0; margin:auto; width:max-content; height:max-content; padding:.55rem 1.1rem; font-size:.95rem }
+  .result .gamestate{ font-size:.78rem; margin:.35rem 0 }
+  .result .gamestate[data-finished="false"]{ color:var(--warn) }
+  .result details.gamemore img{ margin-top:.35rem }
+  .result details.gamemore pre{ white-space:pre-wrap; font-size:.72rem; max-height:180px; overflow:auto; margin:.35rem 0 0 }
   .result .rtext{ font-size:.82rem; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--ink) }
   .result .thinking{ font-size:.72rem; color:var(--dim); margin-bottom:.4rem }
   .result .thinking summary{ cursor:pointer }
@@ -1839,6 +1872,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     .port::after{ content:""; position:absolute; inset: calc(-6px * var(--invz,1)) calc(-16px * var(--invz,1)) }
     .col.in{ margin-left:-8px } .col.out{ margin-right:-8px }
     .body .fieldport{ left:-1.25rem }
+    .body .setplug{ pointer-events:none } .node.sel .setplug, .body .setrow:focus-within > .setplug{ pointer-events:auto }
+    .body .setplug::after{ content:""; position:absolute; inset:calc(-6px * var(--invz,1)) }
     .node header{ padding:.6rem .6rem }
     .node header .hbtn{ padding:6px 9px; font-size:1rem }
     /* NB: the in-header ✕/▶ are NOT counter-scaled — a zoom-compensated zone would swallow the tiny
@@ -2090,6 +2125,11 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-model3d" data-kind="model3d" d="M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22M7.5 4.5L16.5 9.5V14"/>
   <path id="step-drawing-endpoint" data-kind="text" d="M7 3V8M15 3V8M4 8H18V10A7 7 0 0 1 4 10ZM11 17V18Q11 21 14 21H21"/>
   <path id="step-drawing-comment" data-kind="note" d="M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"/>
+  <path id="step-drawing-game" data-kind="game" d="M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"/>
+  <path id="step-drawing-dupload" data-kind="document" d="M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"/>
+  <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
+  <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
+  <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
 </defs></svg>
 <!-- END STEP SYMBOLS -->
 <header id="top">
@@ -3440,18 +3480,14 @@ async function loadCatalog(kind){          // lazy callers (pickers, filters): r
   if(list) writeCatCache(kind, list);
   return catalogs[kind];
 }
-let decisionCatalogInflight = null;
+const catalogInflight = {};                // a second caller waits for the request on its way: a run can start before the first list is there
 function refreshCatalog(kind){             // boot SWR revalidate: always hit the network, update cache
-  if(kind==="decision" && decisionCatalogInflight) return decisionCatalogInflight;
-  const load = fetchCatalog(kind).then(list=>{
+  return catalogInflight[kind] ||= fetchCatalog(kind).then(list=>{
     if(!list) return false;
     catalogs[kind] = list; writeCatCache(kind, list);
     catalogFetchedAt[kind] = Date.now();
     return true;
-  });
-  if(kind!=="decision") return load;
-  decisionCatalogInflight = load.finally(()=>{ decisionCatalogInflight = null; });
-  return decisionCatalogInflight;
+  }).finally(()=>{ delete catalogInflight[kind]; });
 }
 // Long-lived tabs previously kept a boot-time catalog forever. NanoGPT ships new ids
 // daily (Grok 4.7, MiMo V2.6, H3 Singularity, …); without a stale revalidate the model
@@ -3557,7 +3593,19 @@ const RECOMMENDED_DEFAULTS = {
   music:["ACE-Step-v1.5-Turbo", "ACE-Step", "stable-audio-3/medium/text-to-audio"],
   remix:["minimax/music-cover"],                            // a track plus a style, no lyrics
   transcribe:["Whisper-Large-V3", "microsoft/mai-transcribe-2.5"],
+  draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
 };
+// Models that build a whole game on their own, with the reasoning effort that worked. Each one built,
+// played and won both of our test games (nanoodle-js scripts/mark-game-builders.mjs). The same rows as
+// GAME_BUILDERS in the engine; check-game.mjs compares them.
+const GAME_BUILDERS = {
+  "moonshotai/kimi-k3.1-pro":{ games:2, repairs:1 },
+  "google/gemini-4-helium":{ games:2, repairs:2 },
+  "openai/gpt-6.3-astra":{ games:2, repairs:1 },
+};
+const buildsGames = (id)=> Object.hasOwn(GAME_BUILDERS, String(id||""));
 function defModelFor(type){
   const t = NODE_TYPES[type]; if(!t.modelKind) return "";
   if(t.modelKind==="model3d"){
@@ -3782,6 +3830,12 @@ function modelSupportsVideo(n){
   const m = catItem(t.modelKind, n.fields.model);
   return !m || !!m[t.videoInput];
 }
+// Does the selected chat model read documents? Gates the document port on the LLM node the same way.
+function modelSupportsDocument(n){
+  const t = NODE_TYPES[n.type]; if(!t.documentInput) return false;
+  const m = catItem(t.modelKind, n.fields.model);
+  return !m || !!m[t.documentInput];
+}
 // Request-time chat capability probe — play.html's chatModelCan twin (dual-engine parity; keep the
 // semantics identical). Permissive on catalog miss so a typed-in / offline id is never blocked;
 // only a KNOWN-incapable model has the gated payload field stripped. normChat flattens capability
@@ -3875,7 +3929,7 @@ function imgSpec(n){
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
-  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(m ? (m.maxIn||1) : 14),
+  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
            min:(roles ? roles.length : 1), roles };  // permissive when offline/unknown
 }
 function imageInputDefs(n){
@@ -3904,15 +3958,17 @@ function collectImageInputs(inp, n){
    always shows every wired clip port plus ONE empty trailing slot, so there's always room
    to wire another clip. Ports are vid1, vid2, … and live as links, so they serialize and
    export for free. No model/capability gate — combine just concatenates whatever it's fed. */
-// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`).
-const VID_PORT_RE = /^vid\d*$/, AUD_PORT_RE = /^audio\d*$/;
+// Mix audio does the same with sounds: audio, audio2, … (`audioInputs:true`), and Game with 3D models: mesh, mesh2, … (`meshInputs:true`), beside its videos.
+const VID_PORT_RE = /^vid\d*$/, AUD_PORT_RE = /^audio\d*$/, MESH_PORT_RE = /^mesh\d*$/;
 function clipPorts(n){
-  const t = NODE_TYPES[n?.type];
-  return t?.videoInputs ? { re:VID_PORT_RE, type:"video", label:"clip", name:(i)=> "vid"+i }
-    : t?.audioInputs ? { re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i } : null;
+  const t = NODE_TYPES[n?.type], lists = [];
+  if(t?.meshInputs) lists.push({ re:MESH_PORT_RE, type:"model3d", label:"3D model", name:(i)=> i===1 ? "mesh" : "mesh"+i });
+  if(t?.videoInputs) lists.push({ re:VID_PORT_RE, type:"video", label:n.type==="combine" ? "clip" : "video", name:(i)=> "vid"+i });
+  if(t?.audioInputs) lists.push({ re:AUD_PORT_RE, type:"audio", label:"audio", name:(i)=> i===1 ? "audio" : "audio"+i });
+  return lists;
 }
-function videoInputDefs(n){
-  const s = clipPorts(n); if(!s) return [];
+function videoInputDefs(n, s = clipPorts(n)[0]){
+  if(!s) return [];
   const wired = (graph.links||[]).filter(l=> l.to.node===n.id && s.re.test(l.to.port)).map(l=> portIdx(l.to.port));
   const maxIdx = wired.length ? Math.max(...wired) : 0;
   return Array.from({length:maxIdx+1}, (_,i)=> ({ name:s.name(i+1) }));   // wired ports + one empty trailing slot
@@ -3955,6 +4011,154 @@ function audioInputPart(url){
   return { type:"input_audio", input_audio:{ data, format:fmt } };
 }
 
+/* ---------- documents ----------
+   A Document input keeps its file as data:<type>;name=<file name>;base64,<bytes>. A PDF goes to a chat model as a file part.
+   A text file is kept as UTF-8. Its text also leaves through the "text" output, for any step and any model. */
+const DOCUMENT_TYPES = { pdf:"application/pdf", txt:"text/plain", md:"text/markdown", csv:"text/csv" };
+const DOCUMENT_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest of the request is for the prompt and the JSON around the file
+const documentAccept = (textOnly)=> Object.keys(DOCUMENT_TYPES).filter(k=> !textOnly || k!=="pdf").map(k=> "." + k + "," + DOCUMENT_TYPES[k]).join();
+const documentName = (name)=> [...String(name||"").split(/[\\/]/).pop().replace(/\p{C}/gu, "").trim()].slice(-100).join("");   // never the folders it came from
+const documentTooLarge = (bytes)=> new Error(t("This document is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file.").replace("{size}", (bytes/1048576).toFixed(1)));
+const isDocumentText = (n, links)=> links.some(l=> l.from.node===n.id && l.from.port==="text");
+function documentKind(name, type){
+  const kinds = Object.keys(DOCUMENT_TYPES), end = String(name||"").toLowerCase().split(".").pop();
+  return kinds.includes(end) ? end : kinds.find(k=> DOCUMENT_TYPES[k]===type) || "";
+}
+// { kind, name, data } of a kept document, or null when it can't be read, as in a file edited by hand.
+function documentParts(url){
+  const m = /^data:([^;,]+)([^,]*);base64,/i.exec(url), kind = m && documentKind("", m[1].toLowerCase());
+  if(!kind) return null;
+  const data = url.slice(m[0].length);
+  try{ if(!atob(data)) return null; }catch(e){ return null; }
+  let name = (/;name=([^;]*)/i.exec(m[2]) || [])[1] || "";
+  try{ name = decodeURIComponent(name); }catch(e){ name = ""; }
+  return { kind, name:documentName(name) || "document." + kind, data };
+}
+const documentText = (doc)=> doc.kind==="pdf" ? null : new TextDecoder().decode(Uint8Array.from(atob(doc.data), c=> c.charCodeAt(0)));
+// A chosen file as it is kept, or an error that says what is wrong with it.
+async function readDocument(file, textOnly){
+  const kind = documentKind(file.name, file.type), wrong = ()=> new Error(t(textOnly ? "Choose a .txt, .md or .csv file." : "Choose a PDF, .txt, .md or .csv file."));
+  if(!kind || textOnly && kind==="pdf") throw wrong();
+  if(file.size*4/3 > DOCUMENT_ROOM) throw documentTooLarge(file.size);
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  if(kind==="pdf"){ if(!new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-")) throw wrong(); }
+  else{   // older programs save other alphabets than UTF-8
+    let text;
+    try{ text = new TextDecoder(bytes[0]===0xFF && bytes[1]===0xFE ? "utf-16le" : bytes[0]===0xFE && bytes[1]===0xFF ? "utf-16be" : "utf-8", { fatal:true }).decode(bytes); }
+    catch(e){ text = new TextDecoder("windows-1252").decode(bytes); }
+    if(text.includes("\0")) throw wrong();
+    if(!text.trim()) throw new Error(t("This file is empty."));
+    bytes = new TextEncoder().encode(text);
+  }
+  const data = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(String(fr.result).split(",")[1]); fr.onerror = ()=> rej(new Error(t("couldn’t read that file"))); fr.readAsDataURL(new Blob([bytes])); });
+  const url = "data:" + DOCUMENT_TYPES[kind] + ";name=" + encodeURIComponent(documentName(file.name)) + ";base64," + data;
+  if(url.length > DOCUMENT_ROOM) throw documentTooLarge(bytes.length);
+  return url;
+}
+// Why a run can't use the file on this step, or "". Asked before anything is paid.
+function documentProblem(n, links){
+  const url = n.type==="dupload" && n.fields.document, doc = url && documentParts(url);
+  if(!url) return "";
+  if(!doc) return t("Couldn’t read this document. Choose the file again.");
+  if(url.length > DOCUMENT_ROOM) return documentTooLarge(doc.data.length*0.75).message;
+  return doc.kind==="pdf" && isDocumentText(n, links) ? t("A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file.") : "";
+}
+// The document on a chat step: a PDF as a file part, a text file as text under the prompt.
+function withDocument(prompt, url){
+  const doc = documentParts(url), text = doc && documentText(doc);
+  if(!doc) throw new Error(t("Couldn’t read this document. Choose the file again."));
+  return text!=null ? { prompt:prompt + "\n\n" + doc.name + ":\n" + text, file:null }
+    : { prompt, file:{ type:"file", file:{ filename:doc.name, file_data:"data:" + DOCUMENT_TYPES[doc.kind] + ";base64," + doc.data } } };
+}
+function assertDocumentFits(messages){   // the document was measured before the run, but not what goes with it
+  if(new Blob([JSON.stringify(messages)]).size > MEDIA_INLINE_MAX) throw new Error(t("This step would send more than about 4 MB. Use a smaller document, or fewer files next to it."));
+}
+// The card and the app show the file's name and size, and how a text file starts.
+function documentPreview(url){
+  const doc = documentParts(url); if(!doc) return url ? '<div class="docfile">' + esc(t("Couldn’t read this document. Choose the file again.")) + '</div>' : "";
+  const text = documentText(doc), size = doc.data.length*0.75;
+  return '<div class="docfile"><b data-no-i18n>' + esc(doc.name) + '</b> <span>' + (size<1048576 ? Math.max(1, Math.round(size/1024)) + " KB" : (size/1048576).toFixed(1) + " MB") + '</span>'
+    + (text==null ? "" : '<p data-no-i18n>' + esc(text.slice(0, 300)) + '</p>') + '</div>';
+}
+
+/* ---------- Split text: fields of a JSON answer, or lines of a list ---------- */
+const SPLIT_MAX = 8;
+// One output per name. Quotes and backslashes are left out, so a name can also be a port in the page.
+const splitNames = (f)=> [...new Set(String(f.names ?? "title\nprompt").split("\n").map(s=> s.replace(/["\\]/g, "").trim()).filter(Boolean))].slice(0, SPLIT_MAX);
+// Where the object or list that starts at i ends, or 0.
+function jsonEnd(text, i){
+  for(let depth=0, quoted=false; i<text.length; i++){
+    const c = text[i];
+    if(quoted){ if(c==="\\") i++; else if(c==='"') quoted = false; }
+    else if(c==='"') quoted = true;
+    else if(c==="{" || c==="[") depth++;
+    else if((c==="}" || c==="]") && --depth===0) return i+1;
+  }
+  return 0;
+}
+// Is this bracket the start of an object or a list, and not one in a sentence? Keys without quotes and comments count: that is JSON gone wrong.
+const JSON_START = /^[[\s]{0,99}(?:["']|\/[/*]|\{\s{0,99}(?:["']|\/[/*]|[\w$-]{1,99}\s{0,9}:))/;
+// The JSON in an answer: the whole text, or the first object or list between the words around it. A bare [1] or [ ] is not one.
+// JSON that can't be read ends the search as broken, or a part of it would pass for the answer.
+function findJson(text){
+  const read = (s)=>{ try{ const v = JSON.parse(s); return v && typeof v==="object" ? v : null; }catch(e){ return null; } };
+  const all = read(text);
+  if(all) return { value:all, whole:true };
+  for(let i=text.search(/[{[]/), tries=0; i>=0 && i<text.length && tries<100; i++){
+    if(text[i]!=="{" && text[i]!=="[") continue;
+    tries++;
+    const end = jsonEnd(text, i), value = end && read(text.slice(i, end)), ownLine = !text.slice(text.lastIndexOf("\n", i) + 1, i).trim();
+    if(value && (Array.isArray(value) ? value.some(v=> v && typeof v==="object" || typeof v==="string") : Object.keys(value).length)) return { value, ownLine };
+    if(!value && JSON_START.test(text.slice(i, i+400))) return { broken:true, ownLine };
+  }
+  return null;
+}
+// The names that can be typed, each with a value behind it.
+function jsonPaths(value, at="", out=[]){
+  for(const [k, v] of Object.entries(value)){
+    if(out.length>12) break;
+    if(v && typeof v==="object") jsonPaths(v, at + k + ".", out);
+    else if(v!=null) out.push(at || !Array.isArray(value) ? at + k : String(+k + 1));
+  }
+  return out;
+}
+function splitValue(json, lines, name){
+  const own = (v, k)=> v && typeof v==="object" && (!Array.isArray(v) || /^\d+$/.test(k)) && Object.hasOwn(v, k) ? v[k] : null;
+  // A number counts the items of a JSON list or the lines of a plain one, where 1 is the first. In an object it can be a name like any other.
+  const list = !/^\d+$/.test(name) ? null : !json ? lines : Array.isArray(json.value) ? json.value : json.whole || own(json.value, name)!=null ? null : lines;
+  const v = list ? list[name - 1] : json && (own(json.value, name) ?? name.split(".").reduce(own, json.value));
+  if(v!=null) return typeof v==="object" ? JSON.stringify(v) : String(v);
+  if(list) throw new Error(t("There is no line {n} in this list of {count}.").replace("{n}", name).replace("{count}", list.length));
+  if(!json) throw new Error(t("This text has no JSON in it, so there is no “{name}”. Set the LLM’s output format to JSON, or type line numbers.").replace("{name}", ()=> name));
+  const has = jsonPaths(json.value);
+  throw new Error(t("There is no “{name}” in this text. It has: {names}").replace("{name}", ()=> name).replace("{names}", ()=> has.length ? has.slice(0, 12).join(", ") + (has.length>12 ? " …" : "") : "{}"));
+}
+function runSplit(n, inp){
+  const names = splitNames(n.fields), empty = n.fields.missing==="empty";
+  if(!names.length) throw new Error(t("Type at least one name."));
+  const fence = /^\s*\x60{3,}[^\x60{[]*$/, mark = /^\s*(?:[-*•]|\d{1,3}[.)])\s+/, filled = (list)=> list.filter(s=> s.trim() && !fence.test(s));
+  const all = String(inp.text ?? "").split(/\r?\n/), at = all.findIndex(s=> fence.test(s));
+  if(!filled(all).length && !empty) throw new Error(t("There is no text to split."));
+  // An answer in a code fence counts without the words around it. A fence after a bullet or a number is part of that list.
+  let rows = all;
+  if(at>=0 && !all.slice(0, at).some(s=> mark.test(s))){
+    const rest = all.slice(at + 1), close = /\x60{3,}\s*$/, end = rest.findIndex(s=> close.test(s)), inside = (end<0 ? rest : rest.slice(0, end + 1)).map(s=> s.replace(close, ""));
+    if(filled(inside).length) rows = inside;
+  }
+  const marked = filled(rows).filter(s=> mark.test(s));
+  const lines = (marked.length>1 ? marked : filled(rows)).map(s=> s.replace(mark, "").trim());   // in a list with bullets or numbers, the words around it don't count
+  const near = findJson(rows.join("\n").trim()), json = near || (rows===all ? null : findJson(all.join("\n")));
+  const inItem = near && !near.whole && !near.ownLine && marked.length>1 && !(near.value && !Array.isArray(near.value));   // a list quoted in one line of a list
+  return Object.fromEntries(names.map(name=>{
+    const from = !/^\d+$/.test(name) ? json : inItem ? null : near;
+    if(from?.broken) throw new Error(t("The JSON in this text is cut off or broken. Run the step it comes from again, or ask for a shorter answer."));   // also when a missing name may be empty: here none was looked for
+    try{ return [name, splitValue(from, lines, name)]; }
+    catch(e){ if(empty) return [name, ""]; throw e; }
+  }));
+}
+// What the card and an app show: every value under its name.
+const splitSummary = (out)=>{ const all = Object.entries(out || {}); return all.length===1 ? all[0][1] : all.map(([k, v])=> k + ":\n" + v).join("\n\n"); };
+
 /* one model-row in a node body — a button that opens the shared picker */
 function modelFieldHTML(node){
   // Hidden input[data-f=model] is the wirable twin of the picker button — addFieldPorts attaches
@@ -3973,9 +4177,15 @@ function syncModelPickUI(n, id){
   const mi = n.el.querySelector('input[data-f="model"]'); if(mi) mi.value = id || "";
 }
 
+// An earlier step still has to bring a setting that decides the price of a card. A seed, a voice or a language doesn't.
+function priceWaits(n){
+  return typeof wiredSettings==="function" && Object.hasOwn(SETTING_WIRES, n.type) && wiredSettings(n).waiting.some(port=> !/^(seed|voice|language|speed|response_format|start|length)$/.test(port));
+}
+const priceWaitsNote = ()=> t("An earlier step sets the length, size or another setting. Until it has run, the estimate uses the value saved on the card.");
 function updateNodePrice(n){
   const t = NODE_TYPES[n.type]; if(!t.modelKind || !n.el) return;
   const el = n.el.querySelector("[data-mp]"); if(!el) return;
+  if(typeof priceWaits==="function") el.title = priceWaits(n) ? priceWaitsNote() : "";
   const fields = effectiveModelFields(n);   // Choice→model wire: price the id that Run will bill
   el.textContent = livePrice(t.modelKind, fields, t.modelFilter, n) || catItem(t.modelKind, fields.model)?.price || "";
   updateModelWarn(n);
@@ -4019,7 +4229,7 @@ function updateModelWarn(n){
     e.stopPropagation();
     const id = defModelFor(n.type); if(!id) return;
     const was = n.fields.model; n.fields.model = id; dropOldImageOpts(n, n.fields, was); syncModelPickUI(n, id);
-    updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
+    updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshDocumentInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
   };
 }
 /* ---------- dynamic audio parameters (from the model catalog + a researched spec) ----------
@@ -4209,6 +4419,7 @@ function syncAudioPromptLabel(n, it){
 function refreshAudioParams(n){
   if(!AUDIO_PARAMS[n.type] || !n.el) return;
   const box = n.el.querySelector("[data-params]"); if(!box) return;
+  if(typeof dressSoon==="function") dressSoon(n);
   const it = catItem("audio", n.fields.model);
   const advBox = n.el.querySelector("[data-advparams]");
   // A saved wire needs its socket even when the catalog is slow, offline or
@@ -5435,6 +5646,7 @@ function refreshModelOpts(n){
   const image = NODE_TYPES[n.type]?.modelKind==="image";   // these sit next to the seed, in its box
   if(!VIDEO_OPT_NODES[n.type] && !image || !n.el) return;
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
+  if(typeof dressSoon==="function") dressSoon(n);
   const fields = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields;   // a wired model's knobs, else the typed one's
   const allDefs = videoOptDefs(fields.model, n.type);
   // Late catalog results and price changes rebuild the controls. Keep
@@ -5593,6 +5805,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
+  if(/^(game|draw2d|build3d)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -5863,7 +6076,7 @@ function applyDimFields(fields, defs){
     else if(d.auto && fields.matchSource) fields[d.f] = d.auto;
     else if(cur==null || cur==="") fields[d.f] = d.def;
     else if(!d.options.some(o=> String(o[0])===String(cur))){
-      if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.def);
+      if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.f==="variations" ? "" : d.def);   // fewer pictures than asked, not just one
       else d.options = [[String(cur), String(cur)], ...d.options];
     }
   }
@@ -6018,6 +6231,7 @@ function videoDimParams(n){
 function refreshDims(n){
   if(!DIM_NODES[n.type] || !n.el) return;
   const box = n.el.querySelector("[data-dims]"); if(!box) return;
+  if(typeof dressSoon==="function") dressSoon(n);
   const fields = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields;   // a wired model's lists, else the typed one's
   const defs = dimDefs(n.type, fields.model, fields);
   const audioMax = n.type==="lipsync" && catItem("video", fields.model)?.audioMax;
@@ -6064,6 +6278,7 @@ function refreshDims(n){
 function refreshTranscribeLang(n){
   if(n.type!=="transcribe" || !n.el) return;
   const box = n.el.querySelector("[data-langbox]"); if(!box) return;
+  if(typeof dressSoon==="function") dressSoon(n);
   const cur = n.fields.language||"auto";
   const it = catItem("audio", n.fields.model)||{}, langs = it.langs || [];
   const outputs = transcriptOutputs(it.params, it.diarize);
@@ -6158,7 +6373,7 @@ function imageUnitUsd(model, size, opts, picture){
    known until the run, so we assume typical sizes (EST) and read the node's
    own prompt length where we can. videoUnitUsd() below is also what fixed the
    ~40% of video models that used to render a blank price in the picker. */
-const EST = { llmInTokens:1000, llmOutTokens:500, ttsChars:600, audioSeconds:30, sttMinutes:1, videoFps:30 };
+const EST = { llmInTokens:1000, llmOutTokens:500, gameIn:2000, gameOut:35000, gameRepairIn:25000, gameRepairOut:10000, craftIn:1500, craftOut:7000, craftLookIn:12000, craftLookOut:2500, ttsChars:600, audioSeconds:30, sttMinutes:1, videoFps:30 };
 const _num = (x)=> (x!=null && isFinite(+x)) ? +x : null;
 // pick a price from a {resolutionKey: price} map, honouring the chosen/default resolution (else first/lowest tier)
 function pickByRes(map, reqRes, defRes){
@@ -6717,9 +6932,9 @@ async function withVideoWires(type, it, opts, inp, link, note){
         throw new Error(t("“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.").replace("{port}", port==="audio" && type==="lipsync" ? t("left voice") : modelPortName(port)));
     }
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
-    else if(word==="endframe" && spec.key==="last_image") out.last_image = files[0];
+    else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
     else if(spec.key) extra[spec.key] = files[0];
-    else out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0];
+    else{ out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0]; delete extra.audioUrl; delete extra.audioDataUrl; }
   }
   for(const word of Object.keys(lists)){
     const all = lists[word], cap = ports[word].cap;
@@ -6746,6 +6961,217 @@ function modelPortName(port){
     multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
+}
+// ---------- a text wire into a setting ----------
+// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+// A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
+// The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
+// before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
+const SETTING_WIRES = {
+  image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
+  tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
+  vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
+  music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+  tts:"voice language speed response_format", transcribe:"language",
+  trim:"start length", extractaudio:"start length", trimvideo:"start length",
+};
+const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
+function isSettingPort(type, port){
+  return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
+}
+// The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
+// null when there is none, more than one, or one of something else ("3 shots" is no length).
+function wiredNumber(text, time){
+  const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
+  if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
+  const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
+  if(all.length!==1) return null;
+  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
+  const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
+  if(!isFinite(x) || /^\s*%/.test(rest)) return null;
+  const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
+  return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
+}
+// The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
+// word }. null when it names none, or more than one.
+const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
+function wiredShape(text){
+  const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d+(?:\.\d+)?)\s*([:\/x×*])\s*(\d+(?:\.\d+)?)/g)];
+  if(all.length){
+    const [, a, by, b] = all[0], ar = a/b;
+    return all.length===1 && ar>=0.25 && ar<=4 ? { ar, px: /[x×*]/.test(by) && +a>=64 && +b>=64 ? a*b : null } : null;
+  }
+  const words = s.match(/[a-z]+/g) || [], asked = [...new Set(words.filter(w=> Object.hasOwn(SHAPE_WORDS, w)).map(w=> SHAPE_WORDS[w]))];
+  return asked.length===1 && words.length<4 ? { ar:asked[0], px:null, word:true } : null;
+}
+// The shape of a listed choice: "9:16", "1024x1536", "portrait_16_9", "720p_9:16" (tier 720p). 1k and 2k are sizes, not shapes.
+function optionShape(v){
+  const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "").trim().toLowerCase()) || [];
+  if(!rest || /^[\d.]+k$/.test(rest)) return null;
+  const ratio = /^([\d.]+):([\d.]+)$/.exec(rest), d = ratio ? { ar:ratio[1]/ratio[2], px:null } : dimShape(rest);
+  return d && d.ar>0 && isFinite(d.ar) ? { ar:d.ar, px:d.px, exact:!!d.explicitPixels, tier } : null;
+}
+const listsShapes = (options)=> new Set((options || []).map(o=> optionShape(o[0])).filter(Boolean).map(d=> d.ar.toFixed(2))).size>1;
+// The listed choice nearest to a shape, always on its own side: a portrait never becomes a landscape or a square. Of the
+// choices with that shape, the largest that is no bigger than the size asked for, else than the saved choice. A word such as
+// "landscape" never makes the picture bigger than the saved one while a smaller landscape is listed: bigger often costs more.
+// That goes by listed pixels only: how big "portrait_4_3" and "portrait_16_9" are is a guess.
+function shapedOption(options, want, saved){
+  const side = ar=> Math.abs(ar-1)<0.02 ? 0 : ar>1 ? 1 : -1, was = optionShape(saved), px = want.px || was?.px;
+  let fit = options.map(o=> ({ v:o[0], ...optionShape(o[0]) })).filter(o=> o.ar && side(o.ar)===side(want.ar));
+  if(fit.some(o=> o.tier===(was?.tier || ""))) fit = fit.filter(o=> o.tier===(was?.tier || ""));   // the same resolution: the price stays
+  if(want.word && fit.every(o=> o.exact)){
+    const most = Math.max(was?.px || 1024*1024, Math.min(...fit.map(o=> o.px)))*1.05;
+    fit = fit.filter(o=> o.px<=most);
+  }
+  const off = o=> Math.abs(Math.log(o.ar/want.ar)), best = Math.min(...fit.map(off));
+  const size = o=> !px || !o.px ? 0 : o.px<=px*1.05 ? px/o.px : 100*o.px/px;
+  return fit.filter(o=> off(o)<=best+0.03).sort((a, b)=> size(a)-size(b) || off(a)-off(b))[0]?.v ?? null;
+}
+// The listed size step nearest to a number of pixels, a tie to the smaller: "1k", "1.5K", "4mp", or "1080p", which is a wide frame.
+function sizeStep(options, px){
+  const wide = options.some(o=> /^\d+p$/i.test(o[0])) ? 9/16 : 1, steps = [];
+  for(const [v] of options){
+    const [, x, by] = /^([\d.]+)(k|p|mp)$/i.exec(v) || [];
+    if(x>0) steps.push({ v, off:Math.abs(Math.log(px/(/^p/i.test(by) ? x*x*16/9 : /^k/i.test(by) ? (x*1024)**2*wide : x*2**20))), x:+x });
+  }
+  return steps.sort((a, b)=> a.off-b.off || a.x-b.x)[0]?.v ?? null;
+}
+// The choice a text names word for word, in any case, or null.
+function namedChoice(text, options){
+  const flat = v=> String(v).toLowerCase().replace(/[×*]/g, "x").replace(/[\s_]+|-(?!\d)/g, ""), s = flat(text);
+  return (options.find(o=> o[0]===text) || options.find(o=> flat(o[0])===s) || options.find(o=> flat(o[1])===s) || [null])[0];
+}
+// The listed choice a text means, or null. A number between two listed ones goes to the nearest, a tie to the lower.
+function wiredChoice(text, options, time, saved){
+  const same = namedChoice(text, options);
+  if(same!=null) return same;
+  const num = o=> /^-?\d+(\.\d+)?\s*(s|sec|x|fps)?$/i.test(o[0]) ? parseFloat(o[0]) : null, nums = options.filter(o=> num(o)!=null);
+  if(nums.length && options.every(o=> nums.includes(o) || /^(auto|source|original|default)$/i.test(o[0]))){
+    const x = wiredNumber(text, time), off = o=> Math.abs(num(o)-x);
+    return x==null ? null : [...nums].sort((a, b)=> off(a)-off(b) || num(a)-num(b))[0][0];
+  }
+  const want = wiredShape(text), shape = want && listsShapes(options) ? shapedOption(options, want, saved) : null;
+  if(shape!=null) return shape;
+  const words = String(text).toLowerCase().split(/[^a-z0-9.:]+/).filter(Boolean);   // "720", "in 720p"
+  const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
+  return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
+}
+// What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
+// switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+function wiredOption(type, it, key, opts){
+  const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
+  if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+  if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
+  if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+  const options = selOpts(d);
+  return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+}
+// Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
+// One that only other models have is left out, so that changing the model doesn't break the wire.
+function refusedOption(type, port, kit, opts){
+  const key = OPTION_WIRES.test(type) && kit.it && port.startsWith("modelOpts.") ? port.slice(10) : "", d = key && kit.it.params?.[key];
+  if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
+  return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
+}
+// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+// base: those on the card, in this form. it: the catalog entry with the model's own options.
+function wiredSettingDefs(type, base, it, fields){
+  if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+  const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
+  if(image) out.push({ port:"seed", label:"Seed", int:true });
+  if(!OPTION_WIRES.test(type) || !it) return out;
+  const now = image ? { size:fields.size, ...opts } : opts;
+  for(const [key, d] of Object.entries(it.params || {})){
+    const takes = wiredOption(type, it, key, opts);
+    if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+  }
+  return out;
+}
+const unreadSetting = ()=> t("This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.");
+// What stops the step when the text on a wire fits nothing.
+function wiredSettingProblem(d, text){
+  const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
+  const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
+  const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
+  const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+    : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
+  const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
+  return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
+}
+// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+function sureSettings(type, id, links, find){
+  const out = {};
+  for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
+    if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
+    const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+    const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
+    if(String(text ?? "").trim()) out[l.to.port] = text;
+  }
+  return out;
+}
+// The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
+const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
+// Put the texts on the wires ({ port: text }) into fields, a copy of the step's own. kit is what the page knows of the model:
+// base(fields), its settings on the card (a size can change which lengths there are); it, its catalog entry; elsewhere(key),
+// whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
+// Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
+// setting the model doesn't have is left out of both.
+function fillWiredSettings(type, fields, wired, kit){
+  const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
+  const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
+  if(fields.modelOpts && typeof fields.modelOpts==="object") fields.modelOpts = { ...fields.modelOpts };
+  for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
+    const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
+    if(refused){ bad[port] = refused; continue; }
+    const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
+    const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
+    let d = own, step = null;
+    // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that
+    // lists steps such as 1k and 2k keeps the step a text names, or the one nearest to its pixels.
+    if(/^(size|aspect)$/.test(port) && !listsShapes(own?.options) && (!own || (wiredShape(text) || source) && namedChoice(text, own.options)==null)){
+      const other = shapeSetting(defs, port=> port in wired);
+      if(other && (!own || !source || other.match!=null)){ d = other; step = own ? wiredChoice(text, own.options) : null; }
+    }
+    if(!d || d.idle || d.locked) continue;
+    const key = d.port.replace(/^modelOpts\./, ""), option = key!==d.port;
+    let v = "";
+    if(d.match!=null && source){   // an edit in the shape of its picture
+      fields.matchSource = true; set[port] = [[d.port, t("match source")]];
+      if(d.match) fields[key] = d.match;
+      continue;
+    }
+    if(text && d.options){
+      v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
+      if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
+    }else if(text){
+      v = wiredNumber(text, d.time);
+      if(v!=null){
+        if(d.int) v = Math.round(v);
+        if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
+        if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
+      }
+    }
+    if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
+    if(d.match!=null && text) fields.matchSource = false;
+    if(option){
+      if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
+      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
+    }else{
+      fields[key] = typeof v==="number" ? String(v) : v;
+      if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
+    }
+    if(step!=null) fields[own.port] = step;
+    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+  }
+  // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
+  const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
+  for(let gone = true; gone;){
+    const idle = Object.keys(opts).filter(key=> !showWhenOK(kit.it?.params?.[key]?.showWhen, image ? { size:fields.size, ...opts } : opts, kit.it));
+    idle.forEach(key=> delete opts[key]); gone = idle.length>0;
+  }
+  return { bad, set };
 }
 /* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
@@ -7075,10 +7501,10 @@ function dropOldImageOpts(n, fields, was){
   if(Object.keys(kept).length) fields.modelOpts = kept; else delete fields.modelOpts;
 }
 // This card's fields for another model: sizes and lengths it lists, and only the options it has. A copy,
-// so what is saved for the typed model stays put.
-function fitModelFields(n, model){
+// so what is saved for the typed model stays put. was = the typed model, when n already names the wired one.
+function fitModelFields(n, model, was = n.fields?.model){
   const fields = Object.assign({}, n.fields || {}, { model });
-  dropOldImageOpts(n, fields, n.fields?.model);
+  dropOldImageOpts(n, fields, was);
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
   if(n.type==="llm") fitLlmFields(fields);
@@ -7092,9 +7518,63 @@ function fitLlmFields(f){
   if(list?.length && !list.includes(String(f.reasoningEffort))) delete f.reasoningEffort;
   if(tempLocked(f.model)) delete f.temperature;
 }
-// fields.model with a Choice/Text wire applied — used by the card's ports and controls, node price chips + "~$ to run".
+// What the editor knows of a model's settings, for a wire that fills one (see fillWiredSettings).
+function settingKit(type, model){
+  const kind = NODE_TYPES[type].modelKind, it = kind ? catItem(kind, model) : null;
+  const ownVoice = v=> !/\s/.test(v) && !(catalogs.audio || []).some(m=> m.voices?.includes(v));
+  const base = (fields)=>{
+    if(DIM_NODES[type]) return dimDefs(type, model, fields).filter(d=> !d.hidden).map(d=> ({ port:d.f, label:d.label, time:d.f==="duration", locked:d.locked, free:!d.known,
+      match:d.auto ?? (d.shapes && ""), ...(d.type==="number" ? { min:d.min, max:d.max } : { options:d.options }) }));
+    if(type==="transcribe") return [{ port:"language", label:"language", options:[...new Set(["auto", ...(it?.langs || [])])].map(v=> [v, v]), own:v=> !it?.langs?.length && !/\s/.test(v) }];
+    return kind!=="audio" || !it ? [] : audioFields(type, it).filter(f=> /^(select|combo|number)$/.test(f.type)).map(f=> ({ port:f.id, label:f.label, time:/duration|_(start|end)$/.test(f.id),
+      ...(f.type==="number" ? { min:f.min, max:f.max, int:f.id==="seed" } : { options:(f.options || []).map(v=> [v, v || "Auto"]), own:f.type==="combo" ? ownVoice : null }) }));
+  };
+  return { base, known:!kind || !!it, it:kind==="audio" ? null : it, elsewhere:key=> catalogs[kind].some(m=> m.params && Object.hasOwn(m.params, key)) };
+}
+// What the wires into a card's settings say before a run: the texts that are known, and the settings still waiting for one.
+function wiredSettings(n){
+  const known = {}, waiting = [];
+  for(const { to } of graph.links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+    const v = wiredFieldValue(n, to.port);
+    if(String(v)==="<wired "+to.port+">") waiting.push(to.port); else if(v!=null) known[to.port] = v;
+  }
+  return { known, waiting };
+}
+// The card's fields with the known ones filled in, for its price and controls. The same object when no wire sets anything.
+function withKnownSettings(n, fields){
+  if(typeof isSettingPort!=="function" || !graph?.links?.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return fields;
+  const { known } = wiredSettings(n);
+  if(!Object.keys(known).length) return fields;
+  fields = { ...fields };
+  fillWiredSettings(n.type, fields, known, settingKit(n.type, fields.model));
+  return fields;
+}
+// What stops a run before any step is paid for: a wire that can't fill its setting, or a text from a Choice or Text that fits
+// nothing. { id, text } of the first, or null. A step whose model is not in a list yet is left for later (unlistedKinds).
+function wiredSettingTrouble(ids){
+  for(const id of ids){
+    const n = byId(id), plan = n && wiresSetting(n) && plannedModel(n), kit = plan && settingKit(n.type, plan.fields.model);
+    if(!kit?.known) continue;
+    const refused = graph.links.map(l=> l.to.node===id && refusedOption(n.type, l.to.port, kit, plan.fields.modelOpts)).find(Boolean);
+    const text = refused || Object.values(fillWiredSettings(n.type, { ...plan.fields }, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
+    if(text) return { id, text };
+  }
+  return null;
+}
+// The model lists a run needs before it can read the texts on wires into settings: not loaded, or an old copy without the model.
+function unlistedKinds(ids){
+  return [...new Set([...ids].map(byId).filter(n=> n && wiresSetting(n)).map(n=>{
+    const kind = NODE_TYPES[n.type].modelKind, plan = plannedModel(n);
+    return kind && !catalogFetchedAt[kind] && !(plan ? catItem(kind, plan.fields.model) : catalogs[kind]?.length) ? kind : "";
+  }).filter(Boolean))];
+}
+// fields.model with a Choice/Text wire applied, and the settings other wires fill — used by the card's ports and controls,
+// node price chips + "~$ to run".
 function effectiveModelFields(n){
-  const w = wiredFieldValue(n, "model"), job = typeof withVideoJob==="function" ? withVideoJob : (n, fields)=> fields;
+  const w = wiredFieldValue(n, "model"), job = (n, fields)=>{
+    if(typeof withKnownSettings==="function") fields = withKnownSettings(n, fields);
+    return typeof withVideoJob==="function" ? withVideoJob(n, fields) : fields;
+  };
   if(w == null || w === "" || String(w).indexOf("<wired ") === 0) return job(n, n.fields || {});
   const id = String(w).trim();
   if(n.fields && n.fields.model === id) return job(n, n.fields);
@@ -7190,6 +7670,12 @@ function nodeUnitUsd(n){
     const f=fields||{}, imgs = graph.links.filter(l=> l.to.node===n.id && IMG_PORT_RE.test(l.to.port)).length;
     const inTok = 120 + Math.round(((f.question||"").length + (f.options||"").length + (f.levels||"").length)/4) + 250 + imgs*400;
     const u = chatUnitUsd(it, inTok, 0); return u==null ? null : u * (decideMode(f)==="pick" ? 2 : 1); }   // pick asks twice (in order + reversed) to cancel position bias
+  if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
+    const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
+    return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
+  if(n.type==="draw2d" || n.type==="build3d"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
+    const f = fields||{}, change = graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
+    return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
   if(kind==="chat"){
     const f=fields||{}; const inTok = Math.max(200, Math.round(((f.system||"").length+(f.prompt||"").length)/4)+200);
     const outTok = f.maxTokens && Number.isFinite(+f.maxTokens) ? Math.trunc(+f.maxTokens) : EST.llmOutTokens;
@@ -7323,19 +7809,21 @@ function refreshRunEstimate(){
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes();   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = graph.links.some(l=> (l.from.port==="yes" || l.from.port==="no") && byId(l.from.node)?.fields?.branch===true);
+  const waits = typeof priceWaits==="function" && graph.nodes.some(n=> NODE_TYPES[n.type]?.modelKind && priceWaits(n));
   const ranged = off3d && hi>lo;
   const figure = ranged ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : `${exact?"":"~"}${fmtUsd(usd)}`;
   const amt = priced ? `<span class="rn-run" aria-hidden="true">▶</span><b>${figure}</b>&nbsp;` : "";
   // When any image node asks for GIF, the dollar figure is only the priced subtotal — label it so.
   el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
     ? amt + `${esc(t("subtotal + unknown GIF"))}`
-    : (demo ? amt + `${esc(t("with live models"))}` : branching ? amt + `${esc(t("all branches"))}` : amt + `${esc(t("to run"))}`);
+    : (demo ? amt + `${esc(t("with live models"))}` : waits ? amt + `${esc(t("depends on a wire"))}` : branching ? amt + `${esc(t("all branches"))}` : amt + `${esc(t("to run"))}`);
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
       : t(priced>1 ? "Estimated cost to ▶ Run all — {n} paid nodes" : "Estimated cost to ▶ Run all — {n} paid node").replace("{n}",()=>priced)
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
     + (gifUnknown ? "\n" + t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill") : "")
+    + (waits ? "\n" + priceWaitsNote() : "")
     + (branching ? "\n" + t("The estimate includes all branches. You pay for the steps that run.") : "")
     + (estimate ? "\n" + t("Video, text & audio are estimates: the real bill depends on clip length, tokens and characters.") : "")
     + (range3d ? "\n" + t("3D variants bill differently, so this isn’t an exact price.") : "");
@@ -7356,7 +7844,7 @@ function refreshAllPrices(){
       updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n);
       refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n);
       // Reconcile saved controls and media ports when the catalog arrives late.
-      refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
+      refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshDocumentInput(n);
       refreshCharInput(n); refreshKeyframeInput(n);
       refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n);
     }
@@ -7510,7 +7998,7 @@ function pickerMatches(){
     list = list.filter(m => !!m.nsfw === nsfwOnly || m.id === picker.current
       || (!nsfwOnly && pickerIdHitsQuery(m.id, qNorm)));
   }
-  return q ? list.filter(m=> m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || pickerIdHitsQuery(m.id, qNorm)) : list;
+  return q ? list.filter(m=> q==="pdf" && m.pdf_upload || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || pickerIdHitsQuery(m.id, qNorm)) : list;
 }
 function rankPickerMatches(list){
   const arr = sortMatches(list);
@@ -7636,7 +8124,7 @@ function renderPicker(){
   const byId = new Map(matches.map(m=> [m.id, m]));
   let recentRows = [], suggestedRows = [], mainRows = shown;
   if(!qNorm){
-    const sugIds = galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
+    const sugIds = /^(game|draw2d|build3d)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
     const seen = new Set();
     recentRows = pickerShortlistRows(modelRecent(picker.kind), byId, seen, 5);
     suggestedRows = pickerShortlistRows(sugIds, byId, seen, 5);
@@ -7651,10 +8139,11 @@ function renderPicker(){
     if(m.id===picker.current) b.classList.add("sel");
     const sug = badge==="suggested";
     if(sug) b.classList.add("suggested");
-    const tags = `${m.vision?'<span class="tag">vision</span>':''}${m.video_input?'<span class="tag edit">video in</span>':''}${m.edit?'<span class="tag edit">edit</span>':''}`
+    const tags = `${m.vision?'<span class="tag">vision</span>':''}${m.video_input?'<span class="tag edit">video in</span>':''}${m.pdf_upload?'<span class="tag">PDF</span>':''}${m.edit?'<span class="tag edit">edit</span>':''}`
       + `${m.t2v?'<span class="tag">t2v</span>':''}${m.i2v?'<span class="tag edit">i2v</span>':''}`
       + `${m.v2v?'<span class="tag edit">v2v</span>':''}${m.avatar?'<span class="tag">avatar</span>':''}${m.musicVideo?'<span class="tag">music video</span>':''}`
       + `${m.tts?'<span class="tag">tts</span>':''}${m.music?'<span class="tag edit">music</span>':''}${m.stt?'<span class="tag">stt</span>':''}`
+      + `${picker.kind==="chat" && buildsGames(m.id)?`<span class="tag edit" title="${esc(t("Built, played and won our test games on its own"))}">${esc(t("builds games"))}</span>`:''}`
       + `${m.nsfw?`<span class="tag nsfw">${nsfwOnly?"nsfw":"NSFW"}</span>`:''}`;
     const sugTitle = galleryTagged ? "common in gallery" : "pick a model next";
     const label = pickerModelLabel(m);
@@ -7905,6 +8394,10 @@ async function endpointPortable(mode, inp){
   }
   return out;
 }
+// Links to your own computer or network that you put into an input step, or that an endpoint on it returned.
+// Only these are read. One from a public endpoint, or written by a model, must not open anything on your network.
+var ownLocalLinks = new Set();
+function ownLocalLink(link){ if(typeof link==="string" && endpointUrlIsLocal(link)) ownLocalLinks.add(link); return link; }
 // A link to your own machine opens here but not at NanoGPT, so keep the file itself for the steps that follow.
 // When this page may show the link but not read it, the link stays.
 async function endpointKeepLocal(kind, link){
@@ -7929,6 +8422,7 @@ async function withoutLocalLinks(n, inp){
     var kind = /^(audio|model)$/.test(k) ? k : /^vid/.test(k) ? "video" : "image", list = [].concat(inp[k]);
     for(var i=0;i<list.length;i++){
       if(typeof list[i]!=="string" || !/^https?:/i.test(list[i]) || !endpointUrlIsLocal(list[i])) continue;
+      if(!ownLocalLinks.has(list[i])) throw new Error(t("NanoGPT can’t open {link}, because it leads to your own computer or network. Use a public link, or put the file into an input step.").replace("{link}", function(){ return list[i]; }));
       var file = await endpointKeepLocal(kind, list[i]);
       if(file===list[i]) throw new Error(t("NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).").replace("{link}", function(){ return file; }));
       list[i] = file;
@@ -8136,8 +8630,8 @@ async function runEndpoint(n, inp){
     throw new Error(endpointHttpError(r.status, errBody));
   }
   var out = await endpointParseResponse(mode, r);
-  if(out.images) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", u); }));
-  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" ? out.images[0] : await endpointKeepLocal(k, out[k]);
+  if(out.images && endpointUrlIsLocal(url)) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", ownLocalLink(u)); }));
+  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" && out.images ? out.images[0] : endpointUrlIsLocal(url) ? await endpointKeepLocal(k, ownLocalLink(out[k])) : out[k];
   return out;
 }
 
@@ -8160,7 +8654,7 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
    optional input may be left empty: the run proceeds and the node yields an empty value
    (downstream ref-style consumers drop empty media). Mirrors nanoodle-js optionalNode(). */
 const optNode = (n)=> n.fields.optional===true || n.fields.optional==="true";
-const optFlagHtml = (n)=>`<details><summary>Model options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
+const optFlagHtml = (n)=>`<details><summary>Input options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
 const seedOptionsHtml = n=>`<details><summary>Model options</summary><div data-modelopts></div><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
 function slicePresetValues(preset){
   return preset==="character" ? {slices:80, resolution:128, palette:0, outline:true} : {slices:48, resolution:48, palette:16, outline:true};
@@ -8436,6 +8930,45 @@ function openFinishes(n, button){
   pop.scrollTop = first.offsetTop - pop.clientHeight/2;
   first.focus({preventScroll:true});
 }
+// The library builds, plays and repairs the game, and draws and builds for Draw 2D and Build 3D. This path is for a page whose engine was not loaded yet.
+async function runGameNode(n, inp, ctx){
+  if(ctx?.demo) return demoDeny();
+  mdl(n, ctx);
+  const engine = await loadNjsEngine();
+  if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the game player. Check your connection and run again.");
+  const card = byId(n.id) || n, own = njsCtx(engine, card);
+  own.catalog = await njsCatalogs();
+  const out = await own.runNode(()=> engine.RUNNERS[n.type](n, inp, own));
+  delete card.fields.sample;   // the paid result replaces the saved one
+  return out;
+}
+function refreshGameOpts(n){
+  if(!/^(game|draw2d|build3d)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh" }[n.type];
+  const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
+  if(hint) hint.textContent = !n.fields.model ? "" : known ? t("This model built, played and won our test games on its own.")
+    : t("We have not seen this model finish a game. Look for “builds games” in the model list.");
+  const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build" }[n.type]);
+  const box = n.el.querySelector("[data-gameeffort]"); if(!box) return;
+  const it = catItem("chat", n.fields.model);
+  if(it && !it.reasoning) delete n.fields.reasoningEffort;
+  const set = n.fields.reasoningEffort || (n.type==="game" ? "default" : "low"), opts = [...new Set(["default", ...reasoningEffortOpts(it), set])];
+  box.innerHTML = it && !it.reasoning ? "" : `<label>${esc(t("reasoning effort"))}</label><select data-no-i18n aria-label="${esc(t("reasoning effort"))}">${optsHTML(opts.map(v=>[v,v]),set)}</select>`;
+  const pick = box.querySelector("select"); if(!pick) return;
+  pick.addEventListener("pointerdown", e=>e.stopPropagation());
+  pick.addEventListener("change", ()=>{ n.fields.reasoningEffort = pick.value; save(); });
+}
+// A model wrote the game. It only ever runs in a frame without this page's origin, so it cannot reach the
+// key or the saved work. Never open it in a tab of its own: a page made here would have both.
+function gameFrame(stage, html){
+  const f = document.createElement("iframe");
+  f.setAttribute("sandbox","allow-scripts"); f.title = t("Game"); f.srcdoc = html;
+  f.addEventListener("load", ()=> f.focus());
+  stage.replaceChildren(f);
+  return f;
+}
+const gameText = (url)=> new TextDecoder().decode(Uint8Array.from(atob(url.slice(url.indexOf(",")+1)), c=> c.charCodeAt(0)));
+const GAME_SAMPLE_RE = /^examples\/gallery\/[a-z0-9-]+\/[A-Za-z0-9_-]+$/;   // a folder file name without its ending: .html is the game, .jpg its picture
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
@@ -8498,7 +9031,7 @@ async function linkedInput(value, kind, signal){
 // The link an Image, Audio or Video input uses. A file of its own comes first.
 const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
 async function inputMedia(n, kind){
-  const link = inputLink(n, kind), value = link ? await linkedInput(link, kind, runSignal(n.id)) : n.fields[kind];
+  const link = inputLink(n, kind), value = ownLocalLink(link ? await linkedInput(link, kind, runSignal(n.id)) : n.fields[kind]);
   return sampleInput(kind==="image" ? await fullPicture(value) : value, kind);
 }
 const NODE_TYPES = {
@@ -8552,6 +9085,22 @@ const NODE_TYPES = {
       <div class="fhint">Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.</div>${optFlagHtml(n)}`,
     mount:(n)=> mountFileUpload(n, "video"),
     async run(n){ if(!n.fields.video && !n.fields.url){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await inputMedia(n, "video") }; }
+  },
+
+  dupload: {
+    em:"📄", title:"Document input", desc:"Upload a PDF, or a .txt, .md or .csv file", group:"Inputs", kw:"pdf file paper report invoice contract book text txt markdown csv table spreadsheet attach",
+    inputs:[], outputs:[{name:"document", type:"document"},{name:"text", type:"text"}], preview:"none",
+    body:(n)=>`
+      <div class="uprev" data-uprev>${documentPreview(n.fields.document) || `<span class="dim empt">no document yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      <div><button class="ubtn" data-up="file">⬆ <span>${esc(t("Upload document"))}</span></button></div>
+      <input type="file" accept="${documentAccept()}" hidden data-upfile/>
+      <div class="fhint">${esc(t("Wire “document” to an LLM whose model is tagged PDF. The “text” output works with any step, for .txt, .md and .csv files. Up to about 3 MB."))}</div>${optFlagHtml(n)}`,
+    mount: mountDocument,
+    async run(n){
+      if(!n.fields.document){ if(optNode(n)) return { document:"", text:"" }; throw new Error("no document — upload one first"); }
+      const doc = documentParts(n.fields.document), text = doc && documentText(doc);
+      return text==null ? { document:n.fields.document } : { document:n.fields.document, text };
+    }
   },
 
   "slice-3d": {
@@ -8642,10 +9191,10 @@ const NODE_TYPES = {
       const source = byId(n.id) || n;
       if(!source.fields.model) await restoreUploadedModel(source);
       if(source._glbBytes || source._glbBlob) return { model: glbDownloadUrl(source) };
-      if(n.fields.model) return { model: n.fields.model };
+      if(n.fields.model) return { model: ownLocalLink(n.fields.model) };
       const link = String(n.fields.url || "").trim();
       if(link && !/^https:\/\//i.test(link)) throw new Error(t("The link to the 3D file must start with https://"));
-      if(link) return { model: link };
+      if(link) return { model: ownLocalLink(link) };
       if(optNode(n)) return { model:"" };
       throw new Error("no 3D file — drop a .glb, .gltf or .ply first");
     }
@@ -8705,13 +9254,36 @@ const NODE_TYPES = {
     }
   },
 
+  split: {
+    em:"✂️", title:"Split text", desc:"Take fields from a JSON answer, or lines from a list", group:"Text", kw:"json field pick extract parse key value list line item separate select",
+    inputs:[{name:"text", type:"text"}],
+    outputs:(n)=> splitNames(n.fields).map(name=> ({ name, type:"text", own:true })), preview:"split",
+    body:(n)=>`
+      <div><label>what to take, one per line</label>
+      <textarea data-names aria-label="what to take, one per line" rows="4" spellcheck="false">${esc(n.fields.names)}</textarea>
+      <div class="fhint">In JSON, type field names. Lists inside count from 0: scenes.0.prompt. In a plain list, 1 is the first line.</div></div>
+      <div><label>if one is missing</label><select data-f="missing">${optsHTML([["stop","stop and say so"],["empty","give an empty text"]], n.fields.missing || "stop")}</select></div>`,
+    mount(n){
+      n.fields.names ??= "title\nprompt";
+      const box = n.el.querySelector("[data-names]"); box.value = n.fields.names;
+      box.addEventListener("pointerdown", e=> e.stopPropagation());
+      box.addEventListener("input", ()=> setSplitNames(n, box.value));
+      box.addEventListener("change", ()=>{
+        setSplitNames(n, box.value, true);
+        if(new Set(box.value.split("\n").map(s=> s.trim()).filter(Boolean)).size>SPLIT_MAX) toast(t("Only the first {n} get an output. Add another Split text for the rest.").replace("{n}", SPLIT_MAX), "warn");
+      });
+    },
+    run: async (n, inp)=> runSplit(n, inp)
+  },
+
   llm: {
-    em:"🧠", title:"LLM", desc:"Text (+ images, audio, video) → text — any chat model", group:"Text", kw:"chat write reason gpt assistant ask prompt transcribe describe listen output result answer",
+    em:"🧠", title:"LLM", desc:"Text (+ images, audio, video, PDFs) → text — any chat model", group:"Text", kw:"chat write reason gpt assistant ask prompt transcribe describe listen output result answer summarize document",
     modelKind:"chat",
     inputs:[],
     imageInputs:"vision",   // vision-capable models grow dynamic image input ports (see refreshImageInputs)
     audioInput:"audio_input",   // audio-input models grow a single audio input port (see refreshAudioInputs)
     videoInput:"video_input",   // video-input models (e.g. google/gemini-4-argon) grow a single video port (see refreshVideoInput)
+    documentInput:"pdf_upload",   // models that read PDFs grow a document port (see refreshDocumentInput)
     outputs:[{name:"text", type:"text"}], preview:"text",
     body:(n)=>`
       ${modelFieldHTML(n)}
@@ -8719,8 +9291,9 @@ const NODE_TYPES = {
       <div><label>system prompt (optional)</label><textarea data-f="system" style="min-height:40px" placeholder="how the model should act — e.g. you are a strict editor">${esc(n.fields.system||"")}</textarea></div>
       <div data-llmadv></div>`,
     async run(n, inp, ctx){
-      const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
+      let prompt = (inp.prompt ?? n.fields.prompt ?? "").trim(), file = null;
       if(!prompt) throw new Error("no prompt — type what to ask in the prompt field");
+      if(inp.document) ({ prompt, file } = withDocument(prompt, inp.document));
       const allImgs = collectImageInputs(inp, n);   // wired image ports, in order — sent alongside the prompt
       // A text-only chat model can't see the pictures and NanoGPT still bills the image tokens,
       // so drop them for a KNOWN text-only model and warn rather than POST images the model can't
@@ -8746,9 +9319,10 @@ const NODE_TYPES = {
       if(inp.video && !seesVideo) toast("video ignored — this model can’t watch video. Pick a video-input model (e.g. Gemini 4 Argon).", "err");
       const messages = [];
       if((n.fields.system||"").trim()) messages.push({role:"system", content:n.fields.system.trim()});
-      messages.push((imgs.length || aud || vid)
-        ? { role:"user", content:[{type:"text", text:prompt}, ...imgs.map(url=>({type:"image_url", image_url:{url}})), ...(aud?[aud]:[]), ...(vid?[vid]:[])] }
+      messages.push((imgs.length || aud || vid || file)
+        ? { role:"user", content:[{type:"text", text:prompt}, ...imgs.map(url=>({type:"image_url", image_url:{url}})), ...(aud?[aud]:[]), ...(vid?[vid]:[]), ...(file?[file]:[])] }
         : { role:"user", content:prompt });
+      if(inp.document) assertDocumentFits(messages);
       // JSON output-format is only honored by structured_output models; on others response_format
       // json_object returns empty content (finish_reason tool_calls) yet STILL BILLS. The UI keeps
       // the knob on catalog miss by design (#311) and only reconciles when catalogReady fires, so a
@@ -8760,6 +9334,60 @@ const NODE_TYPES = {
       const text = await ctx.genChat(messages, mdl(n, ctx), opts);
       return opts.thinking ? { text, thinking:opts.thinking } : { text };
     }
+  },
+
+  draw2d: {
+    em:"✏️", title:"Draw 2D", desc:"A chat model draws a picture or an animated sprite sheet as code", group:"Image",
+    kw:"draw sprite sheet animation character icon logo vector canvas game art frames walk run idle transparent patchling llm code",
+    modelKind:"chat",
+    inputs:[{name:"drawing",type:"image",label:"drawing to change"}],
+    imageInputs:{multi:true},   // what it should look like: image, image2, …
+    outputs:[{name:"image",type:"image"},{name:"sheet",type:"image",label:"sprite sheet"},{name:"layout",type:"text"},{name:"report",type:"text"}], preview:"craft",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div><label data-gamelabel>what to draw</label><textarea data-f="prompt" style="min-height:90px" placeholder="A small fox hero, seen from the side, with a blue scarf. Clips: idle, run, jump.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
+    mount(n){ refreshGameOpts(n); },
+    run:runGameNode
+  },
+  build3d: {
+    em:"🧱", title:"Build 3D", desc:"A chat model builds an animated 3D model as code, or adds to one", group:"3D",
+    kw:"build 3d model glb mesh character animation rig walk idle low poly game asset prop sculpt add change patchling llm code",
+    modelKind:"chat",
+    inputs:[{name:"mesh",type:"model3d",label:"3D model to change"}],
+    imageInputs:{multi:true},   // what it should look like: image, image2, …
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"report",type:"text"}], preview:"craft",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div><label data-gamelabel>what to build</label><textarea data-f="prompt" style="min-height:90px" placeholder="A stout knight with a red plume, a round shield and a short sword. Clips: idle, walk, attack.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
+    run:runGameNode
+  },
+  game: {
+    em:"🎮", title:"Game", desc:"An idea → a browser game that a model builds, plays and repairs", group:"Game",
+    kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
+    modelKind:"chat",
+    inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"}],
+    meshInputs:true, videoInputs:true,   // grows mesh, mesh2, … for 3D models and vid1, vid2, … for videos (see clipPorts)
+    imageInputs:{multi:true},   // pictures the game can use: image, image2, …
+    outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint" data-gamehint></div>
+      <div><label data-gamelabel>game idea</label><textarea data-f="prompt" style="min-height:90px" placeholder="A frog crosses a pond at night by jumping between lily pads. Fireflies give points, a heron hunts, and the far shore wins.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6,7,8].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 3))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The step plays the game after each build. A repair costs another model call. It stops as soon as every check holds.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.game) showResult(n); },
+    run:runGameNode
   },
 
   image: {
@@ -9660,7 +10288,7 @@ function stepSymbol(type, output){
   const ink = Object.hasOwn(STEP_INKS,output) ? output : drawing.dataset.kind;
   return `<svg class="step-symbol" data-step-ink="${ink}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#${drawing.id}"/></svg>`;
 }
-const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1};
+const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1,game:1,document:1};
 for(const [type,spec] of Object.entries(NODE_TYPES)) spec.icon=stepSymbol(type);
 function stepInk(n, ports=outputsOf(n)){
   if(n.type==="render3d" && n.fields.mode==="video") return "video";
@@ -9683,7 +10311,7 @@ function refreshStepInk(n, ports){
 // is the Add-menu class; note:true is the comment annotation. The explicit set keeps
 // play.html's slimmer NODE_TYPES (no group field) aligned. Do NOT use "empty inputs"
 // as the test: Image / LLM / Music also have inputs:[] but they generate.
-const INPUT_KINDS = { text:1, upload:1, aupload:1, vupload:1, mupload:1, choice:1, comment:1 };
+const INPUT_KINDS = { text:1, upload:1, aupload:1, vupload:1, mupload:1, dupload:1, choice:1, comment:1 };
 function isInputKind(type){
   if(INPUT_KINDS[type]) return true;
   const t = NODE_TYPES[type];
@@ -9720,6 +10348,8 @@ function addNode(type, x, y, fields){
   if((type==="edit" || type==="inpaint") && n.fields.size==null && n.fields.aspect==null) n.fields.matchSource = true;
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
+  if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
+  if((type==="draw2d" || type==="build3d") && !(n.w>0)) n.w = 400;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
   graph.nodes.push(n);
@@ -9755,7 +10385,41 @@ function refreshPicturePort(n){
   if(rows && rows!==outputsOf(n).length) refreshFramePorts(n, true);
 }
 const portRowHTML = (nodeId, p, dir)=>
-  `<div class="prow"><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span>${esc(p.label || p.name)}</span></div>`;
+  `<div class="prow"><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+
+// Which new name each old one became: itself, or the name in its place between two that stayed.
+function renamedOutputs(was, now){
+  const kept = new Set(was.filter(x=> now.includes(x))), to = new Map([...kept].map(x=> [x, x]));
+  const places = (list)=>{ const m = new Map(); let after = ""; for(const x of list){ if(kept.has(x)) after = x; else m.set(after, [...(m.get(after) || []), x]); } return m; };
+  const fresh = places(now);
+  for(const [after, names] of places(was)) names.forEach((x, i)=>{ const y = fresh.get(after)?.[i]; if(y) to.set(x, y); });
+  return to;
+}
+// The names in Split text are its outputs, and their wires move along. All typing since the field was entered is compared with what
+// was there then, so that a half-typed word takes no wire from another line. A removed name loses its wire once the field is left.
+function setSplitNames(n, value, done){
+  const wires = graph.links.filter(l=> l.from.node===n.id), ids = wires.map(l=> l.id).join();
+  if(n._names?.ids!==ids) n._names = { ids, text:n.fields.names, was:splitNames(n.fields), ports:wires.map(l=> l.from.port) };
+  const { text, was, ports } = n._names, from = wires.map(l=> l.from.port), shown = splitNames(n.fields).join("\n"), now = splitNames({ names:value }), to = renamedOutputs(was, now), gone = wires.filter((l, i)=> !to.has(ports[i]));
+  if(gone.length && !done) return;
+  if(done) n._names = null;
+  if(gone.length){   // Undo brings back the names from before the typing, and not a half-deleted one
+    n.fields.names = text; wires.forEach((l, i)=>{ l.from.port = ports[i]; });
+    if(undoStack.at(-1)?.s!==_snap()) pushUndo();
+    const muted = undoMuted; undoMuted = true;
+    try{ gone.forEach(l=> removeLink(l.id)); }finally{ undoMuted = muted; }
+  }
+  wires.forEach((l, i)=>{ if(to.has(ports[i])) l.from.port = to.get(ports[i]); });
+  // A step still waiting in a run looks its value up by the wire. The next run splits the text again.
+  const moved = new Map(wires.map((l, i)=> [from[i], l.from.port]).filter(([a, b])=> a!==b)), taken = new Set(moved.values());
+  if(moved.size && n.out){
+    n.out = Object.fromEntries(Object.entries(n.out).filter(([k])=> moved.has(k) || !taken.has(k)).map(([k, v])=> [moved.get(k) ?? k, v]));
+    delete n._sig;
+  }
+  n.fields.names = value;
+  if(shown!==now.join("\n")) refreshFramePorts(n, true);
+  save();
+}
 
 // Rebuild a node's output port column after its dynamic-port count changes, then drop
 // any wires that fed from a port that no longer exists.
@@ -9904,7 +10568,7 @@ function buildNodeEl(n){
         }
         if(id!==n.fields.model){ const was = n.fields.model; n.fields.model = id; dropOldImageOpts(n, n.fields, was); }
         if(n.type==="model3d") n.modelTouched = true;
-        syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); redraw(); save();
+        syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshDocumentInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); redraw(); save();
         try{ window.__nextAction?.record?.("set:model"); }catch(_){}
       }});
     };
@@ -9918,6 +10582,7 @@ function buildNodeEl(n){
   refreshModelOpts(n);            // ⚙️ Model options disclosure on video nodes (catalog-driven)
   refreshLlmOpts(n);              // ⚙️ advanced (sampling/reasoning) disclosure on the LLM node
   if(t.mount) t.mount(n);            // node-specific widget wiring (e.g. upload/webcam)
+  if(typeof dressSoon==="function") dressSoon(n);   // the ring beside each setting
   // header buttons
   el.querySelector('[data-act=del]').onclick = (e)=>{ e.stopPropagation(); deleteNodes([n.id]); };  // don't discard an in-flight (already-charged) run or orphan a downstream node
   el.querySelector('[data-act=run]')?.addEventListener("click", (e)=>{
@@ -9960,6 +10625,7 @@ function buildNodeEl(n){
   refreshVideoInputs(n);             // dynamic clip ports on the Combine node (same timing as image ports)
   refreshAudioInputs(n);             // single audio port on audio-input chat models (model-gated)
   refreshVideoInput(n);              // single video port on video-input chat models (model-gated)
+  refreshDocumentInput(n);           // document port on chat models that read PDFs (model-gated)
   refreshCharInput(n); refreshKeyframeInput(n);   // character and keyframe ports on vedit (model-gated)
   refreshRefInputs(n);               // the other inputs a video model lists: end frame, references, sounds (videoPorts)
   refreshRefHint(n);                 // "refs live on Text→Video" nudge on the ivideo node (model-gated on videoRefSpec)
@@ -10047,16 +10713,21 @@ function refreshImageInputs(n){
 // The model wired into this card changed: show the ports and settings of the one that will run.
 function refreshPickedModel(n){
   if(!n?.el || !NODE_TYPES[n.type]?.modelKind) return;
-  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
+  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshDocumentInput(n);
   refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n);
   redraw();
 }
 function refreshModelsPickedBy(n){
-  for(const l of graph.links) if(l.from.node===n.id && l.to.port==="model") refreshPickedModel(byId(l.to.node));
+  for(const l of graph.links) if(l.from.node===n.id){
+    const to = byId(l.to.node);
+    if(l.to.port==="model") refreshPickedModel(to); else if(to && isSettingPort(to.type, l.to.port)) refreshWiredSettings(to);
+  }
 }
 // Re-pack vid1..vidN after a disconnect so there's never a hole (mirror of recompactImageLinks).
 function recompactVideoLinks(n){
-  const s = clipPorts(n); if(!s) return;
+  for(const s of clipPorts(n)) recompactClipLinks(n, s);
+}
+function recompactClipLinks(n, s){
   const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
   const ports = compactInputSlots(links, s.name);
@@ -10080,11 +10751,11 @@ function recompactRefLinks(n){
 // Render the Combine node's dynamic clip input ports. Idempotent — safe after connect,
 // disconnect, or graph load. Shows every wired clip plus one empty trailing slot.
 function refreshVideoInputs(n){
-  const s = clipPorts(n); if(!n.el || !s) return;
+  const lists = clipPorts(n); if(!n.el || !lists.length) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.vidrow").forEach(el=> el.remove());
-  const defs = videoInputDefs(n), multi = defs.length>1;
-  defs.forEach((d,i)=>{
+  for(const s of lists) videoInputDefs(n, s).forEach((d,i,defs)=>{
+    const multi = defs.length>1;
     const row = document.createElement("div");
     row.className = "prow vidrow";
     row.innerHTML = `<i class="port ${s.type}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="${s.type}"></i>`
@@ -10092,7 +10763,7 @@ function refreshVideoInputs(n){
     col.appendChild(row);
     row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   });
-  if(s.type==="audio") drawMixTracks(n);
+  if(lists.some(s=> s.type==="audio")) drawMixTracks(n);
   refreshPortFills();
 }
 // Mix audio: a volume for every wired sound, and when it starts.
@@ -10114,10 +10785,10 @@ function drawMixTracks(n){
 // model pick or graph load. A non-audio model shows a disabled stub that visibly "unlocks" once
 // an audio-input model is picked (mirror of refreshImageInputs' disabled stub). The port lives as
 // a link (named "audio"), so it serializes and exports for free.
-// The LLM node's media ports always read image(s) → audio → video, whichever refresher ran last.
+// The LLM node's media ports always read image(s) → audio → video → document, whichever refresher ran last.
 // Each refresher removes + re-appends its own rows, so a lone refreshImageInputs (wire/catalog/load
 // paths) used to push the image rows below audio/video. Re-seat the three families in fixed order.
-const MEDIA_ROW_ORDER = [".prow.imgrow", ".prow.audrow", ".prow.vidinrow"];
+const MEDIA_ROW_ORDER = [".prow.imgrow", ".prow.audrow", ".prow.vidinrow", ".prow.docrow"];
 function orderMediaInputRows(n){
   const t = n && NODE_TYPES[n.type];
   if(!n?.el || !t || !(t.audioInput || t.videoInput)) return;
@@ -10152,6 +10823,25 @@ function refreshVideoInput(n){
   row.innerHTML = `<i class="port video${off?" disabled":""}" data-node="${esc(n.id)}" data-port="video" data-dir="in" data-ptype="video"`
     + (off?` title="this model can’t watch video — pick a video-input model"`:``) + `></i><span>video</span>`;
   col.appendChild(row);
+  if(!off) row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  orderMediaInputRows(n);
+  refreshPortFills();
+}
+
+// The document port of a chat model that reads PDFs. Most don't, so there is no locked port to show that: only a wire left
+// over from another model keeps a disabled end, so it can be seen and removed (refusedWire stops the run).
+function refreshDocumentInput(n){
+  if(!n.el || !NODE_TYPES[n.type].documentInput) return;
+  const col = n.el.querySelector(".col.in"); if(!col) return;
+  col.querySelectorAll(".prow.docrow").forEach(el=> el.remove());
+  const picked = withEffectiveModel(n), off = !modelSupportsDocument(picked), wired = graph.links.some(l=> l.to.node===n.id && l.to.port==="document");
+  if(!wired && (off || !catalogs.chat?.length)) return;
+  const row = document.createElement("div");
+  row.className = "prow docrow" + (off?" off":"");
+  row.innerHTML = `<i class="port document${off?" disabled":""}" data-node="${esc(n.id)}" data-port="document" data-dir="in" data-ptype="document"`
+    + (off?` title="${esc(refusedWire(picked, "document"))}"`:``) + `></i><span>document</span>`;
+  col.appendChild(row);
+  translateTree(row);
   if(!off) row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   orderMediaInputRows(n);
   refreshPortFills();
@@ -10298,6 +10988,7 @@ function refusedWire(n, port){
   else if(n.type==="vision" && port==="image") ok = chatModelCan(n.fields.model, "vision");
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
+  else if(ty.documentInput && port==="document") ok = modelSupportsDocument(n);
   else if(isVideoExtraPort(n.type, port)){ const spec = videoExtraPorts(n)[videoPortWord(port)]; ok = !!spec; cap = spec?.cap ?? Infinity; }
   else if(modelVideoPort(n, port)) ok = port==="image" ? modelTakesCharacter(n) : port==="background" ? videoTakesBackground(n) : modelHasImageRole(n, "keyframes");
   if(!ok) return say("{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.");
@@ -10311,7 +11002,7 @@ function missingVideoInput(n){
   if(!it) return "";
   // An optional input that was left empty brings nothing, so its wire doesn't count.
   const links = graph.links.filter(l=>{ const src = byId(l.from.node), f = src && src.fields;
-    return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture); });
+    return l.to.node===n.id && !(src && /^([av]?upload|text)$/.test(src.type) && String(f.optional)==="true" && !f[l.from.port] && !f.texture && !f.url); });
   // A list typed in a Text step can be checked now; one an LLM writes is checked when it arrives.
   for(const l of links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
@@ -10414,6 +11105,157 @@ function addFieldPorts(n){
       ta.insertAdjacentElement("afterend", chip);   // sits where the textarea was — below the field's label
     }
   });
+}
+
+/* ---------- a socket on a setting ----------
+   A length, a shape, a seed, a voice or a model option can come from another step. A dot on every row would make a card hard to
+   read, so a setting has its socket only while a text wire is being dragged, and as long as one is connected. The small ring next
+   to its label, shown on the row you point at and on a selected card, opens a list of what can fill it: for touch and keyboard. */
+function settingRows(n, fields = effectiveModelFields(n)){
+  const kit = settingKit(n.type, fields.model), defs = wiredSettingDefs(n.type, kit.base(fields), kit.it, fields), rows = [];
+  for(const el of n.el.querySelectorAll("[data-df], [data-of], [data-pf], [data-pfsel], input[data-f], select[data-f=language]")){
+    const { df, of, pf, pfsel, f } = el.dataset, port = of ? "modelOpts."+of : df || pf || pfsel || f, def = defs.find(d=> d.port===port);
+    if(def && !def.locked && !rows.some(r=> r.port===port)) rows.push({ port, def, row:el.parentElement });
+  }
+  return rows;
+}
+function settingSocket(n, port, row){
+  const socket = document.createElement("i");
+  socket.className = "port text setport";
+  Object.assign(socket.dataset, { node:n.id, port, dir:"in", ptype:"text" });
+  socket.addEventListener("pointerdown", e=> startWire(socket, e));
+  row.insertBefore(socket, row.firstChild);
+  return socket;
+}
+// Show which settings of a card come from a wire: the control gives way to a line that names the step and the value it sends.
+// The saved value stays on the card and comes back with the control when the wire goes.
+function dressSettings(n){
+  if(buildingPorts || !n?.el || !Object.hasOwn(SETTING_WIRES, n.type)) return;
+  n.el.querySelectorAll(".setrow.lost").forEach(row=> row.remove());
+  const wires = graph.links.filter(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port)), fields = effectiveModelFields(n), rows = settingRows(n, fields);
+  const { known } = wiredSettings(n), kind = NODE_TYPES[n.type].modelKind, has = port=> rows.some(r=> r.port===port);
+  const does = wires.length && (!kind || catalogs[kind]?.length) ? fillWiredSettings(n.type, { ...fields }, known, settingKit(n.type, fields.model)) : { bad:{}, set:{} };
+  // A wire shows where its value goes. A shape drawn to size fills aspect on a model that has it there, "1024x1024" may fill both.
+  const fills = port=> (does.set[port] || []).map(s=> s[0]).filter(has);
+  const rowOf = port=> fills(port).includes(port) ? port : fills(port)[0] || !has(port) && /^(size|aspect)$/.test(port) && shapeSetting(rows.map(r=> r.def || r), p=> wires.some(l=> l.to.port===p))?.port || port;
+  for(const port of new Set(wires.map(l=> l.to.port))) if(!rows.some(r=> r.port===rowOf(port))){   // the model has no such control: keep the wire in sight, so it can go
+    const lost = document.createElement("div");
+    const key = port.replace(/^modelOpts\.|^num_/, ""), name = AUDIO_PARAMS[n.type]?.find(p=> p.id===key)?.label || key.replace(/_/g, " ");
+    lost.className = "setrow lost"; lost.innerHTML = "<label>"+esc(t(name))+"</label>";
+    n.el.querySelector(".body").insertBefore(lost, n.el.querySelector(".body > .result"));
+    rows.push({ port, row:lost });
+  }
+  for(const { port:shown, def, row } of rows){
+    const main = wires.filter(l=> rowOf(l.to.port)===shown), here = main.length ? main : wires.filter(l=> fills(l.to.port).includes(shown)), port = here[0]?.to.port || shown, quiet = here.length===1 && quietWire(here[0]), on = here.length>0 && !quiet;
+    let socket = row.querySelector(":scope > .setport"), chip = row.querySelector(":scope > .wire-chip"), plug = row.querySelector(":scope > .setplug");
+    row.classList.add("setrow"); row.classList.toggle("wiredset", on);
+    row.querySelectorAll("select, input").forEach(el=>{ if(on) el.disabled = true; else if(el.dataset.wireoff) el.disabled = false; if(on) el.dataset.wireoff = "1"; else delete el.dataset.wireoff; });
+    if(!plug && def){
+      plug = document.createElement("button");
+      plug.type = "button"; plug.className = "setplug"; plug.title = t("Fill this from another step");
+      plug.setAttribute("aria-label", t(def.label)+": "+plug.title); plug.setAttribute("aria-haspopup", "menu");
+      plug.addEventListener("pointerdown", e=> e.stopPropagation());
+      plug.addEventListener("click", ()=> openSettingMenu(n, shown, row));
+      row.append(plug);
+    }
+    if(plug) plug.hidden = !here.length && wires.some(l=> l.to.port===shown);   // its wire fills another setting: here the control decides
+    if(!here.length){
+      if(socket && !socket.classList.contains("offer")) socket.remove();
+      chip?.remove();
+      continue;
+    }
+    if(socket && (socket.dataset.port!==port || !main.length)){ socket.remove(); socket = null; }
+    if(!socket && main.length) socket = settingSocket(n, port, row);   // a wire that fills two settings ends at one of them
+    socket?.classList.remove("offer"); socket?.classList.add("filled");
+    row.closest("details")?.setAttribute("open", "");
+    if(!chip){ chip = document.createElement("span"); row.append(chip); }
+    const names = here.map(l=>{ const src = byId(l.from.node); return "<b>"+esc(src?.name?.trim() || t(NODE_TYPES[src?.type]?.title || "source"))+"</b>"; }).join(" / ");
+    const text = known[port]!=null ? String(known[port]).trim().replace(/\s+/g, " ") : "", said = text.length>32 ? text.slice(0, 32)+"…" : text, got = does.set[port]?.find(s=> s[0]===shown)?.[1], bad = does.bad[port];
+    chip.hidden = false; chip.className = "wire-chip" + (quiet || bad || !def ? " note" : "") + (bad ? " bad" : "");
+    chip.innerHTML = quiet ? "⚡ "+esc(t(quiet==="blank" ? "{name} is empty, so what is set here is used." : "{name} only controls whether this step runs.")).replace("{name}", ()=> names)
+      : bad ? esc(bad)
+      : "⚡ from "+names + (said ? ': "'+esc(said)+'"' : "") + (got && got.toLowerCase()!==text.toLowerCase() ? " → "+esc(got) : "")
+        + (!def && text && !got ? "<br>"+esc(t("This model has no such setting, so the wire does nothing.")) : "");
+  }
+}
+// Once the rows a refresh is building are there.
+const undressed = new Set();
+function dressSoon(n){
+  if(!Object.hasOwn(SETTING_WIRES, n.type)) return;
+  if(!undressed.size) Promise.resolve().then(()=>{
+    const cards = [...undressed]; undressed.clear();
+    cards.forEach(dressSettings);
+    if(cards.some(wiresSetting)) redraw();   // the line that names the step can change the height
+  });
+  undressed.add(n);
+}
+const wiresSetting = n=> graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port));
+// A wire into a setting changed, or what it brings: the lengths and options that go with it can differ.
+function refreshWiredSettings(n){
+  if(!n?.el || !Object.hasOwn(SETTING_WIRES, n.type)) return;
+  refreshDims(n); refreshModelOpts(n); dressSettings(n);
+  if(NODE_TYPES[n.type].modelKind) updateNodePrice(n);
+}
+// While a text wire is dragged, every setting in sight that it could fill has a socket.
+function offerSettingSockets(from){
+  const open = [];   // look first, then add: a socket added in between makes the browser lay the page out again
+  for(const n of graph.nodes) if(n.el && n.id!==from && Object.hasOwn(SETTING_WIRES, n.type) && !wouldCycle(from, n.id))
+    for(const { port, row } of settingRows(n)) if(row.offsetParent && !row.querySelector(":scope > .setport") && !row.querySelector(":scope > .setplug")?.hidden) open.push([n, port, row]);
+  for(const at of open) settingSocket(...at).classList.add("offer");
+}
+function endSettingOffer(){ document.querySelectorAll(".setport.offer").forEach(socket=> socket.remove()); }
+// The steps that can fill a setting: those on the canvas, a Choice with the values it takes, or any other new step.
+function openSettingMenu(n, port, row){
+  closeQuickAdd();
+  const def = settingRows(n).find(r=> r.port===port)?.def;
+  port = row.querySelector(":scope > .setport")?.dataset.port || port;
+  const wires = graph.links.filter(l=> l.to.node===n.id && l.to.port===port), pop = $("quickadd");
+  if(!def) return;
+  const kept = effectiveModelFields(n), saved = String((def.port.startsWith("modelOpts.") ? kept.modelOpts?.[def.port.slice(10)] : kept[def.port]) ?? ""), values = def.options && settingChoices(def, saved);
+  const order = ["choice", "text", "decide", "llm"], rank = x=> (order.indexOf(x.type)+1 || 9);
+  const from = graph.nodes.filter(x=> x.id!==n.id && !NODE_TYPES[x.type].note && nodeText(x) && !wouldCycle(x.id, n.id, port)).sort((a, b)=> rank(a)-rank(b));
+  const item = (act, icon, title, hint)=> `<button type="button" role="menuitem" data-act="${esc(act)}"><span class="k" aria-hidden="true">${icon}</span><span><div>${esc(title)}</div>${hint ? `<div class="d">${esc(hint)}</div>` : ""}</span></button>`;
+  const shows = x=> x.type==="choice" ? x.fields.selected || String(x.fields.options || "").split("\n")[0] : x.type==="text" ? x.fields.text : "", short = s=> String(s || "").replace(/\s+/g, " ").trim().replace(/^(.{40}).+/, "$1…");
+  pop.innerHTML = `<div class="qhint">${esc(t("Fill “{setting}” from").replace("{setting}", ()=> t(def.label)))}</div>`
+    + (wires.length ? item("cut", "✕", t("Remove the wire"), t("The value saved on the card comes back.")) : "")
+    + (from.length ? `<div class="grp">${esc(t("On the canvas"))}</div>` + from.map(x=> item("use:"+x.id, NODE_TYPES[x.type].icon || NODE_TYPES[x.type].em, x.name?.trim() || t(NODE_TYPES[x.type].title), [x.name?.trim() && t(NODE_TYPES[x.type].title), short(shows(x))].filter(Boolean).join(" · "))).join("") : "")
+    + `<div class="grp">${esc(t("New"))}</div>`
+    + (def.options?.length>1 ? item("choice", NODE_TYPES.choice.icon || NODE_TYPES.choice.em, t("Choice with these values"), short(values.slice(0, 4).join(", "))) : item("text", NODE_TYPES.text.icon || NODE_TYPES.text.em, t("Text"), ""))
+    + item("other", "＋", t("Another step…"), "");
+  pop.classList.add("open"); pop.role = "menu";
+  const plug = row.querySelector(":scope > .setplug"), at = (plug || row).getBoundingClientRect(), x = at.left, y = at.bottom;
+  positionQuickAdd(pop, x, y);
+  const socket = ()=> row.querySelector(":scope > .setport") || settingSocket(n, port, row);
+  const spawn = (type, fields, name)=>{ const s = socket(), box = editor.getBoundingClientRect(); closeQuickAdd(); quickSpawn(type, n.x-40, (at.top-box.top-panY)/scale, "in", "text", s, fields, name); };
+  const back = ()=> setTimeout(()=> settingRows(n).find(r=> r.port===def.port)?.row.querySelector(":scope > .setplug")?.focus({ preventScroll:true }));   // its row can be a new one by then
+  pop.onclick = e=>{
+    const act = e.target.closest("button")?.dataset.act; if(!act) return;
+    if(act==="cut"){ closeQuickAdd(); wires.forEach(l=> removeLink(l.id)); back(); }
+    else if(act==="choice") spawn("choice", { options:values.join("\n"), selected:values.now }, listsShapes(def.options) ? t("Shape") : t(def.label).replace(/^./, c=> c.toUpperCase()));
+    else if(act==="text") spawn("text", { text:saved }, t(def.label).replace(/^./, c=> c.toUpperCase()));
+    else if(act==="other"){ const s = socket(); s.classList.add("offer"); openQuickAdd(x, y, s, true); }
+    else{ const src = byId(act.slice(4)); closeQuickAdd(); connect(src.id, nodeText(src), n.id, port); back(); }
+  };
+  pop.onkeydown = e=>{
+    const items = [...pop.querySelectorAll("button")], i = items.indexOf(document.activeElement), step = { ArrowDown:1, ArrowUp:-1 }[e.key];
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); closeQuickAdd(); back(); }
+    else if(step){ e.preventDefault(); items[(i+step+items.length)%items.length].focus(); }
+  };
+  pop.querySelector("button")?.focus({ preventScroll:true });
+  document.addEventListener("pointerdown", quickAddOutside);
+}
+// The text output of a step, if it has one. Not the two of a Decide with branches: they say which way to go.
+const nodeText = n=>{ const outs = outputsOf(n).filter(o=> o.type==="text"); return (outs.find(o=> o.name==="text") || (outs.length===1 && outs[0]))?.name; };
+// What a new Choice for a setting offers. For a shape the words every model understands, so that one Choice can drive a picture
+// and a video step; else the listed values. now: the one the card has.
+function settingChoices(def, saved){
+  let list = def.options.filter(o=> o[0]!=="").map(o=> def.time && /^\d+(\.\d+)?s?$/.test(o[0]) ? parseFloat(o[0])+" seconds" : o[0]), now = list.find(v=> v===saved || parseFloat(v)===parseFloat(saved) && def.time);
+  if(listsShapes(def.options)){
+    const side = v=>{ const d = optionShape(v); return d && (Math.abs(d.ar-1)<0.02 ? "square" : d.ar>1 ? "landscape" : "portrait"); }, sides = def.options.map(o=> side(o[0]));
+    list = ["landscape", "portrait", "square"].filter(s=> sides.includes(s)); now = side(saved);
+  }
+  if(list.length>60) list = [...new Set([now || list[0], ...list.slice(0, 59)])];
+  return Object.assign(list, { now:now || list[0] });
 }
 
 // Restore any saved per-field textarea heights so a stretched layout survives reload/share
@@ -10644,7 +11486,7 @@ async function withFittedPictures(n, inp){
     if(edge && edge<Math.max(size[0], size[1])) Object.assign(p, await encodePicture(p.url, PICTURE_ROOM, edge) || {});
   }
   const sounds = Object.keys(out).filter(k=> k!=="audio" && isVideoExtraPort(n.type, k) && /audio|video/.test(videoPortType(k))).map(k=> [k,""]);   // reference clips and sounds
-  for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""], ...sounds]){
+  for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["document","pdf_upload"], ["model",""], ...sounds]){
     if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
     // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
     const size = isLocalMedia(out[k]) || linked && k==="audio" ? (await urlToDataUrl(out[k]).catch(()=> "")).length : 0;
@@ -11930,7 +12772,7 @@ function droppedFileKind(file){
   if(/\.(gltf|ply)$/.test(name) || /^(model\/gltf\+json|model\/ply|application\/(x-)?ply)$/.test(type)) return "model3d";
   if(/\.glb$/.test(name) || type==="model/gltf-binary") return "model3d";
   if(/^image\//.test(type) || /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/.test(name)) return "image";
-  return "";
+  return documentKind(name, type) ? "document" : "";
 }
 function dropToast(x, y, msg){
   const el = document.createElement("div");
@@ -11955,7 +12797,7 @@ async function meshFormatOf(source, signal){
   const file = source instanceof Blob ? source : /^data:/.test(source) ? new Blob([dataUrlToBytes(source)]) : await (await fetch(source, {signal})).blob();
   const b = new Uint8Array(await file.slice(0, 400).arrayBuffer()), head = Array.from(b, c=> String.fromCharCode(c)).join("");
   const known = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
-    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(#.*\s+)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
+    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(?:#[^\n]*\n\s*)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
   if(known) return known;
   if(b.length>=84 && 84 + 50*new DataView(b.buffer).getUint32(80, true)===file.size) return "stl";
   return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
@@ -12161,9 +13003,19 @@ function mountGlbStage(n, host, source, which, opts){
   releaseGlb(n, which);
   host.innerHTML = `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>`;
   if(!src){ host.innerHTML = `<div class="glb-err">${esc(t("couldn’t show this model"))}</div>`; return; }
-  loadGlbViewer().then(V=>{
+  loadGlbViewer().then(async V=>{
     if(!host.isConnected) return;
     let handle = null;
+    // A file from here that has animations plays them. Everything else keeps the still viewer.
+    const held = typeof src==="string" ? (/^data:/.test(src) ? dataUrlToBytes(src) : null) : typeof Blob!=="undefined" && src instanceof Blob ? await src.arrayBuffer() : src;
+    let moves = false; try{ moves = !!held && V.animationClips(held).length > 0; }catch(_){}
+    const E = moves ? await loadNjsEngine() : null;
+    if(!host.isConnected) return;
+    if(E) try{
+      handle = E.modelStage(host, new Uint8Array(held.buffer || held, held.byteOffset || 0, held.byteLength), { label:t("3D model"), words:{ clip:t("animation"), play:t("Play"), pause:t("pause") } });
+      if(n) n[which==="in" ? "_glbIn" : "_glb"] = handle;
+      return;
+    }catch(_){ host.innerHTML = `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>`; }
     handle = V.mount(host, src, {
       // Idol's splat preview GLB is a Y-down point cloud; the viewer flips it
       // upright only when the preview belongs to an Idol 3D node.
@@ -12350,12 +13202,26 @@ document.addEventListener("drop", (e)=>{
   const files = [...(dt.files||[])];
   if(!files.length) return;
   if(!editor || !editor.contains(e.target)){ dropToast(e.clientX, e.clientY, "drop files on the canvas"); return; }
+  addFiles(files, e);
+});
+// Files copied elsewhere land in the middle of the view. In a text box, or with a dialog or panel open, a paste stays what it was.
+document.addEventListener("paste", (e)=>{
+  const files = [...(e.clipboardData?.files||[])];
+  if(!files.length || e.defaultPrevented || e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+    || [...document.querySelectorAll('dialog, [role="dialog"], #mpick')].some(d=> d.getClientRects().length)) return;
+  const ed = editor.getBoundingClientRect();
+  if(!ed.width) return;
+  e.preventDefault();
+  addFiles(files, { clientX:ed.left+ed.width/2, clientY:ed.top+ed.height/2 });
+});
+// One input step for each file. e: where on the screen.
+function addFiles(files, e){
   const pt = canvasDropPoint(e);
   const accepted = [];
   let bad = 0;
   for(const f of files){
     const kind = droppedFileKind(f);
-    if(kind!=="image" && kind!=="model3d"){ bad++; continue; }
+    if(!kind){ bad++; continue; }
     accepted.push({ f, kind });
   }
   const cardW = 300, gap = 28, row = accepted.length;
@@ -12377,6 +13243,10 @@ document.addEventListener("drop", (e)=>{
         save();
       });
       return node;
+    } else if(item.kind==="document"){
+      const node = addNode("dupload", x, y, {});
+      useDocument(node, item.f);
+      return node;
     } else {
       const node = addNode("mupload", x, y, {});
       item.f.arrayBuffer().then(buf=> putGlbBytes(node, buf, item.f.name)).catch(()=> dropToast(e.clientX, e.clientY, "couldn’t read that file"));
@@ -12384,8 +13254,8 @@ document.addEventListener("drop", (e)=>{
     }
   });
   if(added.length) revealAddedNode(...added);
-  if(bad) dropToast(e.clientX, e.clientY, "Drop an image, .glb, .gltf or .ply file");
-});
+  if(bad) dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a .glb, .gltf or .ply file.");
+}
 
 // Inpaint node: a source image (uploaded/captured inline, OR wired in) with a mask over it (brushed
 // inline, OR wired in as a B/W image). The visible overlay strokes translucent red so the selection is
@@ -12705,6 +13575,26 @@ function mountFileUpload(n, field){
   });
 }
 
+async function useDocument(n, file){
+  try{
+    const url = await readDocument(file);
+    if(byId(n.id)!==n) return;
+    n.fields.document = url;
+    if(n.el) n.el.querySelector("[data-uprev]").innerHTML = documentPreview(url);
+    redraw(); save();
+    const problem = documentProblem(n, graph.links);
+    if(problem) toast(problem, "warn");
+  }catch(e){ toast(e.message, "err"); }
+}
+function mountDocument(n){
+  const prev = n.el.querySelector("[data-uprev]"), input = n.el.querySelector("[data-upfile]"), button = n.el.querySelector("[data-up]");
+  button.addEventListener("pointerdown", e=> e.stopPropagation());
+  button.onclick = e=>{ e.stopPropagation(); input.click(); };
+  input.addEventListener("change", ()=>{ if(input.files?.[0]) useDocument(n, input.files[0]); input.value = ""; });
+  prev.addEventListener("dragover", e=> e.preventDefault());
+  prev.addEventListener("drop", e=>{ const file = e.dataTransfer?.files?.[0]; e.preventDefault(); e.stopPropagation(); if(file) useDocument(n, file); });
+}
+
 function deleteNodes(ids){
   const nodes = [...ids].map(byId).filter(Boolean);
   if(!nodes.length) return;
@@ -12723,7 +13613,7 @@ function removeNode(id){
   pushUndo();
   // downstream image/clip inputs this node feeds — they must recompact so no hole is left behind
   const affected = [...new Set(graph.links
-    .filter(l=> l.from.node===id && (IMG_PORT_RE.test(l.to.port) || EDIT_IMG_RE.test(l.to.port) || VID_PORT_RE.test(l.to.port) || AUD_PORT_RE.test(l.to.port))).map(l=> l.to.node))];
+    .filter(l=> l.from.node===id && (IMG_PORT_RE.test(l.to.port) || EDIT_IMG_RE.test(l.to.port) || VID_PORT_RE.test(l.to.port) || AUD_PORT_RE.test(l.to.port) || MESH_PORT_RE.test(l.to.port))).map(l=> l.to.node))];
   // …and video cards it feeds a reference, end frame or model
   const fed = [...new Set(graph.links.filter(l=> l.from.node===id).map(l=> l.to.node))];
   graph.links = graph.links.filter(l=> l.from.node!==id && l.to.node!==id);
@@ -12735,7 +13625,7 @@ function removeNode(id){
   if(selected===n) selected=null;
   if(typeof multiSel!=="undefined") multiSel.delete(id);
   if(typeof dropTextureDrawings==="function") dropTextureDrawings();
-  for(const aid of affected){ const an = byId(aid); if(an){ recompactImageLinks(an); refreshImageInputs(an); recompactVideoLinks(an); refreshVideoInputs(an); } }
+  for(const aid of affected){ const an = byId(aid); if(an){ recompactImageLinks(an); refreshImageInputs(an); recompactVideoLinks(an); refreshVideoInputs(an); if(typeof refreshDocumentInput==="function") refreshDocumentInput(an); } }
   if(typeof refreshPickedModel==="function") for(const fid of fed){ const fn = byId(fid); if(fn){ recompactRefLinks(fn); refreshPickedModel(fn); } }
   refreshPortFills();   // a textarea fed by the removed node is now unwired — unlock it (don't leave it disabled)
   // endpoint previews read graph.links — repaint any endpoint whose wires just changed
@@ -12821,9 +13711,24 @@ function fmtPollHeadline(label, st, ms){
   const stLow = String(st||"…").toLowerCase();
   return `${label} ${clock} · ${stLow}`;
 }
+// Game, Draw 2D and Build 3D take minutes. The library's panel shows the stage, the time, the code as it grows and
+// what the playtest sees. The run strip gets the same in one line.
+function setNodeLive(n, info, E){
+  if(!n.el || n.el.dataset.status!=="run" || !E.livePanel) return;
+  if(n._runT0==null) n._runT0 = Date.now();
+  if(!n._live?.host.isConnected){
+    const r = n.el.querySelector(".result"), host = document.createElement("div");
+    r.classList.add("show"); r.replaceChildren(host);
+    n._live = { host, panel:E.livePanel(host, { type:n.type, t, since:n._runT0 }) };
+  }
+  n._live.panel.update(info);
+  n._runMsg = E.liveLine(info, n.type, t);
+  paintRunLive();
+}
 // meta: { runId, polledAt, statusUrl?, kind? } — kind "video"|"audio" picks the status URL shape.
 function setNodeProgress(n, msg, meta){
   if(!n.el) return;
+  if(n._live?.host.isConnected) return;   // the panel says it better
   if(n._runT0==null) n._runT0 = Date.now();
   n._runMsg = msg;
   if(meta && meta.runId){
@@ -13013,6 +13918,39 @@ function showResult(n){
     window.NanoodleEngine?.watchLocalVideo?.(r.querySelector("video"));
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.video, `noodle-${n.id}.mp4`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
+  } else if(preview==="craft"){
+    // A drawing or a 3D model that a chat model wrote as code: it plays its clips here.
+    const is3d = n.type==="build3d", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
+    if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
+    const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
+    r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
+      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
+      <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
+      ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
+    r.querySelector("[data-dl]").onclick = ()=> downloadUrl(main, `noodle-${n.id}.${is3d ? "glb" : "png"}`);
+    const sheet = r.querySelector("[data-sheet]"), layout = r.querySelector("[data-layout]"), stage = r.querySelector(".craftstage");
+    if(sheet) sheet.onclick = ()=> downloadUrl(n.out.sheet, `noodle-${n.id}-sheet.${is3d ? "jpg" : "png"}`);
+    if(layout) layout.onclick = ()=> downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(n.out.layout), `noodle-${n.id}-layout.json`);
+    const moves = is3d || n.out.layout && Object.values(JSON.parse(n.out.layout).clips).some(c=> c.frames>1);
+    if(moves) Promise.all([loadNjsEngine(), sample ? fetch(sample).then(f=> f.ok ? f.arrayBuffer() : null) : main]).then(([E, model])=>{
+      if(!E || !model || !stage.isConnected) return;
+      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
+    }).catch(()=>{});
+  } else if(preview==="game"){
+    const sample = !n.out?.game && GAME_SAMPLE_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    if(!n.out?.game && !sample){ r.classList.remove("show"); r.innerHTML=""; return; }
+    const html = async ()=> sample ? (await fetch(sample+".html")).text() : gameText(n.out.game), report = n.out?.report || "";
+    const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length;
+    const more = [["map","map"],["cast","characters"]].filter(([k])=> n.out?.[k]);
+    r.innerHTML = `<div class="gamestage"><img src="${esc(sample ? sample+".jpg" : n.out.image||"")}" alt="${esc(t("the start of the game"))}"/><button data-play>▶ ${esc(t("Play"))}</button></div>
+      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : `<div class="gamestate" data-finished="${finished}">${esc(finished ? t("Finished. The game was played to its end and won.") : t("Not finished. Checks that failed: {n}. Run again or raise the repairs.").replace("{n}", left))}</div>`}
+      <div class="acts"><button data-full>⛶ ${esc(t("full screen"))}</button><button data-dl>⬇ ${esc(t("save game"))}</button></div>
+      ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Map, characters and report"))}</summary>${more.map(([k,l])=>`<img src="${esc(n.out[k])}" alt="${esc(t(l))}"/>`).join("")}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
+    const stage = r.querySelector(".gamestage"), play = async ()=> gameFrame(stage, await html());
+    r.querySelector("[data-play]").onclick = play;
+    r.querySelector("[data-full]").onclick = async ()=>{ const f = stage.querySelector("iframe") || await play(); try{ await stage.requestFullscreen(); }catch(_){} f.focus(); };
+    r.querySelector("[data-dl]").onclick = async ()=> downloadUrl(sample ? sample+".html" : n.out.game, `noodle-${n.id}.html`);
   } else if(preview==="model3d"){
     const remote = n.out && n.out.model;
     const sample = !remote && n.fields && n.fields.sample;
@@ -13055,11 +13993,12 @@ function showResult(n){
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    const thinking = n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
-    r.innerHTML = thinking + `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
+    const rows = preview==="split" && Object.entries(n.out || {}), text = rows ? splitSummary(n.out) : n.out.text ?? "";
+    const thinking = !rows && n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
+    r.innerHTML = thinking + `<div class="rtext">${rows?.length>1 ? rows.map(([k, v])=> `<b>${esc(k)}</b>\n${esc(v)}`).join("\n\n") : esc(text)}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
       const b=e.currentTarget, o=b.textContent;
-      b.textContent = await copyText(n.out.text ?? "") ? t("✓ copied") : t("copy failed");
+      b.textContent = await copyText(text) ? t("✓ copied") : t("copy failed");
       setTimeout(()=> b.textContent=o, 1200);
     };
   }
@@ -13093,6 +14032,8 @@ function colorForType(tp){
   if(tp==="video") return getCss("--video-port");
   if(tp==="audio") return getCss("--audio-port");
   if(tp==="model3d") return getCss("--model3d-port");
+  if(tp==="game") return getCss("--game-port");
+  if(tp==="document") return getCss("--document-port");
   return getCss("--text-port");
 }
 function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
@@ -13213,6 +14154,8 @@ function removeLink(id){
   if(tn?.type==="inpaint") rerenderNode(tn);                   // restore upload/brush UI when a port is unwired
   if(tn && NODE_TYPES[tn.type]?.modelKind) updateNodePrice(tn);   // chip: drop the LoRA per-ref surcharge when a ref unwires
   if(l?.to.port==="model") refreshPickedModel(tn);             // the typed model runs again
+  else if(tn && typeof isSettingPort==="function" && isSettingPort(tn.type, l.to.port)) refreshWiredSettings(tn);   // and the saved setting
+  if(l?.to.port==="document") refreshDocumentInput(tn);        // a port kept only for this wire goes with it
   redraw(); refreshPortFills();                                // …then draw wires to the new ports
   // the Custom endpoint's live POST preview reads graph.links — repaint it when a wire
   // is detached (typeof guard: check harnesses may extract removeLink() alone)
@@ -13286,6 +14229,7 @@ function refreshPortFills(){
       }
     }
   }
+  if(typeof dressSettings==="function") for(const n of graph.nodes) if(wiresSetting(n) || n.el?.querySelector(".setport")) dressSettings(n);
   // Only unconnected ports can offer the keyboard shortcut for adding a step.
   if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
@@ -13573,7 +14517,7 @@ function compatiblePorts(dir, ptype, skipNode){
 }
 function nearestPort(x, y, ports){
   let best=null, bd=MAG*MAG;
-  for(const p of ports){ const c=portCenter(p); const d=(c.x-x)**2+(c.y-y)**2; if(d<bd){ bd=d; best={p,c}; } }
+  for(const p of ports){ const c=portCenter(p); const d=(c.x-x)**2+(c.y-y)**2; if(d<bd && (d<24*24 || !p.classList?.contains("setport"))){ bd=d; best={p,c}; } }   // a setting pulls only from close by: aiming loosely means the prompt
   return best;
 }
 function startWire(port, e){
@@ -13600,12 +14544,13 @@ function startWire(port, e){
     }
   }
   if(!pickup) prepareBranches(wireBranchQuery(anchor));   // ready by the time the wire is dropped
+  if(adir==="out" && ptype==="text" && typeof offerSettingSockets==="function") offerSettingSockets(anode);
   if(adir==="out" && typeof refreshLetteringCards==="function") refreshLetteringCards(ptype);
   const fixed = portCenter(anchor);
   let targets = compatiblePorts(adir, ptype, anode);
   if(anchor.dataset.port==="images" && sendsSeveral(anode)) targets = targets.filter(p=> takesSeveral(byId(p.dataset.node), p.dataset.port));
   targets.forEach(p=> p.classList.add("compatible"));   // glow every valid destination, by type
-  applyPortHighlight(targets, anchor);                  // · 21: likely / fit rings + soft-dim from gallery priors
+  applyPortHighlight(targets.filter(p=> !p.classList.contains("setport")), anchor);   // · 21: likely / fit rings + soft-dim from gallery priors
   tempWire = { x1:fixed.x, y1:fixed.y, x2:fixed.x, y2:fixed.y };
   let snap = null;
   const move = (ev)=>{
@@ -13613,7 +14558,8 @@ function startWire(port, e){
     const ed = editor.getBoundingClientRect();
     let mx = ev.clientX-ed.left, my = ev.clientY-ed.top;
     if(snap) snap.p.classList.remove("snap");
-    snap = nearestPort(mx, my, targets);             // magnetism: pull toward the closest compatible port
+    const row = document.elementFromPoint?.(ev.clientX, ev.clientY)?.closest(".setrow"), own = row && targets.find(p=> p.parentElement===row);
+    snap = own ? { p:own, c:portCenter(own) } : nearestPort(mx, my, targets);   // magnetism: the setting under the pointer, else the closest compatible port
     if(snap){ snap.p.classList.add("snap"); mx = snap.c.x; my = snap.c.y; }
     tempWire.x2 = mx; tempWire.y2 = my;
     redraw();
@@ -13627,6 +14573,7 @@ function startWire(port, e){
       p.classList.remove("compatible","snap","likely","fit","dim");
       if(p.dataset.sugTitle){ p.removeAttribute("title"); delete p.dataset.sugTitle; }
     });
+    if(typeof endSettingOffer==="function") endSettingOffer();
   };
   const cancel = (ev)=>{
     if(ev.pointerId!==id) return;
@@ -13751,6 +14698,7 @@ function connect(fromNode, fromPort, toNode, toPort){
   if(tn?.type==="inpaint") rerenderNode(tn);   // reflect wired source/mask in the body
   if(tn && NODE_TYPES[tn.type]?.modelKind) updateNodePrice(tn);   // chip: LoRA per-ref surcharge moves with the wire
   if(toPort==="model") refreshPickedModel(tn);
+  else if(typeof isSettingPort==="function" && tn && isSettingPort(tn.type, toPort)) refreshWiredSettings(tn);
   redraw(); refreshPortFills();
   // the Custom endpoint's live POST preview reads graph.links — repaint it when a wire
   // lands, or dest/req still show the pre-wire target (typeof guard: check harnesses
@@ -13787,7 +14735,9 @@ function nodeAcceptsType(k, type){
   if((t.inputs||[]).some(p=> p.type===type)) return true;
   if(type==="image" && t.imageInputs) return true;
   if(type==="video" && (t.videoInputs || t.videoInput)) return true;
+  if(type==="document" && t.documentInput) return true;
   if(type==="audio" && (t.audioInputs || t.audioInput)) return true;
+  if(type==="model3d" && t.meshInputs) return true;
   if(type==="text"  && bodyHasTextField(k)) return true;
   return false;
 }
@@ -13814,6 +14764,8 @@ function socketsForDrop(k, dir, ptype){
     if(ptype==="image" && NODE_TYPES[k].imageInputs && !names.includes("image")) names.push("image");
     if(ptype==="video" && (NODE_TYPES[k].videoInputs || NODE_TYPES[k].videoInput) && !names.includes("video")) names.push("video");
     if(ptype==="audio" && (NODE_TYPES[k].audioInputs || NODE_TYPES[k].audioInput) && !names.includes("audio")) names.push("audio");
+    if(ptype==="model3d" && NODE_TYPES[k].meshInputs && !names.includes("mesh")) names.push("mesh");
+    if(ptype==="document" && NODE_TYPES[k].documentInput && !names.includes("document")) names.push("document");
     if(ptype==="text" && bodyHasTextField(k) && !names.includes("prompt")) names.push("prompt");
     return names;
   }
@@ -13971,7 +14923,8 @@ function positionQuickAdd(pop, x, y, origin){
 function quickAddOutside(e){ if(!$("quickadd").contains(e.target)) closeQuickAdd(); }
 function closeQuickAdd(){
   const pop = $("quickadd"); if(!pop || !pop.classList.contains("open")) return;
-  pop.classList.remove("open"); pop.innerHTML = ""; pop.onkeydown = null;
+  pop.classList.remove("open"); pop.innerHTML = ""; pop.onkeydown = pop.onclick = pop.role = null;
+  if(typeof endSettingOffer==="function") endSettingOffer();
   pop.style.minWidth = pop.style.width = pop.style.maxHeight = "";
   tempWire = null; redraw();
   document.removeEventListener("pointerdown", quickAddOutside);
@@ -14022,6 +14975,13 @@ function ensureModelForInput(n, type){
       updateNodePrice(n); refreshVideoInput(n); save();
     }
   }
+  if(type==="document" && t.documentInput && t.modelKind){
+    const m = fit(t.documentInput);
+    if(m){
+      n.fields.model = m.id; syncModelPickUI(n, m.id);
+      updateNodePrice(n); refreshDocumentInput(n); save();
+    }
+  }
   if(n.type==="model3d" && (type==="text" || type==="image")){
     const mods = model3dInputMods(n.fields.model);
     const id = (type==="text" && !mods.text) ? MODEL3D_TEXT_DEFAULT
@@ -14033,7 +14993,7 @@ function ensureModelForInput(n, type){
     }
   }
 }
-function quickSpawn(typeKey, wx, wy, dir, type, originPort){
+function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
   // Picking one row creates one connected pair: Undo should remove that whole choice.
   try{ claimInitialCanvas(); }catch(_){}
   const wasMuted = undoMuted;
@@ -14042,8 +15002,9 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
     // place the card so its relevant edge sits near the drop point (downstream to the right, source to the left)
     const x = originPort ? (dir==="out" ? wx + 8 : wx - 232) : wx;
     const y = originPort ? wy - 24 : wy;
-    const fields = typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined;
+    const fields = preset || (typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined);
     const n = addNode(typeKey, Math.round(x), Math.round(y), fields);
+    if(name){ n.name = name; const label = n.el.querySelector(".node-name"); if(label) label.value = name; }
     separateOnAdd(n, { x: Math.round(x), y: Math.round(y) });
     rememberAdd(typeKey);
     select(n);
@@ -14052,7 +15013,7 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
       const opp = dir==="out" ? "in" : "out", sel = `.port[data-dir="${opp}"][data-ptype="${type}"]`;
       let ports = [...n.el.querySelectorAll(sel)];
       // A disabled socket may need a compatible model before the wire can land.
-      if(dir==="out" && !ports.some(p=> !p.classList.contains("disabled")) && (ports.length || n.type==="model3d")){
+      if(dir==="out" && !ports.some(p=> !p.classList.contains("disabled")) && (ports.length || n.type==="model3d" || type==="document")){
         ensureModelForInput(n, type);
         ports = [...n.el.querySelectorAll(sel)];
       }
@@ -14060,6 +15021,8 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
       // When adding an upstream source, prefer its like-named output. Slice 3D
       // can supply either a sheet or an ordinary image preview on image wires.
       const namedOutput = dir==="in" && (ports.find(p=> p.dataset.port===originPort.dataset.port) || ports.find(p=> p.dataset.port===type));
+      // Draw 2D can only change a drawing of its own kind. Any other picture shows it what to draw.
+      if(n.type==="draw2d" && type==="image" && byId(originPort.dataset.node)?.type!=="draw2d") ports = ports.filter(p=> p.dataset.port!=="drawing");
       const target = namedOutput || ports.find(p=> p.dataset.port==="prompt") || ports.find(p=> !p.classList.contains("filled")) || ports[0];
       if(!target) return false;
       const out = dir==="out" ? originPort : target, inn = dir==="out" ? target : originPort;
@@ -14097,7 +15060,7 @@ function selectedBranchQuery(){
 }
 // Outputs that depend on a node's settings. Undefined means the outputs its type always has.
 function branchOutputs(n){
-  if(n.type==="vframes" || n.type==="endpoint") return outputsOf(n).map(o=>[o.name, o.type]);
+  if(n.type==="vframes" || n.type==="endpoint" || n.type==="split") return outputsOf(n).map(o=>[o.name, o.type]);
   if(n.type==="render3d") return n.fields.mode==="video" ? [["video","video"]] : [["image","image"]];
   if(n.type==="sprite-stack-render" && !mediaToggle(n.fields.turntable, false)) return [["image","image"]];
 }
@@ -14152,6 +15115,7 @@ function modelOpensSocket(type, model, port){
   if(port==="image" && t.charInput) return modelTakesCharacter(n) && !videoTakesBackground(n);
   if(port==="audio" && t.audioInput) return !!m?.[t.audioInput];
   if(port==="video" && t.videoInput) return !!m?.[t.videoInput];
+  if(port==="document" && t.documentInput) return !!m?.[t.documentInput];
   return true;
 }
 // A model for each new node that has every socket the branch wires. Null when one cannot be found.
@@ -14738,7 +15702,7 @@ editor.addEventListener("click", e=>{
 editor.addEventListener("toggle", e=>{
   const d = e.target;
   if(d.tagName==="DETAILS" && !d.open &&
-     [...d.querySelectorAll(".fieldport")].some(p=> graph.links.some(l=> l.to.node===p.dataset.node && l.to.port===p.dataset.port))){
+     [...d.querySelectorAll(".fieldport, .setport")].some(p=> graph.links.some(l=> l.to.node===p.dataset.node && l.to.port===p.dataset.port))){
     d.open = true;
     return;
   }
@@ -15452,7 +16416,7 @@ function nodeSig(n, inp){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -15568,10 +16532,11 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
     // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
     // answer alone and read the thinking from the reply (see thinking() below).
-    chat: async (messages, model, opts)=>{
+    // onText hears the answer grow: Game, Draw 2D and Build 3D show their code while the model writes it.
+    chat: async (messages, model, opts, onText)=>{
       const show = !!(opts && opts.showThinking);
       if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
-      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io);
+      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, onText ? { ...io, onText } : io);
       if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
       return text;
     },
@@ -15614,6 +16579,8 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     catalog: null,   // filled per run by njsRunFor (async prefetch, then cached)
     maskToSource: (mask, source)=> maskToSource(mask, source),   // canvas compositor — handles JPEG/WebP sources
     progress: (msg)=> setNodeProgress(n, msg),
+    live: (info)=> setNodeLive(n, info, E),
+    patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D and Build 3D
   };
 }
 // The delegated run for this node, or null → the built-in runner runs. Takes the resolved
@@ -15644,7 +16611,8 @@ function njsRunFor(type, rn, inp, n){
   if(type==="edit" && IMG_INPUT_ROLES[rn.fields.model]) return null;
   // LLM video port (video_input models): the library's llm runner has no video_url part yet, so a
   // delegated run would silently drop the wired clip. Stay built-in whenever a video is wired.
-  if(type==="llm" && inp && inp.video) return null;
+  // The same goes for a document.
+  if(type==="llm" && inp && (inp.video || inp.document)) return null;
   // Preset-only avatars (catalog image_to_video false, e.g. HeyGen Avatar V): the built-in lipsync
   // runner skips the portrait; the library's runner still demands one and would forward it. Stay built-in.
   if(type==="lipsync"){ const am = catItem("video", rn.fields.model); if(am && !am.i2v) return null; }
@@ -15764,8 +16732,9 @@ function declaresWireOutput(n, port, routed){
 // Known field overrides, including runtime settings in hand-authored workflows
 // that do not have an inline socket in every canvas view.
 const WIRE_INPUT_FIELDS = {
-  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model",
-  join:"sep", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
+  join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
@@ -15794,12 +16763,15 @@ function declaresWireInput(n, port){
   if(n.type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
   if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
+  if(t.meshInputs && MESH_PORT_RE.test(port)) return true;
   if(isVideoExtraPort(n.type, port)) return true;
   if(t.audioInput && port==="audio") return true;
   if(t.videoInput && port==="video") return true;
+  if(t.documentInput && port==="document") return true;
   if(t.charInput && port==="image") return true;
   if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
   if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
+  if(typeof isSettingPort==="function" && isSettingPort(n.type, port)) return true;
   return Object.hasOwn(WIRE_INPUT_FIELDS, n.type) && WIRE_INPUT_FIELDS[n.type].split(" ").includes(port);
 }
 function invalidWireMessage(links, byId, ids){
@@ -15909,20 +16881,20 @@ function neverOneWire(plan, order){
   }
   return stuck.get([...stuck.keys()].find(id=> !fine.has(id))) || null;
 }
-// What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
+// What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step or Document input
 // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
 // just says whether the step runs. For another Decide such an answer is no text to judge or pass on.
 // mode is a custom endpoint's: its text input stands in for the prompt, except in JSON mode, which has no prompt box.
 function typedFieldStays(n, l, src, out, mode){
   const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
-  if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
+  if(/^(text|dupload)$/.test(src.type) && l.from.port==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
   if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
   const typed = n.fields?.[port];
-  return (n.type==="decide" && port==="text") || (typeof typed==="string" && !!typed.trim());
+  return (n.type==="decide" && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
+  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -16009,6 +16981,17 @@ async function runGroup(seedIds, ctx){
     new Set([...seedSet, to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", refused); });
     return;
   }
+  const wrong = typeof wiredSettingTrouble==="function" && wiredSettingTrouble(ids);
+  if(wrong){
+    new Set([...seedSet, wrong.id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", wrong.text); });
+    return;
+  }
+  for(const id of typeof documentProblem==="function" ? ids : []){
+    const problem = documentProblem(byId(id), graph.links.filter(l=> ids.has(l.to.node)));
+    if(!problem) continue;
+    new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
+    return;
+  }
   for(const id of typeof missingVideoInput==="function" ? ids : []){
     const missing = missingVideoInput(plannedModel(byId(id)));
     if(!missing) continue;
@@ -16044,6 +17027,15 @@ async function runGroup(seedIds, ctx){
       catch(err){ asked.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
       if(ctl.signal.aborted){ asked.forEach(id=> setStopped(byId(id))); return; }
       if(stop){ asked.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
+    }
+    // How the text on a wire into a setting reads depends on the model: wait for its list, and stop when it doesn't come.
+    const unlisted = typeof unlistedKinds==="function" ? unlistedKinds(ids) : [];
+    if(unlisted.length){
+      seedSet.forEach(id=> setStatus(byId(id), "run"));
+      await Promise.all(unlisted.map(kind=> refreshCatalog(kind).catch(()=>false)));
+      if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
+      const stop = unlistedKinds(ids).length ? { text:unreadSetting() } : wiredSettingTrouble(ids);
+      if(stop){ new Set([...seedSet, stop.id]).forEach(id=>{ if(byId(id)) setStatus(byId(id), "error", stop.text); }); return; }
     }
     const { order, cyclic } = topoOrder(ids);
     let branches = null;
@@ -16136,6 +17128,9 @@ async function runGroup(seedIds, ctx){
         if(t.audioInputs) for(const l of activeLinks){
           if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
         }
+        if(t.meshInputs) for(const l of activeLinks){
+          if(l.to.node===id && MESH_PORT_RE.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
+        }
         // the single audio port on audio-input chat models → read by run() as inp.audio
         if(t.audioInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="audio") inp.audio = byId(l.from.node)?.out?.[l.from.port];
@@ -16143,6 +17138,9 @@ async function runGroup(seedIds, ctx){
         // the single video port on video-input chat models → read by run() as inp.video
         if(t.videoInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="video") inp.video = byId(l.from.node)?.out?.[l.from.port];
+        }
+        if(t.documentInput) for(const l of activeLinks){
+          if(l.to.node===id && l.to.port==="document") inp.document = byId(l.from.node)?.out?.[l.from.port];
         }
         // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
         // through withVideoWires, but ONLY those of the picked model. refusedWire already stopped a known model that
@@ -16168,15 +17166,17 @@ async function runGroup(seedIds, ctx){
         // so endpointResolveTarget can join them onto the typed host. Stomping fields.url with
         // "/post" (the generic override path) makes Run reject the gallery $0 httpbingo echo as
         // "URL isn't allowed" even though the live POST preview already shows the joined URL.
-        const fieldOverrides = {};
+        const fieldOverrides = {}, settings = {};
         for(const l of activeLinks){
           if(l.to.node!==id || t.inputs.some(p=>p.name===l.to.port)) continue;
           if(n.type==="decide" && l.to.port==="branch") continue;
           if(imgRe && imgRe.test(l.to.port)) continue;   // image ports aren't text-field overrides
           if(t.videoInputs && VID_PORT_RE.test(l.to.port)) continue;   // clip ports aren't text-field overrides
           if(t.audioInputs && AUD_PORT_RE.test(l.to.port)) continue;
+          if(t.meshInputs && MESH_PORT_RE.test(l.to.port)) continue;
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
+          if(t.documentInput && l.to.port==="document") continue;
           if(t.modelKind==="video" && isVideoExtraPort(n.type, l.to.port)) continue;   // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
           if((t.backgroundInput && l.to.port==="background") || (t.keyframeInput && l.to.port==="keyframe")) continue;
@@ -16191,7 +17191,8 @@ async function runGroup(seedIds, ctx){
             inp[l.to.port] = v;
             continue;
           }
-          fieldOverrides[l.to.port] = v;
+          if(typeof isSettingPort==="function" && isSettingPort(n.type, l.to.port)) settings[l.to.port] = v;
+          else fieldOverrides[l.to.port] = v;
         }
         if(n.type==="upload" && n.fields.texture && !n.fields.image) redrawTexture(n);   // again, if it failed before
         if(n._texture){   // an Image input still drawing its shared texture. Stop ends the wait; the drawing carries on.
@@ -16199,7 +17200,12 @@ async function runGroup(seedIds, ctx){
           if(ctl.signal.aborted || (stoppedSeeds.has(id) && seedSet.has(id))){ failed.add(id); setStopped(n); return; }
         }
         const run0 = Object.keys(fieldOverrides).length ? { ...n, fields:{...n.fields, ...fieldOverrides} } : n;
-        let rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel) } : run0;
+        let rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel, n.fields.model) } : run0;
+        if(Object.keys(settings).length){   // read as the control would hold them; a text that fits nothing stops this step alone
+          rn0 = { ...rn0, fields:{ ...rn0.fields } };
+          const wrong = Object.values(fillWiredSettings(n.type, rn0.fields, settings, settingKit(n.type, rn0.fields.model)).bad)[0];
+          if(wrong){ failed.add(id); setStatus(n, "error", wrong); return; }
+        }
         if(t.modelKind==="video"){
           const bad = videoInputError(n.type, catItem("video", rn0.fields.model), rn0.fields.modelOpts, inp);
           if(bad){ failed.add(id); setStatus(n, "error", bad); return; }
@@ -16320,6 +17326,7 @@ async function runGroup(seedIds, ctx){
               const dn = l.from.node===n.id ? byId(l.to.node) : null;
               if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
               if(dn && l.to.port==="model" && before?.[l.from.port]!==out[l.from.port]) refreshPickedModel(dn);   // an LLM or Decide just named this card's model
+              if(dn && typeof isSettingPort==="function" && isSettingPort(dn.type, l.to.port)) refreshWiredSettings(dn);   // or one of its settings
               if(dn?.type==="endpoint" && (l.to.port==="mode" || l.to.port==="url")) refreshEndpointUI(dn);
             }
           }
@@ -16729,6 +17736,11 @@ const CTX = {
     if(opts.audioDataUrl) body.audioDataUrl = opts.audioDataUrl;
     if(opts.lora) Object.assign(body, opts.lora);        // LoRA params (lora_url_1.. for LTX video)
     if(opts.extra) Object.assign(body, opts.extra);      // per-model catalog options (preset/style/effect/…)
+    // What this step sends by itself wins over a copy saved in modelOpts, which no card shows. A link and a file are two names for one thing.
+    for(const names of [["imageDataUrl"], ["last_image"], ["videoUrl","videoDataUrl"], ["audioUrl","audioDataUrl"]]){
+      const own = names.map(k=> ({ ...opts, imageDataUrl })[k]);
+      if(own.some(Boolean)) names.forEach((k, i)=>{ if(own[i]) body[k] = own[i]; else delete body[k]; });
+    }
     // Node-owned dims win AGAIN after extra: ⚙️ modelOpts can still carry duration/resolution/aspect
     // (stale saved graphs, describe-copilot, hand-edited JSON) even though the UI no longer surfaces
     // those knobs. extra used to clobber dims here → the API billed the modelOpts duration while the
@@ -17592,7 +18604,7 @@ async function audioSourceOpts(url){
 // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
 function withSoundUse(n, links, byId){
   const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
-  const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+  const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack|mixaudio|vlettering)$/.test(u)) ? "fit" : "full";
   return { ...n, fields:{ ...n.fields, sound } };
 }
 // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
@@ -19228,7 +20240,7 @@ addEventListener("keydown", (e)=>{
 /* ======================================================================
    ADD-NODE MENU
    ====================================================================== */
-const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Notes"];   // section order in the Add-node menu
+const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Game","Notes"];   // section order in the Add-node menu
 // First-timers (no add history yet) open onto this compose-a-wow shortlist instead of the full 20-row wall.
 const ADD_STARTERS = ["text","llm","image","tvideo","upload","edit"];
 // Recently-added node types, most-recent first. On-device only (localStorage) — never sent anywhere (no-analytics promise).
@@ -19941,7 +20953,7 @@ function serializeGraph(){
 // A graph for handing off to others: uploaded media inputs are the sharer's own
 // data, so blank them out of share links and exported apps. (Local autosave AND the
 // 💾 Save-file backup keep them — a backup that drops your own photos is worthless.)
-const UPLOAD_FIELD = { upload:"image", aupload:"audio", vupload:"video", mupload:"model" };
+const UPLOAD_FIELD = { upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document" };
 function shareableGraph(graph){          // no arg → the canvas; pass a stored app's graph to blank that instead
   const g = graph || serializeGraph();
   g.nodes = (g.nodes||[]).map(n => {
@@ -19971,13 +20983,15 @@ function stripInjectedMedia(n){
   // data:/blob: are real local uploads. examples/… is a committed same-origin asset
   // (the product-shot card). Anything else on a media field is a remote beacon.
   const ok = (v)=> typeof v==="string" && !!v && (SAFE_MEDIA_RE.test(v) || (/^examples\/[A-Za-z0-9_./-]+$/.test(v) && v.indexOf("..")<0));
-  const f = UPLOAD_FIELD[n.type];                                   // upload→image, aupload→audio, vupload→video, mupload→model
+  const f = UPLOAD_FIELD[n.type];                                   // upload→image, aupload→audio, vupload→video, mupload→model, dupload→document
   if(f && n.fields[f] && !ok(n.fields[f])) n.fields[f] = "";
   if(n.type==="inpaint") for(const k of ["image","mask"])           // source photo + brushed mask, both data: locally
     if(n.fields[k] && !ok(n.fields[k])) n.fields[k] = "";
   // fields.sample is a teaching GLB, not an upload. Only a committed examples/*.glb
   // may stay; an https sample would fetch on open and beacon the viewer.
-  if(n.type==="model3d" && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
+  if(n.type==="draw2d") delete n.fields.sample;
+  if((n.type==="model3d" || n.type==="build3d") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
@@ -20063,7 +21077,7 @@ function applyGraphData(d, opts){
     const unsupportedTargets = new Set(graph.links.filter(l=>unsupportedIds.has(l.from.node)).map(l=>l.to.node));
     graph.nodes.forEach(n=>{
       if(!unsupportedTargets.has(n.id)){ recompactImageLinks(n); recompactVideoLinks(n); recompactRefLinks(n); }
-      refreshImageInputs(n); refreshVideoInputs(n);
+      refreshImageInputs(n); refreshVideoInputs(n); refreshDocumentInput(n);
       if(n.type==="model3d") refreshModel3dPorts(n);
     });
     // Restore frame ports required by existing links. An explicit field edit can still remove them.
@@ -20128,7 +21142,7 @@ function save(){
       if(typeof wsSaveCanvas==="function") wsSaveCanvas(json);
       else (typeof workspaceStorage==="object" ? workspaceStorage : localStorage).setItem("noodle_graph", json);
     }
-    catch(e){ flash("couldn’t autosave — a photo, audio clip, or 3D file may be too large for local storage"); return; }
+    catch(e){ flash("couldn’t autosave — an uploaded file may be too large for local storage"); return; }
     saveT = null;
     if(edit.hash && location.hash===edit.hash) history.replaceState({}, "", location.pathname + location.search);
   }, 250);
@@ -23919,7 +24933,7 @@ addEventListener("message", e=>{
         try{ if(canvasJson && typeof reapplyWorkspaceGraph==="function") reapplyWorkspaceGraph(canvasJson, stash); }catch(_){}
       }
     }
-    if(ok){ try{ setPendingApp(e.data.appId, e.data.title); }catch(_){ flash("couldn’t autosave — a photo, audio clip, or 3D file may be too large for local storage"); } }
+    if(ok){ try{ setPendingApp(e.data.appId, e.data.title); }catch(_){ flash("couldn’t autosave — an uploaded file may be too large for local storage"); } }
     closeAppModal();
   }
   else if(e.data.type==="__appactionwaiting__" && appRequest?.serial===e.data.serial){
@@ -24104,6 +25118,9 @@ const EXAMPLE_STEP_TIPS = {
   "model3d": "Turn the model around. Check the back, the outline and fine details from more than one angle.",
   "mupload": "Inspect the supplied model. Choose a different file here to try another character.",
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
+  "draw2d": "Play every clip. Watch the feet, and the moment where a clip starts again.",
+  "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
+  "game": "Choose Play and try to win. Open the map and the characters to see everything the model drew.",
   "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
 };
 // Give readers a check for the supplied files only while those files and
@@ -25592,6 +26609,27 @@ const EXAMPLES = [
       {"id":"poster","type":"image","x":900,"y":150,"w":300,"name":"Bilingual poster · MOSS Image","fields":{"model":"moss-image","size":"1024x1536","variations":"1","negativePrompt":"misspelled words, extra text, watermark, blurry letters"}} ],links:[
       {"id":"l1","from":{"node":"event","port":"text"},"to":{"node":"copy","port":"prompt"}},
       {"id":"l2","from":{"node":"copy","port":"text"},"to":{"node":"poster","port":"prompt"}} ] } },
+ { em:"🎮", slug:"idea-to-playable-game", title:"Turn an idea into a game you can play", desc:"Describe a game. One model draws the world, animates the characters, plays it to the end and fixes what broke.",
+   thumb:"examples/gallery/idea-to-playable-game/preview.webp", first:"idea", edit:"Change the hero, the three places and what the hero carries. Keep the line about a clear win and a way to lose.", check:"Press Play and win it yourself. Then open Map, characters and report. Which line of your idea is missing?", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"c-intent","type":"comment","x":40,"y":40,"w":320,"fields":{"text":"Turn an idea into a game you can play\n\nDescribe a game. One model draws the world, animates the characters, plays it to the end and fixes what broke.\n\nStart with Game idea. Press Play and win it yourself. Then open Map, characters and report. Which line of your idea is missing?","color":"yellow"},"name":"Start here"},
+      {"id":"idea","type":"text","name":"Game idea","x":40,"y":330,"w":320,"sizes":{"text":300},"fields":{"text":"Fox Courier, a side-scrolling platformer. A fox carries a letter through a birch forest, across rooftops and up a snowy pass to an owl's post office.\nThree areas with their own look and parallax backgrounds, about eight screens long. Moving platforms, one patrolling enemy type, checkpoints, and letters to collect.\nThe fox has idle, run, jump, fall and land animations with a tail that follows. Jumping feels good: variable height and a little forgiveness at ledges.\nA clear win, a way to lose, two to four minutes to finish."}},
+      {"id":"tune","type":"llm","name":"Describe the music","x":460,"y":620,"w":320,"sizes":{"system":140},"fields":{"model":"google/gemini-3.8-flash","reasoningEffort":"low","maxTokens":"1500","system":"You read an idea for a game and write the direction for its background music, in at most three sentences. Name two or three instruments, the tempo and the mood, and fit them to the place and the hero. It is instrumental. It plays as a short loop under the game, so it keeps an even level from the first second to the last: no intro, no fade and no final chord. Reply with the direction only."}},
+      {"id":"theme","type":"music","name":"Theme","x":880,"y":620,"w":320,"fields":{"model":"elevenlabs/music","prompt":"","duration":"20","instrumental":true,"response_format":"mp3"}},
+      {"id":"game","type":"game","name":"Build the game","x":1300,"y":330,"w":460,"fields":{"model":"openai/gpt-6.3-astra","rounds":"3","sample":"examples/gallery/idea-to-playable-game/game"}} ],links:[
+      {"id":"l1","from":{"node":"idea","port":"text"},"to":{"node":"tune","port":"prompt"}},
+      {"id":"l2","from":{"node":"tune","port":"text"},"to":{"node":"theme","port":"prompt"}},
+      {"id":"l3","from":{"node":"idea","port":"text"},"to":{"node":"game","port":"prompt"}},
+      {"id":"l4","from":{"node":"theme","port":"audio"},"to":{"node":"game","port":"audio"}} ] } },
+ { em:"🏰", slug:"build-a-3d-game", title:"Build a 3D game with its own models", desc:"One model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.",
+   thumb:"examples/gallery/build-a-3d-game/preview.webp", first:"knight", edit:"Describe your own hero and keep the list of clips. Then change the place, the goal and the danger in Millguard.", check:"Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"c-intent","type":"comment","x":40,"y":40,"w":320,"fields":{"text":"Build a 3D game with its own models\n\nOne model builds a knight and a windmill in 3D, with their animations. Then it puts both into a game and plays it to the end.\n\nStart with Knight. Turn both models and play each clip. Then press Play and bring all five sacks home. Which wish in your text is missing?","color":"yellow"},"name":"Start here"},
+      {"id":"knight","type":"build3d","name":"Knight","x":40,"y":350,"w":400,"fields":{"model":"google/gemini-4-helium","prompt":"A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer.","sample":"examples/gallery/build-a-3d-game/knight.glb"}},
+      {"id":"mill","type":"build3d","name":"Windmill","x":40,"y":1130,"w":400,"fields":{"model":"google/gemini-4-helium","prompt":"A windmill on a small grassy hill with a stone path, a door, a round window, a wooden fence and two sacks of flour. Low-poly, warm evening colors. Clip: turn, in which the sails go round once in 6 seconds.","sample":"examples/gallery/build-a-3d-game/windmill.glb"}},
+      {"id":"game","type":"game","name":"Millguard","x":580,"y":560,"w":460,"fields":{"model":"google/gemini-4-helium","rounds":"3","prompt":"MILLGUARD, a small 3D adventure on a green island at sunset. The first 3D model is the hero, a knight. The second is the windmill in the middle of the island.\n\nThe knight runs around, seen from behind and above by a soft camera that follows. Slimes hop towards the knight, who strikes them with the sword. Five sacks of flour lie around the island: near the beach, between trees, on a rock, by a pond. The knight carries one at a time and brings it to the door of the windmill. With every sack the sails turn faster and more slimes come.\n\nFive sacks win the game: the mill lights up and the knight cheers. Three hearts, and losing all of them is the end.","sample":"examples/gallery/build-a-3d-game/game"}} ],links:[
+      {"id":"l1","from":{"node":"knight","port":"model"},"to":{"node":"game","port":"mesh"}},
+      {"id":"l2","from":{"node":"mill","port":"model"},"to":{"node":"game","port":"mesh2"}} ] } },
  { em:"🎄", slug:"stitched-holiday-cards", title:"Make a Christmas card and its New Year sequel", desc:"Cut a snowy scene from two cloths you choose. Then show the same place a week later.", also:["cloth","sky"],
    thumb:"examples/gallery/stitched-holiday-cards/preview.webp", first:"who", edit:"Say who the card is for and name two or three things only they would recognize. Then press Texture on Main cloth and choose another material.", check:"Read every name, greeting and year. Then compare the two cards. What changed that should have stayed the same?", photos:{},
    graph:{"v":1,nodes:[
@@ -26179,6 +27217,8 @@ const EXAMPLE_LINKS = {
   "a7f1d8b5ba39dbf0af5a4177ef2f1eeb699551fa5d3e283bfc7866a91b557ee7":{"slug":"color-to-manga"},
   "fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb":{"slug":"day-to-night"},
   "b7c54794ace9efbc978ef33fb626fc57cb14e8b8c760d8bb4c942defa65f1b73":{"slug":"bilingual-tea-poster"},
+  "0b00ddedbc63c3b5a0971f529ee86bdba940a2525d4e8fefa6a299ffb56c0529":{"slug":"idea-to-playable-game"},
+  "309949ecbf4ab86011da293cae2aa89689640c745b25f3f415990f36a8987aa0":{"slug":"build-a-3d-game"},
   "e5d6a4820d8f997c4b2ac414e63afd782dcea379f936fcd1131c6c0924e6aa82":{"slug":"stitched-holiday-cards"},
   "330afc62043ea9f44bc6617945376252b5ff8e0d3d7fd9bda924d92b512febd3":{"slug":"product-photo-to-hero-ad"},
   "d0ca8fead9ed9c0779a481c144c613e9fe60cc2ffeb68b048768e478609ead0a":{"slug":"three-references-one-clip"},
@@ -27845,7 +28885,7 @@ $("signout").onclick = ()=> setKey(null);
   // How the planner sees the workflow and writes its edit: "lines" (vendor/describe/graph-lines.mjs) or "json", as before.
   const DESCRIBE_FORMAT = "lines";
   // Output budgets are provider-managed; legacy app caps are ignored.
-  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture"]);   // texture: the recipe behind an upload's picture
+  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document"]);   // texture: the recipe behind an upload's picture
 
   // Per-type field hints; structure (ports/output/modelKind) is read live from NODE_TYPES so a
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
@@ -27853,19 +28893,36 @@ $("signout").onclick = ()=> setKey(null);
   const DESC_FIELDS = {
     text:{ main:"text", fields:{ text:"the literal string" } },
     upload:{ fields:{ url:LINK_FIELD } }, aupload:{ fields:{ url:LINK_FIELD } }, vupload:{ fields:{ url:LINK_FIELD } }, mupload:{ fields:{ url:"public https link to a 3D file (any size), used when nothing is uploaded" } },
+    dupload:{ fields:{}, note:"The user uploads the file. document carries a PDF or a text file and goes only into an LLM's document port. text carries the text of a .txt, .md or .csv file to any step; a PDF gives no text there." },
     model3d:{ main:"prompt", fields:{
       model:"3D model id (optional; default tripo3d/v2.5). Use a text+image model when only a prompt is wired",
       prompt:"prompt when the model accepts text",
     }, out:"model:model3d; and only on models that return them depth, normals, mask:image, points:model3d, assets, text:text",
       note:"image and/or prompt ports follow architecture.input_modalities. A mesh check returns a report on text and no model." },
     join:{ fields:{ sep:"separator (default space; \\n = newline)" } },
+    split:{ out:"text (one port for each line of fields.names, called like that line)", fields:{ names:"what to take, one per line, at most 8: a field of a JSON answer (title), a path into it (scenes.0.prompt), or the number of a line in a plain list (1 is the first)", missing:"stop (default) | empty" }, note:"Free, on the device. Put it after an LLM with format JSON to send each field to its own step. names must be written out here, since its output ports come from it." },
     llm:{ main:"prompt", fields:{
       model:"chat model id (optional)", system:"system prompt", prompt:"user prompt",
       temperature:"0–2 sampling (default 0.8)",
       format:"Text|JSON (JSON only on structured_output models)",
       reasoningEffort:"catalog reasoning_efforts (none/minimal/low/medium/high/xhigh/max); legacy default = omit",
       showThinking:"true/false — include chain-of-thought in the text output",
-    }, note:"vision models grow wired image ports (img1…); audio_input models grow an audio port; model is a wirable field port — a Choice option like anthropic/claude-fable-5.1 sets the paid model id" },
+    }, note:"vision models grow wired image ports (img1…); audio_input models grow an audio port; pdf_upload models grow a document port; model is a wirable field port — a Choice option like anthropic/claude-fable-5.1 sets the paid model id" },
+    draw2d:{ main:"prompt", fields:{
+      model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.draw2d[0]+")",
+      prompt:"the figure, object, icon or scene: look, colors, view, and its clips by name (idle, run, jump …). With a drawing wired in, what to change",
+      rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
+    }, note:"A chat model draws as code: a clean picture with a see-through background, and a sprite sheet when it has clips. Good for game figures, icons and animated logos; use image for photos and paintings. Optional: image, image2, … show what it should look like; drawing takes the image of an earlier draw2d step to change. Outputs: image, sheet (all clips), layout (json text), report" },
+    build3d:{ main:"prompt", fields:{
+      model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.build3d[0]+")",
+      prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
+      rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
+    }, note:"A chat model builds a low-poly 3D model as code, with named parts and animations, as a GLB file. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
+    game:{ main:"prompt", fields:{
+      model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
+      prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
+      rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
+    }, note:"One step makes a whole playable browser game: the model writes it, the step plays it in the browser and the model repairs it. It draws its own map, characters and animations, so it needs no other steps. Optional: image, image2, … and audio give it art and sound to use; mesh, mesh2, … are 3D models with their animations and make it a 3D game; vid1, vid2, … are videos it shows as cutscenes, backgrounds or on screens in its world; game takes an earlier Game step to change. Outputs: game (html), image (screenshot), map, cast (characters), report" },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",
@@ -27959,6 +29016,7 @@ $("signout").onclick = ()=> setKey(null);
       const ins = (Array.isArray(t.inputs) ? t.inputs : []).map(p=>`${p.name}:${p.type}`);
       if(t.videoInputs) ins.push("vid1:video, vid2:video, …");
       if(t.audioInputs) ins.push("audio:audio, audio2:audio, …");
+      if(t.meshInputs) ins.push("mesh:model3d, mesh2:model3d, …");
       if(isVideoExtraPort(type, "ref1")) ins.push("ref1:image, ref2:image, …, refvideo1:video, …, refaudio1:audio, … (when model supports reference images, videos, audio)");
       if(isVideoExtraPort(type, "endframe")) ins.push("endframe:image (when model supports an end frame)");
       if(type==="vedit") ins.push("audio:audio (lip-sync models like latentsync need it)");
@@ -27975,6 +29033,7 @@ $("signout").onclick = ()=> setKey(null);
       if(type==="model3d") ins.push("image2, image3, … (more views of the object, when the model takes several)", "reference:image (texture or style picture, when the model takes one)");
       if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
+      if(t.documentInput) ins.push("document:document (when model supports pdf_upload)");
       // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
       const outs = a.out || ((typeof t.outputs === "function" ? t.outputs({ type, fields:{} }) : t.outputs) || []).map(p=>`${p.name}:${p.type}`).join(", ") || "—";
       const flds = Object.entries(a.fields).map(([k,v])=>`${k} (${v})`).join("; ") || "—";
@@ -28067,8 +29126,7 @@ $("signout").onclick = ()=> setKey(null);
     });
     let lid = Math.max(prev.lid||0, 0, ...(prev.links||[]).map(l=>num(l.id)));
     const links = (simple.links||[]).map(l=>{
-      const [fn,fp] = String(l.from).split("."); const [tn,tp] = String(l.to).split(".");
-      return { id:"l"+(++lid), from:{node:fn,port:fp}, to:{node:tn,port:tp} };
+      return { id:"l"+(++lid), ...wireEnds(l) };
     });
     const nid = Math.max(prev.nid||0, 0, ...nodes.map(n=>num(n.id))) + 1;
     return { v:1, nodes, links, nid, lid:lid+1, view:prev.view };
@@ -28154,8 +29212,8 @@ $("signout").onclick = ()=> setKey(null);
     return node;
   }
 
-  function wireEnds(l){
-    const end = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
+  function wireEnds(l){   // a port can hold dots: a Split text output, modelOpts.quality
+    const end = s=>{ const [, node, port] = String(s).match(/^([^.]*)\.?([^]*)$/); return { node, port }; };
     return { from:end(l.from), to:end(l.to) };
   }
   // An input holds one wire, so a new wire takes the place of the one that was there, as it does by hand (connect()).
@@ -28215,20 +29273,22 @@ $("signout").onclick = ()=> setKey(null);
       if(type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
       if(t.videoInputs && VID_PORT_RE.test(port)) return true;
       if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
+  if(t.meshInputs && MESH_PORT_RE.test(port)) return true;
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
+      if(t.documentInput && port==="document") return true;
       if(isVideoExtraPort(type, port)) return true;
       if(t.charInput && port==="image") return true;
       if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
-      return textFieldPorts(type).includes(port);
+      return textFieldPorts(type).includes(port) || (typeof isSettingPort==="function" && isSettingPort(type, port));
     };
     // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
       || isVideoExtraPort(type, port) && videoPortType(port) || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe|reference)$/].some(re=> re.test(port)) ? "image"
-        : VID_PORT_RE.test(port) || port==="video" ? "video" : AUD_PORT_RE.test(port) ? "audio" : "text");
+        : VID_PORT_RE.test(port) || port==="video" ? "video" : AUD_PORT_RE.test(port) ? "audio" : MESH_PORT_RE.test(port) ? "model3d" : "text");
     const held = new Set(), wires = (simple.links||[]).map(wireEnds);
     for(const [i, l] of (simple.links||[]).entries()){
-      const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
+      const { from:{ node:f, port:fp }, to:{ node:t, port:tp } } = wires[i];
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
       if(!ids.has(t)) errs.push(`a wire ends at a missing node (${t})`);
       if(!fp || !tp){ errs.push(`a wire is missing its port — name each end as nodeId.port (e.g. n1.image)`); continue; }
@@ -28255,7 +29315,7 @@ $("signout").onclick = ()=> setKey(null);
   // wire was meant, or a value a run never reads because the wire into the same port wins.
   function settingFaults(prev, next){
     const was = new Map(prev.nodes.map(n=>[n.id,n])), now = new Map(next.nodes.map(n=>[n.id,n])), errs = [];
-    const source = end=>{ const i = String(end).lastIndexOf("."), n = now.get(String(end).slice(0,i)); return n && outPort(n, String(end).slice(i+1)); };
+    const source = end=>{ const [, id, port] = /^([^.]*)\.([^]*)$/.exec(end) || [], n = now.get(id); return n && outPort(n, port); };
     for(const n of next.nodes) for(const [k,v] of Object.entries(n.fields||{})){
       const old = was.get(n.id), end = `${n.id}.${k}`, wire = next.links.find(l=> l.to===end);
       if(old && JSON.stringify(old.fields[k])===JSON.stringify(v)) continue;
@@ -28263,7 +29323,14 @@ $("signout").onclick = ()=> setKey(null);
       else if(typeof v==="string" && source(v)) errs.push(`${end} is set to the text "${v}", which is the name of a port. To connect that port, write a wire`);
       // A URL wire can carry a path that is joined to the typed host, and a 3D model is no model id.
       else if(old && wire && !(v==="" || v==null) && source(wire.from)?.type==="text" && !(n.type==="endpoint" && k==="url"))
-        errs.push(`${end} gets its value from the wire ${wire.from} → ${end}, which wins over the field, so the new value does nothing. Change node ${wire.from.replace(/\.[^.]*$/, "")} instead, or remove that wire as well`);
+        errs.push(`${end} gets its value from the wire ${wire.from} → ${end}, which wins over the field, so the new value does nothing. Change node ${wire.from.split(".")[0]} instead, or remove that wire as well`);
+    }
+    // A new wire into a model option that isn't there, or that a wire can't fill, would carry nothing.
+    for(const { to } of next.links){
+      const [, id, key] = /^([^.]+)\.modelOpts\.(.+)$/.exec(to) || [], n = key && now.get(id);
+      if(!n || prev.links?.some(l=> l.to===to) || next.links.some(l=> l.to===id+".model") || !isSettingPort(n.type, "modelOpts."+key)) continue;
+      const { it } = settingKit(n.type, n.fields?.model), takes = key=> wiredOption(n.type, it, key, n.fields.modelOpts);
+      if(it && !takes(key)) errs.push(`${to} is no option of ${n.fields.model} that a wire can fill. It has: ${Object.keys(it.params || {}).filter(takes).join(", ") || "none"}`);
     }
     return errs;
   }
@@ -28318,7 +29385,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…) and a branching decide (yes,no). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 ${await modelHint()}
 
 RULES for the diff:

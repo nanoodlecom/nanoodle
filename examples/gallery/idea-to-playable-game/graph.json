@@ -1,0 +1,121 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Turn an idea into a game you can play\n\nDescribe a game. One model draws the world, animates the characters, plays it to the end and fixes what broke.\n\nStart with Game idea. Press Play and win it yourself. Then open Map, characters and report. Which line of your idea is missing?",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "idea",
+      "type": "text",
+      "name": "Game idea",
+      "x": 40,
+      "y": 330,
+      "w": 320,
+      "sizes": {
+        "text": 300
+      },
+      "fields": {
+        "text": "Fox Courier, a side-scrolling platformer. A fox carries a letter through a birch forest, across rooftops and up a snowy pass to an owl's post office.\nThree areas with their own look and parallax backgrounds, about eight screens long. Moving platforms, one patrolling enemy type, checkpoints, and letters to collect.\nThe fox has idle, run, jump, fall and land animations with a tail that follows. Jumping feels good: variable height and a little forgiveness at ledges.\nA clear win, a way to lose, two to four minutes to finish."
+      }
+    },
+    {
+      "id": "tune",
+      "type": "llm",
+      "name": "Describe the music",
+      "x": 460,
+      "y": 620,
+      "w": 320,
+      "sizes": {
+        "system": 140
+      },
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "1500",
+        "system": "You read an idea for a game and write the direction for its background music, in at most three sentences. Name two or three instruments, the tempo and the mood, and fit them to the place and the hero. It is instrumental. It plays as a short loop under the game, so it keeps an even level from the first second to the last: no intro, no fade and no final chord. Reply with the direction only."
+      }
+    },
+    {
+      "id": "theme",
+      "type": "music",
+      "name": "Theme",
+      "x": 880,
+      "y": 620,
+      "w": 320,
+      "fields": {
+        "model": "elevenlabs/music",
+        "prompt": "",
+        "duration": "20",
+        "instrumental": true,
+        "response_format": "mp3"
+      }
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Build the game",
+      "x": 1300,
+      "y": 330,
+      "w": 460,
+      "fields": {
+        "model": "openai/gpt-6.3-astra",
+        "rounds": "3"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "tune",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "tune",
+        "port": "text"
+      },
+      "to": {
+        "node": "theme",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "game",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "theme",
+        "port": "audio"
+      },
+      "to": {
+        "node": "game",
+        "port": "audio"
+      }
+    }
+  ]
+}

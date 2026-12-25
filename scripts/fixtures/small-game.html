@@ -1,0 +1,34 @@
+<!doctype html>
+<html><body style="margin:0"><canvas id="game" width="960" height="540" style="display:block;max-width:100vw;max-height:100vh"></canvas>
+<script>
+const c = document.getElementById("game"), x = c.getContext("2d"), held = {}, art = {};
+let scene = "title", p = { x: 80, y: 270 }, left = 30, t = 0, last;
+const GOAL = 800, SPEED = 200;
+for (const [name, src] of Object.entries(window.art || {})) if (name !== "audio") { art[name] = new Image(); art[name].src = src; }
+addEventListener("keydown", e => { held[e.code] = true; if (e.code === "Enter" && scene !== "play") { scene = "play"; p = { x: 80, y: 270 }; left = 30; } });
+addEventListener("keyup", e => { held[e.code] = false; });
+function hero(px, py, step) { x.fillStyle = "#fa3"; x.fillRect(px - 12, py - 30, 24, 30); x.fillStyle = "#333"; x.fillRect(px - 10 + Math.sin(step) * 6, py, 8, 12); x.fillRect(px + 2 - Math.sin(step) * 6, py, 8, 12); }
+function world() { for (let i = 0; i < 24; i++) { x.fillStyle = `hsl(${i * 15 + Math.sin(t * 3 + i) * 25} 55% 45%)`; x.fillRect(i * 40, 0, 40, 540); } x.fillStyle = "#fff"; x.fillRect(GOAL, 200, 12, 140); }
+function draw() { world(); if (art.image) x.drawImage(art.image, 400, 40, 80, 80); hero(p.x, p.y, t * 12); x.fillStyle = "#fff"; x.font = "24px sans-serif"; x.fillText(scene + " " + left.toFixed(0), 20, 40); }
+function frame(now) {
+  const dt = Math.min(0.05, (now - (last ?? now)) / 1000); last = now; t += dt;
+  if (scene === "play") {
+    if (held.ArrowRight || held.KeyD) p.x += SPEED * dt;
+    if (held.ArrowLeft || held.KeyA) p.x = Math.max(20, p.x - SPEED * dt);
+    left -= dt;
+    if (p.x >= GOAL) scene = "won"; else if (left <= 0) scene = "lost";
+  }
+  draw(); requestAnimationFrame(frame);
+}
+window.game = {
+  state: () => ({ scene, player: { ...p }, left }),
+  show(name) { t = 1; if (name === "map") world(); else { x.fillStyle = "#246"; x.fillRect(0, 0, 960, 540); for (let i = 0; i < 6; i++) { x.fillStyle = `hsl(${i * 60} 60% 50%)`; x.fillRect(80 + i * 140, 120, 90, 90); hero(120 + i * 140, 320, i); } } },
+  plays: [
+    { name: "walks right", steps: [["tap", "Enter"], ["ArrowRight", 1000]], check: (a, b) => b.player.x > 200 || "x is " + b.player.x },
+    { name: "the edge stops you", steps: [["tap", "Enter"], ["ArrowLeft", 2000]], check: (a, b) => b.player.x === 20 || "x is " + b.player.x },
+    { name: "time runs out", steps: [["tap", "Enter"], ["wait", 40000]], check: (a, b) => b.scene === "lost" || "still " + b.scene },
+    { name: "win", seconds: 20, steps: s => s.scene === "title" ? ["Enter"] : s.scene === "won" ? null : ["ArrowRight"], check: (a, b) => b.scene === "won" || "stuck at " + b.player.x },
+  ],
+};
+requestAnimationFrame(frame);
+</script></body></html>

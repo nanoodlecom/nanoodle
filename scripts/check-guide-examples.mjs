@@ -21,7 +21,7 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 const decode = (value) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const sameSet = (actual, expected) => actual.length === expected.length
   && new Set(actual).size === actual.length && actual.every((value) => expected.includes(value));
-const savedSlugs = ["character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "song-to-music-video", "composer-watches-your-film", "sketch-to-svg", "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play", "logo-pile", "add-snow-to-a-clip", "seamless-loop", "three-references-one-clip", "product-photo-to-hero-ad", "bilingual-tea-poster", "stitched-holiday-cards", "day-to-night", "color-to-manga", "mix-the-references", "same-shot-three-looks", "orbit-the-character", "story-to-shot", "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "sing", "talking-avatar", "neon-shrine-duel", "subject-anywhere", "photo-to-3d-splat", "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet", "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo"];
+const savedSlugs = ["character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "song-to-music-video", "composer-watches-your-film", "sketch-to-svg", "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play", "logo-pile", "add-snow-to-a-clip", "seamless-loop", "three-references-one-clip", "product-photo-to-hero-ad", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game", "idea-to-playable-game", "day-to-night", "color-to-manga", "mix-the-references", "same-shot-three-looks", "orbit-the-character", "story-to-shot", "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "sing", "talking-avatar", "neon-shrine-duel", "subject-anywhere", "photo-to-3d-splat", "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet", "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo"];
 const guideSlugs = ["iron-verdict", ...savedSlugs];
 
 for (const script of ["sync-gallery-samples.mjs", "sync-guide-examples.mjs"]) {
@@ -146,7 +146,7 @@ for (const sample of samples) {
   check(!sample.proof, sample.slug + " must not present detector scores as proof");
   check(Array.isArray(sample.outputs) && sample.outputs.length > 0, sample.slug + " has no saved outputs");
   for (const output of sample.outputs) {
-    check(["image", "video", "audio", "text"].includes(output.kind), sample.slug + " has an unknown output type");
+    check(["image", "video", "audio", "text", "game"].includes(output.kind), sample.slug + " has an unknown output type");
     const bytes = localAsset(output.src);
     check(!/NOTE\.txt$/i.test(output.src), sample.slug + " lists a note as an output");
     if (output.kind === "text") check(bytes.toString("utf8").trim() !== sample.note.trim(), sample.slug + " repeats its note as an output");
@@ -166,7 +166,7 @@ for (const sample of samples) {
   for (const input of sample.inputs) {
     if (input.src) localAsset(input.src);
     if (input.text) {
-      check(graph.nodes.some((node) => node.name === input.label && node.fields?.text === input.text), sample.slug + " saved input no longer matches its current workflow");
+      check(graph.nodes.some((node) => node.name === input.label && [node.fields?.text, node.fields?.prompt].includes(input.text)), sample.slug + " saved input no longer matches its current workflow");
       check(page.includes(`<em>${esc(input.label)}</em>`), sample.slug + " instructions omit input " + input.label);
     }
   }

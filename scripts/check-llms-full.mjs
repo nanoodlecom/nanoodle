@@ -57,7 +57,7 @@ function registeredTypes() {
 }
 
 // "upload (image/audio/video)" -> "upload"; "inpaint*" -> "inpaint"; "model3d‡" / "cleanvoice§" -> bare keys
-const bareKey = (cell) => cell.replace(/\([^)]*\)/g, "").replace(/[*†‡§\\`]/g, "").trim();
+const bareKey = (cell) => cell.replace(/\([^)]*\)/g, "").replace(/[*†‡§¶\\`]/g, "").trim();
 
 const known = registeredTypes();
 // aliases the tables use that are not literal NODE_TYPES keys

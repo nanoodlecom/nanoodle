@@ -35,7 +35,7 @@
     "open:examples": 1.5,
     "arrange": 1.25
   },
-  "slopPenalty": 0.12,
+  "slopPenalty": 0.11,
   "textLlmBigramPenalty": 0.08,
   "shallowMaxNodes": 4,
   "minKeep": 3

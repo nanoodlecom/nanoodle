@@ -150,6 +150,8 @@ img, video { display: block; max-width: 100%; height: auto; }
 [data-type="video"] { --port-color: var(--nano-color-video-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-video.svg"); }
 [data-type="audio"] { --port-color: var(--nano-color-audio-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-audio.svg"); }
 [data-type="model3d"] { --port-color: var(--nano-color-model3d-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-model3d.svg"); }
+[data-type="game"] { --port-color: var(--nano-color-game-port, #ffa94d); --port-icon: url("/guide/type-game.svg"); }
+[data-type="document"] { --port-color: var(--nano-color-document-port, #ead9b5); --port-icon: url("/guide/type-document.svg"); }
 
 .hero-feature {
   min-width: 0;
@@ -484,3 +486,12 @@ summary::marker { color: var(--accent-ink); }
   .button { padding-inline: 9px; }
   .sample-files { align-items: start; }
 }
+
+/* A saved game: its picture until someone wants to play. */
+.playable summary { position: relative; cursor: pointer; list-style: none; }
+.playable summary::-webkit-details-marker { display: none; }
+.playable summary img { width: 100%; }
+.playable summary span { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: .7rem 1.4rem;
+  border-radius: 999px; background: var(--accent); color: var(--canvas); font-weight: 700; }
+.playable[open] summary { display: none; }
+.playable iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }

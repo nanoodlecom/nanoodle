@@ -8,19 +8,24 @@
 // Anything that would take a guess is refused with a reason, which goes back to the planner.
 const TOKEN = '("(?:[^"\\\\]|\\\\.)*"|[\\w-]+)', END = '\\s*(?:[,;]\\s*)?$';   // names with spaces or dots are quoted
 const PORT = TOKEN + '\\.' + TOKEN;
+const PLUG = TOKEN + '\\.("(?:[^"\\\\]|\\\\.)*"|[\\w-]+(?:\\.[\\w-]+)*)';   // an end of a wire. An output of Split text can be a path: n4.scenes.0.prompt. A wire can also fill an option of the model: n5.modelOpts.quality
 const NODE = new RegExp('^\\s*node\\s+' + TOKEN + '\\s+' + TOKEN + END);
-const WIRE = new RegExp('^\\s*' + PORT + '\\s*(<-|->)\\s*' + PORT + END);
+const WIRE = new RegExp('^\\s*' + PLUG + '\\s*(<-|->)\\s*' + PLUG + END);
 const FIELD = new RegExp('^\\s*' + PORT + '\\s*=\\s*([^]*)$');
-const PORT_ONLY = new RegExp('^' + PORT + END);
+const PLUG_ONLY = new RegExp('^' + PLUG + END);
 // What may not follow a value on its line: a second statement, or a comment.
-const MORE = '(?:#|//|node\\s+' + TOKEN + '\\s+' + TOKEN + '|' + PORT + '\\s*(?:=|<-|->))';
+const MORE = '(?:#|//|node\\s+' + TOKEN + '\\s+' + TOKEN + '|' + PORT + '\\s*=|' + PLUG + '\\s*(?:<-|->))';
 const MORE_QUOTED = new RegExp('(?:^|[^\\\\])"\\s*(?:[,;]\\s*)?' + MORE), MORE_BARE = new RegExp('[,;\\s]' + MORE);
 const TAIL = /^(?:[^"\\]|\\.)*"\s*(?:[,;]\s*)?$/;   // the last row of a string broken over several rows
 
 const word = (s) => /^[\w-]+$/.test(s) ? s : JSON.stringify(String(s));
 const unword = (s) => s[0] === '"' ? JSON.parse(s) : s;
-const cut = (end) => { const i = end.lastIndexOf('.'); return [end.slice(0, i), end.slice(i + 1)]; };   // a port has no dot, an id may
-const wordEnd = (end) => cut(end).map(word).join('.');
+// "n4.scenes.0.prompt" as id and port. Both can have dots, so the longest id there is decides.
+const cut = (end, ids) => {
+  let at = -1;
+  for (let i = end.indexOf('.'); i >= 0; i = end.indexOf('.', i + 1)) if (at < 0 || ids.has(end.slice(0, i))) at = i;
+  return [end.slice(0, at), end.slice(at + 1)];
+};
 const fail = (why) => { throw new Error(why); };
 
 /** What the planner is told about the file. Keep it in step with the reader below. */
@@ -30,6 +35,7 @@ export const guide = (file) => String.raw`The workflow lives in ${file}, a SIMPL
   n5.prompt <- n4.text       a wire INTO the prompt port of n5 FROM the text port of n4. An input port holds one wire,
                              and a wire wins over a field of the same name. Only the two sides of a branching decide can
                              meet in one input: one wire from a step behind its yes, one from a step behind its no
+                             A port can have dots, like n4.scenes.0.prompt. One with spaces goes in quotes: n4."big title"
 Every line starts with the id of the node it belongs to. There are no braces, no indentation and no commas between lines.
 - To change a field or a wire, remove its line and add the new one.
 - To add a node, add its node line, then its fields and its incoming wires, at the end of the file.
@@ -38,11 +44,12 @@ Every line starts with the id of the node it belongs to. There are no braces, no
 
 /** { nodes:[{ id, type, fields }], links:[{ from:"n4.text", to:"n5.prompt" }] } as text. */
 export function toLines(graph) {
-  const out = [];
+  const out = [], ids = new Set(graph.nodes.map((n) => n.id));
+  const plug = (end) => { const [id, port] = cut(end, ids); return word(id) + '.' + (/^[\w-]+(?:\.[\w-]+)*$/.test(port) ? port : JSON.stringify(port)); };
   for (const n of graph.nodes) {
     out.push(`node ${word(n.id)} ${word(n.type)}`);
     for (const [k, v] of Object.entries(n.fields || {})) out.push(`${word(n.id)}.${word(k)} = ${JSON.stringify(v)}`);
-    for (const l of graph.links) if (cut(l.to)[0] === n.id) out.push(`${wordEnd(l.to)} <- ${wordEnd(l.from)}`);
+    for (const l of graph.links) if (cut(l.to, ids)[0] === n.id) out.push(`${plug(l.to)} <- ${plug(l.from)}`);
   }
   return out.join('\n') + '\n';
 }
@@ -66,7 +73,7 @@ function readStatement(row, known) {
   if (m) { const a = [unword(m[1]), unword(m[2])], b = [unword(m[4]), unword(m[5])]; return m[3] === '<-' ? wire(a, b) : wire(b, a); }
   m = FIELD.exec(row);
   if (!m) return null;
-  const id = unword(m[1]), field = unword(m[2]), port = isNaN(trimmed(m[3])) && PORT_ONLY.exec(m[3].trim()), from = port && unword(port[1]);
+  const id = unword(m[1]), field = unword(m[2]), port = isNaN(trimmed(m[3])) && PLUG_ONLY.exec(m[3].trim()), from = port && unword(port[1]);
   if (port && (known.has(from) || /^n\d+$/.test(from))) return wire([id, field], [from, unword(port[2])]);
   return { kind: 'field', id, field, value: readValue(m[3]), raw: m[3], key: `field ${id}.${field}`, name: `${id}.${field}` };
 }
@@ -163,7 +170,7 @@ export function applyLinesDiff(graph, patch, both = false) {
   }
   for (const id of gone) {   // a removed node takes its fields and wires along, also those the reply forgot
     nodes.delete(id);
-    wires = wires.filter((l) => cut(l.to)[0] !== id && cut(l.from)[0] !== id);
+    wires = wires.filter((l) => cut(l.to, known)[0] !== id && cut(l.from, known)[0] !== id);
   }
   for (const s of added) {
     if (s.kind === 'node') continue;

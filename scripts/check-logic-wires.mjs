@@ -71,6 +71,12 @@ const CASES = [
     graph([own("e", "image", "picture"), node("v", "vision", { model: "t/chat", q: "what?" })], "e.image > v.image"), "v", (p, n) => n === 1 && JSON.stringify(p).includes(PIC) && !JSON.stringify(p).includes("127.0.0.1")],
   ["one this page can't read stops the paid step",
     graph([own("e", "image", "hidden"), node("v", "vision", { model: "t/chat", q: "what?" })], "e.image > v.image"), "v", (_, n, got) => n === 0 && got.status === "error" && /NanoGPT can’t open http:\/\/127\.0\.0\.1:8787\/hidden\.png/.test(got.note)],
+  ["a link into your network that a public endpoint returned is never opened, and the paid step stops",
+    graph([node("e", "endpoint", { mode: "image", url: "https://public.test/camera", prompt: "p" }), node("v", "vision", { model: "t/chat", q: "what?" })], "e.image > v.image"), "v", (_, n, got) => n === 0 && !got.reads.length && got.status === "error" && /camera\.png, because it leads to your own computer or network/.test(got.note)],
+  ["nor is one that came as text, which a model could have written",
+    graph([node("t", "text", { text: "http://127.0.0.1:8787/written.png" }), node("v", "vision", { model: "t/chat", q: "what?" })], "t.text > v.image"), "v", (_, n, got) => n === 0 && !got.reads.length && got.status === "error" && /written\.png, because it leads to your own computer or network/.test(got.note)],
+  ["one you put into an input step yourself is read",
+    graph([node("p", "upload", { image: "http://127.0.0.1:8787/mine.png" }), node("v", "vision", { model: "t/chat", q: "what?" })], "p.image > v.image"), "v", (p, n, got, where) => where === "editor" || n === 1 && JSON.stringify(p).includes(PIC)],   // only a file written by hand can hold one; the editor has never run it
   ["an endpoint switched to pictures does not leave a text step running on its typed prompt",
     graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", (_, n, got, where) => n === 0 && got.status === (where === "player" ? "error" : "skip") && /returned no text/.test(got.note)],
   ["when another step takes the picture, that is no error",
@@ -112,14 +118,14 @@ function stub() {
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true, image_limits: { maxImages: 4, maxDimension: 512, maxEncodedBytes: 3e6 } } }],
   };
   const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
-  window.posts = []; window.own = []; window.asked = [];
+  window.posts = []; window.own = []; window.asked = []; window.reads = [];
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), file = (body, type) => new Response(body, { headers: { "Content-Type": type } });
   const server = (path, opt) => {   // your own server
-    if (opt.body) window.own.push(JSON.parse(opt.body));
+    if (opt.body) window.own.push(JSON.parse(opt.body)); else window.reads.push(path);
     if (path === "/clip") return file("OggS", "audio/ogg");
     if (path === "/picture") return json({ data: [{ url: "http://127.0.0.1:8787/picture.png" }] });
     if (path === "/hidden") return json({ data: [{ url: "http://127.0.0.1:8787/hidden.png" }] });
-    if (path === "/picture.png") return file(bytes("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), "image/png");
+    if (/^\/(picture|camera|written|mine)\.png$/.test(path)) return file(bytes("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), "image/png");
     if (path === "/hidden.png") throw new TypeError("Failed to fetch");
     return json(path === "/json" ? { text: "from your server" } : { choices: [{ message: { content: "from your server" } }] });
   };
@@ -127,6 +133,7 @@ function stub() {
     const u = new URL(String(input.url || input), location.href), path = u.pathname;
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.port === "8787") return server(path, opt);
+    if (u.hostname === "public.test") return json({ data: [{ url: "http://127.0.0.1:8787/camera.png" }] });
     if (u.hostname === "media.test") return new Response("<h1>expired</h1>", { status: 403, headers: { "Content-Type": "text/html" } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if ((opt.method || "GET") === "GET") return path.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[path] || [] });
@@ -144,7 +151,7 @@ function stub() {
   window.byLibrary = 0;
   window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
   // Both return the requests and, for the step that was run, its status and its error text.
-  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), asked: window.asked.splice(0), status, note, out });
+  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), reads: window.reads.splice(0), asked: window.asked.splice(0), status, note, out });
   window.inEditor = async (g, id) => {
     applyGraphData(structuredClone(g)); await runGroup([id]);
     const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".result").textContent, byId(id).out);

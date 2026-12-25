@@ -3,11 +3,11 @@
 const labels = {
   text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
-  join:'Join', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', mask:'Mask', composite:'Composite images', mixaudio:'Mix audio',
+  join:'Join', split:'Split text', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', mask:'Mask', composite:'Composite images', mixaudio:'Mix audio',
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
   vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', soundtrack:'Soundtrack',
   vlettering:'Video lettering', lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
-  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', build3d:'Build 3D',
 };
 // BEGIN PORT SYMBOLS
 const portSymbols = {
@@ -15,13 +15,15 @@ const portSymbols = {
   "image": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1",
   "video": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z",
   "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
-  "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"
+  "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22",
+  "game": "M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1",
+  "document": "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"
 };
 // END PORT SYMBOLS
-const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model' };
+const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model', game:'Game', document:'Document' };
 function output(port) {
   if (port === 'model') return 'model3d';
-  if (port === 'sheet' || /^frame\d+$/.test(port)) return 'image';
+  if (port === 'sheet' || port === 'map' || port === 'cast' || /^frame\d+$/.test(port)) return 'image';
   return Object.hasOwn(kinds,port) ? port : 'text';
 }
 
@@ -33,7 +35,10 @@ function terminal(type) {
   if (type === 'slice-3d') return ['image','text'];
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
   if (['model3d','mupload'].includes(type)) return ['model3d'];
-  if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes'].includes(type)) return ['image'];
+  if (type === 'game') return ['game'];
+  if (type === 'dupload') return ['document','text'];
+  if (type === 'build3d') return ['model3d'];
+  if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes','draw2d'].includes(type)) return ['image'];
   if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','vlettering','lipsync'].includes(type)) return ['video'];
   if (['music','aupload','remix','tts','mixaudio','trim','extractaudio','cleanvoice'].includes(type)) return ['audio'];
   return ['text'];
@@ -55,7 +60,7 @@ export function cardLayout(graph) {
   for (const l of Array.isArray(graph.links) ? graph.links : []) {
     const from = steps.get(l?.from?.node), to = steps.get(l?.to?.node);
     if (!from || !to || from === to) continue;
-    const kind = output(l.from.port);
+    const kind = from.key === 'split' ? 'text' : output(l.from.port);   // its ports have names somebody typed
     from.next.push(to);
     to.parents++;
     from.outputs.add(kind);
