@@ -14009,6 +14009,14 @@ window.NoodleApp = (function () {
   "The public link must start with https://":{es:"El enlace público debe empezar por https://",fr:"Le lien public doit commencer par https://",de:"Der öffentliche Link muss mit https:// beginnen",pt:"O link público precisa começar com https://",ja:"公開リンクは https:// で始まる必要があります"},
   "Public link (when nothing is wired)":{es:"Enlace público (si no hay nada conectado)",fr:"Lien public (si rien n’est branché)",de:"Öffentlicher Link (wenn nichts verbunden ist)",pt:"Link público (quando nada está conectado)",ja:"公開リンク（何もつないでいないとき）"},
   "This model needs a hosted track. Wire one from a Music step, or pick another model.":{es:"Este modelo necesita una pista alojada en línea. Conecta una desde un paso de Música o elige otro modelo.",fr:"Ce modèle a besoin d’une piste hébergée en ligne. Branchez-en une depuis une étape Musique ou choisissez un autre modèle.",de:"Dieses Modell braucht einen online gehosteten Track. Verbinde einen aus einem Musik-Schritt oder wähle ein anderes Modell.",pt:"Este modelo precisa de uma faixa hospedada on-line. Conecte uma de uma etapa de Música ou escolha outro modelo.",ja:"このモデルにはオンライン上のトラックが必要です。音楽ステップのトラックをつなぐか、別のモデルを選んでください。"},
+  "The model sent no speaker names, so this is the plain text.":{es:"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",fr:"Le modèle n’a pas indiqué les locuteurs : voici le texte seul.",de:"Das Modell hat keine Sprecher angegeben, daher steht hier nur der Text.",pt:"O modelo não indicou os falantes, então este é o texto simples.",ja:"モデルから話者の情報が届かなかったため、テキストだけを表示しています。"},
+  "The model sent no times, so this is the plain text.":{es:"El modelo no envió tiempos, así que este es el texto sin ellos.",fr:"Le modèle n’a pas envoyé d’horodatage : voici le texte seul.",de:"Das Modell hat keine Zeiten gesendet, daher steht hier nur der Text.",pt:"O modelo não enviou tempos, então este é o texto simples.",ja:"モデルから時刻が届かなかったため、テキストだけを表示しています。"},
+  "This model can’t return that output. Choose Text or another model.":{es:"Este modelo no puede dar esa salida. Elige Texto u otro modelo.",fr:"Ce modèle ne peut pas fournir cette sortie. Choisissez Texte ou un autre modèle.",de:"Dieses Modell kann diese Ausgabe nicht liefern. Wähle Text oder ein anderes Modell.",pt:"Este modelo não oferece essa saída. Escolha Texto ou outro modelo.",ja:"このモデルではその出力を選べません。テキストか別のモデルを選んでください。"},
+  "Text with speakers":{es:"Texto con hablantes",fr:"Texte avec locuteurs",de:"Text mit Sprechern",pt:"Texto com falantes",ja:"話者付きテキスト"},
+  "Subtitles (SRT)":{es:"Subtítulos (SRT)",fr:"Sous-titres (SRT)",de:"Untertitel (SRT)",pt:"Legendas (SRT)",ja:"字幕（SRT）"},
+  "Text with times":{es:"Texto con tiempos",fr:"Texte avec horodatage",de:"Text mit Zeiten",pt:"Texto com tempos",ja:"時刻付きテキスト"},
+  "Text":{es:"Texto",fr:"Texte",de:"Text",pt:"Texto",ja:"テキスト"},
+  "Output":{es:"Salida",fr:"Sortie",de:"Ausgabe",pt:"Saída",ja:"出力"},
   "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
   "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
@@ -15697,26 +15705,26 @@ function imgExtra(n){
     // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO, so an unchanged
     // re-run asks for the same job again and does not pay for a second one. The key is what was sent,
     // not runKey: runKey holds the clip's blob: link, and Trim makes a new link on every run.
-    async transcribe(model, audioUrl, language, onProgress){
+    async transcribe(model, audioUrl, language, output, onProgress){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
-      const fields = { model, ...(language ? { language } : {}) };
-      let link = /^https:/i.test(audioUrl);
-      if(link){ const m = await rawCatItem("audio", model).catch(()=>null); link = !(m && m.supported_parameters && m.supported_parameters.supports_remote_url===false); }
+      const m = await rawCatItem("audio", model).catch(()=>null), sp = m && m.supported_parameters;
+      const fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, sp, m && m.capabilities && m.capabilities.diarization) };
+      const link = /^https:/i.test(audioUrl) && sp?.supports_remote_url!==false;
       const form = link ? null : await transcriptForm(audioUrl, fields, signal);
       const jobKey = "transcribe " + videoSig(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
       const pend = PENDING_AUDIO.get(jobKey);
-      if(pend) return transcriptText(await pollTranscript(model, pend.job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost));
+      if(pend) return await pollTranscript(model, pend.job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
       const upload = body=> send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body});
       let r = await (link ? send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", headers:authHeaders(), body:JSON.stringify({ ...fields, file_url:audioUrl })}) : upload(form));
       // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
       if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
       if(!r.ok) throw httpRunError(r.status, await r.text());
       const j = await r.json();
-      const job = transcriptJob(j);
-      if(!job){ onCost(await transcriptCost(j, model)); return transcriptText(j); }
+      const job = transcriptJob({ ...fields, ...j });
+      if(!job){ onCost(await transcriptCost(j, model)); return j; }
       if(job.cost!=null) onCost(costFromJson(j));   // a reply without a price is counted when the job is done
       PENDING_AUDIO.set(jobKey, { job });
-      return transcriptText(await pollTranscript(model, job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost));
+      return await pollTranscript(model, job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
     }
   }; }
   // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
@@ -16250,7 +16258,7 @@ function imgExtra(n){
     const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
     const fd = new FormData();
     fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
-    for(const f in fields) fd.append(f, fields[f]);
+    for(const f in fields) if(Array.isArray(fields[f])) fields[f].forEach(v=> fd.append(f + "[]", v)); else fd.append(f, fields[f]);
     return fd;
   }
   // Transcribe's audio: the wired clip, else the pasted link.
@@ -16267,8 +16275,58 @@ function imgExtra(n){
     for(const k of ["cost","paymentSource","isApiRequest","fileName","fileSize","chargedDuration","diarize"]) if(j[k]!=null) job[k] = j[k];
     return job;
   }
-  function transcriptText(j){
+  // What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
+  const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
+  function transcriptOutputs(sp, tellsSpeakers){
+    const timed = (sp?.response_formats || []).includes("verbose_json");
+    return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
+  }
+  function transcriptFields(output, sp, tellsSpeakers){
+    if(!output || output==="text") return {};
+    if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+    const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
+    const verbose = !sp || transcriptOutputs(sp).includes("times");
+    return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
+  }
+  // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
+  function transcriptLines(j, bySpeaker){
+    const d = j.segments || j.words || j.diarization ? j : j.data || j;
+    const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
+    const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
+    const words = read(d.words), parts = [d.diarization?.segments, d.segments].map(read).find(l=> l.length && (!bySpeaker || l.some(x=> x.who!=null)));
+    if(parts) return parts;
+    const lines = [];
+    for(const w of words){
+      const last = lines.at(-1);
+      if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
+        last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+        last.end = w.end;
+      }else lines.push({ ...w });
+    }
+    return lines;
+  }
+  // The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
+  function transcriptText(n, j, output){
     const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+    if(output && output!=="text"){
+      const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
+      if(output==="speakers" && lines.some(l=> l.who!=null)){
+        const names = [], out = [];
+        for(const l of lines){
+          if(!names.includes(l.who)) names.push(l.who);
+          const last = out.at(-1), name = "Speaker " + (names.indexOf(l.who)+1);
+          if(last && last.name===name) last.text += " " + l.text; else out.push({ name, text:l.text });
+        }
+        return out.map(o=> o.name + ": " + o.text).join("\n");
+      }
+      if(output!=="speakers" && lines.length && lines.every(l=> isFinite(l.start))){
+        const clock = s=>{ const ms = Math.round(s*1000); return [Math.floor(ms/3600000), Math.floor(ms/60000)%60, Math.floor(ms/1000)%60, ms%1000]; };
+        const stamp = s=>{ const [h, m, sec, ms] = clock(s); return pad(h,2) + ":" + pad(m,2) + ":" + pad(sec,2) + "," + pad(ms,3); };
+        if(output==="srt") return lines.map((l, i)=> (i+1) + "\n" + stamp(l.start) + " --> " + stamp(isFinite(l.end) ? l.end : lines[i+1]?.start ?? l.start+3) + "\n" + l.text).join("\n\n") + "\n";
+        return lines.map(l=>{ const [h, m, sec] = clock(l.start); return "[" + (h ? h + ":" + pad(m,2) : m) + ":" + pad(sec,2) + "] " + l.text; }).join("\n");
+      }
+      if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
+    }
     if(txt==null) throw new Error("no transcription in response");
     return txt;
   }
@@ -18146,8 +18204,9 @@ const STEP_SYMBOLS = {
       async run(n, inp, ctx, onProgress){
         const audio = transcriptSource(inp, n.fields);
         if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
-        return { text: await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(),
-          ms=> onProgress && onProgress(t("transcribing…") + " " + Math.round(ms/1000) + "s")) };
+        const reply = await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(), n.fields.output,
+          ms=> onProgress && onProgress(t("transcribing…") + " " + Math.round(ms/1000) + "s"));
+        return { text: transcriptText(n, reply, n.fields.output) };
       }
     },
     cleanvoice: {
@@ -19287,6 +19346,7 @@ const PROMPT_CAPS = {
               { f:"instructions", label:"Voice instructions", kind:"textarea" }],
     transcribe:[{ f:"model", label:"Model", kind:"model" },
               { f:"language", label:"Language", kind:"text", def:"auto" },
+              { f:"output", label:"Output", kind:"select", options:TRANSCRIPT_OUTPUTS, def:"text" },   // fillLangLists keeps what the model can return
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     cleanvoice:[{ f:"model", label:"Model", kind:"model" },
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
@@ -20088,9 +20148,19 @@ const PROMPT_CAPS = {
   // the text input in place.
   function fillLangLists(){
     (STATE.settings || []).forEach((it,i)=>{
-      const speech = it.node.type==="tts";
+      const speech = it.node.type==="tts", model = it.node.fields.model;
+      if(it.node.type==="transcribe" && it.field==="output"){   // offer what this model can return, like the editor
+        rawCatItem("audio", model).then(m=>{
+          const el = document.getElementById("set_"+i), was = it.node.fields.output;
+          if(!m || !el || it.node.fields.model!==model) return;
+          const outputs = transcriptOutputs(m.supported_parameters, m.capabilities && m.capabilities.diarization);
+          if(was && !outputs.includes(was)){ it.node.fields.output = "text"; checkDirty(it, was); }
+          el.innerHTML = TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(o=> '<option value="'+o[0]+'"'+(o[0]===(it.node.fields.output||"text")?" selected":"")+'>'+esc(t(o[1]))+'</option>').join("");
+          const row = el.closest(".field"); if(row) row.hidden = outputs.length<2;
+        }).catch(()=>{});
+        return;
+      }
       if((!speech && it.node.type!=="transcribe") || it.field!=="language") return;
-      const model = it.node.fields.model;
       rawCatItem("audio", model).then(m=>{
         if(it.node.fields.model!==model) return;
         const el = document.getElementById("set_"+i); if(!el) return;

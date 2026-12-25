@@ -1,5 +1,12 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "The model sent no speaker names, so this is the plain text.":"モデルから話者の情報が届かなかったため、テキストだけを表示しています。",
+  "The model sent no times, so this is the plain text.":"モデルから時刻が届かなかったため、テキストだけを表示しています。",
+  "This model can’t return that output. Choose Text or another model.":"このモデルではその出力を選べません。テキストか別のモデルを選んでください。",
+  "Text with speakers":"話者付きテキスト",
+  "Subtitles (SRT)":"字幕（SRT）",
+  "Text with times":"時刻付きテキスト",
+  "output":"出力",
   "Repaint or extend to (sec)":"作り直し・延長の終了（秒）",
   "Repaint or extend from (sec)":"作り直し・延長の開始（秒）",
   "Strength":"強さ",

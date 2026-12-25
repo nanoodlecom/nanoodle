@@ -24,6 +24,8 @@ for (const s of ["transcribing…",
   "The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice.",
   "The public link must start with https://", "no audio — wire an audio clip in, or paste a public link",
   "This model needs a hosted track. Wire one from a Music step, or pick another model.",
+  "Text with times", "Subtitles (SRT)", "Text with speakers", "This model can’t return that output. Choose Text or another model.",
+  "The model sent no times, so this is the plain text.", "The model sent no speaker names, so this is the plain text.",
 ]) for (const page of ["index.html", "play.html"]) {
   const src = readFileSync(join(ROOT, page), "utf8");
   ok(src.includes(JSON.stringify(s)) && (page === "index.html" ? inAllLanguages(s) : src.includes(JSON.stringify(s) + ":{es:")), `${page}: missing or not translated: ${s}`);
@@ -53,6 +55,7 @@ function stub() {
     "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [], "/api/v1/video-models": [],
     "/api/v1/audio-models": [stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
+      stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("t/who", { response_formats: ["json"] }, { diarization: true }),
       remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
   };
   const real = window.fetch, json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...headers } });
@@ -70,12 +73,16 @@ function stub() {
     if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 21) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
     if (u.pathname === "/api/transcribe/status") {   // the first check waits, the second is refused, the third has the text
       const n = checks[body.runId] = (checks[body.runId] || 0) + 1;
+      if (/^who/.test(body.runId)) return json({ status: "completed", transcription: "Hello everyone. Hi there!", ...(body.diarize === true ? { diarization: { segments: [{ speaker: "speaker_0", text: "Hello everyone.", start: 0.5, end: 1.5 }, { speaker: "speaker_1", text: "Hi there!", start: 2, end: 3 }] } } : {}) });
       if (/^fail/.test(body.runId)) return json({ data: { status: "FAILED", error: "no speech found" } });
       return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "unknown job" }, 404)
         : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
     }
     if (/refused/.test(body.file_url)) return json({ error: { message: "could not open the link" } }, 400);
-    if (body.model === "t/job" || body.model === "t/fail") return json({ status: "pending", run_id: body.model.slice(2) + ++jobs, request_id: "x" }, 202);
+    if (/^t\/(job|fail|who)$/.test(body.model)) return json({ status: "pending", run_id: body.model.slice(2) + ++jobs, request_id: "x" }, 202);
+    if (body.model === "t/lines") return json({ text: "Hello there. Bye.", segments: [{ id: 0, start: 0.5, end: 1.24, text: " Hello there." }, { id: 1, start: 3661, end: 3662.5, text: " Bye." }], duration: 3663 });
+    if (body.language === "nospeakers") return json({ text: "who knows", words: [{ word: "who", start: 0, end: 1 }, { word: "knows", start: 1, end: 2 }], duration: 2 });
+    if (body.model === "t/talkers") return json({ text: "Hi. Hey, you two.", words: [["Hi.", 0, 0.4, "speaker_1"], ["Hey", 1, 1.2, "speaker_0"], [",", 1.2, 1.2, "speaker_0"], ["you", 1.3, 1.5, "speaker_0"], ["two.", 1.5, 1.9, "speaker_0"]].flatMap(([text, start, end, speaker_id]) => [{ text, start, end, speaker_id, type: "word" }, { text: " ", start: end, end, speaker_id, type: "spacing" }]), duration: 2 });
     return json({ text: "plain words", language: "en", duration: 2 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
@@ -152,6 +159,9 @@ async function browser() {
       hear("linked", "t/plain", "long"), hear("linkjob", "t/job", "long"), hear("refused", "t/plain", "refused"),
       ["pasted", "transcribe", { model: "t/plain", language: "pasted", url: "https://media.example.test/pasted.mp3" }, {}],
       ["badlink", "transcribe", { model: "t/plain", language: "badlink", url: "http://media.example.test/a.mp3" }, {}],
+      hear("times", "t/lines", "stereo", { output: "times" }), hear("srt", "t/lines", "long", { output: "srt" }), hear("textonly", "t/lines", "stereo", { output: "text" }),
+      hear("speakers", "t/talkers", "stereo", { output: "speakers" }), hear("wordsrt", "t/talkers", "long", { output: "srt" }), hear("nospeakers", "t/talkers", "stereo", { output: "speakers" }), hear("gated", "t/plain", "stereo", { output: "srt" }),
+      hear("jobspeakers", "t/who", "stereo", { output: "speakers" }),
       // Trim and Extract audio: heard by a person, sent whole, too large to send whole, and wired into a speech step ("cut").
       ["heard", "trim", { start: 0.5, length: 1 }, { audio: "stereo" }], ["heardcut", "trim", { start: 0, length: 0.5 }, { audio: "heard:audio" }],
       ["short", "trim", { start: 0, length: 1 }, { audio: "stereo" }], ["short2", "remix", { model: "t/remix", prompt: "short2" }, { audio: "short:audio" }],
@@ -178,6 +188,17 @@ async function browser() {
       ok(!sends.some((s) => /download .*(three-hours|pasted)/.test(s.path)), "a link that NanoGPT opens is not downloaded here" + say("linked"));
       ok(of("refused").map((s) => s.form).join() === "false,true" && view.refused.text === "plain words", "a link NanoGPT can't open is uploaded instead" + say("refused"));
       ok(!of("badlink").length && /The public link must start with https:/.test(view.badlink.error), "a pasted link that isn't https stops before anything is sent" + say("badlink"));
+      const asked = (id) => { const { file, file_url, model, language, ...rest } = of(id)[0]?.body || {}; return JSON.stringify(rest); };
+      const said = (id, text, request) => ok(of(id).length === 1 && view[id].text === text && asked(id) === JSON.stringify(request), `${id}: the output and the request` + say(id));
+      said("textonly", "Hello there. Bye.", {});
+      said("times", "[0:00] Hello there.\n[1:01:01] Bye.", { response_format: "verbose_json", "timestamp_granularities[]": "segment" });
+      said("srt", "1\n00:00:00,500 --> 00:00:01,240\nHello there.\n\n2\n01:01:01,000 --> 01:01:02,500\nBye.\n", { response_format: "verbose_json", timestamp_granularities: ["segment"] });
+      said("speakers", "Speaker 1: Hi.\nSpeaker 2: Hey, you two.", { response_format: "verbose_json", "timestamp_granularities[]": "word", diarize: "true" });
+      said("wordsrt", "1\n00:00:00,000 --> 00:00:00,400\nHi.\n\n2\n00:00:01,000 --> 00:00:01,900\nHey, you two.\n", { response_format: "verbose_json", timestamp_granularities: ["word"] });
+      said("jobspeakers", "Speaker 1: Hello everyone.\nSpeaker 2: Hi there!", { diarize: "true" });
+      ok(view.nospeakers.text === "who knows" && (where === "player" || /no speaker names/.test(view.nospeakers.notes)), "a paid reply without speakers gives its text and says so" + say("nospeakers"));
+      // The editor's card goes back to Text as soon as the model is known. An app keeps what it was given, so the run stops.
+      if (where === "editor") said("gated", "plain words", {}); else ok(!of("gated").length && /can’t return that output/.test(view.gated.error), "an output the model doesn't list stops before anything is sent" + say("gated"));
       // "rate channels seconds", from the WAV header.
       const wavs = { heard: "48000 2 1", heardcut: "48000 2 0.5", cut: "16000 1 1", short: "48000 2 1", large: "16000 1 40", pulled2: "16000 1 1" };
       for (const id in wavs) ok(view[id].wav === wavs[id], `${id} is written as ${wavs[id]}` + say(id));
@@ -205,7 +226,7 @@ async function browser() {
     PLACES.forEach(({ place, row }, i) => ok(places[i] === place, `the editor offers ${row.id} on ${place || "neither Music nor Remix"}, not on ${places[i] || "neither"}`));
     await run(`applyGraphData(graphs(${graph})), 0`);
     await results("editor", `runGroup(${ids}).then(() => 0)`,
-      `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+      `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
 
     await open("/play.html", "!!window.NoodleApp?.runGraph");
     await run(`window.app = NoodleApp.materialize(graphs(${graph})), 0`);

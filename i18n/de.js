@@ -1,5 +1,12 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "The model sent no speaker names, so this is the plain text.":"Das Modell hat keine Sprecher angegeben, daher steht hier nur der Text.",
+  "The model sent no times, so this is the plain text.":"Das Modell hat keine Zeiten gesendet, daher steht hier nur der Text.",
+  "This model can’t return that output. Choose Text or another model.":"Dieses Modell kann diese Ausgabe nicht liefern. Wähle Text oder ein anderes Modell.",
+  "Text with speakers":"Text mit Sprechern",
+  "Subtitles (SRT)":"Untertitel (SRT)",
+  "Text with times":"Text mit Zeiten",
+  "output":"Ausgabe",
   "Repaint or extend to (sec)":"Neu erzeugen oder verlängern bis (Sek.)",
   "Repaint or extend from (sec)":"Neu erzeugen oder verlängern ab (Sek.)",
   "Strength":"Stärke",

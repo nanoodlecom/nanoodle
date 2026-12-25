@@ -3067,7 +3067,7 @@ function normAudio(m){
     : wants.join()==="text" && !/sfx|sound-effect|podcast|bgm|instrumental/i.test(m.id));
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
-    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
+    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
 // Pinned 3D defaults. Image→3D is the common case; the text model is used only when a prompt
 // is wired and the current model can't take text. Named ids, not "newest" — newest can be $8.
@@ -5780,7 +5780,10 @@ function refreshTranscribeLang(n){
   if(n.type!=="transcribe" || !n.el) return;
   const box = n.el.querySelector("[data-langbox]"); if(!box) return;
   const cur = n.fields.language||"auto";
-  const langs = (catItem("audio", n.fields.model)||{}).langs || [];
+  const it = catItem("audio", n.fields.model)||{}, langs = it.langs || [];
+  const outputs = transcriptOutputs(it.params, it.diarize);
+  if(it.id && n.fields.output && !outputs.includes(n.fields.output)) n.fields.output = "text";
+  const output = outputs.length<2 ? "" : `<div><label>output</label><select data-f="output">${TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(([v, label])=> `<option value="${v}"${v===(n.fields.output||"text")?" selected":""}>${label}</option>`).join("")}</select></div>`;
   let ctrl, hint = "";
   if(Array.isArray(langs) && langs.length){
     const opts = ["auto", ...langs.filter(l=>l!=="auto")];
@@ -5790,11 +5793,11 @@ function refreshTranscribeLang(n){
     ctrl = `<input data-f="language" value="${esc(cur)}" placeholder="auto"/>`;
     hint = `<div class="fhint">auto detects it — or type a language code like en or ja</div>`;
   }
-  box.innerHTML = `<div><label>language</label>${ctrl}${hint}</div>`;
+  box.innerHTML = `<div><label>language</label>${ctrl}${hint}</div>${output}`;
   translateTree(box);   // localize the label + hint (option codes / user value stay as-is)
   box.querySelectorAll("[data-f]").forEach(inp=>{
     const ev = inp.tagName==="SELECT" ? "change" : "input";
-    inp.addEventListener(ev, ()=>{ n.fields.language = inp.value; save(); });
+    inp.addEventListener(ev, ()=>{ n.fields[inp.dataset.f] = inp.value; save(); });
     inp.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while editing
   });
 }
@@ -8510,8 +8513,9 @@ const NODE_TYPES = {
     async run(n, inp, ctx){
       const audio = transcriptSource(inp, n.fields);
       if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
-      return { text: await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(),
-        ms=> setNodeProgress(n, `${t("transcribing…")} ${Math.round(ms/1000)}s`), n.id) };
+      const reply = await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(), n.fields.output,
+        ms=> setNodeProgress(n, `${t("transcribing…")} ${Math.round(ms/1000)}s`), n.id);
+      return { text: transcriptText(n, reply, n.fields.output) };
     }
   },
 
@@ -15304,15 +15308,15 @@ const CTX = {
   // is sent as a link; a clip that lives in this browser goes up as a file (transcriptForm).
   // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO under runKey (the node id),
   // so an unchanged re-run asks for the same job again and does not pay for a second one.
-  async transcribe(model, audioUrl, language, onProgress, runKey){
+  async transcribe(model, audioUrl, language, output, onProgress, runKey){
     const k = this?.getRunCredential?.() ?? getKey();
     const PENDING_AUDIO = pendingMediaJobs(k).audio;
-    const signal = runSignal(runKey), fields = { model, ...(language ? { language } : {}) };
-    const link = /^https:/i.test(audioUrl) && catItem("audio", model)?.params?.supports_remote_url!==false;
+    const signal = runSignal(runKey), it = catItem("audio", model), fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, it?.params, it?.diarize) };
+    const link = /^https:/i.test(audioUrl) && it?.params?.supports_remote_url!==false;
     const form = link ? null : await transcriptForm(audioUrl, fields, signal);
     const sig = sigHash(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
     const pend = runKey && PENDING_AUDIO.get(runKey);
-    if(pend?.job && pend.sig===sig) return transcriptText(await pollTranscript(model, pend.job, onProgress, runKey, signal, PENDING_AUDIO, k));
+    if(pend?.job && pend.sig===sig) return await pollTranscript(model, pend.job, onProgress, runKey, signal, PENDING_AUDIO, k);
     if(pend) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
     const post = (body, headers)=>{
       assertRunCredential(k);
@@ -15324,11 +15328,11 @@ const CTX = {
     if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
     if(!r.ok){ await throwHttp(r, k); }
     const j = await r.json();
-    const job = transcriptJob(j);
-    if(!job){ accrueTranscript(j, model, r, k); return transcriptText(j); }
+    const job = transcriptJob({ ...fields, ...j });
+    if(!job){ accrueTranscript(j, model, r, k); return j; }
     if(job.cost!=null) accrue(j, undefined, r, k);   // a reply without a price is counted when the job is done
     if(runKey) PENDING_AUDIO.set(runKey, { sig, job });
-    return transcriptText(await pollTranscript(model, job, onProgress, runKey, signal, PENDING_AUDIO, k));
+    return await pollTranscript(model, job, onProgress, runKey, signal, PENDING_AUDIO, k);
   }
 };
 
@@ -16108,7 +16112,7 @@ async function transcriptForm(audioUrl, fields, signal){
   const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
   const fd = new FormData();
   fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
-  for(const f in fields) fd.append(f, fields[f]);
+  for(const f in fields) if(Array.isArray(fields[f])) fields[f].forEach(v=> fd.append(f + "[]", v)); else fd.append(f, fields[f]);
   return fd;
 }
 // Transcribe's audio: the wired clip, else the pasted link.
@@ -16125,8 +16129,58 @@ function transcriptJob(j){
   for(const k of ["cost","paymentSource","isApiRequest","fileName","fileSize","chargedDuration","diarize"]) if(j[k]!=null) job[k] = j[k];
   return job;
 }
-function transcriptText(j){
+// What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
+const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
+function transcriptOutputs(sp, tellsSpeakers){
+  const timed = (sp?.response_formats || []).includes("verbose_json");
+  return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
+}
+function transcriptFields(output, sp, tellsSpeakers){
+  if(!output || output==="text") return {};
+  if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+  const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
+  const verbose = !sp || transcriptOutputs(sp).includes("times");
+  return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
+}
+// The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
+function transcriptLines(j, bySpeaker){
+  const d = j.segments || j.words || j.diarization ? j : j.data || j;
+  const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
+  const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
+  const words = read(d.words), parts = [d.diarization?.segments, d.segments].map(read).find(l=> l.length && (!bySpeaker || l.some(x=> x.who!=null)));
+  if(parts) return parts;
+  const lines = [];
+  for(const w of words){
+    const last = lines.at(-1);
+    if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
+      last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+      last.end = w.end;
+    }else lines.push({ ...w });
+  }
+  return lines;
+}
+// The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
+function transcriptText(n, j, output){
   const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+  if(output && output!=="text"){
+    const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
+    if(output==="speakers" && lines.some(l=> l.who!=null)){
+      const names = [], out = [];
+      for(const l of lines){
+        if(!names.includes(l.who)) names.push(l.who);
+        const last = out.at(-1), name = "Speaker " + (names.indexOf(l.who)+1);
+        if(last && last.name===name) last.text += " " + l.text; else out.push({ name, text:l.text });
+      }
+      return out.map(o=> o.name + ": " + o.text).join("\n");
+    }
+    if(output!=="speakers" && lines.length && lines.every(l=> isFinite(l.start))){
+      const clock = s=>{ const ms = Math.round(s*1000); return [Math.floor(ms/3600000), Math.floor(ms/60000)%60, Math.floor(ms/1000)%60, ms%1000]; };
+      const stamp = s=>{ const [h, m, sec, ms] = clock(s); return pad(h,2) + ":" + pad(m,2) + ":" + pad(sec,2) + "," + pad(ms,3); };
+      if(output==="srt") return lines.map((l, i)=> (i+1) + "\n" + stamp(l.start) + " --> " + stamp(isFinite(l.end) ? l.end : lines[i+1]?.start ?? l.start+3) + "\n" + l.text).join("\n\n") + "\n";
+      return lines.map(l=>{ const [h, m, sec] = clock(l.start); return "[" + (h ? h + ":" + pad(m,2) : m) + ":" + pad(sec,2) + "] " + l.text; }).join("\n");
+    }
+    if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
+  }
   if(txt==null) throw new Error("no transcription in response");
   return txt;
 }
@@ -26132,7 +26186,7 @@ $("signout").onclick = ()=> setKey(null);
     } },
     trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; 16 kHz mono when wired into transcribe, llm or lipsync" },
     extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (16 kHz mono when wired into transcribe, llm or lipsync). Fails on a video without sound." },
-    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", url:"public https link to a recording, used when nothing is wired" } },
+    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" } },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },
     endpoint:{ main:"prompt", fields:{

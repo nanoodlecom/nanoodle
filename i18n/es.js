@@ -1,5 +1,12 @@
 // Spanish texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.es = {
+  "The model sent no speaker names, so this is the plain text.":"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",
+  "The model sent no times, so this is the plain text.":"El modelo no envió tiempos, así que este es el texto sin ellos.",
+  "This model can’t return that output. Choose Text or another model.":"Este modelo no puede dar esa salida. Elige Texto u otro modelo.",
+  "Text with speakers":"Texto con hablantes",
+  "Subtitles (SRT)":"Subtítulos (SRT)",
+  "Text with times":"Texto con tiempos",
+  "output":"salida",
   "Repaint or extend to (sec)":"Rehacer o extender hasta (s)",
   "Repaint or extend from (sec)":"Rehacer o extender desde (s)",
   "Strength":"Intensidad",
