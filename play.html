@@ -16751,6 +16751,9 @@ window.NoodleApp = (function () {
   "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.":{es:"Este paso no puede hacer «{mode}». Usa el paso «{step}», o elige otro modo u otro modelo.",fr:"Cette étape ne prend pas en charge « {mode} ». Utilisez l’étape « {step} », ou choisissez un autre mode ou un autre modèle.",de:"Dieser Schritt kann „{mode}“ nicht. Verwende den Schritt „{step}“, oder wähle einen anderen Modus oder ein anderes Modell.",pt:"Esta etapa não faz “{mode}”. Use a etapa “{step}”, ou escolha outro modo ou outro modelo.",ja:"このステップでは「{mode}」を使えません。「{step}」ステップを使うか、別のモードかモデルを選んでください。"},
   "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.":{es:"Voz limpia necesita un archivo alojado: NanoGPT lo descarga de un enlace público, y un clip subido o hecho en tu navegador no tiene ninguno. Conecta un vídeo o una pista generados, o pega un enlace https público a la grabación.",fr:"Voix nette a besoin d’un fichier hébergé : NanoGPT le télécharge depuis un lien public, et un clip importé ou créé dans votre navigateur n’en a pas. Connectez une vidéo ou une piste générée, ou collez un lien https public vers l’enregistrement.",de:"Stimme säubern braucht eine gehostete Datei: NanoGPT lädt sie über einen öffentlichen Link, und ein hochgeladener oder im Browser erstellter Clip hat keinen. Verbinde ein generiertes Video oder einen Track, oder füge einen öffentlichen https-Link zur Aufnahme ein.",pt:"Voz limpa precisa de um arquivo hospedado: o NanoGPT o baixa de um link público, e um clipe enviado ou feito no navegador não tem nenhum. Conecte um vídeo ou uma faixa gerada, ou cole um link https público da gravação.",ja:"「音声クリーン」には公開されたファイルが必要です。NanoGPTは公開リンクからダウンロードしますが、アップロードしたクリップやブラウザーで作ったクリップにはリンクがありません。生成した動画か曲をつなぐか、録音の公開httpsリンクを貼り付けてください。"},
   "“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model.":{es:"«{port}» solo admite un archivo con un enlace web público. Conecta uno creado por otro paso o elige otro modelo.",fr:"« {port} » n’accepte qu’un fichier avec un lien web public. Connectez-en un créé par une autre étape ou choisissez un autre modèle.",de:"„{port}“ nimmt nur eine Datei mit öffentlichem Weblink. Verbinde eine Datei aus einem anderen Schritt oder wähle ein anderes Modell.",pt:"“{port}” só aceita um arquivo com link público na web. Conecte um criado por outra etapa ou escolha outro modelo.",ja:"「{port}」には公開ウェブリンクのあるファイルしか使えません。別のステップで作ったファイルを接続するか、別のモデルを選んでください。"},
+  "“{port}” has no time. Type the second of the clip it belongs to.":{es:"«{port}» no tiene tiempo. Escribe el segundo del clip al que pertenece.",fr:"« {port} » n’a pas de temps. Saisissez la seconde du clip à laquelle elle correspond.",de:"„{port}“ hat keine Zeit. Gib die Sekunde des Clips ein, zu der es gehört.",pt:"“{port}” não tem tempo. Digite o segundo do clipe a que pertence.",ja:"「{port}」に時間がありません。クリップの何秒の画像かを入力してください。"},
+  "“{port}” and “{other}” have the same time. Give each its own.":{es:"«{port}» y «{other}» tienen el mismo tiempo. Da a cada uno el suyo.",fr:"« {port} » et « {other} » ont le même temps. Donnez à chacune le sien.",de:"„{port}“ und „{other}“ haben dieselbe Zeit. Gib jedem eine eigene.",pt:"“{port}” e “{other}” têm o mesmo tempo. Dê a cada um o seu.",ja:"「{port}」と「{other}」の時間が同じです。それぞれ別の時間にしてください。"},
+  "This model doesn’t take “{port}” and “{other}” together. Remove one of them.":{es:"Este modelo no admite «{port}» y «{other}» a la vez. Quita uno de los dos.",fr:"Ce modèle n’accepte pas « {port} » et « {other} » ensemble. Retirez l’un des deux.",de:"Dieses Modell nimmt „{port}“ und „{other}“ nicht zusammen. Entferne eines davon.",pt:"Este modelo não aceita “{port}” e “{other}” juntos. Remova um deles.",ja:"このモデルでは「{port}」と「{other}」を一緒に使えません。どちらかを外してください。"},
   "Voice sample":{es:"Muestra de voz",fr:"Extrait de voix",de:"Stimmprobe",pt:"Amostra de voz",ja:"声のサンプル"},
   "Use a voice only with the speaker’s permission.":{es:"Usa una voz solo con el permiso de quien habla.",fr:"N’utilisez une voix qu’avec l’accord de la personne.",de:"Verwende eine Stimme nur mit Erlaubnis der Person.",pt:"Use uma voz só com a permissão de quem fala.",ja:"声は本人の許可を得て使ってください。"},
   "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":{es:"{model} solo admite una muestra de voz con un enlace público. Pon un enlace en la Entrada de audio en vez de un archivo, o elige otro modelo.",fr:"{model} n’accepte un extrait de voix que par lien public. Donnez un lien à l’Entrée audio au lieu d’un fichier, ou choisissez un autre modèle.",de:"{model} nimmt eine Stimmprobe nur als öffentlichen Link. Gib der Audio-Eingabe einen Link statt einer Datei oder wähle ein anderes Modell.",pt:"{model} só aceita uma amostra de voz por link público. Coloque um link na Entrada de áudio em vez de um arquivo, ou escolha outro modelo.",ja:"{model} は声のサンプルを公開リンクでしか受け取れません。音声入力にファイルではなくリンクを入れるか、別のモデルを選んでください。"},
@@ -16769,6 +16772,7 @@ window.NoodleApp = (function () {
   "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":{es:"«{port}» necesita una lista JSON, como {example}. Corrige el texto y vuelve a ejecutar.",fr:"« {port} » a besoin d’une liste JSON, comme {example}. Corrigez le texte et relancez.",de:"„{port}“ braucht eine JSON-Liste, zum Beispiel {example}. Korrigiere den Text und starte erneut.",pt:"“{port}” precisa de uma lista JSON, como {example}. Corrija o texto e execute de novo.",ja:"「{port}」には {example} のような JSON リストが必要です。テキストを直して、もう一度実行してください。"},
   "shots (JSON)":{es:"tomas (JSON)",fr:"plans (JSON)",de:"Einstellungen (JSON)",pt:"tomadas (JSON)",ja:"ショット (JSON)"},
   "elements (JSON)":{es:"elementos (JSON)",fr:"éléments (JSON)",de:"Elemente (JSON)",pt:"elementos (JSON)",ja:"要素 (JSON)"},
+  "middle picture":{es:"imagen intermedia",fr:"image intermédiaire",de:"Zwischenbild",pt:"imagem intermediária",ja:"途中の画像"},
   "keyframes (JSON)":{es:"fotogramas clave (JSON)",fr:"images clés (JSON)",de:"Keyframes (JSON)",pt:"quadros-chave (JSON)",ja:"キーフレーム (JSON)"},
   "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
   "Auto":{es:"Automático",fr:"Automatique",de:"Automatisch",pt:"Automático",ja:"自動"},
@@ -17637,13 +17641,15 @@ window.NoodleApp = (function () {
   // The ports a step can grow. Which of them a model gets is up to videoPorts.
   const VIDEO_EXTRA_PORTS = {
     tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
-    ivideo:/^(endframe|(ref|refvideo|refaudio)\d*|multi_prompt|element_list|keyframes)$/,
-    vedit:/^(endframe|audio|(ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
+    ivideo:/^(endframe|(ref|refvideo|refaudio|middle)\d*|multi_prompt|element_list|keyframes)$/,
+    vedit:/^(endframe|audio|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
     lipsync:/^audio2$/
   };
   const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
   const VIDEO_LIST_PORT_RE = /^(ref|refvideo|refaudio)\d*$/;
-  const videoPortWord = (port)=> { const m = VIDEO_LIST_PORT_RE.exec(port); return m ? m[1] : port; };
+  // Pictures at moments of the clip: keyframe, keyframe2 … each with a time of its own, and middle1, middle2 … in order.
+  const VIDEO_FRAME_PORT_RE = /^(keyframe|middle)\d*$/;
+  const videoPortWord = (port)=> { const m = VIDEO_LIST_PORT_RE.exec(port) || VIDEO_FRAME_PORT_RE.exec(port); return m ? m[1] : port; };
   // Settings that take a list as JSON text: shots, saved elements, pictures at set moments. A Text or LLM step writes it.
   const VIDEO_JSON_PORT_RE = /^(multi_prompt|element_list|keyframes)$/;
   // What an extra port takes: image, video, audio or text.
@@ -17838,6 +17844,15 @@ window.NoodleApp = (function () {
       if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
       out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
     }
+    // Pictures for moments of the clip: { time, image_url } on Video edit, or plain pictures between the first and the last one.
+    if((p.keyframes || {}).type==="array" && shown("keyframes")){
+      const says = videoSays(it, "keyframes"), most = videoListMax(it, "keyframes") || 1, ordered = /\bmiddle\b/i.test(says);
+      // LTX-2.5 Upscale works with them in one mode only. The one that could always be wired there stays.
+      const other = /\blayout to render\b/i.test(says) && String((opts && opts.mode) ?? (it.defaults || {}).mode ?? (p.mode || {}).default)!=="layout-to-render";
+      if(edit && !ordered) out.keyframe = { key:"keyframes", cap:other ? 1 : most, ...(p.keyframes.required ? { required:true } : {}) };
+      const shared = +(/\bshare a (\d+)/i.exec(says) || [])[1] || Infinity;
+      if(type==="ivideo" && ordered && fits("keyframes")) out.middle = { key:"keyframes", cap:Math.min(most, shared - (out.endframe ? 2 : 1)) };
+    }
     // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
     if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
       if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
@@ -17862,7 +17877,7 @@ window.NoodleApp = (function () {
   // The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
   function videoRunPorts(type, it, opts){
     return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
-      refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" },
+      refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, keyframe:{ key:"keyframes", cap:10 }, middle:{ key:"keyframes", cap:8 }, audio:{}, audio2:{ key:"right_audio" },
       ...Object.fromEntries(["multi_prompt","element_list","keyframes","presenter_image","presenter_audio","guest_image","guest_audio"].map(k=> [k, { key:k }])) };
   }
   // The wires that bring something. An optional input that was left empty brings "", and counts as not wired.
@@ -17876,7 +17891,6 @@ window.NoodleApp = (function () {
   function videoPortCap(type, it, opts, port){
     if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;
     if(type==="vedit" && port==="background") return it.params.background_image ? 1 : 0;
-    if(type==="vedit" && port==="keyframe") return "keyframes" in it.params ? 1 : 0;
     const spec = videoPorts(type, it, opts)[videoPortWord(port)];
     return spec ? spec.cap || Infinity : 0;
   }
@@ -17884,12 +17898,23 @@ window.NoodleApp = (function () {
   const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
     : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
     : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
-  // What a run can't do with these settings and wires, or null: { why:"mode", lost } or { port, why:"missing" | "both" }. wired: the names of the wired ports.
-  function videoWireProblem(type, it, opts, wired){
+  // The second of the clip a keyframe belongs to, or null where none was typed. The first one starts at 0.
+  function keyframeTime(fields, port){
+    const i = portIdx(port), secs = parseFloat((fields || {})["keyframeTime" + (i>1 ? i : "")]);
+    return secs>=0 ? secs : i>1 ? null : 0;
+  }
+  // What a run can't do with these settings and wires, or null: { why:"mode", lost }, { port, why:"missing" | "both" | "untimed" } or { port, other, why:"sametime" | "apart" }.
+  // wired: the names of the wired ports. fields: the step's, for the times of its keyframes.
+  function videoWireProblem(type, it, opts, wired, fields){
     const lost = videoLostMode(type, it, opts); if(lost) return { why:"mode", lost:lost };
     const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !(opts && opts[ports[k].key]) && !wired.some(w=> videoPortWord(w)===k));
     if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
     if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
+    const frames = ports.keyframe ? wired.filter(w=> videoPortWord(w)==="keyframe").sort((a,b)=> portIdx(a)-portIdx(b)) : [], times = frames.map(w=> keyframeTime(fields, w));
+    if(times.includes(null)) return { port:frames[times.indexOf(null)], why:"untimed" };
+    const again = times.findIndex((secs, i)=> times.indexOf(secs)<i); if(again>0) return { port:frames[again], other:frames[times.indexOf(times[again])], why:"sametime" };
+    const middle = ports.middle && wired.find(w=> videoPortWord(w)==="middle"), ref = middle && wired.find(w=> VIDEO_LIST_PORT_RE.test(w) && ports[videoPortWord(w)]);
+    if(ref) return { port:middle, other:ref, why:"apart" };   // references ask for another job
     const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k) && ports[videoPortWord(k)]);
     return both && !/combined with reference/i.test(videoSays(it, "end_image")) ? { port:"endframe", why:"both" } : null;
   }
@@ -17931,11 +17956,13 @@ window.NoodleApp = (function () {
   // Why this step can't run with what arrived, or "": an input the model can't do without is empty, two rule each other out, or the
   // saved mode is not for this step. opts: the saved options, before videoJobOpts. Asked before anything is paid for, with the names of the
   // step and its model, and again when the step runs.
-  function videoInputError(type, it, opts, inp, node, model){
-    const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp)), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
+  function videoInputError(type, it, opts, inp, node, model, fields){
+    const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
     if(quote) return named(quote);
     if(!bad) return "";
     if(bad.why==="mode") return named(lostModeText(bad.lost));
+    const says = { untimed:"“{port}” has no time. Type the second of the clip it belongs to.", sametime:"“{port}” and “{other}” have the same time. Give each its own.", apart:"This model doesn’t take “{port}” and “{other}” together. Remove one of them." }[bad.why];
+    if(says) return named(t(says).replace("{port}", ()=>modelPortName(bad.port)).replace("{other}", ()=>modelPortName(bad.other)));
     return (node ? t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
       : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them."))
       .replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>modelPortName(bad.port));
@@ -17992,8 +18019,8 @@ window.NoodleApp = (function () {
     try{ assertGenerateSongLyrics(n.fields.model, n.fields.lyrics); return ""; }catch(e){ return e.message; }
   }
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
-  // address to send: a public link where there is one, else the file. note(msg) reports what is left out.
-  async function withVideoWires(type, it, opts, inp, link, note){
+  // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.
+  async function withVideoWires(type, it, opts, inp, link, note, fields){
     const wired = videoFilled(inp).filter(k=> isVideoExtraPort(type, k)).sort((a,b)=> portIdx(a)-portIdx(b));
     if(!wired.length) return opts;
     const ports = videoRunPorts(type, it, opts.extra);
@@ -18016,7 +18043,8 @@ window.NoodleApp = (function () {
       }
       const on = kind==="audio" && it && it.params && /\bEnable (\w+)/.exec(videoSays(it, spec.key));   // "Enable generate_audio": the voice counts only with that switch on
       if(on && it.params[on[1]]) extra[on[1]] = true;
-      if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
+      if(word==="keyframe") out.keyframes = (out.keyframes || []).concat({ time:keyframeTime(fields, port) ?? 0, image_url:files[0] }).sort((a,b)=> a.time-b.time);
+      else if(VIDEO_LIST_PORT_RE.test(port) || word==="middle") lists[word] = (lists[word] || []).concat(files);
       else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
       else if(spec.key) extra[spec.key] = files[0];
       else{ out[/^https?:/.test(files[0]) ? "audioUrl" : "audioDataUrl"] = files[0]; delete extra.audioUrl; delete extra.audioDataUrl; }
@@ -18032,19 +18060,19 @@ window.NoodleApp = (function () {
     return soundJobOpts(it, out);
   }
   // The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
-  function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
+  function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
     const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
     if(!wired.length) return inp;
     const rest = Object.assign({}, inp), send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
     for(const k of wired) delete rest[k];
     if(shots) rest.prompt = "-";   // gets past the library's check for a prompt; it is not sent
-    ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note), image);
+    ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note, fields), image);
     return rest;
   }
   // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
   function modelPortName(port){
     const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
-      multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
+      middle:"middle picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
       presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
     return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
   }
@@ -21168,7 +21196,7 @@ return "image/png";
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
   const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // what Trim audio cut goes to an avatar as 16 kHz mono WAV (withFittedSound)
-  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|ref\d*)$/, vedit:/^(image|keyframe|endframe|ref\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
+  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|(ref|middle)\d*)$/, vedit:/^(image|endframe|(ref|keyframe)\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
   const isPicture = (u)=> /^data:image\//.test(u);
@@ -21345,7 +21373,7 @@ return "image/png";
       const m = await rawCatItem("image", model);
       if(m) left = +(m.supported_parameters || {}).max_input_images || 1;
     }else if(video) left = ports.ref ? ports.ref.cap : 0;
-    const lacks = async (k)=> video && isVideoExtraPort(n.type, k) ? !ports[k] : k==="keyframe" ? !(await modelAllowsKeyframes(model)) :
+    const lacks = async (k)=> video && isVideoExtraPort(n.type, k) ? !ports[videoPortWord(k)] :
       k==="image" && n.type==="vedit" && !(await modelTakesCharacter(model));
     const out = [];
     for(const p of wired) if(counted.test(p.port) ? left-- > 0 : !(await lacks(p.port))) out.push(p);
@@ -22498,7 +22526,6 @@ const STEP_SYMBOLS = {
       inputs:[{name:"video", type:"video"}],   // also reads references, an end frame or a sound, where the model lists them (withVideoWires)
       charInput:true,   // reads an optional character-image wire ("image") → imageDataUrl on image+video->video models (Wan 2.2 Animate replace)
       backgroundInput:true,
-      keyframeInput:true,   // reads an optional keyframe-image wire ("keyframe") → keyframes=[{time, image_url}] on models declaring a keyframes array param (LTX-2.5 Shot Edit)
       outputs:[{name:"video", type:"video"}],
       async run(n, inp, ctx, onProgress){
         if(!inp.video) throw new Error("no video input");
@@ -22514,13 +22541,6 @@ const STEP_SYMBOLS = {
           if((vopts.extra.output_format||"mp4")!=="mp4") throw new Error("Choose MP4 to use a background image.");
           if(!/^https:\/\/\S+$/i.test(inp.background)) throw new Error("Use the sample background or connect an image with a public HTTPS URL.");
           vopts.extra = {...vopts.extra, background_image:inp.background};
-        }
-        if(inp.keyframe){   // honor an authored keyframe wire unless a runtime model swap dropped keyframes support — say so, never silently discard
-          if(await modelAllowsKeyframes(mdl(n))){
-            const kt = parseFloat(n.fields.keyframeTime);
-            vopts.keyframes = [{ time: Number.isFinite(kt) && kt>0 ? kt : 0, image_url: inp.keyframe }];
-          }
-          else if(onProgress) onProgress("keyframe image ignored — this model doesn't support keyframes");
         }
         const url = await ctx.genVideo(mdl(n), prompt, await sendVideoWires(n, vopts, inp, ctx, onProgress), charImg,
           (st,ms,meta)=> onProgress && onProgress(pollProgressMsg("processing video…", st, ms, meta)));
@@ -23183,7 +23203,7 @@ const PROMPT_CAPS = {
       }
       const portrait = type==="lipsync" && await fitPortrait(rn, inp2.image, isLocalMedia(inp2.audio) ? inp2.audio : null);
       if(portrait) inp2 = { ...inp2, image:portrait };
-      if(VIDEO_EXTRA_PORTS[type]) inp2 = videoWiresForLibrary(ctx, type, await videoItem(mdl(rn)), rn.fields.modelOpts, inp2, videoLink(rn), (msg)=> ctx.progress(msg));
+      if(VIDEO_EXTRA_PORTS[type]) inp2 = videoWiresForLibrary(ctx, type, await videoItem(mdl(rn)), rn.fields.modelOpts, inp2, videoLink(rn), (msg)=> ctx.progress(msg), rn.fields);
       // the library posts these fields raw, so a size or length left from another model is snapped here
       if(type==="tvideo" || type==="ivideo" || type==="vedit" || type==="lipsync") await videoDimParams(rn);
       if(type==="image" || type==="edit" || type==="inpaint") snapImageSize(rn, await rawCatItem("image", mdl(rn)));
@@ -23291,7 +23311,7 @@ const PROMPT_CAPS = {
     if(t.audioInput && port==="audio") return true;
     if(t.videoInput && port==="video") return true;
     if(t.documentInput && port==="document") return true;
-    if((t.backgroundInput && port==="background") || (t.keyframeInput && port==="keyframe")) return true;
+    if(t.backgroundInput && port==="background") return true;
     if(t.charInput && port==="image") return true;
     if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
     if(port==="runIf") return takesRunIf(n.type);
@@ -23616,10 +23636,6 @@ const PROMPT_CAPS = {
         if(t.backgroundInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || wireValue(l); }   // sent as a link
         }
-        // the keyframe port on the vedit node → read by run() as inp.keyframe (twin of the editor); run() re-checks the model.
-        if(t.keyframeInput) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="keyframe") inp.keyframe = wireValue(l);
-        }
         // a wired field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode: path segments (/post) must ride inp for endpointResolveTarget
         // to join onto the typed host — twin of index.html runGroup (gallery $0 httpbingo echo).
@@ -23636,7 +23652,7 @@ const PROMPT_CAPS = {
           if(t.documentInput && l.to.port==="document") continue;
           if(isVideoExtraPort(n.type, l.to.port)) continue;            // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
-          if((t.backgroundInput && l.to.port==="background") || (t.keyframeInput && l.to.port==="keyframe")) continue;
+          if(t.backgroundInput && l.to.port==="background") continue;
           const v = wireValue(l);
           if(v==null) continue;
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
@@ -23672,7 +23688,7 @@ const PROMPT_CAPS = {
             && await stepProblem(rn, rn.fields.model, activeLinks, byId);
           if(late) throw new Error(late);
           if(VIDEO_EXTRA_PORTS[n.type]){
-            const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp);
+            const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp, "", "", rn.fields);
             if(bad) throw new Error(bad);
             rn.fields.modelOpts = videoJobOpts(n.type, it, rn.fields.modelOpts, inp);   // the job these wires need (twin of the editor's withVideoJob)
           }
@@ -23838,7 +23854,7 @@ const PROMPT_CAPS = {
     if(outs.length!==1) return null;
     const p = outs[0].to.port, fed = graph.nodes.find(x=> x.id===outs[0].to.node) || {};
     const two = fed.type==="lipsync" && graph.links.some(l=> l.to.node===fed.id && l.to.port==="audio2");   // two people: say whose voice
-    if(p!=="endframe" && p!=="audio" && !REF_PORT_RE.test(p) && isVideoExtraPort(fed.type, p) || two && p==="audio"){
+    if(p!=="endframe" && p!=="audio" && p!=="keyframe" && !REF_PORT_RE.test(p) && isVideoExtraPort(fed.type, p) || two && p==="audio"){
       const name = two && p==="audio" ? t("left voice") : modelPortName(p);
       return name[0].toUpperCase() + name.slice(1);
     }
@@ -24351,7 +24367,7 @@ const PROMPT_CAPS = {
     const video = !!VIDEO_EXTRA_PORTS[n.type], label = m.name || m.id;
     const it = video ? videoEntry(m) : { id:m.id, name:m.name, params:m.supported_parameters || {} };
     const wired = links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node))).map(l=> l.to.port);
-    const refusedWire = (n, port)=> (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background|keyframe)$/.test(port))
+    const refusedWire = (n, port)=> (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background)$/.test(port))
       && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), port, name, label, modelPortName(port), videoPortType(port)) || "";
     const either = (test)=> n.waits?.length ? sureProblem(n, it, test) : test(n);
     if(video) for(const port of wired){ const refused = either(n=> refusedWire(n, port)); if(refused) return refused; }
@@ -24360,26 +24376,16 @@ const PROMPT_CAPS = {
     const roles = n.type==="edit" && IMG_INPUT_ROLES[m.id];
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));
-    return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label) : "")
+    return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label, n.fields) : "")
       || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId)));
   }
-  const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note);
+  const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note, n.fields);
   async function modelAllowsBackground(model){
     try{
       const m = (await loadCatalogRaw("video")).find(x=> x && x.id===model);
       if(!m) return true;
       const sp = m.supported_parameters||{};
       return !!(sp.parameters||sp).background_image;
-    }catch(e){ return true; }
-  }
-  async function modelAllowsKeyframes(model){
-    try{
-      const raw = await loadCatalogRaw("video");
-      const m = raw.find(x=> x && x.id===model);
-      if(!m) return true;   // unknown / typed-in / offline → honor the authored wire
-      const sp = m.supported_parameters||{}, pp = sp.parameters||sp;
-      const d = pp.keyframes;
-      return !!(d && typeof d==="object" && d.type==="array");
     }catch(e){ return true; }
   }
   // Per-family known ref maxima, for entries that give no number (videoListMax reads the ones that do; mirrors the
@@ -30496,7 +30502,7 @@ function syncAppActions(openingDraft){
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
     if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && (n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)==="lipsync") || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
-      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
+      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
     const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
     if(agent && !agent.hidden) for(const n of shown.nodes)

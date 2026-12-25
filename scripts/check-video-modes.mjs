@@ -4,6 +4,7 @@
 //   Avatar: the talking-avatar mode of models that also make plain clips.
 //   Video edit: new lips for a clip, from a sound (P-Video 2 Pro).
 //   Text to Video and Image to Video: a list of shots in place of the prompt (Kling 3.0 Turbo).
+//   Video edit: several keyframes, each with a time (LTX-2.5 Shot Edit). Image to Video: pictures between the first and the last (Kling 4.0).
 // Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -38,13 +39,18 @@ const LISTED = {
   "kling-turbo": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }),
     multi_prompt: { type: "text", description: "Optional JSON array for multi-shot storyboards. Use either prompt or multi_prompt.", placeholder: '[{"prompt":"Shot 1","duration":"5"},{"prompt":"Shot 2","duration":"5"}]', default: "" } }, { per_second: 0.112 }],
   "kling-v30": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }), multi_prompt: { type: "text", description: "Optional JSON array for the multi_prompt field, useful for multi-shot or complex compositions.", default: "" } }, { per_second: 0.112 }],
+  "shot-edit": ["video", { text_to_video: false }, { keyframes: { type: "array", required: true, max_items: 3, description: "Provide 1–3 objects with time in seconds and an image_url. Each time must map to a distinct source frame." } }, { per_second: 0.12 }],
+  "upscale": ["video", { text_to_video: false }, { mode: pick(["upscale", "reframe", "layout-to-render"]), keyframes: { type: "array", max_items: 3, description: "Optional Layout to Render stills with image_url, time in seconds and optional strength from 0 to 1." } }, { per_second: 0.08 }],
+  "kling-4": [...EVERY, { mode: pick(["text-to-video", "image-to-video", "reference-to-video", "video-edit"], { default: "image-to-video" }), keyframes: { type: "array", max_items: 9, description: "Ordered middle JPEG/PNG frame URLs in image mode; start, end and middle frames share a 10-image limit." },
+    reference_images: { type: "text", max_items: 10, description: "Reference/edit mode. Up to 10 images including the optional start frame." }, imageUrl: { type: "string", aliases: ["imageDataUrl"], description: "Required starting JPEG/PNG for image-to-video; optional first numbered image in reference mode." },
+    lastImageUrl: { type: "string", description: "Optional ending JPEG/PNG in image or extend mode." } }, { per_second: 0.1727 }],
   "longcat": ["image+audio", { audio_input: true, text_to_video: false }, { generation_mode: pick(["single", "multi"]), resolution: pick(["480p", "720p"]) }, { per_second_by_resolution: { "480p": 0.04, "720p": 0.08 } }],
 };
 catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricing, description = ""]]) => ({ id, name: id, description, pricing, supported_parameters: { parameters },
   architecture: { modality: reads + "->video" }, capabilities: { text_to_video: true, image_to_video: reads.includes("image"), video_to_video: reads.includes("video"), ...can } }));
 
-const SITE = "https://media.example.test/", PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", WAV = "data:audio/wav;base64,UklGRg==";
-const FILES = { face: ["upload", "image", { image: PNG }], clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
+const SITE = "https://media.example.test/", PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", PNG2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", WAV = "data:audio/wav;base64,UklGRg==";
+const FILES = { pic: ["upload", "image", { image: PNG2 }], face: ["upload", "image", { image: PNG }], clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
   song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }], made: ["tvideo", "video", { duration: "6.5" }],
   shots: ["text", "text", { text: '```json\n[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]\n```' }], untimed: ["text", "text", { text: '[{"prompt":"a cat"},{"prompt":"a dog","duration":"4"}]' }], words: ["text", "text", { text: "a cat, then a dog" }] };
 const SHOTS = '[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]';
@@ -63,7 +69,7 @@ const globals = {
   avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 };
 const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
-  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt"], globals, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError };");
+  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots"], globals, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError };");
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
 const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, { modelOpts: opts }).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
@@ -75,7 +81,7 @@ assert.ok(!catalogs.video.some((m) => m.avatar && m.id !== "longcat"), "they are
 same(shown("lipsync", "seedance-2.6"), { resolution: "720p", output_format: "mp4 mov" }, "no length, shape or sound to choose, and only the size that has a price");
 same(shown("lipsync", "happy-wan").resolution, "480p 720p");
 same(shown("tvideo", "seedance-2.6").resolution, "720p 1080p 4k", "the other steps keep every size");
-same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, null, null, null], "the longest sound");
+same(catalogs.video.map((m) => m.audioMax), [120, 45, 180, ...Array(6).fill(null)], "the longest sound");
 near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "long > audio"])), 120 * 0.46, "no more than the longest sound");
 near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio"], { duration: "6", resolution: "1080p" })), 4 * 0.46, "four seconds at least, not the length left from another step");
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
@@ -95,6 +101,14 @@ near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["shots > multi_prompt"], { durat
 same(["kling-turbo", "kling-v30"].map((model) => E.missingRequiredPrompt(on("tvideo", model, ["shots > multi_prompt"], { prompt: "" }))), ["", "prompt"], "Run asks for no prompt that isn't sent");
 near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["untimed > multi_prompt"], { duration: "5" })), 5 * 0.112, "a shot without a length: the step's own length");
 near(E.nodeUnitUsd(on("tvideo", "kling-v30", ["shots > multi_prompt"], { duration: "5" })), 5 * 0.112, "a list beside the prompt changes nothing");
+// Pictures at moments of the clip.
+same(ports("vedit", "shot-edit"), ["keyframe 3 !"], "as many keyframes as the entry allows, and one at least");
+same([ports("vedit", "upscale"), ports("vedit", "upscale", { mode: "layout-to-render" })], [["keyframe 1"], ["keyframe 3"]], "more than one only in the mode that uses them");
+same([ports("vedit", "kling-4").includes("keyframe 9"), ports("ivideo", "kling-4").filter((p) => /middle|end/.test(p)), ports("ivideo", "kling-4", { mode: "reference-to-video" }).filter((p) => /middle/.test(p)), ports("tvideo", "kling-4").filter((p) => /middle/.test(p))],
+  [false, ["endframe", "middle 8"], [], []], "ordered pictures have no time: they go between a first and a last one, which take two of the ten places");
+const moved = on("vedit", "shot-edit", ["clip > video", "pic > keyframe2", "face > keyframe3"], { keyframeTime: 1, keyframeTime2: 2, keyframeTime3: 3 });
+E.recompactRefLinks(moved);
+same([graph.links.map((l) => l.to.port), Object.entries(moved.fields).filter(([k]) => /^key/.test(k))], [["video", "keyframe", "keyframe2"], [["keyframeTime", 2], ["keyframeTime2", 3]]], "a keyframe that moves up takes its time along");
 for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model."]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor offers the job, its settings and its price");
 
@@ -143,6 +157,17 @@ for (const library of [false, true]) {
   await stops("words where a list belongs", ["tvideo", "kling-turbo", ["words > multi_prompt"]], "needs a JSON list");
   await stops("no prompt and no shots", ["tvideo", "kling-turbo", [], { prompt: "" }], "no prompt");
   near(await usd("tvideo", "kling-turbo", ["shots > multi_prompt"], { duration: "5" }), 7 * 0.112, "an app shows the price of all the shots");
+  await sends("one keyframe, as before", ["vedit", "shot-edit", ["clip > video", "face > keyframe"], { keyframeTime: 3 }], { model: "shot-edit", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 3, image_url: PNG }] });
+  await sends("a keyframe that starts the clip", ["vedit", "upscale", ["clip > video", "face > keyframe"], {}], { model: "upscale", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 0, image_url: PNG }] });
+  await sends("three keyframes, in time order", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2", "face > keyframe3"], { keyframeTime: 4, keyframeTime2: 0, keyframeTime3: "1.5" }],
+    { model: "shot-edit", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 0, image_url: PNG2 }, { time: 1.5, image_url: PNG }, { time: 4, image_url: PNG }] });
+  await stops("a keyframe without a time", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2"]], "“keyframe 2” has no time. Type the second of the clip it belongs to.");
+  await stops("two at one time", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2"], { keyframeTime2: 0 }], "“keyframe 2” and “keyframe” have the same time. Give each its own.");
+  await stops("no keyframe", ["vedit", "shot-edit", ["clip > video"]], "shot-edit needs “keyframe”.");
+  await stops("a keyframe too many", ["vedit", "shot-edit", ["clip > video", "face > keyframe4"], { keyframeTime4: 1 }], "picture limit for shot-edit is 3. Remove the wire to “keyframe 4”");
+  await stops("a keyframe where pictures have no time", ["vedit", "kling-4", ["clip > video", "face > keyframe"]], "can’t send “keyframe” to kling-4.");
+  await sends("pictures on the way", ["ivideo", "kling-4", ["face > image", "pic > middle1", "face > middle2", "pic > endframe"]], { model: "kling-4", prompt: "walk", imageDataUrl: PNG, keyframes: [PNG2, PNG], lastImageUrl: PNG2 });
+  await stops("pictures on the way and references", ["ivideo", "kling-4", ["face > image", "pic > middle1", "face > ref1"]], "This model doesn’t take “middle picture 1” and “ref 1” together. Remove one of them.");
   near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");
