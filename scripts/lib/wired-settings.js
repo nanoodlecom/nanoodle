@@ -37,7 +37,7 @@ const wiredSwitch = (text)=> /^(yes|on|true|1)$/i.test(text) ? true : /^(no|off|
 // word }. null when it names none, or more than one.
 const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
 function wiredShape(text){
-  const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d+(?:\.\d+)?)\s*([:\/x×*])\s*(\d+(?:\.\d+)?)/g)];
+  const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d{1,9}(?:\.\d{1,9})?)\s{0,9}([:\/x×*])\s{0,9}(\d{1,9}(?:\.\d{1,9})?)/g)];   // bounded: a model that repeats itself sends long texts
   if(all.length){
     const [, a, by, b] = all[0], ar = a/b;
     return all.length===1 && ar>=0.25 && ar<=4 ? { ar, px: /[x×*]/.test(by) && +a>=64 && +b>=64 ? a*b : null } : null;
@@ -180,6 +180,13 @@ const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.
 // whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
 // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
 // setting the model doesn't have is left out of both.
+// The text without the quotes and marks around it. By hand, because a pattern takes minutes on a long row of them.
+function bareWord(s){
+  let from = 0, to = s.length;
+  while(from<to && "\"'*_\x60".includes(s[from])) from++;
+  while(to>from && "\"'*_\x60.,;!".includes(s[to-1])) to--;
+  return s.slice(from, to).trim();
+}
 function fillWiredSettings(type, fields, wired, kit){
   const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
   const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
@@ -187,7 +194,7 @@ function fillWiredSettings(type, fields, wired, kit){
   for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
     const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
     if(refused){ bad[port] = refused; continue; }
-    const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
+    const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = bareWord(raw);
     const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
     let d = own, step = null;
     // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that

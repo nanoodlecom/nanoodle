@@ -5,6 +5,8 @@
  * sends, twice over the built-in senders and twice over the bundled library. A text that fits nothing stops the step before
  * it sends anything. No key, no paid call: every reply is written here. Skipped when no browser is found.
  */
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 let failed = 0, passed = 0;
@@ -66,6 +68,13 @@ const SAME = [
   const more = saved.type === "edit" ? [node("p", "upload", { image: PIC })] : [], wires = more.length ? ["p.image > v.image"] : [];
   return [what, graph([...more, from, saved], ...wires, "c.text > v." + port), graph([...more, hand], ...wires)];
 });
+
+// A model that repeats itself sends long texts. None of them may hold up the page.
+{
+  const lib = readFileSync(new URL("./lib/wired-settings.js", import.meta.url), "utf8"), { wiredShape, bareWord } = vm.runInNewContext("const t = (s) => s;\n" + lib + "\n({ wiredShape, bareWord })"), at = Date.now();
+  const got = [wiredShape("1".repeat(8e4)), wiredShape("1" + " ".repeat(8e4) + "x"), bareWord("a" + "*".repeat(8e4) + "a").length, bareWord(`**"portrait".**`), wiredShape("1080 x 1920")?.px, wiredShape("16:9")?.ar];
+  ok(JSON.stringify(got) === JSON.stringify([null, null, 80002, "portrait", 2073600, 16 / 9]) && Date.now() - at < 500, `long texts on a wire are read at once (${Date.now() - at} ms, ${JSON.stringify(got)})`);
+}
 
 // [what it shows, graph, the steps to run, how many paid requests go out, the step that stops, what it says]
 const asks = node("m", "llm", { model: "t/chat", prompt: "how long?" }), other = node("o", "llm", { model: "t/chat", prompt: "a title" });
