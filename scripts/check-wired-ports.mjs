@@ -41,7 +41,7 @@ const VIDEO = {
     if (!m) throw new Error("Missing editor constant " + name);
     return m[0];
   }).join("\n") + "\n" + editorSource.slice(editorSource.indexOf("const VIDEO_IMG_ROLE_KEYS"), editorSource.indexOf("const VIDEO_LAST_FRAME_FAMILIES"));   // how a model says it takes references
-  const E = editorVM(["wiredFieldValue", "fitModelFields", "dropOldImageOpts", "fitImageOpts", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
+  const E = editorVM(["wiredFieldValue", "fitModelFields", "dropOldImageOpts", "keepAutoShape", "fitImageOpts", "shapeChoices", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
     "modelPortName", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
     "dimDefs", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "videoOptDefs", "videoFreetextSkip", "modelHasImageRole", "videoRefSpec",
     "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground"], {

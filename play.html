@@ -14036,6 +14036,7 @@ window.NoodleApp = (function () {
   "First clip":{es:"Primer clip",fr:"Premier clip",de:"Erster Clip",pt:"Primeiro clipe",ja:"最初のクリップ"},
   "person":{es:"persona",fr:"personne",de:"Person",pt:"pessoa",ja:"人物"},
   "garment":{es:"prenda",fr:"vêtement",de:"Kleidungsstück",pt:"peça de roupa",ja:"衣服"},
+  "match source":{es:"como la imagen original",fr:"comme l’image source",de:"wie das Quellbild",pt:"como a imagem original",ja:"元の画像に合わせる"},
   "product":{es:"producto",fr:"produit",de:"Produkt",pt:"produto",ja:"商品"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
@@ -15010,9 +15011,13 @@ window.NoodleApp = (function () {
     }
     return best!=null ? best : num(p.starting_at);
   }
-  function imageUsd(pricing, size, count){
+  function matchFloorPlay(fields, m){
+    const sp = m.supported_parameters || {};
+    return fields.matchSource && !imageAspectFor(m.id, m) ? shapeFloor(shapeChoices((sp.resolutions || []).map(r=>[r, r])).list, m.pricing?.per_image || {}) : null;
+  }
+  function imageUsd(pricing, size, count, floor){
     const per = (pricing && pricing.per_image) || {};
-    const v = per[size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
+    const v = floor ?? per[size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
     const u = v!=null ? v : blockTariffUsd(pricing, size);   // per_image:{} + block tariff (Topaz) → the floor; refreshRunCost marks it "~"
     return (u!=null && isFinite(+u)) ? +u*(count||1) : null;
   }
@@ -15053,7 +15058,7 @@ window.NoodleApp = (function () {
   async function imageFloorPricedPlay(n){
     const f = effectiveModelFieldsPlay(n), m = f && f.model ? await rawCatItem("image", f.model) : null;
     const per = m && m.pricing && m.pricing.per_image;
-    return !!m && !(per && Object.keys(per).length);
+    return !!m && (!(per && Object.keys(per).length) || matchFloorPlay(f, m)!=null);
   }
   // one node's USD/run from its chosen model + settings (pricing pulled from the public catalog)
   function inputVideoFieldsForNode(pricing, fields, n, g){
@@ -15092,7 +15097,7 @@ window.NoodleApp = (function () {
       // fixed>1 is the ONE predicate for "the model dictates the count" — twin of the editor's nodeUnitUsd and of
       // fillDimLists' locked variations pin; fixed===1 falls through to the clamp, so it bills what was asked.
       const count = fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(f.variations,10)||1));
-      return imageUsd(pricing, f.size, count); }
+      return imageUsd(pricing, f.size, count, matchFloorPlay(f, m)); }
     if(kind==="video"){
       // reference-image ports actually wired (and the model still exposes a ref-image param) flip the estimate
       // to the with-reference tier — twin of the editor's refWired, off STATE.graph's wiring.
@@ -18948,20 +18953,22 @@ const PROMPT_CAPS = {
           // one. Read→register is synchronous (no await between), so exactly one lane ever generates.
           // Reserve the full preflight+generation promise synchronously. Awaiting
           // preflight here let every lane miss RUN_CACHE and submit the same seed.
+          let shaped = rn;
           p = (async ()=>{
             await assertModelAvailable(rn);   // no paid request before model preflight
             checkStopped();
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const noteCb = (msg)=> onStatus && onStatus(id, "run", msg);
             const ready = await withFittedPictures(rn, inp);
+            shaped = await withSourceShape(rn, ready);
             checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
             if(isPaidNanoType(n.type)) checkCredential(credential);
-            const njsR = njsRunFor(n.type, rn, ready, runKey, credential);
-            return njsR ? njsR(rn, ready, onCostCb, runKey, noteCb) : t.run(rn, ready, ctx, noteCb);
+            const njsR = njsRunFor(n.type, shaped, ready, runKey, credential);
+            return njsR ? njsR(shaped, ready, onCostCb, runKey, noteCb) : t.run(shaped, ready, ctx, noteCb);
           })();
           if(seeded) RUN_CACHE.set(id, { sig, pending: p });
           const out = await p || {};
-          keepSentNotes(rn, out);
+          keepSentNotes(shaped, out);
           checkStopped();
           if(isPaidNanoType(n.type)) checkCredential(credential);
           storeOutput(n, out, sig);
@@ -19809,6 +19816,35 @@ const PROMPT_CAPS = {
     return listed.filter(o=> o && o.value!=="" && o.value!=null)
       .map(o=> [String(o.value), o.label!=null?String(o.label):String(o.value)]);
   }
+  /* An edit should keep the shape of its picture, and most models start on a square. fields.matchSource is that wish: a model
+     with an automatic choice gets that one, any other the listed shape nearest to the picture, found when the step runs. The
+     size or aspect field keeps a listed choice, for readers that don't know the wish. */
+  function shapeChoices(options){
+    const auto = options.find(o=> /^(auto|match_input_image|adaptive)$/.test(o[0]));
+    const list = options.filter(o=> !/^[\d.]+k$/i.test(o[0]) && dimShape(o[0]));   // 1k and 2k are sizes, not shapes
+    return { auto: auto && auto[0], list: !auto && new Set(list.map(o=> dimShape(o[0]).ar.toFixed(2))).size>1 ? list : [] };
+  }
+  // Another model may name its automatic choice differently or have none, so the wish outlives the value.
+  function keepAutoShape(type, fields){
+    if(/^(edit|inpaint)$/.test(type) && [fields.size, fields.aspect].some(v=> /^(auto|match_input_image|adaptive)$/.test(v))) fields.matchSource = true;
+  }
+  // The shape nearest to w × h. Among equals the one closest in pixels to "like", the choice on the card.
+  function nearestShape(list, w, h, like){
+    const px = (dimShape(like) || {}).px; let hit = like, low = Infinity;
+    for(const [v] of list){
+      const d = dimShape(v), off = Math.abs(Math.log(d.ar*h/w))*4 + (px && d.px ? Math.abs(Math.log(d.px/px)) : 0);
+      if(off<low){ low = off; hit = v; }
+    }
+    return hit;
+  }
+  // The lowest price among those shapes when they differ, else null: which one it will be is not known before the run.
+  function shapeFloor(list, prices){
+    const usd = list.map(o=> prices[o[0]]).filter(v=> v!=null && isFinite(+v)).map(Number);
+    return usd.length && Math.min(...usd) < Math.max(...usd) ? Math.min(...usd) : null;
+  }
+  function pictureSize(url){
+    return new Promise(res=>{ const img = new Image(); img.onload = ()=> res([img.naturalWidth, img.naturalHeight]); img.onerror = ()=> res(null); img.src = url; });
+  }
   function dimOptionsFromItem(type, m, fields){
     const out = { def:{} }; if(!m) return out;
     if(type==="image" || type==="edit" || type==="inpaint"){
@@ -19820,6 +19856,7 @@ const PROMPT_CAPS = {
       if(res.length){ out.size = res.map(r=>[r,r]); out.def.size = res[0]; }
       const asp = imageAspectFor(m.id, m), kept = fields?.modelOpts?.aspect_ratio;
       if(asp){ out.aspect = asp.options; out.def.aspect = asp.options.some(o=> o[0]===kept) ? kept : asp.def; }
+      if(type!=="image" && res.length){ out.shapeField = asp ? "aspect" : "size"; Object.assign(out, shapeChoices(out[out.shapeField])); }
       return out;
     }
     const p = (m.supported_parameters && m.supported_parameters.parameters) || {};
@@ -19850,6 +19887,14 @@ const PROMPT_CAPS = {
     const fP = p.fps || p.frames_per_second, f = selOpts(fP);
     if(f.length){ out.fps = f; out.def.fps = fP && fP.default!=null ? String(fP.default) : f[0][0]; }
     return out;
+  }
+  // The step with the shape its picture asks for (twin of the editor's withSourceShape). A copy: the app keeps "match source".
+  async function withSourceShape(n, inp){
+    if(!n.fields.matchSource || !/^(edit|inpaint)$/.test(n.type)) return n;
+    const pack = dimOptionsFromItem(n.type, await rawCatItem("image", n.fields.model).catch(()=> null), n.fields);
+    const src = !pack.auto && pack.list?.length && (inp.image ?? n.fields.image ?? wiredPictures(n, inp)[0]?.url), size = src && await pictureSize([].concat(src)[0]);
+    const v = pack.auto || (size && nearestShape(pack.list, size[0], size[1], n.fields[pack.shapeField]));
+    return v ? { ...n, fields:{ ...n.fields, [pack.shapeField]:v } } : n;
   }
   // Snap a leftover image size onto the catalog list at SEND time (twin of editor applyDimFields
   // on genImage). fillDimLists is async — Run before it lands used to POST banana's 2k to qwen.
@@ -19926,7 +19971,9 @@ const PROMPT_CAPS = {
   // catalog keeps them all, and going back to the author's model brings them back.
   async function dropOldImageOpts(n){
     const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
-    if(!made || !made.modelOpts) return;
+    if(!made) return;
+    if(n.fields.model!==made.model) keepAutoShape(n.type, n.fields);
+    if(!made.modelOpts) return;
     const id = n.fields.model, m = id===made.model ? null : await rawCatItem("image", id).catch(()=> null);
     if(n.fields.model===id) n.fields.modelOpts = m ? fitImageOpts(made.modelOpts, imageParams(m.supported_parameters), n.fields.size) : made.modelOpts;
   }
@@ -19958,6 +20005,14 @@ const PROMPT_CAPS = {
   }
   // Best-effort: rewrite each dimension <select> from the chosen model's live catalog options. Never
   // blocks the run; an absent/empty catalog just leaves the fallback options in place.
+  // "match source" on the control that holds the shape of an edit (twin of the editor's refreshDims).
+  function matchOption(it, el, opts){
+    const shapes = /^(edit|inpaint)$/.test(it.node.type) ? shapeChoices(opts) : { list:[] };
+    if(shapes.auto || shapes.list.length) el.dataset.auto = shapes.auto || "match_source"; else delete el.dataset.auto;
+    const was = it.node.fields[it.field];
+    if(shapes.auto && it.node.fields.matchSource && was!==shapes.auto){ it.node.fields[it.field] = shapes.auto; checkDirty(it, was); }
+    return shapes.list.length ? '<option value="match_source">'+esc(t("match source"))+'</option>' : "";
+  }
   function fillDimLists(){
     (STATE.settings || []).forEach((it,i)=>{
       // Variations is a lie on a fixed_image_count model: it returns (and bills) N whatever the box
@@ -19974,7 +20029,7 @@ const PROMPT_CAPS = {
           if(it.node.fields.model!==model) return;
           if(row) row.hidden = !spec;
           if(!spec || el.tagName!=="SELECT") return;
-          const opts = spec.options, kept = it.node.fields.modelOpts?.aspect_ratio;
+          const opts = spec.options, kept = it.node.fields.modelOpts?.aspect_ratio, match = matchOption(it, el, opts);
           let cur = it.node.fields.aspect;
           const def = opts.some(o=> o[0]===kept) ? kept : spec.def;
           if(cur!=null && cur!=="" && !opts.some(function(o){ return String(o[0])===String(cur); })){
@@ -19988,7 +20043,8 @@ const PROMPT_CAPS = {
             checkDirty(it, cur);
             cur = def;
           }
-          el.innerHTML = opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>'; }).join("");
+          el.innerHTML = match + opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>'; }).join("");
+          if(match && it.node.fields.matchSource) el.selectedIndex = 0;
         };
         rawCatItem("image", model).then(function(m){ paint(imageAspectFor(model, m)); }).catch(function(){ paint(imageAspectSpec(model)); });
         return;
@@ -20043,6 +20099,7 @@ const PROMPT_CAPS = {
         }
         if(!opts || !opts.length) return;
         if(!el || el.tagName!=="SELECT") return;
+        const match = pack.shapeField===it.field ? matchOption(it, el, opts) : "";
         let cur = it.node.fields[it.field];
         const def = (pack.def && pack.def[it.field]!=null && pack.def[it.field]!=="") ? String(pack.def[it.field]) : String(opts[0][0]);
         // catalog answered → this list is authoritative. Snap an invalid stored value
@@ -20058,7 +20115,8 @@ const PROMPT_CAPS = {
           cur = next;
         }
         if(kind==="video" && it.field==="size" && (cur==null || cur==="")) cur = def;   // what an unset size sends
-        el.innerHTML = list.map(o=> '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>').join("");
+        el.innerHTML = match + list.map(o=> '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>').join("");
+        if(match && it.node.fields.matchSource) el.selectedIndex = 0;
       }).catch(()=>{});
     });
   }
@@ -20271,6 +20329,7 @@ const PROMPT_CAPS = {
       if(!media[it.kind] && (setting || it.__base!=="")) DIRTY_TRACK.push(it);
       else USAGE_TRACK.push(it);
       if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask"), __sent:it.node.fields.mask});
+      if(/^(edit|inpaint)$/.test(it.node.type) && it.field==="size") DIRTY_TRACK.push({node:it.node, field:"matchSource", __base:fieldStr(it.node,"matchSource"), __sent:it.node.fields.matchSource});
     }
     (STATE.settings || []).forEach(it=>watch(it, true));
     (STATE.inputs || []).forEach(it=>watch(it, false));
@@ -20585,7 +20644,9 @@ const PROMPT_CAPS = {
               if(control){ if(control.type==="checkbox") control.checked=value; else control.value=value; }
             });
           }
-          it.node.fields[it.field] = el.value; checkDirty(); refreshRunCost();
+          if(el.dataset.auto) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
+          if(el.value!=="match_source") it.node.fields[it.field] = el.value;
+          checkDirty(); refreshRunCost();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
           if(it.field==="size" && /video$/.test(it.node.type)) fillDimLists();   // a size can change which lengths are on offer
         };
@@ -21686,6 +21747,7 @@ const PROMPT_CAPS = {
       if(!v.file) it.node.fields[it.field] = v.value;   // all values first: the events below read each other's fields
       found.push({ it, el, v });
     });
+    if(found.some(x=> x.it.field==="matchSource")) fillDimLists();
     found.forEach(x=>{
       const it = x.it, el = x.el, v = x.v;
       if(!el || it.__media && !v.file) return;

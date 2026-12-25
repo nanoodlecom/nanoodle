@@ -66,6 +66,14 @@ const CASES = [
   // A reference model the list calls text-to-image, and a try-on model with both of its pictures.
   { id: "klein", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024x1024" }, wires: { image: "wide", image2: "tall" }, want: { imageDataUrl: ["wide", "tall"] } },
   { id: "try-on", type: "edit", fields: { model: "bria/virtual-try-on", size: "auto" }, wires: { image: "tall", image2: "wide" }, want: { imageDataUrl: ["tall", "wide"] } },
+  // "match source" sends the listed shape nearest to the picture. A saved card without that wish keeps its shape.
+  { id: "wide", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024", matchSource: true }, wires: { image: "wide" }, want: { size: "1280*720" } },
+  { id: "tall", type: "edit", fields: { model: "gpt-image-2.6-flare", size: "2k", aspect: "1:1", matchSource: true }, wires: { image: "tall" }, want: { size: "2k", aspect_ratio: "9:16" } },
+  { id: "tall inpaint", type: "inpaint", fields: { model: "bria-fibo", size: "1:1", matchSource: true }, wires: { image: "tall", mask: "tall" }, want: { size: "9:16" } },
+  { id: "auto", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "1:1", matchSource: true }, wires: { image: "tall" }, want: { aspect_ratio: "auto" } },
+  { id: "auto to klein", type: "edit", fields: { model: "nano-banana-3", size: "1k", aspect: "auto" }, wires: { image: "wide" }, pick: "flux-2-klein-4b", want: { size: "1280*720" } },
+  { id: "saved square", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024*1024" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
+  { id: "saved without size", type: "edit", fields: { model: "flux-2-klein-4b" }, wires: { image: "wide" }, want: { size: "1024*1024" } },
 ];
 // Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
 const OFFERED = {
@@ -115,6 +123,10 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   offers("editor", JSON.parse(await run(`JSON.stringify(Object.fromEntries(${JSON.stringify(Object.keys(OFFERED))}.map((type) => { const t = NODE_TYPES[type]; return [type, catalogs[t.modelKind].filter((m) => passesFilter(m, t.modelFilter)).map((m) => m.id)]; })))`)));
   const cards = JSON.parse(await run(`{ const at = graph.nodes.length; ${JSON.stringify(KEPT)}.forEach(([type, model]) => addNode(type, 3000, 0, { model })); const all = graph.nodes.slice(at); const out = all.map((n) => [n.fields.model, n.el.querySelector("[data-mw]").textContent]); deleteNodes(all.map((n) => n.id)); JSON.stringify(out); }`));
   KEPT.forEach(([type, model, note], i) => ok(cards[i][0] === model && cards[i][1].replace("⚠ ", "") === note, `editor: a saved ${type} card keeps ${model} and says "${note}", not ${JSON.stringify(cards[i])}`));
+  // A new card follows its picture; the card shows it, prices a size that is still open as a floor, and lets go when a shape is picked.
+  const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll("[data-df]")].pop();
+      const row = [n.fields.aspect || n.fields.size, shape.selectedOptions[0].text, n.el.querySelector("[data-mp]").textContent.startsWith("from "), !!n.fields.matchSource]; if (type === "edit") { shape.value = shape.options[2].value; shape.dispatchEvent(new Event("change")); row.push(!!n.fields.matchSource); } deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
   await open("/play.html", "!!window.NoodleApp?.mount");
@@ -123,6 +135,8 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     const box = `[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(${JSON.stringify(c.id)})).querySelector(".modelsel")`;
     await until(`{ const x = ${box}; x.focus(); const o = x.closest(".modelpick").querySelector('[data-id="${c.pick}"]'); if (o) { o.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); x.blur(); } !!o; }`, 10000);
   }
+  const shapes = `JSON.stringify(["wide", "tall", "saved square"].map((id) => [...[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(" " + id)).querySelectorAll("select")].filter((x) => !x.closest(".field").hidden).map((x) => x.selectedOptions[0].text)))`;
+  await until(`${shapes} === '[["match source"],["2k","match source"],["1024*1024"]]'`, 5000).catch(async () => ok(false, "player: the size control shows what will be sent, not " + await run(shapes)));
   await until(`[...document.querySelectorAll("textarea")].filter((x) => x.closest(".field").hidden).length === 3`, 5000).catch(() => ok(false, "player: the instruction is not asked for when the model takes none"));
   await rounds("player", `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`);
 }).catch((e) => ok(false, e.message));

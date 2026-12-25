@@ -5644,6 +5644,35 @@ function sizeInShape(options, base, shape){
   const hit = want && options.find(o=>{ const c = cut(o[0]); return c.ar===want && c.tier===from.tier && c.px===from.px; });
   return hit ? hit[0] : "";
 }
+/* An edit should keep the shape of its picture, and most models start on a square. fields.matchSource is that wish: a model
+   with an automatic choice gets that one, any other the listed shape nearest to the picture, found when the step runs. The
+   size or aspect field keeps a listed choice, for readers that don't know the wish. */
+function shapeChoices(options){
+  const auto = options.find(o=> /^(auto|match_input_image|adaptive)$/.test(o[0]));
+  const list = options.filter(o=> !/^[\d.]+k$/i.test(o[0]) && dimShape(o[0]));   // 1k and 2k are sizes, not shapes
+  return { auto: auto && auto[0], list: !auto && new Set(list.map(o=> dimShape(o[0]).ar.toFixed(2))).size>1 ? list : [] };
+}
+// Another model may name its automatic choice differently or have none, so the wish outlives the value.
+function keepAutoShape(type, fields){
+  if(/^(edit|inpaint)$/.test(type) && [fields.size, fields.aspect].some(v=> /^(auto|match_input_image|adaptive)$/.test(v))) fields.matchSource = true;
+}
+// The shape nearest to w × h. Among equals the one closest in pixels to "like", the choice on the card.
+function nearestShape(list, w, h, like){
+  const px = (dimShape(like) || {}).px; let hit = like, low = Infinity;
+  for(const [v] of list){
+    const d = dimShape(v), off = Math.abs(Math.log(d.ar*h/w))*4 + (px && d.px ? Math.abs(Math.log(d.px/px)) : 0);
+    if(off<low){ low = off; hit = v; }
+  }
+  return hit;
+}
+// The lowest price among those shapes when they differ, else null: which one it will be is not known before the run.
+function shapeFloor(list, prices){
+  const usd = list.map(o=> prices[o[0]]).filter(v=> v!=null && isFinite(+v)).map(Number);
+  return usd.length && Math.min(...usd) < Math.max(...usd) ? Math.min(...usd) : null;
+}
+function pictureSize(url){
+  return new Promise(res=>{ const img = new Image(); img.onload = ()=> res([img.naturalWidth, img.naturalHeight]); img.onerror = ()=> res(null); img.src = url; });
+}
 // Write each dim def onto fields: seed a default when unset; when the current
 // value is not in the model's list, snap (known catalog) or keep it pickable
 // (offline / uncatalogued). Mutates fields and, on the keep-pickable path,
@@ -5658,6 +5687,7 @@ function applyDimFields(fields, defs){
       continue;
     }
     if(d.locked) fields[d.f] = d.def;
+    else if(d.auto && fields.matchSource) fields[d.f] = d.auto;
     else if(cur==null || cur==="") fields[d.f] = d.def;
     else if(!d.options.some(o=> String(o[0])===String(cur))){
       if(d.known) fields[d.f] = nearestDimOption(cur, d.options, d.def);
@@ -5703,6 +5733,12 @@ function imageAspectExtra(model, aspect){
   return { aspect_ratio: String(v) };
 }
 
+// The step with the shape its picture asks for. A copy: the card keeps "match source".
+async function withSourceShape(n, inp){
+  const d = n.fields.matchSource && /^(edit|inpaint)$/.test(n.type) && dimDefs(n.type, n.fields.model, n.fields).find(d=> d.shapes);
+  const src = d && (inp.image ?? n.fields.image ?? wiredPictures(n, inp)[0]?.url), size = src && await pictureSize([].concat(src)[0]);
+  return size ? { ...n, fields:{ ...n.fields, [d.f]:nearestShape(d.shapes, size[0], size[1], n.fields[d.f]) } } : n;
+}
 // the dimension fields a node should show, resolved from its model's catalog entry
 function dimDefs(type, model, fields){
   if(type==="image" || type==="edit" || type==="inpaint"){
@@ -5717,6 +5753,7 @@ function dimDefs(type, model, fields){
     // An older graph may keep its shape among the model's settings (modelOpts.aspect_ratio): the control starts there.
     const kept = asp && fields?.modelOpts?.aspect_ratio;
     if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true });
+    if(type!=="image"){ const d = defs[defs.length-1], shapes = shapeChoices(d.options); if(shapes.auto) d.auto = shapes.auto; else if(shapes.list.length) d.shapes = shapes.list; }
     const maxOut = (it && it.maxOut) || 1;                  // generate-N-pick-one — gen node only, when the model supports it
     const fixed = (it && it.fixedCount) || 0;               // ALWAYS returns this many (catalog: midjourney/higgsfield = 4)
     // A fixed_image_count model ignores n entirely — it returns N and bills for N. Offering a 1..N
@@ -5819,14 +5856,15 @@ function refreshDims(n){
   const ctl = (d)=> d.type==="number"
     ? `<div><label>${esc(d.label)}</label><input type="number" data-df="${esc(d.f)}" min="${esc(d.min)}" max="${esc(d.max)}" step="${esc(d.step)}" title="${esc(d.min)}–${esc(d.max)} s" value="${esc(fields[d.f]??d.def)}"/></div>`
     : `<div><label>${esc(d.label)}</label><select data-df="${esc(d.f)}"${d.locked?" disabled":""}>${
-    d.options.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(fields[d.f])?" selected":""}>${esc(o[1])}</option>`).join("")}</select></div>`;
+    d.shapes ? `<option value="match_source"${fields.matchSource?" selected":""}>match source</option>` : ""}${
+    d.options.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(fields[d.f]) && !(d.shapes && fields.matchSource)?" selected":""}>${esc(o[1])}</option>`).join("")}</select></div>`;
   // A locked def's disclosure is a sentence, so it goes FULL WIDTH under the row — the first two
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
     `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("") + audioHint;
   // A half-width select shows about eight characters. Give the first pair full rows when either
   // has a longer choice ("Landscape (16:9)", "720p ($0.08/s)"); otherwise its selected text is cut off.
-  const long = d=> d.type!=="number" && (d.options||[]).some(o=> String(t(String(o[1]))).length>8);
+  const long = d=> d.type!=="number" && (d.options||[]).some(o=> String(t(String(o[1]))).length>8) || d.shapes;
   box.innerHTML = ((n.type==="ivideo" && shown.some(d=>d.f==="aspect")) || shown.slice(0,2).some(long) ? shown.map(ctl).join("") : shown.length>1
     ? `<div class="two">${shown.slice(0,2).map(ctl).join("")}</div>${shown.slice(2).map(ctl).join("")}`
     : ctl(shown[0])) + hints;
@@ -5837,7 +5875,10 @@ function refreshDims(n){
     if(d && d.type==="number"){   // live chip while typing; clamp + snap on commit
       el.addEventListener("input", ()=>{ const c = clampNumDim(el.value, d); if(c!==""){ n.fields[f] = c; updateNodePrice(n); } });
       el.addEventListener("change", ()=>{ const c = clampNumDim(el.value, d); n.fields[f] = c==="" ? d.def : c; el.value = n.fields[f]; updateNodePrice(n); save(); });
-    } else el.addEventListener("change", ()=>{ n.fields[f] = el.value; if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n); save(); });   // a size can change which lengths are on offer
+    } else el.addEventListener("change", ()=>{
+      if(d?.auto || d?.shapes){ if(el.value===(d.auto || "match_source")) n.fields.matchSource = true; else delete n.fields.matchSource; }
+      if(el.value!=="match_source") n.fields[f] = el.value;
+      if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n); save(); });   // a size can change which lengths are on offer
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
   });
   updateNodePrice(n);
@@ -5882,12 +5923,12 @@ function livePrice(kind, fields, nodeFilter, n){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
     if(imageOutputIsGif(fields)) return t("GIF · billed on tokens");
     const per = it.sizePrices||{};
-    const v = per[fields.size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
+    const floor = matchFloor(fields), v = floor ?? per[fields.size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
     if(v==null) return it.price||"";
     // A fixed_image_count model bills unit × N every single run, so "$0.020/img" is the headline lie
     // on the node chip — show what one Run actually costs, with the ×N that makes it.
     const fixed = it.fixedCount||0;
-    const from = it.priceFrom ? "from " : "";   // block-billed (Topaz): a floor until the source size is known
+    const from = it.priceFrom || floor!=null ? "from " : "";   // block-billed (Topaz): a floor until the source size is known
     if(fixed>1) return `${from}$${(+v*fixed).toFixed(3)}/run ×${fixed}`;
     return `${from}$${(+v).toFixed(3)}/img`;
   }
@@ -5918,6 +5959,10 @@ function livePrice(kind, fields, nodeFilter, n){
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
 // string. Used to estimate image spend, which /v1/images/generations omits from its response.
+function matchFloor(fields){
+  const it = fields.matchSource && catItem("image", fields.model);
+  return it && !it.aspect ? shapeFloor(shapeChoices((it.resolutions || []).map(r=>[r, r])).list, it.sizePrices || {}) : null;
+}
 function imageUnitUsd(model, size){
   const per = catItem("image", model)?.sizePrices || {};
   const v = per[size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
@@ -6473,6 +6518,7 @@ function wiredFieldValue(n, port){
 // After a change of image model: GIF frames, a vector mode or a stored shape mean nothing to the next one.
 // A model missing from the catalog keeps them all: we don't know its list.
 function dropOldImageOpts(n, fields){
+  keepAutoShape(n.type, fields);
   const params = NODE_TYPES[n.type].modelKind==="image" && catItem("image", fields.model)?.params;
   if(!params || !fields.modelOpts) return;
   const kept = fitImageOpts(fields.modelOpts, params, fields.size);
@@ -6545,7 +6591,7 @@ function nodeUnitUsd(n){
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
     if(imageOutputIsGif(fields)) return null;
-    const u = imageUnitUsd(fields.model, fields.size); if(u==null) return null;
+    const u = matchFloor(fields) ?? imageUnitUsd(fields.model, fields.size); if(u==null) return null;
     // Price the images the run will ACTUALLY be billed for (genImage accrues unit×urls.length): fixed_image_count
     // models (midjourney/higgsfield) always return N regardless of the request; otherwise clamp the requested
     // variations to what the model can return, so a stale/over-set count can't inflate the estimate either.
@@ -6622,7 +6668,7 @@ function workflowCost(){
       } else { lo += u; hi += u; }
     } else {
       lo += u; hi += u;
-      if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom){ estimate = true; exact = false; }
+      if(t.modelKind!=="image" || catItem("image", effectiveModelFields(n).model)?.priceFrom || matchFloor(effectiveModelFields(n))!=null){ estimate = true; exact = false; }
     }
   }
   return { usd, priced, unpriced, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
@@ -8708,6 +8754,7 @@ function addNode(type, x, y, fields){
   const t = NODE_TYPES[type];
   const n = { id:"n"+(nid++), type, x, y, fields:Object.assign({}, fields), out:{}, el:null };
   if(t.modelKind && !n.fields.model) n.fields.model = defModelFor(type);
+  if((type==="edit" || type==="inpaint") && n.fields.size==null && n.fields.aspect==null) n.fields.matchSource = true;
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="model3d") ensureModel3dCatalog();
@@ -14727,21 +14774,22 @@ async function runGroup(seedIds, ctx){
         n._runCtl = (work && work.ctl) || ctl;   // join-aware work abort — njsCtx + runSignal read it
         try{
           try{
-            let ready = inp;
+            let ready = inp, shaped = rn;
             if(!ctx.demo && typeof withFittedPictures==="function"){
               ready = await withFittedPictures(rn, inp);
+              if(typeof withSourceShape==="function") shaped = await withSourceShape(rn, ready);
               n._runCtl.signal.throwIfAborted();   // fitting can take seconds: after Stop or a change of account, nothing is sent
               if(paid) assertRunCredential(credential);
             }
-            const njsR = (ctx===CTX && typeof njsRunFor==="function") ? njsRunFor(n.type, rn, ready, n) : null;
-            const out = await (njsR ? njsR() : t.run(rn, ready, runCtx)) || {};
+            const njsR = (ctx===CTX && typeof njsRunFor==="function") ? njsRunFor(n.type, shaped, ready, n) : null;
+            const out = await (njsR ? njsR() : t.run(shaped, ready, runCtx)) || {};
             const workCancelled = !!(work && work.ctl && work.ctl.signal.aborted);
             const seedAlone = ctl.signal.aborted && !(work && work.holders && work.holders.size);
             if(workCancelled || seedAlone){ failed.add(id); setStopped(n); return; }   // Stop invalidates this output for dependents too
             if(paid){ assertRunCredential(credential); paidOutputCredentials.set(out, credential); }
             const before = n.out;
             n.out = out;
-            if(typeof keepSentNotes==="function") keepSentNotes(rn, out);
+            if(typeof keepSentNotes==="function") keepSentNotes(shaped, out);
             // a demo run must never mint a real signature — the first REAL run after sign-in has to
             // regenerate everything, not "skip" onto a canned sample via the seeded-result cache
             if(ctx.demo) delete n._sig; else n._sig = sig;

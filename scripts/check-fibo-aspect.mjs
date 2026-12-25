@@ -58,7 +58,7 @@ function loadEditor() {
     block(IDX, "function aspectFromParams(sp){"),
     block(IDX, "function imageAspectSpec(model){"),
     block(IDX, "function imageAspectExtra(model, aspect){"),
-    block(IDX, "function dimDefs(type, model, fields){"),
+    block(IDX, "function shapeChoices(options){"), block(IDX, "function dimDefs(type, model, fields){"),
     block(IDX, "function imageKnobExtra(fields, spec){"),
     block(IDX, "function imageModelOpts(opts) {"),
     block(IDX, "function imgExtra(n){"),
@@ -80,7 +80,7 @@ function loadPlayHelpers() {
     block(PLAY, "function aspectFromParams(sp){"),
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
-    block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
+    block(PLAY, "var DIM_TIER_PX = {"), block(PLAY, "function dimShape(v){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
   ].join("\n");
   const ctx = { console, Math };
   vm.createContext(ctx);
@@ -309,7 +309,7 @@ const QWEN21_RATIOS = ["1:1", "2:3", "3:2", "9:16", "16:9"];
   const els = [];
   function makeEl(){
     const row = { hidden: false };
-    const el = { tagName: "SELECT", innerHTML: "", closest(){ return row; }, row };
+    const el = { tagName: "SELECT", innerHTML: "", dataset: {}, closest(){ return row; }, row };
     rows.push(row); els.push(el);
     return el;
   }
@@ -332,7 +332,7 @@ const QWEN21_RATIOS = ["1:1", "2:3", "3:2", "9:16", "16:9"];
     block(PLAY, "function aspectFromParams(sp){"),
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
-    block(PLAY, "function fillDimLists(){"),
+    block(PLAY, "function dimShape(v){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function matchOption(it, el, opts){"), block(PLAY, "function fillDimLists(){"),
   ].join("\n");
   const ctx = {
     CAT: cat,

@@ -96,7 +96,7 @@ try {
 
   const bundle = [
     extractFn(IDX, "imageOutputIsGif"),
-    extractFn(IDX, "livePrice"),
+    extractFn(IDX, "matchFloor"), extractFn(IDX, "livePrice"),
     "function catItem(kind, id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
     "function t(s){ return s; }",
     "var catalogs = { image: [{ id: 'gpt-image-2.6-flare', sizePrices: { '1024x1024': 0.04 }, maxOut: 1, fixedCount: 0 }] };",

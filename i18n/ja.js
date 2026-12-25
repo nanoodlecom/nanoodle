@@ -1147,6 +1147,7 @@ I18N.ja = {
   "this model takes text only":"このモデルはテキストのみ",
   "this model takes an image only":"このモデルは画像のみ",
   "this model takes no instruction":"このモデルに指示は不要です",
+  "match source":"元の画像に合わせる",
   "This model takes text only — the image wire stays, but this run ignores it.":"このモデルはテキストのみです — 画像の線は残りますが、この実行では無視されます。",
   "This model takes an image only — the prompt wire stays, but this run ignores it.":"このモデルは画像のみです — プロンプトの線は残りますが、この実行では無視されます。",
   "“{id}” is a 3D model — add a 🧊 3D model node":"「{id}」は3Dモデルです — 🧊 3Dモデルノードを追加",

@@ -1147,6 +1147,7 @@ I18N.fr = {
   "this model takes text only":"ce modèle n’accepte que du texte",
   "this model takes an image only":"ce modèle n’accepte qu’une image",
   "this model takes no instruction":"ce modèle n’accepte pas d’instruction",
+  "match source":"comme l’image source",
   "This model takes text only — the image wire stays, but this run ignores it.":"Ce modèle n’accepte que du texte — le fil image reste, mais cette exécution l’ignore.",
   "This model takes an image only — the prompt wire stays, but this run ignores it.":"Ce modèle n’accepte qu’une image — le fil du prompt reste, mais cette exécution l’ignore.",
   "“{id}” is a 3D model — add a 🧊 3D model node":"« {id} » est un modèle 3D — ajoutez un nœud 🧊 Modèle 3D",

@@ -150,7 +150,7 @@ const REAL = [
   grab(/const dimNum = [^\n]*;/, "dimNum"),
   extractConst("DIM_TIER_PX"),
   extractFn("dimShape"), extractFn("sizeInShape"), extractFn("nearestDimOption"), extractFn("applyDimFields"),
-  extractFn("selOpts"), extractFn("paramDef"), extractFn("dimDefs"), extractFn("videoDimParams"), extractFn("videoLoraOn"), extractFn("rangeDurOpts"), extractFn("checkAvatarAudio"),
+  extractFn("selOpts"), extractFn("paramDef"), extractFn("shapeChoices"), extractFn("dimDefs"), extractFn("videoDimParams"), extractFn("videoLoraOn"), extractFn("rangeDurOpts"), extractFn("checkAvatarAudio"),
   extractFn("numRangeDim"), extractFn("clampNumDim"), extractFn("videoMultiplierDim"),   // number-range duration + Samples dims (SFX 2.0)
   extractFn("audioIsSfx"), extractFn("audioMultiplierSpec"), extractFn("audioUploadFormat"),   // njsRunFor's SFX veto
   grab(/const portIdx = [^\n]*/, "portIdx"),
