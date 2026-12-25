@@ -21,6 +21,8 @@ const own = (id, mode, path) => node(id, "endpoint", { mode, url: "http://127.0.
 const ROUTES = ["chat · http://127.0.0.1:8787/chat", "image · http://127.0.0.1:8787/picture"], route = (mode) => node("c", "choice", { options: ROUTES.join("\n"), selected: ROUTES.find((x) => x.startsWith(mode)) });
 const SIDES = graph([node("t", "text", { text: "ask" }), ask("d", "yes?"), llm("a", { prompt: "side A", system: "" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })],
   "t.text > d.text", "d.yes > a.system", "d.no > b.system", "a.text > v.prompt", "b.text > v.prompt");
+const ONE_SIDE = { ...SIDES, links: SIDES.links.filter((l) => l.id !== "l:d.yes > a.system") };
+const REFUSED = graph([node("s", "tts", { model: "t/voice", prompt: "hello" }), node("v", "transcribe", { model: "t/ears" })], "s.audio > v.audio");
 const SAVED = { model: "t/think", prompt: "typed", reasoningEffort: "medium", format: "JSON" };
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
 const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
@@ -46,6 +48,21 @@ const CASES = [
     graph([maybe(" "), llm("v", { prompt: "typed" })], "o.text > v.model"), "v", ([p]) => p?.model === "t/chat" && said(p) === "typed"],
   ["and a Decide it feeds passes on nothing but its answer",
     graph([pic, maybe(""), ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "o.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "typed"],
+  ["neither does one that is not optional, left empty",
+    graph([pic, node("o", "text", { text: "" }), ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "o.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "typed"],
+  ["two picture checks in a row pass on no answer as text",
+    graph([pic, ask("d", "yes?"), ask("e", "sure?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "pic.image > e.img1", "d.yes > e.text", "e.yes > v.prompt"), "v",
+    ([p], n, got) => said(p) === "typed" && got.asked.length === 2 && !JSON.stringify(got.asked).includes('"yes"')],
+  ["an endpoint's text input is its prompt: an optional Text left empty keeps what is typed there",
+    graph([maybe(""), own("v", "chat", "chat")], "o.text > v.text"), "v", (_, n, got) => said(got.own[0]) === "p"],
+  ["so does a bare yes",
+    graph([pic, ask("d", "yes?"), own("v", "audio", "clip")], "pic.image > d.img1", "d.yes > v.text"), "v", (_, n, got) => got.own[0].input === "p"],
+  ["real text replaces it",
+    graph([maybe("mine"), own("v", "chat", "chat")], "o.text > v.text"), "v", (_, n, got) => said(got.own[0]) === "mine"],
+  ["JSON mode has no prompt box, so the answer itself is the text, also when a Choice picks the mode",
+    graph([pic, ask("d", "yes?"), node("c", "choice", { options: "json", selected: "json" }), own("v", "chat", "json")], "pic.image > d.img1", "d.yes > v.text", "c.text > v.mode"), "v", (_, n, got) => got.own[0].text === "yes"],
+  ["Transcribe never uploads the error page of a refused link",
+    REFUSED, "v", (_, n, got) => n === 1 && got.status === "error" && /403/.test(got.note)],
   ["a clip made on this page reaches your own server as the clip, with its real format",
     graph([own("a", "audio", "clip"), own("v", "chat", "chat")], "a.audio > v.audio"), "v", (_, n, got) => n === 0 && got.own[1].messages[0].content[1].input_audio.format === "ogg" && atob(got.own[1].messages[0].content[1].input_audio.data) === "OggS"],
   ["in the other modes too",
@@ -55,7 +72,9 @@ const CASES = [
   ["one this page can't read stops the paid step",
     graph([own("e", "image", "hidden"), node("v", "vision", { model: "t/chat", q: "what?" })], "e.image > v.image"), "v", (_, n, got) => n === 0 && got.status === "error" && /NanoGPT can’t open http:\/\/127\.0\.0\.1:8787\/hidden\.png/.test(got.note)],
   ["an endpoint switched to pictures does not leave a text step running on its typed prompt",
-    graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", (_, n, got) => n === 0 && got.status === "skip" && /returned no text/.test(got.note)],
+    graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", (_, n, got, where) => n === 0 && got.status === (where === "player" ? "error" : "skip") && /returned no text/.test(got.note)],
+  ["when another step takes the picture, that is no error",
+    graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" }), node("w", "resize", {})], "c.text > e.url", "e.text > v.prompt", "e.image > w.image"), "v", (_, n, got) => n === 0 && got.status === "skip"],
   ["switched back, the text arrives",
     graph([route("chat"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", ([p]) => said(p) === "from your server"],
   ["the two sides of a Decide can meet again at one input: the side that ran goes on",
@@ -84,15 +103,16 @@ function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const chat = (id, more = {}) => ({ id, name: id, capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 }, ...more });
   const lists = {
-    "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }),
+    "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }), chat("t/dear", { pricing: { prompt: 5000, completion: 5000 } }),
       chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
     "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } }],
-    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } }],
+    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } },
+      { id: "t/ears", name: "ears", capabilities: { speech_to_text: true }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.01 } }],
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true, image_limits: { maxImages: 4, maxDimension: 512, maxEncodedBytes: 3e6 } } }],
   };
   const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
-  window.posts = []; window.own = [];
+  window.posts = []; window.own = []; window.asked = [];
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), file = (body, type) => new Response(body, { headers: { "Content-Type": type } });
   const server = (path, opt) => {   // your own server
     if (opt.body) window.own.push(JSON.parse(opt.body));
@@ -107,21 +127,23 @@ function stub() {
     const u = new URL(String(input.url || input), location.href), path = u.pathname;
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.port === "8787") return server(path, opt);
+    if (u.hostname === "media.test") return new Response("<h1>expired</h1>", { status: 403, headers: { "Content-Type": "text/html" } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if ((opt.method || "GET") === "GET") return path.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[path] || [] });
-    if (path.endsWith("/decisions")) return json({ answers: { answer: { type: "noul", noul: 0.9 } }, usage: { cost: 0 } });
+    if (path.endsWith("/decisions")) { window.asked.push(JSON.parse(opt.body).state); return json({ answers: { answer: { type: "noul", noul: 0.9 } }, usage: { cost: 0 } }); }
     if (!/generate-video|images\/|chat\/completions|audio\//.test(path)) return json({});
-    window.posts.push(JSON.parse(opt.body));
+    if (window.reply) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: window.reply }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
+    window.posts.push(typeof opt.body === "string" ? JSON.parse(opt.body) : { upload: path });
     if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
     if (/chat/.test(path)) return json({ choices: [{ message: { content: "the answer", reasoning: "plan first\n```\n\nthen write" } }], usage: {} });
-    return json(/images/.test(path) ? { data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 } : { url: location.origin + "/sound.mp3", cost: 0 });
+    return json(/images/.test(path) ? { data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 } : { url: "https://media.test/sound.mp3", cost: 0 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
   // Which engine ran: the library's own runners are counted.
   window.byLibrary = 0;
   window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
   // Both return the requests and, for the step that was run, its status and its error text.
-  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), status, note, out });
+  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), asked: window.asked.splice(0), status, note, out });
   window.inEditor = async (g, id) => {
     applyGraphData(structuredClone(g)); await runGroup([id]);
     const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".result").textContent, byId(id).out);
@@ -139,7 +161,7 @@ await chromePage(stub, async ({ open, run, until }) => {
       if (round === 2) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
       for (const [what, g, id, good] of CASES) {
         const got = JSON.parse(await run(`${call}(${JSON.stringify(g)}, ${JSON.stringify(id)})`));
-        ok(good(got.posts, got.posts.length, got), `${where}, run ${round + 1}: ${what}. ${JSON.stringify(got).slice(0, 700)}`);
+        ok(good(got.posts, got.posts.length, got, where), `${where}, run ${round + 1}: ${what}. ${JSON.stringify(got).slice(0, 700)}`);
       }
     }
     ok(await run("window.byLibrary") > 5, where + ": the later runs used the bundled library");
@@ -155,11 +177,24 @@ await chromePage(stub, async ({ open, run, until }) => {
   ok(c.typed && /Decide only controls whether this step runs\. With nothing typed here, “no” is sent\./.test(c.chip), "the prompt stays open and the card says what the wire does: " + JSON.stringify(c));
   c = await card(CASES[3][1], "v");
   ok(!c.typed && /from Decide/.test(c.chip), "a wire that brings text still takes the field's place: " + JSON.stringify(c));
+  for (const what of ["neither does one", "two picture checks"]) {
+    c = await card(CASES.find((x) => x[0].startsWith(what))[1], "v");
+    ok(c.typed && /only controls whether this step runs/.test(c.chip), `the card shows the prompt that is sent: ${what}: ` + JSON.stringify(c));
+  }
   const optional = CASES.find((x) => x[0].startsWith("an optional Text"))[1];
   c = await card(optional, "v");
   ok(c.typed && c.chip === "⚡ Text is empty, so what is set here is used.", "an empty optional Text says so on the next card: " + JSON.stringify(c));
   c = await run(`(() => { const box = byId("o").el.querySelector('[data-f="optional"]'); box.checked = false; box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); return byId("v").el.querySelector('textarea[data-f="prompt"]').disabled; })()`);
   ok(c === true, "and the wire takes the field back when the Text is no longer optional");
+
+  // A custom endpoint: the note is on the prompt that the text input stands in for, and the preview shows what is sent.
+  const preview = () => run(`byId("v").el.querySelector("[data-ep-req]").textContent`);
+  c = await card(CASES.find((x) => x[0].startsWith("an endpoint's text input"))[1], "v");
+  ok(c.typed && /Text is empty, so what is set here is used/.test(c.chip) && /"content": "p"/.test(await preview()), "an empty Text leaves the endpoint's prompt open, and in the preview: " + JSON.stringify(c));
+  c = await run(`(() => { const box = byId("o").el.querySelector('[data-f="text"]'); box.value = "mine"; box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); return byId("v").el.querySelector('textarea[data-f="prompt"]').disabled; })()`);
+  ok(c === true && /"content": "<wired text>"/.test(await preview()), "once it is filled in, both show the wire");
+  await card(CASES.find((x) => x[0].startsWith("JSON mode"))[1], "v");
+  ok(/"text": "yes"/.test(await preview()), "and in JSON mode the bare answer: " + await preview());
 
   // The advanced options are those of the wired model. What is saved for the typed one comes back with it.
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(graph([node("m", "text", { text: "t/effort" }), llm("v", SAVED)], "m.text > v.model"))}); const v = byId("v"), seen = [];
@@ -170,9 +205,23 @@ await chromePage(stub, async ({ open, run, until }) => {
   // Drawn by hand: the second side's wire joins the first, and one Undo takes only that wire away.
   c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify({ ...SIDES, links: SIDES.links.slice(0, 3) })}); undoMuted = false;
     const into = () => graph.links.filter((l) => l.to.node === "v").map((l) => l.from.node).join("+"), chip = () => byId("v").el.querySelector('textarea[data-f="prompt"]').parentElement.querySelector(".wire-chip").textContent, seen = [];
-    connect("a", "text", "v", "prompt"); seen.push(into(), chip()); connect("b", "text", "v", "prompt"); seen.push(into(), chip(), String(nodeUnitUsd(byId("v")) > 0)); await runGroup(["v"]); seen.push(byId("v").el.dataset.status, String(window.posts.splice(0).length));
+    connect("a", "text", "v", "prompt"); seen.push(into(), chip()); connect("b", "text", "v", "prompt"); seen.push(into(), chip(), String(nodeUnitUsd(byId("v")) > 0)); await runGroup(["v"]); seen.push(byId("v").el.dataset.status, String(window.posts.splice(0).length)); asked.length = 0;
     undo(); seen.push(into()); connect("b", "text", "v", "prompt"); connect("t", "text", "v", "prompt"); seen.push(into()); undoMuted = true; return JSON.stringify(seen); })()`));
   ok(c.join("; ") === "a; ⚡ from LLM; a+b; ⚡ from LLM / LLM; true; done; 2; a; t", "both sides of a Decide can be drawn into one input: " + c.join("; "));
+
+  // Describe changes keeps both sides too, and moves a wire from yes to no.
+  const describe = async (g, rows) => {
+    await run(`applyGraphData(${JSON.stringify(g)}); window.reply = ${JSON.stringify("```diff\n--- a/noodle-graph.txt\n+++ b/noodle-graph.txt\n@@\n" + rows + "\n```")}; { const box = document.querySelector("#describegoal"); box.value = "change it"; box.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#describestatus").textContent = ""; document.querySelector("#describego").click(); } 0`);
+    await until(`/[✓⚠]/.test(document.querySelector("#describestatus").textContent)`, 8000);
+    return run(`window.reply = null, graph.links.filter((l) => l.to.port === "prompt").map((l) => l.from.node + "." + l.from.port).join() + " " + byId("a").fields.prompt`);
+  };
+  const first = { ...SIDES, links: SIDES.links.slice(0, 4) }, moved = graph([node("t", "text", { text: "ask" }), ask("d", "yes?"), llm("a", { prompt: "" })], "t.text > d.text", "d.yes > a.prompt");
+  c = [await describe(SIDES, '-a.prompt = "side A"\n+a.prompt = "new"'), await describe(first, "+v.prompt <- b.text"), await describe(moved, "+a.prompt <- d.no")];
+  ok(c.join("; ") === "a.text,b.text new; a.text,b.text side A; d.no ", "Describe changes: " + c.join("; "));
+
+  // Take away the wire that put one of them on its side: no answer lets the last step run any more, so nothing is paid for.
+  c = JSON.parse(await run(`inEditor(${JSON.stringify(ONE_SIDE)}, "v")`));
+  ok(!c.posts.length && !c.asked.length && c.status === "error" && /competing wires for input "prompt"/.test(c.note), "two wires that no answer tells apart stop before paying: " + JSON.stringify(c));
 
   const routed = CASES.find((x) => x[0].startsWith("an endpoint switched"))[1];
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(routed)}); const ports = () => [...byId("e").el.querySelectorAll(".col.out .port")].map((p) => p.dataset.port) + " " + graph.links.length, was = ports();
@@ -184,6 +233,20 @@ await chromePage(stub, async ({ open, run, until }) => {
 
   await open("/play.html", "!!window.NoodleApp?.runGraph");
   await everyRun("player", "inPlayer");
+
+  // An app as its visitors see it, mounted on a bare page.
+  const app = async (g) => {
+    await open("/play.html", "!!window.NoodleApp?.mount");
+    await run(`{ document.body.innerHTML = '<div class="run-row"><button id="app-run">Run</button></div><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = ${JSON.stringify(g)}; NoodleApp.mount(); }`);
+    await until(`/\\$/.test(document.querySelector("#app-runcost")?.textContent)`, 15000);
+    return run(`document.querySelector("#app-runcost").textContent`);
+  };
+  const named = (optional) => graph([node("m", "text", { text: "t/dear", optional }), llm("v", { prompt: "typed" })], "m.text > v.model");
+  const [plain, dear, cheap] = [await app(named(false)), await app(named(true)), await app(graph([llm("v", { prompt: "typed" })]))];
+  ok(plain === dear && dear !== cheap, `an optional Text that names the model sets the price before the first run: ${dear}. Not optional: ${plain}. The typed model: ${cheap}`);
+  await app(graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"));
+  c = await run(`(async () => { document.querySelector("#app-run").click(); const said = () => document.querySelector("#app-prog").textContent; for (let i = 0; i < 200 && !/Finished|Done/.test(said()); i++) await new Promise((r) => setTimeout(r, 50)); return said(); })()`);
+  ok(/1 error/.test(c) && /returned no text/.test(c) && !/✓ Done/.test(c), "an app whose only result went missing says why on the page: " + c);
 }).catch((e) => ok(false, e.message));
 
 console.log(failed ? `✗ logic-wires: ${failed} of ${passed + failed} failed` : `✓ logic-wires: typed text, wired text and Decide's yes and no reach the request the same way in the editor, the player and both engines (${passed} checks)`);

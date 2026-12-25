@@ -15024,12 +15024,15 @@ window.NoodleApp = (function () {
   // Lets "~$ / run" price the model id a Choice wire will send (not the leftover fields.model).
   function wiredFieldValuePlay(n, port){
     const g = STATE && STATE.graph; if(!g || !g.links) return null;
-    const wires = g.links.filter(l=> l.to.node===n.id && l.to.port===port);
+    const from = (l)=> (g.nodes || []).find(x=> x.id===l.from.node);
+    // A Text step is read from its box: before a run it has no output yet.
+    const stays = (l)=>{ const src = from(l), out = src && (src.type==="text" ? src.fields : src.out);
+      return !!out && typeof typedFieldStays==="function" && typedFieldStays(n, l, src, out); };
+    const wires = g.links.filter(l=> l.to.node===n.id && l.to.port===port && !stays(l));
     if(wires.length>1) return "<wired "+port+">";   // two sides of a Decide: only the run knows which one
     for(const l of wires){
-      const src = (g.nodes || []).find(x=> x.id===l.from.node);
+      const src = from(l);
       if(!src) return "<wired "+port+">";
-      if(src.out && typeof typedFieldStays==="function" && typedFieldStays(n, l, src, src.out)) continue;
       if(src.fields){
         const opts = src.type==="choice" ? String(src.fields.options||"").split("\n").map(s=>s.trim()).filter(Boolean) : [];
         if(opts.length && !opts.includes(src.fields.selected)) return opts[0];   // a pick that is no longer listed runs as the first option
@@ -15692,9 +15695,10 @@ function imgExtra(n){
     // run it — it works in the editor and in exported/standalone apps where auth is local.
     async transcribe(model, audioUrl, language){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
-      let blob;
-      try{ blob = await (await fetch(audioUrl)).blob(); }
+      let blob, status = 0;
+      try{ const r = await fetch(audioUrl); blob = await r.blob(); if(!r.ok) status = r.status; }
       catch(e){ throw mediaFetchError(audioUrl, e); }
+      if(status) throw mediaRefusedError(audioUrl, status);   // an error page is not the clip
       if(blob.size > 3.5*1024*1024)
         throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
       const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
@@ -18783,12 +18787,14 @@ const PROMPT_CAPS = {
   }
   // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
   // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
-  // just says whether the step runs.
-  function typedFieldStays(n, l, src, out){
-    if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===l.to.port);
-    const typed = n.fields?.[l.to.port];
-    return src.type==="decide" && (l.from.port==="yes" || l.from.port==="no") && out.decision?.bare===true
-      && typeof typed==="string" && !!typed.trim();
+  // just says whether the step runs. For another Decide such an answer is no text to judge or pass on.
+  // mode is a custom endpoint's: its text input stands in for the prompt, except in JSON mode, which has no prompt box.
+  function typedFieldStays(n, l, src, out, mode){
+    const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
+    if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
+    if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+    const typed = n.fields?.[port];
+    return (n.type==="decide" && port==="text") || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
     return /^(llm|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
@@ -18891,7 +18897,12 @@ const PROMPT_CAPS = {
           failed.add(id); if(byGate) gated.add(id);
           onStatus && onStatus(id, "skip", byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"); return; }
         const other = endpointGaveOther(activeLinks.filter(l=> l.to.node===id), byId, src=> runOutputs.get(src));
-        if(other){ failed.add(id); onStatus && onStatus(id, "skip", noPortMessage(other, byId)); return; }
+        if(other){
+          // Fine when another step takes what the endpoint did return. Otherwise nothing comes of this run, so the page says why.
+          const from = other.from.node, used = graph.links.some(l=> l.from.node===from && wireValue(l)!=null);
+          failed.add(id); if(!used) nodeErrors++;
+          onStatus && onStatus(id, used ? "skip" : "error", noPortMessage(other, byId)); return;
+        }
         activeLinks = activeLinks.filter(l=> l.to.node===id && wireValue(l)!=null);
         const conflict = competingInputMessage(activeLinks, ()=>true);
         if(conflict){
@@ -18899,7 +18910,9 @@ const PROMPT_CAPS = {
           onStatus && onStatus(id, "error", conflict);
           return;
         }
-        activeLinks = activeLinks.filter(l=> !typedFieldStays(n, l, byId(l.from.node), runOutputs.get(l.from.node)));
+        const wired = (port)=>{ const l = activeLinks.find(l=> l.to.port===port); return l && wireValue(l); };
+        const mode = n.type==="endpoint" && endpointResolveTarget(n, { url:wired("url"), mode:wired("mode") }).mode;
+        activeLinks = activeLinks.filter(l=> !typedFieldStays(n, l, byId(l.from.node), runOutputs.get(l.from.node), mode));
         for(const port of t.inputs){
           const l = activeLinks.find(x=> x.to.node===id && x.to.port===port.name);
           if(l) inp[port.name] = wireValue(l);

@@ -6371,12 +6371,18 @@ function meshSource(link){
 }
 // Before a run: "blank" for a wire from an optional Text step that is empty, "control" for one that only decides
 // whether the next step runs, because its Decide has no text to pass on. The card then shows the typed value, which
-// is what is sent (typedFieldStays at run time).
-function quietWire(l){
-  const src = byId(l.from.node), blank = (s)=> s?.type==="text" && optNode(s) && !String(s.fields.text||"").trim();
-  if(blank(src)) return NODE_TYPES[byId(l.to.node)?.type]?.inputs.some(p=> p.name===l.to.port) ? "" : "blank";
-  if(src?.type!=="decide" || src.fields.branch!==true || !(l.from.port==="yes" || l.from.port==="no")) return "";
-  return graph.links.some(x=> x.to.node===src.id && x.to.port==="text" && !blank(byId(x.from.node))) ? "" : "control";
+// is what is sent (typedFieldStays at run time). past: the Decides already looked at, since a loaded file can hold a loop.
+function quietWire(l, past = []){
+  const src = byId(l.from.node), blank = (s)=> s?.type==="text" && !String(s.fields.text||"").trim();
+  if(blank(src)) return !optNode(src) || NODE_TYPES[byId(l.to.node)?.type]?.inputs.some(p=> p.name===wiredFieldName(l)) ? "" : "blank";
+  if(src?.type!=="decide" || src.fields.branch!==true || !(l.from.port==="yes" || l.from.port==="no") || past.includes(src)) return "";
+  const told = graph.links.some(x=> x.to.node===src.id && x.to.port==="text" && !blank(byId(x.from.node)) && quietWire(x, [...past, src])!=="control");
+  return told ? "" : "control";
+}
+// The field a wire fills. A custom endpoint's text input stands in for its prompt, except in JSON mode.
+function wiredFieldName(l){
+  const n = l.to.port==="text" && byId(l.to.node);
+  return n?.type==="endpoint" && endpointRouted(n).fields.mode!=="json" ? "prompt" : l.to.port;
 }
 function wiredFieldValue(n, port){
   if(typeof graph==="undefined" || !graph || !graph.links) return null;
@@ -8827,7 +8833,10 @@ function buildNodeEl(n){
       }
     });
     // A step wired to this text quotes it, or uses its own when this may be empty. Bring it up to date once the edit is finished.
-    if(n.type==="text") inp.addEventListener("change", ()=>{ refreshPortFills(); refreshModelsPickedBy(n); });
+    if(n.type==="text") inp.addEventListener("change", ()=>{
+      refreshPortFills(); refreshModelsPickedBy(n);
+      graph.nodes.forEach(x=>{ if(x.type==="endpoint") refreshEndpointUI(x, true); });
+    });
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
@@ -9839,13 +9848,15 @@ function refreshEndpointUI(n, preserveWires=false){
     const inp = {};
     ((typeof graph!=="undefined" && graph && graph.links) || []).forEach(l=>{
       if(l.to.node!==n.id) return;
-      inp[l.to.port] = "<wired "+l.to.port+">";
+      const quiet = quietWire(l);
+      if(quiet==="blank" || quiet && String(n.fields[wiredFieldName(l)]||"").trim()) return;   // what is typed is sent
+      inp[l.to.port] = quiet ? l.from.port : "<wired "+l.to.port+">";
     });
     req.textContent = JSON.stringify(endpointRequestBody(mode, liveN, inp), null, 2);
   }
   if(res) res.textContent = JSON.stringify(endpointExpectedReturn(mode), null, 2);
-  // A Choice that switches modes comes back to this one: keep the wires of the port it hides.
-  refreshFramePorts(n, preserveWires || urlW!=null || modeW!=null);
+  // A Choice or Text that switches modes comes back to this one: keep the wires of the port it hides.
+  refreshFramePorts(n, preserveWires || links.some(l=> l.to.node===n.id && (l.to.port==="url" || l.to.port==="mode")));
 }
 function mountEndpoint(n){
   refreshEndpointUI(n);
@@ -11836,7 +11847,8 @@ function refreshPortFills(){
     document.querySelector(`.port${target}[data-dir="in"]`)?.classList.add("filled");
     document.querySelector(`.port${source}[data-dir="out"]`)?.classList.add("filled");
     // a wired text field is driven by the connection — lock its textarea
-    const fp = document.querySelector(`.fieldport${target}`);
+    const field = l.to.port==="text" ? wiredFieldName(l) : l.to.port;
+    const fp = document.querySelector(`.fieldport[data-node=${JSON.stringify(String(l.to.node))}][data-port=${JSON.stringify(String(field))}]`);
     if(fp?.dataset?.ptype==="model3d") continue;
     const ta = fp?.parentElement.querySelector("textarea[data-f],textarea[data-pf],input[data-f],select[data-f]");
     const quiet = ta && typeof quietWire==="function" && quietWire(l);
@@ -14469,12 +14481,14 @@ function neverOneWire(plan, order){
 }
 // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
 // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
-// just says whether the step runs.
-function typedFieldStays(n, l, src, out){
-  if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===l.to.port);
-  const typed = n.fields?.[l.to.port];
-  return src.type==="decide" && (l.from.port==="yes" || l.from.port==="no") && out.decision?.bare===true
-    && typeof typed==="string" && !!typed.trim();
+// just says whether the step runs. For another Decide such an answer is no text to judge or pass on.
+// mode is a custom endpoint's: its text input stands in for the prompt, except in JSON mode, which has no prompt box.
+function typedFieldStays(n, l, src, out, mode){
+  const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
+  if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
+  if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+  const typed = n.fields?.[port];
+  return (n.type==="decide" && port==="text") || (typeof typed==="string" && !!typed.trim());
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
@@ -14639,7 +14653,11 @@ async function runGroup(seedIds, ctx){
         activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
         const conflict = competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
-        if(typeof typedFieldStays==="function") activeLinks = activeLinks.filter(l=>{ const src = byId(l.from.node); return !typedFieldStays(n, l, src, src.out); });
+        if(typeof typedFieldStays==="function"){
+          const wired = (port)=>{ const l = activeLinks.find(l=> l.to.port===port); return l && byId(l.from.node).out[l.from.port]; };
+          const mode = n.type==="endpoint" && endpointResolveTarget(n, { url:wired("url"), mode:wired("mode") }).mode;
+          activeLinks = activeLinks.filter(l=>{ const src = byId(l.from.node); return !typedFieldStays(n, l, src, src.out, mode); });
+        }
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
@@ -15461,9 +15479,10 @@ const CTX = {
   // The in-graph audio is a blob/data URL, so we re-fetch its bytes and post them as a file.
   async transcribe(model, audioUrl, language){
     const k = this?.getRunCredential?.() ?? getKey();
-    let blob;
-    try{ blob = await (await fetch(audioUrl, {signal:runSignal()})).blob(); }
+    let blob, status = 0;
+    try{ const r = await fetch(audioUrl, {signal:runSignal()}); blob = await r.blob(); if(!r.ok) status = r.status; }
     catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
+    if(status) throw mediaRefusedError(audioUrl, status);   // an error page is not the clip
     if(blob.size > 3.5*1024*1024)
       throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
     const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
