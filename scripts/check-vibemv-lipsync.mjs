@@ -99,7 +99,7 @@ const bundle = [
   extractFn(IDX, "videoMultiplierDim"),
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "refreshModelOpts"),
+  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "inLimits"), extractFn(IDX, "refreshModelOpts"),
   extractFn(IDX, "dimDefs"),
   "globalThis.__t = { videoOptDefs, refreshModelOpts, dimDefs };",
 ].join("\n");
