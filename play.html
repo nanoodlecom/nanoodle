@@ -17401,7 +17401,7 @@ return "image/png";
     return out;
   }
   // A wire can switch an endpoint to another kind of result than the next step is wired to. That step would then
-  // run, and be paid for, without it. The port it waits for, or "".
+  // run, and be paid for, without it. Returns the wire that stays empty, or null.
   function endpointGaveOther(links, byId, outOf){
     for(var l of links){
       var id = l.from.node, out = byId(id)?.type==="endpoint" && outOf(id);

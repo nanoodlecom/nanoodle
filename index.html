@@ -7255,7 +7255,7 @@ async function withoutLocalLinks(n, inp){
   return out;
 }
 // A wire can switch an endpoint to another kind of result than the next step is wired to. That step would then
-// run, and be paid for, without it. The port it waits for, or "".
+// run, and be paid for, without it. Returns the wire that stays empty, or null.
 function endpointGaveOther(links, byId, outOf){
   for(var l of links){
     var id = l.from.node, out = byId(id)?.type==="endpoint" && outOf(id);
@@ -9187,7 +9187,7 @@ function modelPortName(port){
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(port));
+  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : modelPortName(port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }

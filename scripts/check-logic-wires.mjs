@@ -69,7 +69,7 @@ const CASES = [
   ["the typed model keeps its options",
     graph([llm("v", SAVED)]), "v", ([p]) => p.reasoning_effort === "medium" && p.response_format.type === "json_object"],
   ["a Vision step whose wired model can't see stops before it is paid for",
-    graph([pic, node("m", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
+    graph([pic, node("m", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /send “image” to t\/plain|t\/plain can’t see pictures/.test(got.note)],
   ["also when another step names the model",
     graph([pic, node("m", "join", {}), node("w", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "w.text > m.a", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
   ["shown thinking stays on its own card: the next step gets the answer alone",
