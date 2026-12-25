@@ -182,6 +182,12 @@ jobs:
           if [ "$NANOODLE_TEST_BROWSER" != chromium ]; then
             NANOODLE_TEST_GROUP=media node scripts/smoke-examples.mjs
           fi
+      - name: Check games, drawings and 3D models that a model writes, in the editor and in apps
+        if: matrix.journey == 'workflow-pages'
+        env:
+          NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
+          NANOODLE_SMOKE_ARTIFACTS: ${{ runner.temp }}/nanoodle-smoke-artifacts
+        run: node scripts/smoke-game.mjs
       - name: Check the three writers in the editor, preview and exported app
         if: matrix.journey == 'first-run'
         env:
