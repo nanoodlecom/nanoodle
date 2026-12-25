@@ -805,7 +805,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
      through / steal taps on list rows. #addpop is trapped in #top's z:30 context, so we demote the
      bar rather than raise the popover. */
   body:has(#addpop.open) #describebar, body:has(#quickadd.open) #describebar{ z-index:25 }
-  body:has(#addpop.open) #cornerpills, body:has(#quickadd.open) #cornerpills, body:has(#mpick.open) #cornerpills{ visibility:hidden }
+  body:has(#addpop.open) #cornerpills, body:has(#quickadd.open) #cornerpills, body:has(#mpick.open) #cornerpills, body:has(#finpop) #cornerpills{ visibility:hidden }
   @media (prefers-reduced-motion:reduce){ .node.db-pulse{ animation:none } .db-spin{ animation:none } #describebar.db-done{ animation:none } }
   @media (max-width:620px){ .db-label{ display:none } #describebar #describemodel{ max-width:120px } }
   @media (max-width:380px){ #describebar #describemodel{ max-width:84px } }
@@ -1660,6 +1660,23 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
                        text-transform:uppercase; color:var(--dim); pointer-events:none }
   #mpicklist .mpicksec:first-child{ padding-top:.1rem }
 
+  /* Video lettering: the finish in use, and the pictures to choose another one from. */
+  .finpic{ display:block; background:#101522 url(./vendor/lettering/film/shelf.webp) 0 0 / 500% auto }
+  .finpick{ display:flex; align-items:center; gap:.5rem; width:100%; padding:.2rem .5rem .2rem .2rem; text-align:left; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem }
+  .finpick:hover{ border-color:var(--accent) }
+  .finpick[hidden]{ display:none }
+  .finpick .finpic{ flex:none; width:3.4rem; aspect-ratio:16/9; border-radius:.3rem }
+  .finpick .finname{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #finpop{ position:fixed; z-index:60; width:min(27rem, calc(100vw - 16px)); max-height:min(34rem, calc(100dvh - var(--db-h,3rem) - 16px)); overflow-y:auto; padding:.2rem .7rem .7rem;
+    background:var(--panel); border:1px solid var(--line); border-radius:.6rem; box-shadow:0 12px 40px #000a }
+  #finpop .grp{ margin:.6rem 0 .3rem; color:var(--dim); font-size:.74rem }
+  #finpop .fins{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:.4rem }
+  #finpop button{ min-width:0; padding:0 0 .25rem; overflow:hidden; border:1px solid transparent; border-radius:.45rem; background:none; color:var(--ink); font-size:.74rem }
+  #finpop button:hover{ background:var(--panel2) }
+  #finpop button .finpic{ width:100%; aspect-ratio:16/9; margin-bottom:.2rem; border-radius:.4rem }
+  #finpop button[aria-checked=true]{ border-color:var(--accent); background:var(--panel2) }
+  #finpop button:focus-visible{ outline:2px solid var(--accent); outline-offset:1px }
+  @media (max-width:420px){ #finpop .fins{ grid-template-columns:repeat(3, minmax(0,1fr)) } }
   .modelpick{ width:100%; text-align:left; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem;
               padding:.35rem .5rem; font-size:.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .modelpick:hover{ border-color:var(--accent) }
@@ -2051,6 +2068,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-vedit" data-kind="video" d="M3 5H21V19H3ZM3 9H21M7 5L9 9M13 5L15 9M12 9V19"/>
   <path id="step-drawing-combine" data-kind="video" d="M3 5H9V19H3ZM15 5H21V19H15ZM9 12H15"/>
   <path id="step-drawing-soundtrack" data-kind="video" d="M3 5H21V19H3ZM7 10V14M12 8V16M17 11V13"/>
+  <path id="step-drawing-vlettering" data-kind="video" d="M3 5H21V19H3ZM7 16L10 8L13 16M8.1 13.5H11.9M16 9V16M14.5 11H18"/>
   <path id="step-drawing-lipsync" data-kind="video" d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 9H8.1M16 9H16.1M8 14Q12 19 16 14"/>
   <path id="step-drawing-music" data-kind="audio" d="M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"/>
   <path id="step-drawing-remix" data-kind="audio" d="M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"/>
@@ -8041,15 +8059,87 @@ function refreshSliceOutputs(source){
       refreshSliceOutput(n);
   }
 }
+function loadLettering(file){
+  const url = "./vendor/lettering/"+file+".mjs";
+  return import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
+}
+// What a film is made with. None of it is part of the page: it comes when a Video lettering card first runs, with the one finish in use.
+async function loadFilmTools(){
+  const [lettering, film, engine] = await Promise.all([loadLettering("lettering"), loadLettering("film"), loadNjsEngine()]);
+  if(!engine?.MP4CAT) throw new Error("Couldn’t load Lettering. Check your connection and run it again.");
+  return { lettering, film, engine };
+}
 // Where the code goes only matters once a picture is connected.
 function refreshQrCards(){
   for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
 }
 // On a Lettering card a connected picture takes the place of a color, so that control goes away.
-function refreshLetteringCards(){
-  for(const n of graph.nodes) if(n.type==="lettering" && n.el)
+// `offered` is the type of a wire being dragged. A socket that could take it shows while it is.
+function refreshLetteringCards(offered){
+  let moved = false;
+  for(const n of graph.nodes) if(/^v?lettering$/.test(n.type) && n.el){
+    const wired = port=> graph.links.some(l=>l.to.node===n.id && l.to.port===port);
+    const cloth = n.type==="lettering" || wired("finish") || LETTERING_CLOTH.test(n.fields.finish||"patch");
     for(const box of n.el.querySelectorAll("[data-unwired]"))
-      box.hidden = graph.links.some(l=>l.to.node===n.id && l.to.port===box.dataset.unwired);
+      box.hidden = box.dataset.unwired.split(" ").some(wired) || ("cloth" in box.dataset && !cloth);
+    if(n.type!=="vlettering") continue;
+    // Only sockets that can do something now: one thing behind the words, and a material for a finish that is cut from one.
+    // Sound and material wait with the extra settings until something is there to connect.
+    const more = n.el.querySelector("details").open;
+    const idle = {background:wired("video"), video:wired("background"), audio:!more && offered!=="audio", material:!cloth || (!more && offered!=="image")};
+    for(const port in idle){ const p = n.el.querySelector(`.col.in [data-port="${port}"]`); if(p) p.closest(".prow").hidden = idle[port] && !wired(port); }
+    const pick = n.el.querySelector(".finpick"), f = letteringFinish(n.fields.finish);
+    if(pick){ pick.hidden = wired("finish"); pick.firstElementChild.style.backgroundPosition = f.at; pick.children[1].textContent = t(f.name); pick.setAttribute("aria-label", t("Finish")+": "+t(f.name)); }
+    moved = true;
+  }
+  if(moved) redraw();   // sockets sit elsewhere now, and the wires were drawn before
+}
+// The finishes of Video lettering, grouped as the picker shows them, in the order of film/shelf.webp.
+const LETTERING_CLOTH = /^(patch|thread|inlay)$/i;
+const VIDEO_FINISHES = [
+  ["Cloth",[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]]],
+  ["Lights",[["neon","Neon"],["marquee","Marquee"],["lightpen","Light pen"],["fireflies","Fireflies"]]],
+  ["Fire and sky",[["fire","Fire"],["fireworks","Fireworks"],["stardust","Stardust"],["aurora","Northern lights"],["cloud","Cloud"],["snow","Snow"]]],
+  ["Living things",[["koi","Koi"],["petals","Petals"]]],
+  ["Toys and metal",[["train","Train"],["candycane","Candy cane"],["swings","Swings"],["tiles","Tiles"],["chrome","Chrome"],["gold","Gold"],["glitch","Glitch"]]],
+];
+// Settings that differ from a new card's keep Video settings open.
+const letteringTouched = fields=> Object.entries({size:"medium", start:"arrive", aspect:"", duration:"", color:"#efe6d2", backgroundColor:"#101522"}).some(([f, plain])=> String(fields[f] ?? plain)!==plain);
+const VIDEO_FINISH = VIDEO_FINISHES.flatMap(g=>g[1]).map(([key,name],i,all)=>({ key, name, at:(i%5)*25+"% "+100*(i/5|0)/(Math.ceil(all.length/5)-1)+"%" }));
+// A wire may bring the name as people read it: "Candy cane".
+const letteringFinish = v=>{ const k = String(v||"patch").toLowerCase().replace(/[^a-z]/g,""); return VIDEO_FINISH.find(f=> f.key===k || f.name.toLowerCase().replace(/[^a-z]/g,"")===k) || VIDEO_FINISH[0]; };
+function openFinishes(n, button){
+  const open = document.getElementById("finpop");
+  if(open){ open.shut(true); if(open.of===button) return; }
+  const now = letteringFinish(n.fields.finish).key, pop = document.createElement("div");
+  pop.id = "finpop"; pop.setAttribute("role","radiogroup"); pop.setAttribute("aria-label", t("Finish"));
+  pop.innerHTML = VIDEO_FINISHES.map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
+    const f = letteringFinish(key);
+    return `<button type="button" role="radio" data-key="${key}" aria-checked="${key===now}" tabindex="${key===now?0:-1}"><span class="finpic" style="background-position:${f.at}"></span>${esc(t(f.name))}</button>`; }).join("") + "</div>").join("");
+  document.body.appendChild(pop);
+  const at = button.getBoundingClientRect(), box = pop.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(innerWidth-box.width-8, at.right+10+box.width<innerWidth ? at.right+10 : at.left))+"px";
+  pop.style.top = Math.max(8, Math.min(innerHeight-(document.getElementById("describebar")?.offsetHeight||0)-box.height-8, at.top-60))+"px";
+  const all = [...pop.querySelectorAll("button")], close = back=>{ pop.remove(); document.removeEventListener("pointerdown", outside, true); if(back) button.focus({preventScroll:true}); };
+  Object.assign(pop, {of:button, shut:close});
+  const outside = e=>{ if(!pop.contains(e.target) && !button.contains(e.target)) close(); };
+  document.addEventListener("pointerdown", outside, true);
+  pop.onclick = e=>{ const b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.key!==(n.fields.finish||"patch")){ pushUndo(); n.fields.finish = b.dataset.key; const twin = n.el.querySelector('[data-f="finish"]'); if(twin) twin.value = b.dataset.key; refreshLetteringCards(); save(); }
+    close(true); };
+  pop.onkeydown = e=>{
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); return close(true); }
+    if(e.key==="Tab") return close(true);   // and on from the card's own button
+    const i = all.indexOf(document.activeElement);
+    // Up and down go to the nearest one in the next row, whatever the groups and the screen make of it.
+    const row = down=>{ const at = all[i].offsetTop, next = all.filter(b=> down ? b.offsetTop>at : b.offsetTop<at), top = down ? next[0]?.offsetTop : next.at(-1)?.offsetTop;
+      return next.filter(b=>b.offsetTop===top).sort((a,b)=> Math.abs(a.offsetLeft-all[i].offsetLeft)-Math.abs(b.offsetLeft-all[i].offsetLeft))[0]; };
+    const to = {ArrowRight:()=>all[i+1], ArrowLeft:()=>all[i-1], ArrowDown:()=>row(true), ArrowUp:()=>row(false), Home:()=>all[0], End:()=>all.at(-1)}[e.key];
+    if(to){ e.preventDefault(); e.stopPropagation(); to()?.focus(); }
+  };
+  const first = pop.querySelector("[aria-checked=true]") || all[0];
+  pop.scrollTop = first.offsetTop - pop.clientHeight/2;
+  first.focus({preventScroll:true});
 }
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
@@ -8551,7 +8641,7 @@ const NODE_TYPES = {
         <div data-unwired="background"><label>Background color</label><input type="color" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
       </div>`,
     async run(n, inp){
-      const url = "./vendor/lettering/lettering.mjs", L = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
+      const L = await loadLettering("lettering");
       return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:runSignal(n.id) }) };
     }
   },
@@ -8864,6 +8954,51 @@ const NODE_TYPES = {
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
       return { video: await muxSoundtrack(inp.video, inp.audio, mediaToggle(n.fields.loop, false), (msg)=> setNodeProgress(n, msg)) };
+    }
+  },
+
+  vlettering: {
+    em:"🎬", title:"Video lettering", desc:"Words that move, alone or over a video", group:"Video",
+    kw:"title titles text type words font caption captions subtitle subtitles lyrics intro outro sign neon fire lettering animate kinetic overlay lower third",
+    inputs:[{name:"video", type:"video"}, {name:"background", type:"image"}, {name:"audio", type:"audio"}, {name:"material", type:"image"}],
+    outputs:[{name:"video", type:"video"}], preview:"video",
+    // See refreshLetteringCards for data-unwired and data-cloth.
+    body:(n)=>`
+      <div><label>Words</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café">${esc(n.fields.text||"")}</textarea></div>
+      <div><label>Finish</label><input type="hidden" data-f="finish" value="${esc(n.fields.finish||"patch")}"/>
+        <button type="button" class="finpick" aria-haspopup="true" data-no-i18n><span class="finpic"></span><span class="finname"></span><span aria-hidden="true">▾</span></button></div>
+      <div><label>Font</label><select data-f="font">${optsHTML([["","Auto"],["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], n.fields.font||"")}</select></div>
+      <div class="two">
+        <div><label>Place</label><select data-f="place">${optsHTML([["top","Top"],["middle","Middle"],["bottom","Bottom"]], n.fields.place||"middle")}</select></div>
+        <div><label>At the end</label><select data-f="ending">${optsHTML([["leave","Leave"],["stay","Stay"],["loop","Loop"]], n.fields.ending||"leave")}</select></div>
+      </div>
+      <details><summary>Video settings</summary>
+        <div class="two">
+          <div><label>Letter size</label><select data-f="size">${optsHTML([["large","Large"],["medium","Normal"],["small","Small"]], n.fields.size||"medium")}</select></div>
+          <div><label>Start</label><select data-f="start">${optsHTML([["arrive","Arrive"],["there","Already there"]], n.fields.start||"arrive")}</select></div>
+        </div>
+        <div class="two">
+          <div><label>Shape</label><select data-f="aspect">${optsHTML([["","Auto"],["16:9","16:9"],["9:16","9:16"],["1:1","1:1"],["4:5","4:5"]], n.fields.aspect||"")}</select></div>
+          <div data-unwired="video"><label>Length (s)</label><input type="number" min="1" max="180" step="0.5" data-f="duration" placeholder="Auto" value="${esc(n.fields.duration??"")}"/></div>
+        </div>
+        <div class="two">
+          <div data-cloth data-unwired="material"><label>Letter color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#efe6d2")}"/></div>
+          <div data-unwired="video background"><label>Background color</label><input type="color" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#101522")}"/></div>
+        </div>
+      </details>`,
+    mount:(n)=>{
+      const pick = n.el.querySelector(".finpick");
+      pick.addEventListener("pointerdown", e=>e.stopPropagation());
+      pick.onclick = ()=> openFinishes(n, pick);
+      const fold = n.el.querySelector("details");
+      fold.open = letteringTouched(n.fields);
+      fold.addEventListener("toggle", ()=>refreshLetteringCards());
+      refreshLetteringCards();
+    },
+    async run(n, inp){
+      const [card, tools] = await Promise.all([loadLettering("card"), loadFilmTools()]);
+      return card.run(n, inp, { localize:url=> toLocalMediaUrl(url).catch(e=>{ throw e?.name==="AbortError" ? e : mediaFetchError(url, e); }),
+        signal:runSignal(n.id), progress:message=>setNodeProgress(n,message) }, tools);
     }
   },
 
@@ -9776,7 +9911,7 @@ function addFieldPorts(n){
   // Custom endpoint's optional model field — Choice can drive the paid model id the same way.
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
-    : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]";
+    : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
     const field = ta.dataset.f || ta.dataset.pf;
     if(field==="extraJson") return;            // advanced JSON isn't a wirable text value
@@ -12233,8 +12368,8 @@ function showResult(n){
     });
   } else if(preview==="video" && n.out.video){
     const vit = catItem(ty.modelKind, n.fields.model);          // selected video model (undefined if offline/unknown)
-    const m = vit && vit.audioGen ? "" : " muted";             // keep audio-generating clips audible; mute everything else (safe default)
-    r.innerHTML = `<video src="${esc(n.out.video)}" controls loop${m} playsinline></video><div class="acts">${m?"":`<span class="sndbadge" title="${esc(t("this clip has generated audio"))}">🔊</span>`}<button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
+    const m = n.out.sound || vit && vit.audioGen ? "" : " muted";             // keep audio-generating clips audible; mute everything else (safe default)
+    r.innerHTML = `<video src="${esc(n.out.video)}"${n.out.poster ? ` poster="${esc(n.out.poster)}"` : ""} controls loop${m} playsinline></video><div class="acts">${m||n.out.sound?"":`<span class="sndbadge" title="${esc(t("this clip has generated audio"))}">🔊</span>`}<button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
     window.NanoodleEngine?.watchLocalVideo?.(r.querySelector("video"));
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.video, `noodle-${n.id}.mp4`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
@@ -12785,7 +12920,7 @@ function portLikelyRank(name){
 const MAG = 80; // snap radius (px, screen space) — lets people aim loosely
 function compatiblePorts(dir, ptype, skipNode){
   return [...document.querySelectorAll(".port")].filter(p=>
-    p.dataset.dir!==dir && p.dataset.ptype===ptype && p.dataset.node!==skipNode && !p.classList.contains("disabled"));
+    p.dataset.dir!==dir && p.dataset.ptype===ptype && p.dataset.node!==skipNode && !p.classList.contains("disabled") && !p.closest(".prow[hidden]"));
 }
 function nearestPort(x, y, ports){
   let best=null, bd=MAG*MAG;
@@ -12816,6 +12951,7 @@ function startWire(port, e){
     }
   }
   if(!pickup) prepareBranches(wireBranchQuery(anchor));   // ready by the time the wire is dropped
+  if(adir==="out" && typeof refreshLetteringCards==="function") refreshLetteringCards(ptype);
   const fixed = portCenter(anchor);
   const targets = compatiblePorts(adir, ptype, anode);
   targets.forEach(p=> p.classList.add("compatible"));   // glow every valid destination, by type
@@ -12836,6 +12972,7 @@ function startWire(port, e){
     window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",up);
     window.removeEventListener("pointercancel",cancel); window.removeEventListener("keydown",escape,true);
     tempWire = null; draggingLinkId = null;           // un-hide the picked link on every exit path
+    if(typeof refreshLetteringCards==="function") refreshLetteringCards();
     targets.forEach(p=>{
       p.classList.remove("compatible","snap","likely","fit","dim");
       if(p.dataset.sugTitle){ p.removeAttribute("title"); delete p.dataset.sugTitle; }
@@ -14175,7 +14312,7 @@ function keepNodeInView(n){
 function canvasCoveredByOverlay(){
   if(document.querySelector("dialog[open]")) return true;
   if(["examplesmodal","appmodal","refuelmodal","agentpop"].some(id=>{ const el=$(id); return el && !el.hidden; })) return true;
-  return !!$("mpick")?.classList.contains("open");
+  return !!$("mpick")?.classList.contains("open") || !!$("finpop");
 }
 // delete selected node with keyboard (when not typing)
 window.addEventListener("keydown", e=>{
@@ -14989,7 +15126,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -15244,6 +15381,16 @@ async function runGroup(seedIds, ctx){
   }
   updateRunButtons();
   try{
+    // Ask first whether the film can be made: a paid step may stand in front of the card.
+    const films = (graph.nodes || []).filter(n=> n.type==="vlettering" && ids.has(n.id) && ["error", "skip"].includes(n.el?.dataset.status));
+    if(graph.nodes?.some(n=> n.type==="vlettering" && ids.has(n.id))){
+      const asked = new Set([...seedSet, ...films.map(n=> n.id)]); let stop;
+      films.forEach(n=> setStatus(n, "run"));   // the check may fetch a finish, and what the last run said is over; a film stays until the next one
+      try{ stop = await (await loadLettering("card")).blocked(graph, ids, loadFilmTools); }
+      catch(err){ asked.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
+      if(ctl.signal.aborted){ asked.forEach(id=> setStopped(byId(id))); return; }
+      if(stop){ asked.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
+    }
     const { order, cyclic } = topoOrder(ids);
     let branches = null;
     if(graph.nodes?.some(n=> n.type==="decide" && n.fields?.branch===true) ||
@@ -27089,6 +27236,8 @@ $("signout").onclick = ()=> setKey(null);
     vframes:{ out:"image (ports frame1,frame2,… grow with fields.frames)", fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
     combine:{ fields:{ dedup:"trim duplicate seam frame (true/false, default true)" }, note:"grows vid1, vid2, … video input ports" },
     soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)" }, note:"replaces the video's existing soundtrack" },
+    vlettering:{ main:"text", fields:{ text:"the words; an empty line starts a new page, [0:12] in front of a row sets its moment", finish:"patch|thread|inlay|neon|marquee|lightpen|fireflies|fire|fireworks|stardust|aurora|cloud|snow|koi|petals|train|candycane|swings|tiles|chrome|gold|glitch", font:"blank (the finish's own) | rounded | varsity | slab | serif | script | western | blackletter | retro", size:"large|medium|small", place:"top|middle|bottom", start:"arrive|there (already there in the first picture)", ending:"leave|stay|loop", duration:"seconds, blank = the sound's length or 5; a wired video decides itself", aspect:"blank (the shape of the video or picture behind, or 16:9) | 16:9|9:16|1:1|4:5, which crops what is behind", color:"#rrggbb for patch, thread and inlay", backgroundColor:"#rrggbb when nothing is behind" },
+      note:"Free, on the device. Puts moving words over a wired video (its sound stays) or a background picture, or on a plain color. Wired audio replaces the sound and moves the letters. material works with patch, thread and inlay only." },
     lipsync:{ fields:{ model:"avatar model id (optional)", prompt:"optional direction (mood/movement)", resolution:"optional" }, note:"image + single audio → talking video; multi-speaker avatars are filtered out" },
     music:{ main:"prompt", fields:{
       model:"music model id (optional)", prompt:"style/prompt", lyrics:"lyrics for vocal models",
@@ -27364,6 +27513,7 @@ $("signout").onclick = ()=> setKey(null);
       // model is also an <input data-f=model> (endpoint's optional field + every modelKind picker's hidden twin).
       if(type==="endpoint"){ if(!out.includes("url")) out.push("url"); if(!out.includes("mode")) out.push("mode"); if(!out.includes("model")) out.push("model"); }
       if(NODE_TYPES[type]?.modelKind && !out.includes("model")) out.push("model");
+      if(type==="vlettering") out.push("finish");
       return out;
     };
     const inPortOk = (type, port)=>{

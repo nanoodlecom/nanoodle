@@ -21,4 +21,6 @@ export const letteringPorts = [
   { type: "resize", port: "image", fields: { mode: "crop", width: "1024", height: "576" }, pixels: true, free: true },
   { type: "qr", port: "image", fields: { text: "nanoodle.com" }, pixels: true, free: true },
   { type: "lettering", port: "background", fields: { text: "Hill" }, pixels: true, free: true },
+  { type: "vlettering", port: "background", fields: { text: "Hill", duration: "1", aspect: "1:1" }, pixels: true, free: true },
+  { type: "vlettering", port: "material", fields: { text: "Hill", duration: "1", aspect: "1:1" }, pixels: true, free: true },
 ];
