@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * The two steps that take their file by public link only.
+ * The steps that take their file by public link only.
  * Split song: a song goes to Demucs once, with its length in whole seconds, and comes back as one sound for each part. A job that was
  * accepted is never sent again. Sound for video: MMAudio answers with the video that has the made sound in it, and the step also gives
  * that sound alone. A file, one without a readable length and one that is too long are refused before anything is paid.
+ * Music: a model whose entry names image_url or video_url gets that input, and the link goes out under that name.
  * Runs the real editor and the real player in Chrome with canned replies. No key, no request leaves this computer.
  */
 import { readFileSync } from "node:fs";
@@ -33,8 +34,10 @@ process.exit(failed ? 1 : 0);
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const model = (id, category, capabilities, pricing, more = {}) => ({ id, name: id, object: "model", category, capabilities, architecture: { modality: category === "audio_stt" ? "audio->text" : category === "audio_processing" ? "audio->audio" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: more });
-  const lists = { "/api/v1/audio-models": [model("demucs", "audio_processing", { audio_to_audio: true, stem_separation: true }, { per_second: 0.001, minimum: 0.001 }, { min_duration: 1, max_duration: 3600 }), model("mureka-ai/stem-song", "audio_processing", { stem_separation: true }, { per_generation: 0.7 }),
-    model("mmaudio-v2", "audio_generation", { text_to_audio: true, video_to_audio: true }, { per_second: 0.001, minimum: 0.001 }, { min_duration: 1, max_duration: 30 }), model("t/song", "audio_generation", { text_to_music: true }, { per_generation: 0.1 }), model("t/hear", "audio_stt", { speech_to_text: true }, { per_minute: 0.1 }, { supports_remote_url: true })] };
+  const lists = { "/api/v1/models": [{ id: "t/chat", name: "t/chat", object: "model", capabilities: {}, pricing: { prompt: 1, completion: 1 }, architecture: { modality: "text->text" } }], "/api/v1/audio-models": [model("demucs", "audio_processing", { audio_to_audio: true, stem_separation: true }, { per_second: 0.001, minimum: 0.001 }, { min_duration: 1, max_duration: 3600 }), model("mureka-ai/stem-song", "audio_processing", { stem_separation: true }, { per_generation: 0.7 }),
+    model("mmaudio-v2", "audio_generation", { text_to_audio: true, video_to_audio: true }, { per_second: 0.001, minimum: 0.001 }, { min_duration: 1, max_duration: 30 }), model("t/song", "audio_generation", { text_to_music: true }, { per_generation: 0.1 }),
+    model("google/lyria-3.5", "audio_music", { text_to_music: true, image_to_music: true }, { per_generation: 0.11 }, { max_chars: 5000, image_url: { type: "string", format: "uri", required: false } }), model("t/picture", "audio_music", { image_to_music: true }, { per_generation: 0.1 }, { image_url: { type: "string", required: true } }),
+    model("mirelo-ai/sfx2.0", "audio_generation", { text_to_audio: true, video_to_audio: true }, { per_second: 0.0165, multiplier_parameter: "num_samples", multiplier_min: 1, multiplier_max: 4, multiplier_default: 2 }, { duration: { default: 30 }, video_url: { type: "string" }, min_duration: 0.1, video_min_duration: 1, max_duration: 600, default_text_duration: 30, default_video_duration: 10 }), model("t/hear", "audio_stt", { speech_to_text: true }, { per_minute: 0.1 }, { supports_remote_url: true })] };
   const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } }), songs = "https://songs.example.test/", jobs = {};
   window.sends = []; window.fails = 0; window.bare = false; let n = 0;
   window.fetch = async (input, opt = {}) => {
@@ -50,6 +53,7 @@ function stub() {
     const body = opt.body instanceof FormData ? Object.fromEntries(opt.body) : JSON.parse(opt.body);
     if (u.pathname === "/api/v1/audio/speech" && body.model === "mmaudio-v2") { sends.push(body); return /silent/.test(body.input) ? real("/demo-narration.mp3") : new Response(await (await real("/examples/practice/cam-c-h3lite.mp4")).blob(), { headers: { "Content-Type": "application/octet-stream" } }); }
     if (u.pathname === "/api/v1/audio/speech") { sends.push(body); const runId = "r" + ++n; jobs[runId] = body.model; return json({ status: "pending", runId, cost: 0.01 }, 202); }
+    if (/chat\/completions$/.test(u.pathname)) { sends.push({ chat: true }); return json({ choices: [{ message: { content: "canned" } }] }); }
     if (/transcriptions$/.test(u.pathname)) { sends.push(body); return json({ text: "la la" }); }
     return json({});
   };
@@ -81,6 +85,15 @@ async function browser({ run, open, until, web }) {
     ok(!out.alone.video && /^audio\/mpeg /.test(out.alone.audio), "a reply with only a sound is given as a sound" + say);
     ok(sends.filter((s) => s.model === "t/hear").length === 2 && JSON.stringify(sends.filter((s) => s.model === "t/hear")).includes(SONG + "vocals.mp3") && out.words.text === "la la", "the voice goes on to the next step" + say);
   };
+  // Music with a picture and with a video. The length for text is 30 s, so a typed 30 must go out where a video is wired: without it the model makes 10 s.
+  const tune = (model, from, port = "image", fields = {}, more = []) => ({ v: 1, nodes: [node("words", "llm", { model: "t/chat", prompt: "a mood" }), node("s", "music", { model, ...fields }, 400), ...(from ? [node("from", ...from)] : []), ...more], links: [wire("words", "text", "s", "prompt"), ...(from ? [wire("from", port, "s", port)] : []), ...more.map((x) => wire(x.id, "video", "from", "video"))] });
+  const PICTURE = SONG + "sea.png", film2 = ["vupload", { url: SONG + "clip.mp4" }], photo = ["upload", { image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }];
+  const songs = [["a picture", tune("google/lyria-3.5", ["upload", { url: PICTURE }]), { model: "google/lyria-3.5", input: "canned", image_url: PICTURE }], ["no picture", tune("google/lyria-3.5"), { model: "google/lyria-3.5", input: "canned" }],
+    ["a video", tune("mirelo-ai/sfx2.0", film2, "video", { num_samples: "1" }), { model: "mirelo-ai/sfx2.0", input: "canned", num_samples: 1, video_url: SONG + "clip.mp4" }], ["a video and a length", tune("mirelo-ai/sfx2.0", film2, "video", { duration: "30" }), { model: "mirelo-ai/sfx2.0", input: "canned", video_url: SONG + "clip.mp4", duration: 30 }],
+    ["a video and a very short length", tune("mirelo-ai/sfx2.0", film2, "video", { duration: "0.4" }), { model: "mirelo-ai/sfx2.0", input: "canned", duration: 1, video_url: SONG + "clip.mp4" }], ["no video", tune("mirelo-ai/sfx2.0", null, "", { duration: "30" }), { model: "mirelo-ai/sfx2.0", input: "canned" }]];
+  const unsung = [["a picture file", tune("google/lyria-3.5", photo), /takes a picture by public link only/], ["a video file", tune("mirelo-ai/sfx2.0", ["vupload", { video: "data:video/mp4;base64,AAAA" }], "video"), /takes a video by public link only/],
+    ["a cut video", tune("mirelo-ai/sfx2.0", ["trimvideo", { start: 2 }], "video", {}, [node("up", ...film2)]), /takes a video by public link only/], ["a picture for a model that takes none", tune("t/song", ["upload", { url: PICTURE }]), /can’t send “image” to t\/song/],
+    ["a video for a model that takes a picture", tune("google/lyria-3.5", film2, "video"), /can’t send “video” to google\/lyria-3\.5/], ["a missing picture", tune("t/picture"), /needs “image”/]];
   // go(graph) runs a graph once and gives what was sent, the outputs and the first error.
   const all = async (where, go) => {
     for (let round = 1; round <= 4; round++) {
@@ -91,6 +104,11 @@ async function browser({ run, open, until, web }) {
       const { sends, error } = await go(graph);
       ok(message.test(error) && !sends.some((s) => /demucs|mmaudio/.test(s.model)) && (!first || !sends.length), `${where}: ${name} is refused before it is paid${first ? ", and before any other step" : ""} (${JSON.stringify([sends.length, error])})`);
     }
+    for (let round = 1; round <= 4; round++) {
+      await run(round < 3 ? `localStorage.setItem("njs_engine", "0"), 0` : `localStorage.removeItem("njs_engine"), 0`);
+      for (const [name, graph, body] of songs) { const { sends, error, out } = await go(graph), plain = (o) => JSON.stringify(Object.entries(o).sort()); ok(sends.length === 2 && plain(sends[1]) === plain(body) && /made\.wav$/.test(out.s.audio), `${where}, run ${round}: Music with ${name} (${error} ${JSON.stringify([sends, out.s])})`); }
+    }
+    for (const [name, graph, message] of unsung) { const { sends, error } = await go(graph); ok(message.test(error) && !sends.length, `${where}: Music refuses ${name} before anything is paid (${JSON.stringify([sends, error])})`); }
   };
 
   // ---- the player

@@ -4560,7 +4560,7 @@ function refreshAudioParams(n){
   if(ta){ mc ? ta.setAttribute("maxlength", mc) : ta.removeAttribute("maxlength"); }
   addFieldPorts(n); refreshPortFills(); redraw();   // re-attach ports to the rebuilt param fields + reconnect wires
   prepTextareas(n);
-  if(n.type==="tts") refreshAudioInputs(n);          // the voice it just redrew may be replaced by a sample
+  if(/^(tts|music)$/.test(n.type)) refreshAudioInputs(n);   // the voice it just redrew may be replaced by a sample, the length by the one for a video
 }
 // custom-civitai needs a customCivitaiAir AIR. Live-verified prefixes that work:
 //   civitai:mid@vid (community — not every version resolves)
@@ -5485,6 +5485,48 @@ async function voiceSampleFor(n, it, url){
     return out;
   };
 }
+/* ---------- a picture or a video for Music ----------
+   Some Music models work from a picture or a video beside the text. Their catalog entry names the setting it goes into: image_url on
+   Lyria 3.5, video_url on Mirelo SFX 2.0. NanoGPT opens the file itself, so only a public link will do. A model whose entry names
+   no setting gets no input, whatever its description says. */
+const MUSIC_LINK_ONLY = { image:"This model takes a picture by public link only. Paste a link into an Image input. A file from your device or a picture made here has none.",
+  video:"This model takes a video by public link only. Paste a link into a Video input, or connect a step that makes a video. A file from your device has none." };
+const MUSIC_NEEDS = "This model needs “{port}”. Connect it or pick another model.";
+const musicFileKey = (params, port)=> /^(image|video)$/.test(port) && params?.[port+"_url"] && typeof params[port+"_url"]==="object" ? port+"_url" : "";
+// What is wrong with the files of a Music step as far as the wires can tell, or "". A wire the model has no use for is refused elsewhere.
+function musicFileProblem(n, params, links, byId){
+  for(const port of ["image","video"]){
+    const key = musicFileKey(params, port); if(!key) continue;
+    const from = links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
+    if(from.length && from.every(src=> givesFile(src, links, byId))) return t(MUSIC_LINK_ONLY[port]);
+    if(!from.length && params[key].required===true && !String(n.fields.extraJson||"").includes('"'+key+'"')) return t(MUSIC_NEEDS).replace("{port}", t(port));
+  }
+  return "";
+}
+// The settings of a Music request with the wired files under the names the model reads.
+async function withMusicFiles(n, it, inp, extra){
+  if(n.type!=="music") return extra;
+  const params = it && (it.params || it.supported_parameters) || {}, out = Object.assign({}, extra);
+  for(const port of ["image","video"]){
+    const key = musicFileKey(params, port);
+    if(inp[port]){
+      if(!key) throw new Error(it ? wireRefusal(0, port, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
+      const link = await resolveContentMedia(inp[port]);
+      if(!/^https:/i.test(link)) throw new Error(t(MUSIC_LINK_ONLY[port]));
+      out[key] = link;
+    }else if(key && params[key].required===true && !out[key]) throw new Error(t(MUSIC_NEEDS).replace("{port}", t(port)));
+  }
+  // From a video it makes other lengths than from text, so a typed length goes out also where it is the one for text.
+  const secs = parseFloat(out.duration ?? n.fields.duration);
+  if(out.video_url && secs>0) out.duration = Math.max(secs, +params.video_min_duration || 0);
+  return out;
+}
+// The seconds a Music step pays for. Sound for a video is never longer than the video.
+function musicSeconds(n, params, fields, up, measured){
+  const clip = n.type==="music" && musicFileKey(params, "video") && up(n.id, "video");
+  if(!clip) return audioBilledSeconds(params, fields);
+  return Math.min(audioBilledSeconds(params, { ...fields, video_url:true }), measured(clip.type==="vupload" ? openedLink(clip) : clip.out?.video) || Infinity);
+}
 // One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
 // is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
 async function speakInParts(n, texts, o){
@@ -5514,7 +5556,7 @@ function tooMuchText(texts){
 async function audioRun(n, inp, ctx){
   const text = (inp.text ?? n.fields.prompt ?? "").trim();
   if(!text) throw new Error("no text — type something in the prompt field first");
-  const model = mdl(n), addSample = await voiceSampleFor(n, catItem("audio", model), inp.audio), extra = addSample(collectAudioParams(n));
+  const model = mdl(n), it = catItem("audio", model), addSample = await voiceSampleFor(n, it, inp.audio), extra = await withMusicFiles(n, it, inp, addSample(collectAudioParams(n)));
   const say = (part, q, ms)=> setNodeProgress(n, `${t("generating audio…")} ${part}${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`);
   const texts = speaksInParts(n) ? speechTexts(text, promptCap(n)) : [text];
   if(texts.length===1) return { audio: await ctx.genAudio(model, text, extra, (q,ms)=> say("", q, ms), n.id) };
@@ -7345,6 +7387,7 @@ function linkProblem(n, it, links, byId){
   if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
   if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
   if(!it) return "";
+  if(n.type==="music") return musicFileProblem(n, it.params, links, byId);
   if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
   if(!VIDEO_EXTRA_PORTS[n.type]) return "";
   if(n.type==="vedit" && it.params.background_image && from("background").length){
@@ -8325,7 +8368,7 @@ function audioBilledSeconds(params, fields){
   const d = parseFloat(fields && fields.duration);
   if(!isFinite(d)){                                                 // blank → default estimate, but never outside the model's range
     const lo0=_num(p.min_duration), hi0=_num(p.max_duration);
-    const cd = _num(p.default_text_duration ?? ((p.duration && typeof p.duration==="object") ? p.duration.default : null));   // catalog default (SFX 2.0: 30s)
+    const cd = _num((fields && fields.video_url ? p.default_video_duration : null) ?? p.default_text_duration ?? ((p.duration && typeof p.duration==="object") ? p.duration.default : null));   // catalog default (SFX 2.0: 30s)
     const e = cd!=null ? cd : EST.audioSeconds;
     if(cd!=null) return Math.min(hi0!=null?hi0:e, Math.max(lo0!=null?lo0:e, e));
     return ((lo0!=null && e<lo0) || (hi0!=null && e>hi0)) ? Math.min(hi0!=null?hi0:e, Math.max(lo0!=null?lo0:e, e)) : null;
@@ -8601,7 +8644,7 @@ function nodeUnitUsd(n){
   if(n.type==="splitsong") return audioUnitUsd(it.pricing, undefined, songEstSeconds(n, wiredStep, refreshRunEstimate));
   if(n.type==="transcribe" && it.pricing?.per_minute!=null){ const seconds = sendsInParts(n)?.seconds; if(seconds) return _num(it.pricing.per_minute)*seconds/60; }
   if(kind==="audio"){ const chars = t.modelFilter==="stt" ? undefined : (((fields||{}).prompt||"").length || EST.ttsChars);
-    const secs = audioBilledSeconds(it.params, fields||{});   // per_second music meters off the chosen duration, not a fixed 30s
+    const secs = musicSeconds(n, it.params, fields||{}, wiredStep, inputVideoMeasuredSecs);   // per_second music meters off the chosen duration, not a fixed 30s
     const texts = n.type==="tts" && typeof sendsInParts==="function" ? sendsInParts(n)?.texts || [] : [];
     const u = texts.length>1 ? texts.reduce((sum, text)=> sum + audioUnitUsd(it.pricing, text.length, secs), 0) : audioUnitUsd(it.pricing, chars, secs); if(u==null) return null;
     const songs = audioBilledSongs(it.params, fields||{});   // always 1 — collectAudioParams clamps the sent song count so a run only ever bills for one track
@@ -11171,7 +11214,7 @@ const NODE_TYPES = {
 
   music: {
     em:"🎵", title:"Music", desc:"Text → music", group:"Audio",
-    modelKind:"audio", modelFilter:"music",
+    modelKind:"audio", modelFilter:"music", fileInputs:["image","video"],   // for models whose entry names a setting for one (musicFileKey)
     inputs:[],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=> audioBody(n, "musical style — not lyrics", "late-night analog folk, slow mid-tempo, fingerpicked nylon guitar, distant wok hiss…", true),   // SFX models: refreshAudioParams → syncAudioPromptLabel swaps in "sound description"
@@ -11926,6 +11969,7 @@ function orderMediaInputRows(n){
   for(const sel of MEDIA_ROW_ORDER) col.querySelectorAll(sel).forEach(el=> col.appendChild(el));
 }
 function refreshAudioInputs(n){
+  if(n.type==="music") return refreshMusicFiles(n);
   if(!n.el || !NODE_TYPES[n.type].audioInput) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.audrow").forEach(el=> el.remove());
@@ -11938,6 +11982,24 @@ function refreshAudioInputs(n){
   col.appendChild(row);
   if(!off) row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   orderMediaInputRows(n);
+  refreshPortFills();
+}
+// The picture or video port of a Music card, on models that take one. A wire left over from another model ends in a disabled port, so it
+// can be seen and removed.
+const MUSIC_FILE_TIPS = { image:"a picture the music should fit", video:"a video the sound should fit" };
+function refreshMusicFiles(n){
+  const col = n.el?.querySelector(".col.in"); if(!col) return;
+  col.querySelectorAll(".prow.filerow").forEach(el=> el.remove());
+  const picked = withEffectiveModel(n), params = catItem("audio", picked.fields.model)?.params, wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port);
+  for(const port of NODE_TYPES.music.fileInputs){
+    const why = wired(port) ? refusedWire(picked, port) : "";
+    if(!wired(port) && !musicFileKey(params, port)) continue;
+    col.insertAdjacentHTML("beforeend", `<div class="prow filerow${why?" off":""}"><i class="port ${port}${why?" disabled":""}" data-node="${esc(n.id)}" data-port="${port}" data-dir="in" data-ptype="${port}" title="${esc(why || t(MUSIC_FILE_TIPS[port]))}"></i><span>${port}</span></div>`);
+    if(!why) col.lastElementChild.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  }
+  // The length the model takes when none is typed is another one with a video.
+  const secs = n.el.querySelector('[data-pf="duration"]'), own = params?.default_video_duration;
+  if(secs && own!=null) secs.placeholder = wired("video") ? own : audioDurationDefault({ params }) ?? "";
   refreshPortFills();
 }
 // The voice sample port of a Speech card, on models that can copy a voice. A wire left over from another model ends in a
@@ -12130,8 +12192,9 @@ function refusedWire(n, port){
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(ty.documentInput && port==="document") ok = modelSupportsDocument(n);
+  else if(ty.fileInputs?.includes(port)) ok = !!musicFileKey(it.params, port);
   else if(modelVideoPort(n, port)) cap = videoPortCap(n.type, it, n.fields.modelOpts, port);
-  return wireRefusal(ok ? cap : 0, port, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : modelPortName(port), videoPortType(port));
+  return wireRefusal(ok ? cap : 0, port, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
 function missingVideoInput(n){
@@ -12195,7 +12258,7 @@ function refreshRefInputs(n){
   // Called after imports, catalog updates and every wire edit, including Undo.
   const col = n.el && n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.refrow").forEach(el=> el.remove());
-  if(n.type==="tts") return refreshAudioInputs(n);
+  if(/^(tts|music)$/.test(n.type)) return refreshAudioInputs(n);
   if(NODE_TYPES[n.type].modelKind!=="video") return;
   refreshUnusedVideoPorts(n);
   const picked = withEffectiveModel(n), ports = videoExtraPorts(picked);
@@ -16426,6 +16489,7 @@ function modelOpensSocket(type, model, port){
   if(port==="audio" && t.audioInput) return !!m?.[t.audioInput];
   if(port==="video" && t.videoInput) return !!m?.[t.videoInput];
   if(port==="document" && t.documentInput) return !!m?.[t.documentInput];
+  if(t.fileInputs?.includes(port)) return !!musicFileKey(m?.params, port);
   return true;
 }
 // A model for each new node that has every socket the branch wires. Null when one cannot be found.
@@ -18345,6 +18409,11 @@ function njsRunFor(type, rn, inp, n){
       const sendAudio = ctx.audio, extra = collectAudioParams(rn);
       ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio_url || params.audio));
     }
+    // Nor does it know the files of a Music step.
+    if(type==="music" && (inp2.image || inp2.video)){
+      const sendAudio = ctx.audio, files = await withMusicFiles(rn, catItem("audio", mdl(rn)), inp2, {});
+      ctx.audio = async (model, text, params)=> sendAudio(model, text, Object.assign({}, params, files));
+    }
     // The library's Speech step has no input for a voice sample yet.
     if(type==="tts"){
       const sendAudio = ctx.audio, addSample = await voiceSampleFor(rn, catItem("audio", mdl(rn)), inp2.audio);
@@ -18449,6 +18518,7 @@ function declaresWireInput(n, port){
   if(t.audioInput && port==="audio") return true;
   if(t.videoInput && port==="video") return true;
   if(t.documentInput && port==="document") return true;
+  if(t.fileInputs?.includes(port)) return true;
   if(t.charInput && port==="image") return true;
   if(t.backgroundInput && port==="background") return true;
   if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
@@ -18839,6 +18909,9 @@ async function runGroup(seedIds, ctx){
         if(t.documentInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="document") inp.document = wireValue(l);
         }
+        if(t.fileInputs) for(const l of activeLinks){
+          if(l.to.node===id && t.fileInputs.includes(l.to.port)) inp[l.to.port] = wireValue(l);
+        }
         // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
         // through withVideoWires, but ONLY those of the picked model. refusedWire already stopped a known model that
         // lacks one; this keeps it out for one the catalog can't vouch for — never sent, never charged.
@@ -18869,6 +18942,7 @@ async function runGroup(seedIds, ctx){
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(t.documentInput && l.to.port==="document") continue;
+          if(t.fileInputs?.includes(l.to.port)) continue;
           if(t.modelKind==="video" && isVideoExtraPort(n.type, l.to.port)) continue;   // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
           if(t.backgroundInput && l.to.port==="background") continue;
@@ -30955,6 +31029,7 @@ $("signout").onclick = ()=> setKey(null);
       if(t.audioInput) ins.push(type==="tts" ? "audio:audio (a recording of the voice to copy, only with the speaker's permission: voxtral-mini-tts-3-0 takes a file, heygen/heygen-voice and f5-tts a public link)" : "audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
       if(t.documentInput) ins.push("document:document (when model supports pdf_upload)");
+      if(t.fileInputs) ins.push("image:image (google/lyria-3.5 only: music that fits a picture)", "video:video (mirelo-ai/sfx2.0 only: sound effects that fit a video; both need a public link, not a file)");
       // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
       const outs = a.out || ((typeof t.outputs === "function" ? t.outputs({ type, fields:{} }) : t.outputs) || []).map(p=>`${p.name}:${p.type}`).join(", ") || "—";
       const flds = Object.entries(a.fields).map(([k,v])=>`${k} (${v})`).join("; ") || "—";
@@ -31198,6 +31273,7 @@ $("signout").onclick = ()=> setKey(null);
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
       if(t.documentInput && port==="document") return true;
+      if(t.fileInputs?.includes(port)) return true;
       if(isVideoExtraPort(type, port)) return true;
       if(t.charInput && port==="image") return true;
       if(t.backgroundInput && port==="background") return true;

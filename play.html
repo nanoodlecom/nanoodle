@@ -16346,6 +16346,9 @@ window.NoodleApp = (function () {
   "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":{es:"No se puede leer la duración de este vídeo. Comprueba que el enlace se abre en una pestaña nueva o usa un enlace a un archivo MP4.",fr:"Impossible de lire la durée de cette vidéo. Vérifiez que son lien s’ouvre dans un nouvel onglet, ou utilisez un lien vers un fichier MP4.",de:"Die Länge dieses Videos lässt sich nicht lesen. Prüfe, ob sich der Link in einem neuen Tab öffnet, oder nimm einen Link zu einer MP4-Datei.",pt:"Não é possível ler a duração deste vídeo. Veja se o link abre em uma nova aba ou use um link para um arquivo MP4.",ja:"この動画の長さを読み取れません。リンクが新しいタブで開けるか確認するか、MP4 ファイルのリンクを使ってください。"},
   "Type what you want to hear.":{es:"Escribe lo que quieres oír.",fr:"Écrivez ce que vous voulez entendre.",de:"Schreib, was du hören willst.",pt:"Escreva o que você quer ouvir.",ja:"聞きたい音を入力してください。"},
   "Connect a video first.":{es:"Conecta primero un vídeo.",fr:"Connectez d’abord une vidéo.",de:"Verbinde zuerst ein Video.",pt:"Conecte um vídeo primeiro.",ja:"先に動画をつないでください。"},
+  "This model takes a picture by public link only. Paste a link into an Image input. A file from your device or a picture made here has none.":{es:"Este modelo solo admite una imagen con enlace público. Pega un enlace en una entrada de imagen. Un archivo de tu dispositivo o una imagen hecha aquí no lo tiene.",fr:"Ce modèle n’accepte une image que par lien public. Collez un lien dans une Entrée image. Un fichier de votre appareil ou une image créée ici n’en a pas.",de:"Dieses Modell nimmt ein Bild nur über einen öffentlichen Link. Füge einen Link in eine Bild-Eingabe ein. Eine Datei von deinem Gerät oder ein hier gemachtes Bild hat keinen.",pt:"Este modelo só aceita uma imagem por link público. Cole um link em uma Entrada de imagem. Um arquivo do seu dispositivo ou uma imagem feita aqui não tem link.",ja:"このモデルに画像を渡すには公開リンクが必要です。画像入力にリンクを貼ってください。端末のファイルやここで作った画像にはリンクがありません。"},
+  "This model takes a video by public link only. Paste a link into a Video input, or connect a step that makes a video. A file from your device has none.":{es:"Este modelo solo admite un vídeo con enlace público. Pega un enlace en una entrada de vídeo o conecta un paso que cree un vídeo. Un archivo de tu dispositivo no lo tiene.",fr:"Ce modèle n’accepte une vidéo que par lien public. Collez un lien dans une Entrée vidéo ou connectez une étape qui crée une vidéo. Un fichier de votre appareil n’en a pas.",de:"Dieses Modell nimmt ein Video nur über einen öffentlichen Link. Füge einen Link in eine Video-Eingabe ein oder verbinde einen Schritt, der ein Video macht. Eine Datei von deinem Gerät hat keinen.",pt:"Este modelo só aceita um vídeo por link público. Cole um link em uma Entrada de vídeo ou conecte uma etapa que cria um vídeo. Um arquivo do seu dispositivo não tem link.",ja:"このモデルに動画を渡すには公開リンクが必要です。動画入力にリンクを貼るか、動画を作るステップをつないでください。端末のファイルにはリンクがありません。"},
+  "image":{es:"imagen",fr:"image",de:"Bild",pt:"imagem",ja:"画像"},
   "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.":{es:"Sonido para vídeo necesita un enlace público al vídeo. Un archivo de tu dispositivo no lo tiene, ni tampoco un vídeo cortado o unido aquí. Pega un enlace en la entrada de vídeo o conecta un paso que cree un vídeo.",fr:"Son pour vidéo a besoin d’un lien public vers la vidéo. Un fichier de votre appareil n’en a pas, une vidéo coupée ou assemblée ici non plus. Collez un lien dans l’Entrée vidéo ou connectez une étape qui crée une vidéo.",de:"Ton für Video braucht einen öffentlichen Link zum Video. Eine Datei von deinem Gerät hat keinen, ein hier geschnittenes oder verbundenes Video auch nicht. Füge einen Link in die Video-Eingabe ein oder verbinde einen Schritt, der ein Video erzeugt.",pt:"Som para vídeo precisa de um link público para o vídeo. Um arquivo do seu dispositivo não tem link, nem um vídeo cortado ou unido aqui. Cole um link na Entrada de vídeo ou conecte uma etapa que cria um vídeo.",ja:"「動画に音を付ける」には動画の公開リンクが必要です。端末のファイルや、ここで切り取ったりつないだりした動画にはリンクがありません。動画入力にリンクを貼るか、動画を作るステップをつないでください。"},
   "What you want to hear":{es:"Lo que quieres oír",fr:"Ce que vous voulez entendre",de:"Was du hören willst",pt:"O que você quer ouvir",ja:"聞きたい音"},
   "Sound for video":{es:"Sonido para vídeo",fr:"Son pour vidéo",de:"Ton für Video",pt:"Som para vídeo",ja:"動画に音を付ける"},
@@ -18113,6 +18116,7 @@ window.NoodleApp = (function () {
     if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
     if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
     if(!it) return "";
+    if(n.type==="music") return musicFileProblem(n, it.params, links, byId);
     if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
     if(!VIDEO_EXTRA_PORTS[n.type]) return "";
     if(n.type==="vedit" && it.params.background_image && from("background").length){
@@ -19064,7 +19068,7 @@ window.NoodleApp = (function () {
     const d = parseFloat(fields && fields.duration);
     if(!isFinite(d)){                                                 // blank → default estimate, but never outside the model's range
       const lo0=_num(p.min_duration), hi0=_num(p.max_duration);
-      const cd = _num(p.default_text_duration ?? ((p.duration && typeof p.duration==="object") ? p.duration.default : null));   // catalog default (SFX 2.0: 30s)
+      const cd = _num((fields && fields.video_url ? p.default_video_duration : null) ?? p.default_text_duration ?? ((p.duration && typeof p.duration==="object") ? p.duration.default : null));   // catalog default (SFX 2.0: 30s)
       const e = cd!=null ? cd : EST.audioSeconds;
       if(cd!=null) return Math.min(hi0!=null?hi0:e, Math.max(lo0!=null?lo0:e, e));
       return ((lo0!=null && e<lo0) || (hi0!=null && e>hi0)) ? Math.min(hi0!=null?hi0:e, Math.max(lo0!=null?lo0:e, e)) : null;
@@ -19283,7 +19287,7 @@ window.NoodleApp = (function () {
     if(n.type==="splitsong") return STATE && STATE.graph ? audioUnitUsd(pricing, undefined, songEstSeconds(n, wiredStepPlay, refreshRunCost)) : null;
     if(n.type==="transcribe" && pricing?.per_minute!=null){ const seconds = (await sendsInPartsPlay(n))?.seconds; if(seconds) return _num(pricing.per_minute)*seconds/60; }
     if(kind==="audio"){ const chars = n.type==="transcribe" ? undefined : ((f.prompt||"").length || EST.ttsChars);
-      const secs = audioBilledSeconds(m.supported_parameters, f);   // per_second music meters off the chosen duration, not a fixed 30s
+      const secs = STATE && STATE.graph ? musicSeconds(n, m.supported_parameters, f, wiredStepPlay, inputVideoMeasuredSecs) : audioBilledSeconds(m.supported_parameters, f);   // per_second music meters off the chosen duration, not a fixed 30s
       const texts = n.type==="tts" && typeof sendsInPartsPlay==="function" ? (await sendsInPartsPlay(n))?.texts || [] : [];
       const u = texts.length>1 ? texts.reduce((sum, text)=> sum + audioUnitUsd(pricing, text.length, secs), 0) : audioUnitUsd(pricing, chars, secs); if(u==null) return null;
       const songs = audioBilledSongs(m.supported_parameters, f);   // always 1 — collectAudioParams clamps the sent song count so a run only ever bills for one track
@@ -21135,6 +21139,48 @@ function imgExtra(n){
       return out;
     };
   }
+  /* ---------- a picture or a video for Music ----------
+     Some Music models work from a picture or a video beside the text. Their catalog entry names the setting it goes into: image_url on
+     Lyria 3.5, video_url on Mirelo SFX 2.0. NanoGPT opens the file itself, so only a public link will do. A model whose entry names
+     no setting gets no input, whatever its description says. */
+  const MUSIC_LINK_ONLY = { image:"This model takes a picture by public link only. Paste a link into an Image input. A file from your device or a picture made here has none.",
+    video:"This model takes a video by public link only. Paste a link into a Video input, or connect a step that makes a video. A file from your device has none." };
+  const MUSIC_NEEDS = "This model needs “{port}”. Connect it or pick another model.";
+  const musicFileKey = (params, port)=> /^(image|video)$/.test(port) && params?.[port+"_url"] && typeof params[port+"_url"]==="object" ? port+"_url" : "";
+  // What is wrong with the files of a Music step as far as the wires can tell, or "". A wire the model has no use for is refused elsewhere.
+  function musicFileProblem(n, params, links, byId){
+    for(const port of ["image","video"]){
+      const key = musicFileKey(params, port); if(!key) continue;
+      const from = links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
+      if(from.length && from.every(src=> givesFile(src, links, byId))) return t(MUSIC_LINK_ONLY[port]);
+      if(!from.length && params[key].required===true && !String(n.fields.extraJson||"").includes('"'+key+'"')) return t(MUSIC_NEEDS).replace("{port}", t(port));
+    }
+    return "";
+  }
+  // The settings of a Music request with the wired files under the names the model reads.
+  async function withMusicFiles(n, it, inp, extra){
+    if(n.type!=="music") return extra;
+    const params = it && (it.params || it.supported_parameters) || {}, out = Object.assign({}, extra);
+    for(const port of ["image","video"]){
+      const key = musicFileKey(params, port);
+      if(inp[port]){
+        if(!key) throw new Error(it ? wireRefusal(0, port, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
+        const link = await resolveContentMedia(inp[port]);
+        if(!/^https:/i.test(link)) throw new Error(t(MUSIC_LINK_ONLY[port]));
+        out[key] = link;
+      }else if(key && params[key].required===true && !out[key]) throw new Error(t(MUSIC_NEEDS).replace("{port}", t(port)));
+    }
+    // From a video it makes other lengths than from text, so a typed length goes out also where it is the one for text.
+    const secs = parseFloat(out.duration ?? n.fields.duration);
+    if(out.video_url && secs>0) out.duration = Math.max(secs, +params.video_min_duration || 0);
+    return out;
+  }
+  // The seconds a Music step pays for. Sound for a video is never longer than the video.
+  function musicSeconds(n, params, fields, up, measured){
+    const clip = n.type==="music" && musicFileKey(params, "video") && up(n.id, "video");
+    if(!clip) return audioBilledSeconds(params, fields);
+    return Math.min(audioBilledSeconds(params, { ...fields, video_url:true }), measured(clip.type==="vupload" ? openedLink(clip) : clip.out?.video) || Infinity);
+  }
   // One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
   // is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
   async function speakInParts(n, texts, o){
@@ -21164,7 +21210,7 @@ function imgExtra(n){
   async function audioRun(n, inp, ctx, onProgress){
     const text = (inp.text != null ? inp.text : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
     if(!text) throw new Error("no text");
-    const model = mdl(n), it = await rawCatItem("audio", model).catch(()=>null), addSample = await voiceSampleFor(n, it, inp.audio), extra = addSample(await collectAudioParams(n));
+    const model = mdl(n), it = await rawCatItem("audio", model).catch(()=>null), addSample = await voiceSampleFor(n, it, inp.audio), extra = await withMusicFiles(n, it, inp, addSample(await collectAudioParams(n)));
     const say = (part, q, ms)=> onProgress && onProgress("generating audio… " + part + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""));
     const texts = speaksInParts(n) ? speechTexts(text, await promptCapFor(n)) : [text];
     if(texts.length===1) return { audio: await ctx.genAudio(model, text, extra, (q,ms)=> say("", q, ms)) };
@@ -23124,7 +23170,7 @@ const STEP_SYMBOLS = {
       }
     },
     music: {
-      em:"🎵", title:"Music", inputs:[], outputs:[{name:"audio", type:"audio"}],
+      em:"🎵", title:"Music", inputs:[], fileInputs:["image","video"], outputs:[{name:"audio", type:"audio"}],
       run: audioRun,
     },
     remix: {
@@ -23676,6 +23722,11 @@ const PROMPT_CAPS = {
         const sendAudio = ctx.audio, extra = await collectAudioParams(rn);
         ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio_url || params.audio));
       }
+      // Nor does it know the files of a Music step.
+      if(type==="music" && (inp2.image || inp2.video)){
+        const sendAudio = ctx.audio, files = await withMusicFiles(rn, await rawCatItem("audio", mdl(rn)), inp2, {});
+        ctx.audio = async (model, text, params)=> sendAudio(model, text, Object.assign({}, params, files));
+      }
       if(type==="tts"){
         const am = await rawCatItem("audio", mdl(rn));
         rn.fields.language = spokenLanguage(rn.fields, am && am.supported_parameters && am.supported_parameters.language);
@@ -23769,6 +23820,7 @@ const PROMPT_CAPS = {
     if(t.audioInput && port==="audio") return true;
     if(t.videoInput && port==="video") return true;
     if(t.documentInput && port==="document") return true;
+    if(t.fileInputs?.includes(port)) return true;
     if(t.backgroundInput && port==="background") return true;
     if(t.charInput && port==="image") return true;
     if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
@@ -24082,6 +24134,9 @@ const PROMPT_CAPS = {
         if(t.documentInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="document") inp.document = wireValue(l);
         }
+        if(t.fileInputs) for(const l of activeLinks){
+          if(l.to.node===id && t.fileInputs.includes(l.to.port)) inp[l.to.port] = wireValue(l);
+        }
         // the inputs a video model lists besides the fixed ones (end frame, references, a second voice …) → read by run()
         // through withVideoWires (twin of the editor), which re-checks the model in case of a runtime swap.
         for(const l of activeLinks){
@@ -24108,6 +24163,7 @@ const PROMPT_CAPS = {
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(t.documentInput && l.to.port==="document") continue;
+          if(t.fileInputs?.includes(l.to.port)) continue;
           if(isVideoExtraPort(n.type, l.to.port)) continue;            // nor are a video model's extra inputs
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
           if(t.backgroundInput && l.to.port==="background") continue;
@@ -24837,6 +24893,8 @@ const PROMPT_CAPS = {
     const refusedWire = (n, port)=> (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background)$/.test(port))
       && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), port, name, label, modelPortName(port), videoPortType(port)) || "";
     const either = (test)=> n.waits?.length ? sureProblem(n, it, test) : test(n);
+    const useless = wired.find(port=> NODE_TYPES[n.type].fileInputs?.includes(port) && !musicFileKey(it.params, port));
+    if(useless) return wireRefusal(0, useless, name, label, t(useless), useless);
     if(video) for(const port of wired){ const refused = either(n=> refusedWire(n, port)); if(refused) return refused; }
     for(const l of video ? links : []){   // a list typed in a Text step can be checked now; one an LLM writes is checked when it arrives
       const src = l.to.node===n.id && VIDEO_JSON_PORT_RE.test(l.to.port) && videoPorts(n.type, it, n.fields.modelOpts)[l.to.port] && byId(l.from.node);
@@ -25932,7 +25990,7 @@ const PROMPT_CAPS = {
   const linkName = (link)=>{ let host = link; try{ host = new URL(link).hostname; }catch(e){} return '<span class="muted" data-no-i18n>'+esc(host)+'</span>'; };
   function linkHtml(it){
     if(!takesLink(it)) return "";
-    const link = linkOf(it), only = STATE.graph.links.some(l=> l.from.node===it.node.id && /^(splitsong|videosound)$/.test(STATE.graph.byId(l.to.node)?.type));   // a file won't do there
+    const link = linkOf(it), only = STATE.graph.links.some(l=> l.from.node===it.node.id && /^(splitsong|videosound|music)$/.test(STATE.graph.byId(l.to.node)?.type));   // a file won't do there
     return '<details class="bylink"'+(link || only ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
       + '<input type="url" data-link spellcheck="false" autocomplete="off" aria-label="'+esc(t("or a public link"))+'" placeholder="https://…" value="'+esc(link)+'">'
       + '<span class="muted" data-linknote role="status"'+(only && !link ? '>'+esc(t("Use a link here. The next step can’t take a file from your device.")) : ' hidden>')+'</span></details>';
@@ -30988,7 +31046,7 @@ function syncAppActions(openingDraft){
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
     if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|overlayvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && /^(lipsync|layout-to-render)$/.test(n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
-      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*|look|background_music)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
+      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^(image|video)$/.test(l.to?.port) && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="music" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*|look|background_music)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
     const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
     if(agent && !agent.hidden) for(const n of shown.nodes)
