@@ -82,6 +82,14 @@ const CASES = [
   { id: "gif still", type: "ivideo", fields: { model: "vidu-q4" }, wires: { image: "gif" }, want: { imageDataUrl: "data:image/png;base64," } },
   { id: "webp", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "sticker" }, want: { imageDataUrl: "sticker" } },
   { id: "small sticker", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "sticker" }, resize: { mode: "fit", width: 80 }, want: { imageDataUrl: "data:image/png;base64," } },
+  // The settings a model declares can be set on the card. One that stops applying is not sent, and what only the saved graph knows stays.
+  { id: "draft", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k" }, set: [["quality", "low"], ["output_format", "jpeg"], ["output_compression", "70"], ["background", "opaque"], ["background", ""]],
+    want: { quality: "low", output_format: "jpeg", output_compression: 70, background: undefined, complexity: undefined } },
+  { id: "png again", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k" }, set: [["output_format", "jpeg"], ["output_compression", "70"], ["output_format", "png"]], want: { output_format: "png", output_compression: undefined } },
+  { id: "upscale", type: "edit", fields: { model: "topaz-image-upscale", size: "scale" }, wires: { image: "wide" }, set: [["upscale_factor", "4"], ["topaz_model", "Bloom"], ["bloom_creativity", "7"], ["topaz_model", "CGI"]],
+    want: { size: "scale", topaz_model: "CGI", upscale_factor: 4, bloom_creativity: undefined } },
+  { id: "layers", type: "edit", fields: { model: "nano-banana-3", size: "1k", modelOpts: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k" } }, wires: { image: "wide" }, set: [["enable_web_search", true], ["system_prompt", "Be brief."]],
+    want: { nano_banana_3_mode: "layer-decomposition", num_layers: 4, resolution: "1k", enable_web_search: true, system_prompt: "Be brief." } },
 ];
 // Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
 const OFFERED = {
@@ -135,11 +143,21 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const fresh = JSON.parse(await run(`(() => { const out = [["edit", "nano-banana-3"], ["edit", "gpt-image-2"], ["inpaint", "pruna-ai/p-image/edit"], ["image", "gpt-image-2"]].map(([type, model]) => { const n = addNode(type, 3000, 0, { model }), shape = [...n.el.querySelectorAll("[data-df]")].pop();
       const row = [n.fields.aspect || n.fields.size, shape.selectedOptions[0].text, n.el.querySelector("[data-mp]").textContent.startsWith("from "), !!n.fields.matchSource]; if (type === "edit") { shape.value = shape.options[2].value; shape.dispatchEvent(new Event("change")); row.push(!!n.fields.matchSource); } deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
   ok(JSON.stringify(fresh) === JSON.stringify([["auto", "auto", false, true, false], ["1024x1024", "match source", true, true, false], ["match_input_image", "match_input_image", false, true], ["1024x1024", "1", false, false]]), "editor: new cards start on the shape of their picture: " + JSON.stringify(fresh));
+  // The options panel: set by hand on the cards above, prices that follow, and the same numbers in the player.
+  await run(`window.setOpt = (n, key, v) => { const x = n.el.querySelector('[data-of="' + key + '"]'); if (!x) return; if (x.type === "checkbox") x.checked = v; else x.value = v; x.dispatchEvent(new Event(x.type === "checkbox" ? "change" : "input")); };
+    for (const c of ${JSON.stringify(CASES.filter((c) => c.set))}) for (const [k, v] of c.set) setOpt(byId(c.id), k, v)`);
+  const panel = JSON.parse(await run(`(() => { const out = [["image", "ideogram/v4/fast", "rendering_speed", "TURBO"], ["image", "nano-banana-3", "enable_web_search", true], ["edit", "topaz-image-upscale", "topaz_model", "Wonder 4"], ["edit", "bria/rmbg-3", "", ""]].map(([type, model, key, v]) => {
+      const n = addNode(type, 3000, 0, { model }), price = () => n.el.querySelector("[data-mp]").textContent, row = [[...n.el.querySelectorAll("[data-of]")].map((x) => x.dataset.of).join(), "modelOpts" in n.fields, price()]; setOpt(n, key, v); row.push(price(), nodeUnitUsd(n)); deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(panel) === JSON.stringify([["rendering_speed", false, "$0.010/img", "$0.005/img", 0.00525], ["thinking_level,enable_web_search,output_format,background,system_prompt", false, "$0.036/img", "$0.050/img", 0.04952],
+    ["topaz_model,output_format,upscale_factor", false, "from $0.080/img", "from $0.100/img", 0.1], ["", false, "$0.018/img", "$0.018/img", 0.018]]), "editor: the options panel and its prices: " + JSON.stringify(panel));
+  const priced = LISTS.image.flatMap((m) => ["rendering_speed", "topaz_model"].flatMap((k) => (m.supported_parameters[k] || []).flatMap((v) => m.supported_parameters.resolutions.map((size) => [m.id, size, { [k]: v }]))));
+  const inEditor = JSON.parse(await run(`JSON.stringify(${JSON.stringify(priced)}.map((x) => imageUnitUsd(...x)))`)), usd = vm.runInNewContext(PLAY.slice(PLAY.indexOf("function blockTariffUsd("), PLAY.indexOf("// Live Choice/Text value on a field in-port")) + "; (m, size, opts) => imageUsd(imagePricing(m.pricing, opts), size, 1)");
+  ok(priced.length > 20 && priced.every(([id, size, opts], i) => inEditor[i] > 0 && usd(LISTS.image.find((m) => m.id === id), size, opts) === inEditor[i]), "the player prices a setting like the editor");
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
   await open("/play.html", "!!window.NoodleApp?.mount");
-  await run(`pictures(); document.body.innerHTML = '<div id="app-inputs"></div><button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = graphOf(${JSON.stringify(graph)}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
+  await run(`pictures(); document.body.innerHTML = '<div id="app-inputs"></div><button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = graphOf(${JSON.stringify(graph.map((c) => c.set ? { ...c, fields: { ...c.fields, modelOpts: Object.fromEntries(Object.entries(c.want).filter(([k]) => k !== "size")) } } : c))}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
   for (const c of CASES.filter((c) => c.pick)) {
     const box = `[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(${JSON.stringify(c.id)})).querySelector(".modelsel")`;
     await until(`{ const x = ${box}; x.focus(); const o = x.closest(".modelpick").querySelector('[data-id="${c.pick}"]'); if (o) { o.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); x.blur(); } !!o; }`, 10000);

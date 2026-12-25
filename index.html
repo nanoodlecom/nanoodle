@@ -2860,6 +2860,21 @@ function blockTariffUsd(pricing, size){
   }
   return best!=null ? best : num(p.starting_at);
 }
+// An image model's price list with the chosen settings applied: a rendering speed has prices of its own, a Topaz algorithm
+// a rate of its own, and a web search is paid on top.
+function imagePricing(pricing, opts){
+  const p = pricing || {}, o = opts || {}, per = (p.by_rendering_speed || {})[o.rendering_speed] || p.per_image;
+  const rows = (p.tariffs || []).filter(r=> r.algorithm===o.topaz_model), search = String(o.enable_web_search)==="true" ? +p.web_search_per_call || 0 : 0;
+  return Object.assign({}, p, { per_image:search && per ? Object.fromEntries(Object.entries(per).map(([size, usd])=> [size, +usd + search])) : per, tariffs:rows.length ? rows : p.tariffs });
+}
+// Its price per size. No per-size price but a block tariff / starting_at (Topaz) → a per-size FLOOR map (floor:true),
+// so every label reads "from $X/img" and the run total turns "~" (see blockTariffUsd).
+function imageSizePrices(pricing, resolutions){
+  const per = pricing?.per_image || {}, floor = {};
+  if(Object.keys(per).length) return { per, floor:false };
+  for(const r of (resolutions.length ? resolutions : [""])){ const u = blockTariffUsd(pricing, r); if(u!=null) floor[r || "default"] = u; }
+  return Object.keys(floor).length ? { per:floor, floor:true } : { per, floor:false };
+}
 // What a model cannot run without, read from its raw catalog entry: "picture", "mask", "audio" or "video". The catalog has
 // no field for it, so this goes by the tags and the input types.
 function imageNeeds(m){
@@ -2880,7 +2895,6 @@ function videoNeeds(m){
   return out;
 }
 function normImg(m){
-  let per = m.pricing?.per_image||{};
   const mod = m.architecture?.modality || "";   // text->image | text+image->image | image->image
   // TODO(nanogpt): NanoGPT mislabels a few edit-only models as text->image with image_to_image:false,
   // so they'd surface as text-to-image generators and fail without a source image (verified live:
@@ -2908,14 +2922,7 @@ function normImg(m){
   // per_image — so the size control is driven from these, not a generic list.
   const resolutions = Array.isArray(m.supported_parameters?.resolutions)
     ? m.supported_parameters.resolutions.filter(x=> typeof x==="string" && x) : [];
-  // No per-size price but a block tariff / starting_at (Topaz) → a per-size FLOOR map, flagged priceFrom
-  // so every label reads "from $X/img" and the run total turns "~" (see blockTariffUsd).
-  let priceFrom = false;
-  if(!Object.keys(per).length){
-    const floor = {};
-    for(const r of (resolutions.length ? resolutions : [""])){ const u = blockTariffUsd(m.pricing, r); if(u!=null) floor[r || "default"] = u; }
-    if(Object.keys(floor).length){ per = floor; priceFrom = true; }
-  }
+  const { per, floor:priceFrom } = imageSizePrices(m.pricing, resolutions);
   const v = priceFrom ? Math.min(...Object.values(per)) : (per.square ?? per.square_hd ?? Object.values(per)[0]);
   return { id:m.id, name:m.name||m.id, created:m.created,
     sortUsd: v!=null ? +v : null,                                       // per-image $ → price sorts
@@ -2933,6 +2940,7 @@ function normImg(m){
     maxOut: m.supported_parameters?.max_output_images || 1,             // can return N images per call → the "variations" control (gen only)
     fixedCount: m.supported_parameters?.fixed_image_count || 0,          // ALWAYS returns this many (e.g. midjourney/higgsfield = 4), regardless of n
     sizePrices: per,                                                     // per-size price map → live price as the size changes
+    optPricing: m.pricing?.by_rendering_speed || m.pricing?.tariffs || m.pricing?.web_search_per_call ? m.pricing : undefined,   // a setting changes the price → imagePricing
     priceFrom,                                                           // sizePrices are lower bounds (block-billed, source-size dependent) → "from"
     promptNA: m.supported_parameters?.prompt_length?.status==="not_applicable",   // takes no instruction (eraser/upscaler/cutout) → never a default
     nsfw: !!m.capabilities?.nsfw,
@@ -4662,6 +4670,7 @@ function imageParams(sp){
     if(list.length){   // with no stated default there is one more choice: leave it to the model
       const free = list.length>1 && d.default==null ? [{ value:"", label:"model default" }] : [];
       out[key] = { type:"select", label:words(key), options:free.concat(list.map(v=> ({ value:v, label:v }))), default:d.default };
+      if(d.settings) out[key].hidden = true;   // Nano Banana 3's jobs each have inputs, sizes and a price of their own: kept from a saved graph, not offered
     }
     else if(d.type==="boolean") out[key] = { type:"boolean", label:words(key), default:d.default };
     else if(d.type==="string") out[key] = { type:"text", label:words(key), default:d.default };
@@ -5170,7 +5179,7 @@ function videoOptDefs(model, nodeType){
                  && (o.value!=="text-to-video" || !(isIvideo || isVedit));
   const defs = [];
   for(const [key,d] of Object.entries(p)){
-    if(!d || typeof d!=="object") continue;
+    if(!d || typeof d!=="object" || d.hidden) continue;
     if(PRICE_OR_DIM_PARAM.test(key) && kind!=="model3d") continue;   // video dims/price live on the node; 3D resolution/size are real knobs
     // A label that names reference mode ("Generate reference mode audio") only applies
     // when this node can select that mode. Image→Video has no ref ports, so the switch
@@ -5189,7 +5198,7 @@ function videoOptDefs(model, nodeType){
     const stringEnum = (d.type==="string" || d.type==="text") && Array.isArray(d.options)
       && d.options.filter(o=> o && o.value!=null && o.value!=="").length>=2;
     if(d.type==="select" || stringEnum){
-      let opts = (d.options||[]).filter(o=> o && o.value!=null && (kind==="model3d" || o.value!==""));
+      let opts = (d.options||[]).filter(o=> o && o.value!=null && (kind!=="video" || o.value!==""));
       if(key==="mode") opts = opts.filter(modeOK);             // hide generation-type modes this node can't satisfy
       if(opts.length<2) continue;                              // nothing meaningful to choose
       defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
@@ -5287,8 +5296,14 @@ function pruneModelOpts(cur, type, model){
   for(const d of idle) delete cur[d.key];
 }
 // rebuild the ⚙️ Model options disclosure for a video node from its current model
+// Settings that no longer apply beside the size and the other settings must not ride along.
+function dropIdleImageOpts(n, cur){
+  const f = effectiveModelFields(n), it = catItem("image", f.model);
+  for(const [k, d] of Object.entries(it?.params || {})) if(d.showWhen && !showWhenOK(d.showWhen, { size:f.size, ...cur }, it)){ delete cur[k]; if(n.fields.modelOpts) delete n.fields.modelOpts[k]; }
+}
 function refreshModelOpts(n){
-  if(!VIDEO_OPT_NODES[n.type] || !n.el) return;
+  const image = NODE_TYPES[n.type]?.modelKind==="image";   // these sit next to the seed, in its box
+  if(!VIDEO_OPT_NODES[n.type] && !image || !n.el) return;
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
   const fields = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields;   // a wired model's knobs, else the typed one's
   const allDefs = videoOptDefs(fields.model, n.type);
@@ -5311,11 +5326,11 @@ function refreshModelOpts(n){
   // starter — a pristine first run gets misread as an edited one ("your edits
   // aren't reflected yet" shown to a visitor who edited nothing).
   const cur = fields.modelOpts || {};
-  pruneModelOpts(cur, n.type, fields.model);
+  if(!image) pruneModelOpts(cur, n.type, fields.model);   // a saved image graph may carry settings the catalog doesn't name: they stay
   // showWhen: render only the knobs that apply to the current controller values.
   const swItem = allDefs.some(d=> d.sw)
     ? catItem((NODE_TYPES[n.type] && NODE_TYPES[n.type].modelKind) || "video", fields.model) : null;
-  const visible = ()=> swItem ? allDefs.filter(d=> showWhenOK(d.sw, cur, swItem)) : allDefs;
+  const visible = ()=> swItem ? allDefs.filter(d=> showWhenOK(d.sw, image ? { size:fields.size, ...cur } : cur, swItem)) : allDefs;
   const defs = visible();
   updateSounds();
   if(!defs.length){ box.innerHTML=""; return; }
@@ -5356,7 +5371,8 @@ function refreshModelOpts(n){
   const compact = n.type==="model3d" && fields.model==="meshy/t3-preview";
   const expanded = compact ? box.querySelector("details[data-t3]")?.open : Object.keys(cur).length;
   const preview = compact ? '<span class="mesh-settings" data-no-i18n></span>' : "";
-  box.innerHTML = `<details class="adv"${compact?" data-t3":""}${expanded?" open":""}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}${preview}</summary>
+  if(image){ box.innerHTML = defs.map(ctl).join(""); if(defs.some(d=> cur[d.key]!=null)) box.parentNode.open = true; }
+  else box.innerHTML = `<details class="adv"${compact?" data-t3":""}${expanded?" open":""}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}${preview}</summary>
     ${defs.map(ctl).join("")}
     <div class="fhint">${esc(n.type==="model3d"
       ? t("Per-model knobs from the catalog (resolution, texture size, seed…). Defaults apply when untouched.")
@@ -5395,6 +5411,7 @@ function refreshModelOpts(n){
         store(isNaN(num) ? el.value : ((dd && dd.int) ? Math.round(num) : num));   // integer params never get 1.5
       }
       else store(el.value);                                // select / text / textarea
+      if(image) dropIdleImageOpts(n, cur);
       // a showWhen controller (e.g. Edit type) changed which knobs apply → re-render now (prunes the hidden ones)
       if(allDefs.some(d=> d.sw && key in d.sw) && visible().map(d=>d.key).join("\n")!==visSig) refreshModelOpts(n);
       else showSettings();
@@ -5878,7 +5895,9 @@ function refreshDims(n){
     } else el.addEventListener("change", ()=>{
       if(d?.auto || d?.shapes){ if(el.value===(d.auto || "match_source")) n.fields.matchSource = true; else delete n.fields.matchSource; }
       if(el.value!=="match_source") n.fields[f] = el.value;
-      if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n); save(); });   // a size can change which lengths are on offer
+      if(f==="size" && NODE_TYPES[n.type].modelKind==="image"){ if(n.fields.modelOpts) dropIdleImageOpts(n, n.fields.modelOpts); refreshModelOpts(n); }
+      if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n);
+      save(); });   // a size can change which lengths are on offer
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
   });
   updateNodePrice(n);
@@ -5922,7 +5941,7 @@ function livePrice(kind, fields, nodeFilter, n){
   if(kind==="image"){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
     if(imageOutputIsGif(fields)) return t("GIF · billed on tokens");
-    const per = it.sizePrices||{};
+    const per = pricesWithOpts(it, fields.modelOpts);
     const floor = matchFloor(fields), v = floor ?? per[fields.size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
     if(v==null) return it.price||"";
     // A fixed_image_count model bills unit × N every single run, so "$0.020/img" is the headline lie
@@ -5959,12 +5978,15 @@ function livePrice(kind, fields, nodeFilter, n){
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
 // string. Used to estimate image spend, which /v1/images/generations omits from its response.
+function pricesWithOpts(it, opts){
+  return it?.optPricing ? imageSizePrices(imagePricing(it.optPricing, opts), it.resolutions || []).per : it?.sizePrices || {};
+}
 function matchFloor(fields){
   const it = fields.matchSource && catItem("image", fields.model);
-  return it && !it.aspect ? shapeFloor(shapeChoices((it.resolutions || []).map(r=>[r, r])).list, it.sizePrices || {}) : null;
+  return it && !it.aspect ? shapeFloor(shapeChoices((it.resolutions || []).map(r=>[r, r])).list, pricesWithOpts(it, fields.modelOpts)) : null;
 }
-function imageUnitUsd(model, size){
-  const per = catItem("image", model)?.sizePrices || {};
+function imageUnitUsd(model, size, opts){
+  const per = pricesWithOpts(catItem("image", model), opts);
   const v = per[size] ?? per.square ?? per.square_hd ?? Object.values(per)[0];
   return (v!=null && isFinite(+v)) ? +v : null;
 }
@@ -6591,7 +6613,7 @@ function nodeUnitUsd(n){
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
     if(imageOutputIsGif(fields)) return null;
-    const u = matchFloor(fields) ?? imageUnitUsd(fields.model, fields.size); if(u==null) return null;
+    const u = matchFloor(fields) ?? imageUnitUsd(fields.model, fields.size, fields.modelOpts); if(u==null) return null;
     // Price the images the run will ACTUALLY be billed for (genImage accrues unit×urls.length): fixed_image_count
     // models (midjourney/higgsfield) always return N regardless of the request; otherwise clamp the requested
     // variations to what the model can return, so a stale/over-set count can't inflate the estimate either.
@@ -7530,7 +7552,7 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
    (downstream ref-style consumers drop empty media). Mirrors nanoodle-js optionalNode(). */
 const optNode = (n)=> n.fields.optional===true || n.fields.optional==="true";
 const optFlagHtml = (n)=>`<details><summary>Model options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
-const seedOptionsHtml = n=>`<details><summary>Model options</summary><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
+const seedOptionsHtml = n=>`<details><summary>Model options</summary><div data-modelopts></div><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
 function slicePresetValues(preset){
   return preset==="character" ? {slices:80, resolution:128, palette:0, outline:true} : {slices:48, resolution:48, palette:16, outline:true};
 }
@@ -15154,7 +15176,7 @@ const CTX = {
     // Bill as soon as the paid request returns: a failed content load below must not drop the charge.
     // GIF output is token-settled: never invent a still sizePrices amount when settlement is absent.
     const gifOut = !!(extra && typeof extra==="object" && String(extra.output_format||"").toLowerCase()==="gif");
-    const unit = gifOut ? null : imageUnitUsd(model, size);
+    const unit = gifOut ? null : imageUnitUsd(model, size, extra);
     accrue(j, unit!=null ? unit*rawUrls.length : null, r, key);
     const urls = [];
     for(const u of rawUrls){

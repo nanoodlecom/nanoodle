@@ -1148,6 +1148,7 @@ I18N.pt = {
   "this model takes an image only":"este modelo só aceita uma imagem",
   "this model takes no instruction":"este modelo não aceita instruções",
   "match source":"como a imagem original",
+  "model default":"padrão do modelo",
   "This model takes text only — the image wire stays, but this run ignores it.":"Este modelo só aceita texto — o fio da imagem fica, mas esta execução o ignora.",
   "This model takes an image only — the prompt wire stays, but this run ignores it.":"Este modelo só aceita uma imagem — o fio do prompt fica, mas esta execução o ignora.",
   "“{id}” is a 3D model — add a 🧊 3D model node":"“{id}” é um modelo 3D — adicione um nó 🧊 Modelo 3D",

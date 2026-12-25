@@ -14492,10 +14492,10 @@ window.NoodleApp = (function () {
   // per_minute for STT), so a paid run never reads as $0; bumpCost flags it as an estimate ("~").
   // Real cost always wins — these only run when costFromJson found none. Best-effort: any failure
   // (offline / blocked) yields null and the meter keeps its current behavior.
-  async function estImageUsd(model, size, count){
+  async function estImageUsd(model, size, count, opts){
     try{
       const m = await rawCatItem("image", model);
-      const per = (m && m.pricing && m.pricing.per_image) || {};
+      const per = imagePricing(m && m.pricing, opts).per_image || {};
       const v = per[size]!=null ? per[size]
               : per.square!=null ? per.square
               : per.square_hd!=null ? per.square_hd
@@ -15011,9 +15011,16 @@ window.NoodleApp = (function () {
     }
     return best!=null ? best : num(p.starting_at);
   }
+  // An image model's price list with the chosen settings applied: a rendering speed has prices of its own, a Topaz algorithm
+  // a rate of its own, and a web search is paid on top.
+  function imagePricing(pricing, opts){
+    const p = pricing || {}, o = opts || {}, per = (p.by_rendering_speed || {})[o.rendering_speed] || p.per_image;
+    const rows = (p.tariffs || []).filter(r=> r.algorithm===o.topaz_model), search = String(o.enable_web_search)==="true" ? +p.web_search_per_call || 0 : 0;
+    return Object.assign({}, p, { per_image:search && per ? Object.fromEntries(Object.entries(per).map(([size, usd])=> [size, +usd + search])) : per, tariffs:rows.length ? rows : p.tariffs });
+  }
   function matchFloorPlay(fields, m){
     const sp = m.supported_parameters || {};
-    return fields.matchSource && !imageAspectFor(m.id, m) ? shapeFloor(shapeChoices((sp.resolutions || []).map(r=>[r, r])).list, m.pricing?.per_image || {}) : null;
+    return fields.matchSource && !imageAspectFor(m.id, m) ? shapeFloor(shapeChoices((sp.resolutions || []).map(r=>[r, r])).list, imagePricing(m.pricing, fields.modelOpts).per_image || {}) : null;
   }
   function imageUsd(pricing, size, count, floor){
     const per = (pricing && pricing.per_image) || {};
@@ -15097,7 +15104,7 @@ window.NoodleApp = (function () {
       // fixed>1 is the ONE predicate for "the model dictates the count" — twin of the editor's nodeUnitUsd and of
       // fillDimLists' locked variations pin; fixed===1 falls through to the clamp, so it bills what was asked.
       const count = fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(f.variations,10)||1));
-      return imageUsd(pricing, f.size, count, matchFloorPlay(f, m)); }
+      return imageUsd(imagePricing(pricing, f.modelOpts), f.size, count, matchFloorPlay(f, m)); }
     if(kind==="video"){
       // reference-image ports actually wired (and the model still exposes a ref-image param) flip the estimate
       // to the with-reference tier — twin of the editor's refWired, off STATE.graph's wiring.
@@ -15454,7 +15461,7 @@ function imgExtra(n){
       const c = costWithHeaders(j, r);   // /v1/images/generations returns no cost field → estimate from the catalog per-size price × images returned (balance still rides the header)
       // GIF output is token-settled: never invent a still catalog amount when settlement is absent.
       const gifOut = !!(extra && typeof extra==="object" && String(extra.output_format||"").toLowerCase()==="gif");
-      if(c.usd==null && !gifOut){ const est = await estImageUsd(model, size, rawUrls.length); if(est!=null){ c.usd = est; c.estimate = true; } }
+      if(c.usd==null && !gifOut){ const est = await estImageUsd(model, size, rawUrls.length, extra); if(est!=null){ c.usd = est; c.estimate = true; } }
       onCost(c);
       const urls = [];
       for(const u of rawUrls){
@@ -19774,6 +19781,7 @@ const PROMPT_CAPS = {
       if(list.length){   // with no stated default there is one more choice: leave it to the model
         const free = list.length>1 && d.default==null ? [{ value:"", label:"model default" }] : [];
         out[key] = { type:"select", label:words(key), options:free.concat(list.map(v=> ({ value:v, label:v }))), default:d.default };
+        if(d.settings) out[key].hidden = true;   // Nano Banana 3's jobs each have inputs, sizes and a price of their own: kept from a saved graph, not offered
       }
       else if(d.type==="boolean") out[key] = { type:"boolean", label:words(key), default:d.default };
       else if(d.type==="string") out[key] = { type:"text", label:words(key), default:d.default };
