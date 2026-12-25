@@ -51,14 +51,14 @@ vm.createContext(idxCtx);
 vm.runInContext(
   "function videoUnitUsd(){ return 0; }\n" +
   "function applyVideoQuotePricing(_id, pricing){ return pricing || {}; }\n" +
-  extractFn(IDX, "avatarAudioMax") + "\n" +
+  extractFn(IDX, "avatarAudioMax") + "\n" + extractFn(IDX, "videoNeeds") + "\n" +
   extractFn(IDX, "normVideo") + "\nthis.normVideo = normVideo;",
   idxCtx,
 );
 
 const playCtx = { INPAINT_OK: {}, NEEDS_SRC_IDS: {} };
 vm.createContext(playCtx);
-vm.runInContext(extractFn(PLAY, "modelSuits") + "\nthis.modelSuits = modelSuits;", playCtx);
+vm.runInContext(extractFn(PLAY, "videoNeeds") + "\n" + extractFn(PLAY, "modelSuits") + "\nthis.modelSuits = modelSuits;", playCtx);
 
 // Shapes copied from the public video catalog (capabilities, modality, param keys, created).
 // created stamps are what made reference-to-video the default: it ties H3 Max Lip Sync and
@@ -235,7 +235,7 @@ ok(!avatars.some((m) => m.id === "minimax-h3/reference-to-video"),
   };
   vm.createContext(defCtx);
   vm.runInContext(
-    extractFn(IDX, "passesFilter") + "\n" +
+    extractFn(IDX, "lackedInput") + "\n" + extractFn(IDX, "passesFilter") + "\n" +
     extractFn(IDX, "imageDefaultOk") + "\n" +
     extractFn(IDX, "defModelFor") + "\nthis.defModelFor = defModelFor;",
     defCtx,

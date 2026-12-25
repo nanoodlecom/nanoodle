@@ -13948,9 +13948,9 @@ window.NoodleApp = (function () {
   // anywhere (215 models, 2026-07-31), so this is curated, not derivable. flux-pro/v1/vto with one
   // image is a live-verified uncharged 400; with the pair reversed it renders, but the identity
   // drifts toward the garment photo's model — slot ORDER is load-bearing, hence roles not a count.
-  const IMG_INPUT_ROLES = { "flux-pro/v1/vto": ["person", "garment"] };
+  const IMG_INPUT_ROLES = { "flux-pro/v1/vto": ["person", "garment"], "google/virtual-try-on": ["person", "garment"], "bria/virtual-try-on": ["person", "garment"], "bria/product-holding": ["person", "product"] };
   // role id → the Title-Case label an exported app shows above its upload box (PLAY_I18N keys)
-  const ROLE_LABEL = { person: "Person", garment: "Garment" };
+  const ROLE_LABEL = { person: "Person", garment: "Garment", product: "Product" };
 
   /* ---------- esc (verbatim) ---------- */
   const esc = (s)=> String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -14036,6 +14036,7 @@ window.NoodleApp = (function () {
   "First clip":{es:"Primer clip",fr:"Premier clip",de:"Erster Clip",pt:"Primeiro clipe",ja:"最初のクリップ"},
   "person":{es:"persona",fr:"personne",de:"Person",pt:"pessoa",ja:"人物"},
   "garment":{es:"prenda",fr:"vêtement",de:"Kleidungsstück",pt:"peça de roupa",ja:"衣服"},
+  "product":{es:"producto",fr:"produit",de:"Produkt",pt:"produto",ja:"商品"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
   "Auto":{es:"Automático",fr:"Automatique",de:"Automatisch",pt:"Automático",ja:"自動"},
@@ -19348,26 +19349,42 @@ const PROMPT_CAPS = {
   // INVALID_IMAGE_INPUT, vidu-q2-reference needs refs). Twin of the editor's NEEDS_SRC_IDS — modality
   // cannot separate them from optional-image editors that DO generate text-only (nano-banana-2-lite,
   // seedream-v4.5, qwen-image-3), so the swap list needs the same curated set to stay honest.
-  const NEEDS_SRC_IDS = { "hidream-e1-1":1, "wan-2.6-image-edit":1, "vidu-q2-reference":1 };
+  const NEEDS_SRC_IDS = new Set(["hidream-e1-1", "wan-2.6-image-edit", "vidu-q2-reference"]);
+  // What a model cannot run without, read from its raw catalog entry: "picture", "mask", "audio" or "video". The catalog has
+  // no field for it, so this goes by the tags and the input types.
+  function imageNeeds(m){
+    const id = m.id || "", tags = m.tags || [];
+    if(/inpaint|\/erase/i.test(id)) return ["mask"];
+    const edits = tags.some(x=> x==="image-edit" || x==="image-to-image") || /[-\/]edit\b/i.test(id);
+    const fromText = tags.some(x=> /^text-to-|^image-generation$/.test(x));
+    return NEEDS_SRC_IDS.has(id) || /upscal|image-to-image|img2img/i.test(id) || (m.capabilities?.image_to_image && edits && !fromText) ? ["picture"] : [];
+  }
+  function videoNeeds(m){
+    const sp = m.supported_parameters || {}, pp = sp.parameters || sp, tags = (m.tags || []).map(x=> String(x).toLowerCase());
+    const mods = ((m.architecture || {}).modality || "").split("->")[0].split("+"), takes = (x)=> mods.includes(x), out = [];
+    // Reference models take pictures, clips or sounds as they come. A few talking heads list their picture or clip but not the voice.
+    const refs = /reference-to-video/i.test(m.id || "") || ["reference_images", "reference_audios", "reference_audio", "reference_audio_urls"].some(k=> k in pp);
+    const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
+    if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
+    if(takes("video") && !takes("text") && !refs) out.push("video");
+    return out;
+  }
   // does a raw catalog item suit this node type? (capability flags, mirrors the editor's filters)
   function modelSuits(type, m){
     const c = m.capabilities||{}, mod = (m.architecture||{}).modality||"", out = mod.split("->")[1]||"";
     switch(type){
       case "vision":     return !!c.vision && !isDecisionRaw(m);
       case "decide":     return isDecisionRaw(m);
-      case "image":      { // mirrors editor normImg.gen: text→image only; exclude edit/upscale/inpaint-only ids
-                           const needsSrc = !!NEEDS_SRC_IDS[m.id] || /upscal|inpaint|image-to-image|img2img/i.test(m.id||"");
-                           return needsSrc ? false : (mod ? mod.startsWith("text") : !c.image_to_image); }
-      case "edit":       { // mirrors editor normImg.edit: image_to_image OR id-regex upscalers; never mask-required inpainters
-                           const needsMask = /inpaint/i.test(m.id||"");
-                           const needsSrc = !!NEEDS_SRC_IDS[m.id] || /upscal|inpaint|image-to-image|img2img/i.test(m.id||"");
-                           return !needsMask && (needsSrc || !!c.image_to_image); }
-      case "inpaint":    return /inpaint/i.test(m.id||"") || !!INPAINT_OK[m.id];
-      case "tvideo":     { const im = mod.split("->")[0].split("+"); return !!c.text_to_video && !(im.includes("video") && !im.includes("image")); }   // edit/extend models are mislabeled text_to_video but demand a source video
-      case "ivideo":     return !!c.image_to_video;
-      case "vedit":      return !!c.video_to_video;
+      case "image":      return !imageNeeds(m).length && (mod ? mod.startsWith("text") : !c.image_to_image);   // mirrors editor normImg.gen
+      case "edit":       { // mirrors editor normImg.edit: takes a picture, and can do without a mask
+                           const needs = imageNeeds(m);
+                           return !needs.includes("mask") && (needs.length>0 || !!c.image_to_image || (m.supported_parameters||{}).max_input_images>=1); }
+      case "inpaint":    return imageNeeds(m).includes("mask") || !!INPAINT_OK[m.id];
+      case "tvideo":     { const im = mod.split("->")[0].split("+"); return !!c.text_to_video && !(im.includes("video") && !im.includes("image")) && !videoNeeds(m).length; }   // edit/extend models are mislabeled text_to_video but demand a source video
+      case "ivideo":     return !!c.image_to_video && !videoNeeds(m).length;    // no port for a sound or a clip
+      case "vedit":      return !!c.video_to_video && !videoNeeds(m).includes("audio");
       case "lipsync":    { const sp = m.supported_parameters||{}, pp = sp.parameters||sp;
-                           const peopleOpts = ((pp.people && pp.people.options) || []).map(o => o && o.value).filter(Boolean);
+                           const peopleOpts = (((pp.people || pp.generation_mode) || {}).options || []).map(o => o && o.value).filter(Boolean);
                            const canSingle = peopleOpts.includes("single");
                            const multiAudio = ("left_audio" in pp || "right_audio" in pp) && !canSingle;   // multi-speaker-only avatars need two tracks; InfiniteTalk people=single still uses one audio input (mirrors the editor's normVideo)
                            // mirrors normVideo: reference_audios[] is the wrong key for this node's audioUrl,
@@ -19389,7 +19406,7 @@ const PROMPT_CAPS = {
                            const musicVideo = !!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
                              && audioOnlyIn && !c.image_to_video
                              && ("audio_url" in pp || "audioUrl" in pp || "audioDataUrl" in pp);
-                           return (!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
+                           return ((!!c.audio_input || videoNeeds(m).includes("audio")) && !multiAudio && !refAudio && !inMods.includes("video")
                              && (!!c.image_to_video || (audioOnlyIn && avatarTagged))) || musicVideo; }
       case "tts":        return !!c.text_to_speech || m.category==="audio_tts";
       case "music":      { const am = mod.split("->")[0].split("+");   // cover/extend models are text+audio-> and demand a source track — keep them out of a plain Music swap

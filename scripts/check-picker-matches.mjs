@@ -57,7 +57,7 @@ function sandbox() {
   vm.createContext(ctx);
   vm.runInContext(
     block(IDX, "function pickerModelLabel(m){") + "\n" +
-    block(IDX, "function passesFilter(m, filter){") + "\n" +
+    block(IDX, "function lackedInput(m, filter){") + "\n" + block(IDX, "function passesFilter(m, filter){") + "\n" +
     block(IDX, "function sortMatches(list){") + "\n" +
     block(IDX, "function normalizePickerQuery(s){") + "\n" +
     block(IDX, "function pickerIdHitsQuery(id, qNorm){") + "\n" +

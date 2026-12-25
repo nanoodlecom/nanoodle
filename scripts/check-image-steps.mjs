@@ -6,6 +6,7 @@
  * Skipped when no browser is found.
  */
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
@@ -62,7 +63,36 @@ const CASES = [
   { id: "cutout", silent: true, type: "edit", fields: { model: "bria/rmbg-3", size: "auto" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
   { id: "denoise", silent: true, type: "edit", fields: { model: "topaz-denoise-max", size: "source", prompt: "left over" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
   { id: "eraser", silent: true, type: "inpaint", fields: { model: "flux-pro/v1/erase", size: "auto" }, wires: { image: "wide", mask: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  // A reference model the list calls text-to-image, and a try-on model with both of its pictures.
+  { id: "klein", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024x1024" }, wires: { image: "wide", image2: "tall" }, want: { imageDataUrl: ["wide", "tall"] } },
+  { id: "try-on", type: "edit", fields: { model: "bria/virtual-try-on", size: "auto" }, wires: { image: "tall", image2: "wide" }, want: { imageDataUrl: ["tall", "wide"] } },
 ];
+// Which picker offers what. Left: models a step has no port for. Right: the step that does have it.
+const OFFERED = {
+  image: ["meta/muse-image/text-to-image", "bytedance/seedream-v5.5/edit", "flux-2-klein-4b"],   // seedream's tags say it also starts from text
+  edit: ["sam3-image", "qwen-image-2.1/edit", "flux-2-klein-4b", "bria/product-holding", "bria/rmbg-3"],
+  inpaint: ["flux-pro/v1/erase", "pruna-ai/p-image/edit"],
+  tvideo: ["ltx-2-19b"], ivideo: ["kandinsky6-lite", "vidu-q4", "davinci-magihuman", "alibaba/wan-3.0/reference-to-video"], vedit: ["wan-22-animate", "blackforestlabs/flux-3/edit-video"],
+  lipsync: ["kling-v2-avatar-standard", "longcat-avatar-1.6", "music-video-generator", "heygen/avatar-6"],
+};
+const HIDDEN = {
+  image: ["sam3-image", "qwen-image-2.1/edit", "bria/virtual-try-on", "flux-pro/v1/vto", "flux-pro/v1/erase"], edit: ["flux-pro/v1/erase"], inpaint: ["flux-2-klein-4b"],
+  tvideo: ["music-video-generator"], ivideo: ["wan-22-animate", "kling-v2-avatar-standard", "longcat-avatar-1.6", "music-video-generator", "heygen/avatar-6"],
+  vedit: ["veed/lipsync-v2", "heygen/avatar-6"], lipsync: ["wan-22-animate", "veed/lipsync-v2"],
+};
+const offers = (where, lists) => { for (const [type, ids] of Object.entries(lists)) {
+  for (const id of OFFERED[type]) ok(ids.includes(id), `${where}: ${type} offers ${id}`);
+  for (const id of HIDDEN[type]) ok(!ids.includes(id), `${where}: ${type} leaves out ${id}`);
+} };
+// A saved card keeps a model its picker no longer offers, and says where it runs.
+const KEPT = [["image", "sam3-image", "This model needs a picture. Use it on the Edit step."], ["edit", "flux-pro/v1/erase", "This model needs a brushed area. Use it on the Inpaint step."],
+  ["ivideo", "kling-v2-avatar-standard", "This model needs a sound. Use it on the Avatar / lipsync step."], ["ivideo", "wan-22-animate", "This model needs a video. Use it on the Video edit step."],
+  ["vedit", "veed/lipsync-v2", "This model needs a sound, which this step can’t take. Pick another model."], ["edit", "google/virtual-try-on", "needs 2 images (person, garment)"], ["edit", "qwen-image-2.1/edit", ""]];
+
+// The player picks with its own copy of the rules.
+const PLAY = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const suits = vm.runInNewContext(PLAY.slice(PLAY.indexOf("const INPAINT_OK = {"), PLAY.indexOf("function isDecisionRaw(m)")) + "; modelSuits", { isDecisionRaw: () => false });
+offers("player", Object.fromEntries(Object.keys(OFFERED).map((type) => [type, LISTS[/video$|vedit|lipsync/.test(type) ? "video" : "image"].filter((m) => suits(type, m)).map((m) => m.id)])));
 
 await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open }) => {
   const graph = CASES.map((c) => ({ ...c, name: c.id, fields: { ...(c.silent ? {} : { prompt: c.id }), ...c.fields } }));
@@ -82,6 +112,9 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await run(`pictures(), applyGraphData(graphOf(${JSON.stringify(graph)})), 0`);
   await run(`for (const c of ${JSON.stringify(CASES.filter((c) => c.pick))}) { byId(c.id).el.querySelector(".modelpick").click(); picker.onPick(c.pick); closePicker(); }`);
   ok(await run(`["cutout", "eraser", "card"].map((id) => byId(id).el.querySelector("[data-instruction]").hidden).join()`) === "true,true,false", "editor: the instruction box is hidden for models that take none");
+  offers("editor", JSON.parse(await run(`JSON.stringify(Object.fromEntries(${JSON.stringify(Object.keys(OFFERED))}.map((type) => { const t = NODE_TYPES[type]; return [type, catalogs[t.modelKind].filter((m) => passesFilter(m, t.modelFilter)).map((m) => m.id)]; })))`)));
+  const cards = JSON.parse(await run(`{ const at = graph.nodes.length; ${JSON.stringify(KEPT)}.forEach(([type, model]) => addNode(type, 3000, 0, { model })); const all = graph.nodes.slice(at); const out = all.map((n) => [n.fields.model, n.el.querySelector("[data-mw]").textContent]); deleteNodes(all.map((n) => n.id)); JSON.stringify(out); }`));
+  KEPT.forEach(([type, model, note], i) => ok(cards[i][0] === model && cards[i][1].replace("⚠ ", "") === note, `editor: a saved ${type} card keeps ${model} and says "${note}", not ${JSON.stringify(cards[i])}`));
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
   await open("/play.html", "!!window.NoodleApp?.mount");

@@ -2820,7 +2820,9 @@ const INPAINT_OK = new Set([
 // the API auto-detects the wearer — but the result drifts toward the garment photo's model, so slot
 // ORDER is load-bearing and drives the port labels. Upstream ask filed as
 // docs/NANOGPT-image-input-count-metadata.md; drop this map once min_items/roles ship.
-const IMG_INPUT_ROLES = { "flux-pro/v1/vto": ["person", "garment"] };
+// The other three say in their description that they join a person with garments or products. The bria ones take up to four
+// pictures; the ones after the second have no fixed role.
+const IMG_INPUT_ROLES = { "flux-pro/v1/vto": ["person", "garment"], "google/virtual-try-on": ["person", "garment"], "bria/virtual-try-on": ["person", "garment"], "bria/product-holding": ["person", "product"] };
 // Edit-only models the catalog labels "text+image->image" that HARD-FAIL without a source image,
 // where the id carries no upscal/img2img tell. Live-probed 2026-07-31: hidream-e1-1 → "No input
 // image data provided … attach an image to edit", wan-2.6-image-edit → INVALID_IMAGE_INPUT,
@@ -2858,6 +2860,25 @@ function blockTariffUsd(pricing, size){
   }
   return best!=null ? best : num(p.starting_at);
 }
+// What a model cannot run without, read from its raw catalog entry: "picture", "mask", "audio" or "video". The catalog has
+// no field for it, so this goes by the tags and the input types.
+function imageNeeds(m){
+  const id = m.id || "", tags = m.tags || [];
+  if(/inpaint|\/erase/i.test(id)) return ["mask"];
+  const edits = tags.some(x=> x==="image-edit" || x==="image-to-image") || /[-\/]edit\b/i.test(id);
+  const fromText = tags.some(x=> /^text-to-|^image-generation$/.test(x));
+  return NEEDS_SRC_IDS.has(id) || /upscal|image-to-image|img2img/i.test(id) || (m.capabilities?.image_to_image && edits && !fromText) ? ["picture"] : [];
+}
+function videoNeeds(m){
+  const sp = m.supported_parameters || {}, pp = sp.parameters || sp, tags = (m.tags || []).map(x=> String(x).toLowerCase());
+  const mods = ((m.architecture || {}).modality || "").split("->")[0].split("+"), takes = (x)=> mods.includes(x), out = [];
+  // Reference models take pictures, clips or sounds as they come. A few talking heads list their picture or clip but not the voice.
+  const refs = /reference-to-video/i.test(m.id || "") || ["reference_images", "reference_audios", "reference_audio", "reference_audio_urls"].some(k=> k in pp);
+  const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
+  if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(m.description || ""))) out.push("audio");
+  if(takes("video") && !takes("text") && !refs) out.push("video");
+  return out;
+}
 function normImg(m){
   let per = m.pricing?.per_image||{};
   const mod = m.architecture?.modality || "";   // text->image | text+image->image | image->image
@@ -2867,16 +2888,17 @@ function normImg(m){
   // source by id and route them to the edit node instead. Remove once upstream modality is correct —
   // see NANOGPT-audio-modality-bug.md. NEEDS_SRC_IDS covers the same defect for ids whose NAME
   // carries no tell (hidream-e1-1, wan-2.6-image-edit, vidu-q2-reference) — see the map above.
-  const needsSrc = NEEDS_SRC_IDS.has(m.id) || /upscal|inpaint|image-to-image|img2img/i.test(m.id);
-  // True inpainting models (flux-lora/inpainting, any future *inpaint*) report image_to_image too, but
+  // Edit, try-on, depth and cutout models are labeled text->image as well; their tags tell (imageNeeds).
+  const needs = imageNeeds(m);
+  // True inpainting models (flux-lora/inpainting, any future *inpaint*) and erasers report image_to_image too, but
   // they REQUIRE a maskDataUrl marking the region to repaint — and we don't send one. Verified live:
   // image+prompt with no mask hard-errors 400 "No mask image data provided. Flux LoRA Inpainting
   // requires a mask image." With no mask-painting UI yet, a pickable inpaint model is a pure dead-end,
-  // so hide it from BOTH pickers (gen already excludes it via needsSrc; this drops it from edit too).
+  // so hide it from BOTH pickers.
   // Upscale/img2img still route to edit above — they need only a source image, which edit supplies.
   // The Inpaint node (issue #19) supplies a maskDataUrl, so inpaint models are pickable THERE via the
   // `inpaint` flag — just kept out of the plain gen/edit pickers (which send no mask) to avoid the 400.
-  const needsMask = /inpaint/i.test(m.id);
+  const needsMask = needs.includes("mask");
   // Inpaint node = the true mask-requiring inpainters (needsMask) PLUS edit models verified to honor
   // a mask without requiring one (INPAINT_OK above). Only the `inpaint` flag widens, never `needsMask`,
   // so these optional-mask models stay in the plain edit picker too.
@@ -2897,8 +2919,10 @@ function normImg(m){
   const v = priceFrom ? Math.min(...Object.values(per)) : (per.square ?? per.square_hd ?? Object.values(per)[0]);
   return { id:m.id, name:m.name||m.id, created:m.created,
     sortUsd: v!=null ? +v : null,                                       // per-image $ → price sorts
-    edit: !needsMask && (needsSrc || !!m.capabilities?.image_to_image),  // accepts an image input (text+image->image | image->image)
-    gen: needsSrc ? false : (mod ? mod.startsWith("text") : !m.capabilities?.image_to_image),  // text-only generators; excludes edit-only models
+    needs,                                                              // what its step has to supply → the pickers, and the note on a card that can't
+    // Accepts a picture. Fifteen reference models say image_to_image:false and still list max_input_images.
+    edit: !needsMask && (needs.length>0 || !!m.capabilities?.image_to_image || m.supported_parameters?.max_input_images>=1),
+    gen: needs.length ? false : (mod ? mod.startsWith("text") : !m.capabilities?.image_to_image),  // text-only generators; excludes edit-only models
     inpaint: inpaintOk,                                                  // needs/honors image + mask → the Inpaint node
     maxIn: m.supported_parameters?.max_input_images || 1,               // # reference images this model composites (1 = single-image edit)
     minIn: (IMG_INPUT_ROLES[m.id]||[]).length || 1,                     // # it REQUIRES (no min_items upstream → curated); 1 = the normal case
@@ -2930,8 +2954,8 @@ function normVideo(m){
   // multi-speaker avatars (e.g. LongCat Multi) require left_audio/right_audio URLs, not one audio track —
   // the lipsync node only wires a single audio input, so offering them is a guaranteed dead end unless
   // the model also has a people=single mode (InfiniteTalk: one audio track + optional two-person URLs).
-  const peopleOpts = ((pp.people && pp.people.options) || []).map(o => o && o.value).filter(Boolean);
-  const canSingle = peopleOpts.includes("single");
+  const peopleOpts = (((pp.people || pp.generation_mode) || {}).options || []).map(o => o && o.value).filter(Boolean);
+  const canSingle = peopleOpts.includes("single"), needs = videoNeeds(m);
   const multiAudio = ("left_audio" in pp || "right_audio" in pp) && !canSingle;
   // NanoGPT tags edit/extend/lipsync endpoints text_to_video:true even though their modality is
   // text+video->video — they REQUIRE a source video (the tvideo node sends none → a paid submission
@@ -2970,7 +2994,8 @@ function normVideo(m){
     startEndFrames:!!c.start_end_frames,
     v2v:!!c.video_to_video,                          // edits/extends/upscales a SOURCE video (→ vedit node)
     charImg:!!c.video_to_video && inMods.includes("image") && inMods.includes("video") && !inMods.includes("text"),   // image+video->video (Wan Animate replace, motion control) → vedit grows a character port
-    avatar:!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
+    needs,                                           // "audio" / "video" it can't run without → left out where the step has no port for it
+    avatar:(!!c.audio_input || needs.includes("audio")) && !multiAudio && !refAudio && !inMods.includes("video")
       && (!!c.image_to_video || (audioOnlyIn && avatarTagged)),  // image+audio, or preset-only audio→video avatar
     needsClip: !inMods.includes("text") && (avatarTagged || inMods.includes("audio") || inMods.includes("video")),   // cannot run without speech or a driver video → never a T2V / I2V default (defModelFor)
     audioMax: c.audio_input ? avatarAudioMax(m) : null,   // longest audio the catalog states → shown on the Avatar node, checked before a run
@@ -3355,11 +3380,26 @@ function startCatalogStaleWatch(){
 const catItem = (kind,id)=> (catalogs[kind]||[]).find(m=>m.id===(kind==="decision" ? decideModelId(id) : id));
 const KIND_LABEL = { chat:"Chat", decision:"Decision", image:"Image", video:"Video", audio:"Audio", model3d:"3D" };
 // capability filter shared by the picker and the default-model resolver — metadata only, no model names
+// The first thing this model needs that the steps of this picker have no port for, or undefined.
+function lackedInput(m, filter){
+  const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video"], i2v:["audio", "video"], v2v:["audio"] };
+  return (noPort[filter] || []).find(x=> m.needs?.includes(x));
+}
+// A saved card can hold a model its picker no longer offers. It keeps it; the card says what is missing and which step has it.
+function misplacedModel(n){
+  const ty = NODE_TYPES[n.type], m = catItem(ty.modelKind, effectiveModelFields(n).model), need = m && lackedInput(m, ty.modelFilter);
+  if(!need) return "";
+  const what = t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]);
+  const step = Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter));
+  return (step ? t("This model needs {what}. Use it on the {step} step.").replace("{step}", ()=>t(step.title))
+    : t("This model needs {what}, which this step can’t take. Pick another model.")).replace("{what}", ()=>what);
+}
 function passesFilter(m, filter){
   if(filter==="decision-vision") return !!m.decision && m.vision;
   if(filter==="decision") return !!m.decision;   // ⚖️ Decide lists decision models only
   if(m.decision) return false;                    // …and they can't chat, so keep them out of every other picker
   if(!filter) return true;
+  if(lackedInput(m, filter)) return false;
   if(filter==="avatar") return !!(m.avatar || m.musicVideo);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
@@ -3830,6 +3870,8 @@ function updateModelWarn(n){
         return;
       }
     }
+    const misplaced = misplacedModel(n);
+    if(misplaced){ w.hidden = false; w.textContent = "⚠ " + misplaced; return; }
     // Not drifted, but possibly under-wired: a role-ordered model (vto) 400s upstream unless EVERY
     // slot is filled, so say so on the node instead of letting Run be the place they find out.
     const s = imgSpec(n), roles = s && s.roles;
