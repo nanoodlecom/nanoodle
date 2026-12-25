@@ -590,7 +590,8 @@ Few models can do this. Those that did it in our test are in `GAME_BUILDERS` in
 [`src/model-rules.mjs`](https://github.com/nanoodlecom/nanoodle-js/blob/main/src/model-rules.mjs). A game costs about 0.10 to 2 USD.
 
 Wire 3D models (GLB files) into `mesh`, `mesh2` and so on for a 3D game. It uses their
-animations.
+animations. Wire videos into `vid1`, `vid2` and so on: behind the title, as a cutscene, or on a
+screen in the game's world. That needs `ffmpeg`.
 
 #### Draw a sprite sheet or build a 3D model
 
