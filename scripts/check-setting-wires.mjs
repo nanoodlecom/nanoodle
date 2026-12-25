@@ -54,6 +54,7 @@ const SAME = [
   ["a song without singing", says("yes"), "instrumental", song({}), song({ instrumental: true })],
   ["and one with it again", says("off"), "instrumental", song({ instrumental: true }), song({ instrumental: false })],
   ["the temperature of an LLM", says("0.3\n"), "temperature", chat({}), chat({ temperature: "0.3" })],
+  ["written without its zero", says(".7"), "temperature", chat({}), chat({ temperature: "0.7" })],
   ["never above what the slider goes to", says("Temperature: 5"), "temperature", chat({ temperature: "0.3" }), chat({ temperature: "2" })],
   ["its thinking can be shown", says("TRUE"), "showThinking", chat({}), chat({ showThinking: true })],
   ["a file type in capitals", says("WAV"), "response_format", voice({}), voice({ response_format: "wav" })],

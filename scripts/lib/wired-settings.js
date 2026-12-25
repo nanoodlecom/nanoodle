@@ -17,15 +17,16 @@ const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
 function isSettingPort(type, port){
   return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
 }
-// The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
+// The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
+// the one of the keyboard, the real one or a short dash, right before the number.
 // null when there is none, more than one, or one of something else ("3 shots" is no length).
 function wiredNumber(text, time){
   const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
   if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
   const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
   if(all.length!==1) return null;
-  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
-  const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
+  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+  const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
   if(!isFinite(x) || /^\s*%/.test(rest)) return null;
   const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
