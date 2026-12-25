@@ -8413,7 +8413,7 @@ async function runGameNode(n, inp, ctx){
   const card = byId(n.id) || n, own = njsCtx(engine, card);
   own.catalog = await njsCatalogs();
   const out = await own.runNode(()=> engine.RUNNERS[n.type](n, inp, own));
-  delete card.fields.sample;   // the paid game replaces the saved one
+  delete card.fields.sample;   // the paid result replaces the saved one
   return out;
 }
 function refreshGameOpts(n){
@@ -8800,7 +8800,7 @@ const NODE_TYPES = {
         <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
         <div data-gameeffort></div></div>
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
-    mount(n){ refreshGameOpts(n); },
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
   },
   game: {
@@ -13077,22 +13077,23 @@ function showResult(n){
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="craft"){
     // A drawing or a 3D model that a chat model wrote as code: it plays its clips here.
-    const is3d = n.type==="build3d", main = is3d ? n.out.model : n.out.image, report = n.out.report || "";
+    const is3d = n.type==="build3d", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
     const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
-    r.innerHTML = `<div class="glb-stage craftstage"><img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/></div>
-      ${finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
-      <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
-      <details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`;
+    r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
+      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
+      <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
+      ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(main, `noodle-${n.id}.${is3d ? "glb" : "png"}`);
     const sheet = r.querySelector("[data-sheet]"), layout = r.querySelector("[data-layout]"), stage = r.querySelector(".craftstage");
     if(sheet) sheet.onclick = ()=> downloadUrl(n.out.sheet, `noodle-${n.id}-sheet.${is3d ? "jpg" : "png"}`);
     if(layout) layout.onclick = ()=> downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(n.out.layout), `noodle-${n.id}-layout.json`);
     const moves = is3d || n.out.layout && Object.values(JSON.parse(n.out.layout).clips).some(c=> c.frames>1);
-    if(moves) loadNjsEngine().then(E=>{
-      if(!E || !stage.isConnected) return;
-      try{ is3d ? E.modelStage(stage, main, { label:t("3D model"), words }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
-    });
+    if(moves) Promise.all([loadNjsEngine(), sample ? fetch(sample).then(f=> f.ok ? f.arrayBuffer() : null) : main]).then(([E, model])=>{
+      if(!E || !model || !stage.isConnected) return;
+      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
+    }).catch(()=>{});
   } else if(preview==="game"){
     const sample = !n.out?.game && GAME_SAMPLE_RE.test(n.fields.sample||"") ? n.fields.sample : "";
     if(!n.out?.game && !sample){ r.classList.remove("show"); r.innerHTML=""; return; }
@@ -20084,7 +20085,8 @@ function stripInjectedMedia(n){
   // fields.sample is a teaching GLB, not an upload. Only a committed examples/*.glb
   // may stay; an https sample would fetch on open and beacon the viewer.
   if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
-  if(n.type==="model3d" && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if(n.type==="draw2d") delete n.fields.sample;
+  if((n.type==="model3d" || n.type==="build3d") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
