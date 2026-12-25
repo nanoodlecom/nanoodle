@@ -13,7 +13,7 @@ const list = (maxItems, description = "") => ({ type: "array", maxItems, descrip
 const PUBLIC = "Public HTTPS audio links.";
 // [what it reads, settings, more]. The words decide too, so they are the catalog's own.
 const VIDEO = {
-  "t/plain": ["text", {}], "t/start": ["text+image", {}], "t/clip": ["text+video", {}],
+  "t/plain": ["text", {}], "t/start": ["text+image", {}], "t/clip": ["text+video", { look: options("plain", "film") }],
   "t/refs": ["text+image", { reference_images: list(2) }],
   "t/avatar": ["image+audio", {}, { capabilities: { audio_input: true }, tags: ["avatar"] }],
   "t/face": ["audio", {}, { capabilities: { audio_input: true }, tags: ["avatar"] }],
@@ -21,7 +21,7 @@ const VIDEO = {
   "t/extend": ["text+video", { task: options("extend") }, { capabilities: { text_to_video: true } }],
   "t/edit": ["text+image+video", { reference_images: list(4), videoUrl: { type: "text", required: true } }],
   "t/move": ["image+video", {}],
-  "t/swap": ["image+video", { swap_type: options("character", "object") }],
+  "t/swap": ["image+video", { swap_type: options("character", "object"), look: options("plain", "film") }],
   "t/takes-more": ["text+image+video", { task: options("generate", "edit", "extend") }],
   "t/modes": ["text+image+video+audio", { mode: options("auto", "text-to-video", "talking-avatar", "lipsync") }],
   "minimax/h3-max/recast": ["text+video", {}, { description: "Replace the main people in a video using 1–4 reference photos while preserving motion, camera, cuts, and soundtrack." }],
@@ -39,8 +39,11 @@ const audio = [["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", SITE = "https://media.example.test/";
 const SOURCES = { file: ["upload", "image", { image: PNG }], page: ["upload", "image", { image: SITE + "a.png", url: SITE + "a.png" }], blank: ["upload", "image", { optional: true }],
   clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], memo: ["aupload", "audio", { audio: "data:audio/wav;base64,UklGRg==" }], song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }],
-  cut: ["trim", "audio", { start: 0, length: 2 }] };
+  cut: ["trim", "audio", { start: 0, length: 2 }, "song"], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
+  whole: ["trimvideo", "video", {}, "clip"], later: ["trimvideo", "video", { start: 2 }, "clip"], small: ["trimvideo", "video", {}, "mine"],
+  ...Object.fromEntries(["character", "object", "mp4", "webm"].map((word) => [word, ["choice", "text", { options: word, selected: word }]])) };
 const HOSTED = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
+const NO_LINK = "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.";
 const CASES = [   // [step, model, wires, settings, what the run stops with, or "" when it goes on]
   ["tvideo", "t/plain", ["file > ref1"], {}, "{step}: nanoodle can’t send “ref 1” to t/plain. Remove that wire or pick another model."],
   ["ivideo", "t/start", ["file > image", "file > endframe"], {}, "{step}: nanoodle can’t send “end frame” to t/start. Remove that wire or pick another model."],
@@ -58,11 +61,22 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["image", "flux-pro/v1/vto", [], {}, "{step}: This model needs a picture. Use it on the Edit step."],
   ["edit", "flux-pro/v1/erase", ["file > image"], {}, "{step}: This model needs a brushed area. Use it on the Inpaint step."],
   ["edit", "flux-pro/v1/vto", ["file > image"], {}, "{step}: needs 2 images (person, garment)"],
+  ["edit", "flux-pro/v1/vto", ["file > image", "blank > image2"], {}, "{step}: needs 2 images (person, garment)"],
   ["vedit", "t/move", ["clip > video"], {}, "{step}: t/move needs “character”. Connect it or pick another model."],
   ["vedit", "t/move", ["clip > video", "blank > image"], {}, "{step}: t/move needs “character”. Connect it or pick another model."],
   ["vedit", "t/move", ["clip > video", "file > image"], {}, ""],
   ["vedit", "t/move", ["clip > video"], { imageUrl: SITE + "saved.png" }, ""],
   ["vedit", "t/swap", ["clip > video"], { swap_type: "object" }, ""],
+  // A wire that fills a setting counts, not the value saved on the card. "paid" is the step that writes: only what stops whatever it writes is sure.
+  ["vedit", "t/swap", ["clip > video", "object > modelOpts.swap_type"], { swap_type: "character" }, ""],
+  ["vedit", "t/swap", ["clip > video", "character > modelOpts.swap_type"], { swap_type: "object" }, "{step}: t/swap needs “character”. Connect it or pick another model."],
+  ["vedit", "t/swap", ["clip > video", "paid > modelOpts.swap_type"], {}, ""],
+  ["vedit", "t/swap", ["clip > video", "paid > modelOpts.look"], {}, "{step}: t/swap needs “character”. Connect it or pick another model."],
+  ["vedit", "t/clip", ["clip > video", "file > ref1", "paid > modelOpts.look"], {}, "{step}: nanoodle can’t send “ref 1” to t/clip. Remove that wire or pick another model."],
+  ["vedit", "t/behind", ["clip > video", "page > background", "mp4 > modelOpts.output_format"], { output_format: "webm" }, ""],
+  ["vedit", "t/behind", ["clip > video", "page > background", "webm > modelOpts.output_format"], {}, "{step}: Choose MP4 to use a background image."],
+  ["vedit", "t/behind", ["clip > video", "page > background", "paid > modelOpts.output_format"], { output_format: "webm" }, ""],
+  ["vedit", "t/behind", ["clip > video", "file > background", "paid > modelOpts.output_format"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."],
   ["vedit", "minimax/h3-max/recast", ["clip > video"], {}, "{step}: This model needs a reference picture, which nanoodle can’t send yet. Pick another model."],
   ["vedit", "t/modes", ["clip > video"], { mode: "lipsync" }, "{step}: This step can’t do “lipsync”. Pick another mode or model."],
   ["tvideo", "t/modes", [], { mode: "talking-avatar" }, "{step}: This step can’t do “talking-avatar”. Pick another mode or model."],
@@ -77,13 +91,19 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["remix", "t/link-cover", ["cut > audio"], {}, "{step}: " + HOSTED],
   ["remix", "minimax/music-cover", ["song > audio"], {}, ""],
   ["remix", "t/file-cover", ["memo > audio"], {}, ""],
-  ["cleanvoice", "elevenlabs/audio-isolation", ["cut > audio"], {}, "{step}: Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording."],
+  ["cleanvoice", "elevenlabs/audio-isolation", ["cut > audio"], {}, NO_LINK],
+  ["cleanvoice", "elevenlabs/audio-isolation", ["whole > video"], {}, ""],   // Trim video hands a small video that needs no cut on with its link
+  ["cleanvoice", "elevenlabs/audio-isolation", ["later > video"], {}, NO_LINK],
+  ["cleanvoice", "elevenlabs/audio-isolation", ["small > video"], {}, NO_LINK],
 ];
 // A paid step writes the prompt, so a stop that comes too late shows as a request.
 const graphOf = ([type, model, wires, modelOpts], named) => {
   const nodes = [{ id: "v", type, fields: { model, prompt: "walk", modelOpts } }], links = [], wire = (from, port, to) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node: "v", port: to } });
-  wires.forEach((w, i) => { const [source, to] = w.split(" > "), [kind, port, fields] = SOURCES[source]; nodes.push({ id: "s" + i, type: kind, fields: { ...fields } }); wire("s" + i, port, to);
-    if (source === "cut") { nodes.push({ id: "in" + i, type: "aupload", fields: SOURCES.song[2] }); links.push({ id: "c" + i, from: { node: "in" + i, port: "audio" }, to: { node: "s" + i, port: "audio" } }); } });
+  wires.forEach((w, i) => {
+    const [source, to] = w.split(" > "); if (source === "paid") return wire("paid", "text", to);
+    const [kind, port, fields, fed] = SOURCES[source]; nodes.push({ id: "s" + i, type: kind, fields: { ...fields } }); wire("s" + i, port, to);
+    if (fed) { const [type, port, fields] = SOURCES[fed]; nodes.push({ id: "in" + i, type, fields: { ...fields } }); links.push({ id: "c" + i, from: { node: "in" + i, port }, to: { node: "s" + i, port } }); }
+  });
   nodes.push({ id: "paid", type: "llm", fields: { model: "t/chat", prompt: "write" } });
   if (named) wire("paid", "text", "model"); else if (type !== "cleanvoice") wire("paid", "text", "prompt");
   return { nodes, links };
@@ -92,18 +112,19 @@ const graphOf = ([type, model, wires, modelOpts], named) => {
 /* ---- the editor ---- */
 const NODE_TYPES = {};
 for (const [type, modelKind, modelFilter, more] of [["tvideo", "video", "t2v"], ["ivideo", "video", "i2v"], ["vedit", "video", "v2v", { charInput: true, backgroundInput: true, keyframeInput: true }], ["lipsync", "video", "avatar"],
-  ["image", "image", "gen"], ["edit", "image", "edit", { imageInputs: true }], ["inpaint", "image", "inpaint"], ["remix", "audio", "remix"], ["cleanvoice", "audio", "denoise"], ["llm", "chat", ""], ["upload"], ["aupload"], ["vupload"], ["trim"]])
+  ["image", "image", "gen"], ["edit", "image", "edit", { imageInputs: true }], ["inpaint", "image", "inpaint"], ["remix", "audio", "remix"], ["cleanvoice", "audio", "denoise"], ["llm", "chat", ""], ["upload"], ["aupload"], ["vupload"], ["trim"], ["trimvideo"], ["choice"]])
   NODE_TYPES[type] = { modelKind, modelFilter, ...more, title: new RegExp("^  " + type + ": \\{\\s*em:\"[^\"]*\", title:\"([^\"]*)\"", "m").exec(editorSource)[1] };
-const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_INPUT_ROLES", "NEEDS_SRC_IDS", "inputLink", "isLocalMedia", "optNode", "CLEANVOICE_FILE"].map((name) => {
+const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_INPUT_ROLES", "NEEDS_SRC_IDS", "inputLink", "isLocalMedia", "optNode", "CLEANVOICE_FILE", "wiresSetting"].map((name) => {
   const m = editorSource.match(new RegExp("^(?:const|var) " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m"));
   if (!m) throw new Error("Missing editor constant " + name);
   return m[0];
 }).join("\n");
 const graph = { nodes: [], links: [] }, rows = {};
-const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn"], {
+const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn", "refreshModelWarns", "plannedModel", "wiredSettings", "wiredFieldValue", "selOpts"], {
   graph, NODE_TYPES, t: (s) => s, byId: (id) => graph.nodes.find((n) => n.id === id), effectiveModelFields: (n) => n.fields, catItem: (kind, id) => rows[kind]?.find((m) => m.id === id),
   modelLabel: (n) => n.fields.model, liveNodeLabel: (n) => ({ name: NODE_TYPES[n.type].title }), videoRefSpec: () => null, applyVideoQuotePricing: (id, p) => p, videoUnitUsd: () => null, avatarAudioMax: () => null, modelDrifted: () => false, withEffectiveModel: (n) => n,
-}, constants + "\n" + videoRules);
+  settingKit: (type, model) => { const it = rows[NODE_TYPES[type].modelKind]?.find((m) => m.id === model); return { base: () => [], known: !!it, it, elsewhere: () => false }; }, quietWire: () => false, meshSource: () => false, redraw() {},
+}, constants + "\n" + videoRules + readFileSync(new URL("./lib/wired-settings.js", import.meta.url), "utf8"));
 rows.video = video.map(E.normVideo);
 rows.image = image.map((m) => ({ id: m.id, needs: E.imageNeeds(m), edit: m.capabilities.image_to_image && !E.imageNeeds(m).includes("mask"), inpaint: E.imageNeeds(m).includes("mask"), maxIn: 2, roles: m.id === "flux-pro/v1/vto" ? ["person", "garment"] : null }));
 rows.audio = audio.map((m) => ({ id: m.id, params: m.supported_parameters }));
@@ -111,7 +132,7 @@ const wants = ([type, , , , says]) => says.replace("{step}", NODE_TYPES[type].ti
 const label = ([type, model, wires, settings]) => [type, model, ...wires, JSON.stringify(settings)].join(" ");
 for (const c of CASES) {
   Object.assign(graph, graphOf(c));
-  const n = graph.nodes[0], said = graph.links.map((l) => E.refusedWire(n, l.to.port)).find(Boolean) || E.stepProblem(n, n);
+  const n = E.plannedModel(graph.nodes[0]), said = graph.links.map((l) => E.refusedWire(n, l.to.port)).find(Boolean) || E.stepProblem(graph.nodes[0], n);
   if (c[4] || !c[2].includes("blank > endframe")) assert.equal(said, wants(c), "editor: " + label(c));   // the editor also asks to remove a wire from an empty input
 }
 for (const type of ["tvideo", "vedit", "remix"]) {
@@ -131,6 +152,14 @@ for (const [model, wire, says] of [["t/face", "image", "⚠ This model takes no 
   E.updateModelWarn(n);
   assert.deepEqual([note.textContent, note.hidden], [says, !says], "the note on an Avatar card: " + model + " " + wire);
 }
+// The warning goes when the step before this one gets what was missing.
+{
+  const note = {}, box = { querySelector: () => note }, memo = { id: "s", type: "aupload", fields: { ...SOURCES.memo[2] } };
+  Object.assign(graph, { nodes: [{ id: "v", type: "cleanvoice", fields: {}, el: box }, memo], links: [{ from: { node: "s", port: "audio" }, to: { node: "v", port: "audio" } }] });
+  E.refreshModelWarns(); assert.equal(note.textContent, "⚠ " + NO_LINK);
+  memo.fields = { ...SOURCES.song[2] }; E.refreshModelWarns(); assert.deepEqual([note.textContent, note.hidden], ["", true], "a link on the Audio input clears the warning of Clean voice");
+  assert.match(editorSource, /function refreshRunEstimate\(\)\{[^}]*refreshModelWarns\(\)/, "every edit looks at the warnings again");
+}
 // No picker offers a model to a step that has no input for what it needs.
 for (const [filter, ids] of Object.entries({ t2v: "t/plain t/start t/refs t/takes-more t/modes t/far", i2v: "t/start t/refs t/animate t/takes-more t/modes", v2v: "t/clip t/extend t/edit t/move t/swap t/takes-more t/modes t/behind" }))
   assert.equal(rows.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id).join(" "), ids, "the " + filter + " picker");
@@ -140,12 +169,15 @@ console.log("ok the editor names what is in the way of " + CASES.filter((c) => c
 
 /* ---- an app, with the built-in senders and with the library ---- */
 Object.assign(catalog, { video, image, audio, chat: [{ id: "t/chat", name: "t/chat", capabilities: {}, architecture: { modality: "text->text" }, supported_parameters: {} }] });
+let reply = "object";   // what the paid step writes
 const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(readFileSync(new URL("../play.html", import.meta.url), "utf8")), win = {};
 new Function("window", bundle[1])(win);
 for (const library of [false, true]) {
   const by = library ? "library" : "built-in", app = loadEngine((ctx) => {
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = win.NanoodleEngine;
+    const send = ctx.fetch;
+    ctx.fetch = async (url, opts) => { const r = await send(url, opts); return /chat\/completions/.test(url) ? { ...r, json: async () => ({ choices: [{ message: { content: reply } }] }), text: async () => JSON.stringify({ choices: [{ message: { content: reply } }] }) } : r; };
   });
   const run = async (data) => {
     const said = []; calls.length = 0;
@@ -156,9 +188,16 @@ for (const library of [false, true]) {
     const r = await run(graphOf(c));
     assert.deepEqual([r.said, r.sent], [wants(c), []], by + ": " + label(c));
   }
-  for (const c of CASES.filter((c) => !c[4] && !c[2].includes("page > background"))) {   // that picture is opened first, which needs a network
+  for (const c of CASES.filter((c) => !c[4])) {
     const r = await run(graphOf(c));
-    assert.ok(r.sent.includes(c[1]), by + " still sends " + label(c) + ": " + JSON.stringify(r));
+    if (c[2].includes("page > background")) assert.ok(r.sent.includes("t/chat"), by + " starts " + label(c) + ": " + JSON.stringify(r));   // the picture is opened next, which needs a network
+    else if (c[2].includes("whole > video")) assert.ok(!r.said.includes(NO_LINK), by + " starts " + label(c));   // and this needs a browser
+    else assert.ok(r.sent.includes(c[1]), by + " still sends " + label(c) + ": " + JSON.stringify(r));
   }
+  // What the paid step wrote decides when the turn of the video step comes.
+  const written = graphOf(["vedit", "t/swap", ["clip > video", "paid > modelOpts.swap_type"], { swap_type: "character" }]);
+  let r = await run(written); assert.deepEqual([r.sent, calls.find((c) => c.body?.model === "t/swap")?.body.swap_type], [["t/chat", "t/swap"], "object"], by + ": " + r.said);
+  reply = "character"; r = await run(written); reply = "object";
+  assert.deepEqual([r.said, r.sent], [NODE_TYPES.vedit.title + ": t/swap needs “character”. Connect it or pick another model.", ["t/chat"]], by);
   console.log("ok an app (" + by + ") stops before the first request, with the same words");
 }

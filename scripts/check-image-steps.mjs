@@ -38,7 +38,8 @@ function stub(lists) {
   const paint = (f, black) => { const c = document.createElement("canvas"); c.width = 160; c.height = 90; const x = c.getContext("2d"); if (black) x.fillRect(0, 0, 160, 90); x.fillStyle = "#fff"; f(x); return c.toDataURL(); };
   const dab = (x) => { x.beginPath(); x.arc(70.5, 40, 22.3, 0, 7); x.fill(); };
   window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
-    shape: paint((x) => x.fillRect(40, 0, 160, 90), true), brush: paint(dab), painted: paint(dab, true),
+    shape: paint((x) => x.fillRect(40, 0, 160, 90), true), brush: paint(dab), painted: paint(dab, true), shade: paint((x) => { x.fillStyle = "#000"; x.fillRect(40, 0, 160, 90); }),
+    drawn: paint((x) => { x.fillStyle = "#000"; x.beginPath(); x.roundRect(0, 0, 160, 90, 12); x.fill(); x.fillStyle = "#fff"; dab(x); }),
     svg: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><circle cx="30" cy="20" r="15"/></svg>'), gif: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }; };
   // cases → one graph. Each picture wire gets its own upload step, and a Resize step after it where the case asks for one.
   window.graphOf = (cases) => {
@@ -82,9 +83,12 @@ const CASES = [
   // These read an instruction as a hint: a blank one is not sent, a typed one is.
   { id: "guided", silent: true, type: "edit", fields: { model: "bria/remove-background-guided", size: "auto", prompt: " " }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
   { id: "hinted", type: "edit", fields: { model: "bytedance/seedream-v5.5/layer-decomposition", size: "1k" }, wires: { image: "wide" }, want: { prompt: "hinted" } },
-  // A cutout as a mask: its shape is white. Brush strokes keep their soft edges.
+  // A cutout as a mask: its shape is white, also when it is one flat tone. Brush strokes keep their soft edges, and a mask that is black and
+  // white already stays as it is when its corners are see-through.
   { id: "cutout mask", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto" }, wires: { image: "wide", mask: "sticker" }, want: { maskDataUrl: "shape" } },
   { id: "brushed", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto" }, wires: { image: "wide", mask: "brush" }, want: { maskDataUrl: "painted" } },
+  { id: "flat mask", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto" }, wires: { image: "wide", mask: "shade" }, want: { maskDataUrl: "shape" } },
+  { id: "drawn mask", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto" }, wires: { image: "wide", mask: "drawn" }, want: { maskDataUrl: "painted" } },
   // A reference model the list calls text-to-image, and a try-on model with both of its pictures.
   { id: "klein", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024x1024" }, wires: { image: "wide", image2: "tall" }, want: { imageDataUrl: ["wide", "tall"] } },
   { id: "try-on", type: "edit", fields: { model: "bria/virtual-try-on", size: "auto" }, wires: { image: "tall", image2: "wide" }, want: { imageDataUrl: ["tall", "wide"] } },
@@ -262,6 +266,12 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
   await until(`/1\\.46/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
   await run(pressRun); got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
+  // The terminal command asks for a blank instruction, so its button goes only where the model needs none.
+  for (const [model, off] of [["nano-banana-3", false], ["bria/rmbg-3", true], ["bria/remove-background-guided", true]]) {
+    await run(`pictures(); localStorage.setItem("noodle_app_handoff", JSON.stringify(graphOf([{ id: "e", type: "edit", fields: { model: "${model}" }, wires: { image: "wide" } }]))), 0`);
+    await open("/play.html?form&" + model, `document.querySelector("#appframe")?.style.display === "" && !document.body.classList.contains("empty")`);
+    await until(`document.querySelector("#agentbtn").hidden === ${off}`, 5000).then(() => passed++, () => ok(false, `player: the terminal button for ${model} with a blank instruction is ${off ? "shown" : "hidden"}`));
+  }
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);
 process.exit(failed ? 1 : 0);

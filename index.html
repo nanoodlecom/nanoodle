@@ -3556,11 +3556,12 @@ function misplacedModel(n, model = effectiveModelFields(n).model){
 // stops with it before anything is paid for. n: the card with the model it will use (plannedModel).
 function cardProblem(n){
   const kind = NODE_TYPES[n.type]?.modelKind, it = kind ? catItem(kind, n.fields.model) : null;
+  if(n.waits?.length) return sureProblem(n, it, cardProblem);
   if(it){
     const misplaced = misplacedModel(n, n.fields.model); if(misplaced) return misplaced;
     // A role-ordered model (vto) 400s upstream unless EVERY slot is filled.
     const s = imgSpec(n), roles = s?.roles;
-    if(roles?.some((_,i)=> !graph.links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1))))
+    if(roles?.some((_,i)=> !graph.links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
       return t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", "));
     const mode = VIDEO_EXTRA_PORTS[n.type] && videoLostMode(n.type, it, n.fields.modelOpts); if(mode) return lostModeText(mode);
     if(it.params?.texture_model && n.type==="model3d"){
@@ -4211,7 +4212,8 @@ function updateModelWarn(n){
       }
     }
     // Not drifted, but it may still lack something. Say so on the card, not only when Run stops with it.
-    const now = withEffectiveModel(n), shown = n.type==="lipsync" && catItem("video", now.fields.model);
+    let now = withEffectiveModel(n); const shown = n.type==="lipsync" && catItem("video", now.fields.model);
+    if(typeof wiresSetting==="function" && wiresSetting(n)) now = { ...now, waits:wiredSettings(n).waiting.filter(port=> port.startsWith("modelOpts.")).map(port=> port.slice(10)) };
     const problem = cardProblem(now) || (shown && !shown.i2v && graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? t("This model takes no portrait, so the picture is left out.") : n.type==="model3d" ? unopenedNote(n) : "");
     w.hidden = !problem; w.textContent = problem && "⚠ " + problem; return;
   }
@@ -5346,7 +5348,7 @@ function voiceSampleProblem(n, it, links, byId){
   const from = voiceSampleSources(n, links, byId);
   if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
   if(!spec) return say(VOICE_REFUSED);
-  return spec.link && from.every(givesFile) ? say(VOICE_LINK_ONLY) : "";
+  return spec.link && from.every(src=> givesFile(src, links, byId)) ? say(VOICE_LINK_ONLY) : "";
 }
 // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
 // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
@@ -7053,17 +7055,21 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 // An optional input that was left empty brings nothing, so its wires don't count.
 const leftEmpty = (src)=> !!src && /^([av]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "texture", "url"].some(k=> src.fields[k]);
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-function givesFile(src){
+function givesFile(src, links, byId){
+  if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included
+    const into = (port)=> links.filter(l=> l.to.node===src.id && l.to.port===port).map(l=> byId(l.from.node)), clips = into("video"), above = links.filter(l=> l.to.node!==src.id);
+    return parseFloat(src.fields.start)>=0.01 && !into("start").length || clips.length>0 && clips.every(clip=> clip && givesFile(clip, above, byId));
+  }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|trimvideo|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
 }
 const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
 const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
 // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
 function linkProblem(n, it, links, byId){
   const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(givesFile); };
+  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
   if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
   if(!it) return "";
   if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
@@ -7134,7 +7140,7 @@ const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expan
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -7280,6 +7286,26 @@ function sureSettings(type, id, links, find){
     if(String(text ?? "").trim()) out[l.to.port] = text;
   }
   return out;
+}
+// A step as its run will find it, with the texts that are sure to arrive filled in. waits: the options of the model that an earlier
+// step still has to write. kit: as for fillWiredSettings.
+function settledStep(n, links, find, kit){
+  const sure = sureSettings(n.type, n.id, links, find), fields = { ...n.fields };
+  if(kit.known) fillWiredSettings(n.type, fields, sure, kit);
+  return { ...n, fields, waits:links.filter(l=> l.to.node===n.id && l.to.port.startsWith("modelOpts.") && !(l.to.port in sure) && !leftEmpty(find(l.from.node))).map(l=> l.to.port.slice(10)) };
+}
+// What stops a step whatever an earlier step still writes into its options (n.waits), or "": the saved value and every choice they have
+// are tried (a Decide can leave the saved one as it is).
+// test(n) gives the sentence that stops the step, or "". it: the catalog entry of its model.
+function sureProblem(n, it, test){
+  let all = [n.fields.modelOpts];
+  for(const key of it ? n.waits : []){
+    const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
+    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+    if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
+  }
+  const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
+  return said.every(Boolean) ? said[0] : "";
 }
 // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
 const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
@@ -7766,13 +7792,15 @@ function withEffectiveModel(n){
   const fields = effectiveModelFields(n);
   return fields===n.fields ? n : { ...n, fields };
 }
-// The card as Run will find it, or null when an earlier step still has to name the model.
+// The card as Run will find it, or null when an earlier step still has to name the model. Its waits are the options that an
+// earlier step still has to write.
 function plannedModel(n){
   const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l));
-  if(!links.length) return n;
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
-  return known ? withEffectiveModel(n) : null;
+  if(links.length && !known) return null;
+  const card = known ? withEffectiveModel(n) : n;
+  return typeof wiresSetting==="function" && wiresSetting(n) ? settledStep(card, graph.links, byId, settingKit(n.type, card.fields.model)) : card;
 }
 // USD for one execution of a node with its chosen model + settings. null = no price (no model / uncatalogued / omni).
 // measured lengths of wired audio outputs (url → s), probed once off the metadata; the chip re-renders when one lands
@@ -8003,9 +8031,20 @@ function refreshWiredFileNotes(){
   }
   if(moved) redraw();
 }
+// What a card says is missing can depend on the steps wired into it: an uploaded file that got a link, a picture that was chosen.
+function refreshModelWarns(){
+  let moved = false;
+  for(const n of graph.nodes){
+    const w = n.el?.querySelector("[data-mw]"); if(!w || modelDrifted(n)) continue;
+    const was = w.textContent; updateModelWarn(n);
+    if(w.textContent!==was) moved = true;
+  }
+  if(moved) redraw();
+}
 function refreshRunEstimate(){
   refreshDemoGhosts();                             // demo teaser shares this function's three trigger sites
   if(typeof refreshWiredFileNotes==="function") refreshWiredFileNotes();
+  if(typeof refreshModelWarns==="function") refreshModelWarns();
   const el = $("runest"); if(!el) return;
   // A demo run is not billed, but the chip STAYS UP — relabelled so it clearly prices the real
   // run, not this click. Hiding it used to look harmless (nothing is charged, so nothing is
@@ -11217,6 +11256,7 @@ function model3dReferencePort(n){
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
+  if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
@@ -11246,8 +11286,9 @@ function missingVideoInput(n){
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
 // an earlier step still has to name it.
 function stepProblem(n, card){
+  if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card));
   const problem = card ? cardProblem(card) : linkProblem(n, null, graph.links, byId);
-  return problem ? liveNodeLabel(n).name + ": " + problem : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) : "";
+  return problem ? (n.type==="cleanvoice" ? problem : liveNodeLabel(n).name + ": " + problem) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) : "";
 }
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
@@ -13633,14 +13674,19 @@ function maskToSource(maskUrl, sourceUrl){
       m.onload = ()=>{
         const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
         const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
-        // A cutout has colors and see-through parts: its shape is the mask. Brush strokes are white already.
+        // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
+        // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
         ctx.drawImage(m, ...all);
-        const px = ctx.getImageData(...all).data; let clear = false, colored = false;
-        for(let i=0; i<px.length && !(clear && colored); i+=4){
+        const px = ctx.getImageData(...all).data; let clear = false, white = true, seen = 0, hued = 0, dark = 255, light = 0;
+        for(let i=0; i<px.length; i+=4){
+          const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
           if(px[i+3]<250) clear = true;
-          if(px[i+3] && Math.min(px[i], px[i+1], px[i+2])<250) colored = true;
+          if(px[i+3] && lo<250) white = false;
+          if(px[i+3]<32) continue;
+          seen++; if(hi-lo>24) hued++;
+          if(hi<dark) dark = hi; if(lo>light) light = lo;
         }
-        const cutout = clear && colored;
+        const cutout = clear && !white && (hued>seen/100 || light-dark<96);
         if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
         ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
         if(!cutout) ctx.drawImage(m, ...all);           // white strokes = repaint
@@ -17674,14 +17720,19 @@ async function runGroup(seedIds, ctx){
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
         const wiredModel = modelLink && String(byId(modelLink.from.node).out[modelLink.from.port]).trim();
-        const picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n;
+        let picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n, unread = false;
         if(modelLink && n.type==="model3d"){   // its views in the order of the model this run named
           if(!catItem("model3d", wiredModel)) await ensureModel3dCatalog();
           const places = viewPorts(picked);
           activeLinks = activeLinks.map(l=> places.has(l) ? { ...l, to:{ ...l.to, port:places.get(l) } } : l);
         }
+        const texts = typeof isSettingPort!=="function" ? [] : activeLinks.filter(l=> isSettingPort(n.type, l.to.port)).map(l=> [l.to.port, byId(l.from.node).out[l.from.port]]);
+        if(texts.length){   // the ports and what the step needs can depend on these
+          picked = { ...picked, fields:{ ...picked.fields } };
+          unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
+        }
         const refused = activeLinks.map(l=> refusedWire(picked, l.to.port)).find(Boolean);
-        const lacking = refused || (modelLink && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model
+        const lacking = refused || (picked!==n && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings
         if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};
         for(const port of t.inputs){

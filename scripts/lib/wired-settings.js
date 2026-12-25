@@ -1,6 +1,6 @@
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -146,6 +146,26 @@ function sureSettings(type, id, links, find){
     if(String(text ?? "").trim()) out[l.to.port] = text;
   }
   return out;
+}
+// A step as its run will find it, with the texts that are sure to arrive filled in. waits: the options of the model that an earlier
+// step still has to write. kit: as for fillWiredSettings.
+function settledStep(n, links, find, kit){
+  const sure = sureSettings(n.type, n.id, links, find), fields = { ...n.fields };
+  if(kit.known) fillWiredSettings(n.type, fields, sure, kit);
+  return { ...n, fields, waits:links.filter(l=> l.to.node===n.id && l.to.port.startsWith("modelOpts.") && !(l.to.port in sure) && !leftEmpty(find(l.from.node))).map(l=> l.to.port.slice(10)) };
+}
+// What stops a step whatever an earlier step still writes into its options (n.waits), or "": the saved value and every choice they have
+// are tried (a Decide can leave the saved one as it is).
+// test(n) gives the sentence that stops the step, or "". it: the catalog entry of its model.
+function sureProblem(n, it, test){
+  let all = [n.fields.modelOpts];
+  for(const key of it ? n.waits : []){
+    const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
+    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+    if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
+  }
+  const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
+  return said.every(Boolean) ? said[0] : "";
 }
 // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
 const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));

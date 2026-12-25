@@ -209,7 +209,7 @@ async function browser() {
       // A model that lists audio_url and modes ("cover" is out of range on purpose), and one that lists nothing ("short2").
       ["cover", "remix", { model: "t/modes", prompt: "cover", strength: 7, repainting_start: 5 }, { audio: "song" }], ["patch", "remix", { model: "t/modes", prompt: "patch", music_mode: "repaint", repainting_start: 5, repainting_end: 9 }, { audio: "song" }],
       ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
-      ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }],
+      ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }], ["gone", "soundtrack", {}, { video: "clip", audio: "dead" }],
       // What went wrong, and something that helps: a file the browser can't download, a video too large to send, no sound, a 3D picture used as a video.
       ["stills", "vframes", { frames: 1 }, { video: "hidden" }], ["joined", "combine", {}, { vid1: "hidden", vid2: "clip" }], ["resized", "resize", { mode: "fit", width: 9, height: 9 }, { image: "picture" }],
       ["watched", "llm", { model: "t/eyes", prompt: "watched" }, { video: "big" }], ["silent", "extractaudio", { start: 0, length: "" }, { video: "big" }],
@@ -282,6 +282,7 @@ async function browser() {
       spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 42728); spoken("preset", { model, voice: "amy" });
       spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url }); spoken("empty", { model: "t/clone", voice: "amy" });
       ok(/couldn’t download this sound.*Save the sound and add it/.test(view.mute.error), "a song that doesn't download says what to do" + say("mute"));
+      ok(/link doesn’t work any more.*HTTP 404/.test(view.gone.error), "a song whose link has expired isn't blamed on its site" + say("gone"));
     };
     const results = async (where, start, look, refuse) => {
       for (let round = 1; round <= 4; round++) {

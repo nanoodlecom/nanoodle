@@ -17852,17 +17852,21 @@ window.NoodleApp = (function () {
   // An optional input that was left empty brings nothing, so its wires don't count.
   const leftEmpty = (src)=> !!src && /^([av]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "texture", "url"].some(k=> src.fields[k]);
   // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-  function givesFile(src){
+  function givesFile(src, links, byId){
+    if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included
+      const into = (port)=> links.filter(l=> l.to.node===src.id && l.to.port===port).map(l=> byId(l.from.node)), clips = into("video"), above = links.filter(l=> l.to.node!==src.id);
+      return parseFloat(src.fields.start)>=0.01 && !into("start").length || clips.length>0 && clips.every(clip=> clip && givesFile(clip, above, byId));
+    }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|trimvideo|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
   }
   const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
   const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
   // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
   function linkProblem(n, it, links, byId){
     const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-    const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(givesFile); };
+    const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
     if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
     if(!it) return "";
     if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
@@ -17933,7 +17937,7 @@ window.NoodleApp = (function () {
   function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
   // ---------- a text wire into a setting ----------
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
   // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
   // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
   // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -18079,6 +18083,26 @@ window.NoodleApp = (function () {
       if(String(text ?? "").trim()) out[l.to.port] = text;
     }
     return out;
+  }
+  // A step as its run will find it, with the texts that are sure to arrive filled in. waits: the options of the model that an earlier
+  // step still has to write. kit: as for fillWiredSettings.
+  function settledStep(n, links, find, kit){
+    const sure = sureSettings(n.type, n.id, links, find), fields = { ...n.fields };
+    if(kit.known) fillWiredSettings(n.type, fields, sure, kit);
+    return { ...n, fields, waits:links.filter(l=> l.to.node===n.id && l.to.port.startsWith("modelOpts.") && !(l.to.port in sure) && !leftEmpty(find(l.from.node))).map(l=> l.to.port.slice(10)) };
+  }
+  // What stops a step whatever an earlier step still writes into its options (n.waits), or "": the saved value and every choice they have
+  // are tried (a Decide can leave the saved one as it is).
+  // test(n) gives the sentence that stops the step, or "". it: the catalog entry of its model.
+  function sureProblem(n, it, test){
+    let all = [n.fields.modelOpts];
+    for(const key of it ? n.waits : []){
+      const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
+      if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+      if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
+    }
+    const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
+    return said.every(Boolean) ? said[0] : "";
   }
   // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
   const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
@@ -19581,13 +19605,18 @@ function imgExtra(n){
     // answers with Access-Control-Allow-Origin:*, a crossOrigin="anonymous" element paints to a canvas
     // untainted (toDataURL / captureStream) and mixes through Web Audio with NO byte fetch.
     // Every caller sets crossOrigin, so hand the raw URL through when we can't buffer it.
+    let blob;
     try{
       const r = await fetchFile(url);
       if(!r.ok) throw new Error("HTTP " + r.status);
-      const blob = await r.blob();
-      const o = URL.createObjectURL(blob);
-      return { src:o, revoke:()=> URL.revokeObjectURL(o) };
-    }catch(e){ return { src:url, revoke:null }; }
+      blob = await r.blob();
+    }catch(e){
+      if(e?.name==="AbortError") throw e;
+      if(/HTTP \d/.test(e?.message)) throw mediaFetchError(url, e);   // the site answered: this link has no file for an element either
+      return { src:url, revoke:null };
+    }
+    const o = URL.createObjectURL(blob);
+    return { src:o, revoke:()=> URL.revokeObjectURL(o) };
   }
   function loadVideoMeta(src){
     return new Promise((res, rej)=>{
@@ -20109,7 +20138,7 @@ function imgExtra(n){
     const from = voiceSampleSources(n, links, byId);
     if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
     if(!spec) return say(VOICE_REFUSED);
-    return spec.link && from.every(givesFile) ? say(VOICE_LINK_ONLY) : "";
+    return spec.link && from.every(src=> givesFile(src, links, byId)) ? say(VOICE_LINK_ONLY) : "";
   }
   // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
   // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
@@ -20530,14 +20559,19 @@ return "image/png";
         m.onload = ()=>{
           const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
           const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
-          // A cutout has colors and see-through parts: its shape is the mask. Brush strokes are white already.
+          // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
+          // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
           ctx.drawImage(m, ...all);
-          const px = ctx.getImageData(...all).data; let clear = false, colored = false;
-          for(let i=0; i<px.length && !(clear && colored); i+=4){
+          const px = ctx.getImageData(...all).data; let clear = false, white = true, seen = 0, hued = 0, dark = 255, light = 0;
+          for(let i=0; i<px.length; i+=4){
+            const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
             if(px[i+3]<250) clear = true;
-            if(px[i+3] && Math.min(px[i], px[i+1], px[i+2])<250) colored = true;
+            if(px[i+3] && lo<250) white = false;
+            if(px[i+3]<32) continue;
+            seen++; if(hi-lo>24) hued++;
+            if(hi<dark) dark = hi; if(lo>light) light = lo;
           }
-          const cutout = clear && colored;
+          const cutout = clear && !white && (hued>seen/100 || light-dark<96);
           if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
           ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
           if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
@@ -22840,11 +22874,6 @@ const PROMPT_CAPS = {
     if(invalidWire) throw new Error(invalidWire);
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
-    for(const id of ids){
-      const n = byId(id), problem = n && await stepProblem(n, await plannedModel(graph, n), graph.links, byId);
-      if(problem) throw new Error(problem);
-    }
-    checkStopped();
     if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
       const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
       const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
@@ -22856,6 +22885,12 @@ const PROMPT_CAPS = {
         || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
+    for(const id of ids){
+      const n = byId(id), model = n && await plannedModel(graph, n);
+      const problem = n && await stepProblem(await plannedStep(graph, n, model), model, graph.links, byId);
+      if(problem) throw new Error(problem);
+    }
+    checkStopped();
     for(const id of ids){
       const problem = documentProblem(byId(id), graph.links.filter(l=> ids.has(l.to.node)));
       if(problem) throw new Error(problem);
@@ -23035,7 +23070,8 @@ const PROMPT_CAPS = {
             const wrong = Object.values(fillWiredSettings(n.type, rn.fields, settings, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
             if(wrong) throw new Error(wrong);
           }
-          const late = fieldOverrides.model!=null && !(await plannedModel(graph, n)) && await stepProblem(rn, rn.fields.model, activeLinks, byId);   // the check before the run could not know this model
+          const late = (Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings
+            && await stepProblem(rn, rn.fields.model, activeLinks, byId);
           if(late) throw new Error(late);
           if(VIDEO_EXTRA_PORTS[n.type]){
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp);
@@ -23551,6 +23587,14 @@ const PROMPT_CAPS = {
     const out = await NODE_TYPES[src.type].run(src, {}).catch(()=> null);   // a Choice without options says so in the run
     return !out ? "" : typedFieldStays(n, links[0], src, out) ? n.fields.model : out.text.trim();
   }
+  // The step with that model and the texts that are sure to reach its settings. Its waits are the options that an earlier step still
+  // has to write (twin of what the editor's plannedModel returns).
+  async function plannedStep(graph, n, model){
+    if(!model || typeof isSettingPort!=="function" || !graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return n;
+    const rn = { ...n, fields:{ ...n.fields, model } };
+    if(model!==n.fields.model) await fitWiredModel(rn);
+    return settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model));
+  }
   async function assertReadsDocuments(id){
     if(await chatModelCan(id, "pdf_upload")) return;
     const m = await rawCatItem("chat", id);
@@ -23691,25 +23735,24 @@ const PROMPT_CAPS = {
   // What this step can't run with, as far as its model and its wires can tell before any step has run, or "" (twin of the editor's
   // refusedWire, cardProblem and missingVideoInput). model: the one it will use, or "" while an earlier step still has to name it.
   async function stepProblem(n, model, links, byId){
-    const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && name + ": " + text;
+    const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && n.type!=="cleanvoice" ? name + ": " + text : text;   // that one starts with the name
     if(!/^(image|video|audio)$/.test(kind)) return "";
     let m = null; if(model) try{ m = await rawCatItem(kind, model); }catch(e){}
     if(!m) return named(linkProblem(n, null, links, byId));
-    const video = !!VIDEO_EXTRA_PORTS[n.type], opts = n.fields.modelOpts, label = m.name || m.id;
+    const video = !!VIDEO_EXTRA_PORTS[n.type], label = m.name || m.id;
     const it = video ? videoEntry(m) : { id:m.id, name:m.name, params:m.supported_parameters || {} };
     const wired = links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node))).map(l=> l.to.port);
-    if(video) for(const port of wired){
-      const refused = (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background|keyframe)$/.test(port))
-        && wireRefusal(videoPortCap(n.type, it, opts, port), port, name, label, modelPortName(port), videoPortType(port));
-      if(refused) return refused;
-    }
+    const refusedWire = (n, port)=> (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background|keyframe)$/.test(port))
+      && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), port, name, label, modelPortName(port), videoPortType(port)) || "";
+    const either = (test)=> n.waits?.length ? sureProblem(n, it, test) : test(n);
+    if(video) for(const port of wired){ const refused = either(n=> refusedWire(n, port)); if(refused) return refused; }
     const need = lackedInput({ needs:kind==="video" ? videoNeeds(m) : kind==="image" ? imageNeeds(m) : [] }, { image:"gen", edit:"edit", tvideo:"t2v", ivideo:"i2v", vedit:"v2v" }[n.type]);
     if(need && need!=="quote") return named(lackedText(need, NODE_TYPES[Object.keys(NODE_TYPES).find(type=> SETTING_MODEL_KIND[type]===kind && modelSuits(type, m))]?.title));
     const roles = n.type==="edit" && IMG_INPUT_ROLES[m.id];
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));
-    return (video ? videoInputError(n.type, it, opts, Object.fromEntries(wired.map(port=> [port, true])), name, label) : "")
-      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId);
+    return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label) : "")
+      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId));
   }
   const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note);
   async function modelAllowsBackground(model){
@@ -24022,6 +24065,8 @@ const PROMPT_CAPS = {
   }
   // Background removers, restorers and erasers work from the picture alone (twin of the editor's). raw = the catalog item, or null.
   const takesNoPrompt = (raw)=> raw?.supported_parameters?.prompt_length?.status==="not_applicable";
+  // Can this Edit step run on a blank instruction?
+  const promptUnneeded = async (n)=> promptOptional(n.fields) || takesNoPrompt(await rawCatItem("image", n.fields.model));
   function withImageKnobs(extra, n, raw){
     extra = Object.assign({}, extra || {});
     var kx = imageKnobExtra(n && n.fields, raw && imageKnobSpec(raw.supported_parameters)), k;
@@ -27358,7 +27403,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -29776,9 +29821,12 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound)
-        || (n?.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !APP_STATE.graph.links.some(l=> l.to?.node===n.id && l.to.port==="prompt")))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
+    // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
+    const shown = APP_STATE.graph;
+    if(agent && !agent.hidden) for(const n of shown.nodes) if(n.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !shown.links.some(l=> l.to?.node===n.id && l.to.port==="prompt"))
+      NoodleApp.promptUnneeded(n).then(yes=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; }, ()=>{});
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
