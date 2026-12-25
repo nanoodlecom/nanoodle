@@ -20,6 +20,8 @@ export const letteringPorts = [
   { type: "decide", port: "img1", fields: { model: "cloudflare/clef", mode: "yesno", question: "Is the word spelled right?" }, pixels: true },
   { type: "resize", port: "image", fields: { mode: "crop", width: "1024", height: "576" }, pixels: true, free: true },
   { type: "qr", port: "image", fields: { text: "nanoodle.com" }, pixels: true, free: true },
+  { type: "composite", port: "image2", fields: { layout: "layer", scale: "60" }, also: { image: "image" }, pixels: true, free: true },
+  { type: "mask", port: "image", fields: { from: "brightness" }, pixels: true, free: true },
   { type: "lettering", port: "background", fields: { text: "Hill" }, pixels: true, free: true },
   { type: "vlettering", port: "background", fields: { text: "Hill", duration: "1", aspect: "1:1" }, pixels: true, free: true },
   { type: "vlettering", port: "material", fields: { text: "Hill", duration: "1", aspect: "1:1" }, pixels: true, free: true },

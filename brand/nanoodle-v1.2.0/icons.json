@@ -99,6 +99,16 @@
       "kind": "image",
       "path": "M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"
     },
+    "mask": {
+      "label": "Mask",
+      "kind": "image",
+      "path": "M6 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 6 3ZM12 7A5 5 0 0 1 12 17ZM12 7A5 5 0 0 0 12 17"
+    },
+    "composite": {
+      "label": "Composite images",
+      "kind": "image",
+      "path": "M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"
+    },
     "lettering": {
       "label": "Lettering",
       "kind": "image",
@@ -173,6 +183,16 @@
       "label": "Speech",
       "kind": "audio",
       "path": "M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"
+    },
+    "mixaudio": {
+      "label": "Mix audio",
+      "kind": "audio",
+      "path": "M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"
+    },
+    "trimvideo": {
+      "label": "Trim video",
+      "kind": "video",
+      "path": "M8 5H16V19H8ZM5 5H3V19H5M19 5H21V19H19M10.5 9V15L14.5 12Z"
     },
     "trim": {
       "label": "Trim audio",

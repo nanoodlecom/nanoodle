@@ -14287,6 +14287,78 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Mask":{es:"Máscara",fr:"Masque",de:"Maske",pt:"Máscara",ja:"マスク"},
+  "White is":{es:"Blanco es",fr:"Blanc :",de:"Weiß ist",pt:"Branco é",ja:"白にする部分"},
+  "What is solid":{es:"Lo opaco",fr:"Ce qui est opaque",de:"Was deckend ist",pt:"O que é opaco",ja:"不透明な部分"},
+  "What is bright":{es:"Lo claro",fr:"Ce qui est clair",de:"Was hell ist",pt:"O que é claro",ja:"明るい部分"},
+  "Cut-off (%)":{es:"Umbral (%)",fr:"Seuil (%)",de:"Schwelle (%)",pt:"Limite (%)",ja:"しきい値（%）"},
+  "Grow the white (px)":{es:"Ampliar el blanco (px)",fr:"Élargir le blanc (px)",de:"Weiß erweitern (px)",pt:"Ampliar o branco (px)",ja:"白を広げる（px）"},
+  "Swap black and white":{es:"Intercambiar blanco y negro",fr:"Inverser le noir et le blanc",de:"Schwarz und Weiß tauschen",pt:"Trocar preto e branco",ja:"白と黒を入れ替える"},
+  "This picture has no see-through parts. Connect a cutout, or go by brightness instead.":{es:"Esta imagen no tiene partes transparentes. Conecta un recorte o usa el brillo.",fr:"Cette image n’a pas de parties transparentes. Reliez une image détourée ou utilisez la luminosité.",de:"Dieses Bild hat keine durchsichtigen Teile. Verbinde ein freigestelltes Bild oder nimm die Helligkeit.",pt:"Esta imagem não tem partes transparentes. Conecte um recorte ou use o brilho.",ja:"この画像には透明な部分がありません。切り抜き画像をつなぐか、明るさを使ってください。"},
+  "Nothing is white in this mask. Change the cut-off, or swap black and white.":{es:"No hay nada blanco en esta máscara. Cambia el umbral o intercambia blanco y negro.",fr:"Rien n’est blanc dans ce masque. Changez le seuil ou inversez le noir et le blanc.",de:"In dieser Maske ist nichts weiß. Ändere die Schwelle oder tausche Schwarz und Weiß.",pt:"Não há nada branco nesta máscara. Mude o limite ou troque preto e branco.",ja:"このマスクには白い部分がありません。しきい値を変えるか、白と黒を入れ替えてください。"},
+  "Connect a picture.":{es:"Conecta una imagen.",fr:"Reliez une image.",de:"Verbinde ein Bild.",pt:"Conecte uma imagem.",ja:"画像をつないでください。"},
+  "Use a full link that starts with https://.":{es:"Usa un enlace completo que empiece por https://.",fr:"Utilisez un lien complet qui commence par https://.",de:"Gib einen vollständigen Link an, der mit https:// beginnt.",pt:"Use um link completo que comece com https://.",ja:"https:// で始まる完全なリンクを入力してください。"},
+  "Only your own computer or network can open this link. Use a public one.":{es:"Solo tu propio ordenador o tu red pueden abrir este enlace. Usa uno público.",fr:"Seul votre ordinateur ou votre réseau peut ouvrir ce lien. Utilisez un lien public.",de:"Diesen Link kann nur dein eigener Computer oder dein Netzwerk öffnen. Nimm einen öffentlichen.",pt:"Só o seu computador ou a sua rede consegue abrir este link. Use um público.",ja:"このリンクを開けるのは自分のパソコンかネットワークだけです。公開リンクを使ってください。"},
+  "Couldn’t open a file at this link. Use the address of the file itself, not of a web page.":{es:"No se pudo abrir un archivo en este enlace. Usa la dirección del propio archivo, no la de una página web.",fr:"Impossible d’ouvrir un fichier à ce lien. Utilisez l’adresse du fichier lui-même, pas celle d’une page web.",de:"Unter diesem Link ließ sich keine Datei öffnen. Nimm die Adresse der Datei selbst, nicht die einer Webseite.",pt:"Não foi possível abrir um arquivo neste link. Use o endereço do próprio arquivo, não o de uma página.",ja:"このリンクではファイルを開けませんでした。ウェブページではなく、ファイル自体のアドレスを使ってください。"},
+  "This site doesn’t let the browser show the picture. Models can still open the link.":{es:"Este sitio no deja que el navegador muestre la imagen. Los modelos sí pueden abrir el enlace.",fr:"Ce site n’autorise pas le navigateur à afficher l’image. Les modèles peuvent quand même ouvrir le lien.",de:"Diese Website lässt den Browser das Bild nicht anzeigen. Modelle können den Link trotzdem öffnen.",pt:"Este site não deixa o navegador mostrar a imagem. Os modelos ainda conseguem abrir o link.",ja:"このサイトの画像はブラウザに表示できません。モデルはリンクを開けます。"},
+  "or a public link":{es:"o un enlace público",fr:"ou un lien public",de:"oder ein öffentlicher Link",pt:"ou um link público",ja:"または公開リンク"},
+  "Trim video":{es:"Recortar vídeo",fr:"Rogner la vidéo",de:"Video zuschneiden",pt:"Cortar vídeo",ja:"動画をトリム"},
+  "Size":{es:"Tamaño",fr:"Taille",de:"Größe",pt:"Tamanho",ja:"サイズ"},
+  "Small enough to send (3 MB)":{es:"Lo bastante pequeño para enviar (3 MB)",fr:"Assez petite pour l’envoi (3 Mo)",de:"Klein genug zum Senden (3 MB)",pt:"Pequeno o bastante para enviar (3 MB)",ja:"送信できる大きさ (3 MB)"},
+  "Keep the size":{es:"Conservar el tamaño",fr:"Garder la taille",de:"Größe behalten",pt:"Manter o tamanho",ja:"サイズを変えない"},
+  "Up to 1920 px":{es:"Hasta 1920 px",fr:"Jusqu’à 1920 px",de:"Bis 1920 px",pt:"Até 1920 px",ja:"最大 1920 px"},
+  "Up to 1280 px":{es:"Hasta 1280 px",fr:"Jusqu’à 1280 px",de:"Bis 1280 px",pt:"Até 1280 px",ja:"最大 1280 px"},
+  "Up to 854 px":{es:"Hasta 854 px",fr:"Jusqu’à 854 px",de:"Bis 854 px",pt:"Até 854 px",ja:"最大 854 px"},
+  "Up to 640 px":{es:"Hasta 640 px",fr:"Jusqu’à 640 px",de:"Bis 640 px",pt:"Até 640 px",ja:"最大 640 px"},
+  "trimming the video…":{es:"recortando el vídeo…",fr:"découpe de la vidéo…",de:"Video wird gekürzt…",pt:"cortando o vídeo…",ja:"動画をトリム中…"},
+  "This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.":{es:"Es demasiado grande para enviarlo (unos 4 MB como máximo). Reduce el vídeo con Recortar vídeo o corta el sonido con Recortar audio y vuelve a ejecutar.",fr:"C’est trop volumineux pour l’envoi (4 Mo environ au maximum). Réduisez la vidéo avec Rogner la vidéo ou coupez le son avec Rogner l’audio, puis relancez.",de:"Das ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere ein Video mit „Video zuschneiden“ oder kürze einen Ton mit „Audio zuschneiden“ und starte erneut.",pt:"Isto é grande demais para enviar (cerca de 4 MB no máximo). Diminua o vídeo com Cortar vídeo ou corte o som com Cortar áudio e execute de novo.",ja:"大きすぎて送れません（最大約4 MB）。動画は「動画をトリム」で小さくし、音声は「音声をトリム」で短くしてから、もう一度実行してください。"},
+  "This browser can’t trim videos. Use a current version of Chrome, Edge or Safari.":{es:"Este navegador no puede recortar vídeos. Usa una versión actual de Chrome, Edge o Safari.",fr:"Ce navigateur ne peut pas couper de vidéos. Utilisez une version récente de Chrome, Edge ou Safari.",de:"Dieser Browser kann keine Videos kürzen. Nutze eine aktuelle Version von Chrome, Edge oder Safari.",pt:"Este navegador não consegue cortar vídeos. Use uma versão atual do Chrome, Edge ou Safari.",ja:"このブラウザーでは動画をトリムできません。最新の Chrome、Edge、Safari を使ってください。"},
+  "This part is too long to fit in 3 MB. Choose a shorter length, or another size.":{es:"Este fragmento es demasiado largo para caber en 3 MB. Elige una duración menor u otro tamaño.",fr:"Cet extrait est trop long pour tenir dans 3 Mo. Choisissez une durée plus courte ou une autre taille.",de:"Dieser Abschnitt ist zu lang für 3 MB. Wähle eine kürzere Länge oder eine andere Größe.",pt:"Este trecho é longo demais para caber em 3 MB. Escolha uma duração menor ou outro tamanho.",ja:"この部分は長すぎて3 MBに収まりません。長さを短くするか、別のサイズを選んでください。"},
+  "Couldn’t download this video. Save it to your device and add it with a Video input.":{es:"No se pudo descargar este vídeo. Guárdalo en tu dispositivo y añádelo con una Entrada de vídeo.",fr:"Impossible de télécharger cette vidéo. Enregistrez-la sur votre appareil et ajoutez-la avec une Entrée vidéo.",de:"Dieses Video konnte nicht heruntergeladen werden. Speichere es auf deinem Gerät und füge es über eine Video-Eingabe hinzu.",pt:"Não foi possível baixar este vídeo. Salve-o no seu dispositivo e adicione-o com uma Entrada de vídeo.",ja:"この動画をダウンロードできませんでした。端末に保存して、動画入力から追加してください。"},
+  "The start is after the end of this video.":{es:"El inicio queda después del final de este vídeo.",fr:"Le début se trouve après la fin de cette vidéo.",de:"Der Start liegt hinter dem Ende dieses Videos.",pt:"O início fica depois do fim deste vídeo.",ja:"開始位置がこの動画の終わりより後です。"},
+  "The result would be longer than 10 minutes. Choose a shorter length.":{es:"El resultado duraría más de 10 minutos. Elige una duración menor.",fr:"Le résultat durerait plus de 10 minutes. Choisissez une durée plus courte.",de:"Das Ergebnis wäre länger als 10 Minuten. Wähle eine kürzere Länge.",pt:"O resultado passaria de 10 minutos. Escolha uma duração menor.",ja:"結果が10分を超えます。長さを短くしてください。"},
+  "Couldn’t read this video’s sound. Save it as an MP4 file and try again.":{es:"No se pudo leer el sonido de este vídeo. Guárdalo como archivo MP4 y vuelve a intentarlo.",fr:"Impossible de lire le son de cette vidéo. Enregistrez-la en MP4 et réessayez.",de:"Der Ton dieses Videos konnte nicht gelesen werden. Speichere es als MP4-Datei und versuche es erneut.",pt:"Não foi possível ler o som deste vídeo. Salve-o como arquivo MP4 e tente de novo.",ja:"この動画の音声を読み込めませんでした。MP4 ファイルとして保存して、もう一度試してください。"},
+  "This browser can’t shorten this video’s sound. Use a current version of Chrome or Edge.":{es:"Este navegador no puede acortar el sonido de este vídeo. Usa una versión actual de Chrome o Edge.",fr:"Ce navigateur ne peut pas raccourcir le son de cette vidéo. Utilisez une version récente de Chrome ou Edge.",de:"Dieser Browser kann den Ton dieses Videos nicht kürzen. Nutze eine aktuelle Version von Chrome oder Edge.",pt:"Este navegador não consegue encurtar o som deste vídeo. Use uma versão atual do Chrome ou Edge.",ja:"このブラウザーではこの動画の音声を短くできません。最新の Chrome か Edge を使ってください。"},
+  "Keep this tab in front while the video is trimmed, then run it again.":{es:"Mantén esta pestaña a la vista mientras se recorta el vídeo y vuelve a ejecutarlo.",fr:"Gardez cet onglet au premier plan pendant la découpe, puis relancez.",de:"Lass diesen Tab im Vordergrund, während das Video gekürzt wird, und starte erneut.",pt:"Deixe esta aba à frente enquanto o vídeo é cortado e execute de novo.",ja:"動画をトリムしている間はこのタブを前面に表示したまま、もう一度実行してください。"},
+  "Couldn’t read this video.":{es:"No se pudo leer este vídeo.",fr:"Impossible de lire cette vidéo.",de:"Dieses Video konnte nicht gelesen werden.",pt:"Não foi possível ler este vídeo.",ja:"この動画を読み込めませんでした。"},
+  "Mix audio":{es:"Mezclar audio",fr:"Mixer l’audio",de:"Audio mischen",pt:"Misturar áudio",ja:"音声をミックス"},
+  "Play them":{es:"Reproducir",fr:"Lecture",de:"Abspielen",pt:"Reproduzir",ja:"再生のしかた"},
+  "Together":{es:"A la vez",fr:"Ensemble",de:"Gleichzeitig",pt:"Juntos",ja:"同時"},
+  "One after another":{es:"Uno tras otro",fr:"À la suite",de:"Nacheinander",pt:"Um após o outro",ja:"順番に"},
+  "mixing the sound…":{es:"mezclando el sonido…",fr:"mixage du son…",de:"Ton wird gemischt…",pt:"misturando o som…",ja:"音声をミックス中…"},
+  "This browser can’t edit sound. Use a current version of Chrome, Edge, Firefox or Safari.":{es:"Este navegador no puede editar sonido. Usa una versión actual de Chrome, Edge, Firefox o Safari.",fr:"Ce navigateur ne peut pas modifier le son. Utilisez une version récente de Chrome, Edge, Firefox ou Safari.",de:"Dieser Browser kann keinen Ton bearbeiten. Nutze eine aktuelle Version von Chrome, Edge, Firefox oder Safari.",pt:"Este navegador não consegue editar som. Use uma versão atual do Chrome, Edge, Firefox ou Safari.",ja:"このブラウザーでは音声を編集できません。最新の Chrome、Edge、Firefox、Safari を使ってください。"},
+  "Couldn’t download one of the sounds. Save it to your device and add it with an Audio input.":{es:"No se pudo descargar uno de los sonidos. Guárdalo en tu dispositivo y añádelo con una Entrada de audio.",fr:"Impossible de télécharger l’un des sons. Enregistrez-le sur votre appareil et ajoutez-le avec une Entrée audio.",de:"Einer der Töne konnte nicht heruntergeladen werden. Speichere ihn auf deinem Gerät und füge ihn über eine Audio-Eingabe hinzu.",pt:"Não foi possível baixar um dos sons. Salve-o no seu dispositivo e adicione-o com uma Entrada de áudio.",ja:"音声の1つをダウンロードできませんでした。端末に保存して、音声入力から追加してください。"},
+  "Couldn’t read one of the sounds. Use an MP3 or WAV file.":{es:"No se pudo leer uno de los sonidos. Usa un archivo MP3 o WAV.",fr:"Impossible de lire l’un des sons. Utilisez un fichier MP3 ou WAV.",de:"Einer der Töne konnte nicht gelesen werden. Nutze eine MP3- oder WAV-Datei.",pt:"Não foi possível ler um dos sons. Use um arquivo MP3 ou WAV.",ja:"音声の1つを読み込めませんでした。MP3 か WAV のファイルを使ってください。"},
+  "Connect at least one sound.":{es:"Conecta al menos un sonido.",fr:"Connectez au moins un son.",de:"Verbinde mindestens einen Ton.",pt:"Conecte pelo menos um som.",ja:"音声を1つ以上つないでください。"},
+  "The result would be longer than 20 minutes. Use shorter sounds.":{es:"El resultado duraría más de 20 minutos. Usa sonidos más cortos.",fr:"Le résultat durerait plus de 20 minutes. Utilisez des sons plus courts.",de:"Das Ergebnis wäre länger als 20 Minuten. Nutze kürzere Töne.",pt:"O resultado passaria de 20 minutos. Use sons mais curtos.",ja:"結果が20分を超えます。短い音声を使ってください。"},
+  "This video is longer than 20 minutes. Use a shorter one to keep its own sound.":{es:"Este vídeo dura más de 20 minutos. Usa uno más corto para conservar su sonido.",fr:"Cette vidéo dure plus de 20 minutes. Utilisez-en une plus courte pour garder son propre son.",de:"Dieses Video ist länger als 20 Minuten. Nutze ein kürzeres, um seinen Originalton zu behalten.",pt:"Este vídeo tem mais de 20 minutos. Use um mais curto para manter o som dele.",ja:"この動画は20分を超えています。元の音を残すには、短い動画を使ってください。"},
+  "Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.":{es:"No se pudo leer el sonido del vídeo. Desactiva «conservar el sonido del vídeo» o usa un archivo MP4.",fr:"Impossible de lire le son de la vidéo. Désactivez « garder le son de la vidéo » ou utilisez un fichier MP4.",de:"Der Originalton des Videos konnte nicht gelesen werden. Schalte „Originalton des Videos behalten“ aus oder nutze eine MP4-Datei.",pt:"Não foi possível ler o som do vídeo. Desative “manter o som do vídeo” ou use um arquivo MP4.",ja:"動画の元の音を読み込めませんでした。「動画の元の音を残す」をオフにするか、MP4 ファイルを使ってください。"},
+  "Keep the video’s own sound":{es:"Conservar el sonido del vídeo",fr:"Garder le son de la vidéo",de:"Originalton des Videos behalten",pt:"Manter o som do vídeo",ja:"動画の元の音を残す"},
+  "Video volume (%)":{es:"Volumen del vídeo (%)",fr:"Volume de la vidéo (%)",de:"Lautstärke Video (%)",pt:"Volume do vídeo (%)",ja:"動画の音量 (%)"},
+  "New audio volume (%)":{es:"Volumen del audio nuevo (%)",fr:"Volume du nouvel audio (%)",de:"Lautstärke neues Audio (%)",pt:"Volume do novo áudio (%)",ja:"新しい音声の音量 (%)"},
+  "Volume 1 (%)":{es:"Volumen 1 (%)",fr:"Volume 1 (%)",de:"Lautstärke 1 (%)",pt:"Volume 1 (%)",ja:"音量 1 (%)"},
+  "Volume 2 (%)":{es:"Volumen 2 (%)",fr:"Volume 2 (%)",de:"Lautstärke 2 (%)",pt:"Volume 2 (%)",ja:"音量 2 (%)"},
+  "Volume 3 (%)":{es:"Volumen 3 (%)",fr:"Volume 3 (%)",de:"Lautstärke 3 (%)",pt:"Volume 3 (%)",ja:"音量 3 (%)"},
+  "Volume 4 (%)":{es:"Volumen 4 (%)",fr:"Volume 4 (%)",de:"Lautstärke 4 (%)",pt:"Volume 4 (%)",ja:"音量 4 (%)"},
+  "Composite images":{es:"Superponer imágenes",fr:"Superposer des images",de:"Bilder zusammensetzen",pt:"Sobrepor imagens",ja:"画像を重ねる"},
+  "Layout":{es:"Disposición",fr:"Disposition",de:"Anordnung",pt:"Disposição",ja:"配置"},
+  "On top of each other":{es:"Una encima de otra",fr:"L’une sur l’autre",de:"Übereinander",pt:"Uma sobre a outra",ja:"重ねる"},
+  "One under the other":{es:"Una debajo de otra",fr:"L’une sous l’autre",de:"Untereinander",pt:"Uma abaixo da outra",ja:"縦に並べる"},
+  "Side by side":{es:"Una al lado de otra",fr:"Côte à côte",de:"Nebeneinander",pt:"Lado a lado",ja:"横に並べる"},
+  "Grid":{es:"Cuadrícula",fr:"Grille",de:"Raster",pt:"Grade",ja:"グリッド"},
+  "Size (%)":{es:"Tamaño (%)",fr:"Taille (%)",de:"Größe (%)",pt:"Tamanho (%)",ja:"大きさ (%)"},
+  "Left to right (%)":{es:"De izquierda a derecha (%)",fr:"De gauche à droite (%)",de:"Links nach rechts (%)",pt:"Da esquerda para a direita (%)",ja:"左から右 (%)"},
+  "Top to bottom (%)":{es:"De arriba abajo (%)",fr:"De haut en bas (%)",de:"Oben nach unten (%)",pt:"De cima para baixo (%)",ja:"上から下 (%)"},
+  "Empty parts":{es:"Partes vacías",fr:"Parties vides",de:"Leere Stellen",pt:"Partes vazias",ja:"何もない部分"},
+  "See-through":{es:"Transparente",fr:"Transparent",de:"Durchsichtig",pt:"Transparente",ja:"透明"},
+  "Dark":{es:"Oscuro",fr:"Sombre",de:"Dunkel",pt:"Escuro",ja:"暗い色"},
+  "Light":{es:"Claro",fr:"Clair",de:"Hell",pt:"Claro",ja:"明るい色"},
+  "Connect at least two pictures.":{es:"Conecta al menos dos imágenes.",fr:"Connectez au moins deux images.",de:"Verbinde mindestens zwei Bilder.",pt:"Conecte pelo menos duas imagens.",ja:"画像を2枚以上つないでください。"},
+  "Couldn’t read one of the pictures.":{es:"No se pudo leer una de las imágenes.",fr:"Impossible de lire l’une des images.",de:"Eines der Bilder konnte nicht gelesen werden.",pt:"Não foi possível ler uma das imagens.",ja:"画像の1つを読み込めませんでした。"},
+  "Couldn’t download one of the pictures. Save it to your device and add it with an Image input.":{es:"No se pudo descargar una de las imágenes. Guárdala en tu dispositivo y añádela con una Entrada de imagen.",fr:"Impossible de télécharger l’une des images. Enregistrez-la sur votre appareil et ajoutez-la avec une Entrée image.",de:"Eines der Bilder konnte nicht heruntergeladen werden. Speichere es auf deinem Gerät und füge es über eine Bildeingabe hinzu.",pt:"Não foi possível baixar uma das imagens. Salve-a no seu dispositivo e adicione-a com uma Entrada de imagem.",ja:"画像の1つをダウンロードできませんでした。端末に保存して、画像入力から追加してください。"},
+  "The result is too large for this device. Make the pictures smaller with Resize / crop first.":{es:"El resultado es demasiado grande para este dispositivo. Reduce antes las imágenes con Resize / crop.",fr:"Le résultat est trop grand pour cet appareil. Réduisez d’abord les images avec Resize / crop.",de:"Das Ergebnis ist zu groß für dieses Gerät. Verkleinere die Bilder zuerst mit Resize / crop.",pt:"O resultado é grande demais para este dispositivo. Reduza antes as imagens com Resize / crop.",ja:"結果がこの端末には大きすぎます。先に Resize / crop で画像を小さくしてください。"},
+  "The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.":{es:"El resultado superaría los 8192 píxeles. Reduce antes las imágenes con Resize / crop.",fr:"Le résultat dépasserait 8192 pixels. Réduisez d’abord les images avec Resize / crop.",de:"Das Ergebnis wäre größer als 8192 Pixel. Verkleinere die Bilder zuerst mit Resize / crop.",pt:"O resultado passaria de 8192 pixels. Reduza antes as imagens com Resize / crop.",ja:"結果が8192ピクセルを超えます。先に Resize / crop で画像を小さくしてください。"},
+  "Couldn’t load the media tools. Check your connection and run it again.":{es:"No se pudieron cargar las herramientas multimedia. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger les outils multimédias. Vérifiez votre connexion et relancez.",de:"Die Medienwerkzeuge konnten nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar as ferramentas de mídia. Verifique sua conexão e execute de novo.",ja:"メディアツールを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Link or text":{es:"Enlace o texto",fr:"Lien ou texte",de:"Link oder Text",pt:"Link ou texto",ja:"リンクまたはテキスト"},
   "Look":{es:"Aspecto",fr:"Aspect",de:"Aussehen",pt:"Aparência",ja:"見た目"},
   "Place on the picture":{es:"Lugar en la imagen",fr:"Position sur l’image",de:"Platz auf dem Bild",pt:"Posição na imagem",ja:"画像の中の位置"},
@@ -14395,8 +14467,8 @@ window.NoodleApp = (function () {
   "Output":{es:"Salida",fr:"Sortie",de:"Ausgabe",pt:"Saída",ja:"出力"},
   "Render 3D is set to Still image. Set its Output to Video to use its video.":{es:"Render 3D está en «Still image». Cambia su Salida a Vídeo para usar su video.",fr:"Render 3D est réglé sur « Still image ». Mettez sa Sortie sur Vidéo pour utiliser sa vidéo.",de:"Render 3D steht auf „Still image“. Stelle den Ausgang auf Video, um das Video zu nutzen.",pt:"O Render 3D está em “Still image”. Mude a Saída para Vídeo para usar o vídeo dele.",ja:"Render 3Dは「Still image」に設定されています。動画を使うには、出力を動画に変えてください。"},
   "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":{es:"No se encontró en este video ningún sonido que el navegador pueda leer. Si lo hizo un paso de video, revisa su opción de audio.",fr:"Aucun son lisible par le navigateur dans cette vidéo. Si une étape vidéo l’a créée, vérifiez son option audio.",de:"In diesem Video ist kein Ton, den der Browser lesen kann. Wenn ein Video-Schritt es erstellt hat, prüfe dessen Audio-Option.",pt:"Não há neste vídeo nenhum som que o navegador consiga ler. Se uma etapa de vídeo o criou, confira a opção de áudio dela.",ja:"この動画に、ブラウザーで読み取れる音声が見つかりませんでした。動画ステップで作った場合は、そのステップの音声設定を確認してください。"},
-  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Usa un clip más corto o más pequeño, o envía imágenes desde un paso «Vídeo → fotogramas».",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Utilisez un clip plus court ou plus petit, ou envoyez des images depuis une étape « Vidéo → images ».",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Nimm einen kürzeren oder kleineren Clip oder sende Bilder aus einem Schritt „Video → Frames“.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Use um clipe mais curto ou menor, ou envie imagens de uma etapa “Vídeo → quadros”.",ja:"この動画は大きすぎて送れません（上限は約4MB）。短いか小さい動画を使うか、「動画 → フレーム」のステップの画像を送ってください。"},
-  "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Usa un clip más corto o más pequeño.",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Utilisez un clip plus court ou plus petit.",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Nimm einen kürzeren oder kleineren Clip.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Use um clipe mais curto ou menor.",ja:"この動画は大きすぎて送れません（上限は約4MB）。短いか小さい動画を使ってください。"},
+  "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Redúcelo con un paso de Recortar vídeo, o envía imágenes desde un paso «Vídeo → fotogramas».",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Réduisez-la avec une étape Rogner la vidéo, ou envoyez des images depuis une étape « Vidéo → images ».",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere es mit einem Schritt „Video zuschneiden“ oder sende Bilder aus einem Schritt „Video → Frames“.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Diminua-o com uma etapa Cortar vídeo, ou envie imagens de uma etapa “Vídeo → quadros”.",ja:"この動画は大きすぎて送れません（上限は約4MB）。「動画をトリム」のステップで小さくするか、「動画 → フレーム」のステップの画像を送ってください。"},
+  "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Redúcelo con un paso de Recortar vídeo.",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Réduisez-la avec une étape Rogner la vidéo.",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere es mit einem Schritt „Video zuschneiden“.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Diminua-o com uma etapa Cortar vídeo.",ja:"この動画は大きすぎて送れません（上限は約4MB）。「動画をトリム」のステップで小さくしてください。"},
   "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":{es:"Estas imágenes son demasiado grandes para enviarlas (unos 4 MB como máximo). Usa menos imágenes o más pequeñas.",fr:"Ces images sont trop volumineuses pour être envoyées (environ 4 Mo maximum). Utilisez moins d’images ou des images plus petites.",de:"Diese Bilder sind zu groß zum Senden (höchstens etwa 4 MB). Nimm weniger oder kleinere Bilder.",pt:"Estas imagens são grandes demais para enviar (cerca de 4 MB no máximo). Use menos imagens ou imagens menores.",ja:"これらの画像は大きすぎて送れません（上限は約4MB）。枚数を減らすか、小さい画像を使ってください。"},
   "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":{es:"Este audio es demasiado grande para enviarlo (unos 4 MB como máximo). Acórtalo con un paso de Recortar audio.",fr:"Cet audio est trop volumineux pour être envoyé (environ 4 Mo maximum). Raccourcissez-le avec une étape Rogner l’audio.",de:"Dieses Audio ist zu groß zum Senden (höchstens etwa 4 MB). Kürze es mit einem Schritt „Audio zuschneiden“.",pt:"Este áudio é grande demais para enviar (cerca de 4 MB no máximo). Encurte-o com uma etapa de Cortar áudio.",ja:"この音声は大きすぎて送れません（上限は約4MB）。「音声をトリム」のステップで短くしてください。"},
   "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":{es:"El navegador no pudo descargar este archivo. Puede que el sitio donde está no lo permita. Guarda el archivo y añádelo con un paso de carga.",fr:"Le navigateur n’a pas pu télécharger ce fichier. Le site qui l’héberge ne l’autorise peut-être pas. Enregistrez le fichier et ajoutez-le avec une étape d’import.",de:"Der Browser konnte diese Datei nicht herunterladen. Die Website, auf der sie liegt, erlaubt das vielleicht nicht. Speichere die Datei und füge sie mit einem Upload-Schritt hinzu.",pt:"O navegador não conseguiu baixar este arquivo. O site onde ele está pode não permitir isso. Salve o arquivo e adicione-o com uma etapa de envio.",ja:"ブラウザーでこのファイルをダウンロードできませんでした。置かれているサイトが許可していない可能性があります。ファイルを保存し、アップロードのステップで追加してください。"},
@@ -14767,6 +14839,21 @@ window.NoodleApp = (function () {
       window.parent.postMessage({ type:"__api__", mount:window.NOODLE_PREVIEW_MOUNT, credential, id, url, method:opts.method||"GET", headers:h,
                                   body: (opts.body!=null ? String(opts.body) : null),
                                   redirect: opts.redirect || null }, "*");
+    });
+  }
+
+  // Reads a file from the web, like fetch. The app frame on nanoodle.com may not reach other sites (see PREVIEW_CSP), so
+  // there the page around it reads the file: a finished video to trim, or a linked picture.
+  function fetchFile(url, opts){
+    if(window.NOODLE_PREVIEW_MOUNT==null || !/^https:/i.test(url)) return fetch(url, opts);
+    const signal = opts && opts.signal;
+    return new Promise((resolve, reject)=>{
+      if(signal && signal.aborted){ reject(abortError()); return; }
+      const line = new MessageChannel(), end = ()=>{ if(signal) signal.removeEventListener("abort", stop); line.port1.close(); };
+      const stop = ()=>{ line.port1.postMessage("stop"); end(); reject(abortError()); };
+      line.port1.onmessage = (e)=>{ end(); resolve(e.data.blob ? new Response(e.data.blob, { status:e.data.status }) : fetch(url, opts)); };   // a site this app may reach itself, such as its own endpoint
+      if(signal) signal.addEventListener("abort", stop);
+      window.parent.postMessage({ type:"__file__", mount:window.NOODLE_PREVIEW_MOUNT, url:url }, "*", [line.port2]);
     });
   }
 
@@ -16526,7 +16613,7 @@ function imgExtra(n){
     const most = Object.keys(size).reduce((a, b)=> size[b] > size[a] ? b : a);
     return new Error(t(most==="audio" ? "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step."
       : most==="image" ? "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures."
-      : "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip."));
+      : "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step."));
   }
   function mediaRefusedError(url, status){
     return new Error(t("Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.")
@@ -16536,7 +16623,7 @@ function imgExtra(n){
     if(/^data:/.test(url)) return url;
     let blob;
     let status = 0;
-    try{ const r = await fetch(url); blob = await r.blob(); if(!r.ok) status = r.status; }
+    try{ const r = await fetchFile(url); blob = await r.blob(); if(!r.ok) status = r.status; }
     catch(e){ throw mediaFetchError(url, e); }
     if(status) throw mediaRefusedError(url, status);   // an error page is not the file
     return await new Promise((res, rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error("could not read media")); fr.readAsDataURL(blob); });
@@ -16827,6 +16914,12 @@ function imgExtra(n){
     }
     return new Blob([ab], {type:"audio/wav"});
   }
+  async function mediaBytes(url, signal){
+    if(!/^https:/i.test(url)) return window.NanoodleEngine.mediaArrayBuffer(url, signal);
+    const r = await fetchFile(url, { signal });
+    if(!r.ok) throw new Error("could not read media (HTTP " + r.status + ")");
+    return r.arrayBuffer();
+  }
   // Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
   // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
   // the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
@@ -16863,17 +16956,15 @@ function imgExtra(n){
   // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
   async function trimAudioToWavUrl(url, start, len, rate, onLength){
     let arr;
-    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
+    try{ arr = await mediaBytes(url, ABORT?.signal); }
     catch(e){ throw mediaFetchError(url, e); }
     return bytesToWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
   }
   // Extract-audio node: fetch a video's container bytes and let decodeAudioData demux the audio track
-  // out (Chrome demuxes mp4/webm/mov audio). A silent (generated) clip has no track and throws. On the
-  // sealed /play frame the CDN bytes of a REMOTE clip can't be fetched (connect-src) — mediaFetchError
-  // explains that; an uploaded (blob/data) clip works fine, which is the real use of this node.
+  // out (Chrome demuxes mp4/webm/mov audio). A silent (generated) clip has no track and throws.
   async function extractAudioToWavUrl(url, start, len, rate){
     let arr;
-    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
+    try{ arr = await mediaBytes(url, ABORT?.signal); }
     catch(e){ throw mediaFetchError(url, e); }
     return bytesToWavUrl(arr, start, len, rate, t("Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option."));
   }
@@ -16905,16 +16996,13 @@ function imgExtra(n){
   async function toLocalMediaUrl(url){
     if(/^(data:|blob:)/.test(url)) return { src:url, revoke:null };
     // A generated clip lives on the provider CDN (CloudFront). The sandboxed /play app frame seals
-    // connect-src to self/blob/nano-gpt (anti-exfiltration), so fetch()-ing those bytes is CSP-blocked
-    // there — which used to break vframes (last-frame grab) and combine, both of which need the video.
-    // But media-src still allows https:, so a <video> can LOAD the URL, and the CDN answers every origin
-    // (incl. the frame's null origin) with Access-Control-Allow-Origin:* — so a crossOrigin="anonymous"
-    // element paints to a canvas untainted (toDataURL / captureStream) and mixes through Web Audio with
-    // NO byte fetch. Every caller sets crossOrigin, so hand the raw URL through when we can't buffer it.
-    // A standalone (un-sandboxed) export can still fetch a blob for smoother seeking; the sandbox streams
-    // (range requests are supported, so seeking still works). Try the blob, fall back to the raw URL.
+    // connect-src to self/blob/nano-gpt (anti-exfiltration), so there the page around it reads the bytes
+    // (fetchFile). When nobody can, media-src still allows https:, so a <video> can LOAD the URL. If the CDN
+    // answers with Access-Control-Allow-Origin:*, a crossOrigin="anonymous" element paints to a canvas
+    // untainted (toDataURL / captureStream) and mixes through Web Audio with NO byte fetch.
+    // Every caller sets crossOrigin, so hand the raw URL through when we can't buffer it.
     try{
-      const r = await fetch(url);
+      const r = await fetchFile(url);
       if(!r.ok) throw new Error("HTTP " + r.status);
       const blob = await r.blob();
       const o = URL.createObjectURL(blob);
@@ -16989,15 +17077,21 @@ function imgExtra(n){
   // have no CORS, so their bytes can't be captured untainted (silent track): when the track doesn't load,
   // say so with the way out.
   // No backticks (RUNTIME_JS is a String.raw template).
-  async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
+  async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
     const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the Music node’s length so the song fits at the source, or download the song and re-add it through an Audio input node.");
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
     const vh = await toLocalMediaUrl(videoUrl);
-    let ah = null, ac = null, vid = null, el = null;
+    let ah = null, ac = null, vid = null, el = null, track = null;
     try{
       ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
-      const timed = await window.NanoodleEngine.tryTimedSoundtrack(vh.src, ah.src, loop, ABORT?.signal);
+      track = ah.src;
+      if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
+        onProgress && onProgress("mixing the sound…");
+        track = await (await loadMediaTools()).soundtrackMix(vh.src, ah.src, { loop, videoVolume:own.videoVolume, audioVolume:own.audioVolume, signal:ABORT?.signal });
+        loop = false;
+      }
+      const timed = await window.NanoodleEngine.tryTimedSoundtrack(vh.src, track, loop, ABORT?.signal);
       if(timed) return timed;
       const mime = pickVideoMime();
       const meta = await loadVideoMeta(vh.src), W = meta.w, H = meta.h;
@@ -17015,8 +17109,8 @@ function imgExtra(n){
       // silent keep-alive so the audio track never starves (an unfed track collapses pacing +
       // truncates the video) and so a short, non-looped track leaves trailing silence, not a stall.
       const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
-      el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
-      await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(ah.src) ? blocked() : new Error("could not load the audio clip")); el.load(); });
+      el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = track;
+      await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(track) ? blocked() : new Error("could not load the audio clip")); el.load(); });
       try{ ac.createMediaElementSource(el).connect(dest); }
       catch(e){ throw new Error("could not route the audio for muxing"); }
       vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.crossOrigin = "anonymous"; vid.preload = "auto"; vid.src = vh.src;
@@ -17047,6 +17141,7 @@ function imgExtra(n){
     } finally {
       if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch(e){} }
       if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch(e){} }
+      if(track && track!==ah.src) URL.revokeObjectURL(track);
       vh.revoke && vh.revoke(); ah?.revoke?.();
       try{ ac && ac.close(); }catch(e){}
     }
@@ -17591,6 +17686,7 @@ function imgExtra(n){
   }
   // dynamic clip input ports (vid1, vid2, …) on the Combine node — pulled from inp in order
   const VID_PORT_RE = /^vid\d*$/;
+  const AUD_PORT_RE = /^audio\d*$/;   // Mix audio: audio, audio2, …
   function mediaToggle(value, fallback){
     return value == null ? fallback : /^(true|1)$/i.test(String(value));
   }
@@ -17607,7 +17703,7 @@ function imgExtra(n){
   function videoInputPart(url){
     if(typeof url!=="string" || !url) return null;
     if(!/^https:/i.test(url) && url.length > MEDIA_INLINE_MAX)
-      throw new Error(t("This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step."));
+      throw new Error(t("This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step."));
     return { type:"video_url", video_url:{ url } };
   }
   function audioInputPart(url){
@@ -18573,6 +18669,11 @@ return "image/png";
     return window.NoodleQr ? Promise.resolve(window.NoodleQr)
       : import("./vendor/qr/qr.mjs").catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
   }
+  // The builder packs vendor/media-tools into an app that uses it. See packMediaTools.
+  function loadMediaTools(){
+    return window.NoodleMediaTools ? Promise.resolve(window.NoodleMediaTools)
+      : import("./vendor/media-tools/media-tools.mjs").catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
+  }
   // The builder packs vendor/lettering into an app that uses it. See packLettering.
   function loadLettering(){
     return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
@@ -18590,6 +18691,38 @@ return "image/png";
   function sampleInput(value, kind){
     return typeof value==="string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png)$/.test(value)
       ? "https://nanoodle.com/"+value : value;
+  }
+  // A file that is already online. Models open the address themselves, so one that only works on this computer or
+  // network is refused here, before anything is sent.
+  function publicLink(value){
+    let link = null;
+    try{ link = new URL(String(value).trim()); }catch(e){}
+    if(!link || link.protocol!=="https:") throw new Error(t("Use a full link that starts with https://."));
+    const host = link.hostname.replace(/\.$/, "");       // the browser has already turned 2130706433 and 0x7f.1 into 127.0.0.1
+    const own = /^\[/.test(host) ? /^\[(::|f[cd]|fe[89ab])/.test(host)
+      : /^[\d.]+$/.test(host) ? /^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\./.test(host)
+      : !host.includes(".") || /\.(localhost|local|internal|lan|home|corp|home\.arpa)$/.test(host);
+    if(own) throw new Error(t("Only your own computer or network can open this link. Use a public one."));
+    return link.href;
+  }
+  const linkFileError = ()=> new Error(t("Couldn’t open a file at this link. Use the address of the file itself, not of a web page."));
+  // A linked picture comes in here like an upload, so every step can draw it and a large one is made to fit. Where its
+  // site doesn't let this page read it, the link goes on: models can still open it. Sound and video stay links.
+  async function linkedInput(value, kind, signal){
+    const link = publicLink(value);
+    if(kind!=="image") return link;
+    let blob;
+    try{
+      const r = await fetchFile(link, { signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      blob = r.ok && await r.blob();
+    }catch(e){ if(e?.name==="AbortError") throw e; return link; }
+    try{ return await imageFileToDataUrl(blob); }catch(e){ throw linkFileError(); }
+  }
+  // The link an Image, Audio or Video input uses. A file of its own comes first.
+  const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
+  async function inputMedia(n, kind){
+    const link = inputLink(n, kind), value = link ? await linkedInput(link, kind, ABORT?.signal) : n.fields[kind];
+    return sampleInput(kind==="image" ? await fullPicture(value) : value, kind);
   }
 // BEGIN STEP SYMBOLS
 const STEP_SYMBOLS = {
@@ -18609,6 +18742,8 @@ const STEP_SYMBOLS = {
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
   "qr":["image","M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
+  "mask":["image","M6 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 6 3ZM12 7A5 5 0 0 1 12 17ZM12 7A5 5 0 0 0 12 17"],
+  "composite":["image","M4 3H15V8M11 16H4V3M11 9H21V21H11ZM11 18L14.5 14.5L18 18M18 12H18.1"],
   "lettering":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
   "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
@@ -18624,6 +18759,8 @@ const STEP_SYMBOLS = {
   "music":["audio","M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"],
   "remix":["audio","M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"],
   "tts":["audio","M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"],
+  "mixaudio":["audio","M3 6V10M7 4V12M11 6V10M3 16V18M7 14V20M11 16V18M14 8H16Q18 8 18 10V14Q18 16 16 16H14M18 12H22"],
+  "trimvideo":["video","M8 5H16V19H8ZM5 5H3V19H5M19 5H21V19H19M10.5 9V15L14.5 12Z"],
   "trim":["audio","M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"],
   "extractaudio":["audio","M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"],
   "cleanvoice":["audio","M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"],
@@ -18648,15 +18785,15 @@ const STEP_SYMBOLS = {
     },
     upload: {
       em:"📷", title:"Image input", inputs:[], outputs:[{name:"image", type:"image"}],
-      async run(n){ if(!n.fields.image){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await sampleInput(await fullPicture(n.fields.image), "image") }; }
+      async run(n){ if(!n.fields.image && !n.fields.url){ if(optNode(n)) return { image:"" }; throw new Error("no image — upload or capture one first"); } return { image: await inputMedia(n, "image") }; }
     },
     aupload: {
       em:"🎤", title:"Audio input", inputs:[], outputs:[{name:"audio", type:"audio"}],
-      async run(n){ if(!n.fields.audio){ if(optNode(n)) return { audio:"" }; throw new Error("no audio — upload a clip first"); } return { audio: await sampleInput(n.fields.audio, "audio") }; }
+      async run(n){ if(!n.fields.audio && !n.fields.url){ if(optNode(n)) return { audio:"" }; throw new Error("no audio — upload a clip first"); } return { audio: await inputMedia(n, "audio") }; }
     },
     vupload: {
       em:"📹", title:"Video input", inputs:[], outputs:[{name:"video", type:"video"}],
-      async run(n){ if(!n.fields.video){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await sampleInput(n.fields.video, "video") }; }
+      async run(n){ if(!n.fields.video && !n.fields.url){ if(optNode(n)) return { video:"" }; throw new Error("no video — upload a clip first"); } return { video: await inputMedia(n, "video") }; }
     },
     mupload: {
       em:"📦", title:"3D input", inputs:[], outputs:[{name:"model",type:"model3d"}],
@@ -18857,6 +18994,21 @@ const STEP_SYMBOLS = {
         return { image: await resizeCropImage(inp.image, mode, w, h) };
       }
     },
+    mask: {
+      em:"⬜", title:"Mask", inputs:[{name:"image", type:"image"}], outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const M = await loadMediaTools();
+        return { image: await M.mask(inp.image, n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
+      }
+    },
+    composite: {
+      em:"🖇️", title:"Composite images",
+      inputs:[], imageInputs:{multi:true, re:EDIT_IMG_RE}, outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const M = await loadMediaTools();
+        return { image: await M.composite(collectImageInputs(inp, EDIT_IMG_RE), n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
+      }
+    },
     lettering: {
       em:"🪡", title:"Lettering",
       inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}], outputs:[{name:"image", type:"image"}],
@@ -18984,7 +19136,17 @@ const STEP_SYMBOLS = {
         if(!inp.video) throw new Error("no video input");
         if(!inp.audio) throw new Error("no audio input");
         const loop = mediaToggle(n.fields.loop, false);
-        return { video: await muxSoundtrack(inp.video, inp.audio, loop, onProgress) };
+        return { video: await muxSoundtrack(inp.video, inp.audio, loop, onProgress, mediaToggle(n.fields.keepSound, false) && n.fields) };
+      }
+    },
+    trimvideo: {
+      em:"🎞️", title:"Trim video",
+      inputs:[{name:"video", type:"video"}], outputs:[{name:"video", type:"video"}],
+      async run(n, inp, ctx, onProgress){
+        if(!inp.video) throw new Error("no video input");
+        onProgress && onProgress("trimming the video…");
+        const M = await loadMediaTools();
+        return { video: await M.trimVideo(inp.video, n.fields, { mp4:window.NanoodleEngine.MP4CAT, load:fetchFile, signal:ABORT?.signal }) };
       }
     },
     vlettering: {
@@ -19069,6 +19231,15 @@ const STEP_SYMBOLS = {
     tts: {
       em:"🗣️", title:"Speech", inputs:[], outputs:[{name:"audio", type:"audio"}],
       run: audioRun,
+    },
+    mixaudio: {
+      em:"🎧", title:"Mix audio",
+      inputs:[], audioInputs:true, outputs:[{name:"audio", type:"audio"}],
+      async run(n, inp, ctx, onProgress){
+        const M = await loadMediaTools();
+        onProgress?.("mixing the sound…");
+        return { audio: await M.mixAudio(inp, n.fields, { load:fetchFile, signal:ABORT?.signal }) };
+      }
     },
     trim: {
       em:"✂️", title:"Trim audio",
@@ -19640,8 +19811,8 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration",
-    combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
+    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
     render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -19651,8 +19822,9 @@ const PROMPT_CAPS = {
     if(typeof port!=="string" || !port) return false;
     const t = NODE_TYPES[n.type];
     if(t.inputs?.some(p=>p.name===port)) return true;
-    if(t.imageInputs && (n.type==="edit" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
+    if(t.imageInputs && (typeof t.imageInputs==="object" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
     if(t.videoInputs && VID_PORT_RE.test(port)) return true;
+    if(t.audioInputs && AUD_PORT_RE.test(port)) return true;
     if(isVideoExtraPort(n.type, port)) return true;
     if(t.audioInput && port==="audio") return true;
     if(t.videoInput && port==="video") return true;
@@ -19891,6 +20063,9 @@ const PROMPT_CAPS = {
         if(t.videoInputs) for(const l of activeLinks){
           if(l.to.node===id && VID_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
         }
+        if(t.audioInputs) for(const l of activeLinks){
+          if(l.to.node===id && AUD_PORT_RE.test(l.to.port)) inp[l.to.port] = wireValue(l);
+        }
         // the single audio port on audio-input chat models → read by run() as inp.audio
         if(t.audioInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="audio") inp.audio = wireValue(l);
@@ -19909,7 +20084,7 @@ const PROMPT_CAPS = {
           if(l.to.node===id && l.to.port==="image") inp.image = wireValue(l);
         }
         if(t.backgroundInput) for(const l of activeLinks){
-          if(l.to.node===id && l.to.port==="background") inp.background = wireValue(l);
+          if(l.to.node===id && l.to.port==="background"){ const src = byId(l.from.node); inp.background = src?.type==="upload" && inputLink(src, "image") || wireValue(l); }   // sent as a link
         }
         // the keyframe port on the vedit node → read by run() as inp.keyframe (twin of the editor); run() re-checks the model.
         if(t.keyframeInput) for(const l of activeLinks){
@@ -19924,6 +20099,7 @@ const PROMPT_CAPS = {
           if(n.type==="decide" && l.to.port==="branch") continue;
           if(imgRe && imgRe.test(l.to.port)) continue;   // image ports aren't text-field overrides
           if(t.videoInputs && VID_PORT_RE.test(l.to.port)) continue;   // clip ports aren't text-field overrides
+          if(t.audioInputs && AUD_PORT_RE.test(l.to.port)) continue;
           if(t.audioInput && l.to.port==="audio") continue;            // the audio port isn't a text-field override
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(isVideoExtraPort(n.type, l.to.port)) continue;            // nor are a video model's extra inputs
@@ -20126,6 +20302,7 @@ const PROMPT_CAPS = {
     if(p==="keyframe") return "Keyframe";
     if(p==="material") return "Material";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="qr"; })) return "Picture";
+    if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="composite" && x.fields.layout==="layer"; })) return "Background";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="vedit"; })) return "Character";
     if(REF_PORT_RE.test(p)) return "Reference " + portIdx(p);
     // Role-ordered edit models: the slot IS the meaning, so name it — including slot 1, which would
@@ -20294,6 +20471,9 @@ const PROMPT_CAPS = {
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     cleanvoice:[{ f:"model", label:"Model", kind:"model" },
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
+    trimvideo:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
+              { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" },
+              { f:"size", label:"Size", kind:"select", options:[["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], def:"send" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1", def:"30" }],
     qr:      [{ f:"look",  label:"Look", kind:"select", options:[["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], def:"snow" },
@@ -20301,6 +20481,15 @@ const PROMPT_CAPS = {
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
+    mask:    [{ f:"from", label:"White is", kind:"select", options:[["transparency","What is solid"],["brightness","What is bright"]], def:"transparency" },
+              { f:"level", label:"Cut-off (%)", kind:"number", min:1, max:100, step:"any", def:"50" },
+              { f:"grow", label:"Grow the white (px)", kind:"number", step:"1", def:"0" },
+              { f:"invert", label:"Swap black and white", kind:"boolean" }],
+    composite:[{ f:"layout", label:"Layout", kind:"select", options:[["layer","On top of each other"],["over","One under the other"],["row","Side by side"],["grid","Grid"]], def:"over" },
+              { f:"scale", label:"Size (%)", kind:"number", min:1, step:"any", def:"50", when:["layout","layer"] },
+              { f:"x", label:"Left to right (%)", kind:"number", step:"any", def:"50", when:["layout","layer"] },
+              { f:"y", label:"Top to bottom (%)", kind:"number", step:"any", def:"50", when:["layout","layer"] },
+              { f:"background", label:"Empty parts", kind:"select", options:[["transparent","See-through"],["dark","Dark"],["light","Light"]], def:"transparent" }],
     lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
               { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
@@ -20322,7 +20511,12 @@ const PROMPT_CAPS = {
     // On-device processing nodes — no model, but their knobs must stay swappable in the app or the
     // authored trim/join/stitch settings become frozen (combine/soundtrack/vframes were missing).
     combine: [{ f:"dedup", label:"Trim duplicate seam frame", kind:"boolean", def:true }],
-    soundtrack:[{ f:"loop", label:"Loop audio to fill video", kind:"boolean", def:false }],
+    soundtrack:[{ f:"loop", label:"Loop audio to fill video", kind:"boolean", def:false },
+              { f:"keepSound", label:"Keep the video’s own sound", kind:"boolean", def:false },
+              { f:"videoVolume", label:"Video volume (%)", kind:"number", min:0, max:400, step:"any", def:"100", when:["keepSound",true] },
+              { f:"audioVolume", label:"New audio volume (%)", kind:"number", min:0, max:400, step:"any", def:"100", when:["keepSound",true] }],
+    mixaudio:[{ f:"mode", label:"Play them", kind:"select", options:[["together","Together"],["sequence","One after another"]], def:"together" },
+              ...[1,2,3,4].map(i=>({ f:"volume"+(i>1?i:""), label:"Volume "+i+" (%)", kind:"number", min:0, max:400, step:"any", def:"100", needs:"audio"+(i>1?i:"") }))],
     vframes: [{ f:"dir", label:"Start from", kind:"select", options:[["end","last frame"],["start","beginning"]], def:"end" },
               { f:"frames", label:"How many frames", kind:"number", min:1, max:MAX_FRAMES, def:"1" },
               { f:"gap", label:"Gap between frames (s)", kind:"number", min:0, step:"0.1", def:"0.5" },
@@ -20364,7 +20558,7 @@ const PROMPT_CAPS = {
         const min = (n.type==="vframes" && s.f==="frames")
           ? Math.max(s.min||1, wiredFramesFloor(graph, n.id)) : s.min;
         out.push({ nodeId:n.id, field:s.f, label:s.label, kind:s.kind,
-                   options:s.options, def:preset[s.f] ?? s.def, min:min, max:s.max, step:s.step,
+                   options:s.options, def:preset[s.f] ?? s.def, min:min, max:s.max, step:s.step, when:s.when,
                    modelKind:(s.kind==="model" ? SETTING_MODEL_KIND[n.type] : null),
                    node:n, title:displayName(n), em:NODE_TYPES[n.type].em });
       }
@@ -21245,6 +21439,18 @@ const PROMPT_CAPS = {
       }).catch(()=>{});
     });
   }
+  // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
+  function refreshWhenRows(){
+    const unused = (STATE.settings || []).filter((it,i)=>{
+      if(!it.when) return false;
+      const field = it.when[0], want = it.when[1], now = it.node.fields[field];
+      const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
+      const row = document.getElementById("set_"+i).closest(".field");
+      return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : now!==want);
+    });
+    const count = document.querySelector("#app-inputs .opt-count");
+    if(count) count.textContent = +count.dataset.all - unused.length;
+  }
   // Best-effort: STT models that advertise a fixed language list (supported_parameters.supported_languages) and
   // TTS models with a language control (supported_parameters.language)
   // get a <select> (auto + each language) instead of the free-text language box; models that only auto-detect
@@ -21347,16 +21553,20 @@ const PROMPT_CAPS = {
     vframes:"pulls still frames out of a video",
     qr:     "draws a QR code people can scan, on its own or on a picture",
     lettering: "makes words out of cloth, thread or another material",
+    mask:   "makes a black and white mask from a picture, white where Inpaint paints",
+    composite: "puts pictures on top of each other or side by side",
     vlettering: "makes a video of moving words, alone or over a video or picture",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
     tts:    "reads text aloud as speech",
+    trimvideo:"cuts a video to length and makes it small enough to send",
     trim:   "trims an audio clip to a chosen start and length",
     extractaudio:"extracts the audio track from a video as a WAV clip",
     cleanvoice:"strips background noise and music from hosted audio or video, keeping just the voice",
     combine:"joins several video clips end-to-end into one video",
     soundtrack:"adds an audio track (music or narration) onto a video",
+    mixaudio:"mixes several sounds into one",
     endpoint:"calls a NanoGPT-shaped custom URL (typically localhost)",
   };
   function describeGraph(graph){
@@ -21525,6 +21735,49 @@ const PROMPT_CAPS = {
     });
   }
 
+  // An Image, Audio or Video input also takes a public link: the last one used wins. One typed here is held in url and in
+  // the field a file would fill, so all that follows a form's fields follows it too.
+  // The link an app came with is only opened by a Run, because opening it tells its site who is looking.
+  const takesLink = (it)=> /^[av]?upload$/.test(it.node.type);
+  const linkOf = (it)=> inputLink(it.node, it.field);
+  const linkName = (link)=>{ let host = link; try{ host = new URL(link).hostname; }catch(e){} return '<span class="muted" data-no-i18n>'+esc(host)+'</span>'; };
+  function linkHtml(it){
+    if(!takesLink(it)) return "";
+    const link = linkOf(it);
+    return '<details class="bylink"'+(link ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
+      + '<input type="url" data-link spellcheck="false" autocomplete="off" aria-label="'+esc(t("or a public link"))+'" placeholder="https://…" value="'+esc(link)+'">'
+      + '<span class="muted" data-linknote role="status" hidden></span></details>';
+  }
+  function sayLink(box, text){ const note = box.parentElement.querySelector("[data-linknote]"); note.textContent = text; note.hidden = !text; }
+  function wireLink(box, it, file){
+    const prev = file.parentElement.querySelector(".file-prev");
+    box.addEventListener("change", async ()=>{
+      const typed = box.value.trim(), k = it.kind;
+      sayLink(box, "");
+      if(typed===linkOf(it)) return;
+      let link = "";
+      try{ link = typed && publicLink(typed); }catch(e){ sayLink(box, e.message); return; }   // what was there stays in use
+      file.value = "";
+      $("app-msg")?.querySelector('[data-st="__upsize_'+file.id+'__"]')?.remove();
+      box.value = it.node.fields[it.field] = it.node.fields.url = link;
+      checkDirty();
+      if(!link){ prev.innerHTML = '<span class="muted">'+(k==="image" ? t("Choose an image.") : k==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>'; return; }
+      if(k!=="image"){
+        prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
+        prev.firstChild.onerror = ()=> sayLink(box, linkFileError().message);
+        return;
+      }
+      prev.innerHTML = linkName(link);
+      const current = ()=> it.node.fields[it.field]===link;
+      try{
+        const shown = await linkedInput(link, k);
+        if(!current()) return;
+        if(shown===link) sayLink(box, t("This site doesn’t let the browser show the picture. Models can still open the link."));
+        else prev.innerHTML = '<img src="'+esc(shown)+'" alt="">';
+      }catch(e){ if(current()) sayLink(box, e.message); }
+    });
+  }
+
   // ns ("in"=user input | "set"=optional setting) namespaces the element id and
   // the data-i index so renderInputs can wire each control back to the right list.
   // labelHtml (optional) overrides the visible <label> text with pre-built, already-
@@ -21537,6 +21790,7 @@ const PROMPT_CAPS = {
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
     if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
+    const link = takesLink(it) && linkOf(it);
     let ctrl, ownLabel = false;
     if(it.kind==="textarea" || separator){
       const ph = separator ? "No separator" : (it.node && it.node.name && String(it.node.name).trim()) || it.example || it.label;
@@ -21549,14 +21803,14 @@ const PROMPT_CAPS = {
            + (!cur && it.node.fields.url ? '<span class="muted" data-no-i18n data-mesh-link>'+esc(String(it.node.fields.url).split(/[?#]/)[0].split("/").pop())+'</span>' : '') + '</div>';
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(link ? linkName(link) : cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
            + '<input type="file" accept="image/*" id="'+id+'" '+di+'>'
-           + '</div>';
+           + linkHtml(it) + '</div>';
     else if(it.kind==="audio" || it.kind==="video")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(link && !cur ? linkName(link) : cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
            + '<input type="file" accept="'+it.kind+'/*" id="'+id+'" '+di+'>'
-           + '</div>';
+           + linkHtml(it) + '</div>';
     else if(it.kind==="inpaint")   // upload a source image, then brush the area to repaint (writes fields.image + fields.mask)
       // brush knobs ride hidden until pixels render (wireInpaintControl un-hides on load) — nothing
       // to brush yet. Old apps' frozen app.css has a plain display:flex on .brushrow, so the widget
@@ -21584,7 +21838,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -21724,7 +21978,7 @@ const PROMPT_CAPS = {
       }
       html += '<details class="opt">'
             + '<summary><span class="opt-tw">▸</span> ' + t("Optional settings")
-            + '<span class="opt-count">'+optCount+'</span>'
+            + '<span class="opt-count" data-all="'+optCount+'">'+optCount+'</span>'
             + '<span class="opt-hint">'+t("Adjust defaults")+'</span></summary>'
             + '<div class="opt-body">'+groups+'</div></details>';
     }
@@ -21758,6 +22012,8 @@ const PROMPT_CAPS = {
           const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
           if(el.files[0]!==f) return;
           it.node.fields[it.field] = url;
+          const link = el.parentElement.querySelector("[data-link]");
+          if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
           if(it.kind==="image") refreshRunCost();   // some models bill by area
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
           if(prev){
@@ -21768,7 +22024,7 @@ const PROMPT_CAPS = {
           }
         });
       } else if(el.type==="checkbox"){
-        el.addEventListener("change", ()=>{ it.node.fields[it.field] = el.checked; checkDirty(); });
+        el.addEventListener("change", ()=>{ it.node.fields[it.field] = el.checked; checkDirty(); refreshWhenRows(); });
       } else if(el.classList.contains("modelsel")){
         setupModelCombo(el, it);   // searchable catalog dropdown + free-text fallback
       } else {
@@ -21784,7 +22040,7 @@ const PROMPT_CAPS = {
           }
           if(el.dataset.auto || it.field==="size" && !_catCache.image) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
           if(el.value!=="match_source") it.node.fields[it.field] = el.value;
-          checkDirty(); refreshRunCost();
+          checkDirty(); refreshRunCost(); refreshWhenRows();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
           if(it.field==="size" && /video$/.test(it.node.type)) fillDimLists();   // a size can change which lengths are on offer
         };
@@ -21792,6 +22048,7 @@ const PROMPT_CAPS = {
         if(el.tagName==="SELECT") el.addEventListener("change", sync);
       }
     });
+    box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
     box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
@@ -21799,6 +22056,7 @@ const PROMPT_CAPS = {
     fillLangLists();  // swap the Transcribe language box for a <select> when the model lists supported languages
     fillReasonEffortLists(); // rewrite Reasoning effort options from catalog reasoning_efforts
     refreshTempRows();// hide Temperature on models that ignore it (TEMP_LOCKED)
+    refreshWhenRows();
     box.querySelectorAll(".inpaint-ctl").forEach(ctl=> wireInpaintControl(box, ctl));
   }
   // Best-effort: pull each model field's catalog into its dropdown so the user can
@@ -22856,9 +23114,9 @@ const PROMPT_CAPS = {
       const id = { nodeId:it.node.id, field:it.field }, value = it.node.fields[it.field];
       let now = null;
       if(it.__media){
-        const file = inputControl(it)?.files?.[0];
-        if(file ? file!==it.__sent : it.__sent && !value) now = file ? { file } : { value:"" };
-        if(file || !value) it.__sent = file || null;
+        const file = inputControl(it)?.files?.[0], link = takesLink(it) && value===linkOf(it) ? value : "", sent = file || link;
+        if(sent ? sent!==it.__sent : it.__sent && !value) now = file ? { file } : { value:link };
+        if(sent || !value) it.__sent = sent || null;
       }else if(value!==it.__sent){ it.__sent = value; if(byHand()) now = { value:value==null ? "" : value }; }
       if(now && EARLY) EARLY.set(inputKey(id.nodeId, id.field), Object.assign(id, now));
       else if(now) set.push(Object.assign(id, now));
@@ -22891,6 +23149,8 @@ const PROMPT_CAPS = {
     if(found.some(x=> x.it.field==="matchSource")) fillDimLists();
     found.forEach(x=>{
       const it = x.it, el = x.el, v = x.v;
+      const link = it.__media && v.value && el?.parentElement.querySelector("[data-link]");
+      if(link){ it.node.fields[it.field] = ""; it.__sent = link.value = v.value; link.closest("details").open = true; refill(link, ["change"]); }
       if(!el || it.__media && !v.file) return;
       if(v.file){
         const mask = it.kind==="inpaint" && found.find(y=> y.it.node===it.node && !y.el);
@@ -23527,6 +23787,7 @@ const PROMPT_CAPS = {
         if(!v) return;
         const it = byKey[v.nodeId + " " + v.field];
         if(it && v.value != null) it.node.fields[v.field] = v.value;
+        if(it && takesLink(it) && /^https:/.test(v.value)) it.node.fields.url = v.value;
       });
     }catch(_){}
   }
@@ -23675,6 +23936,9 @@ const PROMPT_CAPS = {
     }
     if(/^(TypeError: )?(Failed to fetch|Load failed|NetworkError)/i.test(m.trim()))
       return "couldn't reach nano-gpt.com — an ad-blocker, VPN or network filter may be blocking it; check the connection and run again";
+    // The browser, the library and a chat step each refuse a file that is too large in their own words.
+    if(/^(request body is too large|video clip is too large to inline|This audio\/video is a bit large)/.test(m))
+      return t("This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.");
     if(/^video failed:/i.test(m)){
       const detail = m.replace(/^video failed:\s*/i,"").trim();
       if(!detail || detail==="[object Object]")
@@ -23984,7 +24248,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -24286,6 +24550,9 @@ body{ background:var(--bg);
 .saved-sound{margin:.75rem 0; line-height:1.45}
 .saved-sound audio{display:block; width:100%; max-width:24rem; margin:.3rem 0}
 .field .file-prev audio{ width:100%; max-width:280px; margin-top:.4rem; display:block; }
+.field .bylink{ margin-top:.4rem; }
+.field .bylink summary{ cursor:pointer; font-size:.8rem; color:var(--muted); }
+.field .bylink input{ margin:.3rem 0; }
 /* Inpaint control: brush canvas overlaid exactly on the source image */
 .field .maskwrap2{ position:relative; line-height:0; display:inline-block; max-width:280px; margin-top:.4rem; }
 .field .maskwrap2:has(.muted){ line-height:1.35; padding:.5rem; }   /* restore leading for the wrapping empty-state hint (base line-height:0 keeps the canvas aligned) */
@@ -24502,6 +24769,12 @@ function packLettering(source, fonts){
   return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth };\n})();";
 }
+// vendor/media-tools goes into an app that uses it the same way.
+const MEDIA_TOOL_STEPS = /^(mask|composite|mixaudio|soundtrack|trimvideo)$/;
+function packMediaTools(source){
+  const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
+  return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
+}
 async function loadLetteringPack(){
   const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
   const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
@@ -24542,6 +24815,7 @@ function packRotoscopePlayer(graph){
   if(nodes.some(n=>n?.type==="qr")) parts.push(Promise.all(["./vendor/qr/qr.mjs", "./vendor/texture/texture.mjs", "./vendor/texture/texture-net.json"].map(loadRotoscopePlayerScript)).then(packQr));
   if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack());
   if(nodes.some(n=>n?.type==="vlettering")) parts.push(loadFilmPack(graph));
+  if(nodes.some(n=>MEDIA_TOOL_STEPS.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/media-tools.mjs").then(packMediaTools));
   if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
@@ -24640,7 +24914,8 @@ function bundle(files, localMediaScript, pictures){
 // /play header CSP, and the browser enforces EVERY delivered policy — so even though that
 // header allows https: (for the trusted Share UI's nanolink shorten call and output
 // persistence in the parent chrome), this tighter connect-src wins by intersection and a
-// malicious shared app still cannot fetch-exfiltrate the viewer's inputs/outputs anywhere. Preview-only: the
+// malicious shared app still cannot fetch-exfiltrate the viewer's inputs/outputs anywhere. A step that needs the bytes
+// of a file on another site asks the parent for them ("__file__", a plain read of a public address). Preview-only: the
 // exported bundle never carries this (it sets its own headers / runs standalone from file://).
 function previewCspForGraph(graph){
   // A bracketed IPv6 literal is not a CSP host expression. Adding one
@@ -25139,6 +25414,21 @@ addEventListener("message", async (e) => {
       window.open(d.url, "_blank", "noopener");
       toast("Couldn’t save directly — opened it in a new tab. The player’s ⋮ menu also downloads it.");
     }
+    return;
+  }
+  // A file from another site, for a step that needs its bytes (fetchFile). This gives an app no new way to send anything
+  // out: it is a plain read of a public address, which a <video> in the app can ask for as well, without the key or
+  // cookies, and the browser hands the answer over only when that site lets every page read it.
+  if(d && d.type === "__file__"){
+    const line = e.ports[0], ctl = new AbortController();
+    if(!line || d.mount!==previewMount) return;
+    const late = setTimeout(()=> ctl.abort(), 300000);
+    line.onmessage = ()=> ctl.abort();
+    try{
+      const r = await fetch(NoodleApp.publicLink(d.url), { signal:ctl.signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      line.postMessage({ status:r.ok ? 200 : r.status, blob:await r.blob() });
+    }catch(_){ line.postMessage({}); }
+    clearTimeout(late);
     return;
   }
   // API proxy: the app asks us to call NanoGPT. We attach OUR key, but only ever to
@@ -26361,7 +26651,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering)$/.test(n?.type));   // the terminal runners don't know these
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
@@ -27011,7 +27301,7 @@ function shareableGraph(g){
     if(n.type==="inpaint") return {...n, fields:{...(n.fields||{}), image:"", mask:""}};   // don't leak the user's photo/mask (mirror index.html shareableGraph)
     if(n.type==="endpoint") return {...n, fields:{...(n.fields||{}), auth:""}};   // optional Authorization — never ride a share card / export
     if(n.type==="mupload"){ const fields = {...n.fields, model:""}; delete fields.modelFile; return {...n, fields}; }
-    if(Object.hasOwn(UPLOAD_FIELD, n.type)) return {...n, fields:{...(n.fields||{}), [UPLOAD_FIELD[n.type]]:""}};
+    if(Object.hasOwn(UPLOAD_FIELD, n.type)){ const fields = {...n.fields, [UPLOAD_FIELD[n.type]]:""}; delete fields.url; return {...n, fields}; }
     if(n.type==="audio" || n.type==="decide-branch" || Object.hasOwn(types, n.type)) return n;
     const {id,type,name,x,y,w} = n;
     return {id,type,name,x,y,w,fields:{}};

@@ -65,6 +65,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
     catItem: (kind) => kind === "video" ? normalized : { sizePrices: { square: 3 } },
     rawCatItem: async (kind) => kind === "video" ? model : image,
     videoEntry: () => ({}),
+    openedLink: () => "",
     t: (s) => s, esc: (s) => s, fmtUsd: (n) => `$${n.toFixed(2)}`,
     $: () => element, ensureRunCostEl: () => element,
     graphHasGifImageNodes: () => false, graphHasGifImageNodesPlay: () => false,

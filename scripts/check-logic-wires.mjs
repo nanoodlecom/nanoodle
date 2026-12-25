@@ -5,7 +5,7 @@
  * the bundled library, and must send the same thing every time. No key, no paid call: every reply is written here.
  * Skipped when no browser is found.
  */
-import { chrome, chromePage } from "./lib/chrome-page.mjs";
+import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ logic-wires: " + m); } };
@@ -156,7 +156,7 @@ function stub() {
 }
 
 if (!chrome) { console.log("⊘ logic-wires: no Chrome, skipped"); process.exit(0); }
-await chromePage(stub, async ({ open, run, until }) => {
+await withPage(stub, async ({ open, run, until }) => {
   const everyRun = async (where, call) => {
     for (let round = 0; round < 4; round++) {
       if (round === 2) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
