@@ -705,8 +705,8 @@ vm.runInContext([
   if (!/refreshDims\(n\)/.test(pick)) fail("editor: the model picker no longer rebuilds dims");
   else ok("editor: the model picker rebuilds dims on pick");
 
-  const optsBody = block(IDX, "function refreshModelOpts(n){");
-  if (!/nearestDimOption\(/.test(optsBody)) fail("editor: refreshModelOpts no longer clamps quality/mode selects");
+  const optsBody = block(IDX, "function pruneModelOpts(cur, type, model){");
+  if (!/pruneModelOpts\(cur/.test(block(IDX, "function refreshModelOpts(n){")) || !/nearestDimOption\(/.test(optsBody)) fail("editor: refreshModelOpts no longer clamps quality/mode selects");
   else ok("editor: refreshModelOpts clamps catalog selects (quality/mode)");
 }
 
@@ -777,8 +777,8 @@ vm.runInContext([
   }
 
   const njsIdx = block(IDX, "function njsRunFor(type, rn, inp, n){");
-  if (!/type==="image" \|\| type==="edit" \|\| type==="inpaint"/.test(njsIdx) || !/applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\)/.test(njsIdx)) {
-    fail("editor: njsRunFor no longer snaps leftover image/edit/inpaint size before the library send");
+  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\);/m.test(njsIdx)) {
+    fail("editor: njsRunFor no longer snaps leftover image and video dimensions before the library send");
   } else ok("editor: njsRunFor snaps leftover size on the default (njs) paid path");
 
   const njsPlay = block(PLAY, "function njsRunFor(type, rn, inp, runKey");

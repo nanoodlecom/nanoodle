@@ -34,7 +34,8 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = extractFn(SRC, "pendingVideoPort") + "\n" + extractAsyncFn(SRC, "runGroup");
+const runGroupSrc = ["modelVideoPort", "pendingVideoPort", "refusedWire", "modelPortName", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+  .map(name => extractFn(SRC, name)).join("\n") + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
 const declaresWireInputSrc = extractFn(SRC, "declaresWireInput");
@@ -161,6 +162,7 @@ function bindWorld(world, opts = {}) {
       [type, { outputs: [{ name: "image", type: "image" }], ...spec }])),
     AUDIO_PARAMS: {},
     graph: { links: world.links, nodes: Object.values(world.nodes) },
+    catalogs: {}, catItem: () => null,   // no catalog here, so no wire can be judged
     imgSpec: () => ({ re: /never/ }), VID_PORT_RE: /^vid\d+$/,
     nodeSig: opts.nodeSig || (() => 0), isSeeded: () => false, showResult: () => {}, rerenderNode: () => {}, CTX: {},
     // prompt-length caps (PROMPT LENGTH CAPS): identity here — this harness is about stale inputs
@@ -252,6 +254,58 @@ for(const held of [true, false]){
   ok(Object.keys(w.runs).length === 0 && w.paid.length === 0, "competing wires stop the editor before any source or consumer runs");
   ok(w.nodes.n2._st === "error" && w.nodes.n2._message.includes('competing wires for input "image"'),
     "the editor identifies the competing input on the selected node");
+}
+
+// A wire into a port the model lacks stops the run before anything is paid, ancestors included. When an earlier
+// step names the model, only the card that can't use the wire is left unpaid.
+{
+  const MODELS = { plain: { caps: {} }, pictures: { caps: {}, refs: true }, reader: { caps: {} }, watcher: { caps: { video: true } } };
+  const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1" }) => {
+    const w = makeWorld(1, false), paid = w.paid;
+    w.nodes = Object.fromEntries([
+      ["pic", "image"], ["other", "note"], ...(source ? [["pick", source]] : []), ["clip", kind],
+    ].map(([id, type]) => [id, { id, type, fields: {}, out: {}, el: elStub() }]));
+    w.nodes.clip.fields = { model: typed, duration: "20" };
+    if (source === "choice") w.nodes.pick.fields = { options: named, selected: named };
+    const sent = [];
+    w.NODE_TYPES = {
+      note: { inputs: [], async run() { return {}; } },
+      image: { inputs: [], modelKind: "image", async run() { paid.push("pic"); return { image: "PICTURE" }; } },
+      choice: { inputs: [], outputs: [{ name: "text", type: "text" }], async run(n) { return { text: n.fields.selected }; } },
+      llm: { inputs: [], outputs: [{ name: "text", type: "text" }], modelKind: "chat", async run() { paid.push("pick"); return { text: named }; } },
+      tvideo: { inputs: [], refInputs: true, modelKind: "video", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "CLIP" }; } },
+      reader: { inputs: [], videoInput: true, modelKind: "chat", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "TEXT" }; } },
+    };
+    w.links = [{ id: "a", from: { node: "pic", port: "image" }, to: { node: "clip", port } },
+      ...(source ? [{ id: "b", from: { node: "pick", port: "text" }, to: { node: "clip", port: "model" } }] : [])];
+    const ctx = bindWorld(w);
+    Object.assign(ctx, {
+      catalogs: { video: [{ id: "listed" }] }, catItem: (k, id) => k === "image" ? null : MODELS[id] || null, REF_PORT_RE: /^ref\d*$/, IMG_PORT_RE: /^img\d*$/,
+      portIdx: (p) => +(p.match(/\d+$/) || [1])[0], liveNodeLabel: (n) => ({ name: n.id }), modelLabel: (n) => n.fields.model,
+      modelHasImageRole: (n, role) => !!MODELS[n.fields.model]?.[role], videoRefSpec: (n) => MODELS[n.fields.model]?.refs ? { cap: 3 } : null,
+      modelSupportsVideo: (n) => !!MODELS[n.fields.model]?.caps.video, declaresWireInput: () => true,
+      fitModelFields: (n, model) => ({ ...n.fields, model, duration: "5" }), refreshPickedModel() {},
+    });
+    await ctx.runGroup(["clip"]);
+    return { paid, sent, status: w.nodes.clip._st, message: w.nodes.clip._message || "" };
+  };
+  const steps = (r) => r.paid.join(",");
+
+  let r = await wiredRun({ typed: "plain" });
+  ok(steps(r) === "" && r.status === "error" && /clip: plain does not use “ref 1”/.test(r.message), "a leftover reference wire stops before its paid picture: " + r.message);
+  r = await wiredRun({ typed: "pictures", source: "choice", named: "plain" });
+  ok(steps(r) === "" && /plain does not use “ref 1”/.test(r.message), "a Choice that picks a model without the port stops before the paid picture");
+  r = await wiredRun({ typed: "plain", source: "choice", named: "pictures" });
+  ok(steps(r) === "pic,clip" && r.sent[0].ref1 === "PICTURE" && r.sent[0].model === "pictures" && r.sent[0].duration === "5",
+    "a Choice that picks a model with the port sends the picture, with settings fitted to that model: " + JSON.stringify(r.sent));
+  r = await wiredRun({ typed: "pictures", source: "llm", named: " plain " });
+  ok(!r.paid.includes("clip") && r.status === "error" && /plain does not use “ref 1”/.test(r.message), "a model named during the run is checked before that card's own request");
+  r = await wiredRun({ typed: "plain", source: "llm", named: "pictures" });
+  ok(r.paid.includes("clip") && r.sent[0].ref1 === "PICTURE", "and a model named during the run can use the port the typed one lacks");
+  r = await wiredRun({ typed: "reader", kind: "reader", port: "video" });
+  ok(steps(r) === "" && r.status === "error" && /reader does not use “video”/.test(r.message), "a clip wired to a model that can't watch video is not sent as text only");
+  r = await wiredRun({ typed: "watcher", kind: "reader", port: "video" });
+  ok(steps(r) === "pic,clip" && r.sent[0].video === "PICTURE", "a model that watches video gets the clip");
 }
 
 for (const [endpoint, edit, expected] of [

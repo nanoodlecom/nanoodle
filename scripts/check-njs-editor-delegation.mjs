@@ -150,7 +150,7 @@ const REAL = [
   extractConst("DIM_TIER_PX"),
   extractFn("dimShape"), extractFn("nearestDimOption"), extractFn("applyDimFields"),
   extractFn("selOpts"), extractFn("paramDef"), extractFn("dimDefs"),
-  extractFn("numRangeDim"), extractFn("clampNumDim"), extractFn("videoMultiplierDim"),   // number-range duration + Samples dims (SFX 2.0)
+  extractFn("rangeDurOpts"), extractFn("numRangeDim"), extractFn("clampNumDim"), extractFn("videoMultiplierDim"),   // number-range duration + Samples dims (SFX 2.0)
   extractFn("audioIsSfx"), extractFn("audioMultiplierSpec"), extractFn("audioUploadFormat"),   // njsRunFor's SFX veto
   grab(/const portIdx = [^\n]*/, "portIdx"),
   grab(/const IMG_PORT_RE = \/[^\n]*;/, "IMG_PORT_RE"),
@@ -490,6 +490,31 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
     }
   } finally {
     RAW_CAT["/api/v1/image-models"] = prevRaw;
+  }
+}
+
+// A length and resolution left from another video model are snapped before the library posts them (the built-in
+// senders do it in videoDimParams, see check-model-knob-clamp).
+{
+  const pick = (...values) => ({ type: "select", options: values.map((value) => ({ value, label: value })), default: values[0] });
+  const parameters = { duration: pick("5", "10"), resolution: pick("480p", "720p") };
+  const prevRaw = RAW_CAT["/api/v1/video-models"];
+  RAW_CAT["/api/v1/video-models"] = [{ id: "short-clips", capabilities: { image_to_video: true }, supported_parameters: { parameters } }];
+  try {
+    for (const [type, inp] of [["tvideo", {}], ["ivideo", { image: IMG }], ["vedit", { video: "https://cdn.example.test/in.mp4" }], ["lipsync", { image: IMG, audio: "https://cdn.example.test/in.mp3" }]]) {
+      const n = { id: "n1", type, fields: { model: "short-clips", prompt: "walk", duration: "20", resolution: "4k" } };
+      calls.length = 0;
+      const ctx = makeCtx({ flagOn: true });
+      ctx.catalogs.video = [{ id: "short-clips", i2v: true, params: parameters, defaults: {} }];
+      await ctx.njsRunFor(type, n, inp, n)().catch(() => {});   // only the request matters here
+      const post = calls.find((x) => /generate-video$/.test(x.url) && x.body);
+      assert.ok(post, type + " posted a request");
+      const { duration, resolution } = JSON.parse(post.body);
+      assert.ok(["5", "10", undefined].includes(duration && String(duration)) && ["480p", "720p"].includes(resolution), `${type} posted leftover sizes: ${post.body}`);
+    }
+    console.log("✓ leftover 20 s 4k is snapped for every video step before the library posts it");
+  } finally {
+    RAW_CAT["/api/v1/video-models"] = prevRaw;
   }
 }
 

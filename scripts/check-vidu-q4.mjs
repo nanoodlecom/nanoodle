@@ -147,7 +147,7 @@ const bundle = [
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
   extractFn(IDX, "videoRefSpec"),
-  extractFn(IDX, "refreshRefHint"),
+  "const withEffectiveModel = (n) => n;", extractFn(IDX, "refreshRefHint"),
   "globalThis.api = { videoFreetextSkip, videoOptDefs, videoRefSpec, refreshRefHint };",
 ].join("\n");
 vm.runInContext(bundle, ui);

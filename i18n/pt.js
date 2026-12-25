@@ -778,6 +778,8 @@ I18N.pt = {
   "this model can’t read images — pick a vision model":"este modelo não consegue ler imagens — escolha um modelo de visão",
   "morph target — the clip ends on this image":"alvo da transição — o clipe termina nesta imagem",
   "the repainted still the edit is anchored to, at the time below":"a imagem repintada à qual a edição está ancorada, no tempo indicado abaixo",
+  "{node}: {model} does not use “{port}”. Remove that wire or pick another model.":"{node}: {model} não usa “{port}”. Remova esse fio ou escolha outro modelo.",
+  "{node}: {model} takes up to {max} reference images. Remove the wire to “{port}” or pick another model.":"{node}: {model} aceita até {max} imagens de referência. Remova o fio de “{port}” ou escolha outro modelo.",
   "Waiting for the video model list":"A aguardar a lista de modelos de vídeo",
   "The video model list is unavailable. Check your connection and try again once it loads.":"A lista de modelos de vídeo não está disponível. Verifica a ligação e tenta novamente quando a lista carregar.",
   "keyframe at (seconds)":"fotograma-chave em (segundos)",

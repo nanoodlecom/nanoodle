@@ -14991,6 +14991,8 @@ window.NoodleApp = (function () {
       const src = (g.nodes || []).find(x=> x.id===l.from.node);
       if(!src) return "<wired "+port+">";
       if(src.fields){
+        const opts = src.type==="choice" ? String(src.fields.options||"").split("\n").map(s=>s.trim()).filter(Boolean) : [];
+        if(opts.length && !opts.includes(src.fields.selected)) return opts[0];   // a pick that is no longer listed runs as the first option
         if(typeof src.fields.selected==="string" && src.fields.selected.trim()) return src.fields.selected;
         if(typeof src.fields.text==="string" && src.fields.text.trim()) return src.fields.text;
       }
@@ -15042,6 +15044,7 @@ window.NoodleApp = (function () {
   async function nodeUnitUsdPlay(n){
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
     const f = effectiveModelFieldsPlay(n);
+    if(kind==="video" && f!==n.fields) await fitWiredModel({ ...n, fields:f });   // price what the run will send
     const id = kind==="decision" ? decideModelId(f?.model) || DECIDE_DEFAULT_MODEL : f?.model; if(!id) return null;
     const m = await rawCatItem(kind, id); if(!m) return null;
     const pricing = applyVideoQuotePricing(id, m.pricing);
@@ -18259,7 +18262,12 @@ const PROMPT_CAPS = {
         const takes = type==="vedit" ? await modelTakesCharacter(mdl(rn)) : !vm || !!(vm.capabilities || {}).image_to_video || !!vm.i2v;
         if(!takes){ inp2 = Object.assign({}, inp2); delete inp2.image; ctx.progress("wired image ignored — this model doesn't take one"); }
       }
-      // leftover size snap — njs is the default send path; library posts fields.size raw
+      // An end frame this model can't use: the built-in step leaves it out, the library would send it.
+      if(type==="ivideo" && inp2.endframe && !(await modelAllowsEndFrame(mdl(rn)))){
+        inp2 = Object.assign({}, inp2); delete inp2.endframe; ctx.progress("end frame ignored — this model can't morph");
+      }
+      // the library posts these fields raw, so a size or length left from another model is snapped here
+      if(type==="tvideo" || type==="ivideo" || type==="vedit" || type==="lipsync") await videoDimParams(rn);
       if(type==="image" || type==="edit" || type==="inpaint") snapImageSize(rn, await rawCatItem("image", mdl(rn)));
       // leftover audio duration clamp (twin of the editor) — the library posts fields.duration raw
       if(type==="music" || type==="remix"){
@@ -18599,6 +18607,7 @@ const PROMPT_CAPS = {
           fieldOverrides[l.to.port] = v;
         }
         let rn = { ...n, fields:{...n.fields, ...fieldOverrides} };
+        if(fieldOverrides.model!=null) rn.fields.model = String(fieldOverrides.model).trim();
         // vframes: re-clamp the frame count up to the highest wired frameK port (wiredFramesFloor).
         // The settings UI floors the knob too, but an app persisted BEFORE that guard can still
         // carry frames below a wired port — without this, upstream paid steps run and charge, then
@@ -18612,6 +18621,7 @@ const PROMPT_CAPS = {
         let nodeCost = 0, nodeKnown = false, didGen = false;
         try{
           if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
+          if(fieldOverrides.model!=null) await fitWiredModel(rn);
           // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
           // trimmed before nodeSig so the signature matches the request sent to the provider.
           const fitted = await withFittedPrompt(rn, n); rn = fitted.rn;
@@ -19518,7 +19528,7 @@ const PROMPT_CAPS = {
         dx = Math.min(dr.max, Math.max(dr.min, dx));
         dx = dr.min + Math.round((dx - dr.min)/dr.step)*dr.step;
         dx = Math.min(dr.max, Math.max(dr.min, dx));
-        dur = +dx.toFixed(Math.min(6, (String(dr.step).split(".")[1]||"").length));
+        dur = n.fields.duration = +dx.toFixed(Math.min(6, (String(dr.step).split(".")[1]||"").length));
       }
     } else dur = snapField("duration", pack.duration, pack.def && pack.def.duration);
     fps = snapField("fps", pack.fps, pack.def && pack.def.fps);
@@ -19543,6 +19553,33 @@ const PROMPT_CAPS = {
       if(isFinite(mv) && isFinite(mhi) && mhi>=mlo) out[mk] = Math.min(mhi, Math.max(mlo, mv));
     }
     return out;
+  }
+  // A wire picked the model. Its sizes and lengths replace the ones saved for the author's model, and only the
+  // options it lists stay, each on a value it offers (twin of the editor's fitModelFields). A model missing from
+  // the catalog keeps everything.
+  async function fitWiredModel(n){
+    if(!VIDEO_SEED_NODE[n.type]) return;
+    let m = null; try{ m = await rawCatItem("video", n.fields.model); }catch(e){}
+    if(!m) return;
+    await videoDimParams(n);
+    const opts = n.fields.modelOpts; if(!opts || typeof opts!=="object") return;
+    const sp = m.supported_parameters || {}, params = sp.parameters || {}, dflt = sp.defaults || {}, cur = {};
+    for(const k of Object.keys(opts)){
+      const d = params[k]; if(!d || typeof d!=="object" || opts[k]==null || opts[k]==="") continue;
+      const vals = (Array.isArray(d.options) ? d.options : []).filter(o=> o && o.value!=null && o.value!=="");
+      const listed = (d.type==="select" || d.type==="string" || d.type==="text") && vals.length > 1;
+      cur[k] = !listed || vals.some(o=> String(o.value)===String(opts[k])) ? opts[k]
+        : nearestDimOption(opts[k], vals, dflt[k] ?? d.default ?? vals[0].value);
+    }
+    // catalog showWhen: an option that depends on another one goes out only while that one is on a matching value
+    for(const k of Object.keys(cur)){
+      const applies = Object.entries(params[k].showWhen || {}).every(([on, want])=>{
+        const c = params[on] || {}, v = (cur[on]==="" ? null : cur[on]) ?? dflt[on] ?? c.default ?? c.options?.[0]?.value ?? (c.type==="switch" || c.type==="boolean" ? false : null);
+        return v==null || [].concat(want).some(w=> String(w)===String(v));
+      });
+      if(!applies) delete cur[k];
+    }
+    n.fields.modelOpts = cur;
   }
   // Best-effort: rewrite each dimension <select> from the chosen model's live catalog options. Never
   // blocks the run; an absent/empty catalog just leaves the fallback options in place.
