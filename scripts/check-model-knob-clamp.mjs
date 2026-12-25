@@ -33,6 +33,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 import { loadEngine, catalog } from "./play-engine.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -124,6 +125,7 @@ function loadEditor() {
     block(IDX, "function imageAspectSpec(model){"),
     block(IDX, "function shapeChoices(options){"), block(IDX, "function dimDefs(type, model, fields){"),
     block(IDX, "function videoDimParams(n){"),
+    videoRules.replace(/^const /gm, "var "),
     "var catalogs = { image:[], video:[] };",
     "function catItem(kind,id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
   ].join("\n");
@@ -147,7 +149,8 @@ function loadPlay() {
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
     block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
-    block(PLAY, "function snapImageSize(n, raw){"),
+    block(PLAY, "function snapImageSize(n, raw){"), block(PLAY, "function videoEntry(m){"),
+    videoRules.replace(/^const /gm, "var "),
   ].join("\n");
   const ctx = { console, Math };
   vm.createContext(ctx);

@@ -5974,7 +5974,7 @@ function refreshModelOpts(n){
       else if(defs.find(d=>d.key===key)?.type==="list") { if(el.value.trim()) store(readList(el.value)); else drop(); }
       else store(el.value);                                // select / text / textarea
       if(image) dropIdleImageOpts(n, cur);
-      if(key==="vector_operation") refreshDims(n);   // a conversion makes one
+      if(key==="vector_operation" || n.type==="vedit" && /^(generation_)?mode$/.test(key)) refreshDims(n);   // a conversion makes one, and some modes have no size or length to choose
       // mode and task name the same choice on some video models: the one picked last decides, and the other follows it
       const mode = VIDEO_EXTRA_PORTS[n.type] && videoMode(n.type, catItem("video", fields.model), cur)?.key, other = mode && (key==="task" ? mode : key===mode ? "task" : "");
       if(other && cur[other]!=null){ delete cur[other]; if(n.fields.modelOpts) delete n.fields.modelOpts[other]; refreshModelOpts(n); }
@@ -6371,7 +6371,7 @@ function dimDefs(type, model, fields){
     return defs;
   }
   if(type==="tvideo" || type==="ivideo" || type==="vedit" || type==="lipsync"){
-    const found = catItem("video", model), it = type==="lipsync" && found?.talk || found;
+    const found = catItem("video", model), it = type==="lipsync" && found?.talk || (type==="vedit" ? videoJobEntry(type, found, fields?.modelOpts) : found);
     const p = (it||{}).params || {};
     const known = !!it;   // live catalog entry → clamp to the list we actually render (real opts or the 5/10 fallback)
     // t2v/i2v show aspect+duration unless the catalog knows the model and lists neither; vedit + lipsync (avatar) show only what the model lists —
@@ -7024,6 +7024,7 @@ function videoModeOK(type, it, key, value){
   if(key==="task") return edit || !/^(edit|extend)$/.test(v);
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
   if(/^(two|multi)$/.test(v)) return type==="lipsync";
+  if(v==="lipsync" && edit) return "video" in it.params && "audio" in it.params;   // new lips for the clip, from a sound
   if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
   if(/^(edit|video-edit|extend|video-extend|motion-control|hdr)$/.test(v)) return edit;   // these start from a clip
   if(v==="image") return !edit;
@@ -7068,6 +7069,8 @@ function videoMode(type, it, opts, refs){
 // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
 // so there is no length, shape or sound to choose, and only the sizes that have a price.
 function videoJobEntry(type, it, opts){
+  if(it && it.params && type==="vedit" && isSoundJob(opts)) return { ...it, pricing:(it.pricing || {}).lipsync || it.pricing,
+    params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
   const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
   const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
   const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
@@ -7151,7 +7154,7 @@ function videoPorts(type, it, opts){
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
     if(own ? shown(own) : !mods.includes("image") && (mods.includes("audio") && !/audio references?/i.test(it.description || "") || /input_audio/.test((it.pricing || {}).unit || "")))
-      out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required : !mods.includes("text") };
+      out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required || isSoundJob(opts) : !mods.includes("text") };
   }
   if(type==="lipsync" && p.left_audio && p.right_audio && shown("right_audio")){
     const people = ["people","generation_mode"].find(k=> ((p[k] || {}).options || []).some(o=> o && o.value==="single"));
@@ -7336,6 +7339,8 @@ function modelPortName(port){
 function avatarVoiceSecs(opts, left, right){
   return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
 }
+// New lips for a clip last as long as the shorter of the two, in whole seconds. One that isn't known yet doesn't count.
+const shorterSecs = (sound, clip)=> clip>0 && !(sound<=clip) ? Math.ceil(clip) : sound;
 // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
 const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
@@ -8149,14 +8154,16 @@ function nodeUnitUsd(n){
     const wiredRefs = videoRefCounts(n.type, it, fields.modelOpts, graph.links.filter(l=> l.to.node===n.id).map(l=> l.to.port)), refCount = wiredRefs.refs;
     // source-video input wired → extend-mode rates on nested mode×resolution tables (FLUX.3).
     const videoWired = graph.links.some(l=> l.to.node===n.id && l.to.port==="video");
-    if(n.type==="lipsync" || /input_audio/.test((it.pricing || {}).unit || "")){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length (see avatarAudioEstSeconds)
+    const dubs = n.type==="vedit" && isSoundJob(fields.modelOpts);
+    if(n.type==="lipsync" || /input_audio/.test((it.pricing || {}).unit || "") || dubs){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length (see avatarAudioEstSeconds)
       const voice = (port)=>{
         const al = graph.links.find(l=> l.to.node===n.id && l.to.port===port), src = al && byId(al.from.node);
         const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
         const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
         return avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out[al.from.port]));
       };
-      const secs = avatarVoiceSecs(fields.modelOpts, voice("audio"), videoPorts(n.type, it, fields.modelOpts).audio2 ? voice("audio2") : null);
+      let secs = avatarVoiceSecs(fields.modelOpts, voice("audio"), videoPorts(n.type, it, fields.modelOpts).audio2 ? voice("audio2") : null);
+      if(dubs) secs = shorterSecs(secs, inputVideoFieldsForNode({ unit:"input_video_second" }, fields, n, graph).inputVideoSeconds);
       if(secs!=null){ const u = videoUnitUsd(applyVideoQuotePricing(fields.model, it.pricing), Object.assign({}, videoPriceFields(it.params, fields), { duration: avatarClampSecs(fields.model, secs, it.pricing) }), refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
     }
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
@@ -19831,7 +19838,7 @@ async function videoSourceOpts(url){
 }
 // The address to send for a wired clip or sound (withVideoWires), and that call with this card's model.
 const videoLink = (n)=> async (url, kind, word)=>{
-  if(/^audio2?$/.test(word)) await checkAvatarAudio(url, catItem("video", n.fields.model)?.audioMax);
+  if(/^audio2?$/.test(word) && !(n.type==="vedit" && isSoundJob(n.fields.modelOpts))) await checkAvatarAudio(url, catItem("video", n.fields.model)?.audioMax);   // new lips use the shorter of sound and clip
   return Object.values(await (kind==="video" ? videoSourceOpts : audioSourceOpts)(url))[0];
 };
 const sendVideoWires = (n, opts, inp)=> withVideoWires(n.type, catItem("video", n.fields.model), opts, inp, videoLink(n), (msg)=> toast(msg, "warn"));

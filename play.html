@@ -17715,6 +17715,7 @@ window.NoodleApp = (function () {
     if(key==="task") return edit || !/^(edit|extend)$/.test(v);
     if(!/^(mode|generation_mode|people)$/.test(key)) return true;
     if(/^(two|multi)$/.test(v)) return type==="lipsync";
+    if(v==="lipsync" && edit) return "video" in it.params && "audio" in it.params;   // new lips for the clip, from a sound
     if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
     if(/^(edit|video-edit|extend|video-extend|motion-control|hdr)$/.test(v)) return edit;   // these start from a clip
     if(v==="image") return !edit;
@@ -17759,6 +17760,8 @@ window.NoodleApp = (function () {
   // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
   // so there is no length, shape or sound to choose, and only the sizes that have a price.
   function videoJobEntry(type, it, opts){
+    if(it && it.params && type==="vedit" && isSoundJob(opts)) return { ...it, pricing:(it.pricing || {}).lipsync || it.pricing,
+      params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
     const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
     const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
     const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
@@ -17842,7 +17845,7 @@ window.NoodleApp = (function () {
     if(edit && !out.refaudio){
       const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
       if(own ? shown(own) : !mods.includes("image") && (mods.includes("audio") && !/audio references?/i.test(it.description || "") || /input_audio/.test((it.pricing || {}).unit || "")))
-        out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required : !mods.includes("text") };
+        out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required || isSoundJob(opts) : !mods.includes("text") };
     }
     if(type==="lipsync" && p.left_audio && p.right_audio && shown("right_audio")){
       const people = ["people","generation_mode"].find(k=> ((p[k] || {}).options || []).some(o=> o && o.value==="single"));
@@ -18027,6 +18030,8 @@ window.NoodleApp = (function () {
   function avatarVoiceSecs(opts, left, right){
     return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
   }
+  // New lips for a clip last as long as the shorter of the two, in whole seconds. One that isn't known yet doesn't count.
+  const shorterSecs = (sound, clip)=> clip>0 && !(sound<=clip) ? Math.ceil(clip) : sound;
   // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
   const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
   function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
@@ -18758,13 +18763,15 @@ window.NoodleApp = (function () {
       const wiredRefs = videoRefCounts(n.type, entry, vf.modelOpts, wires.map(l=> l.to.port)), refCount = wiredRefs.refs;
       // source-video input wired → extend-mode rates (FLUX.3) — twin of the editor.
       const videoWired = !!(STATE && STATE.graph && STATE.graph.links.some(l=> l.to.node===n.id && l.to.port==="video"));
-      if((n.type==="lipsync" || /input_audio/.test((pricing || {}).unit || "")) && STATE && STATE.graph){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length — twin of the editor (no measured clip before a run here)
+      const dubs = n.type==="vedit" && isSoundJob(vf.modelOpts);
+      if((n.type==="lipsync" || /input_audio/.test((pricing || {}).unit || "") || dubs) && STATE && STATE.graph){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length — twin of the editor (no measured clip before a run here)
         const g = STATE.graph, voice = (port)=>{
           const al = g.links.find(l=> l.to.node===n.id && l.to.port===port), src = al ? g.nodes.find(x=> x.id===al.from.node) : null;
           const tl = src ? g.links.find(l=> l.to.node===src.id && l.to.port==="prompt") : null, ts = tl ? g.nodes.find(x=> x.id===tl.from.node) : null;
           return avatarAudioEstSeconds(src, (ts && ts.type==="text" && ts.fields && ts.fields.text) || "", null);
         };
-        const secs = avatarVoiceSecs(vf.modelOpts, voice("audio"), videoPorts(n.type, entry, vf.modelOpts).audio2 ? voice("audio2") : null);
+        let secs = avatarVoiceSecs(vf.modelOpts, voice("audio"), videoPorts(n.type, entry, vf.modelOpts).audio2 ? voice("audio2") : null);
+        if(dubs) secs = shorterSecs(secs, inputVideoFieldsForNode({ unit:"input_video_second" }, vf, n, g).inputVideoSeconds);
         if(secs!=null){ const u = videoUnitUsd(pricing, Object.assign({}, videoPriceFields(pp, vf), { duration: avatarClampSecs(f.model, secs, pricing) }), refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
       }
       const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(pp, vf), n, STATE && STATE.graph), wiredRefs);
@@ -19715,7 +19722,7 @@ function imgExtra(n){
   }
   // The address to send for a wired clip or sound (withVideoWires).
   const videoLink = (n, resolveMedia)=> async (url, kind, word)=>{
-    if(/^audio2?$/.test(word)) await checkAvatarAudio(url, mostSound(await rawCatItem("video", n.fields.model).catch(()=> null)));
+    if(/^audio2?$/.test(word) && !(n.type==="vedit" && isSoundJob(n.fields.modelOpts))) await checkAvatarAudio(url, mostSound(await rawCatItem("video", n.fields.model).catch(()=> null)));
     return Object.values(await (kind==="video" ? videoSourceOpts : audioSourceOpts)(url, resolveMedia))[0];
   };
   // source-audio payload for lipsync: a remote song/TTS url rides as audioUrl (no inlining — a long
@@ -24739,7 +24746,7 @@ const PROMPT_CAPS = {
       if(type!=="image" && res.length){ out.shapeField = asp ? "aspect" : "size"; Object.assign(out, shapeChoices(out[out.shapeField])); }
       return out;
     }
-    const p = type==="lipsync" ? videoJobEntry(type, videoEntry(m)).params : (m.supported_parameters && m.supported_parameters.parameters) || {};
+    const p = /^(lipsync|vedit)$/.test(type) ? videoJobEntry(type, videoEntry(m), fields && fields.modelOpts).params : (m.supported_parameters && m.supported_parameters.parameters) || {};
     const r = selOpts(p.resolution);                    if(r.length){ out.resolution = [["","model default"], ...r]; out.def.resolution = p.resolution && p.resolution.default!=null ? String(p.resolution.default) : ""; }
     const aP = p.aspect_ratio || p.orientation || p.resolution_ratio;
     const a = selOpts(aP); if(a.length){ out.aspect = a; out.def.aspect = aP && aP.default!=null ? String(aP.default) : a[0][0]; }    // Sora/WAN name it orientation; PixVerse v5.5/5.6 name it resolution_ratio
@@ -24797,7 +24804,7 @@ const PROMPT_CAPS = {
   async function videoDimParams(n){
     var out = {}, m = null;
     try{ m = await rawCatItem("video", n.fields.model); }catch(e){}
-    var p = m && n.type==="lipsync" ? videoJobEntry(n.type, videoEntry(m)).params : (m && m.supported_parameters && m.supported_parameters.parameters) || {};
+    var p = m && /^(lipsync|vedit)$/.test(n.type) ? videoJobEntry(n.type, videoEntry(m), n.fields.modelOpts).params : (m && m.supported_parameters && m.supported_parameters.parameters) || {};
     var aP = p.aspect_ratio || p.orientation || p.resolution_ratio, aWire = p.aspect_ratio ? "aspect_ratio" : (p.orientation ? "orientation" : (p.resolution_ratio ? "resolution_ratio" : "aspect_ratio"));
     var dP = p.duration || p.seconds,         dWire = p.duration ? "duration" : (p.seconds ? "seconds" : "duration");
     var pack = dimOptionsFromItem(n.type, m, n.fields);
@@ -30457,7 +30464,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && (n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)==="lipsync") || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.

@@ -2,6 +2,7 @@
 // Video models that do several jobs. A step offers the job it has inputs for, sends its files under the names the entry
 // gives, shows the price of that job, and stops before anything is paid when an input is missing.
 //   Avatar: the talking-avatar mode of models that also make plain clips.
+//   Video edit: new lips for a clip, from a sound (P-Video 2 Pro).
 // Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -29,8 +30,10 @@ const LISTED = {
   "p-video-2-pro": [...EVERY, { generation_mode: pick(["auto", "text-to-video", "image-to-video", "reference-to-video", "talking-avatar", "lipsync"]), mode: pick(["speed", "quality", "cost"], job("auto", "text-to-video", "image-to-video")),
     duration: pick(["5", "10", "15"], job("auto", "text-to-video", "image-to-video")), resolution: pick(["480p", "768p"], { default: "768p", ...job("auto", "text-to-video", "image-to-video", "talking-avatar") }),
     start_image: { type: "string", aliases: ["imageUrl", "imageDataUrl"], ...job("auto", "image-to-video") }, video: { type: "text", ...job("lipsync") }, audio: { type: "text", description: "Talking Avatar follows the supplied audio for 1–180 seconds; Lipsync dubs up to 60 seconds using the shorter video or audio input. Upload audio or provide a URL.", ...job("talking-avatar", "lipsync") },
+    reference_audios: { type: "text", ...job("auto", "text-to-video", "image-to-video", "reference-to-video") },
     videos: { type: "array", max_items: 3, aliases: ["reference_videos", "videoUrl"] }, audios: { type: "array", max_items: 3, aliases: ["reference_audios", "audioUrl"] } },
-  { speed_per_second_by_resolution: { "480p": 0.02, "768p": 0.035 }, quality_per_second_by_resolution: { "768p": 0.075 }, minimum_billable_duration: 5, maximum_billable_duration: 15, default_mode: "speed", default_resolution: "768p" }],
+  { speed_per_second_by_resolution: { "480p": 0.02, "768p": 0.035 }, quality_per_second_by_resolution: { "768p": 0.075 }, minimum_billable_duration: 5, maximum_billable_duration: 15, default_mode: "speed", default_resolution: "768p",
+    lipsync: { unit: "USD/shorter_input_second", per_second: 0.025, minimum_billable_duration: 1, maximum_billable_duration: 60 } }],
   "longcat": ["image+audio", { audio_input: true, text_to_video: false }, { generation_mode: pick(["single", "multi"]), resolution: pick(["480p", "720p"]) }, { per_second_by_resolution: { "480p": 0.04, "720p": 0.08 } }],
 };
 catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricing, description = ""]]) => ({ id, name: id, description, pricing, supported_parameters: { parameters },
@@ -38,7 +41,7 @@ catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricin
 
 const SITE = "https://media.example.test/", PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", WAV = "data:audio/wav;base64,UklGRg==";
 const FILES = { face: ["upload", "image", { image: PNG }], clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
-  song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }] };
+  song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }], made: ["tvideo", "video", { duration: "6.5" }] };
 // wires: "file > port"
 const graphOf = (type, model, wires, fields = {}) => ({
   nodes: [{ id: "v", type, x: 0, y: 0, fields: { model, prompt: "walk", ...fields } }, ...wires.map((w, i) => { const [kind, , file] = FILES[w.split(" > ")[0]]; return { id: "s" + i, type: kind, x: 0, y: 0, fields: { ...file } }; })],
@@ -49,14 +52,14 @@ const line = (name) => { const m = editorSource.match(new RegExp("^const " + nam
 const graph = { nodes: [], links: [] }, catalogs = {};
 const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v" }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {} };
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
-const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "catItem", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
-  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "nodeUnitUsd", "livePrice"].filter((name) => name !== "catItem"), {
+const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
+  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice"], {
   graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
-  avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, inputVideoFieldsForNode: (p, f) => f, t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
+  avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 }, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE"].map(line).join("\n") + "\n" + prices + "\n" + videoRules);
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
-const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, {}).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
+const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, { modelOpts: opts }).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
 
 const listed = (filter) => catalogs.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id);
 same(listed("avatar"), ["seedance-2.6", "happy-wan", "p-video-2-pro", "longcat"], "Avatar offers the models that can make a portrait talk");
@@ -70,6 +73,14 @@ near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
 near(E.nodeUnitUsd(on("lipsync", "p-video-2-pro", ["face > image", "short > audio"])), 3 * 0.035, "no price of its own: the rate of a clip");
 near(E.nodeUnitUsd(on("tvideo", "seedance-2.6", [], { duration: "5" })), 5 * 0.38, "a plain clip costs what it did");
+// New lips for a clip: a sound is needed, and there is nothing else to choose.
+const DUB = { modelOpts: { generation_mode: "lipsync" } };
+same(shown("vedit", "p-video-2-pro", DUB.modelOpts), { generation_mode: "auto reference-to-video lipsync", mode: "speed quality cost" }, "Video edit offers the mode");
+same(E.dimDefs("vedit", "p-video-2-pro", DUB), [], "it has no length or size");
+same(E.dimDefs("vedit", "p-video-2-pro", {}).map((d) => d.f), ["resolution", "duration"], "the other modes keep theirs");
+near(E.nodeUnitUsd(on("vedit", "p-video-2-pro", ["clip > video", "short > audio"], DUB)), 3 * 0.025, "the sound's length");
+near(E.nodeUnitUsd(on("vedit", "p-video-2-pro", ["clip > video", "long > audio"], DUB)), 60 * 0.025, "no more than a minute");
+near(E.nodeUnitUsd(on("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB)), 7 * 0.025, "the shorter of the two, in whole seconds");
 for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model."]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor offers the job, its settings and its price");
 
@@ -103,6 +114,15 @@ for (const library of [false, true]) {
   await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "no audio");
   await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
   await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");
+  await sends("new lips for a clip", ["vedit", "p-video-2-pro", ["clip > video", "voice > audio"], { duration: "10", resolution: "480p", ...DUB }],
+    { model: "p-video-2-pro", prompt: "walk", generation_mode: "lipsync", video: SITE + "a.mp4", audio: WAV });
+  await sends("with a clip from this computer", ["vedit", "p-video-2-pro", ["mine > video", "song > audio"], DUB],
+    { model: "p-video-2-pro", prompt: "walk", generation_mode: "lipsync", video: "data:video/mp4;base64,AAAA", audio: SITE + "a.mp3" });
+  await stops("new lips without a sound", ["vedit", "p-video-2-pro", ["clip > video"], DUB], "p-video-2-pro needs “audio”. Connect it or pick another model.");
+  await stops("new lips on another step", ["tvideo", "p-video-2-pro", [], DUB], "This step can’t do “lipsync”. Use the Video edit step, or pick another mode or model.");
+  await sends("the clip of another mode", ["vedit", "p-video-2-pro", ["clip > video"], { duration: "5", resolution: "768p" }],
+    { model: "p-video-2-pro", prompt: "walk", resolution: "768p", duration: "5", videoUrl: SITE + "a.mp4" });
+  near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");
   console.log("ok an app (" + by + ") sends the job as the entry asks, or stops first");

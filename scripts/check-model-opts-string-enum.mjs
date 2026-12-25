@@ -120,7 +120,7 @@ const ctx = {
   catItem: (_kind, id) => CAT[id] || null,
   nearestDimOption: (v, pairs, dflt) => dflt,
   t: (s) => s, translateTree: () => {},
-  updateNodePrice: () => {}, refreshRunEstimate: () => {}, save: () => {},
+  updateNodePrice: () => {}, refreshDims() {}, refreshRunEstimate: () => {}, save: () => {},
 };
 vm.createContext(ctx);
 new vm.Script(bundle, { filename: "index.html#model-opts-string-enum" }).runInContext(ctx);

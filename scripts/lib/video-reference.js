@@ -244,6 +244,7 @@ function videoModeOK(type, it, key, value){
   if(key==="task") return edit || !/^(edit|extend)$/.test(v);
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
   if(/^(two|multi)$/.test(v)) return type==="lipsync";
+  if(v==="lipsync" && edit) return "video" in it.params && "audio" in it.params;   // new lips for the clip, from a sound
   if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
   if(/^(edit|video-edit|extend|video-extend|motion-control|hdr)$/.test(v)) return edit;   // these start from a clip
   if(v==="image") return !edit;
@@ -288,6 +289,8 @@ function videoMode(type, it, opts, refs){
 // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
 // so there is no length, shape or sound to choose, and only the sizes that have a price.
 function videoJobEntry(type, it, opts){
+  if(it && it.params && type==="vedit" && isSoundJob(opts)) return { ...it, pricing:(it.pricing || {}).lipsync || it.pricing,
+    params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
   const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
   const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
   const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
@@ -371,7 +374,7 @@ function videoPorts(type, it, opts){
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
     if(own ? shown(own) : !mods.includes("image") && (mods.includes("audio") && !/audio references?/i.test(it.description || "") || /input_audio/.test((it.pricing || {}).unit || "")))
-      out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required : !mods.includes("text") };
+      out.audio = { key:own && !videoAlias(it, own, "audioUrl") ? own : null, required:own ? !!p[own].required || isSoundJob(opts) : !mods.includes("text") };
   }
   if(type==="lipsync" && p.left_audio && p.right_audio && shown("right_audio")){
     const people = ["people","generation_mode"].find(k=> ((p[k] || {}).options || []).some(o=> o && o.value==="single"));
@@ -556,6 +559,8 @@ function modelPortName(port){
 function avatarVoiceSecs(opts, left, right){
   return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
 }
+// New lips for a clip last as long as the shorter of the two, in whole seconds. One that isn't known yet doesn't count.
+const shorterSecs = (sound, clip)=> clip>0 && !(sound<=clip) ? Math.ceil(clip) : sound;
 // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
 const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
