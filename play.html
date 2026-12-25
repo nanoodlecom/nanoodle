@@ -15078,6 +15078,7 @@ window.NoodleApp = (function () {
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
     const f = effectiveModelFieldsPlay(n);
     if(kind==="video" && f!==n.fields) await fitWiredModel({ ...n, fields:f });   // price what the run will send
+    if(kind==="image" && f!==n.fields) await dropOldImageOpts({ ...n, fields:f });
     const id = kind==="decision" ? decideModelId(f?.model) || DECIDE_DEFAULT_MODEL : f?.model; if(!id) return null;
     const m = await rawCatItem(kind, id); if(!m) return null;
     const pricing = applyVideoQuotePricing(id, m.pricing);
@@ -18883,6 +18884,7 @@ const PROMPT_CAPS = {
         try{
           if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
           if(fieldOverrides.model!=null) await fitWiredModel(rn);
+          if(fieldOverrides.modelOpts==null) await dropOldImageOpts(rn);
           // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
           // trimmed before nodeSig so the signature matches the request sent to the provider.
           const fitted = await withFittedPrompt(rn, n); rn = fitted.rn;
@@ -19672,9 +19674,9 @@ const PROMPT_CAPS = {
     }
     return imageAspectSpec(model);
   }
-  // Merge aspect_ratio into an image extra. A key already set (library/built-in FIBO imgExtra)
-  // wins, so flag-on and flag-off stay byte-identical. Unknown leftovers snap to the catalog
-  // default rather than posting a ratio the model will 400.
+  // Merge aspect_ratio into an image extra. The step's own aspect wins over a copy among the model's
+  // settings, on both engines. Unknown leftovers snap to the catalog default rather than posting a
+  // ratio the model will 400.
   // twin of the editor's imageKnobSpec/imageKnobExtra: catalog-advertised negative prompt, steps,
   // guidance and prompt expansion (MOSS Image). Raw catalog read; sent only when the node set them,
   // never overriding a key already in extra. No catalog item (offline export) -> nothing added.
@@ -19705,6 +19707,54 @@ const PROMPT_CAPS = {
     if(spec.expand && typeof fields.promptExpansion==="boolean") e.enable_prompt_expansion = fields.promptExpansion;
     return e;
   }
+  /* The other settings an image model declares, in the form the video catalog uses, so one Model options panel shows both.
+     supported_parameters lists them flat and in several shapes: a plain list, {values, default}, {options, default}, a range or
+     a typed value. Left out: what the card already has a control for, and limits that are no choice. */
+  function imageParams(sp){
+    sp = sp || {};
+    const out = {}, sizes = Array.isArray(sp.resolutions) ? sp.resolutions : [];
+    const skip = /^(resolutions|aspect_ratio|image_size|seed|loras|markup|negative_prompt|num_inference_steps|guidance_scale|enable_prompt_expansion)$|^(max|min|fixed|target|exact|quote|input|optional|prompt)_|_(algorithms|dimensions|constraints)$/;
+    const words = (key)=> (key[0].toUpperCase() + key.slice(1)).replace(/_/g, " ");
+    const range = (key, d, showWhen)=>{
+      const min = d.min!=null ? d.min : d.minimum, max = d.max!=null ? d.max : d.maximum;
+      if(typeof min==="number" && typeof max==="number" && max>min)
+        out[key] = { type:d.type==="integer" ? "integer" : "number", label:words(key), min:min, max:max, step:d.step!=null ? d.step : 1, default:d.default, showWhen:showWhen };
+    };
+    for(const [key, d] of Object.entries(sp)){
+      if(skip.test(key) || d==null || typeof d!=="object") continue;
+      const list = (Array.isArray(d) ? d : Array.isArray(d.values) ? d.values : Array.isArray(d.options) ? d.options : []).filter(v=> typeof v==="string" && v);
+      if(list.length){   // with no stated default there is one more choice: leave it to the model
+        const free = list.length>1 && d.default==null ? [{ value:"", label:"model default" }] : [];
+        out[key] = { type:"select", label:words(key), options:free.concat(list.map(v=> ({ value:v, label:v }))), default:d.default };
+      }
+      else if(d.type==="boolean") out[key] = { type:"boolean", label:words(key), default:d.default };
+      else if(d.type==="string") out[key] = { type:"text", label:words(key), default:d.default };
+      else range(key, d);
+    }
+    // Some apply beside another choice only: "applies_to" and "formats" name its values, "gif" holds the settings of that format.
+    const choice = (v)=> sizes.includes(v) ? "size" : Object.keys(out).find(k=> out[k].options && out[k].options.some(o=> o.value===v));
+    for(const [key, d] of Object.entries(sp)){
+      if(d==null || typeof d!=="object" || Array.isArray(d)) continue;
+      const only = [].concat(d.applies_to || d.formats || []), on = only.length && choice(only[0]);
+      if(on && out[key]) out[key].showWhen = { [on]:only };
+      if(!out[key] && choice(key)) for(const [k, r] of Object.entries(d)) if(r && typeof r==="object") range(k, r, { [choice(key)]:key });
+    }
+    return out;
+  }
+  // The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
+  // needs a choice which isn't made.
+  function fitImageOpts(opts, params, size){
+    const out = {};
+    for(const [k, v] of Object.entries(opts || {})){
+      const d = params[k];
+      if(d && (d.options ? d.options.some(o=> String(o.value)===String(v)) : d.min==null || (+v>=d.min && +v<=d.max))) out[k] = v;
+    }
+    for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
+      const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
+      if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
+    }
+    return out;
+  }
   function withImageKnobs(extra, n, raw){
     extra = Object.assign({}, extra || {});
     var kx = imageKnobExtra(n && n.fields, raw && imageKnobSpec(raw.supported_parameters)), k;
@@ -19713,12 +19763,11 @@ const PROMPT_CAPS = {
   }
   function withImageAspect(extra, n, raw){
     extra = Object.assign({}, extra || {});
-    if(extra.aspect_ratio!=null && extra.aspect_ratio!=="") return extra;
     var spec = imageAspectFor(n && n.fields && n.fields.model, raw);
     if(!spec) return extra;
     var v = n.fields.aspect, opts = spec.options || [];
     var known = opts.some(function(o){ return String(o[0])===String(v); });
-    if(v==null || v==="") v = spec.def;
+    if(v==null || v==="") v = extra.aspect_ratio || spec.def;   // an older app keeps its shape among the settings only
     else if(!known) v = nearestDimOption(v, opts, spec.def);
     if(v!=null && v!=="") extra.aspect_ratio = String(v);
     return extra;
@@ -19748,8 +19797,8 @@ const PROMPT_CAPS = {
       // player settings and built-in/njs SEND, without changing the tier default.
       if(res.length && /^gpt-image-2\.6-(flare|sunburst)$/.test(m.id) && !res.includes("960x960")) res.push("960x960");
       if(res.length){ out.size = res.map(r=>[r,r]); out.def.size = res[0]; }
-      const asp = imageAspectFor(m.id, m);
-      if(asp){ out.aspect = asp.options; out.def.aspect = asp.def; }
+      const asp = imageAspectFor(m.id, m), kept = fields?.modelOpts?.aspect_ratio;
+      if(asp){ out.aspect = asp.options; out.def.aspect = asp.options.some(o=> o[0]===kept) ? kept : asp.def; }
       return out;
     }
     const p = (m.supported_parameters && m.supported_parameters.parameters) || {};
@@ -19851,6 +19900,15 @@ const PROMPT_CAPS = {
     }
     return out;
   }
+  // The image settings in modelOpts were chosen for the author's model. When a wire or the person using the app picks
+  // another one, only what that one declares stays (twin of the editor's dropOldImageOpts). A model missing from the
+  // catalog keeps them all, and going back to the author's model brings them back.
+  async function dropOldImageOpts(n){
+    const made = SETTING_MODEL_KIND[n.type]==="image" && STATE?.data?.nodes?.find(x=> String(x.id)===n.id)?.fields;
+    if(!made || !made.modelOpts) return;
+    const id = n.fields.model, m = id===made.model ? null : await rawCatItem("image", id).catch(()=> null);
+    if(n.fields.model===id) n.fields.modelOpts = m ? fitImageOpts(made.modelOpts, imageParams(m.supported_parameters), n.fields.size) : made.modelOpts;
+  }
   // A wire picked the model. Its sizes and lengths replace the ones saved for the author's model, and only the
   // options it lists stay, each on a value it offers (twin of the editor's fitModelFields). A model missing from
   // the catalog keeps everything.
@@ -19895,9 +19953,9 @@ const PROMPT_CAPS = {
           if(it.node.fields.model!==model) return;
           if(row) row.hidden = !spec;
           if(!spec || el.tagName!=="SELECT") return;
-          const opts = spec.options;
+          const opts = spec.options, kept = it.node.fields.modelOpts?.aspect_ratio;
           let cur = it.node.fields.aspect;
-          const def = spec.def;
+          const def = opts.some(o=> o[0]===kept) ? kept : spec.def;
           if(cur!=null && cur!=="" && !opts.some(function(o){ return String(o[0])===String(cur); })){
             const next = nearestDimOption(cur, opts, def);
             it.node.fields.aspect = next;
@@ -20553,13 +20611,13 @@ const PROMPT_CAPS = {
       menu.hidden = false; input.setAttribute("aria-expanded","true");
     }
     function close(){ menu.hidden = true; input.setAttribute("aria-expanded","false"); active = -1; }
-    function pick(id){ input.value = id; it.node.fields[it.field] = id; close(); fillDimLists(); fillLangLists(); fillReasonEffortLists(); refreshTempRows(); checkDirty(); refreshRunCost(); }   // new model → refresh its dim/language options + temperature row + price
+    function pick(id){ input.value = id; it.node.fields[it.field] = id; close(); fillDimLists(); fillLangLists(); fillReasonEffortLists(); refreshTempRows(); checkDirty(); refreshRunCost(); dropOldImageOpts(it.node).then(refreshRunCost); }   // new model → refresh its dim/language options + temperature row + price
     input.addEventListener("focus", ()=>{
       open(true);
       if(it.node.type==="decide" && !_catCache.decision) fillModelLists();   // recover from a failed catalog without reloading the app
     });
     input.addEventListener("modelrefresh", ()=> open(true));   // catalog arrived while focused
-    input.addEventListener("input", ()=>{ it.node.fields[it.field] = input.value.trim(); open(false); refreshTempRows(); checkDirty(); refreshRunCost(); });   // temp row is a pure id check → cheap enough per keystroke (dim/lang rewrites wait for a pick)
+    input.addEventListener("input", ()=>{ it.node.fields[it.field] = input.value.trim(); open(false); refreshTempRows(); checkDirty(); refreshRunCost(); dropOldImageOpts(it.node).then(refreshRunCost); });   // temp row is a pure id check → cheap enough per keystroke (dim/lang rewrites wait for a pick)
     input.addEventListener("blur", ()=> setTimeout(close, 120));   // let a menu click land first
     // mousedown (not click) so the pick fires before the input blurs
     menu.addEventListener("mousedown", (e)=>{ const b = e.target.closest(".modelopt"); if(!b) return; e.preventDefault(); pick(b.dataset.id); });

@@ -2912,6 +2912,7 @@ function normImg(m){
     priceFrom,                                                           // sizePrices are lower bounds (block-billed, source-size dependent) → "from"
     promptNA: m.supported_parameters?.prompt_length?.status==="not_applicable",   // takes no instruction (eraser/upscaler/cutout) → never a default
     nsfw: !!m.capabilities?.nsfw,
+    params: imageParams(m.supported_parameters),                       // the rest of its declared settings → the ⚙️ Model options block
     knobs: imageKnobSpec(m.supported_parameters),                      // negative prompt / steps / guidance / prompt expansion the catalog advertises (MOSS Image)
     price: v!=null ? `${priceFrom?"from ":""}$${(+v).toFixed(3)}/img` : "" };
 }
@@ -3849,7 +3850,7 @@ function updateModelWarn(n){
   if(swap) swap.onclick = (e)=>{
     e.stopPropagation();
     const id = defModelFor(n.type); if(!id) return;
-    n.fields.model = id; syncModelPickUI(n, id);
+    n.fields.model = id; dropOldImageOpts(n, n.fields); syncModelPickUI(n, id);
     updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
   };
 }
@@ -4599,6 +4600,54 @@ function imageKnobExtra(fields, spec){
   if(spec.guidance){ const v = clamp(fields.guidance, spec.guidance); if(v!=null) e.guidance_scale = v; }
   if(spec.expand && typeof fields.promptExpansion==="boolean") e.enable_prompt_expansion = fields.promptExpansion;
   return e;
+}
+/* The other settings an image model declares, in the form the video catalog uses, so one Model options panel shows both.
+   supported_parameters lists them flat and in several shapes: a plain list, {values, default}, {options, default}, a range or
+   a typed value. Left out: what the card already has a control for, and limits that are no choice. */
+function imageParams(sp){
+  sp = sp || {};
+  const out = {}, sizes = Array.isArray(sp.resolutions) ? sp.resolutions : [];
+  const skip = /^(resolutions|aspect_ratio|image_size|seed|loras|markup|negative_prompt|num_inference_steps|guidance_scale|enable_prompt_expansion)$|^(max|min|fixed|target|exact|quote|input|optional|prompt)_|_(algorithms|dimensions|constraints)$/;
+  const words = (key)=> (key[0].toUpperCase() + key.slice(1)).replace(/_/g, " ");
+  const range = (key, d, showWhen)=>{
+    const min = d.min!=null ? d.min : d.minimum, max = d.max!=null ? d.max : d.maximum;
+    if(typeof min==="number" && typeof max==="number" && max>min)
+      out[key] = { type:d.type==="integer" ? "integer" : "number", label:words(key), min:min, max:max, step:d.step!=null ? d.step : 1, default:d.default, showWhen:showWhen };
+  };
+  for(const [key, d] of Object.entries(sp)){
+    if(skip.test(key) || d==null || typeof d!=="object") continue;
+    const list = (Array.isArray(d) ? d : Array.isArray(d.values) ? d.values : Array.isArray(d.options) ? d.options : []).filter(v=> typeof v==="string" && v);
+    if(list.length){   // with no stated default there is one more choice: leave it to the model
+      const free = list.length>1 && d.default==null ? [{ value:"", label:"model default" }] : [];
+      out[key] = { type:"select", label:words(key), options:free.concat(list.map(v=> ({ value:v, label:v }))), default:d.default };
+    }
+    else if(d.type==="boolean") out[key] = { type:"boolean", label:words(key), default:d.default };
+    else if(d.type==="string") out[key] = { type:"text", label:words(key), default:d.default };
+    else range(key, d);
+  }
+  // Some apply beside another choice only: "applies_to" and "formats" name its values, "gif" holds the settings of that format.
+  const choice = (v)=> sizes.includes(v) ? "size" : Object.keys(out).find(k=> out[k].options && out[k].options.some(o=> o.value===v));
+  for(const [key, d] of Object.entries(sp)){
+    if(d==null || typeof d!=="object" || Array.isArray(d)) continue;
+    const only = [].concat(d.applies_to || d.formats || []), on = only.length && choice(only[0]);
+    if(on && out[key]) out[key].showWhen = { [on]:only };
+    if(!out[key] && choice(key)) for(const [k, r] of Object.entries(d)) if(r && typeof r==="object") range(k, r, { [choice(key)]:key });
+  }
+  return out;
+}
+// The settings saved for one image model, cut to what another one declares: its names, its values, and nothing that
+// needs a choice which isn't made.
+function fitImageOpts(opts, params, size){
+  const out = {};
+  for(const [k, v] of Object.entries(opts || {})){
+    const d = params[k];
+    if(d && (d.options ? d.options.some(o=> String(o.value)===String(v)) : d.min==null || (+v>=d.min && +v<=d.max))) out[k] = v;
+  }
+  for(const k of Object.keys(out)) for(const [on, want] of Object.entries(params[k].showWhen || {})){
+    const now = on==="size" ? size : out[on]!=null ? out[on] : params[on].default;
+    if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
+  }
+  return out;
 }
 function imageKnobsHtml(n){
   const spec = (catItem("image", n.fields.model)||{}).knobs;
@@ -5621,7 +5670,9 @@ function dimDefs(type, model, fields){
     if(listed && /^gpt-image-2\.6-(flare|sunburst)$/.test(model) && !res.some(o=>o[0]==="960x960")) res.push(["960x960","960x960"]);
     const defs = [{ f:"size", label:"size", options:res, def:res[0][0], known:listed }];
     const asp = imageAspectSpec(model);
-    if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.def, known:true });
+    // An older graph may keep its shape among the model's settings (modelOpts.aspect_ratio): the control starts there.
+    const kept = asp && fields?.modelOpts?.aspect_ratio;
+    if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true });
     const maxOut = (it && it.maxOut) || 1;                  // generate-N-pick-one — gen node only, when the model supports it
     const fixed = (it && it.fixedCount) || 0;               // ALWAYS returns this many (catalog: midjourney/higgsfield = 4)
     // A fixed_image_count model ignores n entirely — it returns N and bills for N. Offering a 1..N
@@ -6375,10 +6426,19 @@ function wiredFieldValue(n, port){
   }
   return null;
 }
+// After a change of image model: GIF frames, a vector mode or a stored shape mean nothing to the next one.
+// A model missing from the catalog keeps them all: we don't know its list.
+function dropOldImageOpts(n, fields){
+  const params = NODE_TYPES[n.type].modelKind==="image" && catItem("image", fields.model)?.params;
+  if(!params || !fields.modelOpts) return;
+  const kept = fitImageOpts(fields.modelOpts, params, fields.size);
+  if(Object.keys(kept).length) fields.modelOpts = kept; else delete fields.modelOpts;
+}
 // This card's fields for another model: sizes and lengths it lists, and only the options it has. A copy,
 // so what is saved for the typed model stays put.
 function fitModelFields(n, model){
   const fields = Object.assign({}, n.fields || {}, { model });
+  dropOldImageOpts(n, fields);
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
   return fields;
@@ -7830,7 +7890,7 @@ const NODE_TYPES = {
       const want = fixed>1 ? fixed : Math.max(1, Math.min(maxOut, parseInt(n.fields.variations,10)||1));
       // always take the multi path: even a single-image request can come back with N (fixed_image_count
       // models return 4), and we want to surface every image the user paid for, not discard them.
-      const urls = await ctx.genImage(prompt, mdl(n, ctx), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model)), n.fields.size||SIZES[0][0]), undefined, undefined, imgExtra(n), {n:want, multi:true});
+      const urls = await ctx.genImage(prompt, mdl(n, ctx), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), undefined, undefined, imgExtra(n), {n:want, multi:true});
       const sel = Math.min(Math.max(0, parseInt(n.fields.sel,10)||0), urls.length-1);   // remembered pick, clamped to what came back
       return { image: urls[sel], images: urls };
     }
@@ -7878,7 +7938,7 @@ const NODE_TYPES = {
       if(imgs.reduce((s,u)=> s + (u?u.length:0), 0) > MEDIA_INLINE_MAX)
         throw new Error("reference images too large (~4 MB combined limit) — use fewer or smaller images");
       const src = imgs.length>1 ? imgs : imgs[0];   // array → multi-image composite; string → single edit (unchanged)
-      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model)), n.fields.size||SIZES[0][0]), src, undefined, imgExtra(n), { items: true });
+      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), src, undefined, imgExtra(n), { items: true });
       const urls = typeof res === "string" ? [res] : (Array.isArray(res) ? res : res.urls);   // a host ctx may answer bare — normalize like the SDK does
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
@@ -7950,7 +8010,7 @@ const NODE_TYPES = {
       const mask = await maskToSource(rawMask, source);   // composite onto black at the source's pixel size
       if((source.length + mask.length) > MEDIA_INLINE_MAX)
         throw new Error("image too large (~4 MB limit) — use a smaller source image");
-      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model)), n.fields.size||SIZES[0][0]), source, mask, imgExtra(n), { items: true });
+      const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), source, mask, imgExtra(n), { items: true });
       const urls = typeof res === "string" ? [res] : (Array.isArray(res) ? res : res.urls);   // a host ctx may answer bare — normalize like the SDK does
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
@@ -8764,7 +8824,8 @@ function buildNodeEl(n){
             flash("this decision model can’t see images — pick one that can"); return;
           }
         }
-        n.fields.model = id; if(n.type==="model3d") n.modelTouched = true;
+        if(id!==n.fields.model){ n.fields.model = id; dropOldImageOpts(n, n.fields); }
+        if(n.type==="model3d") n.modelTouched = true;
         syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); redraw(); save();
         try{ window.__nextAction?.record?.("set:model"); }catch(_){}
       }});
@@ -14113,14 +14174,13 @@ function njsRunFor(type, rn, inp, n){
       if(isFinite(dn) && ap.min_duration!=null && ap.max_duration!=null) rn.fields.duration = Math.min(+ap.max_duration, Math.max(+ap.min_duration, dn));
     }
     // Library imgExtra only special-cases FIBO. Stamp catalog aspect_ratio (Qwen Image 2.1,
-    // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses, and never
-    // override a key the library already set, so flag-on and flag-off stay byte-identical.
+    // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses. The card's own
+    // aspect wins over a copy in modelOpts there too, so flag-on and flag-off stay byte-identical.
     if(type==="image"||type==="edit"||type==="inpaint"){
       const sendImage = ctx.image;
       ctx.image = (args)=>{
         args = args || {};
-        const extra = Object.assign({}, args.extra || {});
-        if(extra.aspect_ratio==null || extra.aspect_ratio==="") Object.assign(extra, imageAspectExtra(args.model, rn.fields && rn.fields.aspect));
+        const extra = Object.assign({}, args.extra || {}, imageAspectExtra(args.model, rn.fields && rn.fields.aspect));
         // catalog knobs (MOSS negative prompt / steps / guidance / expansion) — same helper as imgExtra
         const kx = imageKnobExtra(rn.fields, (catItem("image", args.model)||{}).knobs);
         for(const k of Object.keys(kx)) if(!(k in extra)) extra[k] = kx[k];
@@ -23708,10 +23768,10 @@ const EXAMPLES = [
       {"id":"sky","type":"upload","name":"Background cloth","x":40,"y":1130,"w":320,"fields":{"image":"","texture":{"v":1,"a":694,"b":-1,"mix":0.5,"seed":1,"size":256}}},
       {"id":"who","type":"text","name":"Who it is for","x":40,"y":330,"w":320,"fields":{"text":"For Grandma Ines. She keeps three hens, beats everyone at dominoes and always leaves the porch light on for us. Love from Noor and Sam. The new year is 2027."}},
       {"id":"brief","type":"llm","name":"Design the Christmas card","x":460,"y":330,"w":340,"sizes":{"system":140},"fields":{"model":"google/gemini-3.8-flash","reasoningEffort":"low","maxTokens":"1500","system":"You design a Christmas card that will be made as a hand-stitched cloth applique picture. You get a few lines about who the card is for.\n\nPick ONE outdoor night scene in the snow that could only be about these people: use two or three concrete things from the lines. Give it one big shape in the foreground, such as a cottage, a van, a boat or a giant mitten. Always include one snowman, because the card has a sequel a week later. No portraits of real people.\n\nWrite the instruction for an image editor that receives two pictures. Image 1 is the main cloth: the big shape is cut whole from it and fills about a third of the picture, with the cloth's own colors and weave clearly visible, and one small thing repeats it. Image 2 is the background cloth: the whole night sky is one piece of it. The rest is plain cream, white, brown and gold felt. Every shape has small visible running stitches and a soft shadow.\n\nWrite each line to be printed inside double quotes, exactly as it should appear: a Christmas greeting of at most five words, embroidered large at the top, and a short line with the names of the senders at the bottom. Leave the year out. No other text, and no letters or numbers on anything in the scene.\n\nOne paragraph, under 130 words. Output only the instruction."}},
-      {"id":"xmas","type":"edit","name":"Christmas card","x":900,"y":680,"w":340,"fields":{"model":"nano-banana-3","size":"1k","aspect":"3:4","modelOpts":{"aspect_ratio":"3:4"}}},
+      {"id":"xmas","type":"edit","name":"Christmas card","x":900,"y":680,"w":340,"fields":{"model":"nano-banana-3","size":"1k","aspect":"3:4"}},
       {"id":"notes","type":"join","name":"Details and first card","x":900,"y":330,"w":340,"fields":{"sep":"\n\n"}},
       {"id":"later","type":"llm","name":"One week later","x":1340,"y":330,"w":340,"sizes":{"system":140},"fields":{"model":"google/gemini-3.8-flash","reasoningEffort":"low","maxTokens":"1500","system":"You get a few lines about who a card is for, then the instruction that made their Christmas card. Write the instruction for an image editor that turns that finished card into its sequel: the New Year card, in the same place one week later, at midnight.\n\nThe editor receives three pictures. Image 1 is the Christmas card. Image 2 is the main cloth and image 3 is the background cloth.\n\nSay that the viewpoint, the frame, the stitched cloth look and the position of the main shapes stay as they are in image 1. Then name three things that a week has changed, each one easy to spot and a little funny. One is always the snowman, who has clearly melted: shorter, leaning, in a small puddle of pale blue felt, and dressed for the party. Keep it kind and suitable for children, without alcohol. Add small fireworks stitched in gold thread in the sky.\n\nReplace the greeting with a New Year greeting of at most five words that has the coming year from the lines, inside double quotes, exactly as it should appear. Keep the line with the names, and repeat it inside double quotes. No other text, and no letters or numbers on anything in the scene.\n\nOne paragraph, under 130 words. Output only the instruction."}},
-      {"id":"newyear","type":"edit","name":"New Year card","x":1780,"y":680,"w":340,"fields":{"model":"nano-banana-3","size":"1k","aspect":"3:4","modelOpts":{"aspect_ratio":"3:4"}}} ],links:[
+      {"id":"newyear","type":"edit","name":"New Year card","x":1780,"y":680,"w":340,"fields":{"model":"nano-banana-3","size":"1k","aspect":"3:4"}} ],links:[
       {"id":"l1","from":{"node":"who","port":"text"},"to":{"node":"brief","port":"prompt"}},
       {"id":"l2","from":{"node":"cloth","port":"image"},"to":{"node":"xmas","port":"image"}},
       {"id":"l3","from":{"node":"sky","port":"image"},"to":{"node":"xmas","port":"image2"}},
@@ -24287,7 +24347,7 @@ const EXAMPLE_LINKS = {
   "a7f1d8b5ba39dbf0af5a4177ef2f1eeb699551fa5d3e283bfc7866a91b557ee7":{"slug":"color-to-manga"},
   "fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb":{"slug":"day-to-night"},
   "b7c54794ace9efbc978ef33fb626fc57cb14e8b8c760d8bb4c942defa65f1b73":{"slug":"bilingual-tea-poster"},
-  "e5c27142d21ab8ae5199efe76561b827339c8bc298f0bf9166199f9c670d5499":{"slug":"stitched-holiday-cards"},
+  "e5d6a4820d8f997c4b2ac414e63afd782dcea379f936fcd1131c6c0924e6aa82":{"slug":"stitched-holiday-cards"},
   "330afc62043ea9f44bc6617945376252b5ff8e0d3d7fd9bda924d92b512febd3":{"slug":"product-photo-to-hero-ad"},
   "d0ca8fead9ed9c0779a481c144c613e9fe60cc2ffeb68b048768e478609ead0a":{"slug":"three-references-one-clip"},
   "501c1d76ccf03bcd23f5edc90b24b6148faec97d953a2af4bbe5d9811fed2409":{"slug":"seamless-loop"},

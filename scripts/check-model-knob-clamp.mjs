@@ -771,13 +771,13 @@ vm.runInContext([
   }
   for (const kind of ["image", "edit", "inpaint"]) {
     const run = block(idxNT, kind + ": {");
-    if (!/applyDimFields\(n\.fields, dimDefs\(n\.type, n\.fields\.model\)\)/.test(run)) {
+    if (!/applyDimFields\(n\.fields, dimDefs\(n\.type, n\.fields\.model, n\.fields\)\)/.test(run)) {
       fail("editor: " + kind + ".run no longer clamps size via applyDimFields on send");
     } else ok("editor: " + kind + ".run clamps size through applyDimFields on send");
   }
 
   const njsIdx = block(IDX, "function njsRunFor(type, rn, inp, n){");
-  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model\)\);/m.test(njsIdx)) {
+  if (!/^    applyDimFields\(rn\.fields, dimDefs\(rn\.type, rn\.fields\.model, rn\.fields\)\);/m.test(njsIdx)) {
     fail("editor: njsRunFor no longer snaps leftover image and video dimensions before the library send");
   } else ok("editor: njsRunFor snaps leftover size on the default (njs) paid path");
 

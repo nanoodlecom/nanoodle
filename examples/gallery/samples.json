@@ -1780,7 +1780,7 @@
   ],
   "preview": "stitched-holiday-cards/preview.webp",
   "workflow": "stitched-holiday-cards/workflow.json",
-  "workflowSha256": "d9ec7e620047e2f2c70dc9a96c9eaffb27bcdb9816d324e6a7acbc6b2bd9bcbd",
+  "workflowSha256": "28f6d0aec00b69da4fa56c8eb83f239b6f852d65a2395f50de58d553207bcb82",
   "workflowNote": "The saved run set the 3:4 shape only as a model option, which the editor\u2019s Aspect menu replaces. This version sets both, so the editor also makes tall cards."
  },
  {

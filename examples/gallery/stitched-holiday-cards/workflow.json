@@ -89,10 +89,7 @@
       "fields": {
         "model": "nano-banana-3",
         "size": "1k",
-        "aspect": "3:4",
-        "modelOpts": {
-          "aspect_ratio": "3:4"
-        }
+        "aspect": "3:4"
       }
     },
     {
@@ -133,10 +130,7 @@
       "fields": {
         "model": "nano-banana-3",
         "size": "1k",
-        "aspect": "3:4",
-        "modelOpts": {
-          "aspect_ratio": "3:4"
-        }
+        "aspect": "3:4"
       }
     }
   ],
