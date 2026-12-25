@@ -88,11 +88,12 @@ const ok = (c, m) => { if (!c) failures.push(m); };
 // (inpaint only) rerenderNode, redraw, refreshPortFills, save. topoOrder reads
 // graph.links. We supply spies for the ones we assert on and no-op stubs for the
 // rest, and seed the module-level `lid` link counter.
-let connectFn, allocateLinkIdFn, topoFn, wouldCycleFn = "";
+let connectFn, allocateLinkIdFn, topoFn, splitFn, wouldCycleFn = "";
 try {
   connectFn = extractFunction(SRC, "connect");
   allocateLinkIdFn = extractFunction(SRC, "allocateLinkId");
   topoFn = extractFunction(SRC, "topoOrder");
+  splitFn = extractFunction(SRC, "splitBetween");
   if (/function\s+wouldCycle\s*\(/.test(SRC)) wouldCycleFn = extractFunction(SRC, "wouldCycle");  // PR #231
 } catch (e) {
   process.stderr.write("✗ check-connect-wires could not extract the shipped functions: " + e.message + "\n");
@@ -113,13 +114,15 @@ const ctx = {
   NODE_TYPES: { text: {}, model: { modelKind: "video" } },  // modelKind gate on updateNodePrice
   rerenderNode: () => {},          // only reached for inpaint nodes — not exercised
   redraw: () => {}, refreshPortFills: () => {}, save: () => {},
-  toast: () => { spy.toast++; },   // PR #231's loop refusal notice
+  toast: () => { spy.toast++; },   // PR #231's loop refusal notice, and "both wires stay"
+  t: (s) => s, liveNodeLabel: (n) => ({ name: n.id }),
 };
 vm.createContext(ctx);
 const bundle =
   "let lid = 500;\n" +
   wouldCycleFn + "\n" +
   allocateLinkIdFn + "\n" +
+  splitFn + "\n" +
   connectFn + "\n" +
   topoFn + "\n" +
   ";globalThis.__t = { connect, topoOrder };";
@@ -145,6 +148,28 @@ ok(into("b")[0]?.id === `l${Number.MAX_SAFE_INTEGER}`, "connect uses the final s
 connect("a", "out", "m", "b");
 ok(into("b")[0]?.id === "l2", "connect wraps and preserves the occupied l1 ID");
 ok(vm.runInContext("lid", ctx) === 3, "connect retains a safe next counter after wrapping");
+
+// ---- 0. TWO SIDES OF A DECIDE ------------------------------------------------
+// Only one side runs, so both may end in one input. Anything a run could deliver together still replaces.
+{
+  const w = (s) => { const [a, b] = s.split(">").map((e) => { const [node, port = "out"] = e.split("."); return { node, port }; }); return { id: s, from: a, to: b }; };
+  const draw = (sides, first, second) => {
+    ctx.graph.nodes = [...nodes("a", "b", "c", "x", "t", "m"), ...["d", "e"].map((id) => ({ id, type: "decide", fields: { branch: true } }))];
+    reset([...sides, first + ">m.in"].map(w)); const [node, port = "out"] = second.split("."); connect(node, port, "m", "in");
+    return into("in").map((l) => l.from.node).join("+") + (spy.toast ? "!" : "");
+  };
+  const is = (what, got, want) => ok(got === want, `${what}: expected ${want}, got ${got}`);
+  is("opposite sides", draw(["d.yes>a.p", "d.no>b.p"], "a", "b"), "a+b!");
+  is("the same side", draw(["d.yes>a.p", "d.yes>b.p"], "a", "b"), "b");
+  is("further down each side", draw(["d.yes>a.p", "a>x.p", "d.no>b.p", "b>c.p"], "x", "c"), "x+c!");
+  is("a step that always runs", draw(["d.yes>a.p"], "a", "t"), "t");
+  is("two separate Decides", draw(["d.yes>a.p", "e.no>b.p"], "a", "b"), "b");
+  is("a Decide on one side of another", draw(["d.yes>a.p", "d.no>e.text", "e.yes>b.p"], "a", "b"), "a+b!");
+  is("a step both sides feed", draw(["d.yes>a.p", "d.no>b.p", "a>x.p", "b>x.p"], "a", "x"), "x");
+  is("the two ports themselves", draw([], "d.yes", "d.no"), "d+d!");
+  is("the same wire again", draw(["d.yes>a.p", "d.no>b.p"], "a", "a"), "a");
+  is("a loop in a loaded file", draw(["d.yes>a.p", "b>c.p", "c>b.p"], "a", "b"), "b");
+}
 
 // ---- 1. SINGLE-INPUT-WIRE --------------------------------------------------
 // a→(m,prompt) already wired; wire b→(m,prompt). Neither b nor m has a back-path,

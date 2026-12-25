@@ -19,6 +19,8 @@ const llm = (id, fields) => node(id, "llm", { model: "t/chat", ...fields });
 const maybe = (text) => node("o", "text", { text, optional: true });
 const own = (id, mode, path) => node(id, "endpoint", { mode, url: "http://127.0.0.1:8787/" + path, prompt: "p" });
 const ROUTES = ["chat · http://127.0.0.1:8787/chat", "image · http://127.0.0.1:8787/picture"], route = (mode) => node("c", "choice", { options: ROUTES.join("\n"), selected: ROUTES.find((x) => x.startsWith(mode)) });
+const SIDES = graph([node("t", "text", { text: "ask" }), ask("d", "yes?"), llm("a", { prompt: "side A", system: "" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })],
+  "t.text > d.text", "d.yes > a.system", "d.no > b.system", "a.text > v.prompt", "b.text > v.prompt");
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
 const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
 
@@ -55,6 +57,8 @@ const CASES = [
     graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", (_, n, got) => n === 0 && got.status === "skip" && /returned no text/.test(got.note)],
   ["switched back, the text arrives",
     graph([route("chat"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", ([p]) => said(p) === "from your server"],
+  ["the two sides of a Decide can meet again at one input: the side that ran goes on",
+    SIDES, "v", (p, n) => n === 2 && said(p[0]) === "side A" && said(p[1]) === "the answer"],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -142,6 +146,13 @@ await chromePage(stub, async ({ open, run, until }) => {
   ok(c.typed && c.chip === "⚡ Text is empty, so what is set here is used.", "an empty optional Text says so on the next card: " + JSON.stringify(c));
   c = await run(`(() => { const box = byId("o").el.querySelector('[data-f="optional"]'); box.checked = false; box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); return byId("v").el.querySelector('textarea[data-f="prompt"]').disabled; })()`);
   ok(c === true, "and the wire takes the field back when the Text is no longer optional");
+
+  // Drawn by hand: the second side's wire joins the first, and one Undo takes only that wire away.
+  c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify({ ...SIDES, links: SIDES.links.slice(0, 3) })}); undoMuted = false;
+    const into = () => graph.links.filter((l) => l.to.node === "v").map((l) => l.from.node).join("+"), chip = () => byId("v").el.querySelector('textarea[data-f="prompt"]').parentElement.querySelector(".wire-chip").textContent, seen = [];
+    connect("a", "text", "v", "prompt"); seen.push(into(), chip()); connect("b", "text", "v", "prompt"); seen.push(into(), chip(), String(nodeUnitUsd(byId("v")) > 0)); await runGroup(["v"]); seen.push(byId("v").el.dataset.status, String(window.posts.splice(0).length));
+    undo(); seen.push(into()); connect("b", "text", "v", "prompt"); connect("t", "text", "v", "prompt"); seen.push(into()); undoMuted = true; return JSON.stringify(seen); })()`));
+  ok(c.join("; ") === "a; ⚡ from LLM; a+b; ⚡ from LLM / LLM; true; done; 2; a; t", "both sides of a Decide can be drawn into one input: " + c.join("; "));
 
   const routed = CASES.find((x) => x[0].startsWith("an endpoint switched"))[1];
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(routed)}); const ports = () => [...byId("e").el.querySelectorAll(".col.out .port")].map((p) => p.dataset.port) + " " + graph.links.length, was = ports();

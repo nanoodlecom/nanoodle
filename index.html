@@ -6379,10 +6379,10 @@ function quietWire(l){
 }
 function wiredFieldValue(n, port){
   if(typeof graph==="undefined" || !graph || !graph.links) return null;
-  for(const l of graph.links){
-    if(l.to.node!==n.id || l.to.port!==port) continue;
-    if(n.type==="model3d" && port==="model" && meshSource(l)) continue;
-    if(typeof quietWire==="function" && quietWire(l)) continue;
+  const wires = graph.links.filter(l=> l.to.node===n.id && l.to.port===port
+    && !(n.type==="model3d" && port==="model" && meshSource(l)) && !(typeof quietWire==="function" && quietWire(l)));
+  if(wires.length>1) return "<wired "+port+">";   // two sides of a Decide: only the run knows which one
+  for(const l of wires){
     const src = typeof byId==="function" ? byId(l.from.node) : null;
     if(!src) return "<wired "+port+">";
     if(src.fields){
@@ -11087,9 +11087,8 @@ document.addEventListener("drop", (e)=>{
 // disabled (the wire supplies the mask) and we just preview the source.
 function inpaintWiredUpstream(n){                          // the node feeding the image port, if any
   const links = (typeof graph!=="undefined" && graph && graph.links) || [];
-  const l = links.find(x=> x.to.node===n.id && x.to.port==="image");
-  const up = l && graph.nodes ? byId(l.from.node) : null;
-  return up ? { up, port:l.from.port } : null;
+  const from = links.filter(x=> x.to.node===n.id && x.to.port==="image" && graph.nodes).map(l=> ({ up:byId(l.from.node), port:l.from.port })).filter(w=> w.up);
+  return from.find(w=> w.up.out?.[w.port] && w.up.el?.dataset.status!=="skip") || from[0] || null;   // of a Decide's two sides, the one that ran
 }
 function inpaintWiredSource(n){                            // wired source pixels available without a run
   const w = inpaintWiredUpstream(n); if(!w) return null;
@@ -11831,7 +11830,9 @@ function refreshPortFills(){
     const ta = fp?.parentElement.querySelector("textarea[data-f],textarea[data-pf],input[data-f],select[data-f]");
     const quiet = ta && typeof quietWire==="function" && quietWire(l);
     if(quiet){   // the typed value is what is sent: keep it in view and say what the wire does
-      const chip = ta.parentElement.querySelector(".wire-chip"), src = byId(l.from.node);
+      const chip = ta.parentElement.querySelector(".wire-chip"), src = byId(l.from.node), pick = l.to.port==="model" && ta.parentElement.querySelector(".modelpick");
+      if(ta.classList.contains("wired")){ ta.classList.remove("wired"); ta.disabled = ta.hidden = false; }   // the other side of a Decide does bring a value
+      if(pick) pick.hidden = pick.disabled = false;
       if(chip){
         const does = quiet==="blank" ? t("{name} is empty, so what is set here is used.") : l.to.port==="model" ? t("{name} only controls whether this step runs.") : t("{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.");
         chip.textContent = "⚡ " + does.replace("{answer}", l.from.port).replace("{name}", ()=> src.name?.trim() || t(NODE_TYPES[src.type].title));
@@ -11839,7 +11840,8 @@ function refreshPortFills(){
       }
       continue;
     }
-    if(ta){
+    if(ta && !ta.parentElement.querySelector(".wire-chip.note")){
+      const shared = ta.classList.contains("wired");   // the other side of a Decide is wired here too
       ta.classList.add("wired"); ta.disabled=true;
       // collapse the wired field into a one-line chip naming its source. The chip is created
       // in addFieldPorts (real DOM only); it's absent in the check-editor-ports fake DOM → guard.
@@ -11857,7 +11859,7 @@ function refreshPortFills(){
             if(preview.length>42) preview = preview.slice(0,42)+"…";
           }
         }
-        chip.innerHTML = "⚡ from <b>"+esc(name)+"</b>" + (preview ? ': "'+esc(preview)+'"' : "");
+        chip.innerHTML = shared ? chip.innerHTML.replace(/(<\/b>)[^<]*$/, "$1") + " / <b>"+esc(name)+"</b>" : "⚡ from <b>"+esc(name)+"</b>" + (preview ? ': "'+esc(preview)+'"' : "");
         chip.hidden=false; ta.hidden=true;
       }
       // modelKind nodes: hide the picker while Choice/Text drives model — chip is the affordance
@@ -12163,7 +12165,7 @@ function startWire(port, e){
   // outputs still fan out to many inputs untouched (this block only runs for dir==="in").
   let anchor = port, adir = dir, anode = node, pickup = null;
   if(dir==="in"){
-    const ex = graph.links.find(l=> l.to.node===node && l.to.port===port.dataset.port);
+    const ex = graph.links.filter(l=> l.to.node===node && l.to.port===port.dataset.port).pop();   // of two from a Decide's sides, the newer
     const srcEl = ex && document.querySelector(`.port[data-node="${ex.from.node}"][data-port="${ex.from.port}"][data-dir="out"]`);
     if(srcEl){
       pickup = ex; draggingLinkId = ex.id;
@@ -12273,15 +12275,43 @@ function allocateLinkId(reserved){
   return id;
 }
 
+// Two wires into one input can both stay when they come from opposite sides of the same Decide: a run uses only one
+// of them. Returns that Decide. This reads the wires the way planBranches does when it picks the side during a run.
+function splitBetween(a, b, links = graph.links, find = byId){
+  const fork = (l)=>{ const s = /^(yes|no)$/.test(l.from.port) && find(l.from.node); return s?.type==="decide" && s.fields?.branch===true ? s : null; };
+  return [...new Set([a, b, ...links].map(fork))].find(d=> d && ["yes","no"].every(side=>{
+    const seen = new Map();                          // step → does a Decide route it, and is it off on this side
+    const off = (l)=> fork(l)===d ? l.from.port!==side : step(l.from.node).off;
+    const step = (id)=>{
+      if(!seen.has(id)){
+        seen.set(id, {});                            // a loaded file can hold a loop
+        const into = links.filter(l=> l.to.node===id), direct = into.filter(fork);
+        const by = direct.length ? direct : into.filter(l=> step(l.from.node).routed);
+        seen.set(id, { routed:by.length>0, off:by.length>0 && by.every(off) });
+      }
+      return seen.get(id);
+    };
+    return off(a) || off(b);
+  })) || null;
+}
+
 // Returns true when the wire was made. A cycle (or self-link) is refused with a notice and
 // nothing mutates — the graph must stay a feed-forward DAG (topoOrder is the run-time backstop).
 function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
   const id = allocateLinkId(new Set(graph.links.map(l=>l.id)));
-  // each input takes a single link — drop any existing one
-  graph.links = graph.links.filter(l=> !(l.to.node===toNode && l.to.port===toPort));
-  graph.links.push({ id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} });
+  const link = { id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} };
+  // each input takes a single link — drop any existing one, unless a Decide runs only one of the two
+  let fork = null;
+  graph.links = graph.links.filter(l=>{
+    if(l.to.node!==toNode || l.to.port!==toPort) return true;
+    const apart = typeof splitBetween==="function" && splitBetween(l, link);
+    if(apart) fork = apart;
+    return !!apart;
+  });
+  graph.links.push(link);
+  if(fork) toast(t("Both wires stay: {name} runs only one side.").replace("{name}", ()=>liveNodeLabel(fork).name));
   const tn = byId(toNode);
   refreshImageInputs(tn||{});   // wiring the empty slot grows the next one
   refreshVideoInputs(tn||{});   // …same for the Combine node's clip ports
@@ -26435,13 +26465,14 @@ $("signout").onclick = ()=> setKey(null);
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
       || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
         : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
-    const held = new Set();
-    for(const l of simple.links||[]){
+    const held = new Set(), ends = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
+    const wires = (simple.links||[]).map(l=>({ from:ends(l.from), to:ends(l.to) }));
+    for(const [i, l] of (simple.links||[]).entries()){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
       if(!ids.has(t)) errs.push(`a wire ends at a missing node (${t})`);
       if(!fp || !tp){ errs.push(`a wire is missing its port — name each end as nodeId.port (e.g. n1.image)`); continue; }
-      if(held.has(l.to)) errs.push(`two wires end at “${l.to}”, and an input holds one`);
+      if(held.has(l.to) && wires.slice(0, i).some(w=> w.to.node===t && w.to.port===tp && !splitBetween(w, wires[i], wires, id=> byId[id]))) errs.push(`two wires end at “${l.to}”, and an input holds one`);
       held.add(l.to);
       const fromN = byId[f], toN = byId[t];   // both ends resolved above; only port-check a node whose type we know
       const out = fromN && NODE_TYPES[fromN.type] && outPort(fromN, fp);

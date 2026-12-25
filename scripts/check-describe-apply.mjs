@@ -77,7 +77,7 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
+const COPILOT_FNS = ["splitBetween", "strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
@@ -95,6 +95,7 @@ function buildModule(src) {
       choice:{ outputs:[{name:"text",type:"text"}], body:()=> "" },
       edit:{ modelKind:true, imageInputs:{multi:true}, outputs:[{name:"image",type:"image"}], body:()=> P("system")+P("prompt") },
       llm:{ modelKind:true, imageInputs:"vision", audioInput:"audio_input", outputs:[{name:"text",type:"text"}], body:()=> P("system")+P("prompt") },
+      decide:{ modelKind:true, inputs:[{name:"text",type:"text"}], outputs:[{name:"yes",type:"text"},{name:"no",type:"text"}], body:()=> P("question") },
       image:{ modelKind:true, outputs:[{name:"image",type:"image"}], body:()=> P("prompt") },
       tvideo:{ modelKind:true, refInputs:true, outputs:[{name:"video",type:"video"}], body:()=> P("prompt") },
       ivideo:{ modelKind:true, endFrame:true, outputs:[{name:"video",type:"video"}], body:()=> P("prompt") },
@@ -252,6 +253,9 @@ function runInvariants(mod) {
     for (const w of ["n2.image>n3.image2", "n1.text>n3.model", "n7.video>n6.video", "n2.image>n7.ref1", "n1.text>n4.instructions"])
       if (errs(w).length) F.push(`WIRES: ${w} was refused (${errs(w)})`);
     if (!errs("n2.image>n3.image", "n5.image>n3.image").some((e) => /two wires/.test(e))) F.push("WIRES: two wires in one input were accepted");
+    const fork = [{ id: "d", type: "decide", fields: { mode: "yesno", branch: true } }, ...["a", "b"].map((id) => ({ id, type: "llm", fields: {} })), { id: "v", type: "tts", fields: {} }];
+    const met = validate({ nodes: fork, links: L("d.yes>a.prompt", "d.no>b.prompt", "a.text>v.prompt", "b.text>v.prompt") }).errs;
+    if (met.length) F.push(`WIRES: the two sides of a Decide in one input were refused (${met})`);
     const swap = (links, before) => replaceWires(L(...links), L(...before)).map((l) => l.from + ">" + l.to).join();
     for (const [what, got, want] of [
       ["a new wire after the old one", swap(["n2.image>n3.image", "n5.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],

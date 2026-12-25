@@ -643,6 +643,7 @@ I18N.fr = {
   "save frame":"enregistrer l’image",
   "show thinking":"afficher le raisonnement",
   "Thinking":"Raisonnement",
+  "Both wires stay: {name} runs only one side.":"Les deux liaisons restent : {name} n’exécute qu’un seul côté.",
   "skipped — {name} returned no {port}":"ignoré : {name} n’a pas renvoyé {port}",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT ne peut pas ouvrir {link}. Faites renvoyer le fichier lui-même par votre serveur, ou autorisez cette page à le lire (CORS).",
   "e.g. a red boat at dawn":"p. ex. un bateau rouge à l’aube",

@@ -638,6 +638,7 @@ I18N.es = {
   "seed":"semilla",
   "show thinking":"mostrar razonamiento",
   "Thinking":"Razonamiento",
+  "Both wires stay: {name} runs only one side.":"Se quedan las dos conexiones: {name} ejecuta solo un lado.",
   "skipped — {name} returned no {port}":"omitido: {name} no devolvió {port}",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT no puede abrir {link}. Haz que tu servidor devuelva el archivo o permite que esta página lo lea (CORS).",
   "e.g. a red boat at dawn":"p. ej. un barco rojo al amanecer",

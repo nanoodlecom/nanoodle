@@ -639,6 +639,7 @@ I18N.pt = {
   "save frame":"salvar quadro",
   "show thinking":"mostrar raciocínio",
   "Thinking":"Raciocínio",
+  "Both wires stay: {name} runs only one side.":"As duas ligações ficam: {name} executa só um lado.",
   "skipped — {name} returned no {port}":"ignorado: {name} não retornou {port}",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",
   "e.g. a red boat at dawn":"p. ex. um barco vermelho ao amanhecer",

@@ -638,6 +638,7 @@ I18N.ja = {
   "seed":"シード",
   "show thinking":"思考を表示",
   "Thinking":"思考",
+  "Both wires stay: {name} runs only one side.":"両方のワイヤーを残します。{name}は片側だけを実行します。",
   "skipped — {name} returned no {port}":"スキップ：{name}は{port}を返しませんでした",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。",
   "e.g. a red boat at dawn":"例：夜明けの赤いボート",

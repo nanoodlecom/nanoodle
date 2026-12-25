@@ -639,6 +639,7 @@ I18N.de = {
   "seed":"Seed",
   "show thinking":"Denken anzeigen",
   "Thinking":"Überlegungen",
+  "Both wires stay: {name} runs only one side.":"Beide Verbindungen bleiben: {name} führt nur eine Seite aus.",
   "skipped — {name} returned no {port}":"übersprungen: {name} lieferte kein {port}",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",
   "e.g. a red boat at dawn":"z. B. ein rotes Boot im Morgenlicht",

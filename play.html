@@ -15022,8 +15022,9 @@ window.NoodleApp = (function () {
   // Lets "~$ / run" price the model id a Choice wire will send (not the leftover fields.model).
   function wiredFieldValuePlay(n, port){
     const g = STATE && STATE.graph; if(!g || !g.links) return null;
-    for(const l of g.links){
-      if(l.to.node!==n.id || l.to.port!==port) continue;
+    const wires = g.links.filter(l=> l.to.node===n.id && l.to.port===port);
+    if(wires.length>1) return "<wired "+port+">";   // two sides of a Decide: only the run knows which one
+    for(const l of wires){
       const src = (g.nodes || []).find(x=> x.id===l.from.node);
       if(!src) return "<wired "+port+">";
       if(src.out && typeof typedFieldStays==="function" && typedFieldStays(n, l, src, src.out)) continue;
