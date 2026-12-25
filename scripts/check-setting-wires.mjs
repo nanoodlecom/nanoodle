@@ -69,6 +69,9 @@ const STOP = [
   ["a range is named by its ends", graph([says("fast"), voice({})], "c.text > v.speed"), ["v"], 0, /Use one number from 0\.25 to 2\./],
 ];
 const ONE_FOR_ALL = graph([pick("portrait"), { ...image({ size: "1024x1024" }), id: "i" }, clip({ aspect: "16:9", duration: "8" })], "c.text > i.size", "c.text > v.aspect");
+// One JSON text fills two settings of a video through Split text, whose names can be paths.
+const film = (shape) => [says(JSON.stringify({ shape, scenes: [{ seconds: 8 }] })), node("s", "split", { names: "shape\nscenes.0.seconds" })];
+const FIELDS = (shape) => graph([...film(shape), clip({ aspect: "16:9", duration: "4" })], "c.text > s.text", "s.shape > v.aspect", "s.scenes.0.seconds > v.duration");
 
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
@@ -130,6 +133,10 @@ await withPage(stub, async ({ open, run, until }) => {
         const got = await go(g, ids);
         ok(got.posts.length === paid && got.posts.every((p) => /chat/.test(p.path)) && got.status === "error" && message.test(got.note), `${at}${what}. ${JSON.stringify(got).slice(0, 700)}`);
       }
+      const fields = await go(FIELDS("portrait")), byHand = await go(graph([clip({ aspect: "9:16", duration: "8" })]));
+      ok(fields.posts.length === 1 && JSON.stringify(fields.posts) === JSON.stringify(byHand.posts), `${at}two fields of a JSON text set the shape and the length. ${JSON.stringify(fields).slice(0, 500)}`);
+      const odd = await go(FIELDS("diagonal"));
+      ok(!odd.posts.length && odd.status === "error" && /Aspect got “diagonal” from its wire/.test(odd.note), `${at}a field that fits nothing stops the step unpaid. ${JSON.stringify(odd).slice(0, 500)}`);
       const { posts } = await go(ONE_FOR_ALL, ["i", "v"]), sent = JSON.stringify(posts);
       ok(posts.length === 2 && sent.includes('"768x1024"') && sent.includes('"9:16"'), `${at}one Choice sets the shape of a picture and a video. ${sent.slice(0, 600)}`);
     }

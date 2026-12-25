@@ -56,6 +56,7 @@ const ctx = {
   remixRun: () => {},
   mountUpload: () => {}, pictureSizeLine: () => "",
   mountMupload: () => {},
+  mountDocument: () => {}, documentPreview: () => "", documentAccept: () => "",
   seedOptionsHtml: () => "",
   optFlagHtml: () => "",
   mountInpaint: () => {},
@@ -78,6 +79,7 @@ vm.createContext(ctx);
 const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
   extractFn(SRC, "spriteNumber") + "\n" +
+  SRC.match(/^const SPLIT_MAX = [^\n]*\n[^\n]*\n(const splitNames = [^\n]*\n)/m)[0] + "\n" +
   extractObj(SRC, "const NODE_TYPES = {") + "\n" +
   "const ADD_GROUPS = ['Inputs','Text','Image','Video','Audio','3D','Game','Notes'];\n" +
   SRC.match(/^const MAX_FRAMES = \d+;$/m)[0] + "\n" +
@@ -112,7 +114,7 @@ eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "m
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "soundtrack", "trimvideo", "vedit", "vframes", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["build3d", "cleanvoice", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "music", "qr", "remix", "slice-3d", "tts", "tvideo", "vedit", "vision", "vlettering"],
+eq(keys("out", "text"), ["build3d", "cleanvoice", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "music", "qr", "remix", "slice-3d", "split", "tts", "tvideo", "vedit", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
@@ -122,12 +124,15 @@ eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "m
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "vupload", "vlettering"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["build3d", "choice", "decide", "draw2d", "endpoint", "game", "join", "llm", "slice-3d", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["build3d", "choice", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "slice-3d", "split", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
 eq(keys("out", "game"), ["game"], "game output → a Game step that changes it");
 eq(keys("in", "game"), ["game"], "game input → the Game step that built it");
+
+eq(keys("out", "document"), ["llm"], "document output → the LLM, which gets a model that reads PDFs");
+eq(keys("in", "document"), ["dupload"], "document input → Document input");
 
 // never offer the dragged node's own kind blindly — uploads/text are pure sources, not consumers
 const imgConsumers = keys("out", "image");
