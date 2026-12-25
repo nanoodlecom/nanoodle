@@ -127,6 +127,7 @@ I18N.es = {
   "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"Estas imágenes son demasiado grandes para enviarlas (unos 4 MB como máximo). Usa menos imágenes o más pequeñas.",
   "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":"Este audio es demasiado grande para enviarlo (unos 4 MB como máximo). Acórtalo con un paso de Recortar audio.",
   "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":"El navegador no pudo descargar este archivo. Puede que el sitio donde está no lo permita. Guarda el archivo y añádelo con un paso de carga.",
+  "The browser couldn’t download this sound. The site it is on may not allow that. Save the sound and add it with an Audio input step.":"El navegador no pudo descargar este sonido. Puede que el sitio donde está no lo permita. Guarda el sonido y añádelo con un paso «Entrada de audio».",
   "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.":"El enlace de este archivo ya no funciona. Puede que haya caducado. Si guardaste una copia, añádela con un paso de carga.",
   "The model sent no speaker names, so this is the plain text.":"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",
   "The model sent no times, so this is the plain text.":"El modelo no envió tiempos, así que este es el texto sin ellos.",

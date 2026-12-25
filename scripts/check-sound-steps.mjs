@@ -28,6 +28,7 @@ for (const s of ["transcribing…",
   "Text with times", "Subtitles (SRT)", "Text with speakers", "This model can’t return that output. Choose Text or another model.",
   "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.",
   "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.",
+  "The browser couldn’t download this sound. The site it is on may not allow that. Save the sound and add it with an Audio input step.",
   "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.", "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.",
@@ -280,7 +281,7 @@ async function browser() {
       for (const s of sends) if (s.body?.ref_audio) s.body.ref_audio = s.body.ref_audio.slice(0, 5);   // "RIFF" in base64, with no "data:" in front
       spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 42728); spoken("preset", { model, voice: "amy" });
       spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url }); spoken("empty", { model: "t/clone", voice: "amy" });
-      ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
+      ok(/couldn’t download this sound.*Save the sound and add it/.test(view.mute.error), "a song that doesn't download says what to do" + say("mute"));
     };
     const results = async (where, start, look, refuse) => {
       for (let round = 1; round <= 4; round++) {

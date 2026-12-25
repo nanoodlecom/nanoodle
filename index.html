@@ -19337,16 +19337,16 @@ async function concatViaRecorder(handles, dedup, onProgress){
    video stays MUTED (we only want its picture; any existing audio is dropped). Output is mp4 where the
    browser records it (current Chrome/Edge/Safari), else webm — same as Combine. Same-origin throughout.
    Some generated songs sit on an audio CDN with no CORS. Those can't be downloaded or captured untainted
-   (the track would come out silent), so when the download fails, say so with the way out, like lipsync.
+   (the track would come out silent), so when the download fails, say so with the way out: a saved copy.
    A linked sound whose site allows it is read. */
 async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
-  const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
+  const blocked = ()=> new Error(t("The browser couldn’t download this sound. The site it is on may not allow that. Save the sound and add it with an Audio input step."));
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
   let ah = null, ac = null, vid = null, el = null, track = null;
   try{
-    ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
+    ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" || /HTTP \d/.test(e?.message) ? e : blocked(); });
     track = ah.src;
     if(own){   // the video's own sound stays: both are mixed first, exactly as long as the video
       onProgress && onProgress("mixing the sound…");

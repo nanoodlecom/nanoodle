@@ -127,6 +127,7 @@ I18N.ja = {
   "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"これらの画像は大きすぎて送れません（上限は約4MB）。枚数を減らすか、小さい画像を使ってください。",
   "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step.":"この音声は大きすぎて送れません（上限は約4MB）。「音声をトリム」のステップで短くしてください。",
   "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.":"ブラウザーでこのファイルをダウンロードできませんでした。置かれているサイトが許可していない可能性があります。ファイルを保存し、アップロードのステップで追加してください。",
+  "The browser couldn’t download this sound. The site it is on may not allow that. Save the sound and add it with an Audio input step.":"ブラウザーでこの音声をダウンロードできませんでした。置かれているサイトが許可していない可能性があります。音声を保存し、「音声入力」のステップで追加してください。",
   "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step.":"このファイルのリンクは使えなくなっています。期限切れの可能性があります。保存したコピーがあれば、アップロードのステップで追加してください。",
   "The model sent no speaker names, so this is the plain text.":"モデルから話者の情報が届かなかったため、テキストだけを表示しています。",
   "The model sent no times, so this is the plain text.":"モデルから時刻が届かなかったため、テキストだけを表示しています。",
