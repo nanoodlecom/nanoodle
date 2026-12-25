@@ -25,6 +25,7 @@ function stub(lists) {
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname.startsWith("/api/video/status")) return json({ data: { status: "COMPLETED", output: /mesh/.test(u.search) ? { kind: "3d", model_url: "https://mesh.test/a.glb" } : { video: { url: location.origin + "/demo-sample.mp4" } } } });
+    if (window.list && /image-models/.test(u.pathname) && !await window.list) return new Response("", { status: 503 });   // a list that comes late, or not at all
     if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video|3d)-models/) || [])[1]; return json({ object: "list", data: lists[kind === "3d" ? "model3d" : kind] || [] }); }
     if (!/generate-video|images\//.test(u.pathname)) { asked.push(opt.body || ""); return json({}); }
     const body = JSON.parse(opt.body); window.posts.push(body);
@@ -189,17 +190,17 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   ok(JSON.stringify(ports) === JSON.stringify(["image,images,picture1,picture2,picture3", "image", "image,images,picture1,picture2", true, true, true, false, false, true, "image,images,picture2", "image"]), "editor: the output for all pictures: " + JSON.stringify(ports));
   // Many pictures wait behind a button, a wired one is shown. A set or layers can be any number, so there is always one more to wire.
   const folded = JSON.parse(await run(`(() => { const n = addNode("edit", 3000, 0, { model: "meta/muse-image/text-to-image", variations: "8" }), to = addNode("resize", 3400, 0, {}), out = [], seen = () => out.push([...n.el.querySelectorAll('.col.out .prow:not([hidden]) .port')].map((x) => x.dataset.port.replace("picture", "")).join());
-    seen(); connect(n.id, "picture7", to.id, "image"); seen(); n.el.querySelector("[data-morepics]").click(); seen(); n.fields = { ...n.fields, model: "seedream-v4.5-sequential", variations: "1" }; removeLink(graph.links.at(-1).id); seen(); connect(n.id, "picture2", to.id, "image"); seen(); deleteNodes([n.id, to.id]); return JSON.stringify(out); })()`));
-  ok(JSON.stringify(folded) === JSON.stringify(["image,images,1,2,3,4", "image,images,1,2,3,4,7", "image,images,1,2,3,4,5,6,7,8", "image,images,1,2", "image,images,1,2,3"]), "editor: the outputs of a set: " + JSON.stringify(folded));
+    seen(); connect(n.id, "picture7", to.id, "image"); seen(); const more = n.el.querySelector("[data-morepics]"); more.focus(); more.click(); seen(); out.push(document.activeElement.dataset.port); n.fields = { ...n.fields, model: "seedream-v4.5-sequential", variations: "1" }; removeLink(graph.links.at(-1).id); seen(); connect(n.id, "picture2", to.id, "image"); seen(); deleteNodes([n.id, to.id]); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(folded) === JSON.stringify(["image,images,1,2,3,4", "image,images,1,2,3,4,7", "image,images,1,2,3,4,5,6,7,8", "picture5", "image,images,1,2", "image,images,1,2,3"]), "editor: the outputs of a set: " + JSON.stringify(folded));
   // The options panel: set by hand on the cards above, prices that follow, and the same numbers in the player.
   await run(`window.setOpt = (n, key, v) => { const x = n.el.querySelector('[data-of="' + key + '"]'); if (!x) return; if (x.type === "checkbox") x.checked = v; else x.value = v; x.dispatchEvent(new Event(x.type === "checkbox" ? "change" : "input")); };
     for (const c of ${JSON.stringify(CASES.filter((c) => c.set))}) for (const [k, v] of c.set) setOpt(byId(c.id), k, v)`);
   const panel = JSON.parse(await run(`(() => { const out = [["image", "ideogram/v4/fast", "rendering_speed", "TURBO"], ["image", "nano-banana-3", "enable_web_search", true], ["edit", "topaz-image-upscale", "topaz_model", "Wonder 4"], ["edit", "bria/rmbg-3", "", ""],
-      ["image", "gpt-image-1", "quality", "medium"], ["image", "gpt-image-2", "quality", "high"], ["edit", "ideogram/vector", "vector_operation", "convert"], ["image", "ideogram/vector", "", ""], ["image", "gpt-image-2.6-flare", "quality", "xhigh"]].map(([type, model, key, v]) => {
+      ["image", "gpt-image-1", "quality", "medium"], ["image", "gpt-image-2", "quality", "high"], ["edit", "ideogram/vector", "vector_operation", "convert"], ["image", "ideogram/vector", "", ""], ["image", "gpt-image-2.6-flare", "quality", "xhigh"], ["image", "kitani/morgana-v1.2", "quality", "high"]].map(([type, model, key, v]) => {
       const n = addNode(type, 3000, 0, { model }), price = () => n.el.querySelector("[data-mp]").textContent, row = [[...n.el.querySelectorAll("[data-of]")].map((x) => x.dataset.of).join(), "modelOpts" in n.fields, price()]; setOpt(n, key, v); row.push(price(), nodeUnitUsd(n)); deleteNodes([n.id]); return row; }); return JSON.stringify(out); })()`));
   ok(JSON.stringify(panel) === JSON.stringify([["rendering_speed", false, "$0.010/img", "$0.005/img", 0.00525], ["thinking_level,enable_web_search,output_format,background,system_prompt", false, "$0.036/img", "$0.050/img", 0.04952],
     ["topaz_model,output_format,upscale_factor", false, "from $0.080/img", "from $0.100/img", 0.1], ["", false, "$0.018/img", "$0.018/img", 0.018],
-    ["quality,background", false, "$0.284/img", "$0.284/img", 0.2839], ["quality", false, "$0.066/img", "from $0.066/img", 0.06551], ["vector_operation", false, "$0.272/img", "$0.170/img", 0.17], ["", false, "$0.272/img", "$0.272/img", 0.272], ["quality,complexity,output_format,background", false, "$0.090/img", "from $0.090/img", 0.089556]]), "editor: the options panel and its prices: " + JSON.stringify(panel));
+    ["quality,background", false, "$0.284/img", "$0.284/img", 0.2839], ["quality", false, "$0.066/img", "from $0.066/img", 0.06551], ["vector_operation", false, "$0.272/img", "$0.170/img", 0.17], ["", false, "$0.272/img", "$0.272/img", 0.272], ["quality,complexity,output_format,background", false, "$0.090/img", "from $0.090/img", 0.089556], ["quality", false, "$0.010/img", "$0.010/img", 0.01]]), "editor: the options panel and its prices: " + JSON.stringify(panel));
   ok(await run(`(() => { const n = byId("lora"), box = n.el.querySelector("[data-loraparams]"); return [!!box.querySelector("[data-lu]"), !!box.querySelector("[data-loraeg]"), n.el.querySelector("[data-mp]").textContent, workflowCost([n]).exact].join("|"); })()`) === "true|false|from $0.009/img|false", "editor: a LoRA on FLUX.3 Klein, whose own price is not listed");
   const priced = LISTS.image.flatMap((m) => ["rendering_speed", "topaz_model"].flatMap((k) => (m.supported_parameters[k] || []).flatMap((v) => m.supported_parameters.resolutions.map((size) => [m.id, size, { [k]: v }]))));
   const inEditor = JSON.parse(await run(`JSON.stringify(${JSON.stringify(priced)}.map((x) => imageUnitUsd(...x)))`)), usd = vm.runInNewContext(PLAY.slice(PLAY.indexOf("function blockTariffUsd("), PLAY.indexOf("// Live Choice/Text value on a field in-port")) + "; (m, size, opts) => imageUsd(imagePricing(m.pricing, opts), size, 1)");
@@ -235,6 +236,17 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     const missed = JSON.parse(await run(`JSON.stringify([posts.length, byId("make").el.dataset.status, byId("use").el.querySelector(".err")?.textContent])`));
     ok(missed[0] === 1 && missed[1] === "done" && missed[2]?.includes(MISSED), `editor: a picture that was not made (library ${lib}): ${JSON.stringify(missed)}`);
   }
+  // A run that starts before the model list is there waits for it, or it would ask and pay for one picture. Without the list it stops first.
+  const UNKNOWN = "The model of Foxes is not in the model list, so picture 3 may not be made. Check your connection or pick another model.";
+  for (const lib of [false, true]) for (const comes of [true, false]) {
+    await run(`useLibrary(${lib}), posts.length = 0, applyGraphData(${JSON.stringify(FEW).replace('"make"}', `"${lib} ${comes} "}`)}), catalogs.image = null, catalogFetchedAt.image = 0, window.list = new Promise((r) => { window.arrives = r; }), window.over = false, runGroup(["use"]).then(() => { window.over = true; }), 0`);
+    await run("new Promise((r) => setTimeout(r, 150)).then(() => 0)"); const before = await run("posts.length + ' ' + over");
+    await run(`arrives(${comes}), 0`); await until("over", 10000).catch(() => {});
+    const got = JSON.parse(await run(`JSON.stringify([posts.map((p) => p.prompt + (p.n || 1)), ["make", "use"].map((id) => byId(id).el.dataset.status), byId("use").el.querySelector(".err")?.textContent || ""])`));
+    ok(before === "0 false" && JSON.stringify(got) === JSON.stringify(comes ? [[`${lib} ${comes}3`, "use1"], ["done", "done"], ""] : [[], ["idle", "error"], got[2]]) && (comes || got[2].includes(UNKNOWN)), `editor: a model list that ${comes ? "is late" : "does not come"} (library ${lib}): ${before}, ${JSON.stringify(got)}`);
+    await run(`window.list = null, refreshCatalog("image").then(() => 0)`);
+  }
+  for (const text of [UNKNOWN.replace("Foxes", "{node}").replace("picture 3", "picture {k}"), "Quality", "opaque", "Vector operation", "generate", "convert", "Mode", "simple"]) ok(inAllLanguages(text), `"${text}" is not in all five languages`);
   await run("posts.length = 0");
   // A photo someone adds: the graph and the card hold a small copy, a run sends the large one. That lasts over a reload, and without it the small copy runs.
   // The eraser takes 4 megapixels at most, MoGe 2048 px a side and DreamActor 1920 × 1080, so they get less. Models billed by area are priced by the photo.
@@ -278,6 +290,10 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
   await rounds("player", pressRun);
   ok(await run(`[...document.querySelectorAll(".setgroup")].filter((x) => / (edit set|cutout)$/.test(x.querySelector(".setgroup-h").textContent)).map((x) => [...x.querySelectorAll(".field")].filter((f) => !f.hidden && /variations/i.test(f.textContent)).map((f) => f.querySelector("input").value).join()).sort().join("|")`) === "|2", "player: Edit has its variations where the model makes several");
+  await open("/play.html", "!!window.NoodleApp?.mount");
+  await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = graphOf(${JSON.stringify([{ id: "one", type: "edit", fields: { model: "flux-pro/v1/vto", size: "auto", prompt: "one" }, wires: { image: "tall", image2: "wide" } }])}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
+  const shown = `[document.querySelector(".opt-count").textContent, [...document.querySelectorAll(".setgroup .field")].filter((f) => !f.hidden).length].join()`;
+  await until(`(([a, b]) => a === b && [...document.querySelectorAll(".setgroup .field")].some((f) => f.hidden && /variations/i.test(f.textContent)))(${shown}.split(","))`, 5000).catch(async () => ok(false, "player: the number beside Optional settings leaves out the hidden Variations: " + await run(shown)));
   for (const [variations, gives, sends, says] of [["2", 0, 0, NEVER], ["3", 1, 1, MISSED]]) {
     await open("/play.html", "!!window.NoodleApp?.mount");
     await run(`pictures(); window.gives = ${gives}; document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...FEW, nodes: [{ ...FEW.nodes[0], fields: { ...FEW.nodes[0].fields, variations } }, FEW.nodes[1]] })}; NoodleApp.mount(), 0`);

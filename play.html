@@ -16642,6 +16642,7 @@ window.NoodleApp = (function () {
   "This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.":{es:"No se conocen los ajustes de este modelo, así que no se puede usar el valor del cable. Revisa tu conexión o elige otro modelo.",fr:"Les réglages de ce modèle ne sont pas connus, donc la valeur du câble ne peut pas être utilisée. Vérifiez votre connexion ou choisissez un autre modèle.",de:"Die Einstellungen dieses Modells sind nicht bekannt, deshalb lässt sich der Wert aus der Leitung nicht verwenden. Prüfe deine Verbindung oder wähle ein anderes Modell.",pt:"As configurações deste modelo não são conhecidas, então o valor do fio não pode ser usado. Verifique sua conexão ou escolha outro modelo.",ja:"このモデルの設定がわからないため、配線の値を使えません。接続を確認するか、別のモデルを選んでください。"},
   "depends on an earlier step":{es:"depende de un paso anterior",fr:"dépend d’une étape précédente",de:"hängt von einem früheren Schritt ab",pt:"depende de uma etapa anterior",ja:"前のステップで変わります"},
   "An earlier step sets the length, size or another setting. Until it has run, the estimate uses the saved value.":{es:"Un paso anterior fija la duración, el tamaño u otro ajuste. Hasta que se ejecute, la estimación usa el valor guardado.",fr:"Une étape précédente fixe la durée, la taille ou un autre réglage. Tant qu’elle n’a pas été exécutée, l’estimation utilise la valeur enregistrée.",de:"Ein früherer Schritt legt Länge, Größe oder eine andere Einstellung fest. Bis er gelaufen ist, rechnet die Schätzung mit dem gespeicherten Wert.",pt:"Uma etapa anterior define a duração, o tamanho ou outro ajuste. Até ela ser executada, a estimativa usa o valor salvo.",ja:"長さやサイズなどの設定は前のステップが決めます。実行されるまでは、保存した値で見積もります。"},
+  "These frames are larger than 64 MB together. Take fewer frames or use a smaller video.":{es:"Estos fotogramas ocupan juntos más de 64 MB. Usa menos fotogramas o un vídeo más pequeño.",fr:"Ces images dépassent 64 Mo au total. Prenez moins d’images ou une vidéo plus petite.",de:"Diese Einzelbilder sind zusammen größer als 64 MB. Nimm weniger Einzelbilder oder ein kleineres Video.",pt:"Esses quadros passam de 64 MB juntos. Use menos quadros ou um vídeo menor.",ja:"これらのフレームは合計で 64 MB を超えています。フレーム数を減らすか、小さい動画を使ってください。"},
   "There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.":{es:"No habrá imagen {k}: {node} está configurado para crear {n}. Cámbialo o quita el cable.",fr:"Il n’y aura pas d’image {k} : {node} est réglé pour en créer {n}. Modifiez ce réglage ou retirez le fil.",de:"Es wird kein Bild {k} geben: {node} ist auf {n} eingestellt. Ändere das oder entferne die Leitung.",pt:"Não haverá imagem {k}: {node} está configurado para criar {n}. Mude isso ou remova o fio.",ja:"画像 {k} は作られません。{node} の設定は {n} 枚です。設定を変えるか、ワイヤーを外してください。"},
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":{es:"No hay imagen {k}: {node} creó {n}. Conecta otra imagen o quita el cable.",fr:"Il n’y a pas d’image {k} : {node} en a créé {n}. Reliez une autre image ou retirez le fil.",de:"Es gibt kein Bild {k}: {node} hat {n} erstellt. Verbinde ein anderes Bild oder entferne die Leitung.",pt:"Não há imagem {k}: {node} criou {n}. Conecte outra imagem ou remova o fio.",ja:"画像 {k} はありません。{node} が作ったのは {n} 枚です。別の画像をつなぐか、ワイヤーを外してください。"},
   "Like the background":{es:"Como el fondo",fr:"Comme le fond",de:"Wie der Hintergrund",pt:"Como o fundo",ja:"背景と同じ"},
@@ -18337,10 +18338,10 @@ window.NoodleApp = (function () {
     return !!(o && typeof o==="object" && String(o.output_format||"").toLowerCase()==="gif");
   }
   // true when an image node's model has no per_image price (block-billed Topaz): its forecast is a floor
-  // A listed price holds for the quality a model starts with. A higher one costs more, and so does a LoRA on FLUX.3 Klein, but
-  // no list says how much: the price is a "from" one.
+  // The price listed for a GPT Image model holds for the quality it starts with. A higher one costs more, and so does a LoRA on
+  // FLUX.3 Klein, but no list says how much: the price is a "from" one.
   function costsMore(m, fields){
-    const picked = fields.modelOpts?.quality, d = picked && imageParams(m.supported_parameters, m.id).quality, all = (d?.options || []).map(o=> o.value);
+    const picked = /gpt-image/.test(fields.model) && fields.modelOpts?.quality, d = picked && imageParams(m.supported_parameters, m.id).quality, all = (d?.options || []).map(o=> o.value);
     return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url);
   }
   async function imageFloorPricedPlay(n){
@@ -24221,7 +24222,7 @@ const PROMPT_CAPS = {
         const model = it.node.fields.model;
         const paint = function(spec){
           if(it.node.fields.model!==model) return;
-          if(row) row.hidden = !spec;
+          if(row){ row.hidden = !spec; refreshWhenRows(); }
           if(!spec || el.tagName!=="SELECT") return;
           const opts = spec.options, kept = it.node.fields.modelOpts?.aspect_ratio, match = matchOption(it, el, opts);
           let cur = it.node.fields.aspect;
@@ -24250,7 +24251,7 @@ const PROMPT_CAPS = {
           const fixed = (m && m.supported_parameters && m.supported_parameters.fixed_image_count) || 0;
           const el = document.getElementById("set_"+i); if(!el) return;
           const row = el.closest(".field");
-          if(row && it.node.type==="edit") row.hidden = !(picturesAsked({ variations:2, modelOpts:it.node.fields.modelOpts }, m)>1);   // most edit models make one picture
+          if(row && it.node.type==="edit"){ row.hidden = !(picturesAsked({ variations:2, modelOpts:it.node.fields.modelOpts }, m)>1); refreshWhenRows(); }   // most edit models make one picture
           el.disabled = fixed > 1;
           if(fixed > 1){
             const cur = it.node.fields.variations;
@@ -24339,6 +24340,7 @@ const PROMPT_CAPS = {
     const unused = (STATE.settings || []).filter((it,i)=>{
       if(it.node.type==="tts" && it.field==="voice")   // a voice sample replaces it
         return document.getElementById("set_"+i).closest(".field").hidden = voiceSampleSources(it.node, STATE.graph.links, STATE.graph.byId).length>0;
+      if(/^(image|edit)$/.test(it.node.type) && /^(aspect|variations)$/.test(it.field)) return document.getElementById("set_"+i).closest(".field").hidden;   // not every model has them (fillDimLists)
       if(!it.when) return false;
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
@@ -26954,6 +26956,7 @@ const PROMPT_CAPS = {
     }
     if(/^(TypeError: )?(Failed to fetch|Load failed|NetworkError)/i.test(m.trim()))
       return "couldn't reach nano-gpt.com — an ad-blocker, VPN or network filter may be blocking it; check the connection and run again";
+    if(/^Selected frame images exceed/.test(m)) return t("These frames are larger than 64 MB together. Take fewer frames or use a smaller video.");
     // The browser, the library and a chat step each refuse a file that is too large in their own words.
     if(/^(request body is too large|video clip is too large to inline|This audio\/video is a bit large)/.test(m))
       return t("This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.");

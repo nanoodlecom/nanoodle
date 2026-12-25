@@ -328,6 +328,7 @@ const QWEN21_RATIOS = ["1:1", "2:3", "3:2", "9:16", "16:9"];
     "function esc(s){ return String(s); }",
     "function checkDirty(){}",
     "function refreshRunCost(){}",
+    "function refreshWhenRows(){}",
     "function nearestDimOption(cur, options, def){ return def; }",
     block(PLAY, "function aspectFromParams(sp){"),
     block(PLAY, "function imageAspectSpec(model){"),

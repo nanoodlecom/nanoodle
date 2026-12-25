@@ -6428,10 +6428,10 @@ function livePrice(kind, fields, nodeFilter, n){
   }
   return it.price||"";
 }
-// A listed price holds for the quality a model starts with. A higher one costs more, and so does a LoRA on FLUX.3 Klein, but
-// no list says how much: the price is a "from" one.
+// The price listed for a GPT Image model holds for the quality it starts with. A higher one costs more, and so does a LoRA on
+// FLUX.3 Klein, but no list says how much: the price is a "from" one.
 function costsMore(it, fields){
-  const picked = fields.modelOpts?.quality, d = picked && it?.params?.quality, all = (d?.options || []).map(o=> o.value);
+  const picked = /gpt-image/.test(fields.model) && fields.modelOpts?.quality, d = picked && it?.params?.quality, all = (d?.options || []).map(o=> o.value);
   return all.indexOf(picked) > all.indexOf(d?.default || "high") || /flux-3\/klein/.test(fields.model) && nodeLoras({ fields }).some(l=> l.url);
 }
 // raw per-image USD for (model,size) from the catalog — the number behind livePrice's "$/img"
@@ -7649,9 +7649,10 @@ function wiredSettingTrouble(ids){
   }
   return null;
 }
-// The model lists a run needs before it can read the texts on wires into settings: not loaded, or an old copy without the model.
-function unlistedKinds(ids){
-  return [...new Set([...ids].map(byId).filter(n=> n && wiresSetting(n)).map(n=>{
+// The model lists a run needs first, to read the texts on wires into settings and to ask for the right number of pictures:
+// not loaded, or an old copy without the model.
+function unlistedKinds(ids, needs = n=> wiresSetting(n) || countsPictures(n)){
+  return [...new Set([...ids].map(byId).filter(n=> n && needs(n)).map(n=>{
     const kind = NODE_TYPES[n.type].modelKind, plan = plannedModel(n);
     return kind && !catalogFetchedAt[kind] && !(plan ? catItem(kind, plan.fields.model) : catalogs[kind]?.length) ? kind : "";
   }).filter(Boolean))];
@@ -10526,9 +10527,13 @@ function picturePorts(n){
 }
 // What a wire takes from a step's results: an output by its name, or one picture of the list a picture step made.
 const wireOutput = (out, port)=> out?.[port] ?? (PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined);
-// A wired picture that won't be made stops the run before anything is paid for.
-function pictureNotPlanned({ from }){
-  const n = byId(from.node), k = n && PICTURE_STEP.test(n.type) ? pictureNo(from.port) : 0, planned = k && picturesPlanned(n);
+// Without its model in the list a step asks for one picture. That matters when several are set or a later one is wired.
+const countsPictures = (n)=> PICTURE_STEP.test(n.type) && (parseInt(n.fields.variations,10)>1 || graph.links.some(l=> l.from.node===n.id && pictureNo(l.from.port)>1));
+// A wired picture that won't be made stops the run before anything is paid for. listed = the model list has come, or won't.
+function pictureNotPlanned({ from }, listed = catalogFetchedAt.image){
+  const n = byId(from.node), k = n && PICTURE_STEP.test(n.type) ? pictureNo(from.port) : 0, planned = k && picturesPlanned(n), plan = k>1 && plannedModel(n);
+  if(plan && !catItem("image", plan.fields.model) && !splitsLayers(plan.fields)) return !listed ? "" : t("The model of {node} is not in the model list, so picture {k} may not be made. Check your connection or pick another model.")
+    .replace("{node}", ()=>liveNodeLabel(n).name).replace("{k}", k);
   return planned && k>planned ? t("There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.").replace("{node}", ()=>liveNodeLabel(n).name).replace("{k}", k).replace("{n}", planned) : "";
 }
 // One that a finished run did not bring stops the step it is wired to.
@@ -10596,7 +10601,7 @@ function refreshFramePorts(n, preserveWires=false){
   refreshStepInk(n,ports);
   const col = n.el.querySelector(".col.out");
   if(!col) return;
-  col.innerHTML = outRowsHTML(n, ports); col.dataset.ports = portsKey(ports);
+  col.innerHTML = outRowsHTML(n, ports); col.dataset.ports = portsKey(ports); translateTree(col);
   col.querySelectorAll(".port").forEach(p=> p.addEventListener("pointerdown", e=>startWire(p, e)));
   if(preserveWires){ refreshPortFills(); redraw(); return; }
   const names = new Set(ports.map(p=>p.name));
@@ -10659,7 +10664,11 @@ function buildNodeEl(n){
     input.classList.add("prompt-example");
   }
 
-  el.querySelector(".ports")?.addEventListener("click", e=>{ if(e.target.closest("[data-morepics]")){ n._allPictures = true; refreshPicturePort(n); } });
+  el.querySelector(".ports")?.addEventListener("click", e=>{
+    if(!e.target.closest("[data-morepics]")) return;
+    const first = outputsOf(n).find(p=> p.folded)?.name; n._allPictures = true; refreshPicturePort(n);
+    el.querySelector(`.col.out [data-port="${first}"]`)?.focus({ preventScroll:true });   // the button is gone: go on at the first new one
+  });
   // field bindings
   el.querySelectorAll("[data-f]").forEach(inp=>{
     const f = inp.dataset.f;
@@ -17542,13 +17551,15 @@ async function runGroup(seedIds, ctx){
       if(ctl.signal.aborted){ asked.forEach(id=> setStopped(byId(id))); return; }
       if(stop){ asked.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
     }
-    // How the text on a wire into a setting reads depends on the model: wait for its list, and stop when it doesn't come.
+    // How the text on a wire into a setting reads, and how many pictures a step makes, depend on the model: wait for its list.
     const unlisted = typeof unlistedKinds==="function" ? unlistedKinds(ids) : [];
     if(unlisted.length){
       seedSet.forEach(id=> setStatus(byId(id), "run"));
-      await Promise.all(unlisted.map(kind=> refreshCatalog(kind).catch(()=>false)));
+      await Promise.race([Promise.all(unlisted.map(kind=> refreshCatalog(kind).catch(()=>false))),
+        new Promise(r=>{ setTimeout(r, 30000); ctl.signal.addEventListener("abort", r, {once:true}); })]);   // Stop ends the wait, and so does a list that hangs
       if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
-      const stop = unlistedKinds(ids).length ? { text:unreadSetting() } : wiredSettingTrouble(ids);
+      const unmade = graph.links.map(l=> ids.has(l.to.node) && { id:l.to.node, text:pictureNotPlanned(l, true) }).find(x=> x.text);
+      const stop = unlistedKinds(ids, wiresSetting).length ? { text:unreadSetting() } : unmade || wiredSettingTrouble(ids);
       if(stop){ new Set([...seedSet, stop.id]).forEach(id=>{ if(byId(id)) setStatus(byId(id), "error", stop.text); }); return; }
     }
     const { order, cyclic } = topoOrder(ids);
@@ -19635,6 +19646,7 @@ function friendlyRunError(err, n){
       + " " + t("— not every CivitAI model or version is supported; try another AIR");
   if(/^4\d\d\b/.test(m) && /model/i.test(m) && !/lyric|invalid_request/i.test(m))
     return m + " " + t("— this model may have changed on NanoGPT; click the node's model name to pick another");
+  if(/^Selected frame images exceed/.test(m)) return t("These frames are larger than 64 MB together. Take fewer frames or use a smaller video.");
   // The browser, the library and a chat step each refuse a file that is too large in their own words.
   if(/^(request body is too large|video clip is too large to inline|This audio\/video is a bit large)/.test(m))
     return t("This is too large to send (about 4 MB at most). Make a video smaller with Trim video, or cut a sound with Trim audio, then run again.");

@@ -225,7 +225,7 @@ export async function indexedFrames(source, fields, options) {
   if (!globalThis.VideoDecoder || !/^(?:data:|blob:|examples\/practice\/[a-z0-9-]+\.mp4$)/.test(source)) return null;
   try { return await decodeFrames(source, fields, options, true); }
   catch (error) {
-    if (options.signal?.aborted || error?.name === "AbortError") throw error;
+    if (options.signal?.aborted || error?.name === "AbortError" || error?.clearParts) throw error;   // that path writes JPEG only
     return null;
   }
 }
@@ -238,11 +238,15 @@ function claimsAlpha(bytes) {
   return false;
 }
 
-// A JPEG has no transparency, and its clear parts turn black. A picture that has some becomes a PNG.
-function stillUrl(canvas, ctx) {
+// A JPEG has no transparency, and its clear parts turn black. A picture that has some becomes a PNG, or a WebP when the PNG
+// takes more than its share of the room. Safari writes a PNG where a WebP is asked for.
+function stillUrl(canvas, ctx, share) {
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return canvas.toDataURL("image/png");
-  return canvas.toDataURL("image/jpeg", 0.9);
+  let i = 3;
+  while (i < data.length && data[i] === 255) i += 4;
+  if (i >= data.length) return canvas.toDataURL("image/jpeg", 0.9);
+  const png = canvas.toDataURL("image/png");
+  return png.length > share ? canvas.toDataURL("image/webp", 0.9) : png;
 }
 
 // A WebM gives this page no index of its frames, so the browser's player finds them by their time.
@@ -287,10 +291,10 @@ async function framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signa
       await abortable(Promise.race([shown, new Promise(resolve => setTimeout(resolve, 200))]), signal);   // none comes when the picture stays the same
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(video, 0, 0);
-      const picture = stillUrl(canvas, ctx);
+      const picture = out["frame" + (i + 1)] = stillUrl(canvas, ctx, MAX_BYTES / count);
       size += picture.length;
-      if (size > MAX_BYTES) throw new Error("Selected frame images exceed 64 MiB");
-      out["frame" + (i + 1)] = picture;
+      if (size > MAX_BYTES) throw Object.assign(new Error("Selected frame images exceed 64 MiB"),
+        { clearParts: Object.values(out).some(url => !url.startsWith("data:image/jpeg")) });
     }
     return out;
   } finally {
