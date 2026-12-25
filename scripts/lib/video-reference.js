@@ -318,6 +318,11 @@ const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maxi
 const isSoundJob = (opts)=> /^(talking-avatar|lipsync)$/.test(String(opts && (opts.generation_mode || opts.mode) || ""));
 // The library would also send the size and shape left from another mode here.
 const pageOnlyJob = (opts)=> isSoundJob(opts) || isLayoutJob(opts);
+// The models that make plain clips too and can make a portrait talk. A step saved without the mode is known by these while there is no list.
+const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
+// Only the entry of the model tells how to ask for these jobs. Asked for wrongly, they make another clip, at full price.
+const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && pageOnlyJob(f.modelOpts) || type==="lipsync" && TALK_MODELS.test(f.model || "");
+const NO_VIDEO_LIST = "The video model list is unavailable. Check your connection and try again once it loads.";
 // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
 function soundJobOpts(it, opts){
   const p = it && it.params; if(!p || !isSoundJob(opts.extra)) return opts;
@@ -391,9 +396,8 @@ function videoPorts(type, it, opts){
     const shared = +(/\bshare a (\d+)/i.exec(says) || [])[1] || Infinity;
     if(type==="ivideo" && ordered && fits("keyframes")) out.middle = { key:"keyframes", cap:Math.min(most, shared - (out.endframe ? 2 : 1)) };
   }
-  // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
-    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
+    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(insteadOfPrompt(it, key) ? { instead:true } : {}) };
   if(edit && p.reference_image_url && isLayoutJob(opts)) out.look = { key:"reference_image_url", required:true };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio","background_music"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
@@ -463,32 +467,52 @@ function videoWireProblem(type, it, opts, wired, fields){
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
+  for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
+    if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
   const job = videoMode(type, it, opts, videoFilled(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
   if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
   return Object.assign({}, opts, { [job.key]:job.value });
 }
-// The list as the model takes it (JSON text), or an error that shows what to write. An LLM may fence its answer.
+// A list in JSON text, or null. An LLM may fence its answer.
+function jsonList(text){
+  let list = null; try{ list = JSON.parse(String(text).trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g, "")); }catch(e){}
+  return Array.isArray(list) && list.length ? list : null;
+}
+// The list as the model takes it (JSON text), or an error that shows what to write.
 function videoJsonList(it, port, text){
-  let list = null; const says = it && it.params && it.params[port] || {};
-  try{ list = JSON.parse(String(text).trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g, "")); }catch(e){}
-  if(Array.isArray(list) && list.length) return JSON.stringify(list);
+  const list = jsonList(text), says = it && it.params && it.params[port] || {}, misfit = list && port==="multi_prompt" && shotsMisfit(it, list);
+  if(misfit) throw new Error(misfit);
+  if(list) return JSON.stringify(list);
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
-// The shots go out in place of the prompt, for a model that takes only one of the two.
+// "Use either prompt or multi_prompt": the list goes out in place of the prompt.
+const insteadOfPrompt = (it, key)=> /\beither prompt or\b/i.test(videoSays(it, key));
 const shotsForPrompt = (type, it, opts, inp)=> !!(inp.multi_prompt && (videoPorts(type, it, opts).multi_prompt || {}).instead);
-// Such shots make a clip as long as all of them together: that length, or null where a shot has none or the model doesn't offer the sum.
-function shotsSecs(type, it, opts, text){
-  let all = null; if(!text || !shotsForPrompt(type, it, opts, { multi_prompt:text })) return null;
-  try{ all = JSON.parse(videoJsonList(it, "multi_prompt", text)); }catch(e){ return null; }
-  const secs = String(all.reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0));
-  return ((it.params.duration || {}).options || []).some(o=> o && String(o.value)===secs) ? secs : null;
+const clipLengths = (it)=> ((it && it.params && it.params.duration || {}).options || []).filter(o=> o && o.value).map(o=> String(o.value));
+// Such shots make a clip as long as all of them together: its seconds, or null where a shot has none. Then the length of the step counts.
+function shotsSecs(it, list){
+  const secs = clipLengths(it).length && insteadOfPrompt(it, "multi_prompt") ? (list || []).reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0) : 0;
+  return secs>0 ? String(+secs.toFixed(3)) : null;
 }
-// The fields a price goes by, with the length such shots add up to. from(): the step the list comes from.
+// Why the model can't make a clip of that length, or "".
+function shotsMisfit(it, list){
+  const secs = shotsSecs(it, list), all = clipLengths(it), row = all.length>2 && all.every((v, i)=> !i || +v===+all[i-1]+1);
+  return !secs || all.includes(secs) ? "" : t("The shots add up to {n} s. This model makes clips of {lengths} s. Change their durations.")
+    .replace("{n}", secs).replace("{lengths}", row ? all[0] + "–" + all[all.length-1] : all.join(", "));
+}
+// What to say beside the length while such shots are wired, or null where the length of the step counts: { text, secs }, secs being the length
+// they set, or asked for where bad is true. src: the step they come from.
+function shotsLength(type, it, opts, src){
+  if(!src || !shotsForPrompt(type, it, opts, { multi_prompt:true })) return null;
+  const text = src.type==="text" && src.fields.text || (src.out || {}).text, list = jsonList(text), secs = shotsSecs(it, list), bad = list && shotsMisfit(it, list);
+  if(!text && src.type!=="text") return { text:t("If the shots have durations of their own, those set the length.") };   // an earlier step still has to write them
+  return secs && { secs:secs, bad:!!bad, text:bad || t("The shots set the length: {n} s.").replace("{n}", secs) };
+}
+// The fields a price goes by, with the length such shots add up to. from(): the step they come from.
 function withShotSecs(type, it, f, from){
-  const src = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && from();
-  const secs = src && shotsSecs(type, it, f.modelOpts, (src.out || {}).text || (src.type==="text" ? src.fields.text : ""));
-  return secs ? Object.assign({}, f, { duration:secs }) : f;
+  const own = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && shotsLength(type, it, f.modelOpts, from());
+  return own && own.secs ? Object.assign({}, f, { duration:own.secs }) : f;
 }
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
@@ -571,7 +595,7 @@ async function withVideoWires(type, it, opts, inp, link, note, fields){
     if(!spec){ unused.add(word); continue; }
     if(kind==="text"){
       extra[spec.key] = videoJsonList(it, port, inp[port]);
-      const secs = port==="multi_prompt" && shotsSecs(type, it, opts.extra, inp[port]);
+      const secs = port==="multi_prompt" && shotsSecs(it, jsonList(inp[port]));
       if(secs && out.dims) out.dims = Object.assign({}, out.dims, { duration:secs });
       if(secs && out.duration) out.duration = secs;
       continue;

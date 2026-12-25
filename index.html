@@ -1357,7 +1357,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .setplug::before{ content:""; display:block; width:7px; height:7px; margin:auto; border:2px solid var(--text-port); border-radius:50% }
   .body .setrow:hover > .setplug, .body .setrow:focus-within > .setplug, .node.sel .setplug{ opacity:.6 }
   .body .setplug:hover, .body .setrow > .setplug:focus-visible{ opacity:1; background:#ffffff14 }
-  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint:not([data-samplenote]), .body .wiredset > label > :is([data-ltlab], .lblhint){ display:none }
+  .body .setrow.wiredset > select, .body .setrow.wiredset > input, .body .setrow.wiredset > .fhint:not([data-samplenote],.shotnote), .body .wiredset > label > :is([data-ltlab], .lblhint){ display:none }
   .body label.setrow > .wire-chip{ text-transform:none; letter-spacing:0; font-weight:400 } .body .chk.wiredset{ flex-wrap:wrap }
   .body .setrow > .wire-chip.bad{ color:var(--bad); border-color:var(--bad) }
   .body .setrow.lost{ margin-top:.35rem }
@@ -1391,7 +1391,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .wire-chip[hidden]{ display:none }
   /* prompt-length budget: how much room this model leaves, or what an LLM above is told to write within */
   .body .capnote{ font-size:.7rem; color:var(--dim); text-align:right; margin-top:.2rem; line-height:1.3 }
-  .body .capnote.over{ color:var(--warn) }
+  .body .capnote.over, .body .shotnote.bad{ color:var(--warn) }
   /* Every valid destination stays available. A solid ring marks the strongest
      gallery fit; dashed rings mark runners-up, also distinguishable without color. */
   .port.compatible{ transform:scale(1.12); box-shadow:0 0 0 2px #ffffff30; animation:none }
@@ -5813,7 +5813,7 @@ function pruneModelOpts(cur, type, model){
   if(!item) return;
   const declared = item.params || {};
   for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
-    if(allDefs.some(d=>d.key===k) || type==="lipsync" && k===talkKey(item)) continue;
+    if(cur[k]==="talking-avatar" ? k===talkKey(item) : allDefs.some(d=>d.key===k)) continue;   // that mode never stands for another model's setting of the same name
     const dp = declared[k];
     if(dp && (dp.type==="array" || dp.type==="object")) continue;
     delete cur[k];
@@ -5840,6 +5840,11 @@ function pruneModelOpts(cur, type, model){
   const idle = allDefs.filter(d=> d.sw && !showWhenOK(d.sw, cur, item));
   for(const d of idle) delete cur[d.key];
 }
+// Avatar keeps the mode in the graph, so that whatever runs it later asks for a portrait that talks, also without the list of models.
+function saveTalkMode(f){
+  const it = catItem("video", f.model), key = talkKey(it);
+  if(key && !videoLostMode("lipsync", it, f.modelOpts) && f.modelOpts?.[key]!=="talking-avatar") f.modelOpts = { ...f.modelOpts, [key]:"talking-avatar" };
+}
 // rebuild the ⚙️ Model options disclosure for a video node from its current model
 // Settings that no longer apply beside the size and the other settings must not ride along.
 function dropIdleImageOpts(n, cur){
@@ -5857,6 +5862,7 @@ function refreshModelOpts(n){
   if(!VIDEO_OPT_NODES[n.type] && !image || !n.el) return;
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
   if(typeof dressSoon==="function") dressSoon(n);
+  if(n.type==="lipsync") saveTalkMode(n.fields);
   const fields = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields;   // a wired model's knobs, else the typed one's
   const allDefs = videoOptDefs(fields.model, n.type, fields.modelOpts);
   // Late catalog results and price changes rebuild the controls. Keep
@@ -7098,6 +7104,11 @@ const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maxi
 const isSoundJob = (opts)=> /^(talking-avatar|lipsync)$/.test(String(opts && (opts.generation_mode || opts.mode) || ""));
 // The library would also send the size and shape left from another mode here.
 const pageOnlyJob = (opts)=> isSoundJob(opts) || isLayoutJob(opts);
+// The models that make plain clips too and can make a portrait talk. A step saved without the mode is known by these while there is no list.
+const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
+// Only the entry of the model tells how to ask for these jobs. Asked for wrongly, they make another clip, at full price.
+const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && pageOnlyJob(f.modelOpts) || type==="lipsync" && TALK_MODELS.test(f.model || "");
+const NO_VIDEO_LIST = "The video model list is unavailable. Check your connection and try again once it loads.";
 // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
 function soundJobOpts(it, opts){
   const p = it && it.params; if(!p || !isSoundJob(opts.extra)) return opts;
@@ -7171,9 +7182,8 @@ function videoPorts(type, it, opts){
     const shared = +(/\bshare a (\d+)/i.exec(says) || [])[1] || Infinity;
     if(type==="ivideo" && ordered && fits("keyframes")) out.middle = { key:"keyframes", cap:Math.min(most, shared - (out.endframe ? 2 : 1)) };
   }
-  // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
-    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
+    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(insteadOfPrompt(it, key) ? { instead:true } : {}) };
   if(edit && p.reference_image_url && isLayoutJob(opts)) out.look = { key:"reference_image_url", required:true };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio","background_music"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
@@ -7243,32 +7253,52 @@ function videoWireProblem(type, it, opts, wired, fields){
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
+  for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
+    if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
   const job = videoMode(type, it, opts, videoFilled(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
   if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
   return Object.assign({}, opts, { [job.key]:job.value });
 }
-// The list as the model takes it (JSON text), or an error that shows what to write. An LLM may fence its answer.
+// A list in JSON text, or null. An LLM may fence its answer.
+function jsonList(text){
+  let list = null; try{ list = JSON.parse(String(text).trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g, "")); }catch(e){}
+  return Array.isArray(list) && list.length ? list : null;
+}
+// The list as the model takes it (JSON text), or an error that shows what to write.
 function videoJsonList(it, port, text){
-  let list = null; const says = it && it.params && it.params[port] || {};
-  try{ list = JSON.parse(String(text).trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g, "")); }catch(e){}
-  if(Array.isArray(list) && list.length) return JSON.stringify(list);
+  const list = jsonList(text), says = it && it.params && it.params[port] || {}, misfit = list && port==="multi_prompt" && shotsMisfit(it, list);
+  if(misfit) throw new Error(misfit);
+  if(list) return JSON.stringify(list);
   throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
     .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
-// The shots go out in place of the prompt, for a model that takes only one of the two.
+// "Use either prompt or multi_prompt": the list goes out in place of the prompt.
+const insteadOfPrompt = (it, key)=> /\beither prompt or\b/i.test(videoSays(it, key));
 const shotsForPrompt = (type, it, opts, inp)=> !!(inp.multi_prompt && (videoPorts(type, it, opts).multi_prompt || {}).instead);
-// Such shots make a clip as long as all of them together: that length, or null where a shot has none or the model doesn't offer the sum.
-function shotsSecs(type, it, opts, text){
-  let all = null; if(!text || !shotsForPrompt(type, it, opts, { multi_prompt:text })) return null;
-  try{ all = JSON.parse(videoJsonList(it, "multi_prompt", text)); }catch(e){ return null; }
-  const secs = String(all.reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0));
-  return ((it.params.duration || {}).options || []).some(o=> o && String(o.value)===secs) ? secs : null;
+const clipLengths = (it)=> ((it && it.params && it.params.duration || {}).options || []).filter(o=> o && o.value).map(o=> String(o.value));
+// Such shots make a clip as long as all of them together: its seconds, or null where a shot has none. Then the length of the step counts.
+function shotsSecs(it, list){
+  const secs = clipLengths(it).length && insteadOfPrompt(it, "multi_prompt") ? (list || []).reduce((sum, shot)=> sum + parseFloat(shot && shot.duration), 0) : 0;
+  return secs>0 ? String(+secs.toFixed(3)) : null;
 }
-// The fields a price goes by, with the length such shots add up to. from(): the step the list comes from.
+// Why the model can't make a clip of that length, or "".
+function shotsMisfit(it, list){
+  const secs = shotsSecs(it, list), all = clipLengths(it), row = all.length>2 && all.every((v, i)=> !i || +v===+all[i-1]+1);
+  return !secs || all.includes(secs) ? "" : t("The shots add up to {n} s. This model makes clips of {lengths} s. Change their durations.")
+    .replace("{n}", secs).replace("{lengths}", row ? all[0] + "–" + all[all.length-1] : all.join(", "));
+}
+// What to say beside the length while such shots are wired, or null where the length of the step counts: { text, secs }, secs being the length
+// they set, or asked for where bad is true. src: the step they come from.
+function shotsLength(type, it, opts, src){
+  if(!src || !shotsForPrompt(type, it, opts, { multi_prompt:true })) return null;
+  const text = src.type==="text" && src.fields.text || (src.out || {}).text, list = jsonList(text), secs = shotsSecs(it, list), bad = list && shotsMisfit(it, list);
+  if(!text && src.type!=="text") return { text:t("If the shots have durations of their own, those set the length.") };   // an earlier step still has to write them
+  return secs && { secs:secs, bad:!!bad, text:bad || t("The shots set the length: {n} s.").replace("{n}", secs) };
+}
+// The fields a price goes by, with the length such shots add up to. from(): the step they come from.
 function withShotSecs(type, it, f, from){
-  const src = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && from();
-  const secs = src && shotsSecs(type, it, f.modelOpts, (src.out || {}).text || (src.type==="text" ? src.fields.text : ""));
-  return secs ? Object.assign({}, f, { duration:secs }) : f;
+  const own = shotsForPrompt(type, it, f.modelOpts, { multi_prompt:true }) && shotsLength(type, it, f.modelOpts, from());
+  return own && own.secs ? Object.assign({}, f, { duration:own.secs }) : f;
 }
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
@@ -7351,7 +7381,7 @@ async function withVideoWires(type, it, opts, inp, link, note, fields){
     if(!spec){ unused.add(word); continue; }
     if(kind==="text"){
       extra[spec.key] = videoJsonList(it, port, inp[port]);
-      const secs = port==="multi_prompt" && shotsSecs(type, it, opts.extra, inp[port]);
+      const secs = port==="multi_prompt" && shotsSecs(it, jsonList(inp[port]));
       if(secs && out.dims) out.dims = Object.assign({}, out.dims, { duration:secs });
       if(secs && out.duration) out.duration = secs;
       continue;
@@ -8121,9 +8151,11 @@ function wiredSettingTrouble(ids){
   }
   return null;
 }
-// The model lists a run needs first, to read the texts on wires into settings and to ask for the right number of pictures:
-// not loaded, or an old copy without the model.
-function unlistedKinds(ids, needs = n=> n.type!=="llm" && wiresSetting(n) || countsPictures(n)){
+// Does this step ask for a job that only the entry of its model describes? One an earlier step still has to name is checked when it runs.
+const asksListedJob = (n)=> !!VIDEO_EXTRA_PORTS[n.type] && needsVideoList(n.type, (plannedModel(n) || { fields:{} }).fields);
+// The model lists a run needs first, to read the texts on wires into settings, to ask for the right number of pictures and for the
+// right kind of clip: not loaded, or an old copy without the model.
+function unlistedKinds(ids, needs = n=> n.type!=="llm" && wiresSetting(n) || countsPictures(n) || asksListedJob(n)){
   return [...new Set([...ids].map(byId).filter(n=> n && needs(n)).map(n=>{
     const kind = NODE_TYPES[n.type].modelKind, plan = plannedModel(n);
     return kind && !catalogFetchedAt[kind] && !(plan ? catItem(kind, plan.fields.model) : catalogs[kind]?.length) ? kind : "";
@@ -15134,6 +15166,19 @@ function capNoteFor(n){
 }
 // Is a list of shots wired that this card's model takes in place of the prompt?
 const shotsReplacePrompt = (n)=> /^[ti]video$/.test(n.type) && graph.links.some(l=> l.to.node===n.id && l.to.port==="multi_prompt") && shotsForPrompt(n.type, catItem("video", effectiveModelFields(n).model), n.fields.modelOpts, { multi_prompt:true });
+// Shots with durations of their own set the length of the clip. The control shows that length and rests, and a line says why.
+function showShotLength(n){
+  const el = /^[ti]video$/.test(n.type) && n.el?.querySelector('[data-df="duration"]'); if(!el) return;
+  const f = effectiveModelFields(n), own = shotsLength(n.type, catItem("video", f.model), f.modelOpts, wiredStep(n.id, "multi_prompt"));
+  const set = !own?.bad && own?.secs; let note = el.parentElement.querySelector(".shotnote");
+  if(set || el.dataset.shots){
+    el.value = set || f.duration; el.disabled = !!set || !!el.dataset.wireoff;
+    if(set) el.dataset.shots = "1"; else delete el.dataset.shots;
+  }
+  if(!own){ note?.remove(); return; }
+  if(!note){ note = document.createElement("div"); el.parentElement.append(note); }
+  note.className = "shotnote fhint"+(own.bad ? " bad" : ""); note.textContent = own.text;
+}
 function refreshPromptCaps(){
   if(typeof document==="undefined" || typeof graph==="undefined" || !graph) return;
   for(const n of (graph.nodes||[])){
@@ -15148,6 +15193,8 @@ function refreshPromptCaps(){
         if(typeof dblclickPortTabStop==="function") dblclickPortTabStop(port);   // Tab skips a socket that is off
       }
     }
+    showShotLength(n);
+    if(n.type==="vedit") n.el.querySelector('textarea[data-f="prompt"]').parentElement.querySelector("label").textContent = t(isLayoutJob(effectiveModelFields(n).modelOpts) ? "instruction" : "instruction (optional)");
     const note = shotsReplacePrompt(n) ? { sel:'textarea[data-f="prompt"]', text:t("Not sent: the wired shots replace this prompt.") } : capNoteFor(n);
     n.el.querySelectorAll(".capnote").forEach(el=> el.remove());   // reset-then-repopulate, like refreshPortFills
     if(!note) continue;
@@ -18244,7 +18291,7 @@ async function runGroup(seedIds, ctx){
   // An unknown video role could silently drop a wired reference. Stop before
   // starting a paid ancestor, leaving other independent branches runnable.
   if(graph.links.some(({to})=> ids.has(to.node) && pendingVideoPort(byId(to.node), to.port))){
-    seedSet.forEach(id=> setStatus(byId(id), "error", "The video model list is unavailable. Check your connection and try again once it loads."));
+    seedSet.forEach(id=> setStatus(byId(id), "error", NO_VIDEO_LIST));
     return;
   }
   // A wire into a port the model doesn't have would be paid for and left out. Stop before any paid step.
@@ -18308,7 +18355,7 @@ async function runGroup(seedIds, ctx){
       if(ctl.signal.aborted){ asked.forEach(id=> setStopped(byId(id))); return; }
       if(stop){ asked.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
     }
-    // How the text on a wire into a setting reads, and how many pictures a step makes, depend on the model: wait for its list.
+    // How the text on a wire into a setting reads, how many pictures a step makes, and how a portrait is made to talk depend on the model: wait for its list.
     const unlisted = typeof unlistedKinds==="function" ? unlistedKinds(ids) : [];
     if(unlisted.length){
       seedSet.forEach(id=> setStatus(byId(id), "run"));
@@ -18316,7 +18363,7 @@ async function runGroup(seedIds, ctx){
         new Promise(r=>{ setTimeout(r, 30000); ctl.signal.addEventListener("abort", r, {once:true}); })]);   // Stop ends the wait, and so does a list that hangs
       if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
       const unmade = graph.links.map(l=> ids.has(l.to.node) && { id:l.to.node, text:pictureNotPlanned(l, true) }).find(x=> x.text);
-      const stop = unlistedKinds(ids, wiresSetting).length ? { text:unreadSetting() } : unmade || wiredSettingTrouble(ids);
+      const stop = unlistedKinds(ids, wiresSetting).length ? { text:unreadSetting() } : unlistedKinds(ids, asksListedJob).length ? { text:t(NO_VIDEO_LIST) } : unmade || wiredSettingTrouble(ids);
       if(stop){ new Set([...seedSet, stop.id]).forEach(id=>{ if(byId(id)) setStatus(byId(id), "error", stop.text); }); return; }
     }
     const { order, cyclic } = topoOrder(ids);
@@ -18485,7 +18532,7 @@ async function runGroup(seedIds, ctx){
           if(wrong){ failed.add(id); setStatus(n, "error", wrong); return; }
         }
         if(t.modelKind==="video"){
-          const bad = videoInputError(n.type, catItem("video", rn0.fields.model), rn0.fields.modelOpts, inp, "", "", rn0.fields);
+          const it = catItem("video", rn0.fields.model), bad = !it && !catalogFetchedAt.video && needsVideoList(n.type, rn0.fields) ? NO_VIDEO_LIST : videoInputError(n.type, it, rn0.fields.modelOpts, inp, "", "", rn0.fields);
           if(bad){ failed.add(id); setStatus(n, "error", bad); return; }
           rn0 = { ...rn0, fields:withVideoJob(n, rn0.fields, inp) };   // the job these wires need, before the signature and both engines
         }

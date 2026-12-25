@@ -58,7 +58,7 @@ catalog.video = Object.entries(LISTED).map(([id, [reads, can, parameters, pricin
 const SITE = "https://media.example.test/", PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", PNG2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", WAV = "data:audio/wav;base64,UklGRg==";
 const FILES = { pic: ["upload", "image", { image: PNG2 }], face: ["upload", "image", { image: PNG }], clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
   song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }], voice: ["aupload", "audio", { audio: WAV }], long: ["music", "audio", { duration: "300" }], short: ["music", "audio", { duration: "3" }], made: ["tvideo", "video", { duration: "6.5" }],
-  shots: ["text", "text", { text: '```json\n[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]\n```' }], untimed: ["text", "text", { text: '[{"prompt":"a cat"},{"prompt":"a dog","duration":"4"}]' }], words: ["text", "text", { text: "a cat, then a dog" }] };
+  long20: ["text", "text", { text: '[{"prompt":"a cat","duration":"10"},{"prompt":"a dog","duration":"10"}]' }], shots: ["text", "text", { text: '```json\n[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]\n```' }], untimed: ["text", "text", { text: '[{"prompt":"a cat"},{"prompt":"a dog","duration":"4"}]' }], words: ["text", "text", { text: "a cat, then a dog" }] };
 const SHOTS = '[{"prompt":"a cat","duration":"3"},{"prompt":"a dog","duration":"4"}]';
 // wires: "file > port"
 const graphOf = (type, model, wires, fields = {}) => ({
@@ -72,10 +72,11 @@ const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo:
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
 const globals = {
   graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
-  avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
+  plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 };
 const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
-  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots"], globals, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError };");
+  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots",
+  "saveTalkMode", "unlistedKinds"], globals, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt", "asksListedJob"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError, videoJsonList, shotsLength };");
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
 const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, { modelOpts: opts }).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
@@ -93,6 +94,21 @@ near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
 near(E.nodeUnitUsd(on("lipsync", "p-video-2-pro", ["face > image", "short > audio"])), 3 * 0.035, "no price of its own: the rate of a clip");
 near(E.nodeUnitUsd(on("tvideo", "seedance-2.6", [], { duration: "5" })), 5 * 0.38, "a plain clip costs what it did");
+// The mode is saved with the model. A run without the list of models waits for it, and stops when it doesn't come.
+const saved = (model, modelOpts) => { const f = { model, modelOpts }; if (modelOpts) E.pruneModelOpts(modelOpts, "lipsync", model); E.saveTalkMode(f); return f.modelOpts ?? null; };
+same(["seedance-2.6", "happy-wan", "p-video-2-pro", "longcat"].map((model) => saved(model)), [{ mode: "talking-avatar" }, { mode: "talking-avatar" }, { generation_mode: "talking-avatar" }, null], "the card saves the mode of the model that is picked");
+same([saved("p-video-2-pro", { mode: "talking-avatar", seed: 1 }), saved("longcat", { mode: "talking-avatar" }), saved("happy-wan", { mode: "auto" }), saved("seedance-2.6", { mode: "video-edit" })],
+  [{ generation_mode: "talking-avatar" }, {}, { mode: "talking-avatar" }, { mode: "video-edit" }], "it goes with the model, and never hides a job that stops the run");
+{
+  const list = catalogs.video, asks = (type, model, modelOpts) => E.unlistedKinds([on(type, model, [], { modelOpts }).id]);
+  catalogs.video = null;
+  same([asks("lipsync", "new-model", { mode: "talking-avatar" }), asks("lipsync", "alibaba/happy-wan"), asks("lipsync", "bytedance/seedance-2.6-flash"), asks("lipsync", "pruna-ai/p-video-2-pro/text-to-video"),
+    asks("vedit", "p-video-2-pro", { generation_mode: "lipsync" }), asks("vedit", "upscale", { mode: "layout-to-render" })], Array(6).fill(["video"]), "such a run waits for the list of models");
+  same([asks("lipsync", "longcat", { generation_mode: "single" }), asks("vedit", "upscale"), asks("tvideo", "alibaba/happy-wan")], [[], [], []], "and no other one does");
+  catalogs.video = list;
+  same(asks("lipsync", "happy-wan", { mode: "talking-avatar" }), [], "not once the model is listed");
+  assert.match(editorSource, /unlistedKinds\(ids, asksListedJob\)\.length \? \{ text:t\(NO_VIDEO_LIST\) \}/, "without the list, Run says so and sends nothing");
+}
 // New lips for a clip: a sound is needed, and there is nothing else to choose.
 const DUB = { modelOpts: { generation_mode: "lipsync" } };
 same(shown("vedit", "p-video-2-pro", DUB.modelOpts), { generation_mode: "auto reference-to-video lipsync", mode: "speed quality cost" }, "Video edit offers the mode");
@@ -107,6 +123,11 @@ near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["shots > multi_prompt"], { durat
 same(["kling-turbo", "kling-v30"].map((model) => E.missingRequiredPrompt(on("tvideo", model, ["shots > multi_prompt"], { prompt: "" }))), ["", "prompt"], "Run asks for no prompt that isn't sent");
 near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["untimed > multi_prompt"], { duration: "5" })), 5 * 0.112, "a shot without a length: the step's own length");
 near(E.nodeUnitUsd(on("tvideo", "kling-v30", ["shots > multi_prompt"], { duration: "5" })), 5 * 0.112, "a list beside the prompt changes nothing");
+const beside = (model, src) => globals.R.shotsLength("tvideo", globals.catItem("video", model), {}, src), typed = (text) => ({ type: "text", fields: { text } });
+same(beside("kling-turbo", typed(SHOTS)), { secs: "7", bad: false, text: "The shots set the length: 7 s." }, "the card says who sets the length");
+same(beside("kling-turbo", typed(SHOTS.replace('"4"', '"3"'))), { secs: "6", bad: true, text: "The shots add up to 6 s. This model makes clips of 3, 5, 7, 10 s. Change their durations." }, "and when there is no clip of that length");
+same(beside("kling-turbo", { type: "llm", fields: {} }), { text: "If the shots have durations of their own, those set the length." }, "a list that still has to be written");
+same([beside("kling-turbo", typed(FILES.untimed[2].text)), beside("kling-v30", typed(SHOTS)), beside("kling-turbo", undefined)], [null, null, null], "otherwise the length on the card counts");
 // Pictures at moments of the clip.
 same(ports("vedit", "shot-edit"), ["keyframe 3 !"], "as many keyframes as the entry allows, and one at least");
 same([ports("vedit", "upscale"), ports("vedit", "upscale", { mode: "layout-to-render" })], [["keyframe 1"], ["keyframe 3", "look !"]], "more than one only in the mode that uses them");
@@ -122,7 +143,8 @@ same(shown("vedit", "upscale", LAYOUT.modelOpts), { mode: "upscale reframe layou
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video", "pic > look"], { ...LAYOUT, resolution: "4k" })), 7 * 0.2, "its own rate, for every started second");
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "4k" })), 6.5 * 0.3, "the first mode costs what it did");
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "1080p", modelOpts: { mode: "reframe" } })), 6.5 * 0.2, "every other mode has its own price too");
-for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model."]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
+for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.", "The shots set the length: {n} s.", "If the shots have durations of their own, those set the length.",
+  "The shots add up to {n} s. This model makes clips of {lengths} s. Change their durations.", "The video model list is unavailable. Check your connection and try again once it loads.", "instruction"]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor offers the job, its settings and its price");
 
 /* ---- an app, with its own senders and with the library ---- */
@@ -130,10 +152,11 @@ const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(read
 new Function("window", bundle[1])(win);
 for (const library of [false, true]) {
   const by = library ? "library" : "built-in";
-  const app = loadEngine((ctx) => {
+  const start = () => loadEngine((ctx) => {
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = win.NanoodleEngine;
   }, { prepareRuntime: (code) => code.replace("return { mount, runGraph,", "return { usd:(data)=>{ const was = STATE; STATE = { graph:data }; return nodeUnitUsdPlay(data.nodes[0]).finally(()=>{ STATE = was; }); }, modelSuits, mount, runGraph,") });
+  let app = start();
   const run = async (...a) => {
     const said = []; calls.length = 0;
     await app.runGraph(app.materialize(graphOf(...a)), { onStatus: (id, status, message) => { if (status === "error") said.push(message); } }).catch((e) => said.push(e.message));
@@ -152,6 +175,10 @@ for (const library of [false, true]) {
     { model: "p-video-2-pro", prompt: "walk", resolution: "768p", imageDataUrl: PNG, generation_mode: "talking-avatar", audio: WAV });
   await sends("an avatar model as before", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { generation_mode: "single" } }],
     { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3", generation_mode: "single" });
+  await sends("the mode saved for another model", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { mode: "talking-avatar" } }], { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3" });
+  const hidden = (graph) => app.terminalCant(graph.nodes[0], graph), named = (model, options) => { const g = graphOf("lipsync", model, ["words > model"]); g.nodes[1].fields = { options }; return g; };
+  same(await Promise.all([graphOf("lipsync", "happy-wan", []), graphOf("lipsync", "longcat", []), named("longcat", "longcat\nhappy-wan"), named("longcat", "longcat"), graphOf("tvideo", "kling-turbo", ["shots > multi_prompt"]), graphOf("tvideo", "kling-v30", ["shots > multi_prompt"])].map(hidden)),
+    [true, false, true, false, true, false], "no command for the terminal where its runners would ask for another clip");
   await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "no audio");
   await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
   await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");
@@ -167,6 +194,7 @@ for (const library of [false, true]) {
     { model: "kling-turbo", ...(step === "ivideo" ? { imageDataUrl: PNG } : {}), duration: "7", multi_prompt: SHOTS });
   await sends("shots without a prompt on the card", ["tvideo", "kling-turbo", ["untimed > multi_prompt"], { duration: "5", prompt: "" }], { model: "kling-turbo", duration: "5", multi_prompt: '[{"prompt":"a cat"},{"prompt":"a dog","duration":"4"}]' });
   await sends("shots beside the prompt", ["tvideo", "kling-v30", ["shots > multi_prompt"], { duration: "5" }], { model: "kling-v30", prompt: "walk", duration: "5", multi_prompt: SHOTS });
+  for (const step of ["tvideo", "ivideo"]) await stops("shots the model has no length for", [step, "kling-turbo", [...(step === "ivideo" ? ["face > image"] : []), "long20 > multi_prompt"], { duration: "5" }], "The shots add up to 20 s. This model makes clips of 3, 5, 7, 10 s. Change their durations.");
   await stops("words where a list belongs", ["tvideo", "kling-turbo", ["words > multi_prompt"]], "needs a JSON list");
   await stops("no prompt and no shots", ["tvideo", "kling-turbo", [], { prompt: "" }], "no prompt");
   near(await usd("tvideo", "kling-turbo", ["shots > multi_prompt"], { duration: "5" }), 7 * 0.112, "an app shows the price of all the shots");
@@ -193,5 +221,14 @@ for (const library of [false, true]) {
   near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");
+  // Without the list of models these jobs would go out as another one.
+  const list = catalog.video, away = "The video model list is unavailable. Check your connection and try again once it loads.";
+  catalog.video = []; app = start();
+  await stops("the saved mode, without the list", ["lipsync", "happy-wan", ["face > image", "song > audio"], { modelOpts: { mode: "talking-avatar" } }], away);
+  await stops("a graph without the mode", ["lipsync", "pruna-ai/p-video-2-pro/text-to-video", ["face > image", "song > audio"]], away);
+  await stops("new lips, without the list", ["vedit", "p-video-2-pro", ["clip > video", "voice > audio"], DUB], away);
+  await stops("a layout, without the list", ["vedit", "upscale", ["clip > video", "pic > look"], LAYOUT], away);
+  await sends("an avatar model, without the list", ["lipsync", "longcat", ["face > image", "song > audio"]], { model: "longcat", prompt: "walk", imageDataUrl: PNG, audioUrl: SITE + "a.mp3" });
+  catalog.video = list;
   console.log("ok an app (" + by + ") sends the job as the entry asks, or stops first");
 }
