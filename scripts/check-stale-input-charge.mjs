@@ -35,7 +35,7 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "splitSongProblem", "refusedWire", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
   .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");

@@ -1568,6 +1568,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result .decide .dp{ text-align:right; font-variant-numeric:tabular-nums }
   .result .decide .dmeta{ color:var(--dim); font-size:.7rem; margin-top:.15rem }
   .result .dgate{ color:var(--warn); font-size:.8rem; font-weight:600; margin-bottom:.3rem }
+  .result .stems{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.3rem .4rem; align-items:center }
+  .result .stems span{ font-size:.72rem; color:var(--dim) }
+  .result .stems audio{ width:100%; height:32px; margin:0 }
   .result .frames{ display:flex; flex-wrap:wrap; gap:.35rem }
   .result .frames .fr{ position:relative; flex:1 1 46%; min-width:80px }
   .result .frames .fr img{ width:100%; border-radius:.45rem; display:block }
@@ -2131,6 +2134,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-comment" data-kind="note" d="M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"/>
   <path id="step-drawing-game" data-kind="game" d="M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"/>
   <path id="step-drawing-dupload" data-kind="document" d="M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"/>
+  <path id="step-drawing-splitsong" data-kind="audio" d="M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21"/>
   <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
@@ -3176,6 +3180,7 @@ function normAudio(m){
   // 🎧 Clean voice: speech denoise / voice isolation (audio→audio, noise_reduction verb). Stem splitters
   // (stem_separation) stay out — they return several stems, not one cleaned voice.
   const denoise = !dead && !!c.noise_reduction;
+  const stems = m.id===SONG_SPLITTER;
   // Would an untouched node run on it? defModelFor asks this when a pinned default has left the catalog; the
   // picker lists everything either way. Speech needs a preset voice (cloners want a recording), a song must not
   // wait for lyrics or a video, Transcribe must not insist on a language, and Remix needs only a track and a style.
@@ -3190,7 +3195,7 @@ function normAudio(m){
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
     voiceSample: tts && ((v)=> v && (v.link ? "link" : "file"))(voiceSampleSpec(m.id, sp)),   // copies the voice of a recording → Speech grows a port for it
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
-    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
+    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, stems, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
 // Pinned 3D defaults. Image→3D is the common case; the text model is used only when a prompt
 // is wired and the current model can't take text. Named ids, not "newest" — newest can be $8.
@@ -3629,6 +3634,7 @@ function defModelFor(type){
     const pref = list.find(x=> x.id===DECIDE_DEFAULT_MODEL) || list[0];
     return pref ? pref.id : (catalogs.decision?.length ? "" : DECIDE_DEFAULT_MODEL);
   }
+  if(t.modelFilter==="stems") return SONG_SPLITTER;
   if(t.modelFilter==="denoise"){
     // 🎧 Clean voice: ElevenLabs Audio Isolation by default (fast, strongest noise removal in testing); VEED stays a pick away
     const list = (catalogs.audio||[]).filter(x=> x.denoise);
@@ -5354,6 +5360,40 @@ function collectAudioParams(n){
   assertGenerateSongLyrics(n.fields.model, body.lyrics);
   return body;
 }
+/* ---------- Split song: one sound for each part of a song ----------
+   Demucs opens the song itself, so only a public link will do. It bills the whole seconds it is told, answers with a job, and the
+   finished job lists a link to each part. */
+const SONG_PARTS = ["vocals","drums","bass","guitar","piano","other"];
+const SONG_SPLITTER = "demucs";   // the catalog's other one gives a ZIP
+const SONG_MAX_SECS = 3600;
+const SONG_LINK_ONLY = "Split song needs a public link to the song. A file from your device has none, and neither has a sound that was cut or mixed here. Paste a link into the Audio input, or connect a Music step.";
+const JOB_FILES = new Map();   // the link a finished sound job gave → all its files, for a job that makes several
+// Is what this step gives a file without a link, as far as the settings tell?
+const givesSoundFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
+// What is wrong with the song as far as the wires can tell, checked before any step is paid, or "".
+function splitSongProblem(n, links, byId){
+  if(n?.type!=="splitsong") return "";
+  const from = links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node)).filter(Boolean);
+  return from.length && from.every(givesSoundFile) ? t(SONG_LINK_ONLY) : "";
+}
+async function splitSong(url, send){
+  if(!url) throw new Error(t("Connect a song to split."));
+  const link = await resolveContentMedia(url);
+  if(!/^https?:/i.test(link)) throw new Error(t(SONG_LINK_ONLY));
+  const secs = await cleanVoiceMediaSeconds(link, false);
+  if(!secs) throw new Error(t("The length of this song can’t be read. Check that its link opens in a new tab, or use a link to an MP3 or WAV file."));
+  if(secs>SONG_MAX_SECS) throw new Error(t("This recording is too long. Split song takes up to 60 minutes."));
+  let first;
+  try{ first = await send({ audio:link, duration:Math.max(1, Math.ceil(secs)) }); }catch(e){ throw cleanVoiceError(e); }
+  const files = JOB_FILES.get(first) || [], out = {};
+  for(const part of SONG_PARTS){ const file = files.find(f=> f?.stem===part); if(file?.url) out[part] = await resolveContentMedia(file.url); }
+  return Object.keys(out).length ? out : { vocals:first };   // the job's own link is the voice
+}
+// Its length before the run: measured, else what the step before it is set to make, else three minutes.
+function songEstSeconds(n, up, again){
+  const src = up(n.id, "audio"), url = !src ? "" : src.type==="aupload" ? openedLink(src) : src.out?.audio;
+  return Math.ceil(soundFacts(url, again)?.seconds || parseFloat(src?.fields.duration) || 180);
+}
 /* ---------- a voice sample for Speech ----------
    Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
    it is known from live runs. link: the provider opens the recording itself, so only a public link will do. only: the model
@@ -5377,8 +5417,7 @@ function voiceSampleProblem(n, it, links, byId){
   const from = voiceSampleSources(n, links, byId);
   if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
   if(!spec) return say(VOICE_REFUSED);
-  const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
-  return spec.link && from.every(isFile) ? say(VOICE_LINK_ONLY) : "";
+  return spec.link && from.every(givesSoundFile) ? say(VOICE_LINK_ONLY) : "";
 }
 // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
 // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
@@ -7773,7 +7812,7 @@ function nodeUnitUsd(n){
       const al = graph.links.find(l=> l.to.node===n.id && l.to.port==="audio"), src = al && byId(al.from.node);
       const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
       const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
-      const secs = avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out.audio));
+      const secs = avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out[al.from.port]));
       if(secs!=null){ const u = videoUnitUsd(applyVideoQuotePricing(fields.model, it.pricing), Object.assign({}, videoPriceFields(it.params, fields), { duration: avatarClampSecs(fields.model, secs, it.pricing) }), refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
     }
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
@@ -7798,6 +7837,7 @@ function nodeUnitUsd(n){
   if(kind==="audio" && t.modelFilter==="denoise"){   // 🎧 Clean voice bills the source's length: the wired node's duration knob, else 30 s
     const l = graph.links.find(l=> l.to.node===n.id && (l.to.port==="audio" || l.to.port==="video")), src = l && byId(l.from.node);
     return audioUnitUsd(it.pricing, undefined, cleanVoiceEstSeconds(src && src.fields)); }
+  if(n.type==="splitsong") return audioUnitUsd(it.pricing, undefined, songEstSeconds(n, wiredStep, refreshRunEstimate));
   if(n.type==="transcribe" && it.pricing?.per_minute!=null){ const seconds = sendsInParts(n)?.seconds; if(seconds) return _num(it.pricing.per_minute)*seconds/60; }
   if(kind==="audio"){ const chars = t.modelFilter==="stt" ? undefined : (((fields||{}).prompt||"").length || EST.ttsChars);
     const secs = audioBilledSeconds(it.params, fields||{});   // per_second music meters off the chosen duration, not a fixed 30s
@@ -7808,6 +7848,7 @@ function nodeUnitUsd(n){
   if(kind==="model3d") return model3dPriceLabels(it.pricing, fields, it.defaults, it.params, it.pricing?.per_started_input_megapixel && wiredPixels(n, it)).selected ?? _num(it.pricing && it.pricing.per_run);
   return null;
 }
+const wiredStep = (id, port)=>{ const l = graph.links.find(l=> l.to.node===id && l.to.port===port); return l && byId(l.from.node); };   // the step wired into this input
 // The parts a step sends as separate paid requests, as far as they are known before the run: { count, note }, or null when nothing is known.
 function sendsInParts(n){
   const model = effectiveModelFields(n).model, it = catItem("audio", model);
@@ -7816,8 +7857,7 @@ function sendsInParts(n){
     return { count:texts.length || 1, texts, over:texts.length>MOST_PARTS && tooMuchText(texts), note:t("This text goes in {n} parts, one paid request each.") };
   }
   if(n.type!=="transcribe" || !it) return null;
-  const up = (id, port)=>{ const l = graph.links.find(l=> l.to.node===id && l.to.port===port); return l && byId(l.from.node); };
-  const { seconds, parts } = transcriptForecast(n, model, it.params, up, refreshRunEstimate), count = parts?.count || 1;
+  const { seconds, parts } = transcriptForecast(n, model, it.params, wiredStep, refreshRunEstimate), count = parts?.count || 1;
   return { count, seconds, over:count>MOST_PARTS && tooManyParts(seconds, parts), note:t("This recording goes in {n} parts, one paid request each.") };
 }
 // The same on its card, with the price of all of them. Returns whether the card changed.
@@ -10419,6 +10459,19 @@ const NODE_TYPES = {
       <div class="fhint">${esc(t("cleans hosted media only: a generated video or track, or a public link. Clips uploaded in the browser can't reach it."))}</div>`,
     run:(n, inp, ctx)=> cleanVoiceRun(mdl(n), inp, n.fields, (model, extra)=> ctx.genAudio(model, "", extra,
       (q,ms)=> setNodeProgress(n, `${t("cleaning voice…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id)),
+  },
+
+  splitsong: {
+    em:"🎛️", title:"Split song", desc:"Take a song apart: vocals, drums, bass, guitar, piano and the rest", group:"Audio",
+    kw:"stems stem separation vocals voice singing instrumental karaoke acapella drums bass guitar piano isolate separate unmix demucs tracks",
+    modelKind:"audio", modelFilter:"stems",
+    inputs:[{name:"audio", type:"audio"}],
+    outputs:()=> SONG_PARTS.map(name=> ({ name, type:"audio" })), preview:"stems",
+    body:(n)=> `
+      ${modelFieldHTML(n)}
+      <div class="fhint">${esc(t("Needs a public link: paste one into an Audio input, or connect a Music step. A file from your device can’t be sent."))}</div>`,
+    run:(n, inp, ctx)=> splitSong(inp.audio, (extra)=> ctx.genAudio(n.fields.model || SONG_SPLITTER, "", extra,
+      (q,ms)=> setNodeProgress(n, `${t("splitting the song…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id)),
   },
 
   endpoint: {
@@ -13666,7 +13719,7 @@ function mountLink(n, kind, instead){
     try{ OPENED_LINKS.set(link, await linkedInput(link, kind)); }
     catch(e){ if(current()) say(e.message, true); return; }
     if(!current()) return;
-    draw();
+    draw(); refreshRunEstimate();
     if(kind==="image"){ refreshInpaintsFrom(n); showPictureSize(n); }
   };
   const draw = ()=>{
@@ -14070,6 +14123,13 @@ function showResult(n){
     r.innerHTML = `<div class="frames">${imgs.map((src,i)=>
       `<div class="fr"><img src="${esc(src)}" alt="frame ${i+1}"/><button data-dl="${i}" title="${esc(t("save frame")+" "+(i+1))}">⬇</button></div>`).join("")}</div>`;
     imgs.forEach((src,i)=> r.querySelector(`[data-dl="${i}"]`).onclick = ()=> downloadUrl(src, `noodle-${n.id}-frame${i+1}.png`));
+    return;
+  }
+  if(preview==="stems"){   // every part was paid for, so all are here, wired or not
+    const made = SONG_PARTS.filter(k=> n.out[k]);
+    if(!made.length){ r.classList.remove("show"); r.innerHTML=""; return; }
+    r.innerHTML = `<div class="stems">${made.map(k=> `<span>${esc(t(k))}</span><audio src="${esc(n.out[k])}" controls preload="metadata" aria-label="${esc(t(k))}"></audio><button data-dl="${k}" title="${esc(t("save"))}" aria-label="${esc(t("save")+" "+t(k))}">⬇</button>`).join("")}</div>`;
+    made.forEach(k=> r.querySelector(`[data-dl="${k}"]`).onclick = ()=> downloadUrl(n.out[k], `noodle-${n.id}-${k}.mp3`));
     return;
   }
   if(preview==="decide"){
@@ -15272,7 +15332,7 @@ function selectedBranchQuery(){
 }
 // Outputs that depend on a node's settings. Undefined means the outputs its type always has.
 function branchOutputs(n){
-  if(n.type==="vframes" || n.type==="endpoint" || n.type==="split") return outputsOf(n).map(o=>[o.name, o.type]);
+  if(n.type==="vframes" || n.type==="endpoint" || n.type==="split" || n.type==="splitsong") return outputsOf(n).map(o=>[o.name, o.type]);
   if(n.type==="render3d") return n.fields.mode==="video" ? [["video","video"]] : [["image","image"]];
   if(n.type==="sprite-stack-render" && !mediaToggle(n.fields.turntable, false)) return [["image","image"]];
 }
@@ -17262,7 +17322,7 @@ const WIRE_INPUT_FIELDS = {
   music:"model prompt extraJson",
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url",
+  transcribe:"model language", cleanvoice:"model url", splitsong:"model",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
   combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -17409,7 +17469,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
+  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -17508,7 +17568,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof missingVideoInput==="function" ? ids : []){
-    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId);
+    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId) || splitSongProblem(card, graph.links, byId);
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;
@@ -18461,6 +18521,7 @@ const CTX = {
       const audEntry = { sig:bodySig, resultUrl:url };
       if(prevAud.job) audEntry.job = prevAud.job;
       if(prevAud.njs) audEntry.njs = true;
+      if(prevAud.files) audEntry.files = prevAud.files;
       return await deliverResolvedMedia(PENDING_AUDIO, runKey, audEntry, url, signal, key);
     }
     const blob = await r.blob();
@@ -18968,6 +19029,7 @@ async function deliverResolvedMedia(map, runKey, entry, url, signal, key){
   signal?.throwIfAborted();
   assertRunCredential(key);
   if(runKey && map && map.get(runKey)===entry) map.delete(runKey);
+  if(entry.files) JOB_FILES.set(resolved, entry.files);
   return resolved;
 }
 // The files of a finished 3D job, ready to show and to send on. A file beside the mesh that can't be collected is left out,
@@ -19506,8 +19568,8 @@ function soundFacts(url, again){
 // What a Transcribe step will send, as far as it is known before the run: { seconds, parts }, see transcriptParts. up(id, port): the step
 // that is wired into this input.
 function transcriptForecast(n, model, params, up, again){
-  const file = src=> src.type==="aupload" ? String(src.fields.audio || src.fields.url || "") : String(src.out?.audio || "");
-  const src = up(n.id, "audio"), url = src ? file(src) : String(n.fields.url || "").trim(), facts = soundFacts(url, again);
+  const file = src=> src.type==="aupload" ? String(inputLink(src, "audio") ? openedLink(src) : src.fields.audio || "") : String(src.out?.audio || "");   // a link waits for a click or a Run
+  const src = up(n.id, "audio"), url = src ? file(src) : "", facts = soundFacts(url, again);
   if(!/^(trim|extractaudio)$/.test(src?.type)){
     const link = /^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url);
     return { seconds:facts?.seconds, parts:facts && !(link && params?.supports_remote_url!==false) ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null };
@@ -19691,7 +19753,7 @@ async function pollAudio(model, j, onProgress, runKey, bodySig, sig, PENDING_AUD
       // here made the next failure re-submit a job that was already paid for.
       if(runKey){
         const prevA = PENDING_AUDIO.get(runKey) || {};
-        PENDING_AUDIO.set(runKey, { sig: bodySig!=null ? bodySig : prevA.sig, job: prevA.job || job, resultUrl: au, njs: prevA.njs });
+        PENDING_AUDIO.set(runKey, { sig: bodySig!=null ? bodySig : prevA.sig, job: prevA.job || job, resultUrl: au, njs: prevA.njs, files: s.audioOutputs });
       }
       return au;
     }
@@ -25793,6 +25855,7 @@ const EXAMPLE_STEP_TIPS = {
   "trimvideo": "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.",
   "trim": "Set the start time and length. Listen for words or notes cut off at either end.",
   "transcribe": "Read the transcript while listening. Mark any words the model missed or changed.",
+  "splitsong": "Play the parts one by one. A part stays silent when the song has no such instrument.",
   "cleanvoice": "Listen for background noise, then make sure quiet syllables survived the cleanup.",
   "remix": "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.",
   "model3d": "Turn the model around. Check the back, the outline and fine details from more than one angle.",
@@ -29677,6 +29740,7 @@ $("signout").onclick = ()=> setKey(null);
     trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; transcribe, llm and lipsync are sent a 16 kHz mono copy" },
     extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (transcribe, llm and lipsync are sent a 16 kHz mono copy). Fails on a video without sound." },
     transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" }, note:"a long recording goes in parts, one paid request each, and comes back as one text. A public link is one request." },
+    splitsong:{ fields:{ model:"optional; only demucs" }, note:"needs a public link: from an Audio input with a link, or a Music step. Not a file, and not the result of trim, extractaudio or mixaudio" },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },
     endpoint:{ main:"prompt", fields:{
@@ -30065,7 +30129,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no), splitsong (vocals,drums,bass,guitar,piano,other) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 ${await modelHint()}
 
 RULES for the diff:

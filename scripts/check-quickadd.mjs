@@ -80,6 +80,7 @@ const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
   extractFn(SRC, "spriteNumber") + "\n" +
   SRC.match(/^const QR_TEXTURES = [\s\S]*?(?=^function mountQr\()/m)[0] + "\n" +   // what the QR code card's body draws its two sides with
+  SRC.match(/^const SONG_PARTS = [^\n]*\n/m)[0] +
   SRC.match(/^const SPLIT_MAX = [^\n]*\n[^\n]*\n(const splitNames = [^\n]*\n)/m)[0] + "\n" +
   extractObj(SRC, "const NODE_TYPES = {") + "\n" +
   "const ADD_GROUPS = ['Inputs','Text','Image','Video','Audio','3D','Game','Notes'];\n" +
@@ -110,7 +111,7 @@ ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
 ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
 eq(keys("out", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "qr", "resize", "slice-3d", "sprite-stack-render", "vision", "vlettering"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
-eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "transcribe", "trim", "tts", "vlettering"],
+eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
   "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "soundtrack", "trimvideo", "vedit", "vframes", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
@@ -121,7 +122,7 @@ eq(keys("out", "text"), ["build3d", "cleanvoice", "decide", "draw2d", "edit", "e
 // dragging FROM an input → producers of that type
 eq(keys("in", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "game", "image", "inpaint", "lettering", "mask", "qr", "render3d", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
-eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "music", "remix", "trim", "tts"],
+eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "music", "remix", "splitsong", "trim", "tts"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "vupload", "vlettering"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");

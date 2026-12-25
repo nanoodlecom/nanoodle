@@ -16341,6 +16341,19 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Split song needs a link. It can’t take a file from your device.":{es:"Separar canción necesita un enlace. No admite un archivo de tu dispositivo.",fr:"Séparer un morceau a besoin d’un lien. Un fichier de votre appareil ne convient pas.",de:"Song zerlegen braucht einen Link. Eine Datei von deinem Gerät geht nicht.",pt:"Separar música precisa de um link. Não aceita um arquivo do seu dispositivo.",ja:"「曲をパートに分ける」にはリンクが必要です。端末のファイルは使えません。"},
+  "other":{es:"otros",fr:"autres",de:"Rest",pt:"outros",ja:"その他"},
+  "piano":{es:"piano",fr:"piano",de:"Klavier",pt:"piano",ja:"ピアノ"},
+  "guitar":{es:"guitarra",fr:"guitare",de:"Gitarre",pt:"guitarra",ja:"ギター"},
+  "bass":{es:"bajo",fr:"basse",de:"Bass",pt:"baixo",ja:"ベース"},
+  "drums":{es:"batería",fr:"batterie",de:"Schlagzeug",pt:"bateria",ja:"ドラム"},
+  "vocals":{es:"voz",fr:"voix",de:"Gesang",pt:"voz",ja:"ボーカル"},
+  "splitting the song…":{es:"separando la canción…",fr:"séparation du morceau…",de:"Song wird zerlegt …",pt:"separando a música…",ja:"曲を分けています…"},
+  "This recording is too long. Split song takes up to 60 minutes.":{es:"Esta grabación es demasiado larga. Separar canción admite hasta 60 minutos.",fr:"Cet enregistrement est trop long. Séparer un morceau accepte 60 minutes au maximum.",de:"Diese Aufnahme ist zu lang. Song zerlegen nimmt höchstens 60 Minuten.",pt:"Esta gravação é longa demais. Separar música aceita até 60 minutos.",ja:"この音声は長すぎます。「曲をパートに分ける」で扱えるのは 60 分までです。"},
+  "The length of this song can’t be read. Check that its link opens in a new tab, or use a link to an MP3 or WAV file.":{es:"No se puede leer la duración de esta canción. Comprueba que el enlace se abre en una pestaña nueva o usa un enlace a un archivo MP3 o WAV.",fr:"Impossible de lire la durée de ce morceau. Vérifiez que son lien s’ouvre dans un nouvel onglet, ou utilisez un lien vers un fichier MP3 ou WAV.",de:"Die Länge dieses Songs lässt sich nicht lesen. Prüfe, ob sich der Link in einem neuen Tab öffnet, oder nimm einen Link zu einer MP3- oder WAV-Datei.",pt:"Não é possível ler a duração desta música. Veja se o link abre em uma nova aba ou use um link para um arquivo MP3 ou WAV.",ja:"この曲の長さを読み取れません。リンクが新しいタブで開けるか確認するか、MP3 または WAV ファイルのリンクを使ってください。"},
+  "Connect a song to split.":{es:"Conecta una canción para separarla.",fr:"Connectez un morceau à séparer.",de:"Verbinde einen Song, der zerlegt werden soll.",pt:"Conecte uma música para separar.",ja:"分ける曲をつないでください。"},
+  "Split song needs a public link to the song. A file from your device has none, and neither has a sound that was cut or mixed here. Paste a link into the Audio input, or connect a Music step.":{es:"Separar canción necesita un enlace público a la canción. Un archivo de tu dispositivo no lo tiene, ni tampoco un sonido cortado o mezclado aquí. Pega un enlace en la entrada de audio o conecta un paso Música.",fr:"Séparer un morceau a besoin d’un lien public vers le morceau. Un fichier de votre appareil n’en a pas, un son coupé ou mixé ici non plus. Collez un lien dans l’Entrée audio ou connectez une étape Musique.",de:"Song zerlegen braucht einen öffentlichen Link zum Song. Eine Datei von deinem Gerät hat keinen, ein hier geschnittener oder gemischter Ton auch nicht. Füge einen Link in die Audio-Eingabe ein oder verbinde einen Musik-Schritt.",pt:"Separar música precisa de um link público para a música. Um arquivo do seu dispositivo não tem link, nem um som cortado ou mixado aqui. Cole um link na Entrada de áudio ou conecte uma etapa Música.",ja:"「曲をパートに分ける」には曲の公開リンクが必要です。端末のファイルや、ここで切り取りやミックスをした音声にはリンクがありません。音声入力にリンクを貼るか、音楽ステップをつないでください。"},
+  "Split song":{es:"Separar canción",fr:"Séparer un morceau",de:"Song zerlegen",pt:"Separar música",ja:"曲をパートに分ける"},
   "This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.":{es:"Este texto es demasiado largo para este modelo: tiene {n} caracteres y en una ejecución caben unos {most} como máximo. Acórtalo o elige otro modelo.",fr:"Ce texte est trop long pour ce modèle : {n} caractères, pour environ {most} au maximum par exécution. Raccourcissez-le ou choisissez un autre modèle.",de:"Dieser Text ist zu lang für dieses Modell: {n} Zeichen, höchstens etwa {most} passen in einen Durchlauf. Kürze ihn oder wähle ein anderes Modell.",pt:"Este texto é longo demais para este modelo: são {n} caracteres, e cabem no máximo cerca de {most} por execução. Encurte-o ou escolha outro modelo.",ja:"このテキストはこのモデルには長すぎます。{n} 文字ありますが、1 回の実行で送れるのは最大で約 {most} 文字です。短くするか、別のモデルを選んでください。"},
   "The parts can’t be joined here, so only the first {to} of {from} characters are read out.":{es:"Las partes no se pueden unir aquí, así que solo se leen los primeros {to} de {from} caracteres.",fr:"Les parties ne peuvent pas être assemblées ici : seuls les {to} premiers caractères sur {from} sont lus.",de:"Die Teile lassen sich hier nicht verbinden. Vorgelesen werden nur die ersten {to} von {from} Zeichen.",pt:"As partes não podem ser unidas aqui, então só os primeiros {to} de {from} caracteres são lidos.",ja:"ここでは音声をつなげられないため、{from} 文字のうち最初の {to} 文字だけを読み上げます。"},
   "Couldn’t read this sound. Use an MP3 or WAV file.":{es:"No se pudo leer este sonido. Usa un archivo MP3 o WAV.",fr:"Impossible de lire ce son. Utilisez un fichier MP3 ou WAV.",de:"Dieser Ton konnte nicht gelesen werden. Verwende eine MP3- oder WAV-Datei.",pt:"Não foi possível ler este som. Use um arquivo MP3 ou WAV.",ja:"この音声を読み込めませんでした。MP3 か WAV のファイルを使ってください。"},
@@ -18436,6 +18449,7 @@ window.NoodleApp = (function () {
       const g = STATE && STATE.graph, l = g ? g.links.find(l=> l.to.node===n.id && (l.to.port==="audio" || l.to.port==="video")) : null;
       const src = l ? g.nodes.find(x=> x.id===l.from.node) : null;
       return audioUnitUsd(pricing, undefined, cleanVoiceEstSeconds(src && src.fields)); }
+    if(n.type==="splitsong") return STATE && STATE.graph ? audioUnitUsd(pricing, undefined, songEstSeconds(n, wiredStepPlay, refreshRunCost)) : null;
     if(n.type==="transcribe" && pricing?.per_minute!=null){ const seconds = (await sendsInPartsPlay(n))?.seconds; if(seconds) return _num(pricing.per_minute)*seconds/60; }
     if(kind==="audio"){ const chars = n.type==="transcribe" ? undefined : ((f.prompt||"").length || EST.ttsChars);
       const secs = audioBilledSeconds(m.supported_parameters, f);   // per_second music meters off the chosen duration, not a fixed 30s
@@ -18445,6 +18459,7 @@ window.NoodleApp = (function () {
       return u*songs*pricingMultiplier(pricing, f); }   // × num_samples (pricing.multiplier_parameter) — twin of the editor
     return null;
   }
+  const wiredStepPlay = (id, port)=>{ const g = STATE.graph, l = g.links.find(l=> l.to.node===id && l.to.port===port); return l && g.nodes.find(x=> x.id===l.from.node); };   // the step wired into this input
   // The parts a step sends as separate paid requests, as far as they are known before the run (twin of the editor's sendsInParts).
   async function sendsInPartsPlay(n){
     if(!/^(transcribe|tts)$/.test(n.type) || !STATE || !STATE.graph) return null;
@@ -18454,8 +18469,7 @@ window.NoodleApp = (function () {
       return { count:texts.length>MOST_PARTS ? 1 : texts.length || 1, texts };
     }
     if(n.type!=="transcribe") return null;
-    const up = (id, port)=>{ const l = g.links.find(l=> l.to.node===id && l.to.port===port); return l && g.nodes.find(x=> x.id===l.from.node); };
-    const { seconds, parts } = transcriptForecast(n, model, m.supported_parameters, up, refreshRunCost);
+    const { seconds, parts } = transcriptForecast(n, model, m.supported_parameters, wiredStepPlay, refreshRunCost);
     return { count:parts?.count>MOST_PARTS ? 1 : parts?.count || 1, seconds };   // too many are refused before the first
   }
   let _runCostToken = 0;
@@ -19015,6 +19029,7 @@ function imgExtra(n){
         const audEntry = { sig:bodySig, resultUrl:url };
         if(prevAud.job) audEntry.job = prevAud.job;
         if(prevAud.njs) audEntry.njs = true;
+        if(prevAud.files) audEntry.files = prevAud.files;
         return await deliverResolvedMedia(PENDING_AUDIO, runKey, audEntry, url, undefined, credential);
       }
       const cAud = costFromHeaders(r);   // binary audio: price rides on x-cost / x-remaining-balance (absent live)
@@ -19258,6 +19273,7 @@ function imgExtra(n){
     signal?.throwIfAborted();
     checkCredential(credential);
     if(runKey && map && map.get(runKey)===entry) map.delete(runKey);
+    if(entry.files) JOB_FILES.set(resolved, entry.files);
     return resolved;
   }
   async function resolveProviderMediaUrl(url, opts){
@@ -19756,8 +19772,8 @@ function imgExtra(n){
   // What a Transcribe step will send, as far as it is known before the run: { seconds, parts }, see transcriptParts. up(id, port): the step
   // that is wired into this input.
   function transcriptForecast(n, model, params, up, again){
-    const file = src=> src.type==="aupload" ? String(src.fields.audio || src.fields.url || "") : String(src.out?.audio || "");
-    const src = up(n.id, "audio"), url = src ? file(src) : String(n.fields.url || "").trim(), facts = soundFacts(url, again);
+    const file = src=> src.type==="aupload" ? String(inputLink(src, "audio") ? openedLink(src) : src.fields.audio || "") : String(src.out?.audio || "");   // a link waits for a click or a Run
+    const src = up(n.id, "audio"), url = src ? file(src) : "", facts = soundFacts(url, again);
     if(!/^(trim|extractaudio)$/.test(src?.type)){
       const link = /^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url);
       return { seconds:facts?.seconds, parts:facts && !(link && params?.supports_remote_url!==false) ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null };
@@ -19938,7 +19954,7 @@ function imgExtra(n){
         // here made the next failure re-submit a job that was already paid for.
         if(runKey){
           const prevA = PENDING_AUDIO.get(runKey) || {};
-          PENDING_AUDIO.set(runKey, { sig:(bodySig!=null ? bodySig : prevA.sig), job:(prevA.job || job), resultUrl:au, njs:prevA.njs });
+          PENDING_AUDIO.set(runKey, { sig:(bodySig!=null ? bodySig : prevA.sig), job:(prevA.job || job), resultUrl:au, njs:prevA.njs, files:s.audioOutputs });
         }
         return au;
       }
@@ -20120,6 +20136,40 @@ function imgExtra(n){
     assertGenerateSongLyrics(n.fields.model, body.lyrics);
     return body;
   }
+  /* ---------- Split song: one sound for each part of a song ----------
+     Demucs opens the song itself, so only a public link will do. It bills the whole seconds it is told, answers with a job, and the
+     finished job lists a link to each part. */
+  const SONG_PARTS = ["vocals","drums","bass","guitar","piano","other"];
+  const SONG_SPLITTER = "demucs";   // the catalog's other one gives a ZIP
+  const SONG_MAX_SECS = 3600;
+  const SONG_LINK_ONLY = "Split song needs a public link to the song. A file from your device has none, and neither has a sound that was cut or mixed here. Paste a link into the Audio input, or connect a Music step.";
+  const JOB_FILES = new Map();   // the link a finished sound job gave → all its files, for a job that makes several
+  // Is what this step gives a file without a link, as far as the settings tell?
+  const givesSoundFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
+  // What is wrong with the song as far as the wires can tell, checked before any step is paid, or "".
+  function splitSongProblem(n, links, byId){
+    if(n?.type!=="splitsong") return "";
+    const from = links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node)).filter(Boolean);
+    return from.length && from.every(givesSoundFile) ? t(SONG_LINK_ONLY) : "";
+  }
+  async function splitSong(url, send){
+    if(!url) throw new Error(t("Connect a song to split."));
+    const link = await resolveContentMedia(url);
+    if(!/^https?:/i.test(link)) throw new Error(t(SONG_LINK_ONLY));
+    const secs = await cleanVoiceMediaSeconds(link, false);
+    if(!secs) throw new Error(t("The length of this song can’t be read. Check that its link opens in a new tab, or use a link to an MP3 or WAV file."));
+    if(secs>SONG_MAX_SECS) throw new Error(t("This recording is too long. Split song takes up to 60 minutes."));
+    let first;
+    try{ first = await send({ audio:link, duration:Math.max(1, Math.ceil(secs)) }); }catch(e){ throw cleanVoiceError(e); }
+    const files = JOB_FILES.get(first) || [], out = {};
+    for(const part of SONG_PARTS){ const file = files.find(f=> f?.stem===part); if(file?.url) out[part] = await resolveContentMedia(file.url); }
+    return Object.keys(out).length ? out : { vocals:first };   // the job's own link is the voice
+  }
+  // Its length before the run: measured, else what the step before it is set to make, else three minutes.
+  function songEstSeconds(n, up, again){
+    const src = up(n.id, "audio"), url = !src ? "" : src.type==="aupload" ? openedLink(src) : src.out?.audio;
+    return Math.ceil(soundFacts(url, again)?.seconds || parseFloat(src?.fields.duration) || 180);
+  }
   /* ---------- a voice sample for Speech ----------
      Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
      it is known from live runs. link: the provider opens the recording itself, so only a public link will do. only: the model
@@ -20143,8 +20193,7 @@ function imgExtra(n){
     const from = voiceSampleSources(n, links, byId);
     if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
     if(!spec) return say(VOICE_REFUSED);
-    const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
-    return spec.link && from.every(isFile) ? say(VOICE_LINK_ONLY) : "";
+    return spec.link && from.every(givesSoundFile) ? say(VOICE_LINK_ONLY) : "";
   }
   // The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
   // another kind, a long one and a large one go out as a WAV of the first 30 seconds.
@@ -21579,6 +21628,8 @@ return "image/png";
   }
   // The link an Image, Audio or Video input uses. A file of its own comes first.
   const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
+  const OPENED_LINKS = new Set();   // links typed into the form: the page shows what they lead to
+  const openedLink = (n)=> OPENED_LINKS.has(n.fields.url) ? n.fields.url : "";
   async function inputMedia(n, kind){
     const link = inputLink(n, kind), value = ownLocalLink(link ? await linkedInput(link, kind, ABORT?.signal) : n.fields[kind]);
     return sampleInput(kind==="image" ? await fullPicture(value) : value, kind);
@@ -21628,6 +21679,7 @@ const STEP_SYMBOLS = {
   "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
   "game":["game","M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"],
   "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
+  "splitsong":["audio","M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
@@ -22195,6 +22247,12 @@ const STEP_SYMBOLS = {
         });
       }
     },
+    splitsong: {
+      em:"🎛️", title:"Split song",
+      inputs:[{name:"audio", type:"audio"}], outputs:()=> SONG_PARTS.map(name=> ({ name, type:"audio" })),
+      run:(n, inp, ctx, onProgress)=> splitSong(inp.audio, (extra)=> ctx.genAudio(n.fields.model || SONG_SPLITTER, "", extra,
+        (q,ms)=> onProgress && onProgress(t("splitting the song…") + " " + Math.round(ms/1000) + "s" + (q!=null ? " · queue "+q : ""))))
+    },
     endpoint: {
       em:"🔌", title:"Custom endpoint",
       inputs:[{name:"text", type:"text"},{name:"image", type:"image"},{name:"audio", type:"audio"},{name:"video", type:"video"}],
@@ -22742,7 +22800,7 @@ const PROMPT_CAPS = {
     music:"model prompt extraJson",
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
-    transcribe:"model language", cleanvoice:"model url",
+    transcribe:"model language", cleanvoice:"model url", splitsong:"model",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
     combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -22868,7 +22926,7 @@ const PROMPT_CAPS = {
     return (n.type==="decide" && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
-    return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
+    return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong)$/.test(type);
   }
   function graphNeedsNanoKey(graph){
     return ((graph && graph.nodes) || []).some(function(n){ return n && isPaidNanoType(n.type); });
@@ -22910,6 +22968,7 @@ const PROMPT_CAPS = {
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
     for(const id of ids){
+      const song = splitSongProblem(byId(id), graph.links, byId); if(song) throw new Error(song);
       const n = byId(id), model = /^(tts|vedit)$/.test(n?.type) && await plannedModel(graph, n); if(!model) continue;
       const bad = n.type==="tts" ? voiceSampleProblem(n, await rawCatItem("audio", model).catch(()=>null), graph.links, byId)
         : quoteProblem(await videoItem(model), n.fields.modelOpts);
@@ -23531,7 +23590,7 @@ const PROMPT_CAPS = {
   const SETTING_MODEL_KIND = {
     llm:"chat", game:"chat", draw2d:"chat", build3d:"chat", vision:"chat", decide:"decision", image:"image", edit:"image", inpaint:"image",
     tvideo:"video", ivideo:"video", vedit:"video", lipsync:"video",
-    music:"audio", remix:"audio", tts:"audio", transcribe:"audio", cleanvoice:"audio",
+    music:"audio", remix:"audio", tts:"audio", transcribe:"audio", cleanvoice:"audio", splitsong:"audio",
   };
   function slicePresetValues(preset){
     return preset==="character" ? {slices:80,resolution:128,palette:0,outline:true} : {slices:48,resolution:48,palette:16,outline:true};
@@ -23719,6 +23778,7 @@ const PROMPT_CAPS = {
       case "remix":      return !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting
                            || (m.category==="audio_processing" && /^text\+audio->audio/.test(mod)));   // mirrors the editor's normAudio remix flag
       case "transcribe": return (!!c.speech_to_text || m.category==="audio_stt") && !/clone/i.test(m.id||"");
+      case "splitsong":  return m.id===SONG_SPLITTER;
       case "cleanvoice": return !!c.noise_reduction;   // mirrors the editor's normAudio denoise flag
       default:           return !isDecisionRaw(m);   // llm — any chat model (decision models answer typed questions only, never chat)
     }
@@ -24626,6 +24686,7 @@ const PROMPT_CAPS = {
     trimvideo:"cuts a video to length and makes it small enough to send",
     trim:   "trims an audio clip to a chosen start and length",
     extractaudio:"extracts the audio track from a video as a WAV clip",
+    splitsong:"takes a song apart into vocals, drums, bass, guitar, piano and the rest; the song has to be a public link",
     cleanvoice:"strips background noise and music from hosted audio or video, keeping just the voice",
     combine:"joins several video clips end-to-end into one video",
     soundtrack:"adds an audio track (music or narration) onto a video",
@@ -24805,16 +24866,16 @@ const PROMPT_CAPS = {
   // Does this recording end up as the voice a Speech step copies, by itself or through a step that cuts it?
   const givesVoice = (id, left = 9)=> left>0 && STATE.graph.links.some(l=>{   // left: a loop of wires must end too
     const to = l.from.node===id && STATE.graph.byId(l.to.node);
-    return to && (to.type==="tts" ? l.to.port==="audio" : /^(trim|extractaudio|mixaudio|cleanvoice)$/.test(to.type) && givesVoice(to.id, left-1));
+    return to && (to.type==="tts" ? l.to.port==="audio" : /^(trim|extractaudio|mixaudio|cleanvoice|splitsong)$/.test(to.type) && givesVoice(to.id, left-1));
   });
   const linkOf = (it)=> inputLink(it.node, it.field);
   const linkName = (link)=>{ let host = link; try{ host = new URL(link).hostname; }catch(e){} return '<span class="muted" data-no-i18n>'+esc(host)+'</span>'; };
   function linkHtml(it){
     if(!takesLink(it)) return "";
-    const link = linkOf(it);
-    return '<details class="bylink"'+(link ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
+    const link = linkOf(it), only = it.node.type==="aupload" && STATE.graph.links.some(l=> l.from.node===it.node.id && STATE.graph.byId(l.to.node)?.type==="splitsong");   // a file won't do there
+    return '<details class="bylink"'+(link || only ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
       + '<input type="url" data-link spellcheck="false" autocomplete="off" aria-label="'+esc(t("or a public link"))+'" placeholder="https://…" value="'+esc(link)+'">'
-      + '<span class="muted" data-linknote role="status" hidden></span></details>';
+      + '<span class="muted" data-linknote role="status"'+(only && !link ? '>'+esc(t("Split song needs a link. It can’t take a file from your device.")) : ' hidden>')+'</span></details>';
   }
   function sayLink(box, text){ const note = box.parentElement.querySelector("[data-linknote]"); note.textContent = text; note.hidden = !text; }
   function wireLink(box, it, file){
@@ -24833,6 +24894,7 @@ const PROMPT_CAPS = {
       if(k!=="image"){
         prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
         prev.firstChild.onerror = ()=> sayLink(box, linkFileError().message);
+        OPENED_LINKS.add(link); refreshRunCost();
         return;
       }
       prev.innerHTML = linkName(link);
@@ -25627,6 +25689,24 @@ const PROMPT_CAPS = {
     return card;
   }
 
+  // Every part of a split song with a player and a button to save it. Styles are inline: an app's own stylesheet may be older.
+  function stemsCard(n, badge){
+    const made = SONG_PARTS.filter(k=> n.out && n.out[k]);
+    if(!made.length) return null;
+    const card = document.createElement("div"); card.className="card"; card.dataset.node = n.id;
+    card.innerHTML = '<div class="rhead">'+(badge||"")+stepSymbol(n)+' '+esc(displayName(n))+costChip(n)+'</div>';
+    made.forEach(function(k){
+      const row = document.createElement("div"); row.style.cssText = "display:grid;grid-template-columns:4.2rem minmax(0,1fr) auto;gap:.5rem;align-items:center;margin-top:.4rem";
+      row.innerHTML = '<span>'+esc(t(k))+'</span><audio src="'+esc(n.out[k])+'" controls preload="metadata" aria-label="'+esc(t(k))+'" style="width:100%;height:36px;margin:0"></audio>';
+      card.appendChild(row);
+      fixAudioDuration(row.querySelector("audio"));
+      addDownload(row, n.out[k], "audio", k);
+      const dl = row.querySelector(".dlrow"), b = dl.querySelector(".dl"); dl.style.margin = 0;
+      b.setAttribute("aria-label", t("Download")+" "+t(k)); b.title = t("Download"); b.textContent = "⭳";
+    });
+    return card;
+  }
+
   // A model wrote the game. It runs in a frame of its own without this page's origin, so it cannot reach the key or
   // the app around it. Styles are inline: an app's own stylesheet knows nothing of this step.
   function gameStageHTML(out){
@@ -25679,6 +25759,7 @@ const PROMPT_CAPS = {
   // Returns null when the node produced nothing renderable on its primary port.
   function resultCard(n, badge){
     if(n.type==="vframes") return vframesCard(n, badge);
+    if(n.type==="splitsong") return stemsCard(n, badge);
     const split = n.type==="split" && n.out, out = split ? { text:splitSummary(split) } : n.out || {};
     let port = split ? { name:"text", type:"text" } : primaryOutputPort(n);
     // ⚖️ Decide pick: the winning image IS the result; its "image N" answer rides as a caption below.
@@ -29830,7 +29911,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|splitsong)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
