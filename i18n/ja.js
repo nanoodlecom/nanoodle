@@ -1,5 +1,7 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"動画本来の音質で WAV を書き出します。文字起こし、LLM、アバターのステップには、軽い 16 kHz モノラルを渡します。文字起こしに送れるのは約 2 分なので、長い動画では長さを指定してください。",
+  "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"クリップ本来の音質で WAV を書き出します。文字起こし、LLM、アバターのステップには、軽い 16 kHz モノラルを渡します。",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"リンクは NanoGPT が直接開くため、長い録音にも使えます。このブラウザのクリップは約 3 MB までです。",
   "no audio — wire an audio clip in, or paste a public link":"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください",
   "The public link must start with https://":"公開リンクは https:// で始まる必要があります",
@@ -611,8 +613,6 @@ I18N.ja = {
   "Keep uploads for models under 3 MB. Local edits can use larger clips.":"モデル用のファイルは 3 MB 未満にしてください。ローカル編集ではより大きな動画も使えます。",
   "or":"または",
   "output format":"出力形式",
-  "outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.":"モノラルWAVを出力し、モデルに送れる小ささに — クリップが長すぎる場合、🎭 アバター / リップシンクの前に便利。",
-  "video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.":"動画 → モノラルWAV — 🎙️ Transcribe につなぐとテキストになります。Transcribe は1回で約2分まで扱えるので、長い動画では長さを指定してください。AI生成の動画は無音です — 音声付きのアップロード動画を使ってください。",
   "whole clip":"クリップ全体",
   "random":"ランダム",
   "CivitAI model":"CivitAIモデル",

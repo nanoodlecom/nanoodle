@@ -1,5 +1,7 @@
 // French texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.fr = {
+  "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"Produit un WAV à la qualité d’origine de la vidéo. Les étapes de transcription, LLM et avatar reçoivent une version plus légère, mono à 16 kHz. La transcription en accepte environ 2 minutes : fixez une durée pour une vidéo plus longue.",
+  "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"Produit un WAV à la qualité d’origine du clip. Les étapes de transcription, LLM et avatar reçoivent une version plus légère, mono à 16 kHz.",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"NanoGPT ouvre lui-même le lien, un long enregistrement convient donc. Un clip de ce navigateur peut peser environ 3 Mo.",
   "no audio — wire an audio clip in, or paste a public link":"pas d’audio — branchez un clip audio ou collez un lien public",
   "The public link must start with https://":"Le lien public doit commencer par https://",
@@ -617,8 +619,6 @@ I18N.fr = {
   "Keep uploads for models under 3 MB. Local edits can use larger clips.":"Pour les modèles, limitez les fichiers à 3 Mo. Le montage local accepte des clips plus lourds.",
   "or":"ou",
   "output format":"format de sortie",
-  "outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.":"produit un WAV mono, assez petit pour être envoyé aux modèles — pratique avant 🎭 Avatar / synchro labiale quand un clip est trop long.",
-  "video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.":"vidéo → WAV mono — reliez à 🎙️ Transcribe pour obtenir du texte. Transcribe traite environ 2 min par exécution, définissez donc une durée pour une vidéo plus longue. Les vidéos générées par IA sont muettes — utilisez une vidéo importée avec du son.",
   "whole clip":"clip entier",
   "random":"aléatoire",
   "CivitAI model":"Modèle CivitAI",

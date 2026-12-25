@@ -15992,73 +15992,78 @@ function imgExtra(n){
   }
   // audio trimming (no libraries — Web Audio decode + manual RIFF encoder, same spirit as the
   // Combine node). Used by the Trim node and lipsync's auto-fit when a clip exceeds the model's cap.
-  function encodeWavMono(samples, sampleRate){
-    const n = samples.length, dataLen = n*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
+  // The sound a Trim or Extract audio step should write, from the steps its wires lead to. Speech steps get 16 kHz mono,
+  // which is what they listen to and is small to send. Any other step that sends the clip gets the full sound when it
+  // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
+  function withSoundUse(n, links, byId){
+    const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+    return { ...n, fields:{ ...n.fields, sound } };
+  }
+  // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
+  function encodeWav(buf){
+    const n = buf.length, ch = buf.numberOfChannels, rate = buf.sampleRate, dataLen = n*ch*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
     const ws = (o,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(o+i, s.charCodeAt(i)); };
     ws(0,"RIFF"); dv.setUint32(4, 36+dataLen, true); ws(8,"WAVE");
-    ws(12,"fmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true);
-    dv.setUint16(22,1,true); dv.setUint32(24,sampleRate,true);
-    dv.setUint32(28, sampleRate*2, true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+    ws(12,"fmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true);                 // PCM
+    dv.setUint16(22,ch,true); dv.setUint32(24,rate,true);
+    dv.setUint32(28, rate*ch*2, true); dv.setUint16(32,ch*2,true); dv.setUint16(34,16,true);
     ws(36,"data"); dv.setUint32(40,dataLen,true);
-    let off = 44;
-    for(let i=0;i<n;i++){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); off += 2; }
+    for(let c=0;c<ch;c++){
+      const samples = buf.getChannelData(c);
+      for(let i=0, off=44+c*2; i<n; i++, off+=ch*2){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); }
+    }
     return new Blob([ab], {type:"audio/wav"});
   }
-  // decode any audio url, slice [start,start+len]s, re-render to MONO at the target Hz (downmix +
-  // resample in one OfflineAudioContext pass), return a blob: url. mono keeps a 30s clip inlinable.
-  // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
-  async function trimAudioToWavUrl(url, start, len, rate, onLength){
+  // Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
+  // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
+  // the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
+  // error for the caller (unsupported audio vs. a silent video with no audio track).
+  async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
     rate = rate || 24000;
     const AC = window.AudioContext || window.webkitAudioContext;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
-    let arr;
-    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
-    catch(e){ throw mediaFetchError(url, e); }
-    const dec = new AC();
-    let src;
+    // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
+    const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
+    let dec, src;
+    try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
     try{ src = await dec.decodeAudioData(arr); }
-    catch(e){ throw new Error("couldn’t decode that audio for trimming (unsupported format?)"); }
+    catch(e){ throw new Error(decodeFail); }
     finally{ try{ dec.close(); }catch(e){} }
     const dur = src.duration;
     if(onLength) onLength(dur);
     if((start||0) >= dur)
       throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
     const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
-    const take = Math.max(0.05, Math.min(len>0 ? len : 30, dur - s));
-    const off = new OAC(1, Math.max(1, Math.floor(take*rate)), rate);
+    const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
+    let ch = 1;
+    if(rate==="full" || rate==="fit"){
+      const full = Math.min(2, src.numberOfChannels);
+      if(rate==="fit" && take*src.sampleRate*full*2*4/3 > PICTURE_ROOM) rate = 16000;
+      else { rate = src.sampleRate; ch = full; }
+    }
+    const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
     const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
     node.start(0, s, take);
-    const rendered = await off.startRendering();
-    return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
+    return URL.createObjectURL(encodeWav(await off.startRendering()));
+  }
+  // NOTE: no backticks anywhere in RUNTIME_JS — it's a String.raw template; a stray one ends it.
+  async function trimAudioToWavUrl(url, start, len, rate, onLength){
+    let arr;
+    try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
+    catch(e){ throw mediaFetchError(url, e); }
+    return bytesToWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
   }
   // Extract-audio node: fetch a video's container bytes and let decodeAudioData demux the audio track
   // out (Chrome demuxes mp4/webm/mov audio). A silent (generated) clip has no track and throws. On the
   // sealed /play frame the CDN bytes of a REMOTE clip can't be fetched (connect-src) — mediaFetchError
   // explains that; an uploaded (blob/data) clip works fine, which is the real use of this node.
   async function extractAudioToWavUrl(url, start, len, rate){
-    rate = rate || 24000;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
     let arr;
     try{ arr = await window.NanoodleEngine.mediaArrayBuffer(url, ABORT?.signal); }
     catch(e){ throw mediaFetchError(url, e); }
-    const dec = new AC();
-    let src;
-    try{ src = await dec.decodeAudioData(arr); }
-    catch(e){ throw new Error("this video is silent — generated videos usually have no audio track to extract"); }
-    finally{ try{ dec.close(); }catch(e){} }
-    const dur = src.duration;
-    if((start||0) >= dur)
-      throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
-    const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
-    const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
-    const off = new OAC(1, Math.max(1, Math.floor(take*rate)), rate);
-    const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
-    node.start(0, s, take);
-    const rendered = await off.startRendering();
-    return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
+    return bytesToWavUrl(arr, start, len, rate, "this video is silent — generated videos usually have no audio track to extract");
   }
   const MAX_FRAMES = 48;
   // Highest frameN output port wired OUT of a vframes node. fields.frames is SHAPE-affecting:
@@ -16818,7 +16823,7 @@ return "image/png";
   const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
-  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
+  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
   const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
@@ -18098,7 +18103,7 @@ const STEP_SYMBOLS = {
         const start = parseFloat(n.fields.start) || 0;
         const length = parseFloat(n.fields.length);
         onProgress && onProgress("trimming audio…");
-        return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, 16000) };
+        return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, n.fields.sound || "full") };
       }
     },
     extractaudio: {
@@ -18110,7 +18115,7 @@ const STEP_SYMBOLS = {
         const lenRaw = parseFloat(n.fields.length);
         const length = (Number.isFinite(lenRaw) && lenRaw>0) ? lenRaw : 0;   // blank ⇒ genuinely whole clip (0 ⇒ dur-start locally); over-limit clips are flagged at send time by Transcribe/LLM, which point at Trim
         onProgress && onProgress("extracting audio…");
-        return { audio: await extractAudioToWavUrl(inp.video, start, length, 16000) };
+        return { audio: await extractAudioToWavUrl(inp.video, start, length, n.fields.sound || "full") };
       }
     },
     transcribe: {
@@ -18927,6 +18932,7 @@ const PROMPT_CAPS = {
           const floor = wiredFramesFloor(graph, id);
           if(floor > (parseInt(rn.fields.frames,10)||1)) rn = { ...rn, fields:{ ...rn.fields, frames:floor } };
         }
+        if(/^(trim|extractaudio)$/.test(n.type)) rn = withSoundUse(rn, graph.links, byId);
         let resolveWork, work, workKey;
         let resultForWaiters = null, p = null;
         let nodeCost = 0, nodeKnown = false, didGen = false;

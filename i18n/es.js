@@ -1,5 +1,7 @@
 // Spanish texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.es = {
+  "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"Genera un WAV con la calidad original del vídeo. Los pasos de transcripción, LLM y avatar reciben una versión más pequeña, mono a 16 kHz. En la transcripción caben unos 2 minutos: indica una duración si el vídeo es más largo.",
+  "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"Genera un WAV con la calidad original del clip. Los pasos de transcripción, LLM y avatar reciben una versión más pequeña, mono a 16 kHz.",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"NanoGPT abre el enlace directamente, así que admite grabaciones largas. Un clip de este navegador puede pesar unos 3 MB.",
   "no audio — wire an audio clip in, or paste a public link":"no hay audio: conecta un clip de audio o pega un enlace público",
   "The public link must start with https://":"El enlace público debe empezar por https://",
@@ -611,8 +613,6 @@ I18N.es = {
   "Keep uploads for models under 3 MB. Local edits can use larger clips.":"Para los modelos, usa archivos de menos de 3 MB. La edición local admite archivos más grandes.",
   "or":"o",
   "output format":"formato de salida",
-  "outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.":"genera WAV mono, lo bastante pequeño para enviarlo a los modelos — útil antes de 🎭 Avatar / sincronización labial cuando un clip es demasiado largo.",
-  "video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.":"vídeo → WAV mono — conéctalo a 🎙️ Transcribe para obtener texto. Transcribe admite unos 2 min por ejecución, así que define una duración para un vídeo más largo. Los vídeos generados por IA no tienen sonido — usa un vídeo subido con audio.",
   "whole clip":"clip completo",
   "random":"aleatorio",
   "CivitAI model":"Modelo CivitAI",

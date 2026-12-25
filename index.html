@@ -8438,13 +8438,13 @@ const NODE_TYPES = {
         <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" value="${esc(n.fields.length ?? 30)}"/></div>
       </div>
-      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.</div>`,
+      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.</div>`,
     async run(n, inp){
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
       const start = parseFloat(n.fields.start) || 0;
       const length = parseFloat(n.fields.length);
       setNodeProgress(n, "trimming audio…");
-      return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, 16000) };
+      return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, n.fields.sound || "full") };
     }
   },
 
@@ -8457,14 +8457,14 @@ const NODE_TYPES = {
         <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" placeholder="whole clip" value="${esc(n.fields.length ?? "")}"/></div>
       </div>
-      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.</div>`,
+      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.</div>`,
     async run(n, inp){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       const start = parseFloat(n.fields.start) || 0;
       const lenRaw = parseFloat(n.fields.length);
       const length = (Number.isFinite(lenRaw) && lenRaw>0) ? lenRaw : 0;   // blank ⇒ genuinely whole clip (0 ⇒ dur-start locally); over-limit clips are flagged at send time by Transcribe/LLM, which point at ✂️ Trim
       setNodeProgress(n, "extracting audio…");
-      return { audio: await extractAudioToWavUrl(inp.video, start, length, 16000) };
+      return { audio: await extractAudioToWavUrl(inp.video, start, length, n.fields.sound || "full") };
     }
   },
 
@@ -9293,7 +9293,7 @@ function resizeCropImage(dataUrl, mode, tw, th){
 const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
 const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
 const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
-const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
+const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
 const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^ref\d*$/, ivideo:/^(image|endframe)$/, vedit:/^(image|keyframe|ref\d*)$/, model3d:/^image$/ };
 const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
 const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
@@ -14545,7 +14545,7 @@ async function runGroup(seedIds, ctx){
         // describes what actually goes out — switch the Image node to a tighter model and the run
         // correctly re-rolls instead of reusing a result the new model would have rejected.
         const fitted = withFittedPrompt(rn0, n);
-        let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : fitted.rn;
+        let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : /^(trim|extractaudio)$/.test(n.type) ? withSoundUse(fitted.rn, graph.links, byId) : fitted.rn;
         // Deterministic skip: a seeded node with unchanged inputs would just reproduce its existing
         // output, so surface it as done — no second charge. Blank seed = random, so never skip.
         const sig = nodeSig(rn, inp);
@@ -15299,48 +15299,6 @@ const CTX = {
     return transcriptText(await pollTranscript(model, job, onProgress, runKey, signal, PENDING_AUDIO, k));
   }
 };
-// The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
-// providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
-// × the catalog per-minute rate so a paid run never reads as $0 — real metered cost always wins.
-function accrueTranscript(j, model, r, k){
-  const meta = j?.metadata || {}, perMin = catItem("audio", model)?.pricing?.per_minute;
-  const min = j?.duration!=null ? +j.duration/60 : +(meta.chargedDuration ?? meta.actualDuration);   // a finished job counts in minutes
-  const estUsd = (isFinite(min) && perMin!=null && isFinite(+perMin)) ? min*(+perMin) : null;
-  accrue((meta.cost!=null && isFinite(+meta.cost)) ? Object.assign({}, j, {cost:+meta.cost}) : j, estUsd, r, k);
-}
-// Ask for an accepted transcription job until it ends (docs: allow 30 minutes, wait as long as the reply says,
-// never submit again). Stop, a lost connection and a refused status check all leave the job in PENDING_AUDIO.
-async function pollTranscript(model, job, onProgress, runKey, sig, PENDING_AUDIO, key){
-  const t0 = Date.now();
-  let wait = 3;
-  while(Date.now()-t0 < 1800000){
-    for(let left=wait; left>0; left--){ await sleep(1000); sig?.throwIfAborted(); }
-    assertRunCredential(key);
-    let r, s;
-    try{
-      r = await fetch(`${NANOGPT}/api/transcribe/status`, {method:"POST", headers:authHeaders(key), body:JSON.stringify(job), signal:sig});
-      if(r.ok) s = await r.json();
-    }catch(e){ if(e?.name==="AbortError") throw e; }
-    sig?.throwIfAborted();
-    wait = Math.min(60, Math.max(3, parseFloat(r?.headers.get("retry-after") || r?.headers.get("x-poll-after")) || 0));
-    if(r && !r.ok && r.status<500 && ![408,429].includes(r.status))
-      throw new Error(t("Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.").replace("{status}", r.status));
-    const st = String(s?.status==="completed" ? s.status : s?.data?.status || s?.status || "").toLowerCase();
-    if(st==="completed"){
-      if(job.cost==null) accrueTranscript(s, model, r, key); else if(key===getKey()) applyPollSettlement(s, r, false);
-      if(runKey) PENDING_AUDIO.delete(runKey);
-      return s;
-    }
-    if(["error","failed","canceled","cancelled"].includes(st)){
-      if(runKey) PENDING_AUDIO.delete(runKey);
-      if(key===getKey()) applyPollSettlement(s, r, true);
-      const why = s.data?.error || s.error;
-      throw new Error("transcription failed: " + (why?.message || why || st));
-    }
-    onProgress && onProgress(Date.now()-t0);
-  }
-  throw new Error(t("The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice."));
-}
 
 /* ---------- DEMO MODE (signed-out Run) ----------
    No key yet → the Run click still delivers the moment: the graph "runs" on canned sample
@@ -15872,44 +15830,61 @@ async function audioSourceOpts(url){
 }
 // ---- audio trimming (no libraries — Web Audio decode + a manual RIFF encoder, same spirit as the
 //      Combine node's in-browser media pipeline). Used by the Trim node and lipsync's auto-fit. ----
-// Encode mono Float32 samples as a 16-bit PCM WAV blob. Mono is load-bearing: stereo doubles the
-// bytes and a 30s clip would no longer inline. 24 kHz keeps 30s ≈ 1.4 MB (~1.9 MB base64).
-function encodeWavMono(samples, sampleRate){
-  const n = samples.length, dataLen = n*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
+// The sound a Trim or Extract audio step should write, from the steps its wires lead to. Speech steps get 16 kHz mono,
+// which is what they listen to and is small to send. Any other step that sends the clip gets the full sound when it
+// fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
+function withSoundUse(n, links, byId){
+  const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+  const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+  return { ...n, fields:{ ...n.fields, sound } };
+}
+// Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
+function encodeWav(buf){
+  const n = buf.length, ch = buf.numberOfChannels, rate = buf.sampleRate, dataLen = n*ch*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
   const ws = (o,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(o+i, s.charCodeAt(i)); };
   ws(0,"RIFF"); dv.setUint32(4, 36+dataLen, true); ws(8,"WAVE");
   ws(12,"fmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true);                 // PCM
-  dv.setUint16(22,1,true); dv.setUint32(24,sampleRate,true);                        // mono
-  dv.setUint32(28, sampleRate*2, true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  dv.setUint16(22,ch,true); dv.setUint32(24,rate,true);
+  dv.setUint32(28, rate*ch*2, true); dv.setUint16(32,ch*2,true); dv.setUint16(34,16,true);
   ws(36,"data"); dv.setUint32(40,dataLen,true);
-  let off = 44;
-  for(let i=0;i<n;i++){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); off += 2; }
+  for(let c=0;c<ch;c++){
+    const samples = buf.getChannelData(c);
+    for(let i=0, off=44+c*2; i<n; i++, off+=ch*2){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); }
+  }
   return new Blob([ab], {type:"audio/wav"});
 }
-// Decode container/audio bytes, slice [start, start+len] seconds, and re-render to MONO at `rate` Hz
-// via OfflineAudioContext (which downmixes + resamples in one pass). Returns a blob: url. `decodeFail`
-// tailors the error for the caller (unsupported audio vs. a silent video with no audio track).
-async function bytesToMonoWavUrl(arr, start, len, rate, decodeFail, onLength){
+// Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
+// rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
+// the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
+// error for the caller (unsupported audio vs. a silent video with no audio track).
+async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
   rate = rate || 24000;
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
-  const dec = new AC();
-  let src;
+  // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
+  const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
+  let dec, src;
+  try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
   try{ src = await dec.decodeAudioData(arr); }
-  catch{ throw new Error(decodeFail); }
-  finally{ try{ dec.close(); }catch{} }
+  catch(e){ throw new Error(decodeFail); }
+  finally{ try{ dec.close(); }catch(e){} }
   const dur = src.duration;
   if(onLength) onLength(dur);
   if((start||0) >= dur)
     throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
   const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
   const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
-  const off = new OAC(1, Math.max(1, Math.floor(take*rate)), rate);                 // 1 channel ⇒ downmix
+  let ch = 1;
+  if(rate==="full" || rate==="fit"){
+    const full = Math.min(2, src.numberOfChannels);
+    if(rate==="fit" && take*src.sampleRate*full*2*4/3 > PICTURE_ROOM) rate = 16000;
+    else { rate = src.sampleRate; ch = full; }
+  }
+  const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
   const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
   node.start(0, s, take);
-  const rendered = await off.startRendering();
-  return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
+  return URL.createObjectURL(encodeWav(await off.startRendering()));
 }
 // Local data URLs do not need a network request. The site's connect-src
 // deliberately disallows fetch(data:...). Blob and hosted URLs still use fetch.
@@ -15919,12 +15894,12 @@ async function readMediaBuffer(url){
   if(!response.ok) throw new Error("could not read media (HTTP "+response.status+")");
   return response.arrayBuffer();
 }
-// Trim node: fetch an audio url (remote/blob/data), slice it, mono WAV out.
+// Trim node: fetch an audio url (remote/blob/data), slice it, WAV out.
 async function trimAudioToWavUrl(url, start, len, rate, onLength){
   let arr;
   try{ arr = await readMediaBuffer(url); }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
-  return bytesToMonoWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
+  return bytesToWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
 }
 // Extract-audio node: fetch a video's container bytes and let decodeAudioData demux the audio track
 // out (Chrome demuxes mp4/webm/mov audio). A generated (silent) clip has no track and throws.
@@ -15932,7 +15907,7 @@ async function extractAudioToWavUrl(url, start, len, rate){
   let arr;
   try{ arr = await readMediaBuffer(url); }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
-  return bytesToMonoWavUrl(arr, start, len, rate, "this video is silent — generated videos usually have no audio track to extract");
+  return bytesToWavUrl(arr, start, len, rate, "this video is silent — generated videos usually have no audio track to extract");
 }
 
 // Combine uses the bundled MP4 reader and WebCodecs. The real-time fallback
@@ -16122,6 +16097,48 @@ function transcriptText(j){
   const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
   if(txt==null) throw new Error("no transcription in response");
   return txt;
+}
+// The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
+// providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
+// × the catalog per-minute rate so a paid run never reads as $0 — real metered cost always wins.
+function accrueTranscript(j, model, r, k){
+  const meta = j?.metadata || {}, perMin = catItem("audio", model)?.pricing?.per_minute;
+  const min = j?.duration!=null ? +j.duration/60 : +(meta.chargedDuration ?? meta.actualDuration);   // a finished job counts in minutes
+  const estUsd = (isFinite(min) && perMin!=null && isFinite(+perMin)) ? min*(+perMin) : null;
+  accrue((meta.cost!=null && isFinite(+meta.cost)) ? Object.assign({}, j, {cost:+meta.cost}) : j, estUsd, r, k);
+}
+// Ask for an accepted transcription job until it ends (docs: allow 30 minutes, wait as long as the reply says,
+// never submit again). Stop, a lost connection and a refused status check all leave the job in PENDING_AUDIO.
+async function pollTranscript(model, job, onProgress, runKey, sig, PENDING_AUDIO, key){
+  const t0 = Date.now();
+  let wait = 3;
+  while(Date.now()-t0 < 1800000){
+    for(let left=wait; left>0; left--){ await sleep(1000); sig?.throwIfAborted(); }
+    assertRunCredential(key);
+    let r, s;
+    try{
+      r = await fetch(`${NANOGPT}/api/transcribe/status`, {method:"POST", headers:authHeaders(key), body:JSON.stringify(job), signal:sig});
+      if(r.ok) s = await r.json();
+    }catch(e){ if(e?.name==="AbortError") throw e; }
+    sig?.throwIfAborted();
+    wait = Math.min(60, Math.max(3, parseFloat(r?.headers.get("retry-after") || r?.headers.get("x-poll-after")) || 0));
+    if(r && !r.ok && r.status<500 && ![408,429].includes(r.status))
+      throw new Error(t("Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.").replace("{status}", r.status));
+    const st = String(s?.status==="completed" ? s.status : s?.data?.status || s?.status || "").toLowerCase();
+    if(st==="completed"){
+      if(job.cost==null) accrueTranscript(s, model, r, key); else if(key===getKey()) applyPollSettlement(s, r, false);
+      if(runKey) PENDING_AUDIO.delete(runKey);
+      return s;
+    }
+    if(["error","failed","canceled","cancelled"].includes(st)){
+      if(runKey) PENDING_AUDIO.delete(runKey);
+      if(key===getKey()) applyPollSettlement(s, r, true);
+      const why = s.data?.error || s.error;
+      throw new Error("transcription failed: " + (why?.message || why || st));
+    }
+    onProgress && onProgress(Date.now()-t0);
+  }
+  throw new Error(t("The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice."));
 }
 // async audio (music / some TTS): submit returns {status:"pending", runId} → poll /api/tts/status until completed.
 // runKey + bodySig: the job is stashed in PENDING_AUDIO so a re-run resumes without re-charging.
@@ -26081,8 +26098,8 @@ $("signout").onclick = ()=> setKey(null);
       model:"tts model id (optional)", prompt:"text to speak", voice:"voice id — catalog voice or a custom/cloned voice id (optional)",
       speed:"0.25–2 (default 1)", instructions:"tone/accent/emotion (gpt-4o-mini-tts & Gemini 2.5 TTS follow; most others ignore)",
     } },
-    trim:{ fields:{ start:"seconds", length:"seconds" }, note:"outputs mono WAV small enough to send to models" },
-    extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → mono WAV; feed 🎙️ Transcribe or ✂️ Trim. AI-generated videos are usually silent." },
+    trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; 16 kHz mono when wired into transcribe, llm or lipsync" },
+    extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (16 kHz mono when wired into transcribe, llm or lipsync). Fails on a video without sound." },
     transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", url:"public https link to a recording, used when nothing is wired" } },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },

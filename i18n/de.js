@@ -1,5 +1,7 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"Schreibt WAV in der Qualität des Videos. Transkription, LLM und Avatar erhalten eine kleinere Fassung in 16 kHz mono. In die Transkription passen davon etwa 2 Minuten: Lege bei längeren Videos eine Länge fest.",
+  "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"Schreibt WAV in der Qualität des Clips. Transkription, LLM und Avatar erhalten eine kleinere Fassung in 16 kHz mono.",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"NanoGPT öffnet einen Link selbst, daher gehen auch lange Aufnahmen. Ein Clip aus diesem Browser darf etwa 3 MB groß sein.",
   "no audio — wire an audio clip in, or paste a public link":"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",
   "The public link must start with https://":"Der öffentliche Link muss mit https:// beginnen",
@@ -612,8 +614,6 @@ I18N.de = {
   "Keep uploads for models under 3 MB. Local edits can use larger clips.":"Für Modelle Dateien unter 3 MB verwenden. Lokale Bearbeitungen erlauben größere Clips.",
   "or":"oder",
   "output format":"Ausgabeformat",
-  "outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.":"gibt Mono-WAV aus, klein genug zum Senden an Modelle — praktisch vor 🎭 Avatar / Lippensynchro, wenn ein Clip zu lang ist.",
-  "video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.":"Video → Mono-WAV — verbinde mit 🎙️ Transcribe, um Text zu erhalten. Transcribe verarbeitet etwa 2 Min. pro Lauf — gib also für ein längeres Video eine Länge an. KI-generierte Videos sind stumm — nutze ein hochgeladenes Video mit Ton.",
   "whole clip":"ganzer Clip",
   "random":"zufällig",
   "CivitAI model":"CivitAI-Modell",

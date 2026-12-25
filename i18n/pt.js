@@ -1,5 +1,7 @@
 // Portuguese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.pt = {
+  "Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.":"Gera WAV na qualidade original do vídeo. As etapas de transcrição, LLM e avatar recebem uma versão menor, mono a 16 kHz. Na transcrição cabem cerca de 2 minutos: defina uma duração para vídeos mais longos.",
+  "Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.":"Gera WAV na qualidade original do clipe. As etapas de transcrição, LLM e avatar recebem uma versão menor, mono a 16 kHz.",
   "NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB.":"O NanoGPT abre o link por conta própria, então gravações longas funcionam. Um clipe deste navegador pode ter cerca de 3 MB.",
   "no audio — wire an audio clip in, or paste a public link":"sem áudio — conecte um clipe de áudio ou cole um link público",
   "The public link must start with https://":"O link público precisa começar com https://",
@@ -613,8 +615,6 @@ I18N.pt = {
   "Keep uploads for models under 3 MB. Local edits can use larger clips.":"Use arquivos de até 3 MB para modelos. Edições locais aceitam vídeos maiores.",
   "or":"ou",
   "output format":"formato de saída",
-  "outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.":"gera WAV mono, pequeno o suficiente para enviar aos modelos — útil antes de 🎭 Avatar / sincronia labial quando um clipe é muito longo.",
-  "video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.":"vídeo → WAV mono — ligue a 🎙️ Transcribe para obter texto. O Transcribe processa cerca de 2 min por execução, então defina uma duração para um vídeo mais longo. Vídeos gerados por IA não têm som — use um vídeo enviado com áudio.",
   "whole clip":"clipe inteiro",
   "random":"aleatório",
   "CivitAI model":"Modelo CivitAI",
