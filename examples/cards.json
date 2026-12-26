@@ -188,15 +188,6 @@
     "check": "Check the feet before takeoff, at the top of the jump and after landing. Watch the gap for camera movement.",
     "thumb": "examples/gallery/blockout-to-shot/2026-12-26/jump-poster.webp"
   },
-  "story-to-shot": {
-    "em": "📖",
-    "title": "Film a short story",
-    "task": "Turn a few sentences into a video with a story prompt.",
-    "first": "n1",
-    "edit": "Give the paper boat a red sail. Ask for it to stay on the boat as the fox carries it outside and sets it afloat.",
-    "check": "Watch for the change in the clip. Check which details came from your story.",
-    "thumb": "examples/gallery/story-to-shot/preview.webp"
-  },
   "orbit-the-character": {
     "em": "🔄",
     "title": "Orbit a character",

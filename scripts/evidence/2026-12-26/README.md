@@ -4,6 +4,10 @@ We reviewed the **45 saved examples and two editor lessons** available before th
 
 [Second round · five more comparisons](second-pass/README.md) includes the snowfall, jumping robot, three ads, video comparison and looping GIFs. Open any saved example to see both the new output and the earlier attempt.
 
+## After the review
+
+We retired [Film a short story](https://nanoodle.com/guide/examples/story-to-shot#result), priority 20 below. The writer returned all 322 characters unchanged. The five-second film opens with a folded boat and cuts from the windowsill to the curb. [Orbit a character](https://nanoodle.com/guide/examples/orbit-the-character) keeps the paper fox and boat. [The wind-up robot](https://nanoodle.com/guide/examples/blockout-to-shot) shows a complete jump and landing. The gallery now lists 44 saved examples alongside the two editor lessons.
+
 ## First round
 
 | Try it | Small comparison | Fresh test | Saved cost before → now |

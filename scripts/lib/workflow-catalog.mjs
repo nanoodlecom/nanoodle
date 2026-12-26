@@ -11,6 +11,8 @@ export const read = name => readFileSync(join(root, name), "utf8");
 export const json = name => JSON.parse(read(name));
 export const samples = json("gallery/samples.json");
 export const cards = json("cards.json");
+// Keep the saved evidence and walkthrough for old links out of all discovery lists.
+export const archivedGallery = [json("gallery/story-to-shot/archive.json")];
 
 // Preserve the original capture (including observations, inputs and costs).
 // In the gallery, lead with the run that matches the current Open link.

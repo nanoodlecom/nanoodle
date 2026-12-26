@@ -224,9 +224,10 @@ async function browse(width, scripts) {
   async function checkDrawings() {
     await visit('/guide/check-a-drawing');
     const card = graph => graph.nodes.find(n => n.id === 'director').fields.system;
-    const map = card(libraryWorkflows.find(x => x.slug === 'dijkstra-check').graph).split('CARD: COPPER LINE\n')[1].split('\nKEEP:')[0];
+    const map = card(json('library/dijkstra-check.json')).split('CARD: COPPER LINE\n')[1].split('\nKEEP:')[0];
     const tree = card(json('library/bst-check.json')).split('CARD: COPPER BEECH\n')[1].split('\nTREE: ')[1].split('\n')[0];
     assert.equal(await page.locator('a[href="/#library=bst-check"]').innerText(), 'Open the archived tree workflow');
+    assert.equal(await page.locator('a[href="/#library=dijkstra-check"]').innerText(), 'Open the archived map workflow');
     // Read actual endpoints in SVG coordinates. A horizontal line has zero
     // bounding-box height even when its stroke is clearly visible.
     const drawing = name => page.locator('.' + name + ' svg').evaluate(svg => {
@@ -322,12 +323,12 @@ async function browse(width, scripts) {
     await checkDrawings();
     await visit('/examples/library/');
     await directoryHelp();
-    assert.equal(await page.locator('#bst-check').count(), 0, 'archived exercise is still listed');
-    for (const [where, section] of [['#dijkstra-check .wf-links', 'map'], ['footer', 'tree']]) {
+    assert.equal(await page.locator('#bst-check, #dijkstra-check').count(), 0, 'archived exercise is still listed');
+    for (const [section, text] of [['map', 'Route map'], ['tree', 'Search tree']]) {
       const path = '/guide/check-a-drawing#' + section;
-      const link = page.locator(where + ' [href="' + path + '"]');
+      const link = page.locator('footer [href="' + path + '"]');
       assert(await link.isVisible(), path);
-      assert.equal(await link.innerText(), 'Try the diagram');
+      assert.equal(await link.innerText(), text);
     }
     const library = '.wf-card';
     assert.equal(await visible(library), libraryWorkflows.length);
@@ -341,6 +342,13 @@ async function browse(width, scripts) {
     ]));
     if (scripts) {
       await checkIndex();
+      const archived = page.locator('#wf-archive');
+      assert(await archived.isHidden());
+      await page.evaluate(() => { location.hash = 'dijkstra-check'; });
+      await archived.waitFor({ state: 'visible' });
+      assert.equal(await archived.locator('a').getAttribute('href'), '/#library=dijkstra-check');
+      await page.evaluate(() => { location.hash = 'unknown-workflow'; });
+      await archived.waitFor({ state: 'hidden' });
       const search = page.getByRole('searchbox', { name: 'Find a workflow' });
       await search.fill('Recipe');
       assert.equal(await visible('#fridge-to-feast'), 1);

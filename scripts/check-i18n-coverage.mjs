@@ -77,9 +77,9 @@ const examples = JSON.parse(links.replace(/,\n\}$/, '\n}'));
 const guidance = new Map();
 for (const { slug, kind, caution, result, worked, edit, earlierFirst } of Object.values(examples)) {
   const lines = [caution, result];
-  // The archived tree still opens by name from the drawing exercise.
-  if ((slug === 'bst-check' && kind === 'library') ||
-      (!earlierFirst && ['rewrite-check', 'dijkstra-check', 'fold-check'].includes(slug))) {
+  // Both archived diagrams still open by name from the drawing exercise.
+  if ((['bst-check', 'dijkstra-check'].includes(slug) && kind === 'library') ||
+      (!earlierFirst && ['rewrite-check', 'fold-check'].includes(slug))) {
     lines.push(edit, worked.observation, worked.try);
   }
   for (const text of lines) if (text && !guidance.has(text)) guidance.set(text, slug);

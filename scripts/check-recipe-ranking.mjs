@@ -14,8 +14,8 @@ assert.equal(reviewed, '2026-12-26');
 assert.equal(original, 'e73ce98c117c35d652573e73276ebc6b01e70530');
 assert.equal(rows.length, 161);
 assert.equal(new Set(rows.map(r => r.slug)).size, 161);
-assert.deepEqual([retired.length, updated.length, priorTrials.length], [20, 13, 12]);
-assert.equal(new Set([...retired, ...updated, ...priorTrials]).size, 45);
+assert.deepEqual([retired.length, updated.length, priorTrials.length], [50, 13, 12]);
+assert.equal(new Set([...retired, ...updated, ...priorTrials]).size, 75);
 assert.deepEqual(rechecks.map(r => r.slug).sort(), [...updated].sort());
 for (const slug of [...retired, ...updated, ...priorTrials]) assert(rows.some(r => r.slug === slug), slug);
 for (const { slug, title, category, reason, ratings } of [...rows, ...rechecks]) {
@@ -47,7 +47,7 @@ function verifyEdition(current, originals = []) {
   const html = read('.' + path + 'index.html');
   const csv = read('.' + path + 'ranking.csv');
   // Pin the exact CSVs produced in awesome-noodles, including original ranks and tie breaks.
-  const digest = current ? '58c068fea705b6c3d7e0d4a0aebdedb1d7feb3057dc5f3af0ed0fe62d955a3b0' : 'b53c4cf6e1539505e8db78a4773dfc6b11a179b2c41f14736cc4fb47dcd3582d';
+  const digest = current ? '180b819277e55dc1e2d8e642fa2d9e60ae8ddd9f061afd10ca700d268b084b13' : 'b53c4cf6e1539505e8db78a4773dfc6b11a179b2c41f14736cc4fb47dcd3582d';
   assert.equal(createHash('sha256').update(csv).digest('hex'), digest, path);
   assert.deepEqual(playerLinks(html), playable);
   assert(html.includes('href="ranking.csv" download'));
@@ -56,11 +56,13 @@ function verifyEdition(current, originals = []) {
   assert(html.includes('href="' + base + (current ? '' : 'current/') + '"'));
   assert.equal(html.includes('value="retired"'), !current);
   if (current) {
-    assert(html.includes('128 scores') && html.includes('rechecked'));
+    assert(html.includes('98 scores') && html.includes('rechecked'));
     assert(html.includes('/evidence/2026-12-26/second-pass/current.md'));
+    assert(html.includes('/experiments/model-checks/README.md'));
+    assert.deepEqual(html.match(/data-retired="([^"]+)"/)[1].split(' '), retired);
   }
   const entries = [...html.matchAll(/<li id="([^"]+)" data-status="([^"]+)"[^>]*data-rank="(\d+)" data-score="([\d.]+)">([\s\S]*?)<\/li>/g)];
-  assert.equal(entries.length, current ? 141 : 161);
+  assert.equal(entries.length, current ? 111 : 161);
   if (current) assert.deepEqual(entries.map(m => m[1]).sort(), Object.keys(catalog).sort());
   return entries.map(([, slug, status, rank, score, body], i) => {
     const first = rows.find(r => r.slug === slug);
@@ -100,14 +102,14 @@ function verifyEdition(current, originals = []) {
 
 const originalItems = verifyEdition(false);
 const activeItems = verifyEdition(true, originalItems);
-assert.equal(activeItems.filter(r => r.status === 'kept').length, 128);
+assert.equal(activeItems.filter(r => r.status === 'kept').length, 98);
 // Exercise the same URL parser, search and sort functions the page imports.
 for (const items of [originalItems, activeItems]) {
   const current = items === activeItems;
   const view = query => readView(new URLSearchParams(query), current);
   const select = query => selectRecipes(items, view(query));
   assert.deepEqual(select('sort=bad&order=up&status=no'), items);
-  assert.equal(select('status=retired').length, current ? 141 : 20);
+  assert.equal(select('status=retired').length, current ? 111 : 50);
   assert.equal(select('status=updated').length, 13);
   assert.equal(select('status=updated&sort=results&order=desc&q=CHECK+barCODE')[0].slug, 'barcode-check');
   for (const title of ['scanner read', 'shelf label']) assert.equal(select('q=' + title)[0].slug, 'barcode-check');
@@ -126,4 +128,4 @@ for (const items of [originalItems, activeItems]) {
     assert.deepEqual(select('sort=' + metric + '&order=desc'), low.reverse());
   }
 }
-console.log('Recipe rankings verified · 161 originals, 141 current, 13 rechecks, 25 measured recipes, 11 players');
+console.log('Recipe rankings verified · 161 originals, 111 current, 13 rechecks, 25 measured recipes, 11 players');

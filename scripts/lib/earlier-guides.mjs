@@ -16,7 +16,7 @@ for (const saved of Object.values(previousLibrary)) {
   saved.recipeRef ??= firstRecipes;
   assert([firstRecipes, secondRecipes].includes(saved.recipeRef), 'Unknown earlier recipe release');
 }
-for (const [ref, archived, replaced] of [[firstRecipes, 16, 11], [secondRecipes, 20, 13]]) {
+for (const [ref, archived, replaced] of [[firstRecipes, 16, 11], [secondRecipes, 50, 13]]) {
   const rows = Object.values(previousLibrary).filter(saved => saved.recipeRef === ref);
   assert.equal(rows.filter(saved => saved.archived).length, archived, ref + ' unlisted downloads');
   assert.equal(rows.filter(saved => !saved.archived).length, replaced, ref + ' replaced downloads');

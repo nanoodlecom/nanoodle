@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import vm from "node:vm";
+import { archivedGallery } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -21,8 +22,10 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 const decode = (value) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const sameSet = (actual, expected) => actual.length === expected.length
   && new Set(actual).size === actual.length && actual.every((value) => expected.includes(value));
-const savedSlugs = ["character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "song-to-music-video", "composer-watches-your-film", "sketch-to-svg", "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play", "logo-pile", "add-snow-to-a-clip", "seamless-loop", "three-references-one-clip", "product-photo-to-hero-ad", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game", "idea-to-playable-game", "day-to-night", "color-to-manga", "mix-the-references", "same-shot-three-looks", "orbit-the-character", "story-to-shot", "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "sing", "talking-avatar", "neon-shrine-duel", "subject-anywhere", "photo-to-3d-splat", "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet", "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo"];
+const savedSlugs = ["character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "song-to-music-video", "composer-watches-your-film", "sketch-to-svg", "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play", "logo-pile", "add-snow-to-a-clip", "seamless-loop", "three-references-one-clip", "product-photo-to-hero-ad", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game", "idea-to-playable-game", "day-to-night", "color-to-manga", "mix-the-references", "same-shot-three-looks", "orbit-the-character", "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "sing", "talking-avatar", "neon-shrine-duel", "subject-anywhere", "photo-to-3d-splat", "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet", "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo"];
 const guideSlugs = ["iron-verdict", ...savedSlugs];
+const archived = new Map(archivedGallery.map(row => [row.sample.slug, row]));
+check(sameSet([...archived.keys()], ["story-to-shot"]), "check the saved guide before changing archived links");
 
 for (const script of ["sync-gallery-samples.mjs", "sync-guide-examples.mjs"]) {
   execFileSync(process.execPath, [join(ROOT, "scripts", script), "--check"], { stdio: "inherit" });
@@ -34,7 +37,7 @@ const galleryPage = read("examples/gallery/index.html");
 for (const slug of Object.keys(reruns)) check(savedSlugs.includes(slug), slug + " is an unknown rerun");
 check(sameSet(samples.map((sample) => sample.slug), savedSlugs), "expected the approved saved gallery runs plus the separate playable Iron Verdict guide");
 check(sameSet(readdirSync(join(ROOT, "guide/examples")).filter((name) => name.endsWith(".html")),
-  ["index.html", ...guideSlugs.map((slug) => slug + ".html")]), "unexpected or missing generated guide page");
+  ["index.html", ...[...guideSlugs, ...archived.keys()].map((slug) => slug + ".html")]), "unexpected or missing generated guide page");
 
 const index = read("index.html");
 const examplesSource = index.match(/const EXAMPLES = \[[\s\S]*?\n\];/)?.[0];
@@ -128,26 +131,27 @@ checkPageLinks(read("guide/local-edits.html"), "/guide/local-edits");
 const drawing = read("guide/check-a-drawing.html");
 checkPageLinks(drawing, "/guide/check-a-drawing");
 check(read("guide/index.html").includes('href="/guide/check-a-drawing"'), "guide must link the drawing exercise");
-for (const slug of ["bst-check", "dijkstra-check"]) {
-  check(drawing.includes('href="/#library=' + slug + '"'), "drawing exercise needs " + slug);
+const historical = JSON.parse(read("scripts/fixtures/previous-library.json"));
+for (const [slug, name, anchor] of [["bst-check", "tree", "#L18"], ["dijkstra-check", "map", ""]]) {
+  const graph = JSON.parse(read("examples/library/" + slug + ".json"));
+  const saved = historical[slug];
+  graphIsPortable(graph, "archived " + name);
+  check(saved?.archived && createHash("sha256").update(JSON.stringify(graph)).digest("hex") === saved.digest,
+    "the drawing exercise needs the archived " + name);
+  check(drawing.includes(`href="/#library=${slug}">Open the archived ${name} workflow</a>`) &&
+    drawing.includes(`href="https://github.com/nanoodlecom/awesome-noodles/blob/${saved.recipeRef}/graphs/${slug}.NOTE.txt${anchor}"`),
+    "identify the archived " + name + " and link the original drawing");
 }
-const tree = JSON.parse(read("examples/library/bst-check.json"));
-const savedTree = JSON.parse(read("scripts/fixtures/previous-library.json"))["bst-check"];
-graphIsPortable(tree, "archived search tree");
-check(savedTree?.archived && createHash("sha256").update(JSON.stringify(tree)).digest("hex") === savedTree.digest,
-  "the drawing exercise needs the archived search tree");
-check(drawing.includes('href="/#library=bst-check">Open the archived tree workflow</a>') &&
-  drawing.includes('href="https://github.com/nanoodlecom/awesome-noodles/blob/e73ce98c117c35d652573e73276ebc6b01e70530/graphs/bst-check.NOTE.txt#L18"'),
-  "identify the archived tree and link the original drawing");
-for (const sample of samples) {
+for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
   const page = read(`guide/examples/${sample.slug}.html`);
   const route = "/guide/examples/" + sample.slug;
   checkPageLinks(page, route);
   check(page.includes(`<link rel="canonical" href="https://nanoodle.com${route}"`), sample.slug + " has the wrong canonical URL");
   check(page.includes('class="input-list"') && page.includes("Make it yours"), sample.slug + " needs run instructions");
   check(page.includes("NanoGPT key") && page.includes("Reported saved run:"), sample.slug + " must explain BYO-key and saved costs");
-  const card = examples.find(e => e.slug === sample.slug);
-  for (const value of [card.title, card.desc, card.edit, card.check]) {
+  const archive = archived.get(sample.slug);
+  const card = archive?.card ?? examples.find(e => e.slug === sample.slug);
+  for (const value of [card.title, card.desc ?? card.task, card.edit, card.check]) {
     check(value && page.includes(esc(value)), sample.slug + " instructions have drifted from the editor");
   }
   if (Object.keys(card.photos || {}).length) check(page.includes("Use sample"), sample.slug + " needs a path to the saved inputs");
@@ -173,7 +177,16 @@ for (const sample of samples) {
   const { bytes, graph } = graphFromPage(page, sample.slug);
   check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
   check(page.includes(`href="/examples/gallery/${sample.slug}/graph.json"`), sample.slug + " must retain its original sampled graph");
-  check(page.includes(`href="/examples/gallery/#${sample.slug}"`), sample.slug + " must link its saved result");
+  if (archive) {
+    check(!galleryPage.includes(sample.slug) && !hub.includes(sample.slug), sample.slug + " must stay unlisted");
+    check(page.includes('<meta name="robots" content="noindex"') && page.includes('id="result"') &&
+      page.includes("Archived example") && page.includes(esc(archive.reason)) && !page.includes('/examples/gallery/#' + sample.slug),
+      sample.slug + " must show the saved result without linking back to the redirect");
+    check(createHash("sha256").update(localAsset(sample.slug + "/run.json")).digest("hex") === archive.runSha256,
+      sample.slug + " archived run changed");
+  } else {
+    check(page.includes(`href="/examples/gallery/#${sample.slug}"`), sample.slug + " must link its saved result");
+  }
   const rerun = reruns[sample.slug];
   if (rerun) {
     check(page.includes('id="previous"') && page.includes(esc(rerun.note)), sample.slug + " needs the original and current runs");

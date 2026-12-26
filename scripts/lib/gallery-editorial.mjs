@@ -153,12 +153,6 @@ export const editorial = {
     workflow: 'Muse Image 2 makes a gray layout and paints it. Mischief 1 sees the painted still and a separate instruction to jump.',
     review: 'Pause at the top of the arc. The robot clears the gap with only eight pixels above its head. Both boots are down by frame 13. A second trial kept the face in profile but one boot hid the other.',
   },
-  'story-to-shot': {
-    type: 'video',
-    summary: 'Write a short scene and let the video model choose where to put the camera. Here, a paper fox launches a yellow boat into a curbside puddle.',
-    workflow: 'Write the story in prose. GLM keeps it in story form, then MiniMax H3 interprets it as a shot.',
-    review: 'The leaf umbrella matches the story. The fox launches the boat, but the trip down the steps is missing. Try a separate shot for the stairs.',
-  },
   'orbit-the-character': {
     type: 'video',
     lead: 1,

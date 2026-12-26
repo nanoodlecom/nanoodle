@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
+import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { earlierGuides, earlierNotice, previousLibraryGuides } from './lib/earlier-guides.mjs';
@@ -31,21 +31,22 @@ const downloads = samples.map(s => {
   const card = cards.find(c => c.slug === s.slug);
   return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + s.workflow)).toString('base64url') };
 });
-// The drawing guide still opens the original tree by name. Keep testing
-// its link, JSON download and portable share even outside the active list.
-const archivedTree = (() => {
-  const slug = 'bst-check', file = 'library/' + slug + '.json', graph = json(file);
+// The drawing guide still opens both archived workflows by name. Keep
+// testing each link, JSON download and portable share outside the active list.
+const diagrams = [['bst-check', 'Chart', 'COPPER BEECH'], ['dijkstra-check', 'Map', 'COPPER LINE']].map(([slug, input, clue]) => {
+  const file = 'library/' + slug + '.json', graph = json(file);
   const saved = json('../scripts/fixtures/previous-library.json')[slug];
   assert(saved.archived && saved.worked && saved.first === 'setting');
   const [title, task, last] = graph.nodes.find(n => n.name === 'Start here').fields.text.split('\n\n');
-  const check = last.split('Start with Chart background. ')[1];
-  assert(check.includes('COPPER BEECH'));
+  const check = last.split('Start with ' + input + ' background. ')[1];
+  assert(check.includes(clue));
   return { slug, file, graph, kind: 'library', href: '/#library=' + slug, copy: { ...saved, title, task, check },
     earlier: true, previous: true, earlierNotice, recipeRef: 'e73ce98c117c35d652573e73276ebc6b01e70530' };
-})();
+});
+const [archivedTree] = diagrams;
 // Awesome Noodles serializes its portable links without indentation. The
 // editor must recognize both those links and each pretty-printed file.
-const portable = [...libraryWorkflows, archivedTree].map(x => ({ ...x, kind: 'portable',
+const portable = [...libraryWorkflows, ...diagrams].map(x => ({ ...x, kind: 'portable',
   href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
 // Older gallery and MCP downloads have the same legacy Wan settings.
 // Compare the imported fields separately, keeping the original URL intact.
@@ -81,11 +82,11 @@ const previousLinks = previous.filter(x => [
   'rewrite-check', 'luhn-check', 'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
   'braille-check', 'reframe-the-clip', 'one-photo-whole-campaign',
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...tutorialWorkflows(), ...libraryWorkflows, archivedTree, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
+const files = [...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
-const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), archivedTree, ...downloads, ...portable, ...hosted];
+const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
@@ -719,6 +720,37 @@ async function exercise(browser, width) {
       console.log(`${width}px: ${companion.graphs.length} companion graphs and ${companion.apps.length} apps opened`);
       return;
     }
+    // Older bookmarks, portable links and local files still open with the
+    // archived walkthrough. They should never reappear on the example shelf.
+    if (group !== 'files') for (const { sample, card } of archivedGallery) {
+      const { slug, workflow } = sample;
+      const file = 'gallery/' + workflow;
+      const saved = { slug, graph: json(file), copy: card };
+      label = 'unlisted-' + slug;
+      await fresh('/#example=' + slug);
+      await inspect(saved);
+      assert.equal(await page.evaluate(id => EXAMPLES.some(e => e.slug === id), slug), false);
+      const guide = origin + '/guide/examples/' + slug;
+      await page.route(guide, route => route.fulfill({ path: resolve(base, 'guide/examples/' + slug + '.html') }));
+      await page.goto(origin + '/examples/gallery/#' + slug, { waitUntil: 'commit' });
+      await page.waitForURL(guide + '#result');
+      assert.equal(await page.locator('video source').getAttribute('src'), '/examples/gallery/' + sample.outputs[0].src);
+      await page.locator('a.primary').click();
+      await page.waitForFunction(title => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady &&
+        !wsRestorePending && $('egtitle').textContent === title, card.title);
+      await inspect(saved);
+      for (const path of [file, 'gallery/' + slug + '/graph.json']) {
+        const graph = json(path);
+        await fresh('/#g=' + gzipSync(read(path)).toString('base64url'));
+        await inspect({ ...saved, graph });
+        graph.nodes[0].x++;
+        assert.equal(await page.evaluate(g => linkedExample(g), graph), null);
+      }
+      await fresh('/');
+      await page.locator('#loadfile').setInputFiles(resolve(root, file));
+      await page.waitForFunction(title => $('egtitle').textContent === title, card.title);
+      await inspect(saved);
+    }
     for (let i = 0; i < cases.length; i++) {
       const x = cases[i];
       if (i && i % 50 === 0) console.log(`${width}px: ${i} workflows opened`);
@@ -1273,7 +1305,7 @@ async function exercise(browser, width) {
                 'Try this check', 'Recipe and run notes'].filter(Boolean).every(text => LANG === 'en' || t(text) !== text),
               edit: t(edit), check: t(check), first: exampleGuide.ids[0], last: exampleGuide.ids.at(-1),
             };
-          }, slug === 'bst-check' ? earlierNotice : null);
+          }, diagram ? earlierNotice : null);
           assert.ok(puzzle.overview && puzzle.translated, name + ' instructions and reminder');
           await openOutline(page);
           const drawing = '/guide/check-a-drawing#' + diagram;

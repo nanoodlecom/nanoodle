@@ -3,7 +3,7 @@
  * Port priors rank the wire-drop menu and pick the drag ring.
  * They never create a wire.
  */
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -28,9 +28,7 @@ function assert(cond, msg) {
 }
 
 const galleryRoot = join(ROOT, "examples", "gallery");
-const dirs = readdirSync(galleryRoot).filter((d) =>
-  existsSync(join(galleryRoot, d, "graph.json"))
-);
+const dirs = JSON.parse(readFileSync(join(galleryRoot, "samples.json"), "utf8")).map(s => s.slug).sort();
 assert(dirs.length >= 4, `need gallery graphs, got ${dirs.length}`);
 const graphs = dirs.map((d) =>
   JSON.parse(readFileSync(join(galleryRoot, d, "graph.json"), "utf8"))
