@@ -106,6 +106,8 @@ const CASES = [
     graph([pic, ask("d", "yes?"), ask("e", "sure?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "pic.image > e.img1", "d.no > v.runIf", "e.yes > v.runIf"), "v", ([p], n) => n === 1 && said(p) === "typed"],
   ["a step without a text box takes one too",
     graph([pic, ask("d", "yes?"), node("v", "resize", { width: 4 })], "pic.image > d.img1", "pic.image > v.image", "d.yes > v.runIf"), "v", (_, n, got) => got.status === "done" && !!got.out.image],
+  ["the second and the third picture of a step open it like the first",
+    graph([node("m", "image", { model: "t/image", prompt: "a set", variations: "3" }), llm("a", { prompt: "side A" }), llm("v", { prompt: "typed" })], "m.picture2 > a.runIf", "m.picture3 > v.runIf", "a.text > v.system"), "v", (p, n, got) => n === 3 && p[0].n === 3 && got.status === "done"],
   ["and does not run on the other side",
     graph([pic, ask("d", "yes?"), node("v", "resize", {})], "pic.image > d.img1", "pic.image > v.image", "d.no > v.runIf"), "v", (_, n, got) => got.status === "skip" && !got.out.image],
   ["a step that was passed over passes that on, into an input",
@@ -158,7 +160,7 @@ function stub() {
   const lists = {
     "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }), chat("t/dear", { pricing: { prompt: 5000, completion: 5000 } }),
       chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
-    "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
+    "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_output_images: 4 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
       { id: "t/face", name: "face", object: "model", capabilities: { video_generation: true, video_to_video: true }, architecture: { modality: "image+video->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { task: { type: "string", enum: ["generate"], options: [{ value: "generate", label: "generate" }] } } } },
       { id: "t/jobs", name: "jobs", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, architecture: { modality: "text+image+audio->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {
@@ -194,7 +196,7 @@ function stub() {
     if (window.posts.at(-1).file_url) return json({ error: { message: "Unable to download the media URL (HTTP 403)." } }, 400);   // NanoGPT's own words, free of charge
     if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
     if (/chat/.test(path)) return json({ choices: [{ message: { content: "the answer", reasoning: "plan first\n```\n\nthen write" } }], usage: {} });
-    return json(/images/.test(path) ? { data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 } : { url: "https://media.test/sound.mp3", cost: 0 });
+    return json(/images/.test(path) ? { data: Array(window.posts.at(-1).n || 1).fill({ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }), cost: 0 } : { url: "https://media.test/sound.mp3", cost: 0 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
   // Which engine ran: the library's own runners are counted.

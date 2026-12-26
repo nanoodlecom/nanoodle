@@ -1,5 +1,5 @@
 // ---------- run only if ----------
-// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t().
+// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t() and wireOutput().
 // A wire into the port "runIf" of a step says whether the step runs, and nothing else: it brings no value and changes no
 // setting. It is open when something comes through it, and of several such wires one open wire is enough. The other wires
 // of the step keep their own rule beside it.
@@ -34,7 +34,7 @@ function planRoutes(links, order, find){
   const closed = (l, outOf)=>{
     if(skipped.has(l.from.node)) return true;
     const out = outOf(l.from.node), side = answers.has(l) && out?.decision?.branch;
-    return answers.has(l) ? /^(yes|no)$/.test(side) && side!==l.from.port : l.to.port==="runIf" && !!out && !String(out[l.from.port] ?? "").trim();
+    return answers.has(l) ? /^(yes|no)$/.test(side) && side!==l.from.port : l.to.port==="runIf" && !!out && !String(wireOutput(out, l.from.port) ?? "").trim();
   };
   return {
     // The wires that bring something, or null when the step is passed over.
