@@ -1477,7 +1477,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body input{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.35rem .5rem }
   .body input[type=checkbox]{ width:auto }
   .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
-  .body :is([data-unwired],[data-wired],[data-solid])[hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
+  .body :is([data-unwired],[data-wired],[data-solid],[data-placed])[hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
