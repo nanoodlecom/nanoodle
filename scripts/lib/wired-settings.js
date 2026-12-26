@@ -12,6 +12,7 @@ const SETTING_WIRES = {
   tts:"voice language speed response_format", transcribe:"language",
   trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
   llm:"temperature showThinking", resize:"width height",
+  lettering:"x y", vlettering:"x y",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
 function isSettingPort(type, port){
@@ -131,6 +132,7 @@ function wiredSettingDefs(type, base, it, fields){
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
   if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
   if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
+  if(/^v?lettering$/.test(type)) return [["x", "Left to right (%)"], ["y", "Top to bottom (%)"]].map(([port, label])=> ({ port, label, min:0, max:100, percent:true }));
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
   if(!OPTION_WIRES.test(type) || !it) return out;

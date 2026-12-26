@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
-import { engine, job, letter, linesFor } from "../vendor/lettering/lettering.mjs";
+import { engine, job, letter, linesFor, spotFor } from "../vendor/lettering/lettering.mjs";
 import * as card from "../vendor/lettering/card.mjs";
 import { loadEngine } from "./play-engine.mjs";
 
@@ -31,6 +31,20 @@ for (const finish of S.FINISHES) {
 ok(!same(S.draw({ mask: disc, width: 256, height: 256 }), S.draw({ mask: disc, width: 256, height: 256, swell: 6 })), "lettering can be drawn heavier");
 for (const [o, what] of [[{ mask: disc, finish: "glue" }, "unknown finish"], [{ mask: disc, width: 9000 }, "too large"], [{}, "nothing to draw"]]) { assert.throws(() => S.draw(o), RangeError, what); n++; }
 
+{ // ---- X and Y -----------------------------------------------------------------------------
+  for (const [x, y] of [[], ["", ""], [50, "50"], [null, undefined], ["left", {}]]) ok(spotFor(x, y) === null, "no spot, or the middle: " + [x, y]);
+  assert.deepEqual([spotFor(0, 100), spotFor("30", ""), spotFor(-20, "140%")], [{ x: 0, y: 1, w: .4, h: .4 }, { x: .3, y: .5, w: .4, h: .8 }, { x: 0, y: 1, w: .4, h: .4 }]); n++;
+  assert.deepEqual([spotFor(50, 60, 2048, 512), spotFor(60, 50, 512, 1024)].map((s) => [s.w, s.h].map((v) => +v.toFixed(3))), [[.95, .6], [.6, .9]]); n++; // the same margin on all sides of a picture that is no square
+  // Where the letters are: what differs from the plain cloth behind them. A wide word in a square picture.
+  const wide = { width: 200, height: 50, data: new Uint8Array(10000).fill(255) }, box = (x, y) => {
+    const p = S.draw({ mask: wide, finish: "inlay", width: 400, height: 400, background: { width: 4, height: 4, data: new Uint8Array(64).fill(255) }, clothColor: "#000000", spot: spotFor(x, y) }), b = [400, 400, 0, 0];
+    for (let i = 0; i < 160000; i++) if (p.data[i * 4] < 128) { const u = i % 400, v = i / 400 | 0; b[0] = Math.min(b[0], u); b[1] = Math.min(b[1], v); b[2] = Math.max(b[2], u + 1); b[3] = Math.max(b[3], v + 1); }
+    return { x: (b[0] + b[2]) / 8, y: (b[1] + b[3]) / 8, wide: b[2] - b[0], in: b[0] >= 38 && b[1] >= 38 && b[2] <= 362 && b[3] <= 362 };
+  }, near = (a, b) => Math.abs(a - b) < 1.2;
+  for (const [x, y] of [[50, 50], [50, 30], [35, 50], [30, 70], [65, 20], [70, 80]]) { const b = box(x, y); ok(near(b.x, x) && near(b.y, y) && b.in, `the middle of the word is at ${x}, ${y}: ${JSON.stringify(b)}`); }
+  for (const [x, y] of [[0, 0], [100, 100], [0, 100], [100, 0], [50, 0]]) { const b = box(x, y); ok(b.in && b.wide > 155 && Math.sign(b.x - 50) === Math.sign(x - 50) && Math.sign(b.y - 50) === Math.sign(y - 50), `at an edge the whole word is still in the picture: ${JSON.stringify(b)}`); }
+}
+
 // ---- letters become a shape ---------------------------------------------------------------
 const picture = (f) => { const d = new Uint8Array(200 * 200 * 4); for (let p = 0; p < 40000; p++) d.set(f(p % 200, p / 200 | 0), p * 4); return d; };
 { // an emoji among black letters: a yellow face with brown eyes
@@ -50,7 +64,7 @@ assert.throws(() => lines("x".repeat(121)), /too many letters/); assert.throws((
 // ---- registered everywhere ------------------------------------------------------------------
 ok(typeof letter === "function" && editor.split("vendor/lettering/lettering.mjs").length === 1 && editor.split('loadLettering("lettering")').length === 3 && editor.split('loadLettering("film")').length === 2, "the editor loads the modules through one loader");
 ok(/\n  lettering: \{\n    em:"[^"]+", title:"Lettering"/.test(editor) && /\n    lettering: \{\n      em:"[^"]+", title:"Lettering"/.test(player) && /lettering:'Lettering'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.lettering, "in the editor, the player, link previews and the icons");
-ok([editor, player].every((h) => h.includes('lettering:"text font finish color backgroundColor backing shape"')), "both accept the same wires");
+ok([editor, player].every((h) => h.includes('lettering:"text font finish x y color backgroundColor backing shape"')), "both accept the same wires");
 // Each font has its files, and the editor, the player and the drawing offer the same ones.
 const fonts = [...source.matchAll(/^  (\w+): \[[\d.]+, ("[^\]]+")\],$/gm)].map((m) => [m[1], JSON.parse("[" + m[2] + "]")]), offered = JSON.stringify(fonts.map(([k]) => [k, k[0].toUpperCase() + k.slice(1)]));
 ok(fonts.length === 8 && editor.includes(offered) && player.includes(offered), "the same eight fonts everywhere");
@@ -75,16 +89,19 @@ for (const s of [...spoken, "Couldn’t load Lettering. Check your connection an
   const asks = (g) => [...app.deriveInputs(g)].filter((i) => i.nodeId === "s").map((i) => i.label), label = (g) => app.deriveInputs(g).find((i) => i.nodeId === "u").label, sets = (g) => [...app.deriveSettings(g)].filter((i) => i.nodeId === "s").map((i) => i.field).join();
   assert.deepEqual(asks(graph()), ["Words"]); assert.deepEqual(asks(graph(["t", "text", "text"])), []); n += 2;
   assert.deepEqual([label(graph(["u", "image", "material"])), label(graph(["u", "image", "background"]))], ["Material", "Background"]); n++;
-  ok(sets(graph()) === "font,finish,color,backing,backgroundColor" && sets(graph(["u", "image", "material"])) === "font,finish,backing,backgroundColor", "a wired material hides its color");
-  ok(sets(graph(["u", "image", "background"])) === "font,finish,color,shape", "a wired background takes the place of its color and can lend its shape");
+  ok(sets(graph()) === "font,finish,x,y,color,backing,backgroundColor" && sets(graph(["u", "image", "material"])) === "font,finish,x,y,backing,backgroundColor", "a wired material hides its color");
+  ok(sets(graph(["u", "image", "background"])) === "font,finish,x,y,color,shape", "a wired background takes the place of its color and can lend its shape");
+  const shown = (...wires) => [...app.deriveSettings(graph(...wires))].filter((i) => i.nodeId === "s" && /^[xy]$/.test(i.field)).map((i) => i.when && [...i.when].join(" is "));
+  assert.deepEqual([shown(), shown(["u", "image", "background"])], [["backing is color", "backing is color"], [null, null]]); n++; // a see-through picture is no larger than its words
+  ok(sets(graph(["t", "text", "x"])) === "font,finish,y,color,backing,backgroundColor", "and a wired X is not asked for");
   ok(app.runRequirements(graph()).local === true, "it needs no key");
 }
 
 // ==== Video lettering ==========================================================================
 const film = read("vendor/lettering/film.mjs"), shared = read("vendor/lettering/card.mjs"), key = (s) => s.toLowerCase().replace(/[^a-z]/g, "");
 ok(/\n  vlettering: \{\n    em:"[^"]+", title:"Video lettering"/.test(editor) && /\n    vlettering: \{\n      em:"[^"]+", title:"Video lettering"/.test(player) && /vlettering:'Video lettering'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.vlettering, "in the editor, the player, link previews and the icons");
-const [wires, playerWires] = [editor, player].map((h) => h.match(/\bvlettering:"([a-zA-Z ]+)"/)[1]);
-ok(wires === playerWires && wires === "text font finish color backgroundColor size place start ending aspect duration", "both accept the same wires");
+const [wires, playerWires] = [editor, player].map((h) => h.match(/\bvlettering:"(text [a-zA-Z ]+)"/)[1]);
+ok(wires === playerWires && wires === "text font finish color backgroundColor size place x y start ending aspect duration", "both accept the same wires");
 // The card, its app and the drawing agree on every choice.
 const body = editor.slice(editor.indexOf("\n  vlettering: {"), editor.indexOf("\n  },", editor.indexOf("\n  vlettering: {"))), rows = player.slice(player.indexOf('vlettering:[{ f:"finish"'), player.indexOf('def:"#101522"'));
 const listed = (s) => s && JSON.stringify(JSON.parse(s).map((o) => [o].flat()).map(([v, l = v]) => [v, l]));
@@ -99,7 +116,7 @@ for (const [k, label] of shelf) ok(card.finishKey(label) === k && card.finishKey
 ok(card.finishKey() === "patch" && card.finishKey(" Northern Lights ") === "aurora", "nothing is Patch, and a name may be written freely");
 { // translations
   const said = [...film.matchAll(/new Error\("([^"]+)"\)/g), ...shared.matchAll(/"([A-Z][^"\n]{20,}\.)"/g)].map((m) => m[1]).filter((s) => /[ ’]/.test(s) && /\.$/.test(s)), looks = [...body.matchAll(/<(?:label|summary)>([^<]+)</g)].map((m) => m[1]);
-  ok(said.length > 5 && looks.length === 12, "found what the card says: " + [said.length, looks]);
+  ok(said.length > 5 && looks.length === 14, "found what the card says: " + [said.length, looks]);
   const options = [...body.matchAll(/\[\["[^\n]*?\]\]/g)].flatMap((m) => JSON.parse(m[0])).map(([, l]) => l).filter((l) => !/^\d+:\d+$/.test(l));
   for (const s of new Set([...said, ...looks, ...options, ...shelf.map(([, l]) => l), "Video lettering"])) {
     ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
@@ -201,8 +218,18 @@ ok(card.finishKey() === "patch" && card.finishKey(" Northern Lights ") === "auro
   const app = loadEngine(), graph = (...links) => app.materialize({ v: 1, nodes: [["u", "upload"], ["w", "vupload"], ["v", "vlettering"]].map(([id, type]) => ({ id, type, x: 0, y: 0, fields: {} })), links: links.map(([f, p, t], i) => ({ id: "l" + i, from: { node: f, port: p }, to: { node: "v", port: t } })) });
   const sets = (g) => [...app.deriveSettings(g)].filter((i) => i.nodeId === "v").map((i) => i.field).join();
   assert.deepEqual([...app.deriveInputs(graph())].filter((i) => i.nodeId === "v").map((i) => i.label), ["Words"]); n++;
-  ok(sets(graph()) === "finish,font,place,ending,size,start,aspect,duration,color,backgroundColor", "in the order of the card: " + sets(graph()));
-  ok(sets(graph(["w", "video", "video"])) === "finish,font,place,ending,size,start,aspect,color" && sets(graph(["u", "image", "background"])) === "finish,font,place,ending,size,start,aspect,duration,color", "a clip or a picture behind the words settles the rest");
+  ok(sets(graph()) === "finish,font,place,ending,size,start,x,y,aspect,duration,color,backgroundColor", "in the order of the card: " + sets(graph()));
+  ok(sets(graph(["w", "video", "video"])) === "finish,font,place,ending,size,start,x,y,aspect,color" && sets(graph(["u", "image", "background"])) === "finish,font,place,ending,size,start,x,y,aspect,duration,color", "a clip or a picture behind the words settles the rest");
   ok(app.runRequirements(graph()).local === true, "it needs no key");
+}
+{ // X and Y from a wire: one number, "30%" or 30. A percentage is still no length.
+  const { fillWiredSettings, isSettingPort } = vm.runInNewContext(read("scripts/lib/wired-settings.js") + "\n({ fillWiredSettings, isSettingPort })", { t: (s) => s, showWhenOK: () => true, videoMode: () => null }), kit = { base: () => [], known: true, it: null, elsewhere: () => false };
+  const read1 = (type, port, text) => { const fields = { x: "7", start: "7" }, { bad } = fillWiredSettings(type, fields, { [port]: text }, kit); return bad[port] || fields[port]; };
+  for (const type of ["lettering", "vlettering"]) {
+    ok(isSettingPort(type, "x") && isSettingPort(type, "y") && !isSettingPort(type, "place"), type + " has two settings a wire can fill");
+    assert.deepEqual(["30%", " 72.5\n", "**40 %**", "140", "-5", ""].map((s) => read1(type, "x", s)), ["30", "72.5", "40", "100", "0", ""]); n++;
+    for (const s of ["30, 70", "left"]) ok(read1(type, "y", s) === `Top to bottom (%) got “${s}” from its wire. Use one number from 0 to 100.`, "no place: " + s);
+  }
+  ok(/Use one number/.test(read1("trim", "start", "30%")) && read1("trim", "start", "30") === "30", "a percentage is no moment");
 }
 console.log(`✓ check-lettering: ${n} checks`);
