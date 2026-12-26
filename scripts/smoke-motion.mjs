@@ -318,6 +318,33 @@ async function journey(paid, particles = false) {
       await preview.click();
       await preview.waitFor({state:"visible", timeout:6000});
       assert.equal(await still(), meadow, "preview stops after one pass");
+      // Load a square image through the real input. Its green circle
+      // should sit inside the centered crop, under moving particles.
+      await page.locator('.node[data-id="photo"] [data-upfile]').setInputFiles(art);
+      await page.waitForFunction(()=>{
+        const c = document.querySelector("[data-particle-preview]");
+        const [r,g,b] = c.getContext("2d").getImageData(c.width/4,c.height*.14,1,1).data;
+        return g>210 && r<50 && b<50;
+      }, null, {timeout:5000});
+      const overlay = await still();
+      await preview.click();
+      await page.waitForFunction(first=>document.querySelector("[data-particle-preview]").toDataURL()!==first, overlay);
+      await card.getByRole("button", {name:"Stop preview"}).click();
+      assert.equal(await still(), overlay, "photo preview returns to the same composite");
+      await page.evaluate(()=>{
+        const photo = byId("photo");
+        delete photo.fields.image;
+        photo.fields.url = "https://unopened.invalid/photo.jpg";
+        rerenderNode(photo);
+      });
+      assert.ok(await card.locator("[data-play-particles]").isHidden(), "an unopened link waits for the user");
+      await page.evaluate(()=>{
+        const photo = byId("photo");
+        delete photo.fields.url;
+        rerenderNode(photo);
+      });
+      await preview.waitFor();
+      assert.equal(await still(), meadow, "clearing an optional photo restores the scene");
       assert.equal(asked.length, 0, "preview makes no model request");
       await particleFrames(page);
     } else if (!paid) {

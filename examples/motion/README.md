@@ -24,7 +24,7 @@ For a title card, connect **Particle backdrop → video** to **Video lettering �
 | Spiral galaxy (`galaxy`) | Stars orbit a bright core along two sweeping arms. | A spacecraft cutout on an orbit |
 | Neon rain (`rain`) | A train crosses the city as raindrops stir the reflections. | A street photo for just rain and splashes |
 
-- **Play preview** on the Particle backdrop card shows one pass without running the workflow. Choose **Stop preview** to return to the first frame. When a picture replaces the scene, use **Run** to see the composite.
+- **Play preview** on the Particle backdrop card shows one pass without running the workflow. Choose **Stop preview** to return to the first frame. Add a photo to **Image input** to preview the effect over it. A linked photo waits until you open it. Use **Run** for a background that another step generates.
 - Change **Pattern seed** (0–9999) to rearrange the particles. Keep the seed while changing **Density**, **Length** or **Particle loops** (1–4). Two loops in six seconds run twice as fast as one.
 - In **Animate 2D**, choose **Auto** for the whole scene. A background picture, **Sea** or **Solid** keeps its own scenery under the particles. Without a particle effect, Auto uses a solid color behind supplied art and a moving sea behind the built-in jellyfish.
 - **From plan** follows the motion plan’s `effect` setting, which defaults to `none`. Ask Motion director to “orbit through fireflies” or paste `{"path":"orbit","effect":"fireflies"}` into Motion plan. Pick another effect or **None** to override the plan locally.

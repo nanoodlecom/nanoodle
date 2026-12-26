@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readPlan, poseAt, readLayout, frameAt } from "../vendor/motion/plan.mjs";
-import { animate, blocked, runMotion } from "../vendor/motion/card.mjs";
+import { animate, blocked, particlePreview, runMotion } from "../vendor/motion/card.mjs";
 import { particleScenes, readParticles } from "../vendor/motion/particles.mjs";
 import { animationReady, readPicture } from "../vendor/media-tools/media-tools.mjs";
 import { loadEngine } from "./play-engine.mjs";
@@ -19,6 +19,12 @@ assert.deepEqual(readParticles({seed:0,density:"dense",cycles:"4"}, " Stars ", f
 assert.equal(readParticles({effect:"plan"}, null, false, "current").effect, "current");
 assert.equal(readParticles({effect:"none",seed:99999}, null, false, "stars"), null);
 assert.equal(readParticles({effect:"current"}, "fireflies", false, "stars").effect, "fireflies");
+for (const [aspect,width,height] of [["16:9",576,324],["9:16",180,320],["1:1",324,324]]) {
+  const { size } = particlePreview({aspect,duration:2.5}, "Cherry blossoms");
+  assert.deepEqual(size, { width, height, seconds:2.5, fps:24 });
+}
+assert.throws(()=>particlePreview({duration:0}), /length/);
+assert.throws(()=>particlePreview({aspect:"wide"}), /landscape/);
 const scenes = Object.entries(particleScenes).map(([id, scene]) => [id, scene.label]);
 for (const [id, label] of scenes) {
   const plan = readPlan({path:"orbit", effect:id});

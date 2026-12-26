@@ -10118,8 +10118,11 @@ function particleFields(n){
 }
 // Show the first frame until asked. One pass at the movie's own timing,
 // without running the graph, downloading a model or encoding a video.
-function particlePlayback(button, build, frames){
-  const ctx = button.querySelector("canvas").getContext("2d");
+function particlePlayback(button, { size, build }){
+  const canvas = button.querySelector("canvas"), frames = Math.round(size.fps * size.seconds);
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const ctx = canvas.getContext("2d");
   let draw, tick;
   function playing(on){
     button.toggleAttribute("data-playing", on);
@@ -10141,7 +10144,7 @@ function particlePlayback(button, build, frames){
     function render(now){
       // Rewiring or changing the scene replaces the handler.
       if(!button.isConnected || button.onclick!==toggle) return;
-      const frame = Math.max(0, Math.floor((now-start)*24/1000));
+      const frame = Math.max(0, Math.floor((now-start)*size.fps/1000));
       if(frame>=frames) return stop();
       if(frame!==last) draw(ctx, frame/frames);
       last = frame;
@@ -10154,30 +10157,32 @@ function particlePlayback(button, build, frames){
   button.onclick = toggle;
 }
 async function previewParticles(n){
-  const canvas = n.el.querySelector("[data-particle-preview]");
-  if(!canvas) return;
-  const button = canvas.parentElement;
-  const effect = wiredFieldValue(n, "effect") ?? n.fields.effect;
-  const { density, seed, aspect, cycles, duration } = n.fields;
-  // A picture replaces the scenery at run time. Avoid showing the wrong landscape.
-  if(graph.links.some(l=>l.to.node===n.id && l.to.port==="background" && !leftEmpty(byId(l.from.node)))){
-    button.hidden = true; button.onclick = null; delete canvas.dataset.pattern; return;
+  const button = n.el.querySelector("[data-play-particles]");
+  if(!button) return;
+  // Reuse the picture already on the input card. A link waiting for the
+  // user's click, a generated image or a branch has no safe preview yet.
+  const sources = graph.links.filter(l=>l.to.node===n.id && l.to.port==="background")
+    .map(l=>byId(l.from.node)).filter(src=>!leftEmpty(src));
+  const input = sources.length===1 && sources[0];
+  const photo = input?.type==="upload" ? input.el?.querySelector("[data-uprev] img") : null;
+  if(sources.length && !photo){
+    button.hidden = true; button.onclick = null; delete button._preview; return;
   }
-  const key = JSON.stringify([effect,density,seed,aspect,cycles,duration]);
-  if(canvas.dataset.pattern===key) return;
+  const effect = wiredFieldValue(n, "effect") ?? n.fields.effect;
+  const { density, seed, aspect, cycles, duration, color } = n.fields;
+  const key = JSON.stringify([effect,density,seed,aspect,cycles,duration,color]);
+  if(button._preview?.key===key && button._preview.photo===photo) return;
+  const request = button._preview = { key, photo };
   button.onclick = null;
-  canvas.dataset.pattern = key;
   try{
-    const { readParticles, makeParticles } = await import("./vendor/motion/particles.mjs");
-    if(canvas.dataset.pattern!==key || !canvas.isConnected) return;
-    const settings = readParticles({ effect, density, seed, cycles }, null, true);
-    const seconds = Number(duration==="" ? 5 : duration ?? 5);
-    if(!(seconds>=1 && seconds<=30)){ button.hidden = true; return; }
-    canvas.width = aspect==="9:16" ? 180 : aspect==="1:1" ? 324 : 576;
-    canvas.height = aspect==="9:16" ? 320 : 324;
-    particlePlayback(button, ()=>makeParticles(canvas.width, canvas.height, settings, false), Math.round(24*seconds));
+    const [motion] = await Promise.all([loadMotion(), photo?.decode()]);
+    if(button._preview!==request || !button.isConnected) return;
+    particlePlayback(button, motion.particlePreview(n.fields, effect, photo));
     button.hidden = false;
-  }catch{ button.hidden = true; } // Preflight explains invalid settings when run.
+  }catch{
+    // Ignore a superseded image decode. Preflight explains invalid settings at run time.
+    if(button._preview===request) button.hidden = true;
+  }
 }
 // Keep the user's settings for when a plan or a wired background is removed.
 function refreshMotionCard(n){
@@ -13763,16 +13768,17 @@ function mountUpload(n){
   redrawTexture(n);
   showPictureSize(n);
 }
-// The card's preview, and any Inpaint node brushing this wired picture: it can load its canvas right now, no run needed.
+// Refresh the input and any previews that can use the picture before a run.
 function showUploadImage(n){
   n.el.querySelector("[data-uprev]").innerHTML = `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>`;
   showPictureSize(n);
-  refreshInpaintsFrom(n);
+  refreshPicturePreviews(n);
 }
-function refreshInpaintsFrom(n){
+function refreshPicturePreviews(n, ready = true){
   for(const l of (graph.links||[])){
     const dn = l.from.node===n.id ? byId(l.to.node) : null;
-    if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
+    if(ready && dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
+    if(dn?.type==="particles" && dn.el && l.to.port==="background") previewParticles(dn);
   }
 }
 
@@ -15238,7 +15244,7 @@ function mountLink(n, kind, instead){
     catch(e){ if(current()) say(e.message, true); return; }
     if(!current()) return;
     draw(); refreshRunEstimate();
-    if(kind==="image"){ refreshInpaintsFrom(n); showPictureSize(n); }
+    if(kind==="image"){ refreshPicturePreviews(n); showPictureSize(n); }
   };
   const draw = ()=>{
     prev.innerHTML = linkPreview(n, kind);
@@ -15257,7 +15263,7 @@ function mountLink(n, kind, instead){
     if(!link){ delete n.fields.url; save(); rerenderNode(n); return; }
     instead?.();
     delete n.fields[kind]; n.fields.url = box.value = link;
-    draw(); save(); if(kind==="image") showPictureSize(n);
+    draw(); save(); if(kind==="image"){ refreshPicturePreviews(n, false); showPictureSize(n); }
     open();
   };
   box.addEventListener("change", use);
