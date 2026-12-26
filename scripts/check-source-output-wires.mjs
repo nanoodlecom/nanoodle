@@ -104,8 +104,8 @@ app.NODE_TYPES.vframes.run = async n => {
   assert.equal(n.fields.stride, "3");
   return {frame1:"frame-value"};
 };
-const wiredStride = app.materialize({nodes:[node("source", "text", {text:"3"}), node("frames", "vframes")],
-  links:[wire("source", "text", "frames", "stride")]});
+const wiredStride = app.materialize({nodes:[node("source", "text", {text:"3"}), node("file", "text", {text:"https://fixture.invalid/file"}), node("frames", "vframes")],
+  links:[wire("source", "text", "frames", "stride"), wire("file", "text", "frames", "video")]});
 assert.equal((await app.runGraph(wiredStride)).nodeErrors, 0);
 assert.equal(wiredStride.byId("frames").out.frame1, "frame-value");
 console.log("✓ player preserves malformed endpoints, diagnoses bad inputs, and still executes valid wired overrides");
