@@ -46,7 +46,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/stitched-cards.en.vtt"
+        "en": "updates-media/stitched-cards.en.vtt",
+        "es": "updates-media/stitched-cards.es.vtt",
+        "fr": "updates-media/stitched-cards.fr.vtt",
+        "de": "updates-media/stitched-cards.de.vtt",
+        "pt": "updates-media/stitched-cards.pt.vtt",
+        "ja": "updates-media/stitched-cards.ja.vtt"
       }
     },
     "i18n": {
