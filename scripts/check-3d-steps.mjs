@@ -237,10 +237,11 @@ async function browser() {
     });
     ok(await run(`JSON.stringify(byId("named").fields.modelOpts)`) === '{"view_right":"https://files.example.test/r.png","view_top":"https://files.example.test/t.png"}', "links typed for a view stay on the card");
     // All pictures of a set on one wire: a model that takes several in any order gets them all, any other the first.
-    const sets = { set: ["edit", { model: "t/edit", prompt: "a robot", variations: "3" }, { image: "photo" }], whole: ["model3d", { model: "meshy/v7.5" }, { image: "set.images" }], sides: ["model3d", { model: "tripo3d/v2.5" }, { image: "set.images" }], single: ["model3d", { model: "microsoft/moge-3" }, { image: "set.images" }] };
-    await four(sets, ["whole", "sides", "single"], ({ posts, cards }, at) => {
-      const got = posts.filter((b) => b.model !== "t/edit").map((b) => [b.model, typeof b.imageDataUrl, b.image_urls?.length].join()).sort().join(" ");
-      ok(got === "meshy/v7.5,undefined,3 microsoft/moge-3,string, tripo3d/v2.5,string,", "a list of pictures on one wire" + at + ": " + got + cards.whole.error);
+    const sets = { set: ["edit", { model: "t/edit", prompt: "a robot", variations: "3" }, { image: "photo" }], whole: ["model3d", { model: "meshy/v7.5" }, { image: "set.images" }], sides: ["model3d", { model: "tripo3d/v2.5" }, { image: "set.images" }], single: ["model3d", { model: "microsoft/moge-3" }, { image: "set.images" }],
+      painted: ["model3d", { model: "meshy/v7.5" }, { image: "photo", reference: "set.images" }], both: ["model3d", { model: "meshy/v7.5" }, { image: "set.images", reference: "set.images" }] };
+    await four(sets, ["whole", "sides", "single", "painted", "both"], ({ posts, cards }, at) => {
+      const got = posts.filter((b) => b.model !== "t/edit").map((b) => [b.model, typeof b.imageDataUrl, b.image_urls?.length, typeof b.texture_image_url, b.texture_image_urls?.map((x) => typeof x)].join()).sort().join(" ");
+      ok(got === "meshy/v7.5,string,,string, meshy/v7.5,undefined,3,undefined, meshy/v7.5,undefined,3,undefined,string microsoft/moge-3,string,,undefined, tripo3d/v2.5,string,,undefined,", "a list of pictures on one wire" + at + ": " + got + cards.whole.error);
     });
     ok(await run(`["whole", "sides", "single"].map((id) => takesSeveral(byId(id), "image")).join()`) === "true,false,false", "the wire for all pictures can only be drawn to a model that takes them");
     await load(refusedSteps);

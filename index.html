@@ -18987,8 +18987,9 @@ async function runGroup(seedIds, ctx){
         if(t.backgroundInput && videoTakesBackground(picked)) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="background") inp.background = wiredLink(l, graph.links, byId, wireValue);
         }
-        // A list of pictures goes whole to the steps that take several and to a custom endpoint. Any other input gets the first, as in the library.
-        for(const {from, to} of activeLinks) if(from.port==="images" && Array.isArray(inp[to.port]) && !imgRe?.test(to.port) && n.type!=="endpoint") inp[to.port] = inp[to.port][0];
+        // A list of pictures goes whole to the steps that take several, to a custom endpoint and to the extra inputs of a video step (withVideoWires
+        // takes what fits). Any other input gets the first, and so does each place of a model with one place per picture.
+        for(const {from, to} of activeLinks) if(from.port==="images" && Array.isArray(inp[to.port]) && n.type!=="endpoint" && !isVideoExtraPort(n.type, to.port) && (!imgRe?.test(to.port) || IMG_INPUT_ROLES[picked.fields.model])) inp[to.port] = inp[to.port][0];
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`
         // so endpointResolveTarget can join them onto the typed host. Stomping fields.url with
@@ -19015,7 +19016,7 @@ async function runGroup(seedIds, ctx){
             inp.model = typeof v==="string" ? v.trim() : v;
             continue;
           }
-          if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = v; continue; }
+          if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = [].concat(v)[0]; continue; }   // one picture, also from a list
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
             inp[l.to.port] = v;
             continue;

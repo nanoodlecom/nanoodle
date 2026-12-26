@@ -152,6 +152,9 @@ const CASES = [
   { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot2", "dot3", "wide"] } },
   { id: "first of them", type: "ivideo", fields: { model: "vidu-q4" }, wires: { image: "step:several:images" }, want: { imageDataUrl: "dot" } },
   { id: "patch the first", type: "inpaint", fields: { model: "pruna-ai/p-image/edit" }, wires: { image: "step:several:images", mask: "wide" }, want: { imageDataUrl: "dot" } },
+  { id: "wear the first", type: "edit", fields: { model: "bria/virtual-try-on" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "wide"] } },   // one place per picture
+  { id: "wear the first, wired", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "wide", image2: "step:several:images", model: "text:bria/virtual-try-on" }, want: { imageDataUrl: ["wide", "dot"] } },
+  { id: "all as references", type: "ivideo", fields: { model: "vidu-q4" }, wires: { image: "wide", ref1: "step:several:images" }, want: { imageDataUrl: "wide", reference_images: ["dot", "dot2", "dot3"] } },
   { id: "one of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:image" }, want: { imageDataUrl: "dot", n: 1 } },
   // Each picture has an output of its own as well. Edit and Inpaint make several too, and give the picked one first.
   { id: "edit set", type: "edit", fields: { model: "pruna-ai/p-image/edit", variations: "2", sel: 1 }, wires: { image: "step:several:picture3" }, want: { imageDataUrl: "dot3", n: 2 } },
