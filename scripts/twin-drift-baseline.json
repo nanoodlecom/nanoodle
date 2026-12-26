@@ -1,9 +1,9 @@
 {
   "_comment": "Baseline for scripts/check-twin-drift.mjs — the hand-maintained duplication between index.html and play.html. `count` is a RATCHET: extraction may lower it freely, new duplication may not raise it silently. Each `lines` entry is `<hash> <n in index.html> <n in play.html> <look-alikes in index.html> <look-alikes in play.html> <the line>`, where the hash is a 16-hex sha256 of the stripped line and the guard re-hashes the text to prove the two agree. The per-surface counts matter: a line that appears twice in one file can be edited in one place and still be present. The text matters: without it the guard cannot tell a real extraction from a line that both surfaces replaced with DIFFERENT text. The look-alike sets matter: they are the hashes of the lines that ALREADY resembled this one when the baseline was written, and without them the guard reads one of those as a `replacement` and fails a plain mirrored deletion. `-` means none. Do not hand edit this file. Refresh deliberately with: TWIN_DRIFT_UPDATE=1 node scripts/check-twin-drift.mjs Ranked extraction plan: docs/twin-drift.md",
-  "count": 2489,
-  "occurrencesIndexHtml": 2583,
-  "occurrencesPlayHtml": 2633,
-  "digest": "f8851b7cba60de23a4b83b22a565d58e",
+  "count": 2490,
+  "occurrencesIndexHtml": 2584,
+  "occurrencesPlayHtml": 2634,
+  "digest": "80e8b6d4d72de87abc540481c5c0183b",
   "lines": [
     "002720750bb5da1d 1 1 - - Emphasized (bright accent ring + ✓) but still clearly a button in the row, not a filled tag. */",
     "0032d4132e67eee1 1 1 - - if(mode===\"image\") return { data:[{ b64_json:\"<png-or-jpeg-base64>\" }] };",
@@ -1701,6 +1701,7 @@
     "b0ae024dab3f7547 1 1 - - if(url && !spec) throw new Error(it ? t(VOICE_REFUSED).replace(\"{model}\", ()=> name) : t(\"model unavailable — pick another\"));",
     "b0c9f3694cdc1453 1 2 - - <meta name=\"twitter:card\" content=\"summary_large_image\" />",
     "b0db0756ee982d49 1 1 - - function contentDataUrlWouldExceed(byteLength, mime){",
+    "b0e8cb9800f62298 1 1 - - if(new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error(\"request body is too large\");   // a sound that fits alone may not fit beside a long text",
     "b11be8f439ef342f 1 1 - - const audio = transcriptSource(inp, n.fields);",
     "b148e43f6f200b47 1 1 08abac8cfd7afae3 08abac8cfd7afae3 if(!source) return 'Wire to node \"' + dst + '\" references missing source node \"' + src + '\". Reconnect or remove the wire.';",
     "b14cdead7047c002 1 1 - - const isDocumentText = (n, links)=> links.some(l=> l.from.node===n.id && l.from.port===\"text\");",

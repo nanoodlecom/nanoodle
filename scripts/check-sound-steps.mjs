@@ -221,6 +221,8 @@ async function browser() {
       ["pulled", "extractaudio", { start: 0, length: "" }, { video: "clip" }], ["pulled2", "extractaudio", { start: 0, length: "" }, { video: "clip" }], hear("said", "t/plain", "pulled2:audio"),
       // A model that lists audio_url and modes ("cover" is out of range on purpose), and one that lists nothing ("short2").
       ["cover", "remix", { model: "t/modes", prompt: "cover", strength: 7, repainting_start: 5 }, { audio: "song" }], ["patch", "remix", { model: "t/modes", prompt: "patch", music_mode: "repaint", repainting_start: 5, repainting_end: 9 }, { audio: "song" }],
+      // A sound that fits, with a text that doesn't fit beside it and with one that does.
+      ["overfull", "remix", { model: "t/remix", prompt: "overfull " + "x".repeat(3.2e6) }, { audio: "minute" }], ["nearly", "remix", { model: "t/remix", prompt: "nearly " + "x".repeat(2e6) }, { audio: "minute" }],
       ["scored", "soundtrack", {}, { video: "clip", audio: "song" }],
       ["mute", "soundtrack", {}, { video: "clip", audio: "blocked" }], ["gone", "soundtrack", {}, { video: "clip", audio: "dead" }],
       // What went wrong, and something that helps: a file the browser can't download, a video too large to send, no sound, a 3D picture used as a video.
@@ -287,6 +289,8 @@ async function browser() {
       remix("cover", { model: "t/modes", audio_url, music_mode: "cover", strength: 1 });
       remix("patch", { model: "t/modes", audio_url, music_mode: "repaint", repainting_start: 5, repainting_end: 9 });
       remix("short2", { model: "t/remix", audio: "data:audio/wav;base64…" });
+      ok(!sends.some((s) => /^overfull/.test(s.body?.input)) && /too large to send/.test(view.overfull.error), "a sound and a text that are too large together are not sent" + say("overfull"));
+      ok(sends.filter((s) => /^nearly/.test(s.body?.input) && s.chars < 4.4 * 1024 * 1024).length === 1 && view.nearly.audio, "and still go out when they fit" + say("nearly"));
       ok(/^(blob|data):/.test(view.scored.video), "a linked song that downloads becomes the soundtrack" + say("scored"));
       if (where === "editor") ok(/couldn’t download this file/.test(view.stills.error) && /couldn’t download this file/.test(view.joined.error), "a video the browser can't download isn't blamed on NanoGPT" + say("stills") + say("joined"));
       ok(!/nano-gpt/i.test(view.stills.error + view.joined.error) && view.stills.error && view.joined.error, "a blocked video never blames NanoGPT" + say("stills") + say("joined"));
