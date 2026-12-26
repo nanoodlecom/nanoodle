@@ -5347,7 +5347,7 @@ function collectAudioParams(n){
   for(const f of fields){
     let v = n.fields[f.id];
     if(f.type==="boolean"){ if(v===true||v==="true") body[f.jsonKey]=true; continue; }
-    if(v==null || v==="") continue;
+    if(v==null || String(v).trim()==="") continue;   // words made of spaces are none
     if(f.appliesTo==="cat:multiplier"){   // Samples → a number under the catalog's wire key; omit the default (the API bills that when absent)
       const num = Math.round(Number(v)); if(!isFinite(num) || !(f.options||[]).includes(String(num))) continue;
       if(String(num)!==String(f.default)) body[f.jsonKey] = num;
@@ -7371,7 +7371,8 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 /* ---------- inputs that need a public link ----------
    NanoGPT opens some files itself, so those inputs take a link and no file. */
 // An optional input that was left empty brings nothing, so its wires don't count.
-const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
+const leftEmpty = (src)=> !!src && /^([avdm]?upload|text)$/.test(src.type) && optNode(src) && (src.type==="text" ? !String(src.fields.text ?? "").trim()
+  : !["image", "audio", "video", "document", "model", "modelFile", "texture", "url"].some(k=> src.fields[k]));
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
 // made(step), if given: true for one whose result counts as a file too.
 function givesFile(src, links, byId, made){
@@ -7467,8 +7468,16 @@ function meshProblem(n, links, byId){
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
 function lyricsProblem(n, links, byId){
-  if(!/^(music|remix)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
-  try{ assertGenerateSongLyrics(n.fields.model, n.fields.lyrics); return ""; }catch(e){ return e.message; }
+  if(!/^(music|remix|tts)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
+  try{ assertGenerateSongLyrics(n.fields.model, n.type==="tts" ? "" : n.fields.lyrics); return ""; }catch(e){ return e.message; }   // Speech has no box for them
+}
+// An Edit without words, on a model that needs them, or "". takesNone: its model works from the picture alone. A wire counts as words,
+// unless it comes from a Text that is blank and stays so.
+function editWordsProblem(n, takesNone, links, byId){
+  if(n.type!=="edit" || takesNone || promptOptional(n.fields)) return "";
+  const from = links.filter(l=> l.to.node===n.id && l.to.port==="prompt").map(l=> byId(l.from.node)).filter(src=> !leftEmpty(src));
+  const blank = (src)=> src?.type==="text" && !String(src.fields.text ?? "").trim() && !links.some(l=> l.to.node===src.id);
+  return (from.length ? from.every(blank) : !String(n.fields.prompt ?? "").trim()) ? t("no edit instruction") : "";
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
 // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.
@@ -8587,7 +8596,7 @@ function withEffectiveModel(n){
 // The card as Run will find it, or null when an earlier step still has to name the model. Its waits are the options that an
 // earlier step still has to write.
 function plannedModel(n){
-  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l));
+  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l) && !(n.type==="model3d" && meshSource(l)));   // a 3D file names no model
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
   if(links.length && !known) return null;
@@ -12227,6 +12236,7 @@ function refusedWire(n, port){
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
     if(port==="reference") ok = !!it.reference;
+    else if(port==="model") ok = !!model3dInputMods(it.id).mesh || !graph.links.some(l=> l.to.node===n.id && l.to.port==="model" && meshSource(l));   // a text there names the model
     else if(port!=="image" && images.re.test(port)){ ok = images.capable; cap = images.cap; }   // "image" itself stays on a text model: the card says it is ignored
   }
   else if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
@@ -12236,7 +12246,7 @@ function refusedWire(n, port){
   else if(ty.documentInput && port==="document") ok = modelSupportsDocument(n);
   else if(ty.fileInputs?.includes(port)) ok = !!musicFileKey(it.params, port);
   else if(modelVideoPort(n, port)) cap = videoPortCap(n.type, it, n.fields.modelOpts, port);
-  return wireRefusal(ok ? cap : 0, port, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
+  return wireRefusal(ok ? cap : 0, port, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
 function missingVideoInput(n){
@@ -12255,7 +12265,7 @@ function missingVideoInput(n){
 function stepProblem(n, card){
   if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card));
   const problem = card ? cardProblem(card) : linkProblem(n, null, graph.links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
-  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId)) : "";
+  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId) || editWordsProblem(card, takesNoPrompt(card.fields.model), graph.links, byId)) : "";
 }
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
@@ -19209,7 +19219,7 @@ function warnGifUnknownCost(){
 // Run every idle group at once (busy ones keep going untouched).
 // No key needed: runGroup falls back to the sample run (DEMO_CTX) when signed out.
 function missingRequiredPrompt(n){
-  const feeds = port=>graph.links.some(l=>l.to.node===n.id && l.to.port===port);
+  const feeds = port=>graph.links.some(l=>l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
   if(n.type==="text") return !optNode(n) && !String(n.fields.text || "").trim() ? "text" : "";
   if(String(n.fields.prompt || "").trim() || feeds("prompt")) return "";
   if(n.type==="model3d"){

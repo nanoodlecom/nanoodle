@@ -35,7 +35,7 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "cardProblem", "stepProblem", "misplacedModel", "passesFilter", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "cardProblem", "stepProblem", "takesNoPrompt", "misplacedModel", "passesFilter", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
   .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + runRules + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
@@ -79,7 +79,7 @@ function makeWorld(len, failFirst) {
   const nodes = {}, ids = [];
   for (let i = 0; i < len; i++) {
     const id = "n" + i; ids.push(id);
-    nodes[id] = { id, type: i === 0 ? "img" : "edit", fields: {}, out: i === 0 ? { image: "STALE_PRIOR_RUN" } : {}, el: elStub() };
+    nodes[id] = { id, type: i === 0 ? "img" : "edit", fields: { prompt: "brighter" }, out: i === 0 ? { image: "STALE_PRIOR_RUN" } : {}, el: elStub() };
   }
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -465,8 +465,8 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -547,8 +547,8 @@ for (const [endpoint, edit, expected] of [
   const cHold = new Promise((r) => { releaseC = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: { image: "PRIOR_A" }, el: elStub(), _sig: 0 },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -590,8 +590,8 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -641,7 +641,7 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {};
   const NODE_TYPES = {
@@ -683,8 +683,8 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: { image: "STALE_PRIOR" }, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {

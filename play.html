@@ -16792,6 +16792,7 @@ window.NoodleApp = (function () {
   "product":{es:"producto",fr:"produit",de:"Produkt",pt:"produto",ja:"商品"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This model needs “{port}”. Connect it or pick another model.":{es:"Este modelo necesita «{port}». Conéctalo o elige otro modelo.",fr:"Ce modèle a besoin de « {port} ». Connectez-le ou choisissez un autre modèle.",de:"Dieses Modell braucht „{port}“. Verbinde es oder wähle ein anderes Modell.",pt:"Este modelo precisa de “{port}”. Conecte-o ou escolha outro modelo.",ja:"このモデルには「{port}」が必要です。接続するか、別のモデルを選んでください。"},
+  "no edit instruction":{es:"sin instrucción de edición",fr:"aucune instruction de modification",de:"keine Bearbeitungsanweisung",pt:"sem instrução de edição",ja:"編集指示なし"},
   "Edit instruction":{es:"Instrucción de edición",fr:"Consigne de retouche",de:"Bearbeitungsanweisung",pt:"Instrução de edição",ja:"編集の指示"},
   "Edit instruction (optional)":{es:"Instrucción de edición (opcional)",fr:"Consigne de retouche (facultatif)",de:"Bearbeitungsanweisung (optional)",pt:"Instrução de edição (opcional)",ja:"編集の指示（任意）"},
   "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.":{es:"{node}: nanoodle no puede enviar «{port}» a {model}. Quita ese cable o elige otro modelo.",fr:"{node} : nanoodle ne peut pas envoyer « {port} » à {model}. Retirez ce fil ou choisissez un autre modèle.",de:"{node}: nanoodle kann „{port}“ nicht an {model} senden. Entferne die Verbindung oder wähle ein anderes Modell.",pt:"{node}: nanoodle não consegue enviar “{port}” para {model}. Remova esse fio ou escolha outro modelo.",ja:"{node}: nanoodle は「{port}」を {model} に送れません。ワイヤーを外すか、別のモデルを選んでください。"},
@@ -18096,7 +18097,8 @@ window.NoodleApp = (function () {
   /* ---------- inputs that need a public link ----------
      NanoGPT opens some files itself, so those inputs take a link and no file. */
   // An optional input that was left empty brings nothing, so its wires don't count.
-  const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
+  const leftEmpty = (src)=> !!src && /^([avdm]?upload|text)$/.test(src.type) && optNode(src) && (src.type==="text" ? !String(src.fields.text ?? "").trim()
+    : !["image", "audio", "video", "document", "model", "modelFile", "texture", "url"].some(k=> src.fields[k]));
   // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
   // made(step), if given: true for one whose result counts as a file too.
   function givesFile(src, links, byId, made){
@@ -18192,8 +18194,16 @@ window.NoodleApp = (function () {
   // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
   const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
   function lyricsProblem(n, links, byId){
-    if(!/^(music|remix)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
-    try{ assertGenerateSongLyrics(n.fields.model, n.fields.lyrics); return ""; }catch(e){ return e.message; }
+    if(!/^(music|remix|tts)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
+    try{ assertGenerateSongLyrics(n.fields.model, n.type==="tts" ? "" : n.fields.lyrics); return ""; }catch(e){ return e.message; }   // Speech has no box for them
+  }
+  // An Edit without words, on a model that needs them, or "". takesNone: its model works from the picture alone. A wire counts as words,
+  // unless it comes from a Text that is blank and stays so.
+  function editWordsProblem(n, takesNone, links, byId){
+    if(n.type!=="edit" || takesNone || promptOptional(n.fields)) return "";
+    const from = links.filter(l=> l.to.node===n.id && l.to.port==="prompt").map(l=> byId(l.from.node)).filter(src=> !leftEmpty(src));
+    const blank = (src)=> src?.type==="text" && !String(src.fields.text ?? "").trim() && !links.some(l=> l.to.node===src.id);
+    return (from.length ? from.every(blank) : !String(n.fields.prompt ?? "").trim()) ? t("no edit instruction") : "";
   }
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
   // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.
@@ -21014,7 +21024,7 @@ function imgExtra(n){
         continue;
       }
       if(f.type==="boolean"){ if(v===true||v==="true") body[key]=true; continue; }
-      if(v==null || v==="") continue;
+      if(v==null || String(v).trim()==="") continue;   // words made of spaces are none
       if(f.applies==="cat:language" && sp && sp.language && Array.isArray(sp.language.values) && sp.language.values.length && (v===sp.language.default || sp.language.values.indexOf(v)<0)) continue; // the default, or a leftover ISO/label not in this model's catalog enum (Qwen wants English, not en)
       // Yue2 catalogs the file type as output_format. response_format is ignored, so wav/flac came back mp3.
       if(f.id==="response_format" && sp && sp.upload_audio_format && Array.isArray(sp.upload_audio_format.options)){   // Mirelo SFX 2.0: wav/mp3/aac/flac, default wav
@@ -24777,10 +24787,11 @@ const PROMPT_CAPS = {
   // The step with that model and the texts that are sure to reach its settings. Its waits are the options that an earlier step still
   // has to write (twin of what the editor's plannedModel returns).
   async function plannedStep(graph, n, model){
-    if(!model || typeof isSettingPort!=="function" || !graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return n;
+    const settings = typeof isSettingPort==="function" && graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port));
+    if(!model || !settings && model===n.fields.model) return n;
     const rn = { ...n, fields:{ ...n.fields, model } };
     if(model!==n.fields.model) await fitWiredModel(rn, n.fields.model);
-    return settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model));
+    return settings ? settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model)) : rn;
   }
   async function assertReadsDocuments(id){
     if(await chatModelCan(id, "pdf_upload")) return;
@@ -24949,7 +24960,7 @@ const PROMPT_CAPS = {
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));
     return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label, n.fields) : "")
-      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId)));
+      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId) || editWordsProblem(n, takesNoPrompt(m), links, byId)));
   }
   const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note, n.fields);
   async function modelAllowsBackground(model){

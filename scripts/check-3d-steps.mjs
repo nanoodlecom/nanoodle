@@ -238,6 +238,11 @@ async function browser() {
     ok(await run(`JSON.stringify(byId("named").fields.modelOpts)`) === '{"view_right":"https://files.example.test/r.png","view_top":"https://files.example.test/t.png"}', "links typed for a view stay on the card");
     await load(refusedSteps);
     for (const [id, [, why]] of Object.entries(refused)) { got = await run(`playSteps(["${id}"], "0")`); ok(!got.posts.length && why.test(got.cards[id].error), `the ${id} step stops before it is paid for: ` + got.cards[id].error); }
+    // A 3D file for a model that takes none stops the run before the text in front of it is paid for. An empty optional 3D input is no file.
+    await four({ write: ["llm", { model: "t/chat", prompt: "write" }], file: step("meshy/relief", { model: "mesh", image: "photo", prompt: "write.text" }) }, ["file"], ({ posts, cards: { file } }, at) =>
+      ok(!posts.length && /can’t send “3D input” to .*Relief\. Remove that wire/.test(file.error), "a 3D file that the model can't take stops the run before anything is paid" + at + JSON.stringify([posts.length, file.error])));
+    await four({ none: ["mupload", { optional: true }], flat: step("speridlabs/idol/max", { model: "none.model", image: "photo" }) }, ["flat"], ({ posts, cards: { flat } }, at) =>
+      ok(posts.length === 1 && flat.status === "done", "an empty optional 3D input stops nothing" + at + JSON.stringify([posts.length, flat.error])));
     await load({ three: views.three }); await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);
     ok(await run(`graph.links.map((l) => l.to.port).sort().join()`) === "image,image3", "taking out one side leaves the others in their places");
 

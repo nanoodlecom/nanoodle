@@ -238,6 +238,10 @@ function loadHelpers(src) {
   if ("lyrics" in bgm) fail(`editor collectAudioParams: BGM must omit empty lyrics, got ${JSON.stringify(bgm)}`);
   else ok("editor collectAudioParams: BGM omits empty lyrics");
 
+  const spaces = ctx.collectAudioParams({ type: "music", fields: { model: BGM, prompt: "lofi rain", lyrics: " \n" } });
+  if ("lyrics" in spaces) fail(`editor collectAudioParams: lyrics made of spaces must be left out, got ${JSON.stringify(spaces)}`);
+  else ok("editor collectAudioParams: lyrics made of spaces are left out");
+
   threw = null;
   try { ctx.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, prompt: "cinematic choir" } }); }
   catch (e) { threw = e; }
@@ -317,6 +321,12 @@ async function runMusic(fields) {
   else if (!/needs Lyrics/.test(err.msg) || !/Generate BGM/.test(err.msg))
     fail(`play: node error unhelpful: ${JSON.stringify(err.msg)}`);
   else ok("play: generate-song with no lyrics shows the real requirement");
+}
+
+{
+  const { posts } = await runMusic({ model: BGM, prompt: "upbeat pop", lyrics: "  " });
+  if (posts.length !== 1 || "lyrics" in posts[0].body) fail(`play: lyrics made of spaces must be left out: ${JSON.stringify(posts.map((p) => p.body))}`);
+  else ok("play: lyrics made of spaces are left out");
 }
 
 {
