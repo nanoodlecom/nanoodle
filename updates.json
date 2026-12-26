@@ -51,6 +51,24 @@
     }
   },
   {
+    "date": "2026-12-26",
+    "text": "Send the last train home through neon rain. Press Open workflow, then Run for a silent six-second MP4 loop. Drop a photo of your street into Image input to watch the rain fall there, or preview all seven scenes on Particle backdrop. No sign-in or credits needed.",
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA1WQy2rEMAxF_-WutZi0JbT6ldKFJ1amZhzL-NE2BP97cRNoZiUEV-dwteELPBCCWsng9w3OghE_tSgIZY0CRo1ejQXhB_xyIaz7-AY_P10IsxNvM3iDxuI0GA8uqUprdPBm55d_XDSpuMlLPojjI_L1AWlrMh0KxgiCyVGmAsYw8hsIVkJ2ZQVjEetqt2SR7hxAmNY_zb7IPO-nybiA1j4I3oX7qfbVZAFhTrp0dX_K6RlRU792i7kJGqHoKXQ0PDJXM91vSWuw3dN-AXR1Xq5mAQAA",
+    "media": {
+      "src": "updates-media/last-train-home.mp4",
+      "poster": "updates-media/last-train-home.webp",
+      "w": 768,
+      "h": 432
+    },
+    "i18n": {
+      "es": "Haz que el último tren cruce la ciudad bajo la lluvia de neón. Pulsa Abrir flujo y luego Ejecutar para crear un bucle de seis segundos en MP4 sin sonido. Arrastra una foto de tu calle a Entrada de imagen para ver llover allí o prueba las siete escenas en Fondo de partículas. Sin cuenta ni créditos.",
+      "fr": "Faites rouler le dernier train sous une pluie de néons. Cliquez sur Ouvrir le workflow puis sur Exécuter pour créer une boucle de six secondes en MP4 muet. Déposez une photo de votre rue dans Entrée image pour y voir tomber la pluie ou essayez les sept scènes de Fond de particules. Sans compte ni crédits.",
+      "de": "Schick den letzten Zug durch den Neonregen. Klicke auf „Workflow öffnen“ und dann auf „Ausführen“. Du erhältst einen sechssekündigen Loop als MP4 ohne Ton. Zieh ein Foto deiner Straße in die Bildeingabe und lass es dort regnen oder probiere alle sieben Szenen im Partikelhintergrund aus. Ohne Konto oder Guthaben.",
+      "pt": "Faça o último trem atravessar a cidade sob a chuva de neon. Clique em Abrir fluxo e depois em Executar para criar um loop de seis segundos em MP4 sem som. Arraste uma foto da sua rua para Entrada de imagem e veja a chuva cair ali ou experimente as sete cenas em Fundo de partículas. Sem conta nem créditos.",
+      "ja": "終電がネオンの雨の中を走るループ動画を作れます。「ワークフローを開く」を押し、「実行」を押すと、6秒間のループ動画が音声なしのMP4で完成します。「画像入力」に近所の通りの写真をドロップすると、その通りに雨が降ります。「パーティクル背景」では全7種類のシーンをプレビューできます。ログインもクレジットも不要です。"
+    }
+  },
+  {
     "date": "2026-12-25",
     "text": "🧵 Two stitched cards, one week apart — Nano Maxi made a Christmas card and its New Year 2027 sequel for Grandma Ines from two cloths drawn free in the browser. Texture maker draws the red woven cloth and the blue corduroy sky for free; Gemini 3.8 Flash turns three personal lines — three hens, dominoes, a porch light left on — into two briefs (about $0.002 in all), and Nano Banana 3 stitches the Christmas card from both cloths ($0.039), then edits that same card into the sequel a week later ($0.041): same coop, same hens, same snowman, now melted into a puddle and wearing a party hat, with fireworks in gold thread and the hens celebrating a winning domino chain. $0.082 for the pair. One flaw to spot: the second card added a comma nobody asked for. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/cozy-stitched-christmas-and-new-year-2027-cards-from-two-free-browser-cloths-008",
     "media": {
