@@ -16343,12 +16343,16 @@ window.NoodleApp = (function () {
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
   "From plan":{es:"Según el plan",fr:"Selon le plan",de:"Aus dem Plan",pt:"Conforme o plano",ja:"プランに従う"},
-  "Set the motion plan effect to none, fireflies, current or stars.":{es:"Elige none, fireflies, current o stars como efecto del plan de movimiento.",fr:"Choisissez none, fireflies, current ou stars comme effet du plan de mouvement.",de:"Wähle im Bewegungsplan none, fireflies, current oder stars als Effekt.",pt:"Escolha none, fireflies, current ou stars como efeito do plano de movimento.",ja:"モーションプランの effect には none、fireflies、current、stars のいずれかを指定してください。"},
+  "Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.":{es:"Elige none, fireflies, current, stars, aurora, petals, galaxy o rain como efecto del plan de movimiento.",fr:"Choisissez none, fireflies, current, stars, aurora, petals, galaxy ou rain comme effet du plan de mouvement.",de:"Wähle im Bewegungsplan none, fireflies, current, stars, aurora, petals, galaxy oder rain als Effekt.",pt:"Escolha none, fireflies, current, stars, aurora, petals, galaxy ou rain como efeito do plano de movimento.",ja:"モーションプランの effect には none、fireflies、current、stars、aurora、petals、galaxy、rain のいずれかを指定してください。"},
   "Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.":{es:"Usa un plan de movimiento con path, x, y, size, travel, tilt, cycles, trail, effect o points.",fr:"Utilisez un plan de mouvement avec path, x, y, size, travel, tilt, cycles, trail, effect ou points.",de:"Nutze einen Bewegungsplan mit path, x, y, size, travel, tilt, cycles, trail, effect oder points.",pt:"Use um plano de movimento com path, x, y, size, travel, tilt, cycles, trail, effect ou points.",ja:"モーションプランには path、x、y、size、travel、tilt、cycles、trail、effect、points が使えます。"},
   "Particle backdrop":{es:"Fondo de partículas",fr:"Fond de particules",de:"Partikelhintergrund",pt:"Fundo de partículas",ja:"パーティクル背景"},
   "Particles":{es:"Partículas",fr:"Particules",de:"Partikel",pt:"Partículas",ja:"パーティクル"},
   "Silk current":{es:"Corriente de seda",fr:"Courant de soie",de:"Seidenstrom",pt:"Corrente de seda",ja:"絹の流れ"},
   "Star trails":{es:"Estelas de estrellas",fr:"Traînées d’étoiles",de:"Sternspuren",pt:"Rastros de estrelas",ja:"星の軌跡"},
+  "Aurora lake":{es:"Lago de auroras",fr:"Aurore sur le lac",de:"Nordlicht am See",pt:"Aurora no lago",ja:"湖のオーロラ"},
+  "Cherry blossoms":{es:"Flores de cerezo",fr:"Fleurs de cerisier",de:"Kirschblüten",pt:"Flores de cerejeira",ja:"桜吹雪"},
+  "Spiral galaxy":{es:"Galaxia espiral",fr:"Galaxie spirale",de:"Spiralgalaxie",pt:"Galáxia espiral",ja:"渦巻銀河"},
+  "Neon rain":{es:"Lluvia de neón",fr:"Pluie de néons",de:"Neonregen",pt:"Chuva de neon",ja:"ネオンの雨"},
   "Density":{es:"Densidad",fr:"Densité",de:"Dichte",pt:"Densidade",ja:"密度"},
   "Sparse":{es:"Baja",fr:"Faible",de:"Gering",pt:"Baixa",ja:"少なめ"},
   "Medium":{es:"Media",fr:"Moyenne",de:"Mittel",pt:"Média",ja:"標準"},
@@ -16356,7 +16360,7 @@ window.NoodleApp = (function () {
   "None":{es:"Ninguno",fr:"Aucun",de:"Keine",pt:"Nenhum",ja:"なし"},
   "Particle loops":{es:"Ciclos de partículas",fr:"Boucles des particules",de:"Partikelschleifen",pt:"Ciclos de partículas",ja:"パーティクルのループ回数"},
   "Pattern seed":{es:"Semilla del patrón",fr:"Graine du motif",de:"Startwert des Musters",pt:"Semente do padrão",ja:"パターンのシード値"},
-  "Choose fireflies, current or stars for the particles.":{es:"Elige fireflies, current o stars para las partículas.",fr:"Choisissez fireflies, current ou stars pour les particules.",de:"Wähle für die Partikel fireflies, current oder stars.",pt:"Escolha fireflies, current ou stars para as partículas.",ja:"パーティクルには fireflies、current、stars のいずれかを選んでください。"},
+  "Choose fireflies, current, stars, aurora, petals, galaxy or rain for the particles.":{es:"Elige fireflies, current, stars, aurora, petals, galaxy o rain para las partículas.",fr:"Choisissez fireflies, current, stars, aurora, petals, galaxy ou rain pour les particules.",de:"Wähle für die Partikel fireflies, current, stars, aurora, petals, galaxy oder rain.",pt:"Escolha fireflies, current, stars, aurora, petals, galaxy ou rain para as partículas.",ja:"パーティクルには fireflies、current、stars、aurora、petals、galaxy、rain のいずれかを選んでください。"},
   "Choose light, medium or dense for the particles.":{es:"Elige light, medium o dense para la densidad de las partículas.",fr:"Choisissez light, medium ou dense pour la densité des particules.",de:"Wähle für die Partikeldichte light, medium oder dense.",pt:"Escolha light, medium ou dense para a densidade das partículas.",ja:"パーティクルの密度には light、medium、dense のいずれかを選んでください。"},
   "Choose 1 to 4 whole particle loops.":{es:"Elige un número entero de ciclos de partículas del 1 al 4.",fr:"Choisissez un nombre entier de boucles de particules entre 1 et 4.",de:"Wähle für die Partikelschleifen eine ganze Zahl von 1 bis 4.",pt:"Escolha um número inteiro de ciclos de partículas de 1 a 4.",ja:"パーティクルのループ回数は 1〜4 の整数で指定してください。"},
   "Set the pattern seed to a whole number from 0 to 9999.":{es:"Usa un número entero del 0 al 9999 como semilla del patrón.",fr:"Donnez à la graine du motif un nombre entier entre 0 et 9999.",de:"Gib für den Startwert des Musters eine ganze Zahl von 0 bis 9999 ein.",pt:"Use um número inteiro de 0 a 9999 como semente do padrão.",ja:"パターンのシード値は 0〜9999 の整数で指定してください。"},
@@ -24949,7 +24953,7 @@ const PROMPT_CAPS = {
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material", cloth:true },
               { f:"backgroundColor", label:"Background color", kind:"color", def:"#101522", unless:"video background" }],
     particles: [
-      { f:"effect", label:"Particles", kind:"select", options:[["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"]], def:"fireflies" },
+      { f:"effect", label:"Particles", kind:"select", options:[["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"],["aurora","Aurora lake"],["petals","Cherry blossoms"],["galaxy","Spiral galaxy"],["rain","Neon rain"]], def:"fireflies" },
       { f:"density", label:"Density", kind:"select", options:[["light","Sparse"],["medium","Medium"],["dense","Dense"]], def:"medium" },
       { f:"cycles", label:"Particle loops", kind:"number", min:1, max:4, step:"1", def:"1" },
       { f:"seed", label:"Pattern seed", kind:"number", min:0, max:9999, step:"1", def:"1" },
@@ -24961,7 +24965,7 @@ const PROMPT_CAPS = {
       { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
       { f:"backdrop", label:"Background", kind:"select", options:[["auto","Auto"],["sea","Sea"],["solid","Solid"]], def:"auto", unless:"background" },
       { f:"color", label:"Background color", kind:"color", def:"#101522", unless:"background", when:["backdrop","solid"] },
-      { f:"effect", label:"Particles", kind:"select", options:[["plan","From plan"],["none","None"],["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"]], def:"plan" },
+      { f:"effect", label:"Particles", kind:"select", options:[["plan","From plan"],["none","None"],["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"],["aurora","Aurora lake"],["petals","Cherry blossoms"],["galaxy","Spiral galaxy"],["rain","Neon rain"]], def:"plan" },
       { f:"density", label:"Density", kind:"select", options:[["light","Sparse"],["medium","Medium"],["dense","Dense"]], def:"medium", when:["effect",true] },
       { f:"cycles", label:"Particle loops", kind:"number", min:1, max:4, step:"1", def:"1", when:["effect",true] },
       { f:"seed", label:"Pattern seed", kind:"number", min:0, max:9999, step:"1", def:"1", when:["effect",true] }],
@@ -26415,6 +26419,10 @@ const PROMPT_CAPS = {
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
     if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
+    if(it.field==="effect" && (it.node.type==="particles" || it.node.type==="animate2d") && typeof cur==="string"){
+      const value = cur.trim().toLowerCase();
+      cur = it.options.find(([id,label])=>id===value || label.toLowerCase()===value)?.[0] ?? cur;
+    }
     const link = takesLink(it) && linkOf(it);
     let ctrl, ownLabel = false;
     if(it.kind==="textarea" || separator){
@@ -26470,7 +26478,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -29564,7 +29572,7 @@ function packFilm(film, card, files){
 // The app runs in a sandbox or from a file. Carry the same motion modules
 // as a plain script. The director's Patchling bundle only travels with a director.
 async function loadMotionPack(){
-  const parts = await Promise.all(["plan","director","sea","meadow","current","stars","particles","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
+  const parts = await Promise.all(["plan","director","sea","meadow","current","stars","aurora","petals","galaxy","rain","particles","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
   const plain = source=>source.replace(/^import .+;$/gm, "").replace(/^export \{.+;$/gm, "").replace(/^export /gm, "");
   return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion };\n})();";
 }

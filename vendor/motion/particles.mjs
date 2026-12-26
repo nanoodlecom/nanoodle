@@ -2,8 +2,20 @@
 import { makeMeadow } from "./meadow.mjs";
 import { makeCurrent } from "./current.mjs";
 import { makeStars } from "./stars.mjs";
+import { makeAurora } from "./aurora.mjs";
+import { makePetals } from "./petals.mjs";
+import { makeGalaxy } from "./galaxy.mjs";
+import { makeRain } from "./rain.mjs";
 
-const particleArtists = { fireflies: makeMeadow, current: makeCurrent, stars: makeStars };
+export const particleScenes = {
+  fireflies: { label:"Fireflies", make:makeMeadow },
+  current: { label:"Silk current", make:makeCurrent },
+  stars: { label:"Star trails", make:makeStars },
+  aurora: { label:"Aurora lake", make:makeAurora },
+  petals: { label:"Cherry blossoms", make:makePetals },
+  galaxy: { label:"Spiral galaxy", make:makeGalaxy },
+  rain: { label:"Neon rain", make:makeRain }
+};
 const particleAmounts = { light: .55, medium: 1, dense: 1.7 };
 
 export function readParticles(fields, override, standalone, planned = "none") {
@@ -14,9 +26,9 @@ export function readParticles(fields, override, standalone, planned = "none") {
   // A wire wins over the menu. An explicit None lets the user turn off a
   // director's particles without making another request.
   const effect = choice === "plan" && !standalone ? planned
-    : choice === "silk current" ? "current" : choice === "star trails" ? "stars" : choice;
+    : Object.keys(particleScenes).find(id => particleScenes[id].label.toLowerCase() === choice) ?? choice;
   if (effect === "none" && !standalone) return null;
-  if (!Object.hasOwn(particleArtists, effect)) throw new Error("Choose fireflies, current or stars for the particles.");
+  if (typeof effect !== "string" || !Object.hasOwn(particleScenes, effect)) throw new Error("Choose fireflies, current, stars, aurora, petals, galaxy or rain for the particles.");
   const density = fields.density === "" ? "medium" : fields.density ?? "medium";
   if (typeof density !== "string" || !Object.hasOwn(particleAmounts, density)) throw new Error("Choose light, medium or dense for the particles.");
   const integer = (v, min, max, error) => {
@@ -38,7 +50,7 @@ export function makeParticles(width, height, { effect, density, seed, cycles }, 
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
   }
-  const draw = particleArtists[effect](width, height, { seed, density: particleAmounts[density], random, overlay });
+  const draw = particleScenes[effect].make(width, height, { seed, density: particleAmounts[density], random, overlay });
   return (ctx, phase) => {
     const at = phase * cycles;
     draw(ctx, at - Math.floor(at));

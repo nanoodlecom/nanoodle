@@ -5,25 +5,30 @@ Download a workflow below and choose **Load** in the Nanoodle editor. These step
 | Workflow | First change | What to check |
 | --- | --- | --- |
 | [Moon jelly](moon-jelly.noodle-graph.json) runs on your device without a key | Choose **Orbit** in Path and press **Run**. Add an Image input to replace the jellyfish. | The subject makes one circuit in five seconds. The water and the bell return to their starting positions. |
-| [Particle backdrop](particle-backdrop.noodle-graph.json) runs on your device without a key | Pick **Fireflies**, **Silk current** or **Star trails** and press **Run**. Try adding a picture. | An empty picture input gives you a whole scene. A picture replaces the scenery and keeps the moving lights. |
+| [Particle backdrop](particle-backdrop.noodle-graph.json) runs on your device without a key | Pick one of seven scenes and click its preview to watch one loop. Press **Run** for an MP4. | An empty picture input gives you a whole scene. With a picture, the particles move over your own scenery. |
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
 
 Direct a sprite makes one chat request to draw the sprite with improvements set to zero, and one to edit the flight path. Either model can return an unusable result. Motion director never pays for a repair. To keep iterating locally, save the sprite sheet and layout, use an Image input for the sheet, paste the layout and motion plan into Animate 2D, and remove the model steps.
 
 ## Make a backdrop
 
-For a title card, connect **Particle backdrop → video** to **Video lettering → video**. To put the same lights behind a character, use **Particles** inside **Animate 2D**. This draws the character and background together in one pass.
+For a title card, connect **Particle backdrop → video** to **Video lettering → video**. To put the same effects behind a character, use **Particles** inside **Animate 2D**. This draws the character and background together in one pass.
 
 | Scene | What moves | Try it with |
 | --- | --- | --- |
 | Fireflies (`fireflies`) | Warm lights drift above layered hills and swaying grass. | A cutout flying just above the horizon |
 | Silk current (`current`) | Blue and pink lights follow shifting ribbons. | A title near the top of the frame |
 | Star trails (`stars`) | Short arcs turn around a star over a mountain ridge. | A night photograph |
+| Aurora lake (`aurora`) | Green and violet curtains ripple over an alpine lake. | A landscape photo with open sky |
+| Cherry blossoms (`petals`) | Pink petals tumble past flowering branches and a lakeside gate. | A portrait or a spring greeting |
+| Spiral galaxy (`galaxy`) | Stars orbit a bright core along two sweeping arms. | A spacecraft cutout on an orbit |
+| Neon rain (`rain`) | A train crosses the city as raindrops stir the reflections. | A street photo for just rain and splashes |
 
-- Change **Pattern seed** (0–9999) to rearrange the lights. Keep the seed while changing **Density**, **Length** or **Particle loops** (1–4). Two loops in six seconds run twice as fast as one.
-- In **Animate 2D**, choose **Auto** for the whole scene. A background picture, **Sea** or **Solid** keeps its own scenery under the lights. Without a particle effect, Auto uses a solid color behind supplied art and a moving sea behind the built-in jellyfish.
+- **Play preview** on the Particle backdrop card shows one pass without running the workflow. Choose **Stop preview** to return to the first frame. When a picture replaces the scene, use **Run** to see the composite.
+- Change **Pattern seed** (0–9999) to rearrange the particles. Keep the seed while changing **Density**, **Length** or **Particle loops** (1–4). Two loops in six seconds run twice as fast as one.
+- In **Animate 2D**, choose **Auto** for the whole scene. A background picture, **Sea** or **Solid** keeps its own scenery under the particles. Without a particle effect, Auto uses a solid color behind supplied art and a moving sea behind the built-in jellyfish.
 - **From plan** follows the motion plan’s `effect` setting, which defaults to `none`. Ask Motion director to “orbit through fireflies” or paste `{"path":"orbit","effect":"fireflies"}` into Motion plan. Pick another effect or **None** to override the plan locally.
-- A **Choice**, **Text** or **LLM** wire to **Particles** overrides the menu on either step. For an LLM, try “Pick a backdrop for a moonlit picnic. Reply with one word only, fireflies, current or stars.” The LLM uses credit. The rendering stays local.
+- A **Choice**, **Text** or **LLM** wire to **Particles** overrides the menu on either step. For an LLM, try “Pick a backdrop for a moonlit picnic. Return just one of fireflies, current, stars, aurora, petals, galaxy or rain.” The LLM uses credit. The rendering stays local.
 
 ## Connect the steps
 
@@ -52,7 +57,7 @@ For example, send this to the **plan** input to move a subject between three pos
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `effect` | `none` | `none`, `fireflies`, `current` or `stars`. Particle loops are independent of the subject’s `cycles`. |
+| `effect` | `none` | `none`, `fireflies`, `current`, `stars`, `aurora`, `petals`, `galaxy` or `rain`. Particle loops are independent of the subject’s `cycles`. |
 | `path` | `drift` | `drift`, `orbit`, `figure8`, `bounce`, `still` or `custom`. Still leaves the subject in place while its clip plays. |
 | `x`, `y` | 50, 50 | Center in percentages from the left and top edges, each 0–100. |
 | `size` | 42 | Long side of the subject as a percentage of the shorter frame side, 1–100. |

@@ -3,6 +3,7 @@
 // Only the host chat response is a fixture. No model or key is needed.
 import assert from "node:assert/strict";
 import * as site from "../vendor/patchling/index.js";
+import { particleScenes } from "../vendor/motion/particles.mjs";
 import { readPlan } from "../vendor/motion/plan.mjs";
 import { directMotion } from "../vendor/motion/director.mjs";
 
@@ -38,7 +39,8 @@ for (const patchling of [site, packed]) {
       assert.deepEqual(messages.map(m => m.role), ["system", "user"]);
       assert.match(messages[0].content, /motion\.json/);
       assert.match(messages[0].content, /figure8/);
-      assert.match(messages[0].content, /fireflies.*current.*stars/);
+      for (const effect of Object.keys(particleScenes))
+        assert.ok(messages[0].content.includes(effect+" ("), "the director brief describes "+effect);
       assert.equal(messages[1].content, prompt + "\nFile: motion.json\nContent:\n" + canonical(plan));
       return block("diff --git a/motion.json b/motion.json\nindex 123abc..abcdef 100644\n" + orbit);
     },
@@ -53,7 +55,11 @@ for (const patchling of [site, packed]) {
   } });
   assert.equal(edits, 1);
   assert.equal(together, canonical({ path:"orbit", effect:"fireflies" }));
-  assert.equal(await directMotion({ ...settings, chat:async()=>headers + meadow }), canonical({effect:"fireflies"}));
+  for (const [effect, {label}] of Object.entries(particleScenes)) {
+    const edit = headers + meadow.replace("fireflies", effect);
+    const changed = await directMotion({ ...settings, plan, prompt:"Switch to " + label, chat:async()=>edit });
+    assert.equal(changed, canonical({ ...plan, effect }), "the scene changes without moving the subject");
+  }
 
   // A new request starts from the given plan. Hand-drawn paths survive unrelated edits.
   const shape = await directMotion({ ...settings, plan: "", chat: async () => block(custom) });

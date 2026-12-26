@@ -1480,7 +1480,13 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body :is([data-unwired],[data-wired],[data-solid],[data-placed])[hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
   .body div[hidden]:has(> [data-f="path"], > [data-f="backdrop"], > [data-f="color"]){ display:none }
   .body [data-particle-settings][hidden]{ display:none }
-  .body [data-particle-preview]{ max-width:100%; max-height:160px; align-self:center; border-radius:.45rem }
+  .body [data-play-particles]{ align-self:center; max-width:100%; position:relative; border-radius:.45rem; padding:0; border:0; background:none; cursor:pointer }
+  .body [data-play-particles][hidden]{ display:none }
+  .body [data-particle-preview]{ display:block; max-width:100%; max-height:160px; border-radius:inherit }
+  .body [data-play-particles] span{ position:absolute; bottom:.45rem; left:.45rem; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:#080b13db; border:1px solid #ffffff9e }
+  .body [data-play-particles] span::before{ content:""; margin-left:3px; border:.38rem solid transparent; border-left:.64rem solid #fff; border-right:none }
+  .body [data-play-particles][data-playing] span::before{ margin:0; width:.68rem; height:.68rem; border:none; background:#fff; border-radius:2px }
+  .body [data-play-particles]:is(:hover,:focus-visible) span{ outline:2px solid #78e5fa }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
@@ -10090,13 +10096,19 @@ async function loadFilmTools(){
   if(!engine?.MP4CAT) throw new Error("Couldn’t load Lettering. Check your connection and run it again.");
   return { lettering, film, engine };
 }
+function particleOptions(){
+  return [["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"],["aurora","Aurora lake"],["petals","Cherry blossoms"],["galaxy","Spiral galaxy"],["rain","Neon rain"]];
+}
 function particleFields(n){
   const alone = n.type==="particles", f = n.fields;
-  const styles = [["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"]];
+  const styles = particleOptions();
   if(!alone) styles.unshift(["plan","From plan"],["none","None"]);
+  // Imported graphs can use either the effect ID or the visible scene name.
+  const value = typeof f.effect==="string" && f.effect.trim().toLowerCase();
+  const selected = styles.find(([id,label])=>id===value || label.toLowerCase()===value);
   return `
     <div class="two">
-      <div><label>Particles</label><select data-f="effect">${optsHTML(styles, f.effect || styles[0][0])}</select></div>
+      <div><label>Particles</label><select data-f="effect">${optsHTML(styles, (selected || styles[0])[0])}</select></div>
       <div data-particle-settings><label>Density</label><select data-f="density">${optsHTML([["light","Sparse"],["medium","Medium"],["dense","Dense"]], f.density||"medium")}</select></div>
     </div>
     <div class="two" data-particle-settings>
@@ -10104,28 +10116,68 @@ function particleFields(n){
       <div><label>Pattern seed</label><input type="number" min="0" max="9999" step="1" data-f="seed" value="${esc(f.seed??1)}"/></div>
     </div>`;
 }
-// One still, with no encoder or animation timer. A supplied picture becomes
-// the scenery at run time, so don't promise the default landscape in that case.
+// Show the first frame until asked. One pass at the movie's own timing,
+// without running the graph, downloading a model or encoding a video.
+function particlePlayback(button, build, frames){
+  const ctx = button.querySelector("canvas").getContext("2d");
+  let draw, tick;
+  function playing(on){
+    button.toggleAttribute("data-playing", on);
+    button.title = on ? t("Stop preview") : t("Play preview");
+    button.setAttribute("aria-label", button.title);
+  }
+  function stop(){
+    cancelAnimationFrame(tick);
+    draw(ctx, 0);
+    draw = null;
+    playing(false);
+  }
+  function toggle(){
+    if(draw) return stop();
+    draw = build();
+    playing(true);
+    const start = performance.now();
+    let last = 0;
+    function render(now){
+      // Rewiring or changing the scene replaces the handler.
+      if(!button.isConnected || button.onclick!==toggle) return;
+      const frame = Math.max(0, Math.floor((now-start)*24/1000));
+      if(frame>=frames) return stop();
+      if(frame!==last) draw(ctx, frame/frames);
+      last = frame;
+      tick = requestAnimationFrame(render);
+    }
+    tick = requestAnimationFrame(render);
+  }
+  build()(ctx, 0);
+  playing(false);
+  button.onclick = toggle;
+}
 async function previewParticles(n){
   const canvas = n.el.querySelector("[data-particle-preview]");
   if(!canvas) return;
+  const button = canvas.parentElement;
   const effect = wiredFieldValue(n, "effect") ?? n.fields.effect;
-  const { density, seed, aspect } = n.fields;
-  const key = JSON.stringify([effect,density,seed,aspect]);
+  const { density, seed, aspect, cycles, duration } = n.fields;
+  // A picture replaces the scenery at run time. Avoid showing the wrong landscape.
   if(graph.links.some(l=>l.to.node===n.id && l.to.port==="background" && !leftEmpty(byId(l.from.node)))){
-    canvas.hidden = true; delete canvas.dataset.pattern; return;
+    button.hidden = true; button.onclick = null; delete canvas.dataset.pattern; return;
   }
+  const key = JSON.stringify([effect,density,seed,aspect,cycles,duration]);
   if(canvas.dataset.pattern===key) return;
+  button.onclick = null;
   canvas.dataset.pattern = key;
   try{
     const { readParticles, makeParticles } = await import("./vendor/motion/particles.mjs");
     if(canvas.dataset.pattern!==key || !canvas.isConnected) return;
-    const settings = readParticles({ effect, density, seed }, null, true);
+    const settings = readParticles({ effect, density, seed, cycles }, null, true);
+    const seconds = Number(duration==="" ? 5 : duration ?? 5);
+    if(!(seconds>=1 && seconds<=30)){ button.hidden = true; return; }
     canvas.width = aspect==="9:16" ? 180 : aspect==="1:1" ? 324 : 576;
     canvas.height = aspect==="9:16" ? 320 : 324;
-    makeParticles(canvas.width, canvas.height, settings, false)(canvas.getContext("2d"), 0);
-    canvas.hidden = false;
-  }catch{ canvas.hidden = true; } // Preflight explains invalid settings when run.
+    particlePlayback(button, ()=>makeParticles(canvas.width, canvas.height, settings, false), Math.round(24*seconds));
+    button.hidden = false;
+  }catch{ button.hidden = true; } // Preflight explains invalid settings when run.
 }
 // Keep the user's settings for when a plan or a wired background is removed.
 function refreshMotionCard(n){
@@ -11415,11 +11467,11 @@ const NODE_TYPES = {
   },
 
   particles: {
-    em:"✨", title:"Particle backdrop", desc:"Make a looping scene or add moving lights to a picture", group:"Video",
-    kw:"particles background backdrop loop fireflies glow stars star trails space silk current flowing lights screensaver ambient local mp4",
+    em:"✨", title:"Particle backdrop", desc:"Make a looping scene or add animated effects to a picture", group:"Video",
+    kw:"particles background backdrop loop fireflies glow stars star trails space silk current flowing lights aurora lake northern lights cherry blossoms petals spiral galaxy neon rain city weather screensaver ambient local mp4",
     inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}], preview:"video",
     body:(n)=>`
-      <canvas data-particle-preview aria-hidden="true" hidden></canvas>
+      <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
       ${particleFields(n)}
       <div class="two">
         <div><label>Shape</label><select data-f="aspect">${optsHTML([["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], n.fields.aspect||"16:9")}</select></div>
@@ -16824,7 +16876,8 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
         const src = byId(start.node);
         const values = src?.type==="choice" ? src.fields.options : src?.type==="text" ? src.fields.text : "";
         const options = String(values || "").split("\n").map(s=>s.trim()).filter(Boolean);
-        if(options.length && options.every(s=>/^(none|fireflies|(?:silk )?current|stars|star trails)$/i.test(s)))
+        const names = ["none", ...particleOptions().flat().map(name=>name.toLowerCase())];
+        if(options.length && options.every(s=>names.includes(s.toLowerCase())))
           scene = ports.find(p=>p.dataset.port==="effect");
       }
       const target = namedOutput || scene || ports.find(p=> p.dataset.port==="prompt") || ports.find(p=> !p.classList.contains("filled")) || ports[0];
@@ -31349,11 +31402,11 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"how to change the motion", plan:"optional starting motion plan or preset", model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.motiondirector[0]+")"
     }, note:"One paid chat call edits a small motion plan with Patchling. Wire text to animate2d.plan. For simple preset changes set animate2d.path directly." },
     particles:{ main:"effect", fields:{
-      effect:"fireflies (default) | current | stars", duration:"1 to 30 seconds (default 5)", aspect:"16:9 (default) | 1:1 | 9:16",
+      effect:"fireflies (default) | current | stars | aurora | petals | galaxy | rain", duration:"1 to 30 seconds (default 5)", aspect:"16:9 (default) | 1:1 | 9:16",
       density:"light | medium (default) | dense", cycles:"1 to 4 particle loops", seed:"whole pattern seed 0 to 9999"
     }, note:"Free local silent MP4. Wire an optional image to background for lights over a picture. Wire video to vlettering or soundtrack. For particles behind a moving subject set effect on animate2d directly." },
     animate2d:{ main:"plan", fields:{
-      effect:"plan (default, no particles unless the plan asks for them) | none | fireflies | current | stars", density:"light | medium (default) | dense", cycles:"1 to 4 particle loops independent of plan.cycles", seed:"whole pattern seed 0 to 9999",
+      effect:"plan (default, no particles unless the plan asks for them) | none | fireflies | current | stars | aurora | petals | galaxy | rain", density:"light | medium (default) | dense", cycles:"1 to 4 particle loops independent of plan.cycles", seed:"whole pattern seed 0 to 9999",
       path:"drift (default) | orbit | figure8 | bounce | still", duration:"1 to 30 seconds (default 5)", aspect:"16:9 (default) | 1:1 | 9:16",
       plan:'optional path name or JSON overriding path, e.g. {"path":"orbit","size":35,"travel":22,"cycles":2,"trail":3,"effect":"fireflies"}',
       layout:"Draw 2D layout JSON, required for a sprite sheet", clip:"clip name, defaults to first",

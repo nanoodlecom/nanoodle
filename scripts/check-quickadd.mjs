@@ -80,6 +80,7 @@ vm.runInContext(runRules, ctx);
 
 const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
+  extractFn(SRC, "particleOptions") + "\n" +
   extractFn(SRC, "particleFields") + "\n" +
   extractFn(SRC, "spriteNumber") + "\n" +
   SRC.match(/^const QR_TEXTURES = [\s\S]*?(?=^function mountQr\()/m)[0] + "\n" +   // what the QR code card's body draws its two sides with
@@ -169,7 +170,7 @@ function spawnReal(typeKey, wx, wy, dir, type, originDataset, getPorts, onEnsure
     separateOnAdd: () => {},   // overlap slide is its own check; this sandbox only asserts the wire
   };
   vm.createContext(sctx);
-  new vm.Script(extractFn(SRC, "quickSpawn") + ";globalThis.__qs = quickSpawn;", { filename: "index.html#quickspawn" }).runInContext(sctx);
+  new vm.Script(extractFn(SRC, "particleOptions") + "\n" + extractFn(SRC, "quickSpawn") + ";globalThis.__qs = quickSpawn;", { filename: "index.html#quickspawn" }).runInContext(sctx);
   sctx.__qs(typeKey, wx, wy, dir, type, { dataset: originDataset });
   return { ...calls, ctx: sctx };
 }
@@ -188,7 +189,10 @@ for (const port of ["sheet", "layout", "image"]) {
 
 for (const [sourceType,fields,want] of [
   ["choice",{options:"Fireflies\nSilk current\nStar trails"},"effect"],
+  ["choice",{options:"Aurora lake\nCherry blossoms\nSpiral galaxy\nNeon rain"},"effect"],
+  ["choice",{options:"aurora\npetals\ngalaxy\nrain\nnone"},"effect"],
   ["text",{text:"stars"},"effect"],
+  ["text",{text:"Neon rain"},"effect"],
   ["choice",{options:"orbit\ndrift"},"plan"],
   ["motiondirector",{prompt:"Use stars"},"plan"]
 ]) {
