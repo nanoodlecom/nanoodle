@@ -19278,9 +19278,11 @@ function missingRequiredPrompt(n){
 }
 // Pre-run check shared by ▶ Run and a node's own ▶: the first node with an empty required prompt
 // is brought into view, outlined and named, and nothing starts (no sign-in wall, no paid call).
+// A step that may not run is asked when its turn comes: the run may do without it.
 function blockEmptyPrompt(nodes){
+  const maybe = mayNotRun(graph.links, byId);
   for(const n of nodes){
-    const field = missingRequiredPrompt(n);
+    const field = !maybe.has(n.id) && missingRequiredPrompt(n);
     if(!field) continue;
     const input = n.el?.querySelector('[data-f="'+field+'"]');
     if(typeof revealNodes==="function") try{ revealNodes([n.id]); }catch(_){}   // the guard may name a node that is off screen

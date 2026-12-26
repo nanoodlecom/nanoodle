@@ -28,6 +28,12 @@ started=false; vm.runInContext('byId("sink").fields.prompt=""; byId("source").fi
 console.log("run started:",started);
 console.log("sign-in pill:",!el(ctx,"demopop").hidden);
 console.log(message);
+// A step that may not run is asked when its turn comes: one optional Text can say what to make and whether to make it.
+started=false; message="";
+vm.runInContext('byId("source").fields.optional=true; graph.links.push({id:"l2",from:{node:"source",port:"text"},to:{node:"sink",port:"runIf"}})',ctx);
+ctx.runAll();
+assert.equal(started,true,"a step that is switched off does not hold up the run: "+message);
+started=false; vm.runInContext('graph.links.pop(); byId("source").fields.optional=false',ctx);
 vm.runInContext('byId("source").fields.text="a red boat"',ctx);
 ctx.runAll();
 assert.equal(started,true,"a valid text wire supplies the image prompt");
