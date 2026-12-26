@@ -193,6 +193,56 @@ export function checkRecordings(graph, calls, folder) {
   assert.deepEqual(actual.sort(), expected.sort(), 'A listener received a different WAV than the saved recording');
 }
 
+// A local note can be joined to a model's reply without going into its prompt.
+// Only exempt an input file if every use ends in a saved local text result.
+function localResults({ graph, selected }, workflow, ids) {
+  const results = new Map();
+  let local = true;
+  for (const id of ids) {
+    const pending = new Set([id]);
+    for (const node of pending) {
+      const links = graph.links.filter(l => l.from.node === node);
+      if (!links.length) {
+        assert(node !== id, 'Unused edit input ' + id);
+        results.set(node, (results.get(node) || 0) + 1);
+      }
+      for (const { from, to } of links) {
+        const type = graph.nodes.find(n => n.id === to.node)?.type;
+        const carriesText = type === 'join' ? ['a', 'b'].includes(to.port) : type === 'text' && to.port === 'text';
+        if (from.port === 'text' && carriesText) pending.add(to.node);
+        else local = false;
+      }
+    }
+  }
+  if (!local) return null;
+  assert(results.size, 'No result for edited text');
+  for (const node of results.keys()) {
+    assert(selected.includes(node) && workflow.outputs.some(o => o.nodeId === node && o.ports[0].type === 'text'),
+      'Missing saved text result ' + node);
+  }
+  return results;
+}
+
+export function checkEditMarkers(runner, recipe, workflow, markers, dir) {
+  for (const [file, { ids, text, received }] of markers) {
+    const local = localResults(recipe, workflow, ids);
+    if (!local) {
+      assert(received >= ids.length, runner + ' sent ' + file + ' in only ' + received +
+        ' requests, expected at least ' + ids.length);
+      continue;
+    }
+    assert.equal(received, 0, runner + ' sent local input ' + file + ' to a model');
+    for (const name of readdirSync(resolve(dir, 'out'))) {
+      assert(!readFileSync(resolve(dir, 'out', name)).includes(text), 'Replacement already in original ' + name);
+    }
+    for (const [node, count] of local) {
+      const name = 'step-' + node + '.txt';
+      const edited = readFileSync(resolve(dir, 'second', name), 'utf8');
+      assert(edited.split(text).length - 1 >= count, runner + ' lost ' + file + ' in ' + name);
+    }
+  }
+}
+
 async function check(runner, recipe, workflow, options) {
   const { js, provider, catalog } = options;
   const { slug, file, graph, inspect, args, inputs, practice } = recipe;
@@ -217,10 +267,10 @@ async function check(runner, recipe, workflow, options) {
     const reply = provider('library/' + slug, calls, null, origin);
     const markers = new Map();
     for (const flag of recipe.replacements) {
-      const file = flag.split('@')[1];
+      const [id, file] = flag.split('.text=@');
       assert.match(file, /^input\d*\.txt$/);
-      const record = markers.get(file) || { text: 'A brass teapot for ' + slug + ' from ' + file, received: 0, expected: 0 };
-      record.expected++;
+      const record = markers.get(file) || { text: 'A brass teapot for ' + slug + ' from ' + file, received: 0, ids: [] };
+      record.ids.push(id);
       markers.set(file, record);
     }
     respond((url, options) => {
@@ -286,10 +336,7 @@ async function check(runner, recipe, workflow, options) {
       const flags = recipe.replacements.flatMap(value => ['--input', value]);
       const again = [...localArgs.slice(0, -2), ...flags, '--out', './second'];
       assert.deepEqual(await generate(again, 'second'), files, 'Edited run saved different filenames');
-      for (const [file, record] of markers) {
-        assert(record.received >= record.expected, runner + ' sent ' + file + ' in only ' + record.received +
-          ' requests, expected at least ' + record.expected);
-      }
+      checkEditMarkers(runner, recipe, workflow, markers, dir);
       assert.deepEqual(originals(), before, runner + ' changed the original files');
     }
     return files;
