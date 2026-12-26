@@ -826,7 +826,7 @@ function mp3Frame(u8, at) {
 }
 const textAt = (u8, at, length = 4) => String.fromCharCode(...u8.subarray(at, at + length));
 // The frames of an MP3: { rate, samples (in each), mono, first, at: where each one begins, size: how long it is }, or null. A first frame
-// that only describes the file is left out.
+// that only describes the file is left out. When it says how many samples the encoder put before and after the sound: before, after.
 function mp3Frames(u8) {
   let at = textAt(u8, 0, 3) === "ID3" ? 10 + ((u8[6] << 21) | (u8[7] << 14) | (u8[8] << 7) | u8[9]) + (u8[5] & 16 ? 10 : 0) : 0;
   const same = (a, b) => a && b && a.rate === b.rate && a.first === b.first, start = Math.min(u8.length, at + 65536), out = { at: [], size: [] };
@@ -834,13 +834,18 @@ function mp3Frames(u8) {
   for (; at < start; at++) { head = mp3Frame(u8, at); if (head && same(head, mp3Frame(u8, at + head.size))) break; head = null; }
   if (!head) return null;
   const tag = at + 4 + (head.first ? (head.mono ? 17 : 32) : head.mono ? 9 : 17);
-  if (/^(Xing|Info)$/.test(textAt(u8, tag)) || textAt(u8, at + 36) === "VBRI") at += head.size;
+  let before = 0, after = 0;
+  if (/^(Xing|Info)$/.test(textAt(u8, tag))) {
+    const has = u8[tag + 7], own = tag + 8 + (has & 1 ? 4 : 0) + (has & 2 ? 4 : 0) + (has & 4 ? 100 : 0) + (has & 8 ? 4 : 0), [a, b, c] = u8.subarray(own + 21, own + 24);
+    if (/^(LAME|Lav[cf])$/.test(textAt(u8, own))) { before = ((a << 4) | (b >> 4)) + 529; after = (((b & 15) << 8) | c) - 529; }   // a decoder adds 529 of its own
+    at += head.size;
+  } else if (textAt(u8, at + 36) === "VBRI") at += head.size;
   for (let frame, lost = 0; at < u8.length && lost < 65536;) {
     frame = mp3Frame(u8, at);
     if (!same(head, frame) || at + frame.size > u8.length) { at++; lost++; continue; }
     out.at.push(at); out.size.push(frame.size); at += frame.size; lost = 0;
   }
-  return out.at.length ? Object.assign(out, { rate: head.rate, samples: head.samples, mono: head.mono, first: head.first }) : null;
+  return out.at.length ? Object.assign(out, { rate: head.rate, samples: head.samples, mono: head.mono, first: head.first, before, after }) : null;
 }
 // The format and the samples of a WAV: { head: its fmt chunk, bytes: a second takes, block: a sample takes, rate, channels, data }, or null.
 function wavParts(u8) {
@@ -890,7 +895,7 @@ export function longSound(buffer, mp4, seconds) {
     return { bytes: joined(wavFile(wav.head, [wav.data.subarray(from, at(start + seconds + .1))])).buffer, offset: start - from / wav.bytes };
   } };
   // Frames or packets in a row. A few more on both sides: a decoder needs the ones before to get the first right.
-  const row = (rate, channels, count, long, zero, bytes) => ({ rate, channels, seconds: count * long - zero, part(start, seconds) {
+  const row = (rate, channels, count, long, zero, all, bytes) => ({ rate, channels, seconds: all, part(start, seconds) {
     const from = Math.max(0, Math.floor((start + zero) / long) - 12), to = Math.min(count, Math.ceil((start + zero + seconds) / long) + 3);
     return { bytes: bytes(from, to).buffer, offset: start + zero - from * long };
   } });
@@ -898,10 +903,11 @@ export function longSound(buffer, mp4, seconds) {
     const track = mp4.parseMp4(u8).tracks.find((t) => t.kind === "audio"), cfg = track?.codecCfg, first = track?.samples[0]?.dur;
     const head = cfg && textAt(cfg, 4) === "esds" && !track.edit?.complex && track.samples.every((s, i) => s.dur === first || i === track.samples.length - 1) && adtsHead(cfg);
     if (head) return row(track.timescale >= 8000 && track.timescale <= 96000 ? track.timescale : 48000, head.channels, track.samples.length, first / track.timescale, (track.edit?.start || 0) / track.timescale,
+      (Math.min(track.samples.length * first, track.edit?.end ?? Infinity) - (track.edit?.start || 0)) / track.timescale,
       (from, to) => joined(track.samples.slice(from, to).flatMap((s) => [head(s.size), u8.subarray(s.offset, s.offset + s.size)])));
   } catch {}
   const mp3 = !mp4?.isMp4(u8) && mp3Frames(u8);
-  if (mp3) return row(mp3.rate, mp3.mono ? 1 : 2, mp3.at.length, mp3.samples / mp3.rate, 0, (from, to) => u8.slice(mp3.at[from], mp3.at[to - 1] + mp3.size[to - 1]));
+  if (mp3) return row(mp3.rate, mp3.mono ? 1 : 2, mp3.at.length, mp3.samples / mp3.rate, mp3.before / mp3.rate, (mp3.at.length * mp3.samples - mp3.before - mp3.after) / mp3.rate, (from, to) => u8.slice(mp3.at[from], mp3.at[to - 1] + mp3.size[to - 1]));
   const film = /V_(VP|AV|MPEG)/.test(textAt(u8, 0, 4096));   // a WebM with pictures: its size says nothing about its sound
   if (seconds > 2700 || (!seconds && u8.length > 3e7 && !film)) throw new Error("This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.");
   return null;

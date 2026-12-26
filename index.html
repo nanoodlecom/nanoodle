@@ -20866,9 +20866,11 @@ function transcriptForecast(n, model, params, up, again){
     return { seconds:facts?.seconds, parts:facts && !link ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null,
       perhaps:facts?.seconds && link ? transcriptParts(model, params, facts.type, facts.bytes || Infinity, facts.seconds)?.count : 0 };
   }
-  // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
-  const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
-  const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
+  // A cut: as long as it is set to, by hand or by a wire, but not longer than what is left of its source. It goes out as 16 kHz mono.
+  const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, cut = { ...src.fields };
+  fillWiredSettings(src.type, cut, (typeof wiredSettings==="function" ? wiredSettings : wiredSettingsPlay)(src).known, { base:()=> [], known:true });
+  const asked = parseFloat(cut.length), length = asked>0 ? asked : src.type==="trim" ? 30 : 0;
+  const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - Math.max(0, parseFloat(cut.start) || 0)) : Infinity) : facts?.seconds;
   return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
 }
 function tooManyParts(seconds, plan){
