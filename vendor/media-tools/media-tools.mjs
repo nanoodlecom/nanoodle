@@ -52,14 +52,14 @@ function openPicture(src) {
   });
 }
 // toData turns a picture on the web into a data URL, so that the browser lets the canvas be read again.
-async function readPicture(url, toData, signal) {
-  const src = /^(data|blob):/i.test(url) ? url : await toData(url).catch((e) => {
+export async function readPicture(url, toData, signal) {
+  signal?.throwIfAborted();
+  const src = /^(data|blob):/i.test(url) ? url : await patient(toData(url), signal).catch((e) => {
     signal?.throwIfAborted();
     throw new Error("Couldn’t download one of the pictures. Save it to your device and add it with an Image input.", { cause: e });
   });
-  const img = await openPicture(src);
   signal?.throwIfAborted();
-  return img;
+  return patient(openPicture(src), signal, undefined, "Couldn’t read one of the pictures.");
 }
 function canvasOf(width, height) {
   const canvas = document.createElement("canvas");
@@ -416,6 +416,48 @@ async function encodePictures(feed, plan, turn, { start, end, signal }, { box, f
   return { kind: "video", width, height, timescale: scale, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), chunks, durs: chunks.map((_, i) => ticks[i + 1] - ticks[i]) };
 }
 const encoding = ({ width, height, fps, bitrate }) => ({ codec: "avc1.42E034", width, height, framerate: fps, bitrate, avc: { format: "avc" }, latencyMode: "quality" });
+
+// Animate 2D and Particle backdrop draw frames directly into the same encoder and muxer as Overlay video.
+// Probe this before starting a paid step that would feed the renderer.
+export async function animationReady(size) {
+  if (typeof OffscreenCanvas === "undefined" || typeof VideoFrame === "undefined" || !globalThis.VideoEncoder?.isConfigSupported ||
+      !(await VideoEncoder.isConfigSupported(encoding(trimPlan({ ...size, size: "keep" })))).supported)
+    throw new Error("Rendering this animation needs an H.264 video encoder. Open this workflow in a recent version of Chrome, Edge or Safari.");
+}
+
+// An unchanged animation should give a downstream paid step the same bytes
+// on retry, even when a browser would encode the pictures differently.
+export async function animateFrames(size, draw, { mp4, signal, progress, recipe, pictures }) {
+  const files = [];
+  for (const picture of pictures) {
+    signal?.throwIfAborted();
+    // A data URL may hold SVG with literal percentages or Unicode text.
+    // Preserve its serialized form, including the MIME type and charset.
+    files.push(/^data:/i.test(picture.src) ? new TextEncoder().encode(picture.src)
+      : await bytesOf(picture.src, signal, "Couldn’t read one of the pictures."));
+  }
+  return madeOnce(files, { animate2d: recipe, size }, signal, () => encodeAnimation(size, draw, mp4, signal, progress));
+}
+async function encodeAnimation(size, draw, mp4, signal, progress) {
+  const plan = trimPlan({ ...size, size: "keep" }), count = Math.round(size.seconds * plan.fps);
+  const video = await encodePictures(async (add, busy) => {
+    for (let i = 0; i < count; i++) {
+      signal?.throwIfAborted();
+      for (const start = performance.now(); busy() > 5;) {
+        if (performance.now() - start > 20000) throw new Error("The video encoder stopped responding. Try a shorter animation.");
+        await pause(4);
+        signal?.throwIfAborted();
+      }
+      add((ctx) => draw(ctx, i / count, i / plan.fps), i / plan.fps, (i + 1) / plan.fps);
+      if ((i + 1) % 6 === 0 || i + 1 === count) {
+        progress?.((i + 1) / count);
+        await pause(0);
+      }
+    }
+  }, plan, 0, { start: 0, end: count / plan.fps, signal }, mp4.writer);
+  signal?.throwIfAborted();
+  return URL.createObjectURL(new Blob([writeMp4([video], mp4)], { type: "video/mp4" }));
+}
 
 // The packets of an AAC track that are heard in the part, unchanged. The track says how far into the first one it begins.
 function keptSound(u8, track, start, end) {

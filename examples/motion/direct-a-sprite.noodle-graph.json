@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "nodes": [
+    {"id":"note","type":"comment","name":"Start here","x":630,"y":35,"w":380,"fields":{"text":"Moth in flight\n\nChange the flight path or describe a new sprite. Running both model steps uses NanoGPT credit.\n\nCheck that the wings flutter as the moth turns and that the whole moth stays inside the frame."}},
+    {"id":"art","type":"draw2d","name":"Draw a paper moth","x":40,"y":50,"w":390,"fields":{"model":"google/gemini-4-helium","rounds":"0","prompt":"Draw a small golden paper moth seen from above, head toward the top, with two sweeping pairs of folded wings, plum eyespots and fine antennae. Use a clear silhouette and a transparent background. Make a single looping clip called flutter with 12 different frames in half a second. Fold and open the wings around the body. Keep the body centered at the same scale in every frame, with room around the wing tips. Do not move the moth across the canvas."}},
+    {"id":"director","type":"motiondirector","name":"Flight path","x":40,"y":820,"w":390,"fields":{"model":"google/gemini-4-helium","prompt":"Fly in a figure eight through fireflies and leave two faint afterimages. Keep the other settings.","plan":"{\"path\":\"drift\",\"size\":30,\"travel\":27}"}},
+    {"id":"film","type":"animate2d","name":"Moth in flight","x":630,"y":285,"w":380,"fields":{"duration":"6","aspect":"16:9","backdrop":"auto","density":"light"}}
+  ],
+  "links": [
+    {"id":"artwork","from":{"node":"art","port":"sheet"},"to":{"node":"film","port":"image"}},
+    {"id":"timing","from":{"node":"art","port":"layout"},"to":{"node":"film","port":"layout"}},
+    {"id":"path","from":{"node":"director","port":"text"},"to":{"node":"film","port":"plan"}}
+  ]
+}

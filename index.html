@@ -1478,6 +1478,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body input[type=checkbox]{ width:auto }
   .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
   .body :is([data-unwired],[data-wired],[data-solid],[data-placed])[hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
+  .body div[hidden]:has(> [data-f="path"], > [data-f="backdrop"], > [data-f="color"]){ display:none }
+  .body [data-particle-settings][hidden]{ display:none }
+  .body [data-particle-preview]{ max-width:100%; max-height:160px; align-self:center; border-radius:.45rem }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
@@ -2159,6 +2162,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-overlayvideo" data-kind="video" d="M3 5H21V19H3ZM12 11H18V16H12Z"/>
   <path id="step-drawing-compare" data-kind="text" d="M6 3L18 9L6 15M6 20H18"/>
   <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
+  <path id="step-drawing-particles" data-kind="video" d="M10 5Q11 12 18 13Q11 14 10 21Q9 14 2 13Q9 12 10 5ZM18 2V8M15 5H21M19 17V21M17 19H21"/>
+  <path id="step-drawing-animate2d" data-kind="video" d="M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15"/>
+  <path id="step-drawing-motiondirector" data-kind="text" d="M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
 </defs></svg>
@@ -3634,6 +3640,7 @@ const RECOMMENDED_DEFAULTS = {
   music:["ACE-Step-v1.5-Turbo", "ACE-Step", "stable-audio-3/medium/text-to-audio"],
   remix:["mureka-ai/mureka-v7.6/extend-song", "mureka-ai/mureka-v8/extend-song"],   // takes an uploaded song, but needs lyrics (lyricsProblem); MiniMax Music Cover only opens a public link
   transcribe:["Whisper-Large-V3", "microsoft/mai-transcribe-2.5"],
+  motiondirector:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
@@ -7405,7 +7412,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -7610,6 +7617,70 @@ const shorterSecs = (sound, clip)=> clip>0 && !(sound<=clip) ? Math.ceil(clip) :
 // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
 const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
+
+// The editor and the app check wire names and types before starting a run.
+function invalidWireMessage(links, byId, ids){
+  if(!links?.length) return null;
+  const routed = new Set(links.filter(l=>l.to.port==="mode" || l.to.port==="url").map(l=>l.to.node));
+  for(const {from,to} of links){
+    const source = from.node!=null && byId(from.node);
+    const target = to.node!=null && byId(to.node);
+    // A dangling incoming wire belongs to its consumer. With no consumer,
+    // the source identifies its scope; a whole-workflow run checks all wires.
+    if(ids && !(target ? ids.has(to.node) : source && ids.has(from.node))) continue;
+    const src = from.node ?? "(missing)", dst = to.node ?? "(missing)";
+    if(!source) return 'Wire to node "' + dst + '" references missing source node "' + src + '". Reconnect or remove the wire.';
+    if(!target) return 'Wire from node "' + src + '" references missing target node "' + dst + '". Reconnect or remove the wire.';
+    if(Object.hasOwn(NODE_TYPES, source.type) && !declaresWireOutput(source, from.port, routed.has(source.id))){
+      const port = typeof from.port==="string" && from.port ? from.port : "(missing)";
+      return 'Node "' + src + '" has no output port "' + port + '". Reconnect its wire to node "' + dst + '".';
+    }
+    if(Object.hasOwn(NODE_TYPES, target.type) && !declaresWireInput(target, to.port)){
+      const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
+      return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
+    }
+    // Imported graphs can bypass the colored sockets. A director must never send
+    // a file as chat text, or use it as a model name. Picture wires stay local.
+    if((target.type==="motiondirector" || target.type==="animate2d" || target.type==="particles") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = to.port==="image" || to.port==="background" ? "image" : "text";
+      const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
+      const kind = (ports || []).find(p=>p.name===from.port)?.type ||
+        (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
+          : /^(decision|yes|no)$/.test(from.port) ? "text"
+          : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+      if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
+    }
+    // A file is no prompt: sent as text it would be paid for as thousands of words.
+    if(source.type==="dupload" && from.port==="document" && to.port!=="document")
+      return 'Node "' + src + '" gives a document, and "' + to.port + '" of node "' + dst + '" takes none. Use its text output, or a "document" port.';
+  }
+  return null;
+}
+
+// Runs a second check on the active branch. A layout from a model might arrive blank.
+function usesDrawSheet(id, links, byId){
+  return links.some(l=> l.to.node===id && l.to.port==="image" && l.from.port==="sheet" && byId(l.from.node)?.type==="draw2d");
+}
+// A generated plan is not yet known. Keep the knobs available in that case.
+// The renderer checks all values before making a movie.
+function motionParticlesActive(effect, plan){
+  const choice = String(effect || "plan").trim().toLowerCase();
+  if(choice!=="plan") return choice!=="none";
+  if(typeof plan==="string"){
+    if(plan==="<wired plan>") return true;
+    if(!plan.includes("{") || plan.length>16384) return false;
+    try{ plan = JSON.parse(plan.trim().replace(/^\x60\x60\x60(?:json)?([\s\S]*)\x60\x60\x60$/i,"$1")); }
+    catch{ return false; }
+  }
+  return !!plan?.effect && plan.effect!=="none";
+}
+function motionTokens(n, fields, wired){
+  const length = (name)=>{
+    const v = wired(n, name) ?? fields?.[name] ?? "";
+    return (typeof v==="string" ? v : JSON.stringify(v)).length;
+  };
+  return 950 + Math.round((length("prompt") + length("plan"))/4);
+}
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
@@ -8810,6 +8881,7 @@ function nodeUnitUsd(n){
   if(n.type==="draw2d" || n.type==="build3d"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
     const f = fields||{}, change = graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
     return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
+  if(n.type==="motiondirector") return chatUnitUsd(it, motionTokens(n, fields, wiredFieldValue), EST.llmOutTokens);
   if(kind==="chat"){
     const f=fields||{}; const inTok = Math.max(200, Math.round(((f.system||"").length+(f.prompt||"").length)/4)+200);
     const outTok = f.maxTokens && Number.isFinite(+f.maxTokens) ? Math.trunc(+f.maxTokens) : EST.llmOutTokens;
@@ -10017,6 +10089,57 @@ async function loadFilmTools(){
   const [lettering, film, engine] = await Promise.all([loadLettering("lettering"), loadLettering("film"), loadNjsEngine()]);
   if(!engine?.MP4CAT) throw new Error("Couldn’t load Lettering. Check your connection and run it again.");
   return { lettering, film, engine };
+}
+function particleFields(n){
+  const alone = n.type==="particles", f = n.fields;
+  const styles = [["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"]];
+  if(!alone) styles.unshift(["plan","From plan"],["none","None"]);
+  return `
+    <div class="two">
+      <div><label>Particles</label><select data-f="effect">${optsHTML(styles, f.effect || styles[0][0])}</select></div>
+      <div data-particle-settings><label>Density</label><select data-f="density">${optsHTML([["light","Sparse"],["medium","Medium"],["dense","Dense"]], f.density||"medium")}</select></div>
+    </div>
+    <div class="two" data-particle-settings>
+      <div><label>Particle loops</label><input type="number" min="1" max="4" step="1" data-f="cycles" value="${esc(f.cycles??1)}"/></div>
+      <div><label>Pattern seed</label><input type="number" min="0" max="9999" step="1" data-f="seed" value="${esc(f.seed??1)}"/></div>
+    </div>`;
+}
+// One still, with no encoder or animation timer. A supplied picture becomes
+// the scenery at run time, so don't promise the default landscape in that case.
+async function previewParticles(n){
+  const canvas = n.el.querySelector("[data-particle-preview]");
+  if(!canvas) return;
+  const effect = wiredFieldValue(n, "effect") ?? n.fields.effect;
+  const { density, seed, aspect } = n.fields;
+  const key = JSON.stringify([effect,density,seed,aspect]);
+  if(graph.links.some(l=>l.to.node===n.id && l.to.port==="background" && !leftEmpty(byId(l.from.node)))){
+    canvas.hidden = true; delete canvas.dataset.pattern; return;
+  }
+  if(canvas.dataset.pattern===key) return;
+  canvas.dataset.pattern = key;
+  try{
+    const { readParticles, makeParticles } = await import("./vendor/motion/particles.mjs");
+    if(canvas.dataset.pattern!==key || !canvas.isConnected) return;
+    const settings = readParticles({ effect, density, seed }, null, true);
+    canvas.width = aspect==="9:16" ? 180 : aspect==="1:1" ? 324 : 576;
+    canvas.height = aspect==="9:16" ? 320 : 324;
+    makeParticles(canvas.width, canvas.height, settings, false)(canvas.getContext("2d"), 0);
+    canvas.hidden = false;
+  }catch{ canvas.hidden = true; } // Preflight explains invalid settings when run.
+}
+// Keep the user's settings for when a plan or a wired background is removed.
+function refreshMotionCard(n){
+  if(!n.el) return;
+  if(n.type==="particles") return previewParticles(n);
+  const field = name=> n.el.querySelector('[data-f="'+name+'"]');
+  const wired = port=> graph.links.some(l=> l.to.node===n.id && l.to.port===port);
+  const toggle = (name, hide)=>{ field(name).parentElement.hidden = hide; };
+  toggle("path", field("plan").disabled || !!field("plan").value.trim());
+  const active = motionParticlesActive(wiredFieldValue(n,"effect") ?? field("effect").value, wiredFieldValue(n,"plan") ?? field("plan").value);
+  n.el.querySelectorAll("[data-particle-settings]").forEach(row=>row.hidden = !active);
+  const backdrop = field("backdrop").value;
+  toggle("backdrop", wired("background"));
+  toggle("color", wired("background") || backdrop==="sea" || (backdrop==="auto" && (active || !wired("image"))));
 }
 // The nine places of an Overlay video. An exact position takes over from Place, so with both numbers set that control goes away.
 const OVERLAY_PLACES = [["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]];
@@ -11278,6 +11401,65 @@ const NODE_TYPES = {
     }
   },
 
+  motiondirector: {
+    em:"🎬", title:"Motion director", desc:"A chat model edits a motion plan for Animate 2D", group:"Video",
+    kw:"direct motion animate path keyframes patchling llm json sprite movement loop",
+    modelKind:"chat",
+    inputs:[], outputs:[{name:"text",type:"text",label:"motion plan"}], preview:"text",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div><label>How should it move?</label><textarea data-f="prompt" placeholder="Orbit through fireflies and leave a short trail.">${esc(n.fields.prompt||"")}</textarea></div>
+      <div><label>Starting plan (optional)</label><textarea data-f="plan" style="min-height:44px" placeholder='{"path":"drift","size":42}'>${esc(n.fields.plan && typeof n.fields.plan==="object" ? JSON.stringify(n.fields.plan) : n.fields.plan||"")}</textarea></div>
+      <div class="fhint">One chat call edits the plan with Patchling. Connect the result to Motion plan on Animate 2D.</div>`,
+    run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
+  },
+
+  particles: {
+    em:"✨", title:"Particle backdrop", desc:"Make a looping scene or add moving lights to a picture", group:"Video",
+    kw:"particles background backdrop loop fireflies glow stars star trails space silk current flowing lights screensaver ambient local mp4",
+    inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}], preview:"video",
+    body:(n)=>`
+      <canvas data-particle-preview aria-hidden="true" hidden></canvas>
+      ${particleFields(n)}
+      <div class="two">
+        <div><label>Shape</label><select data-f="aspect">${optsHTML([["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], n.fields.aspect||"16:9")}</select></div>
+        <div><label>Length (s)</label><input data-f="duration" type="number" min="1" max="30" step="0.5" value="${esc(n.fields.duration??5)}"/></div>
+      </div>
+      <div class="fhint">Run for a free loop. Connect a picture to keep your own scenery. Change the seed for a new pattern.</div>`,
+    mount(n){
+      n.el.addEventListener("change", ()=>previewParticles(n));
+      previewParticles(n);
+    },
+    run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
+  },
+
+  animate2d: {
+    em:"🪼", title:"Animate 2D", desc:"Move a cutout or a sprite sheet along a path and save a video", group:"Video",
+    kw:"animate 2d motion sprite sheet path orbit drift bounce loop keyframes jellyfish cutout local mp4 particles backdrop",
+    inputs:[{name:"image",type:"image",label:"cutout or sheet"},{name:"background",type:"image"}],
+    outputs:[{name:"video",type:"video"}], preview:"video",
+    body:(n)=>`
+      <div class="two">
+        <div><label>Path</label><select data-f="path">${optsHTML([["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], n.fields.path||"drift")}</select></div>
+        <div><label>Length (s)</label><input data-f="duration" type="number" min="1" max="30" step="0.5" value="${esc(n.fields.duration??5)}"/></div>
+      </div>
+      <div><label>Motion plan</label><textarea data-f="plan" style="min-height:42px" placeholder='{"path":"orbit","trail":3}'>${esc(n.fields.plan && typeof n.fields.plan==="object" ? JSON.stringify(n.fields.plan) : n.fields.plan||"")}</textarea></div>
+      <div><label>Sprite layout from Draw 2D</label><textarea data-f="layout" style="min-height:36px" placeholder="Only for a sprite sheet">${esc(n.fields.layout && typeof n.fields.layout==="object" ? JSON.stringify(n.fields.layout) : n.fields.layout||"")}</textarea></div>
+      <div><label>Clip name</label><textarea data-f="clip" rows="1" style="min-height:30px" placeholder="First clip">${esc(n.fields.clip||"")}</textarea></div>
+      <div class="two">
+        <div><label>Shape</label><select data-f="aspect">${optsHTML([["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], n.fields.aspect||"16:9")}</select></div>
+        <div><label>Background</label><select data-f="backdrop">${optsHTML([["auto","Auto"],["sea","Sea"],["solid","Solid"]], n.fields.backdrop||"auto")}</select></div>
+      </div>
+      <div><label>Background color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#101522")}"/></div>
+      ${particleFields(n)}
+      <div class="fhint">Free on this device. Run it empty for a moon jelly. For a sprite, connect both sheet and layout from Draw 2D.</div>`,
+    mount(n){
+      n.el.addEventListener("input", e=>{ if(/^(plan|backdrop|effect)$/.test(e.target.dataset?.f)) refreshMotionCard(n); });
+      refreshMotionCard(n);
+    },
+    run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
+  },
+
   vlettering: {
     em:"🎬", title:"Video lettering", desc:"Words that move, alone or over a video", group:"Video",
     kw:"title titles text type words font caption captions subtitle subtitles lyrics intro outro sign neon fire lettering animate kinetic overlay lower third",
@@ -11655,6 +11837,7 @@ function addNode(type, x, y, fields){
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
   if((type==="draw2d" || type==="build3d") && !(n.w>0)) n.w = 400;
+  if((type==="animate2d" || type==="motiondirector" || type==="particles") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
   graph.nodes.push(n);
@@ -12494,7 +12677,8 @@ function addFieldPorts(n){
   // Custom endpoint's optional model field — Choice can drive the paid model id the same way.
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
-    : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "");
+    : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
+      + (n.type==="particles" || n.type==="animate2d" ? ', select[data-f="effect"]' : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
     const field = ta.dataset.f || ta.dataset.pf;
     if(field==="extraJson") return;            // advanced JSON isn't a wirable text value
@@ -13608,6 +13792,21 @@ function textureHalved(src, to){
 }
 let textureWeights;   // asked for beside the module, until one caller hands them over (then null)
 // The free media steps with more than a few lines of work, shared with the player.
+async function runMotionNode(n, inp, ctx){
+  if(n.type==="motiondirector" && ctx?.demo) return demoDeny();
+  const signal = runSignal(n.id), model = n.type==="motiondirector" ? mdl(n, ctx) : null;
+  return (await loadMotion()).runMotion(n, inp, { ctx, model, signal, loadMedia:motionMedia, loadPatchling:loadMotionPatchling,
+    toData:urlToDataUrl, progress:value=>setNodeProgress(n, value) });
+}
+function loadMotion(){
+  return import("./vendor/motion/card.mjs").catch(()=>{ throw new Error("Couldn’t load the animation tools. Check your connection and run it again."); });
+}
+function loadMotionPatchling(){ return import("./vendor/patchling/index.js"); }
+async function motionMedia(){
+  const [media, engine] = await Promise.all([loadMediaTools(), loadNjsEngine()]);
+  if(!engine?.MP4CAT) throw new Error("Couldn’t load the media tools. Check your connection and run it again.");
+  return { media, mp4:engine.MP4CAT };
+}
 function loadMediaTools(){
   const url = "./vendor/media-tools/media-tools.mjs";
   return import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
@@ -15777,6 +15976,7 @@ function refreshPortFills(){
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
   if(typeof refreshQrCards==="function") refreshQrCards();
   if(typeof refreshLetteringCards==="function") refreshLetteringCards();
+  if(typeof refreshMotionCard==="function") for(const n of graph.nodes) if(n.type==="animate2d" || n.type==="particles") refreshMotionCard(n);
   try{ syncRunFailPort(); }catch(_){}
 }
 
@@ -16317,6 +16517,7 @@ function nodeAcceptsType(k, type){
 }
 const _qaTextField = {};   // memoised: which node types render a wirable text field
 function bodyHasTextField(k){
+  if(k==="particles") return true;   // A text wire can choose an effect.
   if(k in _qaTextField) return _qaTextField[k];
   let has = false;
   if(k!=="text" && k!=="choice"){            // Text/Choice are pure sources — their textarea is the value, not a wirable override
@@ -16340,7 +16541,11 @@ function socketsForDrop(k, dir, ptype){
     if(ptype==="audio" && (NODE_TYPES[k].audioInputs || NODE_TYPES[k].audioInput) && !names.includes("audio")) names.push("audio");
     if(ptype==="model3d" && NODE_TYPES[k].meshInputs && !names.includes("mesh")) names.push("mesh");
     if(ptype==="document" && NODE_TYPES[k].documentInput && !names.includes("document")) names.push("document");
-    if(ptype==="text" && bodyHasTextField(k) && !names.includes("prompt")) names.push("prompt");
+    if(ptype==="text"){
+      if(k==="particles") names.push("effect");
+      else if(k==="animate2d") names.push("plan","layout","clip","effect");
+      else if(bodyHasTextField(k) && !names.includes("prompt")) names.push("prompt");
+    }
     return names;
   }
   return nodeOutputs(k).filter(p=> p.type===ptype).map(p=> p.name);
@@ -16597,13 +16802,32 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
         ports = [...n.el.querySelectorAll(sel)];
       }
       ports = ports.filter(p=> !p.classList.contains("disabled"));
+      // Draw 2D's atlas and its timing belong together. Both wires share the
+      // same Undo as the new card. Drag the still alone to move a cutout.
+      const start = originPort.dataset;
+      if(dir==="out" && typeKey==="animate2d" && (start.port==="sheet" || start.port==="layout") && byId(start.node)?.type==="draw2d"){
+        if(!connect(start.node, "sheet", n.id, "image")) return false;
+        const paired = connect(start.node, "layout", n.id, "layout");
+        if(paired) dismissConnectHint();
+        return paired;
+      }
       // When adding an upstream source, prefer its like-named output. Slice 3D
       // can supply either a sheet or an ordinary image preview on image wires.
       const namedOutput = dir==="in" && (ports.find(p=> p.dataset.port===originPort.dataset.port) || ports.find(p=> p.dataset.port===type));
       // Draw 2D can only change a drawing of its own kind. Any other picture shows it what to draw.
       if(n.type==="draw2d" && type==="image" && byId(originPort.dataset.node)?.type!=="draw2d") ports = ports.filter(p=> p.dataset.port!=="drawing");
       if(originPort.dataset.port==="runIf") return connect(n.id, "yes", originPort.dataset.node, "runIf");
-      const target = namedOutput || ports.find(p=> p.dataset.port==="prompt") || ports.find(p=> !p.classList.contains("filled")) || ports[0];
+      // Scene selectors belong on Particles. Paths and generated plans
+      // still land on Motion plan, the first text input.
+      let scene;
+      if(dir==="out" && typeKey==="animate2d" && type==="text"){
+        const src = byId(start.node);
+        const values = src?.type==="choice" ? src.fields.options : src?.type==="text" ? src.fields.text : "";
+        const options = String(values || "").split("\n").map(s=>s.trim()).filter(Boolean);
+        if(options.length && options.every(s=>/^(none|fireflies|(?:silk )?current|stars|star trails)$/i.test(s)))
+          scene = ports.find(p=>p.dataset.port==="effect");
+      }
+      const target = namedOutput || scene || ports.find(p=> p.dataset.port==="prompt") || ports.find(p=> !p.classList.contains("filled")) || ports[0];
       if(!target) return dir==="out" && isAnswer({ from:originPort.dataset }, byId) && takesRunIf(n.type) && connect(originPort.dataset.node, originPort.dataset.port, n.id, "runIf");
       const out = dir==="out" ? originPort : target, inn = dir==="out" ? target : originPort;
       if(!connect(out.dataset.node, out.dataset.port, inn.dataset.node, inn.dataset.port)) return false;
@@ -18691,6 +18915,9 @@ function declaresWireOutput(n, port, routed){
 const WIRE_INPUT_FIELDS = {
   text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
   join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  motiondirector:"model prompt plan",
+  particles:"effect",
+  animate2d:"plan layout clip effect",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
@@ -18732,32 +18959,6 @@ function declaresWireInput(n, port){
   if(port==="runIf") return takesRunIf(n.type);
   if(typeof isSettingPort==="function" && isSettingPort(n.type, port)) return true;
   return Object.hasOwn(WIRE_INPUT_FIELDS, n.type) && WIRE_INPUT_FIELDS[n.type].split(" ").includes(port);
-}
-function invalidWireMessage(links, byId, ids){
-  if(!links?.length) return null;
-  const routed = new Set(links.filter(l=>l.to.port==="mode" || l.to.port==="url").map(l=>l.to.node));
-  for(const {from,to} of links){
-    const source = from.node!=null && byId(from.node);
-    const target = to.node!=null && byId(to.node);
-    // A dangling incoming wire belongs to its consumer. With no consumer,
-    // the source identifies its scope; a whole-workflow run checks all wires.
-    if(ids && !(target ? ids.has(to.node) : source && ids.has(from.node))) continue;
-    const src = from.node ?? "(missing)", dst = to.node ?? "(missing)";
-    if(!source) return 'Wire to node "' + dst + '" references missing source node "' + src + '". Reconnect or remove the wire.';
-    if(!target) return 'Wire from node "' + src + '" references missing target node "' + dst + '". Reconnect or remove the wire.';
-    if(Object.hasOwn(NODE_TYPES, source.type) && !declaresWireOutput(source, from.port, routed.has(source.id))){
-      const port = typeof from.port==="string" && from.port ? from.port : "(missing)";
-      return 'Node "' + src + '" has no output port "' + port + '". Reconnect its wire to node "' + dst + '".';
-    }
-    if(Object.hasOwn(NODE_TYPES, target.type) && !declaresWireInput(target, to.port)){
-      const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
-      return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
-    }
-    // A file is no prompt: sent as text it would be paid for as thousands of words.
-    if(source.type==="dupload" && from.port==="document" && to.port!=="document")
-      return 'Node "' + src + '" gives a document, and "' + to.port + '" of node "' + dst + '" takes none. Use its text output, or a "document" port.';
-  }
-  return null;
 }
 // Render 3D and Sprite stack render make a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
 // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
@@ -18848,7 +19049,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(llm|game|draw2d|build3d|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -18984,6 +19185,13 @@ async function runGroup(seedIds, ctx){
   }
   updateRunButtons();
   try{
+    if(graph.nodes?.some(n=> (n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles") && sure.has(n.id))){
+      let stop;
+      try{ stop = await (await loadMotion()).blocked(graph, sure, { loadMedia:motionMedia, loadPatchling:loadMotionPatchling, leftEmpty }); }
+      catch(err){ seedSet.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
+      if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
+      if(stop){ seedSet.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
+    }
     // Ask first whether the film can be made: a paid step may stand in front of the card.
     const films = (graph.nodes || []).filter(n=> n.type==="vlettering" && ids.has(n.id) && ["error", "skip"].includes(n.el?.dataset.status));
     if(graph.nodes?.some(n=> n.type==="vlettering" && ids.has(n.id))){
@@ -19155,6 +19363,7 @@ async function runGroup(seedIds, ctx){
         // so endpointResolveTarget can join them onto the typed host. Stomping fields.url with
         // "/post" (the generic override path) makes Run reject the gallery $0 httpbingo echo as
         // "URL isn't allowed" even though the live POST preview already shows the joined URL.
+        if(n.type==="animate2d") inp.drawSheet = usesDrawSheet(id, activeLinks, byId);
         const fieldOverrides = {}, settings = {};
         for(const l of activeLinks){
           if(l.to.node!==id || t.inputs.some(p=>p.name===l.to.port)) continue;
@@ -19685,13 +19894,13 @@ const CTX = {
     // withLocale injects "respond in <UI language>" so prose output matches the editor language.
     // Skip it for JSON/structured mode: a "respond in Spanish" directive corrupts json_object output
     // and localizes tokens a downstream node may switch on (e.g. positive/negative → positivo/negativo).
-    const body = { model, messages: opts.response_format ? messages : withLocale(messages) };
+    const body = { model, messages: opts.response_format || opts.motionDiff ? messages : withLocale(messages) };
     if(model!=="google/gemini-4-carbon") body.temperature = (opts.temperature!=null && opts.temperature!=="") ? +opts.temperature : 0.8;
     if(opts.max_tokens != null) body.max_tokens = opts.max_tokens;
     if(opts.response_format) body.response_format = opts.response_format;   // {type:"json_object"} for JSON mode
     if(model!=="google/gemini-4-carbon" && opts.reasoning_effort) body.reasoning_effort = opts.reasoning_effort;
     const headers = authHeaders(key);
-    const r = await fetch(CHAT_ENDPOINT, {method:"POST", headers, body:JSON.stringify(body), signal:runSignal()});
+    const r = await fetch(CHAT_ENDPOINT, {method:"POST", headers, body:JSON.stringify(body), signal:opts.signal || runSignal()});
     if(!r.ok){ await throwHttp(r, headers["x-api-key"]); }
     const j = await r.json();
     accrue(j, undefined, r, key);
@@ -27331,6 +27540,9 @@ const EXAMPLE_STEP_TIPS = {
   "lipsync": "Watch the face while listening to the words. Do the mouth movements line up with the sound?",
   "music": "Check the style and any lyrics. Listen for the beat or phrase you want to use.",
   "tts": "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.",
+  "particles": "Watch the loop twice. Try a different pattern seed or add a picture behind the lights.",
+  "animate2d": "Watch the loop twice. Check the join and whether the subject leaves the frame.",
+  "motiondirector": "Read the plan. Check the path, the number of turns and the trail before rendering.",
   "overlayvideo": "Watch the edges of the video on top. Does it cover something you need to see?",
   "trimvideo": "Play the result to its end. A long part gets a smaller picture to stay under 3 MB.",
   "trim": "Set the start time and length. Listen for words or notes cut off at either end.",
@@ -31133,6 +31345,20 @@ $("signout").onclick = ()=> setKey(null);
       reasoningEffort:"catalog reasoning_efforts (none/minimal/low/medium/high/xhigh/max); legacy default = omit",
       showThinking:"true/false — include chain-of-thought in the text output",
     }, note:"vision models grow wired image ports (img1…); audio_input models grow an audio port; pdf_upload models grow a document port; model is a wirable field port — a Choice option like anthropic/claude-fable-5.1 sets the paid model id" },
+    motiondirector:{ main:"prompt", fields:{
+      prompt:"how to change the motion", plan:"optional starting motion plan or preset", model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.motiondirector[0]+")"
+    }, note:"One paid chat call edits a small motion plan with Patchling. Wire text to animate2d.plan. For simple preset changes set animate2d.path directly." },
+    particles:{ main:"effect", fields:{
+      effect:"fireflies (default) | current | stars", duration:"1 to 30 seconds (default 5)", aspect:"16:9 (default) | 1:1 | 9:16",
+      density:"light | medium (default) | dense", cycles:"1 to 4 particle loops", seed:"whole pattern seed 0 to 9999"
+    }, note:"Free local silent MP4. Wire an optional image to background for lights over a picture. Wire video to vlettering or soundtrack. For particles behind a moving subject set effect on animate2d directly." },
+    animate2d:{ main:"plan", fields:{
+      effect:"plan (default, no particles unless the plan asks for them) | none | fireflies | current | stars", density:"light | medium (default) | dense", cycles:"1 to 4 particle loops independent of plan.cycles", seed:"whole pattern seed 0 to 9999",
+      path:"drift (default) | orbit | figure8 | bounce | still", duration:"1 to 30 seconds (default 5)", aspect:"16:9 (default) | 1:1 | 9:16",
+      plan:'optional path name or JSON overriding path, e.g. {"path":"orbit","size":35,"travel":22,"cycles":2,"trail":3,"effect":"fireflies"}',
+      layout:"Draw 2D layout JSON, required for a sprite sheet", clip:"clip name, defaults to first",
+      backdrop:"auto (default) | sea | solid, ignored for a wired background", color:"hex background color"
+    }, note:"Free local silent MP4. With no image, animates a moon jelly. For a cutout wire image. To play a Draw 2D clip wire BOTH draw2d.sheet to image and draw2d.layout to layout. A separate image can feed background. For another sound use Soundtrack." },
     draw2d:{ main:"prompt", fields:{
       model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.draw2d[0]+")",
       prompt:"the figure, object, icon or scene: look, colors, view, and its clips by name (idle, run, jump …). With a drawing wired in, what to change",
@@ -31497,6 +31723,7 @@ $("signout").onclick = ()=> setKey(null);
       if(type==="endpoint"){ if(!out.includes("url")) out.push("url"); if(!out.includes("mode")) out.push("mode"); if(!out.includes("model")) out.push("model"); }
       if(NODE_TYPES[type]?.modelKind && !out.includes("model")) out.push("model");
       if(type==="vlettering") out.push("finish");
+      if(type==="particles" || type==="animate2d") out.push("effect");
       return out;
     };
     const inPortOk = (type, port)=>{

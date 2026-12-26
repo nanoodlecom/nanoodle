@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "nodes": [
+    {"id":"note","type":"comment","name":"Start here","x":40,"y":415,"w":335,"fields":{"text":"Moon jelly\n\nPick a path, then press Run to make a five-second loop on your device.\n\nTry orbit. Watch the jellyfish return to where it started. No model call is needed."}},
+    {"id":"path","type":"choice","name":"Path","x":40,"y":90,"fields":{"options":"drift\norbit\nfigure8\nbounce\nstill","selected":"drift"}},
+    {"id":"film","type":"animate2d","name":"Moon jelly","x":460,"y":50,"w":365,"fields":{"duration":"5","aspect":"16:9","backdrop":"sea"}}
+  ],
+  "links": [
+    {"id":"move","from":{"node":"path","port":"text"},"to":{"node":"film","port":"plan"}}
+  ]
+}
