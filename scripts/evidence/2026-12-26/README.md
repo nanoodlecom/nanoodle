@@ -65,7 +65,7 @@ The first four rows have new workflows. The three replaced examples open their e
 | 43 | [Turn an idea into a game you can play](https://nanoodle.com/examples/gallery/#idea-to-playable-game) | Costly to rerun, but visitors can try three different landscapes immediately. The saved game has six play checks. |
 | 44 | [Build a 3D game with its own models](https://nanoodle.com/examples/gallery/#build-a-3d-game) | The knight and windmill can be inspected independently of the playable game. The saved version also has five play checks. |
 | 45 | [Restore a damaged photo](https://nanoodle.com/examples/gallery/#restore-the-photo) | A persuasive before and after with a useful warning about invented jewelry. Start with the supplied damaged portrait. |
-| 46 | [Make an editable SVG sticker](https://nanoodle.com/examples/gallery/#sketch-to-svg) | The sticker has 122 editable paths, 27 solid colors, five gradients and no embedded bitmap. It leaves the visitor with a practical file. |
+| 46 | [Make an editable SVG sticker](https://nanoodle.com/examples/gallery/#sketch-to-svg) | The sticker has 122 editable paths and no embedded bitmap. It uses 27 solid colors and five gradients, so a four-color print would still need cleanup. |
 | 47 | [Animate a pixel fox](https://nanoodle.com/examples/gallery/#slice-3d) | Twelve fox poses, immediate playback and a free local change from Walk to Run make this the strongest first try. |
 
 ## How to read these results

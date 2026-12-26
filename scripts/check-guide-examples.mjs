@@ -171,6 +171,10 @@ for (const sample of samples) {
     check(page.includes('id="previous"') && page.includes(esc(rerun.note)), sample.slug + " needs the original and current runs");
     check(sample.workflowSha256 === rerun.workflowSha256 && rerun.outputs.length > 0, sample.slug + " mismatched rerun");
     localAsset(rerun.preview);
+    if (rerun.outputs.length === 1) {
+      const result = page.split('id="result">')[1]?.split('id="previous">')[0];
+      check(result?.includes('<div class="media">'), sample.slug + " must use the full width for a single result");
+    }
     for (const output of rerun.outputs) {
       check(createHash("sha256").update(localAsset(output.src)).digest("hex") === output.sha256, "changed " + output.src);
       check(page.includes('/examples/gallery/' + esc(output.src)) && galleryPage.includes(esc(output.src)), "missing " + output.src);

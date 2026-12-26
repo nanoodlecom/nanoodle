@@ -453,7 +453,7 @@ function visibleOutputs(s) {
 
 function renderMedia(s, aria = cards[s.slug]?.title || s.title) {
   const shown = visibleOutputs(s);
-  const multi = s.layout === "sequence" ? " sequence" : shown.length > 1 ? " comparison" : "";
+  const multi = shown.length < 2 ? "" : s.layout === "sequence" ? " sequence" : " comparison";
   const figures = shown.map((o) => {
     const src = "/examples/gallery/" + local(o.src);
     if (o.kind === "text") {

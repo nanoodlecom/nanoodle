@@ -35,7 +35,7 @@ and viewing saved results are free. To run models, sign in with
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
 | Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
 | Compare five replies | [Open the bookshop example](https://nanoodle.com/#library=humanize-comment). Ask for one sentence in **Guidance**. | Check the chosen reply in the JSON field `text`. Did it keep the Saturday promise and the side door? |
-| Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
+| Compare four models | [Spot the odd duck](https://nanoodle.com/guide/examples/image-model-arena) in four saved pictures. | Count the ducks and check the pink duck’s position and direction before revealing the scores. |
 
 [Five free edits](https://nanoodle.com/guide/local-edits) · [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
 

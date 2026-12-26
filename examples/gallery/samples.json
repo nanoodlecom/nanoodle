@@ -930,7 +930,7 @@
   "title": "Compare four image models",
   "date": "2026-09-05",
   "review": "Visual review",
-  "note": "Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. These saved results use Krea for contender 2; the current workflow uses Flare, which has not been sampled here.",
+  "note": "Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. Krea made the second poster. A later version of the poster workflow used Flare in that slot. No Flare result appears here.",
   "costUsd": 0.118,
   "costExact": true,
   "models": [

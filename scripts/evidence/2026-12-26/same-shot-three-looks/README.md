@@ -1,6 +1,8 @@
 # One scene, three prints
 
-[See the lighthouse](../../../../examples/gallery/same-shot-three-looks/2026-12-26/shore.webp) · [See the cable car](mountain.webp)
+[See the lighthouse](../../../../examples/gallery/same-shot-three-looks/2026-12-26/shore.webp) · [Compare the direct woodcut](direct.webp) · [See the cable car](mountain.webp)
+
+Open the [lighthouse workflow](../../../../examples/gallery/same-shot-three-looks/2026-12-26/workflow.json) or the [cable car workflow](mountain.json) to see the exact scene and editing prompts.
 
 On 26 December 2026, Muse Image 2 made a cut-paper scene, repainted it in watercolor and used that watercolor as the reference for a woodcut. Composite images put the three actual pictures in one row locally. Try a windmill in place of the lighthouse and follow its sails across the three panels.
 
