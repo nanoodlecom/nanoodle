@@ -72,9 +72,12 @@ const SAME = [
 
 // A model that repeats itself sends long texts. None of them may hold up the page.
 {
-  const lib = readFileSync(new URL("./lib/wired-settings.js", import.meta.url), "utf8"), { wiredShape, bareWord } = vm.runInNewContext("const t = (s) => s;\n" + lib + "\n({ wiredShape, bareWord })"), at = Date.now();
-  const got = [wiredShape("1".repeat(8e4)), wiredShape("1" + " ".repeat(8e4) + "x"), bareWord("a" + "*".repeat(8e4) + "a").length, bareWord(`**"portrait".**`), wiredShape("1080 x 1920")?.px, wiredShape("16:9")?.ar];
-  ok(JSON.stringify(got) === JSON.stringify([null, null, 80002, "portrait", 2073600, 16 / 9]) && Date.now() - at < 500, `long texts on a wire are read at once (${Date.now() - at} ms, ${JSON.stringify(got)})`);
+  const lib = readFileSync(new URL("./lib/wired-settings.js", import.meta.url), "utf8"), { wiredShape, bareWord, wiredNumber, wiredSettingProblem } = vm.runInNewContext("const t = (s) => s;\n" + lib + "\n({ wiredShape, bareWord, wiredNumber, wiredSettingProblem })"), at = Date.now();
+  const got = [wiredShape("1".repeat(8e4)), wiredShape("1" + " ".repeat(8e4) + "x"), bareWord("a" + "*".repeat(8e4) + "a").length, bareWord(`**"portrait".**`), wiredShape("1080 x 1920")?.px, wiredShape("16:9")?.ar,
+    wiredNumber("1m1" + " ".repeat(8e4) + "x", true), wiredNumber("1 m" + " ".repeat(8e4) + "30 s", true), wiredNumber(" ".repeat(8e4) + "-8  seconds", true)];
+  ok(JSON.stringify(got) === JSON.stringify([null, null, 80002, "portrait", 2073600, 16 / 9, null, 90, -8]) && Date.now() - at < 500, `long texts on a wire are read at once (${Date.now() - at} ms, ${JSON.stringify(got)})`);
+  const cut = wiredSettingProblem({ label: "x", min: 1, max: 2 }, "a".repeat(59) + "🙂 more words");
+  ok(cut.includes("a".repeat(59) + "…”"), "a message never ends in half an emoji: " + JSON.stringify(cut));
 }
 
 // [what it shows, graph, the steps to run, how many paid requests go out, the step that stops, what it says]

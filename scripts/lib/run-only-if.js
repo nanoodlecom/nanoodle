@@ -79,7 +79,6 @@ function mayNotRun(links, find){
 const COMPARE_WAYS = [["at least", "is at least"], ["at most", "is at most"], ["equals", "equals"], ["contains", "contains"]];
 const compareWay = (f)=> COMPARE_WAYS.some(w=> w[0]===f.op) ? f.op : "at least";
 const comparedNumber = (text)=> wiredNumber(String(text).replace(/%/g, ""));   // read as a setting reads one. 85% counts as 85
-const shortText = (text, most)=> text.length>most ? text.slice(0, most)+"…" : text;
 // Why a Compare can't answer whatever text arrives, or "". Asked before anything is paid.
 function compareProblem(n, links){
   const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port);
@@ -93,7 +92,7 @@ function compareValueProblem(f){
 function runCompare(f, input){
   const want = String(f.value ?? "").trim(), way = compareWay(f), text = String(input ?? "").trim(), wrong = input==null ? t("There is no text to compare.") : compareValueProblem(f);
   if(wrong) throw new Error(wrong);
-  const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> flat(s).replace(/^["'*_\x60 ]+|["'*_\x60.,;! ]+$/g, "") || flat(s);   // "Yes." is yes
+  const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> bareWord(flat(s), "\"'*_\x60 ") || flat(s);   // "Yes." is yes
   const got = way==="contains" || way==="equals" && !/^[-−–]?[\d.,]+ ?%?$/.test(want) ? null : comparedNumber(text), limit = got==null ? null : comparedNumber(want);
   if(got==null && /^at /.test(way)) throw new Error(t(text ? "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only." : "There is no text to compare.").replace("{text}", ()=> shortText(text, 60)));
   const yes = way==="at least" ? got>=limit : way==="at most" ? got<=limit : way==="contains" ? flat(text).includes(flat(want)) : got!=null && got===limit || bare(text)===bare(want);

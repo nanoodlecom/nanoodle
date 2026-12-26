@@ -32,6 +32,12 @@ same([says("contains", "fox", "A red Fox", "foxes", "a dog"), says("contains", "
 same([run("at least", "7", "9"), run("at least", "7", "2"), run("contains", "x", ""), says(undefined, "7", "9")], [["yes", "9", null], ["no", "2", null], ["no", "no", null], "yes"], "the text goes on through the answer, and only there");
 const no = (t) => `“${t}” is not one number, so it can’t be compared. Have the step before answer with a number only.`;
 same([run("at least", "7", "8/10"), run("at most", "7", "great"), run("at least", "7", "a".repeat(80)), run("at least", "7", " "), run("at least", "7", undefined)], [no("8/10"), no("great"), no("a".repeat(60) + "…"), "There is no text to compare.", "There is no text to compare."], "a text without one number stops the step");
+{
+  const at = Date.now(), long = "*".repeat(8e4), got = [says("equals", "a", `a${long}a`, long + "a" + long), says("equals", `a${long}a`, "a"), says("at least", "7", " ".repeat(8e4) + "8")];
+  ok(got.join() === "no,yes,no,yes" && Date.now() - at < 500, `long texts are compared at once (${Date.now() - at} ms, ${got})`);
+  const cut = "a".repeat(59) + "🙂 more words";
+  same([run("at least", "1", cut), vm.runInNewContext("const t = (s) => s;\n" + lib + code + "\n(x) => runCompare({ op: 'contains', value: 'more' }, x).decision.saw")(cut)], [no("a".repeat(59) + "…"), "a".repeat(59) + "…"], "a long text is never cut inside an emoji");
+}
 same([run("at least", " ", "9"), run("at least", "7 to 9", "9"), run("contains", "", "9")], ["Type what to compare with.", "“7 to 9” is not one number. Type one number to compare with.", "Type what to compare with."], "and so does a value that can't be compared with");
 same(cardLayout({ nodes: [{ id: "s", type: "compare" }, { id: "i", type: "image" }], links: [{ from: { node: "s", port: "yes" }, to: { node: "i", port: "runIf" } }] })?.wires?.map((w) => w.kind), ["text"], "the share picture draws its wire");
 

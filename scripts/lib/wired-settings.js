@@ -20,16 +20,17 @@ function isSettingPort(type, port){
 // The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
 // the one of the keyboard, the real one or a short dash, right before the number.
 // null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
+// A row of spaces is read as one: patterns that allow any number of them take minutes on a long row.
 function wiredNumber(text, time, percent){
-  const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
+  const s = String(text).toLowerCase().replace(/\s+/g, " "), clock = time && /^ ?(\d{1,2})(?::([0-5]\d)| ?m(?:in[a-z]*)?\.? ?(\d+) ?s?(?:ec[a-z]*)?\.?) ?$/.exec(s);
   if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
   const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
   if(all.length!==1) return null;
-  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(Math.max(0, at-3), at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
   const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
   if(!isFinite(x)) return null;
-  if(/^\s*%/.test(rest)) return percent ? x : null;
-  const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
+  if(/^ ?%/.test(rest)) return percent ? x : null;
+  const unit = time ? (/^ ?-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
 }
 // What a text says about a switch, or null.
@@ -141,6 +142,8 @@ function wiredSettingDefs(type, base, it, fields){
   return out;
 }
 const unreadSetting = ()=> t("This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.");
+// The start of a long text, for a message. Never half of a sign that takes two places, such as an emoji.
+const shortText = (text, most)=> text.length>most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, "")+"…" : text;
 // What stops the step when the text on a wire fits nothing.
 function wiredSettingProblem(d, text){
   const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
@@ -148,7 +151,7 @@ function wiredSettingProblem(d, text){
   const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
   const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
     : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
-  const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
+  const put = { setting:name, value:shortText(got, 60), options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
 }
 // The text of a Choice or Text that no other step fills.
@@ -194,10 +197,10 @@ const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.
 // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
 // setting the model doesn't have is left out of both.
 // The text without the quotes and marks around it. By hand, because a pattern takes minutes on a long row of them.
-function bareWord(s){
+function bareWord(s, marks = "\"'*_\x60"){
   let from = 0, to = s.length;
-  while(from<to && "\"'*_\x60".includes(s[from])) from++;
-  while(to>from && "\"'*_\x60.,;!".includes(s[to-1])) to--;
+  while(from<to && marks.includes(s[from])) from++;
+  while(to>from && (marks+".,;!").includes(s[to-1])) to--;
   return s.slice(from, to).trim();
 }
 function fillWiredSettings(type, fields, wired, kit){
