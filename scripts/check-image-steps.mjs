@@ -323,6 +323,12 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const areaPrices = `JSON.stringify(["big", "exact", "wired", "mend", "depth"].map((id) => [nodeUnitUsd(byId(id)), byId(id).el.querySelector("[data-mp]").textContent]))`;
   ok(await run(areaPrices) === '[[0.96,"from $0.960/img"],[0.24,"from $0.240/img"],[0.24,"from $0.240/img"],[0.16,"from $0.160/img"],[0.045,"$0.045"]]', "editor: models billed by area are priced by the photo, not " + await run(areaPrices));
   ok(await run(`{ const n = addNode("model3d", 3000, 0, { model: "microsoft/moge-3" }), said = n.el.querySelector("[data-mp]").textContent; deleteNodes([n.id]); said; }`) === "from $0.015", "editor: MoGe without a known picture says from");
+  // Ideogram 4.6 answers in the size of the picture, and above 2K that has another price. Until the picture is known, the price is a floor.
+  const followed = JSON.parse(await run(`(async () => { const made = [], add = (type, fields) => { const n = addNode(type, 3000, 0, { model: "ideogram/v4.6", size: "auto", ...fields }); made.push(n); return n; }, say = (n) => [nodeUnitUsd(n), n.el.querySelector("[data-mp]").textContent], small = addNode("upload", 3000, 0, { image: P.wide }), out = {};
+    const open = add("edit"), large = add("edit"), low = add("edit"), sized = add("edit", { size: "square" }), own = add("inpaint", {}); connect("photo", "image", large.id, "image"); connect(small.id, "image", low.id, "image"); connect("photo", "image", sized.id, "image"); out.empty = say(own);
+    await addPhoto(own.el.querySelector("[data-upfile]")); for (const end = Date.now() + 9000; Date.now() < end && (!small._pictureSize || !own._pictureSize);) await new Promise((r) => setTimeout(r, 50));
+    Object.assign(out, { open: say(open), large: say(large), low: say(low), sized: say(sized), own: say(own), drawn: say(add("image")) }); deleteNodes([...made, small].map((n) => n.id)); return JSON.stringify(out); })()`));
+  ok(JSON.stringify(followed) === '{"empty":[0.06,"from $0.060/img"],"open":[0.06,"from $0.060/img"],"large":[0.12,"$0.120/img"],"low":[0.06,"$0.060/img"],"sized":[0.06,"$0.060/img"],"own":[0.12,"$0.120/img"],"drawn":[0.06,"$0.060/img"]}', "editor: an edit that keeps the size of its picture is priced by it, not " + JSON.stringify(followed));
   await open("/", "typeof catalogs !== 'undefined' && catalogs.image?.length > 0 && !!window.crypto");
   await run(`useLibrary(false), applyGraphData(${keep}), 0`);
   let got = await runPhoto(); ok(got === LARGE, "editor: a reopened graph still sends the whole photo, not " + got);
@@ -364,6 +370,14 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   ok(await run(notes) === '["",""]', "player: a photo that kept its size needs no word, not " + await run(notes));
   await run(`[...document.querySelectorAll('#app-inputs input[type="file"][accept^="image"]')].reduce((done, x) => done.then(() => addPhoto(x, 6000, 4000)), Promise.resolve()).then(() => 0)`);
   await until(`${notes} === ${JSON.stringify(JSON.stringify([SHRUNK, SHRUNK]))}`, 15000).catch(async () => ok(false, "player: both photos were made smaller, not " + await run(notes)));
+  for (const type of ["edit", "inpaint"]) {
+    await open("/play.html", "!!window.NoodleApp?.mount");
+    await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ v: 1, nodes: [{ id: "e", type, x: 0, y: 0, fields: { model: "ideogram/v4.6", size: "auto", prompt: "e" } }, ...(type === "edit" ? [{ id: "p", type: "upload", x: 0, y: 0, fields: {} }] : [])], links: type === "edit" ? [{ id: "l", from: { node: "p", port: "image" }, to: { node: "e", port: "image" } }] : [] })}; NoodleApp.mount(), 0`);
+    const cost = `document.querySelector("#app-runcost")?.textContent || ""`;
+    await until(`/~\\$0\\.06/.test(${cost})`, 5000).catch(async () => ok(false, `player: without a picture the price of ${type} is about $0.06, not ` + await run(cost)));
+    await run(`addPhoto(document.querySelector('#app-inputs input[type="file"]')).then(() => 0)`);
+    await until(`/\\$0\\.12/.test(${cost}) && !/~/.test(${cost})`, 8000).then(() => passed++, async () => ok(false, `player: the price of ${type} follows the size of the picture, not ` + await run(cost)));
+  }
   // The terminal command asks for a blank instruction, so its button goes only where the model needs none.
   for (const [model, off] of [["nano-banana-3", false], ["bria/rmbg-3", true], ["bria/remove-background-guided", true]]) {
     await run(`pictures(); localStorage.setItem("noodle_app_handoff", JSON.stringify(graphOf([{ id: "e", type: "edit", fields: { model: "${model}" }, wires: { image: "wide" } }]))), 0`);
