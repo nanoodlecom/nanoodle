@@ -31,14 +31,17 @@ const VIDEO = {
 };
 const video = Object.entries(VIDEO).map(([id, [reads, parameters, more = {}]]) => ({ id, name: id, description: more.description || "", tags: more.tags || [], pricing: {}, supported_parameters: { parameters },
   architecture: { modality: reads + "->video" }, capabilities: { text_to_video: /^text(?!\+video$)/.test(reads), image_to_video: reads.includes("image"), video_to_video: reads.includes("video"), ...more.capabilities } }));
-const image = [["t/draw", "text", ["text-to-image"]], ["sam3-image", "text+image", ["segmentation", "mask", "image-to-image"]], ["flux-pro/v1/vto", "text+image", ["image-edit", "virtual-try-on"]], ["flux-pro/v1/erase", "image", ["image-edit", "inpainting"]]]
+const UPSCALER = "recraft-ai/recraft-crisp-upscale";   // answers with a link, also when asked for the picture itself
+const image = [["t/draw", "text", ["text-to-image"]], ["sam3-image", "text+image", ["segmentation", "mask", "image-to-image"]], ["flux-pro/v1/vto", "text+image", ["image-edit", "virtual-try-on"]], ["flux-pro/v1/erase", "image", ["image-edit", "inpainting"]], [UPSCALER, "image", ["image-to-image", "upscale"]]]
   .map(([id, reads, tags]) => ({ id, name: id, tags, pricing: { per_image: 0.01 }, supported_parameters: { max_input_images: 2 }, architecture: { modality: reads + "->image" }, capabilities: { image_generation: true, image_to_image: reads.includes("image") } }));
 const audio = [["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type: "string" } }], ["t/file-cover", {}], ["mureka-ai/mureka-v7.6/extend-song", {}], ["elevenlabs/audio-isolation", {}, { noise_reduction: true }]]
   .map(([id, supported_parameters, capabilities = { music_cover: true }]) => ({ id, name: id, pricing: { per_generation: 0.01 }, supported_parameters, architecture: { modality: "text+audio->audio" }, capabilities }));
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", SITE = "https://media.example.test/";
 const SOURCES = { file: ["upload", "image", { image: PNG }], page: ["upload", "image", { image: SITE + "a.png", url: SITE + "a.png" }], blank: ["upload", "image", { optional: true }],
-  drawn: ["image", "image", { model: "t/pictures", prompt: "a beach" }], edited: ["edit", "image", { model: "t/pictures", prompt: "a beach" }, "page"], sized: ["resize", "image", { width: 9 }, "drawn"], own: ["endpoint", "image", { url: SITE + "make", mode: "image", prompt: "a beach" }],
+  drawn: ["image", "image", { model: "t/pictures", prompt: "a beach" }], edited: ["edit", "image", { model: "t/pictures", prompt: "a beach" }, "page"], sized: ["resize", "image", { width: 9 }, "drawn"],
+  upscaled: ["edit", "image", { model: UPSCALER }, "file"], renamed: ["edit", "image", { model: "t/draw" }, "file", UPSCALER], swapped: ["edit", "image", { model: UPSCALER, prompt: "a beach" }, "file", "t/pictures"],   // the last two: with the model on a wire
+  own: ["endpoint", "image", { url: SITE + "make", mode: "image", prompt: "a beach" }],
   clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], memo: ["aupload", "audio", { audio: "data:audio/wav;base64,UklGRg==" }], song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }],
   cut: ["trim", "audio", { start: 0, length: 2 }, "song"], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
   whole: ["trimvideo", "video", {}, "clip"], later: ["trimvideo", "video", { start: 2 }, "clip"], small: ["trimvideo", "video", {}, "mine"],
@@ -83,9 +86,9 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["tvideo", "t/modes", [], { mode: "talking-avatar" }, "{step}: This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model."],
   ["ivideo", "t/modes", ["file > image"], { mode: "text-to-video" }, ""],   // a mode that this step replaces with its own
   ["vedit", "t/behind", ["clip > video", "file > background"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."],
-  // An Image or Edit step gets its picture inside the reply, so it has no link. A server of your own may give one.
-  ...["drawn", "edited", "sized"].map((from) => ["vedit", "t/behind", ["clip > video", from + " > background"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."]),
-  ["vedit", "t/behind", ["clip > video", "own > background"], {}, ""],
+  // An Image or Edit step gets its picture inside the reply, so it has no link. A server of your own may give one, and one upscaler always does.
+  ...["drawn", "edited", "sized", "swapped"].map((from) => ["vedit", "t/behind", ["clip > video", from + " > background"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."]),
+  ...["own", "upscaled", "renamed"].map((from) => ["vedit", "t/behind", ["clip > video", from + " > background"], {}, ""]),
   ["vedit", "t/behind", ["clip > video", "page > background"], { output_format: "webm" }, "{step}: Choose MP4 to use a background image."],
   ["vedit", "t/behind", ["clip > video", "page > background"], {}, ""],
   ["tvideo", "t/far", ["memo > refaudio1"], {}, "{step}: “ref audio 1” only takes a file with a public web link. Connect one made by another step, or pick another model."],
@@ -108,8 +111,9 @@ const graphOf = ([type, model, wires, modelOpts], named) => {
   const nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...(type === "remix" ? modelOpts : { modelOpts }) } }], links = [], wire = (from, port, to) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node: "v", port: to } });
   wires.forEach((w, i) => {
     const [source, to] = w.split(" > "); if (source === "paid") return wire("paid", "text", to);
-    const [kind, port, fields, fed] = SOURCES[source]; nodes.push({ id: "s" + i, type: kind, fields: { ...fields } }); wire("s" + i, port, to);
+    const [kind, port, fields, fed, picks] = SOURCES[source]; nodes.push({ id: "s" + i, type: kind, fields: { ...fields } }); wire("s" + i, port, to);
     if (fed) { const [type, port, fields] = SOURCES[fed]; nodes.push({ id: "in" + i, type, fields: { ...fields } }); links.push({ id: "c" + i, from: { node: "in" + i, port }, to: { node: "s" + i, port } }); }
+    if (picks) { nodes.push({ id: "model" + i, type: "text", fields: { text: picks } }); links.push({ id: "m" + i, from: { node: "model" + i, port: "text" }, to: { node: "s" + i, port: "model" } }); }
   });
   nodes.push({ id: "paid", type: "llm", fields: { model: "t/chat", prompt: "write" } });
   if (named) wire("paid", "text", "model"); else if (type !== "cleanvoice") wire("paid", "text", "prompt");
@@ -184,7 +188,10 @@ for (const library of [false, true]) {
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = win.NanoodleEngine;
     const send = ctx.fetch;
-    ctx.fetch = async (url, opts) => { const r = await send(url, opts); return /chat\/completions/.test(url) ? { ...r, json: async () => ({ choices: [{ message: { content: reply } }] }), text: async () => JSON.stringify({ choices: [{ message: { content: reply } }] }) } : r; };
+    ctx.fetch = async (url, opts) => {
+      const r = await send(url, opts), own = /chat\/completions/.test(url) ? { choices: [{ message: { content: reply } }] } : opts?.body?.includes?.(UPSCALER) ? { data: [{ url: SITE + "large.png" }] } : null;
+      return own ? { ...r, json: async () => own, text: async () => JSON.stringify(own) } : r;
+    };
   });
   const run = async (data) => {
     const said = []; calls.length = 0;
@@ -197,7 +204,8 @@ for (const library of [false, true]) {
   }
   for (const c of CASES.filter((c) => !c[4])) {
     const r = await run(graphOf(c));
-    if (/(page|own) > background/.test(c[2])) assert.ok(r.sent.includes("t/chat"), by + " starts " + label(c) + ": " + JSON.stringify(r));   // the picture is opened next, which needs a network
+    if (/(upscaled|renamed) > background/.test(c[2])) assert.equal(calls.find((x) => x.body?.model === c[1])?.body.background_image, SITE + "large.png", by + " sends the link of " + label(c) + ": " + JSON.stringify(r));
+    else if (/(page|own) > background/.test(c[2])) assert.ok(r.sent.includes("t/chat"), by + " starts " + label(c) + ": " + JSON.stringify(r));   // the picture is opened next, which needs a network
     else if (c[2].includes("whole > video")) assert.ok(!r.said.includes(NO_LINK), by + " starts " + label(c));   // and this needs a browser
     else assert.ok(r.sent.includes(c[1]), by + " still sends " + label(c) + ": " + JSON.stringify(r));
   }

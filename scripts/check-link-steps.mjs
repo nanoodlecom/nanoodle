@@ -57,6 +57,7 @@ function stub() {
     if (u.pathname === "/api/v1/audio/speech") { sends.push(body); const runId = "r" + ++n; jobs[runId] = body.model; return json({ status: "pending", runId, cost: 0.01 }, 202); }
     if (/chat\/completions$/.test(u.pathname)) { sends.push({ chat: true }); return json({ choices: [{ message: { content: "canned" } }] }); }
     if (/decisions$/.test(u.pathname)) { sends.push({ decision: true }); const { criteria } = body.questions.answer, first = Object.keys(criteria)[0]; return json({ answers: { answer: { type: "choice", choice: first, confidence: 1, probabilities: Object.fromEntries(Object.keys(criteria).map((k) => [k, +(k === first)])) } }, usage: { cost: 0 } }); }
+    if (/images\/generations$/.test(u.pathname)) { sends.push({ picture: body.model }); return json({ data: [/crisp-upscale/.test(body.model) ? { url: songs + "sea.png" } : { b64_json: "iVBORw0KGgo=" }], cost: 0 }); }   // the upscaler answers with a link, as in a real reply
     if (/transcriptions$/.test(u.pathname)) { sends.push(body); return json({ text: "la la" }); }
     return json({});
   };
@@ -95,7 +96,8 @@ async function browser({ run, open, until, web }) {
   const judged = (mode, ...pictures) => { const g = tune("google/lyria-3.5", ["decide", { model: "t/decide", mode, options: "calm\nwild" }]); pictures.forEach((p, i) => { g.nodes.push(node("p" + i, ...p)); g.links.push(wire("p" + i, "image", "from", "img" + (i + 1))); }); return g; };
   const runIf = (g, from, to) => ({ ...g, nodes: [...g.nodes, node("may" + to, "text", { text: from })], links: [...g.links, wire("may" + to, "text", to, "runIf")] });
   const either = judged("choose", drawn, ["decide", { model: "t/decide", mode: "choose", options: "calm\nwild" }]); either.nodes.push(node("sea", ...sea)); either.links.push(wire("sea", "image", "p1", "img1"));
-  const songs = [["a picture", tune("google/lyria-3.5", sea), { model: "google/lyria-3.5", input: "canned", image_url: PICTURE }], ["no picture", tune("google/lyria-3.5"), { model: "google/lyria-3.5", input: "canned" }],
+  const upscaled = tune("google/lyria-3.5", ["edit", { model: "recraft-ai/recraft-crisp-upscale" }]); upscaled.nodes.push(node("up", ...hill)); upscaled.links.push(wire("up", "image", "from", "image"));
+  const songs = [["the link that an upscaler answers with", upscaled, { model: "google/lyria-3.5", input: "canned", image_url: PICTURE }], ["a picture", tune("google/lyria-3.5", sea), { model: "google/lyria-3.5", input: "canned", image_url: PICTURE }], ["no picture", tune("google/lyria-3.5"), { model: "google/lyria-3.5", input: "canned" }],
     ["a video", tune("mirelo-ai/sfx2.0", film2, "video", { num_samples: "1" }), { model: "mirelo-ai/sfx2.0", input: "canned", num_samples: 1, video_url: SONG + "clip.mp4" }], ["a video and a length", tune("mirelo-ai/sfx2.0", film2, "video", { duration: "30" }), { model: "mirelo-ai/sfx2.0", input: "canned", video_url: SONG + "clip.mp4", duration: 30 }],
     ["a video and a very short length", tune("mirelo-ai/sfx2.0", film2, "video", { duration: "0.4" }), { model: "mirelo-ai/sfx2.0", input: "canned", duration: 1, video_url: SONG + "clip.mp4" }], ["no video", tune("mirelo-ai/sfx2.0", null, "", { duration: "30" }), { model: "mirelo-ai/sfx2.0", input: "canned" }],
     ...[["a link that a Decide picked", "pick", sea, hill], ["a link that a Decide picked over a file", "pick", sea, photo], ["the first picture of a Decide", "choose", sea, photo]].map(([name, ...of]) => [name, judged(...of), { model: "google/lyria-3.5", input: "canned", image_url: PICTURE }]),

@@ -151,15 +151,21 @@ function wiredSettingProblem(d, text){
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
 }
-// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire. A blank Text
-// clears the setting. An optional one that is blank leaves it as it is, so it is not in the list.
+// The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+// "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
+function sureText(wire, links, find){
+  if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
+  const src = find(wire.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+  const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
+  return String(text ?? "").trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
+}
+// The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
+// is, so it is not in the list.
 function sureSettings(type, id, links, find){
   const out = {};
   for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
-    if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-    const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
-    const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-    if(String(text ?? "").trim()) out[l.to.port] = text; else if(src?.type==="text" && !optNode(src)) out[l.to.port] = "";
+    const text = sureText(l, links, find);
+    if(text!=null) out[l.to.port] = text;
   }
   return out;
 }

@@ -18098,7 +18098,7 @@ window.NoodleApp = (function () {
   // An optional input that was left empty brings nothing, so its wires don't count.
   const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
   // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-  // made(step), if given: true for one whose result counts as a file too.
+  // made(step, links, byId), if given: true for one whose result counts as a file too.
   function givesFile(src, links, byId, made){
     const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
     const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
@@ -18111,10 +18111,15 @@ window.NoodleApp = (function () {
     }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
   }
-  // The steps whose picture NanoGPT puts inside its reply, for givesFile.
-  const picturesMade = (src)=> /^(image|edit|inpaint)$/.test(src.type) && !/^https:/i.test(src.out?.image || "");
+  // The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
+  // under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
+  function picturesMade(src, links, byId){
+    if(!/^(image|edit|inpaint)$/.test(src.type) || /^https:/i.test(src.out?.image || "")) return false;
+    const wire = links.find(l=> l.to.node===src.id && l.to.port==="model"), model = wire ? sureText(wire, links, byId) : src.fields.model || "-";
+    return !!model && !/^\s*recraft-ai\//i.test(model);
+  }
   // What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
   // read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
   function wiredLink(wire, links, byId, value){
@@ -18417,15 +18422,21 @@ window.NoodleApp = (function () {
     const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
     return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
   }
-  // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire. A blank Text
-  // clears the setting. An optional one that is blank leaves it as it is, so it is not in the list.
+  // The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+  // "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
+  function sureText(wire, links, find){
+    if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
+    const src = find(wire.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+    const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
+    return String(text ?? "").trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
+  }
+  // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
+  // is, so it is not in the list.
   function sureSettings(type, id, links, find){
     const out = {};
     for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
-      if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-      const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
-      const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-      if(String(text ?? "").trim()) out[l.to.port] = text; else if(src?.type==="text" && !optNode(src)) out[l.to.port] = "";
+      const text = sureText(l, links, find);
+      if(text!=null) out[l.to.port] = text;
     }
     return out;
   }
