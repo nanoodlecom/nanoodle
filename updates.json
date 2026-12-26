@@ -1,5 +1,31 @@
 [
   {
+    "date": "2026-12-26",
+    "text": "See which image model lost a duck. Open Spot the odd duck and count the birds before you reveal the scores. Or send a toy train across a bridge and print one lighthouse three ways. All three guides include saved trials you can compare for free.",
+    "kind": "example",
+    "examples": [
+      {
+        "id": "image-model-arena",
+        "title": "Spot the odd duck"
+      },
+      {
+        "id": "photo-to-video",
+        "title": "Send a toy train across a bridge"
+      },
+      {
+        "id": "same-shot-three-looks",
+        "title": "Make a three-panel print"
+      }
+    ],
+    "i18n": {
+      "es": "Averigua qué modelo de imagen perdió un pato. Abre «Spot the odd duck» y cuenta los patos antes de ver las puntuaciones. También puedes hacer que un tren de juguete cruce un puente o imprimir un faro en tres estilos. Las tres guías incluyen pruebas que puedes comparar gratis.",
+      "fr": "Quel modèle a oublié un canard ? Ouvrez « Spot the odd duck » et comptez les canards avant de révéler les scores. Vous pouvez aussi faire traverser un pont à un petit train ou imprimer un phare dans trois styles. Les trois guides proposent des essais à comparer gratuitement.",
+      "de": "Welches Bildmodell hat eine Ente vergessen? Öffne „Spot the odd duck“ und zähle die Enten, bevor du die Ergebnisse aufdeckst. Oder lass eine Spielzeugeisenbahn über eine Brücke fahren und drucke einen Leuchtturm in drei Stilen. In allen drei Anleitungen kannst du die Versuche kostenlos vergleichen.",
+      "pt": "Descubra qual modelo de imagem deixou um pato de fora. Abra “Spot the odd duck” e conte os patos antes de revelar as pontuações. Você também pode fazer um trem de brinquedo atravessar uma ponte ou imprimir um farol em três estilos. Os três guias incluem testes que você pode comparar de graça.",
+      "ja": "アヒルを1羽描き忘れたのはどの画像モデルでしょう？「Spot the odd duck」を開いて、得点を見る前にアヒルを数えてみましょう。おもちゃの列車に橋を渡らせたり、灯台を3つの画風で並べて印刷したりすることもできます。どのガイドでも試作結果を無料で比較できます。"
+    }
+  },
+  {
     "date": "2026-12-25",
     "text": "🧵 Two stitched cards, one week apart — Nano Maxi made a Christmas card and its New Year 2027 sequel for Grandma Ines from two cloths drawn free in the browser. Texture maker draws the red woven cloth and the blue corduroy sky for free; Gemini 3.8 Flash turns three personal lines — three hens, dominoes, a porch light left on — into two briefs (about $0.002 in all), and Nano Banana 3 stitches the Christmas card from both cloths ($0.039), then edits that same card into the sequel a week later ($0.041): same coop, same hens, same snowman, now melted into a puddle and wearing a party hat, with fireworks in gold thread and the hens celebrating a winning domino chain. $0.082 for the pair. One flaw to spot: the second card added a comma nobody asked for. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/cozy-stitched-christmas-and-new-year-2027-cards-from-two-free-browser-cloths-008",
     "media": {
@@ -3881,7 +3907,7 @@
     },
     "examples": [
       {
-        "id": "same-shot-three-looks",
+        "id": "same-shot-three-looks--previous",
         "title": "Try three looks for one shot"
       }
     ]
@@ -5472,11 +5498,11 @@
         "title": "Make a character parts sheet"
       },
       {
-        "id": "image-model-arena",
+        "id": "image-model-arena--previous",
         "title": "Compare four image models"
       },
       {
-        "id": "photo-to-video",
+        "id": "photo-to-video--previous",
         "title": "Animate a still from text"
       },
       {
@@ -6502,7 +6528,7 @@
     },
     "examples": [
       {
-        "id": "image-model-arena",
+        "id": "image-model-arena--previous",
         "title": "Compare four image models"
       }
     ]

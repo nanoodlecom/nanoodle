@@ -1521,7 +1521,7 @@ async function exercise(browser, width) {
     await search.fill('rock & roll#? + 猫');
     const query = await page.locator('#exnotes').evaluate(el => el.hash);
     assert.deepEqual([...new URLSearchParams(query.slice(1))], [['find', 'rock & roll#? + 猫']]);
-    await search.fill('h3 singularity');
+    await search.fill('mischief');
     assert.ok(await page.locator('[data-slug="photo-to-video"]').isVisible());
     await search.fill('');
     assert.equal(await page.locator('#exlibrary').evaluate(el => el.href), origin + '/examples/library/');

@@ -1,0 +1,137 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "comment",
+      "x": 40,
+      "y": 590,
+      "fields": {
+        "text": "Spot the odd duck\n\nGive four image models the same duck parade. Which one gets the count, order and direction right?\n\nStart with Shared test brief. Look for five ducks in one row. Is the pink duck in the right spot and facing left? The four yellow ducks should face right."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "n2",
+      "type": "text",
+      "x": 40,
+      "y": 1000,
+      "fields": {
+        "text": "Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float in one straight horizontal row. The first two on the left face each other, beaks almost touching. First comes a yellow duck facing right, then a pink duck facing left. Three more yellow ducks complete the row, all facing right."
+      },
+      "name": "Shared test brief",
+      "w": 340,
+      "sizes": {
+        "text": 230
+      }
+    },
+    {
+      "id": "n3",
+      "type": "image",
+      "x": 460,
+      "y": 40,
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 1"
+    },
+    {
+      "id": "n4",
+      "type": "image",
+      "x": 460,
+      "y": 500,
+      "fields": {
+        "model": "blackforestlabs/flux-3.1/image",
+        "size": "1k",
+        "variations": "1",
+        "aspect": "1:1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 2"
+    },
+    {
+      "id": "n5",
+      "type": "image",
+      "x": 460,
+      "y": 960,
+      "fields": {
+        "model": "kwaivgi/kling-image-o3",
+        "size": "1k",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 3"
+    },
+    {
+      "id": "n6",
+      "type": "image",
+      "x": 460,
+      "y": 1420,
+      "fields": {
+        "model": "recraft/v4.1/flash/v2/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 4"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n6",
+        "port": "prompt"
+      }
+    }
+  ]
+}

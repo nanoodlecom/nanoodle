@@ -29,6 +29,9 @@ for (const script of ["sync-gallery-samples.mjs", "sync-guide-examples.mjs"]) {
 }
 
 const samples = JSON.parse(read("examples/gallery/samples.json"));
+const reruns = JSON.parse(read("examples/gallery/reruns.json"));
+const galleryPage = read("examples/gallery/index.html");
+for (const slug of Object.keys(reruns)) check(savedSlugs.includes(slug), slug + " is an unknown rerun");
 check(sameSet(samples.map((sample) => sample.slug), savedSlugs), "expected the approved saved gallery runs plus the separate playable Iron Verdict guide");
 check(sameSet(readdirSync(join(ROOT, "guide/examples")).filter((name) => name.endsWith(".html")),
   ["index.html", ...guideSlugs.map((slug) => slug + ".html")]), "unexpected or missing generated guide page");
@@ -163,10 +166,28 @@ for (const sample of samples) {
   check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
   check(page.includes(`href="/examples/gallery/${sample.slug}/graph.json"`), sample.slug + " must retain its original sampled graph");
   check(page.includes(`href="/examples/gallery/#${sample.slug}"`), sample.slug + " must link its saved result");
+  const rerun = reruns[sample.slug];
+  if (rerun) {
+    check(page.includes('id="previous"') && page.includes(esc(rerun.note)), sample.slug + " needs the original and current runs");
+    check(sample.workflowSha256 === rerun.workflowSha256 && rerun.outputs.length > 0, sample.slug + " mismatched rerun");
+    localAsset(rerun.preview);
+    for (const output of rerun.outputs) {
+      check(createHash("sha256").update(localAsset(output.src)).digest("hex") === output.sha256, "changed " + output.src);
+      check(page.includes('/examples/gallery/' + esc(output.src)) && galleryPage.includes(esc(output.src)), "missing " + output.src);
+    }
+    for (const view of [page, galleryPage]) {
+      check(view.includes("$" + rerun.costUsd) && view.includes(esc(rerun.date)), sample.slug + " hides the rerun date or cost");
+      for (const node of graph.nodes) {
+        if (node.type === "text") check(view.includes(esc(node.fields.text)), sample.slug + " needs prompt " + node.name);
+        if (node.fields?.model) check(view.includes(esc(node.fields.model)), sample.slug + " needs model " + node.fields.model);
+      }
+    }
+  }
+  const recorded = rerun ? JSON.parse(graphBytes) : graph;
   for (const input of sample.inputs) {
     if (input.src) localAsset(input.src);
     if (input.text) {
-      check(graph.nodes.some((node) => node.name === input.label && [node.fields?.text, node.fields?.prompt].includes(input.text)), sample.slug + " saved input no longer matches its current workflow");
+      check(recorded.nodes.some((node) => node.name === input.label && [node.fields?.text, node.fields?.prompt].includes(input.text)), sample.slug + " saved input no longer matches its current workflow");
       check(page.includes(`<em>${esc(input.label)}</em>`), sample.slug + " instructions omit input " + input.label);
     }
   }

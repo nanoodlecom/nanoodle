@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
 import { beforeRunning } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
+import { previousGallery } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -283,6 +284,18 @@ function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;
 }
+// Match retained downloads by the parsed graph, so a share link with
+// different whitespace gets the same guidance. Never resolve these by name.
+for (const [name, { graph, copy }] of previousGallery) {
+  const [slug, id] = name.split("--");
+  checkGraph(slug, graph, copy);
+  const first = graph.nodes.find(n => n.id === copy.first);
+  const note = graph.nodes.find(n => n.type === "comment" && n.name === "Start here");
+  const prefix = id ? "" : "Start with " + first.name + ". ";
+  assert.equal(note?.fields.text, [copy.title, copy.task, prefix + copy.check].join("\n\n"), name + " changed earlier guidance");
+  assert(copy.edit?.trim(), name + " missing original edit");
+  remember(sha(JSON.stringify(graph)), { slug, ...copy });
+}
 for (const [slug, saved] of Object.entries(earlier.library)) {
   const predecessor = previous[slug]?.digest;
   if (!predecessor) assert(library.get(slug).graph.nodes.some(n => n.id === saved.first), slug + " earlier start moved");
@@ -295,6 +308,11 @@ for (const [slug, saved] of Object.entries(earlier.library)) {
 for (const [name, key] of Object.entries(earlier.gallery)) {
   const [slug, id] = name.split("--");
   assert(bySlug.has(slug), name);
+  const prior = previousGallery.get(name);
+  if (prior) {
+    remember(key, { slug, ...prior.copy });
+    continue;
+  }
   const alt = id && bySlug.get(slug).alternates.find(a => a.id === id);
   remember(key, id ? { slug, title: alt.title, edit: alternateEdits[id] } : { slug });
 }

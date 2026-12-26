@@ -244,5 +244,9 @@
   "tiny-world-film/silent.mp4": {
     "kind": "silent",
     "description": "A stream drives a wheel beside a tiny mill with a glowing window. Follow the paddles on the right-hand side before playing the version with sound."
+  },
+  "photo-to-video/2026-12-26/train.mp4": {
+    "kind": "silent",
+    "description": "A red toy engine rolls right across a stone viaduct above turquoise water. Follow its front wheel as it slows near the last arch. The bridge stays still."
   }
 }

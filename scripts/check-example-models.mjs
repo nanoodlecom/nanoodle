@@ -102,14 +102,27 @@ export function galleryRegressions(pins) {
     { slug: 'character-sprites', type: 'llm', model: 'z-ai/glm-5.3-flash' },
     { slug: 'character-sprites', type: 'image', model: 'meta/muse-image/text-to-image', size: '1:1' },
     { slug: 'character-sprites', type: 'edit', model: 'meta/muse-image/edit', size: '1:1' },
-    { slug: 'photo-to-video', type: 'ivideo', model: 'minimax-h3-singularity/image-to-video', resolution: '480p', duration: '5' },
+    { slug: 'photo-to-video', node: 'n2', type: 'image', model: 'meta/muse-image-2', size: '16:9' },
+    { slug: 'photo-to-video', node: 'n3', type: 'ivideo', model: 'tbc/mischief-1', resolution: '480p', duration: '3' },
+    { slug: 'same-shot-three-looks', node: 'n2', type: 'image', model: 'meta/muse-image-2', size: '3:4' },
+    { slug: 'same-shot-three-looks', node: 'n3', type: 'edit', model: 'meta/muse-image-2', size: '3:4' },
+    { slug: 'same-shot-three-looks', node: 'n4', type: 'edit', model: 'meta/muse-image-2', size: '3:4' },
+    { slug: 'image-model-arena', node: 'n3', type: 'image', model: 'meta/muse-image-2', size: '1:1' },
+    { slug: 'image-model-arena', node: 'n4', type: 'image', model: 'blackforestlabs/flux-3.1/image', size: '1k' },
+    { slug: 'image-model-arena', node: 'n5', type: 'image', model: 'kwaivgi/kling-image-o3', size: '1k' },
+    { slug: 'image-model-arena', node: 'n6', type: 'image', model: 'recraft/v4.1/flash/v2/text-to-image', size: '1024x1024' },
     { slug: 'sing', type: 'music', model: 'minimax/music-3', instrumental: false },
     { slug: 'talking-avatar', type: 'tts', model: 'Minimax-Speech-2.8-HD', voice: 'Deep_Voice_Man' },
     { slug: 'talking-avatar', type: 'lipsync', model: 'longcat-avatar-1.5', resolution: '480p' },
   ];
-  return expected.flatMap(({ slug, type, model, ...fields }) => {
-    const pin = pins.find(p => p.slug === slug && p.type === type);
-    if (!pin) return [{ slug, type, reason: 'required gallery pipeline node missing' }];
+  // Multiple editors or renderers can share a type. Match each reviewed
+  // position and reject extra model calls in the fully specified pipelines.
+  const reviewed = new Set(expected.filter(e => e.node).map(e => e.slug));
+  const matched = new Set();
+  const issues = expected.flatMap(({ slug, node, type, model, ...fields }) => {
+    const pin = pins.find(p => p.slug === slug && p.type === type && (!node || p.node === node));
+    if (!pin) return [{ slug, node, type, reason: 'required gallery pipeline node missing' }];
+    matched.add(pin);
     if (pin.id !== model) return [{ ...pin, reason: `gallery regression: expected model ${model}` }];
     for (const [key, value] of Object.entries(fields)) {
       if (String(pin.fields[key]) !== String(value)) {
@@ -118,6 +131,12 @@ export function galleryRegressions(pins) {
     }
     return [];
   });
+  for (const pin of pins) {
+    if (reviewed.has(pin.slug) && !matched.has(pin)) {
+      issues.push({ ...pin, reason: 'gallery regression: unexpected model node' });
+    }
+  }
+  return issues;
 }
 
 export function appRules(src) {

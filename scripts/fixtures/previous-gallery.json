@@ -1,0 +1,73 @@
+{
+  "image-model-arena": {
+    "workflow": "image-model-arena/workflow.json",
+    "sha256": "f13eb165614d83651ab670d9278b4e7b220054aef4c7194eb9ab8d93ed1a8c4d",
+    "card": {
+      "em": "🥊",
+      "title": "Compare four image models",
+      "task": "Give four models the same brief and compare how they follow it.",
+      "first": "n2",
+      "edit": "Ask for three tire levers beside the red wheel. Keep the workshop heading and time the same.",
+      "check": "Count the levers beside each wheel. Read the heading and time on every poster. Which version gets all three details right?",
+      "thumb": "examples/gallery/image-model-arena/preview.webp"
+    }
+  },
+  "same-shot-three-looks": {
+    "workflow": "same-shot-three-looks/workflow.json",
+    "sha256": "67054b4c838f3a111e7a05bf026fa866311ec79e3f263e602273c87485951445",
+    "card": {
+      "em": "🎨",
+      "title": "Try three looks for one shot",
+      "task": "Restyle a glass scene in watercolor and photorealism, then animate a transition.",
+      "first": "n1",
+      "also": [
+        "n3p",
+        "n4p"
+      ],
+      "edit": "Replace the crescent moon with a full moon. Check the Watercolor and Photoreal edits for the same change. Keep the lighthouse in place.",
+      "check": "Compare the framing in the stills. Check for a jump during the transition.",
+      "thumb": "examples/gallery/same-shot-three-looks/preview.webp"
+    }
+  },
+  "photo-to-video": {
+    "workflow": "photo-to-video/workflow.json",
+    "sha256": "60b8a83886ffe75f9a133fe5839872e2c1a4f0e220b0860820a84e48e720b5ec",
+    "card": {
+      "em": "🎬",
+      "title": "Animate a still from text",
+      "task": "Create a still image and turn it into a short moving shot.",
+      "first": "n1",
+      "also": [
+        "n8"
+      ],
+      "edit": "Change the tea to hot cocoa. In Motion brief, make the steam curl to the left above the cocoa. Keep the camera still.",
+      "check": "Compare the first frame with the still. Watch for changes outside the requested movement.",
+      "thumb": "examples/gallery/photo-to-video/preview.webp"
+    }
+  },
+  "song-to-music-video": {
+    "workflow": "song-to-music-video/workflow.json",
+    "sha256": "c87e43b8550bce926b929e72b1ff5c4c5425aa769bbca11db3f6788c504c2313",
+    "card": {
+      "em": "🎤",
+      "title": "Make a music video",
+      "task": "Write and sing a song, choose a performer and animate a short excerpt.",
+      "first": "idea",
+      "also": [
+        "performer"
+      ],
+      "edit": "Have the robot sing at sunset. In Performer & stage, change the light over the rooftop garden to match.",
+      "check": "Compare the sung words with the mouth movements. Check where the excerpt ends.",
+      "thumb": "examples/gallery/song-to-music-video/preview.webp"
+    },
+    "alternates": [
+      {
+        "id": "owl-lighthouse-lullaby",
+        "workflow": "song-to-music-video/alternates/owl-lighthouse-lullaby/workflow.json",
+        "sha256": "bd55fc3488d6a56c2eb19af0e56d46f82f75087d3bbedf9b6fd1f4a40251e7cc",
+        "title": "An owl’s lighthouse lullaby",
+        "edit": "Give the lighthouse keeper a red scarf in the song. In Performer & stage, change the owl’s blue scarf to red."
+      }
+    ]
+  }
+}

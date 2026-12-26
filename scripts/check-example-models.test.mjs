@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditPins, nodeKinds, parseExamples, pinnedModels } from './check-example-models.mjs';
+import { readFileSync } from 'node:fs';
+import { auditPins, galleryRegressions, nodeKinds, parseExamples, pinnedModels } from './check-example-models.mjs';
 
 const kinds = { text: {}, upload: {}, aupload: {}, llm: { kind: 'chat' },
   vision: { kind: 'chat', filter: 'vision' },
@@ -259,11 +260,13 @@ test('homepage pins use the same strict model, type and capability checks as gal
   assert.throws(() => starterModels({ nodes: [{ type: 'unknown' }] }, kinds), /unknown node type/);
 });
 
-test('reviewed pipelines retain source roles, sung lyrics and bounded video settings', async () => {
-  const { galleryRegressions } = await import('./check-example-models.mjs');
-  const { readFileSync } = await import('node:fs');
+function galleryPins() {
   const src = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const pins = pinnedModels(parseExamples(src), nodeKinds(src));
+  return pinnedModels(parseExamples(src), nodeKinds(src));
+}
+
+test('reviewed pipelines retain source roles, sung lyrics and bounded video settings', () => {
+  const pins = galleryPins();
   assert.deepEqual(galleryRegressions(pins), []);
   const edit = pins.find(p => p.slug === 'character-sprites' && p.type === 'edit');
   edit.id = 'meta/muse-image/text-to-image';
@@ -274,9 +277,25 @@ test('reviewed pipelines retain source roles, sung lyrics and bounded video sett
   const issues = galleryRegressions(pins);
   assert.equal(issues.length, 3);
   assert.match(issues.find(p => p.slug === 'character-sprites').reason, /expected model/);
-  assert.match(issues.find(p => p.slug === 'photo-to-video').reason, /expected duration 5/);
+  assert.match(issues.find(p => p.slug === 'photo-to-video').reason, /expected duration 3/);
   assert.match(issues.find(p => p.slug === 'sing').reason, /expected instrumental false/);
   assert.ok(galleryRegressions(pins.filter(p => p.type !== 'lipsync')).some(p => /node missing/.test(p.reason)));
+});
+
+test('all four contenders and both edits are checked independently, with no extra animation', () => {
+  const pins = galleryPins();
+  const arena = 'image-model-arena', looks = 'same-shot-three-looks';
+  const position = (slug, node) => pins.find(p => p.slug === slug && p.node === node);
+  position(arena, 'n6').id = position(arena, 'n3').id;
+  position(looks, 'n4').fields.size = '1:1';
+  pins.push({ ...pin('ivideo', { model: 'seedance-lite-video' }), slug: looks, node: 'n5' });
+  const issues = galleryRegressions(pins.filter(p => p.slug !== arena || p.node !== 'n5'));
+  assert.equal(issues.length, 4);
+  const reason = (slug, node) => issues.find(p => p.slug === slug && p.node === node).reason;
+  assert.match(reason(arena, 'n5'), /node missing/);
+  assert.match(reason(arena, 'n6'), /expected model recraft\//);
+  assert.match(reason(looks, 'n4'), /expected size 3:4/);
+  assert.match(reason(looks, 'n5'), /unexpected model node/);
 });
 
 test('also audits wired model options and the media used by each choice', () => {

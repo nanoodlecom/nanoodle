@@ -1,0 +1,110 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Send a toy train across a bridge\n\nMake a miniature landscape, then move the train while the camera stays still.\n\nStart with Still brief. Track the front wheel against the arches. Check that the train keeps its shape and the bridge stays still.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "x": 40,
+      "y": 410,
+      "w": 300,
+      "name": "Still brief",
+      "fields": {
+        "text": "A toy railway in a handmade winter landscape. Side view of a single cherry-red toy steam locomotive, facing right on the left quarter of the picture. Black chimney, brass bell, two black wheels, no wagons. The rails run straight and level from the left edge to the right edge across a long, five-arch stone viaduct. Snowy pines and a frozen blue river below. Warm low sunlight. Wide shot, no lettering or people."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "image",
+      "x": 460,
+      "y": 310,
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "First frame"
+    },
+    {
+      "id": "n3",
+      "type": "ivideo",
+      "x": 900,
+      "y": 270,
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "3",
+        "modelOpts": {},
+        "loras": []
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Animated clip"
+    },
+    {
+      "id": "n8",
+      "type": "text",
+      "x": 40,
+      "y": 720,
+      "w": 280,
+      "name": "Motion brief",
+      "fields": {
+        "text": "The red engine rolls to the right on the level rails, slowing down as it passes the middle arch. Its wheels turn on the rails. Keep the whole train visible. Lock the camera in place. The bridge, trees and river stay fixed. Silent continuous shot."
+      },
+      "sizes": {
+        "text": 98
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "motion-direct",
+      "from": {
+        "node": "n8",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    }
+  ]
+}

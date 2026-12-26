@@ -1,0 +1,17 @@
+trial	contender	slot	formation
+short	1	2	Y> P< Y> Y> Y>
+short	2	2	Y> P< Y> Y> Y>
+short	3	2	Y> Y> P< Y> Y> Y>
+short	4	2	Y< P< Y< Y< Y<
+slots	1	2	Y> P< Y> Y> Y>
+slots	2	2	Y> P< Y> Y> Y>
+slots	3	2	Y> P> Y> Y> Y>
+slots	4	2	Y> P> Y> Y>
+pair	1	2	Y> P< Y> Y> Y>
+pair	2	2	Y> P< Y> Y> Y>
+pair	3	2	Y> P< Y> Y> Y>
+pair	4	2	Y> P< Y< Y<
+fresh	1	4	Y> Y> Y> P< Y>
+fresh	2	4	Y> Y> Y> P< Y>
+fresh	3	4	Y> Y> P> Y< P< Y<
+fresh	4	4	Y> Y> P< Y<

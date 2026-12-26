@@ -1,9 +1,10 @@
 // These are public downloads, independent of the current editor recipes.
-// Only the presentation can come from today's recipe. Always import the
-// hosted graph itself, even if a model or prompt has since changed.
+// An unchanged slug can now open a different task. Match the hosted graph
+// against its own generation of the gallery before choosing instructions.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { earlierNotice, previousGallery } from './earlier-guides.mjs';
 import { cards, json, libraryWorkflows, samples } from './workflow-catalog.mjs';
 
 const dir = '../scripts/fixtures/mcp/';
@@ -14,9 +15,10 @@ export const mcpWorkflows = files.map(name => {
   const graph = json(file);
   const slug = name.replace(/^near-/, '').slice(0, -5);
   const library = libraryWorkflows.find(x => x.slug === slug);
-  const copy = cards[slug] || library?.copy;
+  const prior = previousGallery.get(slug);
+  const copy = prior?.copy || cards[slug] || library?.copy;
   const sample = samples.find(s => s.slug === slug);
-  const source = sample ? json('gallery/' + sample.workflow) : library?.graph;
+  const source = prior?.graph || (sample ? json('gallery/' + sample.workflow) : library?.graph);
   assert(copy && source, name + ' needs a reviewed example');
   assert.deepEqual(steps(graph), steps(source), name + ' changed steps');
   assert.deepEqual(graph.links, source.links, name + ' changed connections');
@@ -27,7 +29,7 @@ export const mcpWorkflows = files.map(name => {
   const edit = reply
     ? 'In Draft, try “I’ll bring the samples on Friday.” In Context, try “Can you bring them this week?” Set the tone in Guidance.'
     : copy.edit;
-  const caution = 'Earlier version. The current recipe may use different prompts or settings.';
+  const caution = earlierNotice;
   // Without any x/y positions the original reply opens in a single stack.
   // Other examples keep their authored coordinates and use normal collision handling.
   let layout;

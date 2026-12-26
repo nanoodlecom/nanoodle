@@ -301,7 +301,7 @@
     {
       "id": "image-model-arena",
       "slug": "image-model-arena",
-      "title": "Compare four image models",
+      "title": "Spot the odd duck",
       "sequence": [
         "text",
         "image",
@@ -511,7 +511,7 @@
     {
       "id": "photo-to-video",
       "slug": "photo-to-video",
-      "title": "Animate a still from text",
+      "title": "Send a toy train across a bridge",
       "sequence": [
         "text",
         "image",
@@ -590,7 +590,7 @@
     {
       "id": "same-shot-three-looks",
       "slug": "same-shot-three-looks",
-      "title": "Try three looks for one shot",
+      "title": "Make a three-panel print",
       "sequence": [
         "text",
         "image",
@@ -598,14 +598,13 @@
         "edit",
         "text",
         "edit",
-        "text",
-        "ivideo"
+        "composite"
       ],
       "multiset": {
-        "text": 4,
+        "text": 3,
         "image": 1,
         "edit": 2,
-        "ivideo": 1
+        "composite": 1
       }
     },
     {
