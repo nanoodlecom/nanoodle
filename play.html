@@ -17988,8 +17988,14 @@ window.NoodleApp = (function () {
     const spec = videoPorts(type, it, opts)[videoPortWord(port)];
     return spec ? spec.cap || Infinity : 0;
   }
-  // The sentence for a wire over that number, or "". name: what the card calls the port.
-  const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
+  // Which one of its kind a wire is. An empty optional input brings nothing and takes no place, and neither does a gap in the numbers.
+  function wirePlace(n, port, links, find){
+    const kind = (port)=> port.replace(/\d+$/, "");
+    const ports = new Set(links.filter(l=> l.to.node===n.id && kind(l.to.port)===kind(port) && portIdx(l.to.port)<portIdx(port) && !leftEmpty(find(l.from.node))).map(l=> l.to.port));
+    return ports.size + 1;
+  }
+  // The sentence for a wire over that number, or "". place: see wirePlace. name: what the card calls the port.
+  const wireRefusal = (cap, place, node, model, name, kind)=> place<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
     : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
     : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
   // The second of the clip a keyframe belongs to, or null where none was typed. The first one starts at 0.
@@ -21240,7 +21246,7 @@ function imgExtra(n){
     for(const port of ["image","video"]){
       const key = musicFileKey(params, port);
       if(inp[port]){
-        if(!key) throw new Error(it ? wireRefusal(0, port, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
+        if(!key) throw new Error(it ? wireRefusal(0, 1, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
         const link = await resolveContentMedia(inp[port]);
         if(!/^https:/i.test(link)) throw new Error(t(MUSIC_LINK_ONLY[port]));
         out[key] = link;
@@ -24957,10 +24963,10 @@ const PROMPT_CAPS = {
     const it = video ? videoEntry(m) : { id:m.id, name:m.name, params:m.supported_parameters || {} };
     const wired = links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node))).map(l=> l.to.port);
     const refusedWire = (n, port)=> (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background)$/.test(port))
-      && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), port, name, label, modelPortName(port), videoPortType(port)) || "";
+      && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), wirePlace(n, port, links, byId), name, label, modelPortName(port), videoPortType(port)) || "";
     const either = (test)=> n.waits?.length ? sureProblem(n, it, test) : test(n);
     const useless = wired.find(port=> NODE_TYPES[n.type].fileInputs?.includes(port) && !musicFileKey(it.params, port));
-    if(useless) return wireRefusal(0, useless, name, label, t(useless), useless);
+    if(useless) return wireRefusal(0, 1, name, label, t(useless), useless);
     if(video) for(const port of wired){ const refused = either(n=> refusedWire(n, port)); if(refused) return refused; }
     for(const l of video ? links : []){   // a list typed in a Text step can be checked now; one an LLM writes is checked when it arrives
       const src = l.to.node===n.id && VIDEO_JSON_PORT_RE.test(l.to.port) && videoPorts(n.type, it, n.fields.modelOpts)[l.to.port] && byId(l.from.node);

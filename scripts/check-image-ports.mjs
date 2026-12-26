@@ -248,6 +248,10 @@ editLinks("image"); ok(T.imageInputDefs(e4).every((d) => !d.label), "non-role ed
 editLinks("image3");
 T.recompactImageLinks(vto);
 ok(JSON.stringify(editWires()) === '["u0->image3"]', `role model must NOT be recompacted (slot = role), got ${JSON.stringify(editWires())}`);
+editLinks("image", "image4", "image6");
+T.recompactImageLinks(vto);   // the places after the labelled ones have no meaning of their own, so a gap there closes
+ok(JSON.stringify(editWires()) === '["u0->image","u1->image3","u2->image4"]', `a role model keeps its labelled slots and packs the rest, got ${JSON.stringify(editWires())}`);
+editLinks("image3");
 T.recompactImageLinks(e4);   // …while a normal edit model still packs down to slot 1
 ok(JSON.stringify(editWires()) === '["u0->image"]', `non-role edit model must still recompact, got ${JSON.stringify(editWires())}`);
 

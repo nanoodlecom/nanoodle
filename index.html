@@ -5512,7 +5512,7 @@ async function withMusicFiles(n, it, inp, extra){
   for(const port of ["image","video"]){
     const key = musicFileKey(params, port);
     if(inp[port]){
-      if(!key) throw new Error(it ? wireRefusal(0, port, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
+      if(!key) throw new Error(it ? wireRefusal(0, 1, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
       const link = await resolveContentMedia(inp[port]);
       if(!/^https:/i.test(link)) throw new Error(t(MUSIC_LINK_ONLY[port]));
       out[key] = link;
@@ -7262,8 +7262,14 @@ function videoPortCap(type, it, opts, port){
   const spec = videoPorts(type, it, opts)[videoPortWord(port)];
   return spec ? spec.cap || Infinity : 0;
 }
-// The sentence for a wire over that number, or "". name: what the card calls the port.
-const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
+// Which one of its kind a wire is. An empty optional input brings nothing and takes no place, and neither does a gap in the numbers.
+function wirePlace(n, port, links, find){
+  const kind = (port)=> port.replace(/\d+$/, "");
+  const ports = new Set(links.filter(l=> l.to.node===n.id && kind(l.to.port)===kind(port) && portIdx(l.to.port)<portIdx(port) && !leftEmpty(find(l.from.node))).map(l=> l.to.port));
+  return ports.size + 1;
+}
+// The sentence for a wire over that number, or "". place: see wirePlace. name: what the card calls the port.
+const wireRefusal = (cap, place, node, model, name, kind)=> place<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
   : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
   : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
 // The second of the clip a keyframe belongs to, or null where none was typed. The first one starts at 0.
@@ -11903,14 +11909,14 @@ function compactInputSlots(links, name){
 function pictureCard(n){ return n.type==="model3d" ? plannedModel(n) || n : withEffectiveModel(n); }
 function recompactImageLinks(n){
   const card = pictureCard(n), s = imgSpec(card); if(!s) return;
-  // NOT for role-ordered models: there the slot IS the meaning (image = person, image2 = garment),
+  // NOT the labelled slots of role-ordered models: there the slot IS the meaning (image = person, image2 = garment),
   // so re-packing after unwiring slot 1 would silently promote the garment into the person slot and
   // ship a wrong-but-plausible paid render. Leave the hole; edit.run() refuses to send with one.
   // The same goes for the views of a 3D step, whose sides are unknown while its model is missing from the list.
-  if(s.roles || s.sides || n.type==="model3d" && !catItem("model3d", card.fields.model)) return;
-  const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
+  if(s.sides || n.type==="model3d" && !catItem("model3d", card.fields.model)) return;
+  const fixed = s.roles?.length || 0, links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port) && portIdx(l.to.port)>fixed)
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
-  compactInputSlots(links, s.name);
+  compactInputSlots(links, i=> s.name(fixed+i));
 }
 
 // The side each picture wire of a 3D step shows. Models list the sides in different orders, so a wire follows its side.
@@ -11947,10 +11953,11 @@ function refreshImageInputs(n){
   if(is3d) defs.push(...model3dReferencePort(picked));
   defs.forEach((d,i)=>{
     if(is3d && !i) return;   // the 3D step's own picture has a fixed row
-    const row = document.createElement("div");
+    const row = document.createElement("div"), why = d.over || is3d && d.disabled ? refusedWire(picked, d.name) : "";
+    if(d.over && !why) d.disabled = d.over = false;   // an empty optional input before it takes no place
     row.className = "prow imgrow" + (d.disabled?" off":"");
     row.innerHTML = `<i class="port image${d.disabled?" disabled":""}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="image"`
-      + (d.over || is3d && d.disabled?` title="${esc(refusedWire(picked, d.name))}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
+      + (why?` title="${esc(why)}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
       + `<span>${d.label ? esc(d.label) : (multi?("image "+(i+1)):"image")}</span>`;   // role models label the slot (person / garment) — order is load-bearing
     col.appendChild(row);
     translateTree(row);   // localize the disabled-port tooltip (port label stays English, like the static ports)
@@ -12182,7 +12189,7 @@ function refreshCharInput(n){
 function refreshKeyframeInput(n){
   const box = n.el && NODE_TYPES[n.type].keyframeInput && n.el.querySelector("[data-keyframetime]"); if(!box) return;
   const spec = videoExtraPorts(withEffectiveModel(n)).keyframe;
-  const more = spec ? [...new Set(graph.links.filter(l=> l.to.node===n.id && videoPortWord(l.to.port)==="keyframe").map(l=> portIdx(l.to.port)))].filter(i=> i>1 && i<=spec.cap).sort((a,b)=> a-b) : [];
+  const more = spec ? [...new Set(graph.links.filter(l=> l.to.node===n.id && videoPortWord(l.to.port)==="keyframe").map(l=> portIdx(l.to.port)))].filter(i=> i>1 && wirePlace(n, "keyframe"+i, graph.links, byId)<=spec.cap).sort((a,b)=> a-b) : [];
   const timeBox = (i)=>{ const field = "keyframeTime" + (i>1 ? i : ""), says = esc(i>1 ? t("keyframe {n} at (seconds)").replace("{n}", i) : t("keyframe at (seconds)")); return `<div><label>${says}</label><input data-keyframetime-in="${field}" aria-label="${says}" type="number" min="0" step="0.1" value="${esc(n.fields[field] ?? (i>1 ? "" : 0))}"></div>`; };
   box.innerHTML = spec ? [1, ...more].map(timeBox).join("") : "";
   box.querySelectorAll("input").forEach(el=> el.addEventListener("change", ()=>{
@@ -12259,15 +12266,15 @@ function model3dReferencePort(n){
 // Why nanoodle can't send the wire at `port` to the model on this card, or "". Sending the request without it
 // would charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
 // The wording is about nanoodle, not the model: some limits here are our own, below what the provider takes.
-function refusedWire(n, port){
+function refusedWire(n, port, links = graph.links){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port));
+  if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port, links));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
     if(port==="reference") ok = !!it.reference;
-    else if(port==="model") ok = !!model3dInputMods(it.id).mesh || !graph.links.some(l=> l.to.node===n.id && l.to.port==="model" && meshSource(l));   // a text there names the model
+    else if(port==="model") ok = !!model3dInputMods(it.id).mesh || !links.some(l=> l.to.node===n.id && l.to.port==="model" && meshSource(l));   // a text there names the model
     else if(port!=="image" && images.re.test(port)){ ok = images.capable; cap = images.cap; }   // "image" itself stays on a text model: the card says it is ignored
   }
   else if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
@@ -12277,7 +12284,8 @@ function refusedWire(n, port){
   else if(ty.documentInput && port==="document") ok = modelSupportsDocument(n);
   else if(ty.fileInputs?.includes(port)) ok = !!musicFileKey(it.params, port);
   else if(modelVideoPort(n, port)) cap = videoPortCap(n.type, it, n.fields.modelOpts, port);
-  return wireRefusal(ok ? cap : 0, port, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
+  const place = images?.sides ? portIdx(port) : wirePlace(n, port, links, byId);   // the number says which side it is
+  return wireRefusal(ok ? cap : 0, place, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
 function missingVideoInput(n){
@@ -12348,7 +12356,8 @@ function refreshRefInputs(n){
   for(const [word, { cap, instead }] of Object.entries(ports)){
     const wired = !cap ? [] : (graph.links||[]).filter(l=> l.to.node===n.id && videoPortWord(l.to.port)===word).map(l=> portIdx(l.to.port));
     const count = Math.max(1, Math.min(Math.max(0, ...wired)+1, cap || 1));   // wired ports + one empty trailing slot, capped at the model's max
-    for(let i=1; i<=count; i++){
+    const over = [...new Set(wired)].filter(i=> i>count && wirePlace(n, word+i, graph.links, byId)<=cap);   // an empty optional input before it takes no place
+    for(const i of [...Array(count).keys()].map(i=> i+1).concat(over)){
       const port = cap && !(word==="keyframe" && i===1) ? word+i : word, type = videoPortType(port), tip = VIDEO_PORT_TIPS[instead ? "instead" : word];
       const row = document.createElement("div");
       row.className = "prow refrow";
@@ -18954,7 +18963,7 @@ async function runGroup(seedIds, ctx){
           picked = { ...picked, fields:{ ...picked.fields } };
           unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
         }
-        const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port)).find(Boolean);
+        const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port, activeLinks)).find(Boolean);
         const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
         if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};

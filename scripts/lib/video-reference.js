@@ -437,8 +437,14 @@ function videoPortCap(type, it, opts, port){
   const spec = videoPorts(type, it, opts)[videoPortWord(port)];
   return spec ? spec.cap || Infinity : 0;
 }
-// The sentence for a wire over that number, or "". name: what the card calls the port.
-const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
+// Which one of its kind a wire is. An empty optional input brings nothing and takes no place, and neither does a gap in the numbers.
+function wirePlace(n, port, links, find){
+  const kind = (port)=> port.replace(/\d+$/, "");
+  const ports = new Set(links.filter(l=> l.to.node===n.id && kind(l.to.port)===kind(port) && portIdx(l.to.port)<portIdx(port) && !leftEmpty(find(l.from.node))).map(l=> l.to.port));
+  return ports.size + 1;
+}
+// The sentence for a wire over that number, or "". place: see wirePlace. name: what the card calls the port.
+const wireRefusal = (cap, place, node, model, name, kind)=> place<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
   : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
   : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
 // The second of the clip a keyframe belongs to, or null where none was typed. The first one starts at 0.
