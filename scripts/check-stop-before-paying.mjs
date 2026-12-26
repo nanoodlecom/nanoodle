@@ -38,6 +38,7 @@ const audio = [["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", SITE = "https://media.example.test/";
 const SOURCES = { file: ["upload", "image", { image: PNG }], page: ["upload", "image", { image: SITE + "a.png", url: SITE + "a.png" }], blank: ["upload", "image", { optional: true }],
+  drawn: ["image", "image", { model: "t/pictures", prompt: "a beach" }], edited: ["edit", "image", { model: "t/pictures", prompt: "a beach" }, "page"], sized: ["resize", "image", { width: 9 }, "drawn"], own: ["endpoint", "image", { url: SITE + "make", mode: "image", prompt: "a beach" }],
   clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], memo: ["aupload", "audio", { audio: "data:audio/wav;base64,UklGRg==" }], song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }],
   cut: ["trim", "audio", { start: 0, length: 2 }, "song"], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
   whole: ["trimvideo", "video", {}, "clip"], later: ["trimvideo", "video", { start: 2 }, "clip"], small: ["trimvideo", "video", {}, "mine"],
@@ -82,6 +83,9 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["tvideo", "t/modes", [], { mode: "talking-avatar" }, "{step}: This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model."],
   ["ivideo", "t/modes", ["file > image"], { mode: "text-to-video" }, ""],   // a mode that this step replaces with its own
   ["vedit", "t/behind", ["clip > video", "file > background"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."],
+  // An Image or Edit step gets its picture inside the reply, so it has no link. A server of your own may give one.
+  ...["drawn", "edited", "sized"].map((from) => ["vedit", "t/behind", ["clip > video", from + " > background"], {}, "{step}: Use the sample background or connect an image with a public HTTPS URL."]),
+  ["vedit", "t/behind", ["clip > video", "own > background"], {}, ""],
   ["vedit", "t/behind", ["clip > video", "page > background"], { output_format: "webm" }, "{step}: Choose MP4 to use a background image."],
   ["vedit", "t/behind", ["clip > video", "page > background"], {}, ""],
   ["tvideo", "t/far", ["memo > refaudio1"], {}, "{step}: “ref audio 1” only takes a file with a public web link. Connect one made by another step, or pick another model."],
@@ -135,7 +139,7 @@ const wants = ([type, , , , says]) => says.replace("{step}", NODE_TYPES[type].ti
 const label = ([type, model, wires, settings]) => [type, model, ...wires, JSON.stringify(settings)].join(" ");
 for (const c of CASES) {
   Object.assign(graph, graphOf(c));
-  const n = E.plannedModel(graph.nodes[0]), said = graph.links.map((l) => E.refusedWire(n, l.to.port)).find(Boolean) || E.stepProblem(graph.nodes[0], n);
+  const n = E.plannedModel(graph.nodes[0]), said = graph.links.filter((l) => l.to.node === n.id).map((l) => E.refusedWire(n, l.to.port)).find(Boolean) || E.stepProblem(graph.nodes[0], n);
   if (c[4] || !c[2].includes("blank > endframe")) assert.equal(said, wants(c), "editor: " + label(c));   // the editor also asks to remove a wire from an empty input
 }
 for (const type of ["tvideo", "vedit", "remix"]) {
@@ -193,7 +197,7 @@ for (const library of [false, true]) {
   }
   for (const c of CASES.filter((c) => !c[4])) {
     const r = await run(graphOf(c));
-    if (c[2].includes("page > background")) assert.ok(r.sent.includes("t/chat"), by + " starts " + label(c) + ": " + JSON.stringify(r));   // the picture is opened next, which needs a network
+    if (/(page|own) > background/.test(c[2])) assert.ok(r.sent.includes("t/chat"), by + " starts " + label(c) + ": " + JSON.stringify(r));   // the picture is opened next, which needs a network
     else if (c[2].includes("whole > video")) assert.ok(!r.said.includes(NO_LINK), by + " starts " + label(c));   // and this needs a browser
     else assert.ok(r.sent.includes(c[1]), by + " still sends " + label(c) + ": " + JSON.stringify(r));
   }

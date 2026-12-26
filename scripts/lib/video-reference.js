@@ -563,6 +563,8 @@ function givesFile(src, links, byId, made){
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
     : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
 }
+// The steps whose picture NanoGPT puts inside its reply, for givesFile.
+const picturesMade = (src)=> /^(image|edit|inpaint)$/.test(src.type) && !/^https:/i.test(src.out?.image || "");
 // What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
 // read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
 function wiredLink(wire, links, byId, value){
@@ -576,7 +578,7 @@ const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).tr
 // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
 function linkProblem(n, it, links, byId){
   const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
+  const isFile = (port, made)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId, made)); };
   if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
   if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
   if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
@@ -586,9 +588,9 @@ function linkProblem(n, it, links, byId){
   if(!VIDEO_EXTRA_PORTS[n.type]) return "";
   if(n.type==="vedit" && it.params.background_image && from("background").length){
     if((n.fields.modelOpts?.output_format || "mp4")!=="mp4") return t("Choose MP4 to use a background image.");
-    if(isFile("background")) return t("Use the sample background or connect an image with a public HTTPS URL.");
+    if(isFile("background", picturesMade)) return t("Use the sample background or connect an image with a public HTTPS URL.");
   }
-  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
+  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
   return file ? linkOnlyText(n.type, file) : "";
 }
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
