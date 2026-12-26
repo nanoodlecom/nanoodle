@@ -18026,6 +18026,8 @@ window.NoodleApp = (function () {
   // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
   // { port:true } for each wire on a card that isn't running.
   function videoJobOpts(type, it, opts, inp){
+    if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
+      for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
     if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
     for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
       if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
@@ -24274,7 +24276,7 @@ const PROMPT_CAPS = {
             if(wrong) throw new Error(wrong);
           }
           const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
-            && await stepProblem(rn, rn.fields.model, activeLinks, byId);
+            && await stepProblem(rn, rn.fields.model, graph.links.filter(l=> l.to.node!==id).concat(activeLinks), byId);
           if(late) throw new Error(late);
           if(VIDEO_EXTRA_PORTS[n.type]){
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp, "", "", rn.fields);

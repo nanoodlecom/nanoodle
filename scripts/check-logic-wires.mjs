@@ -25,6 +25,12 @@ const ONE_SIDE = { ...SIDES, links: SIDES.links.filter((l) => l.id !== "l:d.yes 
 const PAIR = [llm("a", { prompt: "side A" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })], JOINED = ["a.text > v.prompt", "b.text > v.prompt"];
 // Clean voice can't take a sound from this device.
 const CLEANED = (word) => [node("t", "text", { text: "hello" }), node("c", "compare", { op: "contains", value: word }), node("s", "aupload", { audio: "data:audio/wav;base64,UklGRg==" }), node("x", "cleanvoice")], CLEANS = ["t.text > c.text", "c.yes > x.runIf", "s.audio > x.audio"];
+// One model input rules the other out. A Compare says which of the two pictures is made.
+const compared = (value) => [node("t", "text", { text: "hello" }), node("c", "compare", { op: "contains", value })];
+const EITHER = (value, ...rest) => graph([pic, ...compared(value), node("a", "image", { model: "t/image", prompt: "last" }), node("b", "image", { model: "t/image", prompt: "look" }), node("v", "ivideo", { model: "t/ends", prompt: "x" })],
+  "t.text > c.text", "c.yes > a.runIf", "pic.image > v.image", "a.image > v.endframe", "b.image > v.ref1", ...rest);
+const REWORD = (text, ...rest) => graph([pic, ...compared("hell"), llm("w", { prompt: "write" }), node("o", "text", { text }), node("v", "edit", { model: "t/edit", prompt: "" })], "t.text > c.text", "o.text > v.prompt", "pic.image > v.image", "c.yes > v.runIf", ...rest);
+const FACE = (...pictures) => [node("m", "vupload", { url: "https://media.test/a.mp4" }), ...pictures, node("v", "vedit", { model: "t/face", modelOpts: { image: "https://media.test/who.png" } })];
 const REFUSED = graph([node("s", "tts", { model: "t/voice", prompt: "hello" }), node("v", "transcribe", { model: "t/ears" })], "s.audio > v.audio");
 const SAVED = { model: "t/think", prompt: "typed", reasoningEffort: "medium", format: "JSON" };
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
@@ -132,6 +138,18 @@ const CASES = [
     graph(CLEANED("hell"), ...CLEANS), "x", (_, n, got) => n === 0 && got.status === "error" && /needs a hosted file/.test(got.note)],
   ["one that is sure to run says so before anything is paid",
     graph([llm("w", { prompt: "first" }), ...CLEANED("zzz")], "w.text > x.runIf", "t.text > x.runIf", "s.audio > x.audio"), "x", (_, n, got) => n === 0 && got.status === "error" && /needs a hosted file/.test(got.note)],
+  ["an end frame and references rule each other out, but only the end frame arrives",
+    EITHER("hell", "c.no > b.runIf"), "v", (p, n) => n === 2 && p[0].prompt === "last" && !!p[1].last_image && !p[1].reference_images],
+  ["or only the reference",
+    EITHER("zzz", "c.no > b.runIf"), "v", (p, n) => n === 2 && p[0].prompt === "look" && !p[1].last_image && p[1].reference_images?.length === 1],
+  ["when both arrive, the clip is not paid for",
+    EITHER("hell", "c.yes > b.runIf"), "v", (p, n, got) => n === 2 && !p.some((x) => x.model === "t/ends") && got.status === "error" && /an end frame or references, not both/.test(got.note)],
+  ["when both are sure to arrive, nothing is",
+    { ...EITHER("hell"), links: EITHER("hell").links.filter((l) => l.to.port !== "runIf") }, "v", (_, n, got) => n === 0 && got.status === "error" && /an end frame or references, not both/.test(got.note)],
+  ["an Edit behind an answer takes its words from a Text that an earlier step fills",
+    REWORD("", "w.text > o.text"), "v", (p, n) => n === 2 && p[1].prompt === "the answer"],
+  ["and stops where that Text stays blank",
+    REWORD(""), "v", (_, n, got) => n === 0 && got.status === "error" && /no edit instruction/.test(got.note)],
   ["a wired model is sent only the options it has",
     graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
   ["an effort it doesn't list is left to the model",
@@ -145,7 +163,11 @@ const CASES = [
   ["also when another step names the model",
     graph([pic, node("m", "join", {}), node("w", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "w.text > m.a", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
   ["a character that is saved in the options is not asked for, and is sent",
-    graph([node("m", "vupload", { url: "https://media.test/a.mp4" }), node("v", "vedit", { model: "t/face", modelOpts: { image: "https://media.test/who.png" } })], "m.video > v.video"), "v", ([p], n) => n === 1 && p.image === "https://media.test/who.png"],
+    graph(FACE(), "m.video > v.video"), "v", ([p], n) => n === 1 && p.image === "https://media.test/who.png"],
+  ["also when an optional Image input on that port is empty",
+    graph(FACE(node("p", "upload", { optional: true })), "m.video > v.video", "p.image > v.image"), "v", ([p], n) => n === 1 && p.image === "https://media.test/who.png"],
+  ["a picture on the wire takes its place",
+    graph(FACE(node("p", "upload", { image: PIC })), "m.video > v.video", "p.image > v.image"), "v", ([p], n) => n === 1 && p.imageDataUrl === PIC && !("image" in p)],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -160,9 +182,11 @@ function stub() {
   const lists = {
     "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }), chat("t/dear", { pricing: { prompt: 5000, completion: 5000 } }),
       chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
-    "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_output_images: 4 } }],
+    "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_output_images: 4 } },
+      { id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
       { id: "t/face", name: "face", object: "model", capabilities: { video_generation: true, video_to_video: true }, architecture: { modality: "image+video->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { task: { type: "string", enum: ["generate"], options: [{ value: "generate", label: "generate" }] } } } },
+      { id: "t/ends", name: "ends", object: "model", capabilities: { video_generation: true, image_to_video: true }, architecture: { modality: "text+image->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { last_image: { type: "string" }, reference_images: { type: "array", max_items: 3 } } } },
       { id: "t/jobs", name: "jobs", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, architecture: { modality: "text+image+audio->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {
         mode: { type: "select", default: "auto", options: ["auto", "talking-avatar"].map((value) => ({ value, label: value })) }, multi_prompt: { type: "text", description: "Use either prompt or multi_prompt." } } } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } },
@@ -311,6 +335,18 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
     c = JSON.parse(await run(`inEditor(${JSON.stringify(g)}, "v")`));
     ok(!c.posts.length && !c.asked.length && c.status === "error" && /competing wires for input "prompt"/.test(c.note), what + " stop before paying: " + JSON.stringify(c));
   }
+  // Other steps can wait for many more answers than can be tried one by one. steps(i): what each of them switches, and where that goes.
+  const many = (steps, ...rest) => { const all = Array.from({ length: 9 }, (_, i) => steps(i)); return graph([...compared("hell"), ...PAIR, ...all.flatMap(([on]) => on)], "t.text > c.text", ...JOINED, ...all.flatMap(([, to]) => to), ...rest); };
+  const aside = (i) => [[node("j" + i, "join"), llm("q" + i, { prompt: "aside" })], [`t.text > j${i}.a`, `j${i}.text > q${i}.runIf`]];
+  const seen = (i) => [[node("j" + i, "join"), node("q" + i, "image", { model: "t/image", prompt: "seen" })], [`t.text > j${i}.a`, `j${i}.text > q${i}.runIf`, `q${i}.image > v.img${i + 1}`]];
+  for (const [what, g, paid] of [["beside the shared input", many(aside, "c.yes > v.runIf"), 0], ["above it", many(seen, "c.yes > v.runIf"), 0], ["and one that can work still runs", many(aside, "c.yes > a.runIf", "c.no > b.runIf"), 11]]) {
+    c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(g)}); await runGroup(graph.nodes.map((n) => n.id)); return JSON.stringify([window.posts.splice(0).length, byId("v").el.dataset.status, byId("v").el.querySelector(".result").textContent]); })()`));
+    ok(c[0] === paid && (paid ? c[1] === "done" : /competing wires for input "prompt"/.test(c[2])), "nine more answers " + what + ": " + JSON.stringify(c));
+  }
+
+  // The card was drawn before the wire was: the picture saved in the options is still there, and stays out of the request.
+  c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph(FACE(node("p", "upload", { image: PIC })), "m.video > v.video"))}); connect("p", "image", "v", "image"); await runGroup(["v"]); return JSON.stringify(window.posts.splice(0)); })()`));
+  ok(c.length === 1 && c[0].imageDataUrl === PIC && !("image" in c[0]), "a character wired by hand is the only one sent: " + JSON.stringify(c));
 
   const routed = CASES.find((x) => x[0].startsWith("an endpoint switched"))[1];
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(routed)}); const ports = () => [...byId("e").el.querySelectorAll(".col.out .port")].map((p) => p.dataset.port) + " " + graph.links.length, was = ports();

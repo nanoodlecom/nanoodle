@@ -3589,24 +3589,24 @@ function misplacedModel(n, model = effectiveModelFields(n).model){
   return lackedText(need, Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter))?.title);
 }
 // What this card can't run with, as far as its model and its wires can tell before any step has run, or "". The card shows it, and Run
-// stops with it before anything is paid for. n: the card with the model it will use (plannedModel).
-function cardProblem(n){
+// stops with it before anything is paid for. n: the card with the model it will use (plannedModel). links: during a run, the wires that bring something.
+function cardProblem(n, links = graph.links){
   const kind = NODE_TYPES[n.type]?.modelKind, it = kind ? catItem(kind, n.fields.model) : null;
-  if(n.waits?.length) return sureProblem(n, it, cardProblem);
+  if(n.waits?.length) return sureProblem(n, it, n=> cardProblem(n, links));
   if(it){
     const misplaced = misplacedModel(n, n.fields.model); if(misplaced) return misplaced;
     // A role-ordered model (vto) 400s upstream unless EVERY slot is filled.
     const s = imgSpec(n), roles = s?.roles;
-    if(roles?.some((_,i)=> !graph.links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
+    if(roles?.some((_,i)=> !links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
       return t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", "));
     const lost = VIDEO_EXTRA_PORTS[n.type] && videoLostMode(n.type, it, n.fields.modelOpts); if(lost) return lostModeText(lost);
     if(it.params?.texture_model && n.type==="model3d"){
-      const o = n.fields.modelOpts || {}, pictured = graph.links.some(l=> l.to.node===n.id && (EDIT_IMG_RE.test(l.to.port) || l.to.port==="reference") && !leftEmpty(byId(l.from.node)));
+      const o = n.fields.modelOpts || {}, pictured = links.some(l=> l.to.node===n.id && (EDIT_IMG_RE.test(l.to.port) || l.to.port==="reference") && !leftEmpty(byId(l.from.node)));
       if(o.texture_model==="meshy-n1" && String(o.should_texture)!=="false" && !pictured)
         return t("Meshy N1 paints from a picture. Connect one, or pick another texture model.");
     }
   }
-  return linkProblem(n, it, graph.links, byId);
+  return linkProblem(n, it, links, byId);
 }
 function passesFilter(m, filter){
   if(filter==="decision-vision") return !!m.decision && m.vision;
@@ -5834,7 +5834,7 @@ function videoOptDefs(model, nodeType, saved){
 // The options that can hold the character of a Video edit while no wire brings one. They go out with the run (videoNeedsPicture).
 function savedCharacter(n, model){
   const it = n.type==="vedit" && catItem("video", model);
-  return it && videoTakesPicture(it) && !graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? SAVED_PICTURE_KEYS : [];
+  return it && videoTakesPicture(it) && !graph.links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node))) ? SAVED_PICTURE_KEYS : [];
 }
 // Drop the options `model` doesn't have and move the rest onto a value it offers. Changes `cur` in place.
 // An id the catalog doesn't have keeps them all: we don't know its list. keep: options that stay although the model doesn't list them.
@@ -7306,6 +7306,8 @@ function videoWireProblem(type, it, opts, wired, fields){
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
+    for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
   for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
     if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
@@ -12299,23 +12301,23 @@ function refusedWire(n, port, links = graph.links){
   return wireRefusal(ok ? cap : 0, place, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
-function missingVideoInput(n){
+function missingVideoInput(n, all = graph.links){
   const it = n && NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
   if(!it) return "";
-  const links = graph.links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node)));
+  const links = all.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node)));
   // A list typed in a Text step can be checked now; one an LLM writes is checked when it arrives.
   for(const l of links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
-    if(src && src.type==="text" && !graph.links.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
+    if(src && src.type==="text" && !all.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
   }
   return videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(links.map(l=> [l.to.port, true])), liveNodeLabel(n).name, modelLabel(n), n.fields);
 }
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
-// an earlier step still has to name it.
-function stepProblem(n, card){
-  if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card));
-  const problem = card ? cardProblem(card) : linkProblem(n, null, graph.links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
-  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId) || editWordsProblem(card, takesNoPrompt(card.fields.model), graph.links, byId)) : "";
+// an earlier step still has to name it. links: see cardProblem.
+function stepProblem(n, card, links = graph.links){
+  if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card, links));
+  const problem = card ? cardProblem(card, links) : linkProblem(n, null, links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
+  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card, links) || voiceSampleProblem(card, catItem("audio", card.fields.model), links, byId) || named(lyricsProblem(card, links, byId) || editWordsProblem(card, takesNoPrompt(card.fields.model), links, byId)) : "";
 }
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
@@ -18705,32 +18707,34 @@ function unconditionalInputConflict(links, byId, ids){
 }
 // Two wires can share an input when a Decide runs only one of them (splitBetween). Without the wire that put one on its
 // side, both can bring a value whenever the step runs. It would stop there, with the steps before it already paid for.
-// Tries every set of answers the way a run reads them (plan() is a fresh planRoutes) and returns what the step would say.
+// Tries every set of the answers above such a step the way a run reads them (plan(steps) is a fresh planRoutes) and returns what the step would say.
 function neverOneWire(plan, order){
-  const shared = order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id)), stuck = new Map(), fine = new Set();
-  if(!shared.length) return null;
-  const doors = new Map();   // every yes or no, and every other wire into "run only if", with what is sure of it before the run
-  for(const l of graph.links){
-    if(!order.includes(l.from.node)) continue;
-    if(isAnswer(l, byId)) doors.set(l.from.node+"\n", undefined);
-    else if(l.to.port==="runIf") doors.set(l.from.node+"\n"+l.from.port, opensRunIf(l, graph.links, byId));
-  }
-  const asked = [...doors.keys()].filter(door=> doors.get(door)===undefined);
-  if(asked.length>8) return null;
-  for(let set=0; set < 1<<asked.length; set++){
-    const yes = (door)=> doors.get(door) ?? !!(set>>asked.indexOf(door) & 1), branches = plan();
-    const answer = (id)=>{
-      const texts = [...doors.keys()].filter(door=> door.startsWith(id+"\n")).map(door=> [door.slice(id.length+1), yes(door) ? "yes" : ""]);
-      return { ...Object.fromEntries(texts), decision:{ branch: yes(id+"\n") ? "yes" : "no" } };
-    };
-    for(const id of order){
-      const active = branches?.activeLinks(id, answer);
-      if(!active || !shared.includes(id)) continue;
-      const both = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
-      if(both) stuck.set(id, both); else fine.add(id);
+  const maybe = mayNotRun(graph.links, byId);
+  for(const id of order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id))){
+    const above = ancestors([id]), steps = order.filter(id=> above.has(id));
+    const doors = new Map();   // every yes or no, and every other wire into "run only if", with what is sure of it before the run
+    for(const l of graph.links){
+      if(!above.has(l.to.node) || !order.includes(l.from.node)) continue;
+      if(isAnswer(l, byId)) doors.set(l.from.node+"\n", undefined);
+      else if(l.to.port==="runIf") doors.set(l.from.node+"\n"+l.from.port, opensRunIf(l, graph.links, byId));
     }
+    const asked = [...doors.keys()].filter(door=> doors.get(door)===undefined);
+    // Too many to try them all: only two wires that always arrive are sure to meet.
+    let stuck = asked.length>8 && competingInputMessage(graph.links, l=> l.to.node===id && !maybe.has(l.from.node) && guaranteedWireOutput(l, byId));
+    for(let set=0; asked.length<=8 && set < 1<<asked.length; set++){
+      const yes = (door)=> doors.get(door) ?? !!(set>>asked.indexOf(door) & 1), branches = plan(steps);
+      const answer = (id)=>{
+        const texts = [...doors.keys()].filter(door=> door.startsWith(id+"\n")).map(door=> [door.slice(id.length+1), yes(door) ? "yes" : ""]);
+        return { ...Object.fromEntries(texts), decision:{ branch: yes(id+"\n") ? "yes" : "no" } };
+      };
+      const active = steps.map(step=> branches?.activeLinks(step, answer)).pop();   // the shared step is the last of them
+      if(!active) continue;
+      stuck = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
+      if(!stuck) break;
+    }
+    if(stuck) return stuck;
   }
-  return stuck.get([...stuck.keys()].find(id=> !fine.has(id))) || null;
+  return null;
 }
 // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step or Document input
 // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
@@ -18904,7 +18908,7 @@ async function runGroup(seedIds, ctx){
     }
     const { order, cyclic } = topoOrder(ids);
     const branches = planRoutes(graph.links, order, byId);
-    const stuck = branches && typeof neverOneWire==="function" && neverOneWire(()=> planRoutes(graph.links, order, byId), order);
+    const stuck = branches && typeof neverOneWire==="function" && neverOneWire(steps=> planRoutes(graph.links, steps, byId), order);
     if(stuck){ seedSet.forEach(id=> setStatus(byId(id), "error", stuck)); return; }
     cyclic.forEach(id=> setStatus(byId(id), "error", "cycle detected"));
     ids.forEach(id=>{
@@ -18975,7 +18979,7 @@ async function runGroup(seedIds, ctx){
           unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
         }
         const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port, activeLinks)).find(Boolean);
-        const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
+        const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked, graph.links.filter(l=> l.to.node!==id).concat(activeLinks)) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
         if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};
         for(const port of t.inputs){
@@ -19278,9 +19282,11 @@ function missingRequiredPrompt(n){
 }
 // Pre-run check shared by ▶ Run and a node's own ▶: the first node with an empty required prompt
 // is brought into view, outlined and named, and nothing starts (no sign-in wall, no paid call).
+// A step that may not run is asked when its turn comes: the run may do without it.
 function blockEmptyPrompt(nodes){
+  const maybe = mayNotRun(graph.links, byId);
   for(const n of nodes){
-    const field = missingRequiredPrompt(n);
+    const field = !maybe.has(n.id) && missingRequiredPrompt(n);
     if(!field) continue;
     const input = n.el?.querySelector('[data-f="'+field+'"]');
     if(typeof revealNodes==="function") try{ revealNodes([n.id]); }catch(_){}   // the guard may name a node that is off screen
