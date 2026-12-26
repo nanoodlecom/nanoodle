@@ -8472,8 +8472,8 @@ function wiredFieldValue(n, port){
       if(typeof src.fields.selected==="string" && src.fields.selected.trim()) return src.fields.selected;
       if(typeof src.fields.text==="string" && src.fields.text.trim()) return src.fields.text;
     }
-    if(src.out && src.out[l.from.port]!=null && src.out[l.from.port]!=="") return src.out[l.from.port];
-    return "<wired "+port+">";
+    const v = src.out && wireOutput(src.out, l.from.port);
+    return v!=null && v!=="" ? v : "<wired "+port+">";
   }
   return null;
 }
@@ -11553,7 +11553,11 @@ function picturePorts(n){
     name:"picture"+k, type:"image", label:t("picture {n}").replace("{n}", k), over:!!planned && k>planned, folded:k>PICTURES_SHOWN && !wired.has(k) && !n._allPictures }));
 }
 // What a wire takes from a step's results: an output by its name, or one picture of the list a picture step made.
-const wireOutput = (out, port)=> out?.[port] ?? (PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined);
+// The details of a Decide ("decision") go on as JSON: every input they can reach takes a text.
+function wireOutput(out, port){
+  const v = out && Object.hasOwn(out, port) ? out[port] : PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined;
+  return port==="decision" && v && typeof v==="object" ? JSON.stringify(v) : v;
+}
 // Without its model in the list a step asks for one picture. That matters when several are set or a later one is wired.
 const countsPictures = (n)=> PICTURE_STEP.test(n.type) && (parseInt(n.fields.variations,10)>1 || graph.links.some(l=> l.from.node===n.id && pictureNo(l.from.port)>1));
 // A wired picture that won't be made stops the run before anything is paid for. listed = the model list has come, or won't.
@@ -18911,7 +18915,7 @@ async function runGroup(seedIds, ctx){
           const places = viewPorts(picked);
           activeLinks = activeLinks.map(l=> places.has(l) ? { ...l, to:{ ...l.to, port:places.get(l) } } : l);
         }
-        const texts = typeof isSettingPort!=="function" ? [] : activeLinks.filter(l=> isSettingPort(n.type, l.to.port)).map(l=> [l.to.port, byId(l.from.node).out[l.from.port]]);
+        const texts = typeof isSettingPort!=="function" ? [] : activeLinks.filter(l=> isSettingPort(n.type, l.to.port)).map(l=> [l.to.port, wireValue(l)]);
         if(texts.length){   // the ports and what the step needs can depend on these
           picked = { ...picked, fields:{ ...picked.fields } };
           unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below

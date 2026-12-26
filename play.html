@@ -19190,8 +19190,8 @@ window.NoodleApp = (function () {
         if(typeof src.fields.selected==="string" && src.fields.selected.trim()) return src.fields.selected;
         if(typeof src.fields.text==="string" && src.fields.text.trim()) return src.fields.text;
       }
-      if(src.out && src.out[l.from.port]!=null && src.out[l.from.port]!=="") return src.out[l.from.port];
-      return "<wired "+port+">";
+      const v = src.out && wireOutput(src.out, l.from.port);
+      return v!=null && v!=="" ? v : "<wired "+port+">";
     }
     return null;
   }
@@ -23906,7 +23906,11 @@ const PROMPT_CAPS = {
   const pictureNo = (port)=> +(PICTURE_PORT.exec(port)?.[1] || 0);
   const splitsLayers = (f)=> /layer/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition";
   // What a wire takes from a step's results: an output by its name, or one picture of the list a picture step made.
-  const wireOutput = (out, port)=> out && Object.hasOwn(out, port) ? out[port] : PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined;
+  // The details of a Decide ("decision") go on as JSON: every input they can reach takes a text.
+  function wireOutput(out, port){
+    const v = out && Object.hasOwn(out, port) ? out[port] : PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined;
+    return port==="decision" && v && typeof v==="object" ? JSON.stringify(v) : v;
+  }
   // How many pictures one request asks for and is billed. A model with a fixed count makes that many whatever it is asked for. m = its catalog item, or null.
   function picturesAsked(f, m){
     const sp = m?.supported_parameters || {}, want = Math.max(1, parseInt(f.variations,10)||1);
