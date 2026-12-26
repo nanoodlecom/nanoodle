@@ -10,6 +10,9 @@ import { cutWords, drawWords, edged, lightOfLetters } from './cloth.js';
 import { Clip, PlayedClip, Mp4File, codecs, decodeSound, encodeSound, heardSound, pauseOf, pickEncoder, record, recordable, sounds, soundWritable } from './media.js';
 
 const unit = (x) => Math.min(1, Math.max(0, x));
+const share = (percent) => { const v = parseFloat(percent); return Number.isFinite(v) ? unit(v / 100) : null; };
+// Where the middle of something goes: at its spot, or as near to it as leaves it whole inside the edges.
+const inside = (at, long, edge, all) => (2 * edge + long >= all ? all / 2 : Math.min(all - edge - long / 2, Math.max(edge + long / 2, at * all)));
 const even = (x) => Math.max(16, 2 * Math.round(x / 2));
 const LONGEST = 180, FRAMES = 5400, CLOTH = ['patch', 'thread', 'inlay'];
 // Phones show tall films at 1080 wide. Without a graphics chip the smaller ones are drawn, or it would take minutes.
@@ -194,7 +197,7 @@ async function pictureOf(url) {
 
 const fontFor = (font, living) => { const k = key(font); return /^(rounded|varsity|slab|serif|script|western|blackletter|retro)$/.test(k) ? k : living ? '' : 'rounded'; };
 
-// o: text, finish, font, color, backgroundColor, aspect, crop, place, size, start, duration, ending, and as URLs: video, background, material, audio
+// o: text, finish, font, color, backgroundColor, aspect, crop, place, x, y, size, start, duration, ending, and as URLs: video, background, material, audio
 // tools: { lettering: the module beside this one, engine: window.NanoodleEngine }
 // held.behind is what has to be closed again, however this ends.
 async function prepare(o, { lettering, engine }, held) {
@@ -202,7 +205,9 @@ async function prepare(o, { lettering, engine }, held) {
   if (!pages.length) throw new Error('Type some words first.');
   const finish = finishOf(o.finish), living = CLOTH.includes(finish) ? null : await load(finish), { signal } = o;
   if (living) penFor();
-  const place = /^(top|bottom)$/.test(key(o.place)) ? key(o.place) : 'middle', ending = /^(stay|loop)$/.test(key(o.ending)) ? key(o.ending) : 'leave', start = key(o.start) === 'there' ? 'there' : 'arrive', size = Object.hasOwn(SIZES, key(o.size)) ? key(o.size) : 'medium';
+  // The spot for the middle of the words, as shares of the picture. A place is a height, and Y takes over from it.
+  const spotX = share(o.x) ?? .5, spotY = share(o.y) ?? (key(o.place) === 'top' ? 0 : key(o.place) === 'bottom' ? 1 : .5);
+  const ending = /^(stay|loop)$/.test(key(o.ending)) ? key(o.ending) : 'leave', start = key(o.start) === 'there' ? 'there' : 'arrive', size = Object.hasOwn(SIZES, key(o.size)) ? key(o.size) : 'medium';
   const shape = (living && pen.slow ? SMALLER : SHAPES)[o.aspect];
   let data = null, behind = null, isVideo = false, [width, height] = shape ?? SHAPES['16:9'], fps = 30, seconds = Math.min(LONGEST, Math.max(0, parseFloat(o.duration) || 0));
   if (o.video) {
@@ -255,7 +260,10 @@ async function prepare(o, { lettering, engine }, held) {
 
   // Rows: the writer's own. A long one is cut in two where that makes the letters clearly larger, until they are large enough.
   const tall = height > width, side = Math.min(height, .9 * width), [most, enough] = SIZES[size], lead = living ? castFor(living).leading : 1.12;
-  const roomW = width * (tall ? .88 : .84), high = (place === 'middle' ? (size === 'large' ? .8 : .7) : size === 'large' ? .5 : .32) * height; // at an edge the middle stays free: that is where faces are
+  // Beside an edge there is less room, so that the words can stand there: they get smaller or take more rows. At the top and the
+  // bottom that also keeps the middle free, where faces are.
+  const big = size === 'large', across = tall ? .88 : .84, room = (most, least, at) => Math.max(least, most - Math.abs(2 * at - 1));
+  const roomW = width * room(across, .4, spotX), high = room(big ? .8 : .7, big ? .5 : .32, spotY) * height;
   const fit = (rows) => Math.min(roomW / Math.max(.1, measure(rows)), side * most, high / (.3 + lead * rows.length));
   const wanted = side * (tall || width < 1.2 * height ? 1.15 : 1) * enough;
   for (const act of film.acts) {
@@ -278,15 +286,15 @@ async function prepare(o, { lettering, engine }, held) {
   const margin = (tall ? .09 : .055) * height; // phones lay their own buttons over the edges of a tall film
   for (const act of film.acts) {
     const { rows, em } = act, n = rows.length, block = (.3 + lead * n) * em, wide = Math.min(width, measure(rows) * em);
-    act.middle = place === 'middle' ? height / 2 : place === 'top' ? margin + block / 2 : height - margin - block / 2;
-    act.box = [(width - wide) / 2, Math.max(0, act.middle - block / 2), wide, Math.min(height, block)];
+    act.middle = inside(spotY, block, margin, height); act.across = inside(spotX, wide, (1 - across) / 2 * width, width);
+    act.box = [act.across - wide / 2, Math.max(0, act.middle - block / 2), wide, Math.min(height, block)];
   }
   const back = rgbOf(o.backgroundColor, '101522');
   await lightOf(film, { behind, isVideo, width, height, back, signal });
   const lit = living ? (behind ? meter(isVideo ? await behind.at(0) : behind, behind.width, behind.height, back) : ownLight(castFor(living).tone, castFor(living).flare)) : null;
   const grain = Math.sqrt((width * height) / 921600);
   for (const act of film.acts) {
-    const { rows, em, middle } = act;
+    const { rows, em, middle, across: centre } = act;
     if (living) {
       let first = null;
       for (let i = 0; i < 6000 && !first; i++) { signal?.throwIfAborted(); first = pen.prepare(living, rows, em, performance.now() + 20); if (!first) { if (pen.failed) break; await breathe(); } }
@@ -294,7 +302,7 @@ async function prepare(o, { lettering, engine }, held) {
       act.draw = (ctx, k, take, music) => {
         const page = pen.prepare(living, rows, em, Infinity); // made again if it had to make room for others
         if (!page) throw cantDraw();
-        const e = em * (1 + .05 * k), spot = { em: e, seed: 7, path: new Float32Array(132), cx: width / 2, cy: middle + .32 * e, lamp: [-page.width * .3, 1.6], grain: grain * Math.min(1.7, Math.max(.6, Math.sqrt(em / 170 / grain))) };
+        const e = em * (1 + .05 * k), spot = { em: e, seed: 7, path: new Float32Array(132), cx: centre, cy: middle + .32 * e, lamp: [-page.width * .3, 1.6], grain: grain * Math.min(1.7, Math.max(.6, Math.sqrt(em / 170 / grain))) };
         freePath(spot, page.width, spot.path);
         pen.show(living, page, spot, take, music);
       };
@@ -307,7 +315,7 @@ async function prepare(o, { lettering, engine }, held) {
     } else {
       let page = await cutWords(lettering, { rows: upper ? rows.map((r) => r.toUpperCase()) : rows, font: chosen, family: letters, em, finish, material: o.material, color: o.color || '#efe6d2', signal });
       const own = lightOfLetters(page); page = edged(page, own, edgeFor(act.seen, luma(own)) * ease((act.seen - .3) / .25));
-      act.draw = (ctx, k, take) => drawWords(ctx, page, width / 2, middle, { ...take, sway: take.loop, kick: .05 * k });
+      act.draw = (ctx, k, take) => drawWords(ctx, page, centre, middle, { ...take, sway: take.loop, kick: .05 * k });
     }
   }
   const layered = !!living && film.acts.some((a) => a.most > .004 || a.shade > .01 || thinFor(a.seen) > .01);

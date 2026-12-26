@@ -1,6 +1,6 @@
 // Made by scripts/gen-lettering-film.mjs from scripts/lettering-film/. Edit those files, not this one.
-// source ef234b85348185da93083efa7da7fa77f752934f6a50acb9f0719c809ae18835
-// bundle 30d90ed0fe3037779e8a0499f8af0b86cd10d550ef3055e5819137e5c3f196d6
+// source 986f22e150e48296221404907a3c5652dfd4acb77d9df74971496f1771a8eaf1
+// bundle 4618bd77972f17a6e562ccfb29069af259aeeb5c72e14eae29bb607a2dbafd69
 // scripts/lettering-film/cast/letters.js
 var { min, max, abs, sqrt, floor, round, ceil, hypot } = Math;
 var unit = (x) => min(1, max(0, x));
@@ -1743,7 +1743,7 @@ function within(promise, ms, signal, message = UNREADABLE) {
 }
 function boxes(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const inside = ({ from, to }) => {
+  const inside2 = ({ from, to }) => {
     const all = [];
     for (let at = from; at + 8 <= to; ) {
       let size = v.getUint32(at), head = 8;
@@ -1757,8 +1757,8 @@ function boxes(bytes) {
     }
     return all;
   };
-  const find = (box, ...path) => path.reduce((b, kind) => b && inside(b).find((x) => x.kind === kind), box), movie = find({ from: 0, to: bytes.length }, "moov");
-  const tracks = (kind) => inside(movie ?? { from: 0, to: 0 }).filter((b) => {
+  const find = (box, ...path) => path.reduce((b, kind) => b && inside2(b).find((x) => x.kind === kind), box), movie = find({ from: 0, to: bytes.length }, "moov");
+  const tracks = (kind) => inside2(movie ?? { from: 0, to: 0 }).filter((b) => {
     const what = b.kind === "trak" && find(b, "mdia", "hdlr");
     return what && String.fromCharCode(...bytes.subarray(what.from + 8, what.from + 12)) === kind;
   });
@@ -2224,6 +2224,11 @@ async function heardSound(url, seconds, signal) {
 
 // scripts/lettering-film/film.js
 var unit5 = (x) => Math.min(1, Math.max(0, x));
+var share = (percent) => {
+  const v = parseFloat(percent);
+  return Number.isFinite(v) ? unit5(v / 100) : null;
+};
+var inside = (at, long, edge, all) => 2 * edge + long >= all ? all / 2 : Math.min(all - edge - long / 2, Math.max(edge + long / 2, at * all));
 var even = (x) => Math.max(16, 2 * Math.round(x / 2));
 var LONGEST = 180;
 var FRAMES = 5400;
@@ -2441,7 +2446,8 @@ async function prepare(o, { lettering, engine }, held2) {
   if (!pages.length) throw new Error("Type some words first.");
   const finish = finishOf(o.finish), living = CLOTH.includes(finish) ? null : await load(finish), { signal } = o;
   if (living) penFor();
-  const place = /^(top|bottom)$/.test(key(o.place)) ? key(o.place) : "middle", ending = /^(stay|loop)$/.test(key(o.ending)) ? key(o.ending) : "leave", start2 = key(o.start) === "there" ? "there" : "arrive", size = Object.hasOwn(SIZES, key(o.size)) ? key(o.size) : "medium";
+  const spotX = share(o.x) ?? 0.5, spotY = share(o.y) ?? (key(o.place) === "top" ? 0 : key(o.place) === "bottom" ? 1 : 0.5);
+  const ending = /^(stay|loop)$/.test(key(o.ending)) ? key(o.ending) : "leave", start2 = key(o.start) === "there" ? "there" : "arrive", size = Object.hasOwn(SIZES, key(o.size)) ? key(o.size) : "medium";
   const shape = (living && pen2.slow ? SMALLER : SHAPES)[o.aspect];
   let data = null, behind = null, isVideo = false, [width, height] = shape ?? SHAPES["16:9"], fps = 30, seconds = Math.min(LONGEST, Math.max(0, parseFloat(o.duration) || 0));
   if (o.video) {
@@ -2512,7 +2518,8 @@ async function prepare(o, { lettering, engine }, held2) {
   probe.font = `800 100px ${stack.join(", ")}, ${OTHERS}`;
   const measure = (rows) => living ? pen2.measure(living, rows) : Math.max(...rows.map((r) => probe.measureText(upper ? r.toUpperCase() : r).width)) / 100;
   const tall2 = height > width, side = Math.min(height, 0.9 * width), [most, enough] = SIZES[size], lead = living ? castFor(living).leading : 1.12;
-  const roomW = width * (tall2 ? 0.88 : 0.84), high = (place === "middle" ? size === "large" ? 0.8 : 0.7 : size === "large" ? 0.5 : 0.32) * height;
+  const big = size === "large", across2 = tall2 ? 0.88 : 0.84, room = (most2, least, at) => Math.max(least, most2 - Math.abs(2 * at - 1));
+  const roomW = width * room(across2, 0.4, spotX), high = room(big ? 0.8 : 0.7, big ? 0.5 : 0.32, spotY) * height;
   const fit = (rows) => Math.min(roomW / Math.max(0.1, measure(rows)), side * most, high / (0.3 + lead * rows.length));
   const wanted = side * (tall2 || width < 1.2 * height ? 1.15 : 1) * enough;
   for (const act of film2.acts) {
@@ -2547,15 +2554,16 @@ async function prepare(o, { lettering, engine }, held2) {
   const margin = (tall2 ? 0.09 : 0.055) * height;
   for (const act of film2.acts) {
     const { rows, em } = act, n = rows.length, block = (0.3 + lead * n) * em, wide = Math.min(width, measure(rows) * em);
-    act.middle = place === "middle" ? height / 2 : place === "top" ? margin + block / 2 : height - margin - block / 2;
-    act.box = [(width - wide) / 2, Math.max(0, act.middle - block / 2), wide, Math.min(height, block)];
+    act.middle = inside(spotY, block, margin, height);
+    act.across = inside(spotX, wide, (1 - across2) / 2 * width, width);
+    act.box = [act.across - wide / 2, Math.max(0, act.middle - block / 2), wide, Math.min(height, block)];
   }
   const back2 = rgbOf(o.backgroundColor, "101522");
   await lightOf(film2, { behind, isVideo, width, height, back: back2, signal });
   const lit = living ? behind ? meter(isVideo ? await behind.at(0) : behind, behind.width, behind.height, back2) : ownLight(castFor(living).tone, castFor(living).flare) : null;
   const grain = Math.sqrt(width * height / 921600);
   for (const act of film2.acts) {
-    const { rows, em, middle: middle2 } = act;
+    const { rows, em, middle: middle2, across: centre } = act;
     if (living) {
       let first = null;
       for (let i = 0; i < 6e3 && !first; i++) {
@@ -2570,7 +2578,7 @@ async function prepare(o, { lettering, engine }, held2) {
       act.draw = (ctx, k, take, music) => {
         const page = pen2.prepare(living, rows, em, Infinity);
         if (!page) throw cantDraw();
-        const e = em * (1 + 0.05 * k), spot = { em: e, seed: 7, path: new Float32Array(132), cx: width / 2, cy: middle2 + 0.32 * e, lamp: [-page.width * 0.3, 1.6], grain: grain * Math.min(1.7, Math.max(0.6, Math.sqrt(em / 170 / grain))) };
+        const e = em * (1 + 0.05 * k), spot = { em: e, seed: 7, path: new Float32Array(132), cx: centre, cy: middle2 + 0.32 * e, lamp: [-page.width * 0.3, 1.6], grain: grain * Math.min(1.7, Math.max(0.6, Math.sqrt(em / 170 / grain))) };
         freePath(spot, page.width, spot.path);
         pen2.show(living, page, spot, take, music);
       };
@@ -2587,7 +2595,7 @@ async function prepare(o, { lettering, engine }, held2) {
       let page = await cutWords(lettering, { rows: upper ? rows.map((r) => r.toUpperCase()) : rows, font: chosen, family: letters, em, finish, material: o.material, color: o.color || "#efe6d2", signal });
       const own2 = lightOfLetters(page);
       page = edged(page, own2, edgeFor(act.seen, luma2(own2)) * ease((act.seen - 0.3) / 0.25));
-      act.draw = (ctx, k, take) => drawWords(ctx, page, width / 2, middle2, { ...take, sway: take.loop, kick: 0.05 * k });
+      act.draw = (ctx, k, take) => drawWords(ctx, page, centre, middle2, { ...take, sway: take.loop, kick: 0.05 * k });
     }
   }
   const layered = !!living && film2.acts.some((a) => a.most > 4e-3 || a.shade > 0.01 || thinFor(a.seen) > 0.01);
@@ -2724,7 +2732,7 @@ async function write(o, tools, ready2) {
   const { signal } = o, { MP4CAT } = tools.engine, { width, height, fps, frames, isVideo, behind, acts, living } = ready2;
   const bitrate = Math.min(12e6, Math.round(width * height * fps * 0.14), 8 * 9e7 / ready2.seconds);
   const a = acts[0], still = a ? Math.min(frames - 1, Math.round((a.loop ? 0 : a.from + a.rise + 0.5 * Math.max(0, Math.min(a.to, ready2.seconds) - a.fall - a.from - a.rise)) * fps)) : 0;
-  let poster = "", made = null, share = 1;
+  let poster = "", made = null, share2 = 1;
   const snap = (canvas2) => {
     const k = 480 / Math.max(width, height), c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) }), g = c.getContext("2d");
     g.imageSmoothingQuality = "high";
@@ -2737,11 +2745,11 @@ async function write(o, tools, ready2) {
     await paint(ready2, i, ctx);
     if (living && pen2.failed) throw cantDraw();
     if (i === still) snap(canvas);
-    if (i % 5 === 0) o.progress?.(share * i / frames);
+    if (i % 5 === 0) o.progress?.(share2 * i / frames);
   };
   const best = await pickEncoder(width, height, fps, bitrate), voice = ready2.voice?.cut, loud = best && voice ? await encodeSound(voice, MP4CAT.writer, signal) : null;
   const beside = loud ?? (!voice && isVideo && behind.audio ? { track: behind.audio, bytes: behind.bytes } : null);
-  if (!best || voice && !loud) share = 0.6;
+  if (!best || voice && !loud) share2 = 0.6;
   for (const config of best ? [best, await pickEncoder(width, height, fps, bitrate, codecs.slice(-1))] : []) {
     if (made || !config) continue;
     const file = new Mp4File(config, MP4CAT, signal);
@@ -2778,7 +2786,7 @@ async function write(o, tools, ready2) {
       picture2.close();
     };
     try {
-      return (await record(canvas, frames, fps, show, { signal, bitrate, voice: sound, progress: (k) => o.progress?.(share + (1 - share) * k) })).blob;
+      return (await record(canvas, frames, fps, show, { signal, bitrate, voice: sound, progress: (k) => o.progress?.(share2 + (1 - share2) * k) })).blob;
     } finally {
       back2?.close();
       for (const p of next) p.then((b) => b.close(), () => {

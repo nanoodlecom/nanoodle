@@ -17807,21 +17807,23 @@ window.NoodleApp = (function () {
     music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
     tts:"voice language speed response_format", transcribe:"language",
     trim:"start length", extractaudio:"start length", trimvideo:"start length",
+    lettering:"x y", vlettering:"x y",
   };
   const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
   function isSettingPort(type, port){
     return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
   }
   // The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
-  // null when there is none, more than one, or one of something else ("3 shots" is no length).
-  function wiredNumber(text, time){
+  // null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
+  function wiredNumber(text, time, percent){
     const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
     if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
     const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
     if(all.length!==1) return null;
     const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
     const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
-    if(!isFinite(x) || /^\s*%/.test(rest)) return null;
+    if(!isFinite(x)) return null;
+    if(/^\s*%/.test(rest)) return percent ? x : null;
     const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
     return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
   }
@@ -17911,6 +17913,7 @@ window.NoodleApp = (function () {
   // base: those on the card, in this form. it: the catalog entry with the model's own options.
   function wiredSettingDefs(type, base, it, fields){
     if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+    if(/^v?lettering$/.test(type)) return [["x", "Left to right (%)"], ["y", "Top to bottom (%)"]].map(([port, label])=> ({ port, label, min:0, max:100, percent:true }));
     const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
     if(image) out.push({ port:"seed", label:"Seed", int:true });
     if(!OPTION_WIRES.test(type) || !it) return out;
@@ -17978,7 +17981,7 @@ window.NoodleApp = (function () {
         v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
         if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
       }else if(text){
-        v = wiredNumber(text, d.time);
+        v = wiredNumber(text, d.time, d.percent);
         if(v!=null){
           if(d.int) v = Math.round(v);
           if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
@@ -22526,7 +22529,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
     combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -23269,15 +23272,19 @@ const PROMPT_CAPS = {
               { f:"background", label:"Empty parts", kind:"select", options:[["transparent","See-through"],["dark","Dark"],["light","Light"]], def:"transparent" }],
     lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
               { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
+              { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", def:"50" },
+              { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", def:"50" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
               { f:"backgroundColor", label:"Background color", kind:"color", def:"#27456b", unless:"background" }],
     // A finish travels as a file of its own, so an app offers the three that need none.
     vlettering:[{ f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch", cloth:true },
               { f:"font", label:"Font", kind:"select", options:[["","Auto"],["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"" },
-              { f:"place", label:"Place", kind:"select", options:[["top","Top"],["middle","Middle"],["bottom","Bottom"]], def:"middle" },
+              { f:"place", label:"Place", kind:"select", options:[["top","Top"],["middle","Middle"],["bottom","Bottom"]], def:"middle", unless:"y", when:["y",""] },
               { f:"ending", label:"At the end", kind:"select", options:[["leave","Leave"],["stay","Stay"],["loop","Loop"]], def:"leave" },
               { f:"size", label:"Letter size", kind:"select", options:[["large","Large"],["medium","Normal"],["small","Small"]], def:"medium" },
               { f:"start", label:"Start", kind:"select", options:[["arrive","Arrive"],["there","Already there"]], def:"arrive" },
+              { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", def:"50" },
+              { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any" },
               { f:"aspect", label:"Shape", kind:"select", options:[["","Auto"],"16:9","9:16","1:1","4:5"], def:"" },
               { f:"duration", label:"Length (s)", kind:"number", min:1, max:180, step:"0.5", unless:"video" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material", cloth:true },
@@ -24286,7 +24293,7 @@ const PROMPT_CAPS = {
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
       const row = document.getElementById("set_"+i).closest(".field");
-      return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : now!==want);
+      return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : (now ?? "")!==want);
     });
     const count = document.querySelector("#app-inputs .opt-count");
     if(count) count.textContent = +count.dataset.all - unused.length;
