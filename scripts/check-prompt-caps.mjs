@@ -172,6 +172,7 @@ vm.runInContext([
   same("これは文です。次の文です。終わり", 10, ["これは文です。", "次の文です。終わり"]);
   same("x".repeat(9) + "\ud83d\ude00" + "y", 10, ["x".repeat(9), "\ud83d\ude00y"]);
   same("  short  ", 10, ["short"]);
+  same("\ud83d\ude00a", 1, ["\ud83d", "\ude00", "a"]);   // no way to keep it whole, but it ends
   const book = Array.from({ length: 400 }, (_, i) => `Sentence number ${i}, which goes on for a while; then it ends.`).join(" "), parts = ctx.speechTexts(book, 200);
   check(parts.every((x) => x.length <= 200 && x.endsWith(".")) && parts.join(" ") === book, "no word is lost and every part ends with a sentence");
   check(block(PLAY, "  function speechTexts(text, cap){").replace(/^  /gm, "") === block(IDX, "function speechTexts(text, cap){"), "the player divides a text the same way");

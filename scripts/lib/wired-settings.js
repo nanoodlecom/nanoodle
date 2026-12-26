@@ -1,6 +1,6 @@
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -159,13 +159,20 @@ function writtenText(src){
   const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
   return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
 }
-// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+// The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+// "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
+function sureText(wire, links, find){
+  if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
+  const src = find(wire.from.node), text = writtenText(src);
+  return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
+}
+// The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
+// is, so it is not in the list.
 function sureSettings(type, id, links, find){
   const out = {};
   for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
-    if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-    const text = writtenText(find(l.from.node));
-    if(text.trim()) out[l.to.port] = text;
+    const text = sureText(l, links, find);
+    if(text!=null) out[l.to.port] = text;
   }
   return out;
 }

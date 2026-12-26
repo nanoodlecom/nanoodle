@@ -559,7 +559,7 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 const leftEmpty = (src)=> !!src && /^([avdm]?upload|text)$/.test(src.type) && optNode(src) && (src.type==="text" ? !String(src.fields.text ?? "").trim()
   : !["image", "audio", "video", "document", "model", "modelFile", "texture", "url"].some(k=> src.fields[k]));
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-// made(step), if given: true for one whose result counts as a file too.
+// made(step, links, byId), if given: true for one whose result counts as a file too.
 function givesFile(src, links, byId, made){
   const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
   const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
@@ -572,7 +572,14 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+}
+// The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
+// under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
+function picturesMade(src, links, byId){
+  if(!/^(image|edit|inpaint)$/.test(src.type) || /^https:/i.test(src.out?.image || "")) return false;
+  const wire = links.find(l=> l.to.node===src.id && l.to.port==="model"), model = wire ? sureText(wire, links, byId) : src.fields.model || "-";
+  return !!model && !/^\s*recraft-ai\//i.test(model);
 }
 // What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
 // read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
@@ -587,7 +594,7 @@ const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).tr
 // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
 function linkProblem(n, it, links, byId){
   const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
+  const isFile = (port, made)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId, made)); };
   if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
   if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
   if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
@@ -597,9 +604,9 @@ function linkProblem(n, it, links, byId){
   if(!VIDEO_EXTRA_PORTS[n.type]) return "";
   if(n.type==="vedit" && it.params.background_image && from("background").length){
     if((n.fields.modelOpts?.output_format || "mp4")!=="mp4") return t("Choose MP4 to use a background image.");
-    if(isFile("background")) return t("Use the sample background or connect an image with a public HTTPS URL.");
+    if(isFile("background", picturesMade)) return t("Use the sample background or connect an image with a public HTTPS URL.");
   }
-  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
+  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
   return file ? linkOnlyText(n.type, file) : "";
 }
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.

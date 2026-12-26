@@ -137,7 +137,7 @@ ok(/n\.type==="cleanvoice"[\s\S]{0,400}cleanVoiceEstSeconds\(src && src\.fields\
   let key = "original-fixture-key";
   const calls = [], audio = new Map();
   const genAudio = vm.runInNewContext(`${extractFn(IDX, "authHeaders")}\n({${method}}).genAudio`, {
-    NANOGPT: "https://provider.example",
+    NANOGPT: "https://provider.example", MEDIA_INLINE_MAX: 4.4 * 1024 * 1024,
     getKey: () => key,
     pendingMediaJobs: () => ({ audio }),
     runSignal: () => undefined,

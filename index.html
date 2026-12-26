@@ -3815,7 +3815,7 @@ function speechTexts(text, cap){
   while(cap && rest.length>cap){
     const head = rest.slice(0, cap+1), least = cap*0.4;
     const ends = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g].map(re=> [...head.matchAll(re)].map(m=> m.index + m[0].length).filter(at=> at<=cap).pop() || 0);
-    const at = ends.find(at=> at>=least) || cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0);
+    const at = ends.find(at=> at>=least) || Math.max(1, cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0));
     parts.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim();
   }
   if(rest) parts.push(rest);
@@ -5496,11 +5496,10 @@ const MUSIC_NEEDS = "This model needs “{port}”. Connect it or pick another m
 const musicFileKey = (params, port)=> /^(image|video)$/.test(port) && params?.[port+"_url"] && typeof params[port+"_url"]==="object" ? port+"_url" : "";
 // What is wrong with the files of a Music step as far as the wires can tell, or "". A wire the model has no use for is refused elsewhere.
 function musicFileProblem(n, params, links, byId){
-  const drawn = (src)=> /^(image|edit|inpaint)$/.test(src.type) && !/^https:/i.test(src.out?.image || "");   // these get their picture inside the reply
   for(const port of ["image","video"]){
     const key = musicFileKey(params, port); if(!key) continue;
     const from = links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-    if(from.length && from.every(src=> givesFile(src, links, byId, drawn))) return t(MUSIC_LINK_ONLY[port]);
+    if(from.length && from.every(src=> givesFile(src, links, byId, picturesMade))) return t(MUSIC_LINK_ONLY[port]);
     if(!from.length && params[key].required===true && !String(n.fields.extraJson||"").includes('"'+key+'"')) return t(MUSIC_NEEDS).replace("{port}", t(port));
   }
   return "";
@@ -7391,7 +7390,7 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 const leftEmpty = (src)=> !!src && /^([avdm]?upload|text)$/.test(src.type) && optNode(src) && (src.type==="text" ? !String(src.fields.text ?? "").trim()
   : !["image", "audio", "video", "document", "model", "modelFile", "texture", "url"].some(k=> src.fields[k]));
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-// made(step), if given: true for one whose result counts as a file too.
+// made(step, links, byId), if given: true for one whose result counts as a file too.
 function givesFile(src, links, byId, made){
   const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
   const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
@@ -7404,7 +7403,14 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+}
+// The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
+// under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
+function picturesMade(src, links, byId){
+  if(!/^(image|edit|inpaint)$/.test(src.type) || /^https:/i.test(src.out?.image || "")) return false;
+  const wire = links.find(l=> l.to.node===src.id && l.to.port==="model"), model = wire ? sureText(wire, links, byId) : src.fields.model || "-";
+  return !!model && !/^\s*recraft-ai\//i.test(model);
 }
 // What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
 // read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
@@ -7419,7 +7425,7 @@ const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).tr
 // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
 function linkProblem(n, it, links, byId){
   const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
+  const isFile = (port, made)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId, made)); };
   if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
   if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
   if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
@@ -7429,9 +7435,9 @@ function linkProblem(n, it, links, byId){
   if(!VIDEO_EXTRA_PORTS[n.type]) return "";
   if(n.type==="vedit" && it.params.background_image && from("background").length){
     if((n.fields.modelOpts?.output_format || "mp4")!=="mp4") return t("Choose MP4 to use a background image.");
-    if(isFile("background")) return t("Use the sample background or connect an image with a public HTTPS URL.");
+    if(isFile("background", picturesMade)) return t("Use the sample background or connect an image with a public HTTPS URL.");
   }
-  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
+  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
   return file ? linkOnlyText(n.type, file) : "";
 }
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
@@ -7565,7 +7571,7 @@ const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expan
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -7724,13 +7730,20 @@ function writtenText(src){
   const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
   return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
 }
-// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+// The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+// "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
+function sureText(wire, links, find){
+  if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
+  const src = find(wire.from.node), text = writtenText(src);
+  return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
+}
+// The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
+// is, so it is not in the list.
 function sureSettings(type, id, links, find){
   const out = {};
   for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
-    if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-    const text = writtenText(find(l.from.node));
-    if(text.trim()) out[l.to.port] = text;
+    const text = sureText(l, links, find);
+    if(text!=null) out[l.to.port] = text;
   }
   return out;
 }
@@ -8578,8 +8591,8 @@ function settingKit(type, model){
 }
 // What the wires into a card's settings say before a run: the texts that are known, and the settings still waiting for one.
 function wiredSettings(n){
-  const known = {}, waiting = [];
-  for(const { to } of graph.links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+  const known = sureSettings(n.type, n.id, graph.links, byId), waiting = [];
+  for(const { to } of graph.links) if(to.node===n.id && isSettingPort(n.type, to.port) && !(to.port in known)){
     const v = wiredFieldValue(n, to.port);
     if(String(v)==="<wired "+to.port+">") waiting.push(to.port); else if(v!=null) known[to.port] = v;
   }
@@ -10980,7 +10993,7 @@ const NODE_TYPES = {
         image = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload=()=>res(String(fr.result||"")); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(b); });
       }
       const extra = { ...n.fields.modelOpts }, pictured = mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && inp[k]);
-      if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && k!=="image" && inp[k]) || inp.reference)
+      if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && (k!=="image" || Array.isArray(inp[k])) && inp[k]) || inp.reference)
         image = await model3dPictures(n, { ...inp, image }, extra);
       const params = catItem("model3d", n.fields.model)?.params || {}, typo = Object.keys(extra).find(k=> typeof extra[k]==="string" && /^(array|object)$/.test(params[k]?.type));
       if(typo) throw new Error(t("There is a mistake in the JSON of “{setting}”.").replace("{setting}", ()=>params[typo].label || typo));
@@ -11585,6 +11598,7 @@ function outputsOf(n){
 // own, "picture1", "picture2" and so on. They are drawn when there can be more than one: several variations, a model that always
 // makes a set or splits a picture into layers, or a run that did.
 const PICTURE_STEP = /^(image|edit|inpaint)$/, PICTURE_PORT = /^picture([1-9]\d?)$/, PICTURES_SHOWN = 4;
+const COUNT_SETTINGS = /^(variations|modelOpts\.(vector_operation|nano_banana_3_mode))$/;   // these decide how many pictures there will be
 const pictureNo = (port)=> +(PICTURE_PORT.exec(port)?.[1] || 0);
 const splitsLayers = (f)=> /layer/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition";
 function makesSeveral(n){
@@ -11599,9 +11613,11 @@ function picturesAsked(f){
   return fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(f.variations,10)||1));
 }
 // The same number, or 0 when only the run can tell: layers, a set, a model that is not in the list, or a setting an earlier step brings.
+// A model with a fixed count makes that many whatever that step brings.
 function picturesPlanned(n){
-  const f = effectiveModelFields(n), asked = picturesAsked(f);
-  return !catItem("image", f.model) || splitsLayers(f) || asked===1 && /sequential/i.test(f.model) || !plannedModel(n) || wiredSettings(n).waiting.includes("variations") ? 0 : asked;
+  const f = effectiveModelFields(n), it = catItem("image", f.model), asked = picturesAsked(f);
+  if(!it || splitsLayers(f) || asked===1 && /sequential/i.test(f.model) || !plannedModel(n)) return 0;
+  return it.fixedCount>1 || !wiredSettings(n).waiting.some(port=> COUNT_SETTINGS.test(port)) ? asked : 0;
 }
 // One port for each picture. When the number is not known, as many as the last run made, or one more than is wired. A wire keeps
 // its port when the number goes down: "over" says that its picture will not be made. "folded" ones wait behind a button.
@@ -11634,8 +11650,9 @@ function pictureNotMade(links, id, nodeOf, outOf){
   }
   return "";
 }
-// Only Edit, Decide and AI text take a list of pictures; everything else wants one.
-const takesSeveral = (n, port)=> !!imgSpec(n)?.re.test(port);
+// Only some steps take a list of pictures: Edit, Decide, AI text, and a 3D model that wants several in any order. Everything else wants one,
+// and so does a model with a fixed place for each picture.
+const takesSeveral = (n, port)=>{ const s = imgSpec(n); return !!s?.re.test(port) && !s.roles && !s.sides && (n.type!=="model3d" || s.cap>1); };
 const sendsSeveral = (id)=> PICTURE_STEP.test(byId(id)?.type);
 function refreshPicturePort(n){
   const col = PICTURE_STEP.test(n.type) && n.el?.querySelector(".col.out");
@@ -12247,7 +12264,10 @@ function pendingVideoPort(n, port){
 // the single picture, which is returned when it is still sent on its own.
 async function model3dPictures(n, inp, extra){
   if(!catItem("model3d", n.fields.model)) await ensureModel3dCatalog();
-  const it = catItem("model3d", n.fields.model), views = it?.views, urls = model3dInputMods(n.fields.model).image ? collectImageInputs(inp, n) : [], several = urls.length>1;
+  const it = catItem("model3d", n.fields.model), views = it?.views;
+  if(!views || views.sides) inp = Object.fromEntries(Object.entries(inp).map(([k, v])=> [k, Array.isArray(v) ? v[0] : v]));   // of a list, each input for one picture gets the first
+  const all = model3dInputMods(n.fields.model).image ? collectImageInputs(inp, n) : [], max = views?.max || 1, urls = all.slice(0, max), several = urls.length>1;
+  if(all.length>max) toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", all.length-max).replace("{max}", max), "warn");
   if(!it || several && !views) throw new Error(t("model unavailable — pick another"));
   if(urls.length && !inp.image && views?.sides) throw new Error(t("Connect the front view to “image” too. The other views can’t be sent without it."));
   if(several){
@@ -19029,6 +19049,9 @@ async function runGroup(seedIds, ctx){
         if(t.backgroundInput && videoTakesBackground(picked)) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="background") inp.background = wiredLink(l, graph.links, byId, wireValue);
         }
+        // A list of pictures goes whole to the steps that take several, to a custom endpoint and to the extra inputs of a video step (withVideoWires
+        // takes what fits). Any other input gets the first, and so does each place of a model with one place per picture.
+        for(const {from, to} of activeLinks) if(from.port==="images" && Array.isArray(inp[to.port]) && n.type!=="endpoint" && !isVideoExtraPort(n.type, to.port) && (!imgRe?.test(to.port) || IMG_INPUT_ROLES[picked.fields.model])) inp[to.port] = inp[to.port][0];
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`
         // so endpointResolveTarget can join them onto the typed host. Stomping fields.url with
@@ -19055,7 +19078,7 @@ async function runGroup(seedIds, ctx){
             inp.model = typeof v==="string" ? v.trim() : v;
             continue;
           }
-          if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = v; continue; }
+          if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = [].concat(v)[0]; continue; }   // one picture, also from a list
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
             inp[l.to.port] = v;
             continue;
@@ -19789,7 +19812,9 @@ const CTX = {
       return await deliverResolvedMedia(PENDING_AUDIO, runKey, kept, url, signal, key);
     }
     if(pend && runKey) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
-    const r = await fetch(`${NANOGPT}/api/v1/audio/speech`, {method:"POST", headers, body:JSON.stringify(body), signal});
+    const payload = JSON.stringify(body);
+    if(payload.length*3 > MEDIA_INLINE_MAX && new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error("request body is too large");   // a sound that fits alone may not fit beside a long text
+    const r = await fetch(`${NANOGPT}/api/v1/audio/speech`, {method:"POST", headers, body:payload, signal});
     if(!r.ok){
       flagAuth(r, headers["x-api-key"]);
       const t = (await r.text()).slice(0,220);
@@ -20494,7 +20519,7 @@ async function audioSourceOpts(url){
 // listen to 16 kHz mono, so a cut of many minutes that only they use is written like that at once ("speech"): an hour of
 // full sound takes 700 MB. A game carries its sound inside it, so there it has to be small too ("fit").
 function withSoundUse(n, links, byId){
-  const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+  const uses = links.filter(l=> l.from.node===n.id && l.to.port!=="runIf").map(l=> byId(l.to.node)?.type);   // runIf only asks whether there is a sound
   const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
   return { ...n, fields:{ ...n.fields, sound } };
 }
@@ -20918,9 +20943,11 @@ function transcriptForecast(n, model, params, up, again){
     return { seconds:facts?.seconds, parts:facts && !link ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null,
       perhaps:facts?.seconds && link ? transcriptParts(model, params, facts.type, facts.bytes || Infinity, facts.seconds)?.count : 0 };
   }
-  // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
-  const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
-  const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
+  // A cut: as long as it is set to, by hand or by a wire, but not longer than what is left of its source. It goes out as 16 kHz mono.
+  const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, cut = { ...src.fields };
+  fillWiredSettings(src.type, cut, (typeof wiredSettings==="function" ? wiredSettings : wiredSettingsPlay)(src).known, { base:()=> [], known:true });
+  const asked = parseFloat(cut.length), length = asked>0 ? asked : src.type==="trim" ? 30 : 0;
+  const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - Math.max(0, parseFloat(cut.start) || 0)) : Infinity) : facts?.seconds;
   return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
 }
 function tooManyParts(seconds, plan){
@@ -20973,19 +21000,23 @@ function transcriptLines(j, bySpeaker){
   for(const w of words){
     const last = lines.at(-1);
     if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
-      last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+      last.text += (/^[,.!?;:%)、，。！？]/.test(w.text) || /[、，\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
       last.end = w.end;
     }else lines.push({ ...w });
   }
   return lines;
 }
-// The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
-function transcriptText(n, j, output){
-  // Speakers are told apart in each part on its own, so every part has a heading.
-  if(j.parts?.length>1 && output==="speakers") return j.parts.map((p, i)=>{
-    const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
-    return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output);
-  }).join("\n\n");
+// The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so. none: the text of
+// a reply that has none, which is an error otherwise.
+function transcriptText(n, j, output, none){
+  // Speakers are told apart in each part on its own, so every part has a heading. A part in which nobody speaks costs the others nothing.
+  if(j.parts?.length>1 && output==="speakers"){
+    const heard = j.parts.some(p=> transcriptWords(p.reply)!=null || transcriptLines(p.reply, true).length);
+    return j.parts.map((p, i)=>{
+      const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
+      return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output, heard ? "" : null);
+    }).join("\n\n");
+  }
   const txt = !j.parts ? transcriptWords(j) : j.parts.some(p=> transcriptWords(p.reply)!=null) ? j.parts.map(p=> String(transcriptWords(p.reply) ?? "").trim()).filter(Boolean).reduce((all, s)=> all + (!all || /[\u3040-\u30ff\u3400-\u9fff。！？]$/.test(all) ? "" : " ") + s, "") : null;
   if(output && output!=="text"){
     const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
@@ -21006,8 +21037,8 @@ function transcriptText(n, j, output){
     }
     if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
   }
-  if(txt==null) throw new Error("no transcription in response");
-  return txt;
+  if((txt ?? none)==null) throw new Error("no transcription in response");
+  return txt ?? none;
 }
 // The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
 // providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
