@@ -18425,14 +18425,18 @@ window.NoodleApp = (function () {
     const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
     return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
   }
+  // The text of a Choice or Text that no other step fills.
+  function writtenText(src){
+    const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+    return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
+  }
   // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
   function sureSettings(type, id, links, find){
     const out = {};
     for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
       if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-      const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
-      const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-      if(String(text ?? "").trim()) out[l.to.port] = text;
+      const text = writtenText(find(l.from.node));
+      if(text.trim()) out[l.to.port] = text;
     }
     return out;
   }
@@ -18572,6 +18576,32 @@ window.NoodleApp = (function () {
       },
       why:(id)=> skipped.get(id),   // what the card of such a step says
     };
+  }
+  // Does this wire open "run only if"? true or false when that is sure before the run, undefined when only the run can tell. A file is
+  // there once its step has finished; a text can be blank, and some steps can finish without a file.
+  function opensRunIf(l, links, find){
+    const src = find(l.from.node), file = (NODE_TYPES[src?.type]?.outputs || []).some?.(p=> p.name===l.from.port && p.type!=="text");
+    if(!src || links.some(x=> x.to.node===src.id) && !takesRunIf(src.type)) return undefined;
+    if(takesRunIf(src.type)) return file && guaranteedWireOutput(l, find) && !/^(model3d|splitsong|videosound)$/.test(src.type) || undefined;
+    return file ? !leftEmpty(src) : /^(text|choice)$/.test(src.type) ? !!writtenText(src).trim() : undefined;
+  }
+  // The steps that may turn out not to run: an answer, a gate, or a blank wire into "run only if" can switch each of them off, and all that
+  // follows. What is wrong with one is said when its turn comes, because the run may not need it.
+  function mayNotRun(links, find){
+    const opens = new Map(), after = new Map(), pending = [], maybe = new Set();
+    for(const l of links){
+      const {from, to} = l, src = find(from.node), f = src?.fields || {}, wired = port=> links.some(x=> x.to.node===from.node && x.to.port===port);
+      if(!after.has(from.node)) after.set(from.node, []);
+      after.get(from.node).push(to.node);
+      if(to.port==="runIf") opens.set(to.node, opens.get(to.node) || !isAnswer(l, find) && opensRunIf(l, links, find)===true);
+      else if(isAnswer(l, find) || src?.type==="decide" && f.branch!==true && (f.gate===true || f.gate==="true" || wired("gate")) && (f.mode==="yesno" || wired("mode"))) pending.push(to.node);
+    }
+    for(const [id, sure] of opens) if(!sure) pending.push(id);
+    while(pending.length){
+      const id = pending.pop();
+      if(!maybe.has(id)){ maybe.add(id); pending.push(...after.get(id) || []); }
+    }
+    return maybe;
   }
   // ---------- Compare ----------
   // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
@@ -23976,32 +24006,8 @@ const PROMPT_CAPS = {
     const conflict = competingInputMessage(links, inScope);
     if(!conflict) return null;
     // A routed or gated consumer may not run, even with ordinary inbound wires.
-    const wiredModes = new Set(), wiredGates = new Set(), outgoing = new Map();
-    for(const {from,to} of links){
-      if(to.port==="mode") wiredModes.add(to.node);
-      if(to.port==="gate") wiredGates.add(to.node);
-      if(!outgoing.has(from.node)) outgoing.set(from.node, []);
-      outgoing.get(from.node).push(to.node);
-    }
-    const pending = [];
-    for(const {from,to} of links){
-      const node = byId(from.node);
-      if(to.port==="runIf" || node?.type==="compare"){ pending.push(to.node); continue; }
-      if(node?.type!=="decide") continue;
-      const f = node.fields || {};
-      const controls = f.branch===true ? (from.port==="yes" || from.port==="no")
-        : (f.gate===true || f.gate==="true" || wiredGates.has(node.id)) && (f.mode==="yesno" || wiredModes.has(node.id));
-      if(controls) pending.push(to.node);
-    }
-    if(!pending.length) return conflict;
-    const conditional = new Set();
-    while(pending.length){
-      const id = pending.pop();
-      if(conditional.has(id)) continue;
-      conditional.add(id);
-      for(const target of outgoing.get(id) || []) pending.push(target);
-    }
-    return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
+    const maybe = mayNotRun(links, byId);
+    return maybe.size ? competingInputMessage(links, l=> !maybe.has(l.to.node) && inScope(l)) : conflict;
   }
   // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step or Document input
   // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
@@ -24056,6 +24062,8 @@ const PROMPT_CAPS = {
     if(invalidWire) throw new Error(invalidWire);
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
+    // What is wrong with a step that may not run is said when its turn comes: the run may do without it.
+    const maybe = mayNotRun(graph.links, byId), sure = new Set([...ids].filter(id=> !maybe.has(id)));
     if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
       const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
       const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
@@ -24063,27 +24071,31 @@ const PROMPT_CAPS = {
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
       if(wire && !later) await fitWiredModel(rn, n.fields.model);
       const kit = await settingKitPlay(n.type, rn.fields.model);
-      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
-        || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
+      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (!maybe.has(id) && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
+        || !maybe.has(id) && Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
-    for(const id of ids){
+    for(const id of sure){
       const n = byId(id), model = n && await plannedModel(graph, n);
       const problem = n && await stepProblem(await plannedStep(graph, n, model), model, graph.links, byId);
       if(problem) throw new Error(problem);
     }
     checkStopped();
-    for(const id of ids){
-      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
+    const fileProblem = (id)=>{
+      const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node));
+      return documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshProblem(n, links, byId);
+    };
+    for(const id of sure){
+      const problem = fileProblem(id);
       if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){
-      const model = to.port==="document" && ids.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
+      const model = to.port==="document" && sure.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
       if(model) await assertReadsDocuments(model);
       checkStopped();
     }
     for(const l of typeof pictureNotPlanned==="function" ? graph.links : []){
-      const problem = ids.has(l.to.node) && await pictureNotPlanned(l, graph);
+      const problem = sure.has(l.to.node) && await pictureNotPlanned(l, graph);
       if(problem) throw new Error(problem);
     }
     const runOutputs = new Map();
@@ -24250,7 +24262,7 @@ const PROMPT_CAPS = {
             const wrong = Object.values(fillWiredSettings(n.type, rn.fields, settings, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
             if(wrong) throw new Error(wrong);
           }
-          const late = (Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings
+          const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
             && await stepProblem(rn, rn.fields.model, activeLinks, byId);
           if(late) throw new Error(late);
           if(VIDEO_EXTRA_PORTS[n.type]){
@@ -28038,7 +28050,8 @@ const PROMPT_CAPS = {
       const graph = STATE.graph; let stop;
       running = true;   // a second press waits for this one
       statusLine("__device__", "run", t("running…"));   // the check may fetch a finish
-      try{ stop = await (await loadVideoLettering()).blocked(graph, new Set(graph.nodes.map(n=>n.id)), loadFilmTools); }
+      const maybe = mayNotRun(graph.links, graph.byId);
+      try{ stop = await (await loadVideoLettering()).blocked(graph, new Set(graph.nodes.map(n=>n.id).filter(id=> !maybe.has(id))), loadFilmTools); }
       catch(err){ stop = err; }
       running = false;
       $("app-msg")?.querySelector('[data-st="__device__"]')?.remove();

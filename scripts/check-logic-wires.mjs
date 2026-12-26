@@ -22,6 +22,9 @@ const ROUTES = ["chat · http://127.0.0.1:8787/chat", "image · http://127.0.0.1
 const SIDES = graph([node("t", "text", { text: "ask" }), ask("d", "yes?"), llm("a", { prompt: "side A", system: "" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })],
   "t.text > d.text", "d.yes > a.system", "d.no > b.system", "a.text > v.prompt", "b.text > v.prompt");
 const ONE_SIDE = { ...SIDES, links: SIDES.links.filter((l) => l.id !== "l:d.yes > a.system") };
+const PAIR = [llm("a", { prompt: "side A" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })], JOINED = ["a.text > v.prompt", "b.text > v.prompt"];
+// Clean voice can't take a sound from this device.
+const CLEANED = (word) => [node("t", "text", { text: "hello" }), node("c", "compare", { op: "contains", value: word }), node("s", "aupload", { audio: "data:audio/wav;base64,UklGRg==" }), node("x", "cleanvoice")], CLEANS = ["t.text > c.text", "c.yes > x.runIf", "s.audio > x.audio"];
 const REFUSED = graph([node("s", "tts", { model: "t/voice", prompt: "hello" }), node("v", "transcribe", { model: "t/ears" })], "s.audio > v.audio");
 const SAVED = { model: "t/think", prompt: "typed", reasoningEffort: "medium", format: "JSON" };
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
@@ -115,6 +118,18 @@ const CASES = [
     graph([maybe("extra"), llm("v", { prompt: "typed" })], "o.text > v.runIf"), "v", ([p], n) => n === 1 && said(p) === "typed"],
   ["and a no when nothing does: an optional Text left empty switches the step off",
     graph([maybe(""), llm("v", { prompt: "typed" })], "o.text > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "skip"],
+  ["two texts share an input when an empty optional Text keeps one of them from running",
+    graph([maybe(""), node("t", "text", { text: "go" }), ...PAIR], "o.text > a.runIf", "t.text > b.runIf", ...JOINED), "v", (p, n) => n === 2 && said(p[0]) === "side B" && said(p[1]) === "the answer"],
+  ["also when only the run can tell that it is empty",
+    graph([maybe(""), node("t", "text", { text: "go" }), node("j", "join"), node("k", "join"), ...PAIR], "o.text > j.a", "j.text > a.runIf", "t.text > k.a", "k.text > b.runIf", ...JOINED), "v", (_, n, got) => n === 2 && got.status === "done"],
+  ["once that Text is filled in, both would arrive, so nothing is paid",
+    graph([maybe("go"), node("t", "text", { text: "go" }), ...PAIR], "o.text > a.runIf", "t.text > b.runIf", ...JOINED), "v", (_, n, got) => n === 0 && got.status === "error" && /competing wires for input "prompt"/.test(got.note)],
+  ["a step that the answer leaves out does not hold up the rest",
+    graph([...CLEANED("zzz"), llm("a", { prompt: "side A" }), node("y", "transcribe", { model: "t/ears" }), llm("v", { prompt: "" })], ...CLEANS, "c.no > a.runIf", "x.audio > y.audio", "a.text > v.prompt", "y.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
+  ["when the answer calls for it, that step says what is wrong, and is not paid for",
+    graph(CLEANED("hell"), ...CLEANS), "x", (_, n, got) => n === 0 && got.status === "error" && /needs a hosted file/.test(got.note)],
+  ["one that is sure to run says so before anything is paid",
+    graph([llm("w", { prompt: "first" }), ...CLEANED("zzz")], "w.text > x.runIf", "t.text > x.runIf", "s.audio > x.audio"), "x", (_, n, got) => n === 0 && got.status === "error" && /needs a hosted file/.test(got.note)],
   ["a wired model is sent only the options it has",
     graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
   ["an effort it doesn't list is left to the model",
@@ -189,7 +204,7 @@ function stub() {
     const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".result").textContent, byId(id).out);
   };
   window.inPlayer = async (g, id) => {
-    const seen = {}, live = NoodleApp.materialize(structuredClone(g)); await NoodleApp.runGraph(live, { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } });
+    const seen = {}, live = NoodleApp.materialize(structuredClone(g)); await NoodleApp.runGraph(live, { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } }).catch((e) => { seen[id] = ["error", e.message]; });   // refused before anything ran
     return taken(...seen[id], live.byId(id).out);
   };
 }
@@ -286,8 +301,11 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   ok(c.join("; ") === "a.text,b.text new; a.text,b.text side A; d.no ", "Describe changes: " + c.join("; "));
 
   // Take away the wire that put one of them on its side: no answer lets the last step run any more, so nothing is paid for.
-  c = JSON.parse(await run(`inEditor(${JSON.stringify(ONE_SIDE)}, "v")`));
-  ok(!c.posts.length && !c.asked.length && c.status === "error" && /competing wires for input "prompt"/.test(c.note), "two wires that no answer tells apart stop before paying: " + JSON.stringify(c));
+  // The same with a text that opens one of them: blank, the last step is passed over, and with words both arrive.
+  for (const [what, g] of [["two wires that no answer tells apart", ONE_SIDE], ["nor a text still to come", graph([maybe("go"), node("j", "join"), ...PAIR], "o.text > j.a", "j.text > a.runIf", ...JOINED)]]) {
+    c = JSON.parse(await run(`inEditor(${JSON.stringify(g)}, "v")`));
+    ok(!c.posts.length && !c.asked.length && c.status === "error" && /competing wires for input "prompt"/.test(c.note), what + " stop before paying: " + JSON.stringify(c));
+  }
 
   const routed = CASES.find((x) => x[0].startsWith("an endpoint switched"))[1];
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(routed)}); const ports = () => [...byId("e").el.querySelectorAll(".col.out .port")].map((p) => p.dataset.port) + " " + graph.links.length, was = ports();

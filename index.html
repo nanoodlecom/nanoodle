@@ -7699,14 +7699,18 @@ function wiredSettingProblem(d, text){
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
 }
+// The text of a Choice or Text that no other step fills.
+function writtenText(src){
+  const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+  return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
+}
 // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
 function sureSettings(type, id, links, find){
   const out = {};
   for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
     if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-    const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
-    const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-    if(String(text ?? "").trim()) out[l.to.port] = text;
+    const text = writtenText(find(l.from.node));
+    if(text.trim()) out[l.to.port] = text;
   }
   return out;
 }
@@ -7846,6 +7850,32 @@ function planRoutes(links, order, find){
     },
     why:(id)=> skipped.get(id),   // what the card of such a step says
   };
+}
+// Does this wire open "run only if"? true or false when that is sure before the run, undefined when only the run can tell. A file is
+// there once its step has finished; a text can be blank, and some steps can finish without a file.
+function opensRunIf(l, links, find){
+  const src = find(l.from.node), file = (NODE_TYPES[src?.type]?.outputs || []).some?.(p=> p.name===l.from.port && p.type!=="text");
+  if(!src || links.some(x=> x.to.node===src.id) && !takesRunIf(src.type)) return undefined;
+  if(takesRunIf(src.type)) return file && guaranteedWireOutput(l, find) && !/^(model3d|splitsong|videosound)$/.test(src.type) || undefined;
+  return file ? !leftEmpty(src) : /^(text|choice)$/.test(src.type) ? !!writtenText(src).trim() : undefined;
+}
+// The steps that may turn out not to run: an answer, a gate, or a blank wire into "run only if" can switch each of them off, and all that
+// follows. What is wrong with one is said when its turn comes, because the run may not need it.
+function mayNotRun(links, find){
+  const opens = new Map(), after = new Map(), pending = [], maybe = new Set();
+  for(const l of links){
+    const {from, to} = l, src = find(from.node), f = src?.fields || {}, wired = port=> links.some(x=> x.to.node===from.node && x.to.port===port);
+    if(!after.has(from.node)) after.set(from.node, []);
+    after.get(from.node).push(to.node);
+    if(to.port==="runIf") opens.set(to.node, opens.get(to.node) || !isAnswer(l, find) && opensRunIf(l, links, find)===true);
+    else if(isAnswer(l, find) || src?.type==="decide" && f.branch!==true && (f.gate===true || f.gate==="true" || wired("gate")) && (f.mode==="yesno" || wired("mode"))) pending.push(to.node);
+  }
+  for(const [id, sure] of opens) if(!sure) pending.push(id);
+  while(pending.length){
+    const id = pending.pop();
+    if(!maybe.has(id)){ maybe.add(id); pending.push(...after.get(id) || []); }
+  }
+  return maybe;
 }
 // ---------- Compare ----------
 // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
@@ -8547,12 +8577,13 @@ function withKnownSettings(n, fields){
 }
 // What stops a run before any step is paid for: a wire that can't fill its setting, or a text from a Choice or Text that fits
 // nothing. { id, text } of the first, or null. A step whose model is not in a list yet is left for later (unlistedKinds).
-function wiredSettingTrouble(ids){
+// maybe: the steps that may not run (mayNotRun). Their texts are read when they do, but a yes or no at a switch is wrong either way.
+function wiredSettingTrouble(ids, maybe = new Set()){
   for(const id of ids){
     const n = byId(id), plan = n && wiresSetting(n) && plannedModel(n), kit = plan && settingKit(n.type, plan.fields.model);
     if(!kit?.known) continue;
-    const refused = graph.links.map(l=> l.to.node===id && (refusedOption(n.type, l.to.port, kit, plan.fields.modelOpts) || answerAtSwitch(l, kit, plan.fields, byId))).find(Boolean);
-    const text = refused || Object.values(fillWiredSettings(n.type, { ...plan.fields }, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
+    const refused = graph.links.map(l=> l.to.node===id && (!maybe.has(id) && refusedOption(n.type, l.to.port, kit, plan.fields.modelOpts) || answerAtSwitch(l, kit, plan.fields, byId))).find(Boolean);
+    const text = refused || !maybe.has(id) && Object.values(fillWiredSettings(n.type, { ...plan.fields }, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
     if(text) return { id, text };
   }
   return null;
@@ -18649,42 +18680,29 @@ function unconditionalInputConflict(links, byId, ids){
   const conflict = competingInputMessage(links, inScope);
   if(!conflict) return null;
   // A routed or gated consumer may not run, even with ordinary inbound wires.
-  const wiredModes = new Set(), wiredGates = new Set(), outgoing = new Map();
-  for(const {from,to} of links){
-    if(to.port==="mode") wiredModes.add(to.node);
-    if(to.port==="gate") wiredGates.add(to.node);
-    if(!outgoing.has(from.node)) outgoing.set(from.node, []);
-    outgoing.get(from.node).push(to.node);
-  }
-  const pending = [];
-  for(const {from,to} of links){
-    const node = byId(from.node);
-    if(to.port==="runIf" || node?.type==="compare"){ pending.push(to.node); continue; }
-    if(node?.type!=="decide") continue;
-    const f = node.fields || {};
-    const controls = f.branch===true ? (from.port==="yes" || from.port==="no")
-      : (f.gate===true || f.gate==="true" || wiredGates.has(node.id)) && (f.mode==="yesno" || wiredModes.has(node.id));
-    if(controls) pending.push(to.node);
-  }
-  if(!pending.length) return conflict;
-  const conditional = new Set();
-  while(pending.length){
-    const id = pending.pop();
-    if(conditional.has(id)) continue;
-    conditional.add(id);
-    for(const target of outgoing.get(id) || []) pending.push(target);
-  }
-  return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
+  const maybe = mayNotRun(links, byId);
+  return maybe.size ? competingInputMessage(links, l=> !maybe.has(l.to.node) && inScope(l)) : conflict;
 }
 // Two wires can share an input when a Decide runs only one of them (splitBetween). Without the wire that put one on its
 // side, both can bring a value whenever the step runs. It would stop there, with the steps before it already paid for.
 // Tries every set of answers the way a run reads them (plan() is a fresh planRoutes) and returns what the step would say.
 function neverOneWire(plan, order){
   const shared = order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id)), stuck = new Map(), fine = new Set();
-  const asked = order.filter(id=> answersYesNo(byId(id)));
-  if(!shared.length || asked.length>8) return null;
+  if(!shared.length) return null;
+  const doors = new Map();   // every yes or no, and every other wire into "run only if", with what is sure of it before the run
+  for(const l of graph.links){
+    if(!order.includes(l.from.node)) continue;
+    if(isAnswer(l, byId)) doors.set(l.from.node+"\n", undefined);
+    else if(l.to.port==="runIf") doors.set(l.from.node+"\n"+l.from.port, opensRunIf(l, graph.links, byId));
+  }
+  const asked = [...doors.keys()].filter(door=> doors.get(door)===undefined);
+  if(asked.length>8) return null;
   for(let set=0; set < 1<<asked.length; set++){
-    const branches = plan(), answer = (id)=> asked.includes(id) ? { decision:{ branch: set>>asked.indexOf(id) & 1 ? "yes" : "no" } } : null;
+    const yes = (door)=> doors.get(door) ?? !!(set>>asked.indexOf(door) & 1), branches = plan();
+    const answer = (id)=>{
+      const texts = [...doors.keys()].filter(door=> door.startsWith(id+"\n")).map(door=> [door.slice(id.length+1), yes(door) ? "yes" : ""]);
+      return { ...Object.fromEntries(texts), decision:{ branch: yes(id+"\n") ? "yes" : "no" } };
+    };
     for(const id of order){
       const active = branches?.activeLinks(id, answer);
       if(!active || !shared.includes(id)) continue;
@@ -18786,32 +18804,38 @@ async function runGroup(seedIds, ctx){
     seedSet.forEach(id=> setStatus(byId(id), "error", NO_VIDEO_LIST));
     return;
   }
+  // What is wrong with a step that may not run is said when its turn comes: the run may do without it.
+  const maybe = mayNotRun(graph.links, byId), sure = new Set([...ids].filter(id=> !maybe.has(id)));
   // A wire into a port the model doesn't have would be paid for and left out. Stop before any paid step.
   // A model that an earlier step still has to name is checked below, at the card that uses it.
   for(const {from, to} of graph.links){
-    const refused = ids.has(to.node) && !leftEmpty(byId(from.node)) && refusedWire(plannedModel(byId(to.node)), to.port);
+    const refused = sure.has(to.node) && !leftEmpty(byId(from.node)) && refusedWire(plannedModel(byId(to.node)), to.port);
     if(!refused) continue;
     new Set([...seedSet, to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", refused); });
     return;
   }
   for(const l of typeof pictureNotPlanned==="function" ? graph.links : []){
-    const problem = ids.has(l.to.node) && pictureNotPlanned(l);
+    const problem = sure.has(l.to.node) && pictureNotPlanned(l);
     if(!problem) continue;
     new Set([...seedSet, l.to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
     return;
   }
-  const wrong = typeof wiredSettingTrouble==="function" && wiredSettingTrouble(ids);
+  const wrong = typeof wiredSettingTrouble==="function" && wiredSettingTrouble(ids, maybe);
   if(wrong){
     new Set([...seedSet, wrong.id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", wrong.text); });
     return;
   }
-  for(const id of typeof documentProblem==="function" ? ids : []){
-    const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshLinkProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
+  const fileProblem = (id)=>{
+    const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node));
+    return typeof documentProblem!=="function" ? "" : documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshLinkProblem(n, links, byId) || meshProblem(n, links, byId);
+  };
+  for(const id of sure){
+    const problem = fileProblem(id);
     if(!problem) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
     return;
   }
-  for(const id of typeof stepProblem==="function" ? ids : []){
+  for(const id of typeof stepProblem==="function" ? sure : []){
     const missing = stepProblem(byId(id), plannedModel(byId(id)));
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
@@ -18842,7 +18866,7 @@ async function runGroup(seedIds, ctx){
     if(graph.nodes?.some(n=> n.type==="vlettering" && ids.has(n.id))){
       const asked = new Set([...seedSet, ...films.map(n=> n.id)]); let stop;
       films.forEach(n=> setStatus(n, "run"));   // the check may fetch a finish, and what the last run said is over; a film stays until the next one
-      try{ stop = await (await loadLettering("card")).blocked(graph, ids, loadFilmTools); }
+      try{ stop = await (await loadLettering("card")).blocked(graph, sure, loadFilmTools); }
       catch(err){ asked.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
       if(ctl.signal.aborted){ asked.forEach(id=> setStopped(byId(id))); return; }
       if(stop){ asked.forEach(id=> setSkipped(byId(id))); setStatus(byId(stop.id), "error", stop.message); return; }
@@ -18854,8 +18878,8 @@ async function runGroup(seedIds, ctx){
       await Promise.race([Promise.all(unlisted.map(kind=> refreshCatalog(kind).catch(()=>false))),
         new Promise(r=>{ setTimeout(r, 30000); ctl.signal.addEventListener("abort", r, {once:true}); })]);   // Stop ends the wait, and so does a list that hangs
       if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
-      const unmade = graph.links.map(l=> ids.has(l.to.node) && { id:l.to.node, text:pictureNotPlanned(l, true) }).find(x=> x.text);
-      const stop = unlistedKinds(ids, wiresSetting).length ? { text:unreadSetting() } : unlistedKinds(ids, asksListedJob).length ? { text:t(NO_VIDEO_LIST) } : unmade || wiredSettingTrouble(ids);
+      const unmade = graph.links.map(l=> sure.has(l.to.node) && { id:l.to.node, text:pictureNotPlanned(l, true) }).find(x=> x.text);
+      const stop = unlistedKinds(ids, wiresSetting).length ? { text:unreadSetting() } : unlistedKinds(ids, asksListedJob).length ? { text:t(NO_VIDEO_LIST) } : unmade || wiredSettingTrouble(ids, maybe);
       if(stop){ new Set([...seedSet, stop.id]).forEach(id=>{ if(byId(id)) setStatus(byId(id), "error", stop.text); }); return; }
     }
     const { order, cyclic } = topoOrder(ids);
@@ -18931,7 +18955,7 @@ async function runGroup(seedIds, ctx){
           unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
         }
         const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port)).find(Boolean);
-        const lacking = refused || (picked!==n && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings
+        const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
         if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};
         for(const port of t.inputs){

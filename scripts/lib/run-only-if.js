@@ -47,6 +47,32 @@ function planRoutes(links, order, find){
     why:(id)=> skipped.get(id),   // what the card of such a step says
   };
 }
+// Does this wire open "run only if"? true or false when that is sure before the run, undefined when only the run can tell. A file is
+// there once its step has finished; a text can be blank, and some steps can finish without a file.
+function opensRunIf(l, links, find){
+  const src = find(l.from.node), file = (NODE_TYPES[src?.type]?.outputs || []).some?.(p=> p.name===l.from.port && p.type!=="text");
+  if(!src || links.some(x=> x.to.node===src.id) && !takesRunIf(src.type)) return undefined;
+  if(takesRunIf(src.type)) return file && guaranteedWireOutput(l, find) && !/^(model3d|splitsong|videosound)$/.test(src.type) || undefined;
+  return file ? !leftEmpty(src) : /^(text|choice)$/.test(src.type) ? !!writtenText(src).trim() : undefined;
+}
+// The steps that may turn out not to run: an answer, a gate, or a blank wire into "run only if" can switch each of them off, and all that
+// follows. What is wrong with one is said when its turn comes, because the run may not need it.
+function mayNotRun(links, find){
+  const opens = new Map(), after = new Map(), pending = [], maybe = new Set();
+  for(const l of links){
+    const {from, to} = l, src = find(from.node), f = src?.fields || {}, wired = port=> links.some(x=> x.to.node===from.node && x.to.port===port);
+    if(!after.has(from.node)) after.set(from.node, []);
+    after.get(from.node).push(to.node);
+    if(to.port==="runIf") opens.set(to.node, opens.get(to.node) || !isAnswer(l, find) && opensRunIf(l, links, find)===true);
+    else if(isAnswer(l, find) || src?.type==="decide" && f.branch!==true && (f.gate===true || f.gate==="true" || wired("gate")) && (f.mode==="yesno" || wired("mode"))) pending.push(to.node);
+  }
+  for(const [id, sure] of opens) if(!sure) pending.push(id);
+  while(pending.length){
+    const id = pending.pop();
+    if(!maybe.has(id)){ maybe.add(id); pending.push(...after.get(id) || []); }
+  }
+  return maybe;
+}
 // ---------- Compare ----------
 // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
 // does from a Decide.
