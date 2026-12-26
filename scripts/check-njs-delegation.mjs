@@ -225,6 +225,10 @@ const GRAPHS = [
     nodes: [node("i1", "image", { model: "blackforestlabs/flux-3/klein/base/text-to-image", prompt: "a fox", variations: "1", loras: LORA_STACK1 })],
     links: [],
   }, ["image"], PIN_H3_IMAGE],
+  ["flux3 klein edit lora reaches delegated request", {
+    nodes: [node("u1", "upload", { image: IMG }), node("e1", "edit", { model: "blackforestlabs/flux-3/klein/edit-image", prompt: "a fox", loras: LORA_STACK1 })],
+    links: [link("u1", "image", "e1", "image")],
+  }, ["edit"], { must: { lora_url_1: LORA_A, lora_scale_1: 1 }, forbid: ["lora_url", "lora_strength"] }],
 ];
 
 // Veto shapes (mirrors check-njs-editor-delegation.mjs): the library doesn't yet match the
@@ -444,6 +448,8 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
   assert.notEqual(runFor("vedit", rn("vedit", { model: "x", prompt: "p" }), { video: IMG, ref1: IMG }, "n1"), null, "vedit with wired refs delegates on play");
   assert.notEqual(runFor("remix", rn("remix", { model: "x", prompt: "p" }), { audio: "blob:null/abc" }, "n1"), null, "blob: media delegates (the shim materializes it to a data: URL)");
   assert.notEqual(runFor("lipsync", rn("lipsync", { model: "x" }), {}, "n1"), null, "lipsync delegates (library ladder + ctx.trimAudio landed)");
+  assert.equal(runFor("lipsync", rn("lipsync", { model: "x", modelOpts: { mode: "talking-avatar" } }), {}, "n1"), null, "the talking-avatar mode must not delegate");
+  assert.equal(runFor("vedit", rn("vedit", { model: "x", modelOpts: { mode: "layout-to-render" } }), {}, "n1"), null, "nor the layout-to-render mode");
   PENDING_VIDEO.set("n1", { sig: 1, runId: "r1" });   // a BUILT-IN engine's pending job (no njs tag)
   assert.equal(runFor("ivideo", rn("ivideo", { model: "x", prompt: "p" }), { image: IMG }, "n1"), null, "a built-in pending video job keeps the node on the built-in engine");
   PENDING_VIDEO.set("n1", { sig: 1, runId: "r1", njs: true });
@@ -688,11 +694,11 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
   }
 }
 
-// An image wire left over from another avatar or video-edit model: the editor and the built-in
-// steps run without it, so an exported app must too. The library would refuse the step.
+// A portrait left over from another avatar model: the editor and the built-in step run without it, so an exported app
+// must too. The library would refuse the step. Video edit stops before it pays: check-stop-before-paying.mjs.
 {
   const previous = catalog.video;
-  const row = (id, input_modalities, image_to_video) => ({ id, architecture: { input_modalities }, capabilities: { image_to_video } });
+  const row = (id, input_modalities, image_to_video) => ({ id, architecture: { modality: input_modalities.join("+") + "->video", input_modalities }, capabilities: { image_to_video } });
   const picture = node("u1", "upload", { image: IMG });
   const avatar = (model) => ({
     nodes: [picture, node("a1", "aupload", { audio: IMG }), node("s1", "lipsync", { model })],
@@ -703,9 +709,8 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
     links: [link("u1", "image", "s1", "image"), link("v1", "video", "s1", "video")],
   });
   try {
-    catalog.video = [row("preset", ["audio"], false), row("portrait", ["image", "audio"], true),
-      row("restyle", ["text", "video"], false), row("replace", ["image", "video"], false)];
-    for (const [data, sends] of [[avatar("preset"), false], [avatar("portrait"), true], [restyle("restyle"), false], [restyle("replace"), true]]) {
+    catalog.video = [row("preset", ["audio"], false), row("portrait", ["image", "audio"], true), row("replace", ["image", "video"], false)];
+    for (const [data, sends] of [[avatar("preset"), false], [avatar("portrait"), true], [restyle("replace"), true]]) {
       const { type, fields: { model } } = data.nodes[2], bodies = [];
       for (const flag of [false, true]) {
         calls.length = 0;
@@ -718,7 +723,7 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
       assert.equal(bodies[0][0].includes("imageDataUrl"), sends, type + " " + model + ": image sent");
       assert.deepEqual(bodies[1], bodies[0], type + " " + model + ": built-in and delegated requests match");
     }
-    console.log("✓ a leftover portrait or character wire is left out on both engines, and a wanted one is sent");
+    console.log("✓ a leftover portrait is left out on both engines, and a wanted picture is sent");
   } finally { catalog.video = previous; }
 }
 

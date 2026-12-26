@@ -230,6 +230,13 @@ async function journey(browser, { origin, webgl, part }){
     // A text that is no place stops the step and says what is
     await page.evaluate(()=>{ byId("y").fields.text = "near the door"; }); await page.evaluate(()=>{ runGroup(["title"]); });
     await card.getByText("Top to bottom (%) got “near the door” from its wire. Use one number from 0 to 100.").first().waitFor();
+    // A see-through picture is no larger than its words: X and Y have nothing to say until a background is there.
+    await page.goto("about:blank"); await load({ v:1, nodes:[node("photo", "upload", 0), node("sign", "lettering", 420, { text:"Open late", x:"20" })], links:[] });
+    const across = sign.getByLabel("Left to right (%)", { exact:true }), ground = sign.getByLabel("Background", { exact:true }); assert.ok(await across.isVisible());
+    await ground.selectOption({ label:"See-through" }); assert.equal(await across.isVisible(), false, "a cutout has no place"); await page.evaluate(()=> connect("photo", "image", "sign", "background")); assert.ok(await across.isVisible(), "a background brings them back");
+    await page.goto("about:blank"); await page.goto(open(origin + "/play", { v:1, nodes:[node("sign", "lettering", 0, { text:"Open late" })], links:[] }), { waitUntil:"domcontentloaded" });
+    { const app = page.frameLocator("#appframe"), across = app.getByLabel("Left to right (%)", { exact:true }); await app.locator("#app-run").waitFor(); await app.locator("details:not([open]) > summary").evaluateAll(all=> all.forEach(s=> s.click())); assert.ok(await across.isVisible());
+      await app.getByLabel("Background", { exact:true }).selectOption({ label:"See-through" }); assert.equal(await across.isVisible(), false, "nor in the app"); }
     // The app reads the wires the same way. Without them it offers both, and Place while the height is open.
     await page.goto("about:blank"); await page.goto(open(origin + "/play", { ...at("30%", "70"), links:["title", "sign"].flatMap(to=> ["x", "y"].map(port=> wire(port, "text", to, port))) }), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe"), result = (id, tag)=> app.locator(`.card.nd-latest[data-node="${id}"] ${tag}`).first(); await app.locator("#app-run").click();

@@ -236,6 +236,15 @@ price calculation. Edit `scripts/lib/video-reference.js`, run
 `node scripts/sync-video-reference.mjs` and check both copies with
 `node scripts/check-sound-first-video.mjs`.
 
+Some picture models have settings that NanoGPT's model list for the API
+leaves out, such as an output format. The pages carry a small table of
+them in `scripts/lib/image-settings.js`. To refresh it, save the two lists
+named at the top of `scripts/gen-image-settings.mjs`, run that script and
+then `node scripts/sync-video-reference.mjs`. The script also says which
+settings are left out and why. New labels need translations in `i18n/`
+and in the table of `play.html`; `node scripts/check-image-settings.mjs`
+names the ones that are missing.
+
 For each saved video or audio result, including alternative takes, record
 its SHA-256 in `examples/gallery/samples.json`. Add a short description
 to `examples/gallery/recordings.json`. Point out one change to watch or

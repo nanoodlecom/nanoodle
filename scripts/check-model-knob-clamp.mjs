@@ -33,6 +33,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 import { loadEngine, catalog } from "./play-engine.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -106,7 +107,7 @@ const QWEN = { id: "qwen-image-3", resolutions: ["auto", "1024x1024", "512x512",
 function loadEditor() {
   const code = [
     "var SIZES = [['1024x1024','square'],['1024x1536','portrait'],['1536x1024','landscape'],['auto','auto']];",
-    "var SIZE_FALLBACK = SIZES;",
+    "var SIZE_FALLBACK = SIZES, OWN_MASK = {};",
     "var ASPECT_FALLBACK = [['16:9','16:9'],['9:16','9:16'],['1:1','1:1']];",
     "var DURATION_FALLBACK = [['5','5 sec'],['10','10 sec']];",
     block(IDX, "function selOpts(param){"),
@@ -124,6 +125,7 @@ function loadEditor() {
     block(IDX, "function imageAspectSpec(model){"),
     block(IDX, "function shapeChoices(options){"), block(IDX, "function dimDefs(type, model, fields){"),
     block(IDX, "function videoDimParams(n){"),
+    videoRules.replace(/^const /gm, "var "),
     "var catalogs = { image:[], video:[] };",
     "function catItem(kind,id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
   ].join("\n");
@@ -136,7 +138,7 @@ function loadEditor() {
 function loadPlay() {
   const code = [
     "var DURATIONS = [['5','5 sec'],['10','10 sec']];",
-  "var QR_TEXTURES = [];",
+  "var QR_TEXTURES = [], COMPARE_WAYS = [];",
     block(PLAY, "var DIM_TIER_PX = {"),
     block(PLAY, "function dimShape(v){"),
     dimNumLine(PLAY),
@@ -146,8 +148,9 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
-    block(PLAY, "function snapImageSize(n, raw){"),
+    "var OWN_MASK = {};", block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
+    block(PLAY, "function snapImageSize(n, raw){"), block(PLAY, "function videoEntry(m){"),
+    videoRules.replace(/^const /gm, "var "),
   ].join("\n");
   const ctx = { console, Math };
   vm.createContext(ctx);
@@ -575,7 +578,7 @@ const __specsCtx = { console, Math };
 vm.createContext(__specsCtx);
 vm.runInContext([
   "var DURATIONS = [['5','5 sec'],['10','10 sec']];",
-  "var QR_TEXTURES = [];",
+  "var QR_TEXTURES = [], COMPARE_WAYS = [];",
   "var ASPECTS = [['16:9','16:9']];",
   "var RESOLUTIONS = [['','model default']];",
   "var SIZES = [['1024x1024','1024x1024']];",

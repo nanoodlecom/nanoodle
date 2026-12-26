@@ -135,7 +135,7 @@ const ctx = {
   catItem: (_kind, id) => CAT[id] || null,
   nearestDimOption: (v, pairs, dflt) => dflt,
   t: (s) => s, translateTree: () => {},
-  updateNodePrice: () => {}, refreshRunEstimate: () => {}, save: () => { saves++; },
+  updateNodePrice: () => {}, refreshDims() {}, refreshRunEstimate: () => {}, save: () => { saves++; },
 };
 vm.createContext(ctx);
 new vm.Script(bundle, { filename: "index.html#model-opts-showwhen" }).runInContext(ctx);

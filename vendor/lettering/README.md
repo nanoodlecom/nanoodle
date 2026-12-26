@@ -14,9 +14,13 @@ const picture = await letter({ text: "Maya", font: "script", finish: "patch", ma
   every device. Letters that a font lacks, such as Greek or Japanese, come from the device. `varsity` has capitals only.
 - `x` and `y` say where the middle of the words goes, in percent of the picture: 0 is the left or top edge, 100 the right or
   bottom one. The words stay inside the margin, and beside an edge they get smaller or break into other lines. Without
-  them the words stand in the middle, as large as fits.
+  them the words stand in the middle, as large as fits. With `backing: "transparent"` they do nothing.
 - `material` and `background` are pictures. One that wraps round, such as a Texture maker picture, repeats at its own
   size. Any other is cropped to fill. Without one, felt is drawn in `color` or `backgroundColor`.
+- `shape: "background"` gives the picture the shape of a connected background, 1024 to 2048 px on its longer side and at most
+  four times as long as it is high. Otherwise it is a square of 1024 px.
+- `backing: "transparent"` leaves out the ground when no background is connected. The result is a PNG as large as the words with
+  their shadow, ready to lay on another picture.
 - `finish` is `patch` (cut from cloth, with running stitches), `thread` (embroidered) or `inlay` (hard materials, level).
 - `toData(url)` turns an input into a data URL first, for pictures at an address. `signal` stops it. The drawing runs in a worker and takes about a second on a laptop.
 

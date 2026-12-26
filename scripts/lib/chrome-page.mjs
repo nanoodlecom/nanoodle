@@ -12,7 +12,7 @@ export const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHRO
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
 
 /** Calls work({ run, until, open, origin, send, web, framed }) and cleans up. framed holds run and until for the newest frame in the page. `stub`, a function or a script, runs in every page before its own scripts. `files` maps extra paths
- *  to bodies. A full https address in it is answered as if it were online, and `web` lists every outside address the page asked for. */
+ *  to bodies. A full https address in it is answered as if it were online, a promise once it is there, and `web` lists every outside address the page asked for. */
 export async function withPage(stub, work, files = {}) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, "http://x").pathname, file = resolve(ROOT, "." + (path === "/" ? "/index.html" : path));
@@ -35,11 +35,11 @@ export async function withPage(stub, work, files = {}) {
     await new Promise((yes, no) => { socket.addEventListener("open", yes); socket.addEventListener("error", no); });
     let seq = 0, frames = []; const waiting = new Map(), web = [];
     const send = (method, params = {}) => new Promise((r) => { waiting.set(++seq, r); socket.send(JSON.stringify({ id: seq, method, params })); });
-    socket.addEventListener("message", (e) => {
+    socket.addEventListener("message", async (e) => {
       const m = JSON.parse(e.data);
       if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); }
       if (m.method === "Fetch.requestPaused") {
-        const { requestId, request } = m.params, file = files[request.url]; web.push(request.url);
+        const { requestId, request } = m.params; web.push(request.url); const file = await files[request.url];
         if (!file) return send("Fetch.failRequest", { requestId, errorReason: "NameNotResolved" });
         const headers = { "Content-Type": TYPES[extname(new URL(request.url).pathname)] || "application/octet-stream", ...file.headers };
         send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })), body: Buffer.from(file.body).toString("base64") });
@@ -59,7 +59,8 @@ export async function withPage(stub, work, files = {}) {
     await send("Runtime.enable"); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
     await send("Emulation.setFocusEmulationEnabled", { enabled: true });   // full Chrome gives a page in the background no focus events
     await send("Page.addScriptToEvaluateOnNewDocument", { source: typeof stub === "function" ? `(${stub})();` : stub });
-    const open = async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); };
+    // The editor fetches its first workflow. A check that puts its own on the canvas before that one arrives would lose it.
+    const open = async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(`(${ready}) && (typeof appWorkspaceReady === "undefined" || appWorkspaceReady)`, ms); };
     return await work({ run, until, open, origin, send, web, framed });
   } finally {
     socket?.close(); proc.kill("SIGKILL"); server.close();

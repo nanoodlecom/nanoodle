@@ -140,7 +140,7 @@ const REAL = [
   extractConst("IMAGE_ASPECT"), extractFn("aspectFromParams"), extractFn("imageAspectSpec"),
   extractFn("imageAspectExtra"), extractFn("takesNoPrompt"),
   extractFn("imageKnobSpec"), extractFn("imageKnobExtra"),
-  extractFn("imageModelOpts"), extractFn("imgExtra"), extractFn("b64ImageMime"), extractFn("sourceArea"), extractFn("wiredPictureSize"), extractFn("pricesWithOpts"), extractFn("imageUnitUsd"),
+  extractFn("imageModelOpts"), extractFn("imgExtra"), extractFn("picturesAsked"), extractFn("b64ImageMime"), extractFn("sourceArea"), extractFn("wiredPictureSize"), extractFn("pricesWithOpts"), extractFn("imageUnitUsd"),
   extractFn("normalizeLoraUrl"), extractFn("loraFamily"), extractFn("loraKind"),
   extractFn("imageTakesLora"), extractFn("modelTakesLora"), extractFn("loraCap"),
   extractFn("nodeLoras"), extractFn("loraBodyFor"), extractFn("loraParams"),
@@ -563,6 +563,8 @@ console.log("✓ editor routes delegated submission auth errors to the owning ke
   assert.notEqual(rf("vedit", { model: "x", prompt: "p" }, { video: IMG }), null, "vedit without refs delegates (library ref/dims parity landed)");
   assert.notEqual(rf("remix", { model: "x", prompt: "p" }, { audio: "blob:null/abc" }), null, "blob: media delegates (the shim materializes it to a data: URL)");
   assert.notEqual(rf("lipsync", { model: "x" }, {}), null, "lipsync delegates (library ladder + ctx.trimAudio landed)");
+  assert.equal(rf("lipsync", { model: "x", modelOpts: { mode: "talking-avatar" } }, {}), null, "the talking-avatar mode must not delegate (the library sends neither its sizes nor its names)");
+  assert.equal(rf("vedit", { model: "x", modelOpts: { mode: "layout-to-render" } }, {}), null, "nor the layout-to-render mode (the library would send a size and a shape)");
   // vision gate (live #563 follow-up: mistral-small-24b-instruct-2501 400'd "does not support
   // image inputs" when the pre-#566 library POSTed wired images verbatim). The library knows the
   // same chatModelCan(..., "vision"), so — unlike tvideo/vedit refs, where the editor stays

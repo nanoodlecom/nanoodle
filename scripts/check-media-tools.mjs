@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The free media steps (vendor/media-tools): Composite images, Mask, Mix audio, Trim video, and the Soundtrack step that keeps a video's own sound.
+ * The free media steps (vendor/media-tools): Composite images, Mask, Mix audio, Trim video, Overlay video (more in check-overlay-video), and the Soundtrack step that keeps a video's own sound.
  * First the parts that are plain arithmetic, and that every surface knows the steps. Then the real editor, the real player and
  * a downloaded app run them in Chrome, and so does the closed frame that holds an app on nanoodle.com/play, under the site's own
  * headers. That part is skipped when no browser is found. No key, no request leaves this computer.
@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import * as tools from "../vendor/media-tools/media-tools.mjs";
+import { nodes as icons } from "./lib/brand-icons.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
 import { loadEngine } from "./play-engine.mjs";
@@ -63,15 +64,15 @@ same([small(1000, 563, 60, { size: "keep", fps: 60 }).slice(0, 2), small(1080, 1
 ok((() => { try { small(1920, 1080, 600); } catch (e) { return /too long to fit in 3 MB/.test(e.message); } })(), "ten minutes don't fit in 3 MB");
 
 // ---- registered everywhere --------------------------------------------------------------
-const STEPS = { mask: "Mask", composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video" };
-const icons = JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes, card = read("share-card.mjs"), guide = read("guide/graph-format.html");
+const STEPS = { mask: "Mask", composite: "Composite images", mixaudio: "Mix audio", trimvideo: "Trim video", overlayvideo: "Overlay video" };
+const card = read("share-card.mjs"), guide = read("guide/graph-format.html");
 for (const [type, title] of Object.entries(STEPS)) {
   const entry = new RegExp(`\\n {2,4}${type}: \\{\\n {4,6}em:"[^"]+", title:"${title}"`);
   ok(entry.test(editor) && entry.test(player) && icons[type]?.label === title && card.includes(`${type}:'${title}'`) && guide.includes(`<td><code>${type}</code></td><td>${title}</td>`), type + " is known to the editor, the player, the icons, the link preview and the guide");
 }
 const fieldsOf = (html) => html.match(/combine:"dedup", .*/)[0];
 same(fieldsOf(editor), fieldsOf(player), "both accept the same wires");
-const spoken = [...source.matchAll(/(?:new Error\(|, |^const [A-Z_]+ = )"([^"]+ [^"]+\.)"/gm)].map((m) => m[1]);
+const spoken = [...source.matchAll(/(?:new Error\(|said\(|, |^const [A-Z_]+ = )"([^"]+ [^"]+\.)"/gm)].map((m) => m[1]);
 ok(spoken.length >= 20, "found the messages: " + spoken.length);
 for (const s of spoken) {
   ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
@@ -81,6 +82,11 @@ const at = player.indexOf("function packMediaTools("), pack = vm.runInNewContext
 vm.runInNewContext(packed, { window });
 ok(!/^(import|export)\b/m.test(packed) && !packed.includes("import.meta"), "an app holds it as a plain script");
 same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => source.indexOf("function " + a + "(") - source.indexOf("function " + b + "(")), "with every function the steps call");
+{ // an app is a sandboxed page or a file, so it can't fetch the tools later: every step that may cut a long sound brings them
+  const packs = new Function("return " + player.match(/const MEDIA_TOOL_STEPS = ([^;]+);/)[1])();
+  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
+  ok(!packs.test("image") && !packs.test("text"), "and other apps stay small");
+}
 { // what an app lets people change
   const app = loadEngine(), N = (id, type, fields = {}) => ({ id, type, x: 0, y: 0, fields }), L = (from, port, to, socket) => ({ id: from + to + socket, from: { node: from, port }, to: { node: to, port: socket } });
   const graph = (fields) => app.materialize({ v: 1, nodes: [N("a", "upload"), N("b", "upload"), N("c", "composite", fields)], links: [L("a", "image", "c", "image"), L("b", "image", "c", "image2")] });
@@ -174,6 +180,10 @@ async function browser({ run, until, open, web, framed }) {
     around: ["mask", { invert: true, grow: 5 }, { image: "image:ring" }],
     nohole: ["mask", {}, { image: "image:blue" }],
     painted: ["inpaint", { model: "t/paint", prompt: "a window" }, { image: "image:ring", mask: "image:around" }],
+    // These read the mask under another name, two of them with the colors the other way round. The rest is left over from another model.
+    painted45: ["inpaint", { model: "ideogram/v4.5/edit", prompt: "a window", size: "1024x1024", modelOpts: { quality: "low" } }, { image: "image:ring", mask: "image:around" }],
+    painted46: ["inpaint", { model: "ideogram/v4.6", prompt: "a window", size: "square", modelOpts: { background: "transparent" } }, { image: "image:ring", mask: "image:around" }],
+    paintedfibo: ["inpaint", { model: "bria/fibo-2", prompt: "a window", aspect: "16:9", modelOpts: { fibo2_mode: "inspire" } }, { image: "image:ring", mask: "image:around" }],
     voice: ["mixaudio", { volume2: "50", start: 0.5 }, { audio: "audio:high", audio2: "audio:low" }],
     line: ["mixaudio", { mode: "sequence", volume: 40 }, { audio: "audio:high", audio2: "audio:low" }],
     loud: ["mixaudio", { volume: 300 }, { audio: "audio:low" }],
@@ -204,7 +214,10 @@ async function browser({ run, until, open, web, framed }) {
     const black = "0,0,0,255", white = "255,255,255,255", hole = ["100x100", white, white, black, black];
     same(await color("around", [50, 50], [21, 50], [19, 50], [2, 2]), hole, where + ": a mask of the hole, five pixels wider");
     same(await error("nohole"), "This picture has no see-through parts. Connect a cutout, or go by brightness instead.", where + ": a picture without a hole");
-    same([await error("painted"), await run(`painted.length`), await run(`colors(painted[0]?.maskDataUrl, [50, 50], [21, 50], [19, 50], [2, 2])`)], ["", 1, hole], where + ": Inpaint sends it as the mask");
+    const sent = (model, key) => run(`colors(painted.find((b) => b.model === "${model}")?.${key}, [50, 50], [21, 50], [19, 50], [2, 2])`), turned = ["100x100", black, black, white, white];
+    same([await error("painted"), await run(`painted.length`), await sent("t/paint", "maskDataUrl")], ["", 4, hole], where + ": Inpaint sends it as the mask");
+    same([await sent("ideogram/v4.5/edit", "mask_url"), await sent("ideogram/v4.6", "mask_url"), await sent("bria/fibo-2", "mask_url")], [turned, turned, hole], where + ": and turns it round for a model that repaints the black part");
+    same(await run(`JSON.stringify(painted.filter((b) => b.mask_url).map(({ mask_url, imageDataUrl, ...b }) => Object.entries(b).sort().join(" ")).sort())`), JSON.stringify(["fibo2_masked_edit,true fibo2_mode,edit model,bria/fibo-2", "model,ideogram/v4.5/edit", "model,ideogram/v4.6"].map((b, i) => b + " n,1 prompt,a window" + (i === 1 ? " quality,low" : "") + " response_format,b64_json size,auto")), where + ": with the size and the settings that go with a mask");
     await run("painted.length = 0");
 
     const near = (got, want, m) => ok(got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) < 0.06), `${where}: ${m}\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`);

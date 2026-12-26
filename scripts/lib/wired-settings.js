@@ -1,41 +1,45 @@
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
 const SETTING_WIRES = {
-  image:"size aspect variations seed", edit:"size aspect seed", inpaint:"size aspect seed",
+  image:"size aspect variations seed", edit:"size aspect variations seed", inpaint:"size aspect variations seed",
   tvideo:"resolution aspect size duration fps num_samples", ivideo:"resolution aspect size duration fps num_samples",
   vedit:"resolution aspect size duration fps num_samples", lipsync:"resolution aspect size duration fps num_samples",
-  music:"duration num_samples seed response_format", remix:"duration response_format music_mode strength repainting_start repainting_end",
+  music:"duration num_samples seed response_format instrumental", remix:"duration response_format music_mode strength repainting_start repainting_end",
   tts:"voice language speed response_format", transcribe:"language",
-  trim:"start length", extractaudio:"start length", trimvideo:"start length",
+  trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
+  llm:"temperature showThinking", resize:"width height",
   lettering:"x y", vlettering:"x y",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
 function isSettingPort(type, port){
   return Object.hasOwn(SETTING_WIRES, type) && (SETTING_WIRES[type].split(" ").includes(port) || OPTION_WIRES.test(type) && /^modelOpts\.\w[\w-]*$/.test(port));
 }
-// The one number in a text: "8", "8 seconds", "about 8s". With time, minutes count too ("1:30", "2 min").
+// The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
+// the one of the keyboard, the real one or a short dash, right before the number.
 // null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
 function wiredNumber(text, time, percent){
   const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
   if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
   const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
   if(all.length!==1) return null;
-  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length);
-  const x = +(/^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])-$/.test(s.slice(0, at)) ? -1 : 1);
+  const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+  const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
   if(!isFinite(x)) return null;
   if(/^\s*%/.test(rest)) return percent ? x : null;
   const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
   return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
 }
+// What a text says about a switch, or null.
+const wiredSwitch = (text)=> /^(yes|on|true|1)$/i.test(text) ? true : /^(no|off|false|0)$/i.test(text) ? false : null;
 // The shape a text names: "9:16", "1080 x 1920", "portrait mode" → { ar: width/height, px: pixels or null, word: true for a
 // word }. null when it names none, or more than one.
 const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
 function wiredShape(text){
-  const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d+(?:\.\d+)?)\s*([:\/x×*])\s*(\d+(?:\.\d+)?)/g)];
+  const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d{1,9}(?:\.\d{1,9})?)\s{0,9}([:\/x×*])\s{0,9}(\d{1,9}(?:\.\d{1,9})?)/g)];   // bounded: a model that repeats itself sends long texts
   if(all.length){
     const [, a, by, b] = all[0], ar = a/b;
     return all.length===1 && ar>=0.25 && ar<=4 ? { ar, px: /[x×*]/.test(by) && +a>=64 && +b>=64 ? a*b : null } : null;
@@ -96,15 +100,23 @@ function wiredChoice(text, options, time, saved){
   const named = options.filter(o=> /\d/.test(o[0]) && words.some(w=> w===o[0].toLowerCase() || w+"p"===o[0].toLowerCase()));
   return named.length===1 ? named[0][0] : want?.px ? sizeStep(options, want.px) : null;
 }
-// What a wire can put into an option of the model: one of its choices, or a number. null when it can't fill it: an on/off
-// switch, a set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
+// A number as a setting takes it: whole where the setting is, and inside its limits.
+function inLimits(v, d){
+  if(d.int) v = Math.round(v);
+  if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
+  if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
+  return v;
+}
+// What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
+// set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
   const d = it.params?.[key], own = /^(task|duration|seconds|aspect_ratio|resolution|resolution_ratio|size|orientation|fps|frames_per_second|num_frames)$|^lora(_|$)/;
-  if(!d || typeof d!=="object" || d.hidden || own.test(key) || key===it.pricing?.multiplier_parameter) return null;
+  if(!d || typeof d!=="object" || d.hidden || own.test(key) && !d.more || key===it.pricing?.multiplier_parameter) return null;
   if(!/^(image|edit|inpaint)$/.test(type) && key===videoMode(type, it, opts || {})?.key) return null;
   if(d.type==="number" || d.type==="integer") return { min:d.min, max:d.max, int:d.type==="integer" };
+  if(d.type==="switch" || d.type==="boolean") return { onoff:true };
   const options = selOpts(d);
-  return options.length && /^(select|string|text)$/.test(d.type) ? { options } : null;
+  return options.length && /^(select|string|text)$/.test(d.type) ? { options, num:!!d.more && typeof d.default==="number" } : null;
 }
 // Why a wire into an option of the model is refused before anything is paid, or "": a wire can't fill it, or no model has it.
 // One that only other models have is left out, so that changing the model doesn't break the wire.
@@ -113,10 +125,12 @@ function refusedOption(type, port, kit, opts){
   if(!key || (d ? wiredOption(type, kit.it, key, opts) : kit.elsewhere(key))) return "";
   return t("A wire can’t set “{setting}” on this model. Remove that wire from the workflow.").replace("{setting}", ()=> d?.label || key);
 }
-// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own }.
+// The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
 function wiredSettingDefs(type, base, it, fields){
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
+  if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
+  if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
   if(/^v?lettering$/.test(type)) return [["x", "Left to right (%)"], ["y", "Top to bottom (%)"]].map(([port, label])=> ({ port, label, min:0, max:100, percent:true }));
   const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
   if(image) out.push({ port:"seed", label:"Seed", int:true });
@@ -124,7 +138,7 @@ function wiredSettingDefs(type, base, it, fields){
   const now = image ? { size:fields.size, ...opts } : opts;
   for(const [key, d] of Object.entries(it.params || {})){
     const takes = wiredOption(type, it, key, opts);
-    if(takes && takes.options?.length!==1) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image")) && !(d.noMask && type==="inpaint")) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
   }
   return out;
 }
@@ -134,7 +148,7 @@ function wiredSettingProblem(d, text){
   const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
   const cap = s=> s.charAt(0).toUpperCase()+s.slice(1), name = cap(t(d.label)===d.label ? t(cap(d.label)) : t(d.label)), row = list.length>8 && all.every((x, i)=> isFinite(x) && (!i || x-all[i-1]===all[1]-all[0]));
   const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
-  const says = list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
+  const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
     : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
@@ -150,6 +164,26 @@ function sureSettings(type, id, links, find){
   }
   return out;
 }
+// A step as its run will find it, with the texts that are sure to arrive filled in. waits: the options of the model that an earlier
+// step still has to write. kit: as for fillWiredSettings.
+function settledStep(n, links, find, kit){
+  const sure = sureSettings(n.type, n.id, links, find), fields = { ...n.fields };
+  if(kit.known) fillWiredSettings(n.type, fields, sure, kit);
+  return { ...n, fields, waits:links.filter(l=> l.to.node===n.id && l.to.port.startsWith("modelOpts.") && !(l.to.port in sure) && !leftEmpty(find(l.from.node))).map(l=> l.to.port.slice(10)) };
+}
+// What stops a step whatever an earlier step still writes into its options (n.waits), or "": the saved value and every choice they have
+// are tried (a Decide can leave the saved one as it is).
+// test(n) gives the sentence that stops the step, or "". it: the catalog entry of its model.
+function sureProblem(n, it, test){
+  let all = [n.fields.modelOpts];
+  for(const key of it ? n.waits : []){
+    const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
+    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+    if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
+  }
+  const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
+  return said.every(Boolean) ? said[0] : "";
+}
 // The setting that holds the shape on a model where the wired one doesn't: size and aspect go by either name.
 const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.test(d.port) && listsShapes(d.options) && !taken(d.port));
 // Put the texts on the wires ({ port: text }) into fields, a copy of the step's own. kit is what the page knows of the model:
@@ -157,6 +191,13 @@ const shapeSetting = (defs, taken)=> defs.find(d=> /^(size|aspect|resolution)$/.
 // whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
 // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
 // setting the model doesn't have is left out of both.
+// The text without the quotes and marks around it. By hand, because a pattern takes minutes on a long row of them.
+function bareWord(s){
+  let from = 0, to = s.length;
+  while(from<to && "\"'*_\x60".includes(s[from])) from++;
+  while(to>from && "\"'*_\x60.,;!".includes(s[to-1])) to--;
+  return s.slice(from, to).trim();
+}
 function fillWiredSettings(type, fields, wired, kit){
   const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
   const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
@@ -164,7 +205,7 @@ function fillWiredSettings(type, fields, wired, kit){
   for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
     const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
     if(refused){ bad[port] = refused; continue; }
-    const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
+    const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = bareWord(raw);
     const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
     let d = own, step = null;
     // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that
@@ -181,28 +222,27 @@ function fillWiredSettings(type, fields, wired, kit){
       if(d.match) fields[key] = d.match;
       continue;
     }
-    if(text && d.options){
+    if(d.onoff){
+      if(!text) continue;   // nothing to read: the switch stays as it is
+      v = wiredSwitch(text);
+    }else if(text && d.options){
       v = d.options.some(o=> o[0]===raw) ? raw : wiredChoice(text, d.options, d.time, fields[key]);
       if(v==null && (d.free || d.own?.(text))) v = d.time ? wiredNumber(text, true) : text;
     }else if(text){
       v = wiredNumber(text, d.time, d.percent);
-      if(v!=null){
-        if(d.int) v = Math.round(v);
-        if(d.min!=null && isFinite(+d.min)) v = Math.max(+d.min, v);
-        if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
-      }
+      if(v!=null) v = inLimits(v, d);
     }
     if(v==null){ bad[port] = wiredSettingProblem(d, raw); continue; }
     if(d.match!=null && text) fields.matchSource = false;
     if(option){
       if(!fields.modelOpts || typeof fields.modelOpts!=="object") fields.modelOpts = {};
-      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = v;
+      if(v==="") delete fields.modelOpts[key]; else fields.modelOpts[key] = d.num ? +v : v;
     }else{
       fields[key] = typeof v==="number" ? String(v) : v;
       if(key==="language") fields.languagePicked = v;   // a wired language is a choice (spokenLanguage)
     }
     if(step!=null) fields[own.port] = step;
-    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, String(v)]];
+    if(v!=="") set[port] = [...(step!=null ? [[own.port, step]] : []), [d.port, d.onoff ? t(v ? "on" : "off") : String(v)]];
   }
   // An option that doesn't apply beside the size and the other options now set stays home, as when it is picked by hand.
   const image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};

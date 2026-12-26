@@ -159,10 +159,16 @@ async function exercise(browser, width) {
     }
   }
   async function open(href) {
-    return page.evaluate(url => {
+    // The page keeps the answer. Chromium can lose the promise that evaluate waits for
+    // ("Resulting promise was garbage collected") although the workflow did open.
+    await page.evaluate(url => {
       history.replaceState({}, '', url);
-      return onWorkspaceHash();
+      window.openedLink = null;
+      Promise.resolve(onWorkspaceHash()).then(ok => { window.openedLink = { ok }; }, e => { window.openedLink = { error: String(e) }; });
     }, href);
+    const { ok, error } = await (await page.waitForFunction(() => window.openedLink)).jsonValue();
+    if (error) throw new Error(error);
+    return ok;
   }
   // Rotate a guide in place. Reopening it or manually fitting the graph
   // here would hide errors in the transition between the two layouts.

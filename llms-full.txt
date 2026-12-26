@@ -301,7 +301,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 46 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 50 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -310,7 +310,7 @@ The editor registers 46 node types. Titles and one-line descriptions below are t
 - `aupload` — 🎤 Audio input: Upload an audio clip
 - `vupload` — 📹 Video input: Upload a video clip
 - `dupload` — 📄 Document input: Upload a PDF, or a .txt, .md or .csv file
-- `mupload` — 📦 3D input: Upload a GLB, a self-contained glTF, or a Gaussian PLY
+- `mupload` — 📦 3D input: Upload a GLB, FBX, OBJ, STL, self-contained glTF or Gaussian PLY
 - `choice` — 🔘 Choice: A dropdown the app user picks from — the selected line is the value on the wire
 
 ### 3D
@@ -325,6 +325,7 @@ The editor registers 46 node types. Titles and one-line descriptions below are t
 
 - `join` — 🔗 Join: Glue two texts together
 - `split` — ✂️ Split text: Take fields from a JSON answer, or lines from a list
+- `compare` — 📏 Compare: Answer yes or no: is a number high enough, is a word in the text
 - `llm` — 🧠 LLM: Text (+ images, audio, video, PDFs) → text — any chat model
 - `decide` — ⚖️ Decide: Pick the best image, choose a label, score or yes/no — typed answers with probabilities
 - `endpoint` — 🔌 Custom endpoint: POST to a URL you own — a Choice can pick the path
@@ -355,8 +356,10 @@ The editor registers 46 node types. Titles and one-line descriptions below are t
 - `combine` — 🎬 Combine videos: Join clips end-to-end into one video
 - `soundtrack` — 🎚 Soundtrack: Video + audio → video (add music / narration)
 - `trimvideo` — 🎞️ Trim video: Cut a video to a start + length, or make it small enough to send
+- `overlayvideo` — 🪟 Overlay video: Lay one video over another: a cutout, or a small one in a corner
 - `vlettering` — 🎬 Video lettering: Words that move, alone or over a video
 - `lipsync` — 🎭 Avatar / lipsync: Image + audio → talking video
+- `videosound` — 🥁 Sound for video: Make sound that fits a video, and put it in
 
 ### Audio
 
@@ -368,6 +371,7 @@ The editor registers 46 node types. Titles and one-line descriptions below are t
 - `extractaudio` — 🔊 Extract audio: Pull the soundtrack off a video (→ WAV)
 - `transcribe` — 🎙️ Transcribe: Audio → text (speech-to-text)
 - `cleanvoice` — 🎧 Clean voice: Strip background noise and music — keep the voice (audio or video in)
+- `splitsong` — 🎛️ Split song: Take a song apart: vocals, drums, bass, guitar, piano and the rest
 
 ### Notes
 

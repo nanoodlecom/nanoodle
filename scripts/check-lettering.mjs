@@ -34,6 +34,7 @@ for (const [o, what] of [[{ mask: disc, finish: "glue" }, "unknown finish"], [{ 
 { // ---- X and Y -----------------------------------------------------------------------------
   for (const [x, y] of [[], ["", ""], [50, "50"], [null, undefined], ["left", {}]]) ok(spotFor(x, y) === null, "no spot, or the middle: " + [x, y]);
   assert.deepEqual([spotFor(0, 100), spotFor("30", ""), spotFor(-20, "140%")], [{ x: 0, y: 1, w: .4, h: .4 }, { x: .3, y: .5, w: .4, h: .8 }, { x: 0, y: 1, w: .4, h: .4 }]); n++;
+  assert.deepEqual([spotFor(50, 60, 2048, 512), spotFor(60, 50, 512, 1024)].map((s) => [s.w, s.h].map((v) => +v.toFixed(3))), [[.95, .6], [.6, .9]]); n++; // the same margin on all sides of a picture that is no square
   // Where the letters are: what differs from the plain cloth behind them. A wide word in a square picture.
   const wide = { width: 200, height: 50, data: new Uint8Array(10000).fill(255) }, box = (x, y) => {
     const p = S.draw({ mask: wide, finish: "inlay", width: 400, height: 400, background: { width: 4, height: 4, data: new Uint8Array(64).fill(255) }, clothColor: "#000000", spot: spotFor(x, y) }), b = [400, 400, 0, 0];
@@ -56,20 +57,21 @@ const lines = (s) => linesFor(s, (x) => [...x].length * 60, 116);
 assert.deepEqual(lines("Merry Christmas"), ["Merry", "Christmas"]); assert.deepEqual(lines("Jo"), ["Jo"]); assert.deepEqual(lines("nanoodle.com"), ["nanoodle.com"]); assert.deepEqual(lines(" a\r\n\n b  c \n"), ["a", "b c"]);
 ok(Math.max(...lines("Grandma Ines and her three hens live here").map((s) => s.length)) <= 14, "long text is split into even lines");
 ok(lines("ご自由にお取りください").length > 1 && lines("ご自由にお取りください").join("") === "ご自由にお取りください", "a script without spaces is split too, with nothing lost");
+assert.deepEqual([12, 4, 1, .3].map((ratio) => linesFor("Merry Christmas everyone", (x) => x.length * 60, 116, ratio).length), [1, 2, 3, 3]); n++; // a wide picture takes longer lines
 for (const s of ["", " \n ", null]) { assert.throws(() => lines(s), /Type some words first/); n++; }
 assert.throws(() => lines("x".repeat(121)), /too many letters/); assert.throws(() => lines("a\nb\nc\nd\ne\nf\ng"), /too many letters/); n += 6;
 
 // ---- registered everywhere ------------------------------------------------------------------
 ok(typeof letter === "function" && editor.split("vendor/lettering/lettering.mjs").length === 1 && editor.split('loadLettering("lettering")').length === 3 && editor.split('loadLettering("film")').length === 2, "the editor loads the modules through one loader");
 ok(/\n  lettering: \{\n    em:"[^"]+", title:"Lettering"/.test(editor) && /\n    lettering: \{\n      em:"[^"]+", title:"Lettering"/.test(player) && /lettering:'Lettering'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.lettering, "in the editor, the player, link previews and the icons");
-ok([editor, player].every((h) => h.includes(' lettering:"text font finish x y color backgroundColor"')), "both accept the same wires");
+ok([editor, player].every((h) => h.includes('lettering:"text font finish x y color backgroundColor backing shape"')), "both accept the same wires");
 // Each font has its files, and the editor, the player and the drawing offer the same ones.
 const fonts = [...source.matchAll(/^  (\w+): \[[\d.]+, ("[^\]]+")\],$/gm)].map((m) => [m[1], JSON.parse("[" + m[2] + "]")]), offered = JSON.stringify(fonts.map(([k]) => [k, k[0].toUpperCase() + k.slice(1)]));
 ok(fonts.length === 8 && editor.includes(offered) && player.includes(offered), "the same eight fonts everywhere");
 for (const [k, files] of fonts) ok(files.every((f) => existsSync(new URL("../vendor/lettering/" + f, import.meta.url))), k + " has its files");
 const spoken = [...source.matchAll(/"([A-Z][^"\n]{20,}\.)"/g)].map((m) => m[1]).filter((s) => !/^(Give a)/.test(s)); // the rest cannot reach the card
 ok(spoken.length === 4, "found the card's messages: " + spoken.length);
-for (const s of [...spoken, "Couldn’t load Lettering. Check your connection and run it again.", "Words", "Font", ...JSON.parse(offered).map(([, l]) => l), "Finish", "Patch", "Thread", "Inlay", "Letter color", "Background color"]) {
+for (const s of [...spoken, "Couldn’t load Lettering. Check your connection and run it again.", "Words", "Font", ...JSON.parse(offered).map(([, l]) => l), "Finish", "Patch", "Thread", "Inlay", "Letter color", "Background", "Color", "See-through", "Background color", "Shape", "Like the background", "Square"]) {
   ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
   ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
 }
@@ -87,8 +89,11 @@ for (const s of [...spoken, "Couldn’t load Lettering. Check your connection an
   const asks = (g) => [...app.deriveInputs(g)].filter((i) => i.nodeId === "s").map((i) => i.label), label = (g) => app.deriveInputs(g).find((i) => i.nodeId === "u").label, sets = (g) => [...app.deriveSettings(g)].filter((i) => i.nodeId === "s").map((i) => i.field).join();
   assert.deepEqual(asks(graph()), ["Words"]); assert.deepEqual(asks(graph(["t", "text", "text"])), []); n += 2;
   assert.deepEqual([label(graph(["u", "image", "material"])), label(graph(["u", "image", "background"]))], ["Material", "Background"]); n++;
-  ok(sets(graph()) === "font,finish,x,y,color,backgroundColor" && sets(graph(["u", "image", "material"])) === "font,finish,x,y,backgroundColor", "a wired material hides its color");
-  ok(sets(graph(["t", "text", "x"])) === "font,finish,y,color,backgroundColor", "and a wired X is not asked for");
+  ok(sets(graph()) === "font,finish,x,y,color,backing,backgroundColor" && sets(graph(["u", "image", "material"])) === "font,finish,x,y,backing,backgroundColor", "a wired material hides its color");
+  ok(sets(graph(["u", "image", "background"])) === "font,finish,x,y,color,shape", "a wired background takes the place of its color and can lend its shape");
+  const shown = (...wires) => [...app.deriveSettings(graph(...wires))].filter((i) => i.nodeId === "s" && /^[xy]$/.test(i.field)).map((i) => i.when && [...i.when].join(" is "));
+  assert.deepEqual([shown(), shown(["u", "image", "background"])], [["backing is color", "backing is color"], [null, null]]); n++; // a see-through picture is no larger than its words
+  ok(sets(graph(["t", "text", "x"])) === "font,finish,y,color,backing,backgroundColor", "and a wired X is not asked for");
   ok(app.runRequirements(graph()).local === true, "it needs no key");
 }
 

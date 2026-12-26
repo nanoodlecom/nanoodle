@@ -3,11 +3,11 @@
 const labels = {
   text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
-  join:'Join', split:'Split text', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', mask:'Mask', composite:'Composite images', mixaudio:'Mix audio',
+  join:'Join', split:'Split text', compare:'Compare', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', mask:'Mask', composite:'Composite images', mixaudio:'Mix audio',
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
-  vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', soundtrack:'Soundtrack',
+  vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', overlayvideo:'Overlay video', soundtrack:'Soundtrack',
   vlettering:'Video lettering', lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
-  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', build3d:'Build 3D',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', build3d:'Build 3D',
 };
 // BEGIN PORT SYMBOLS
 const portSymbols = {
@@ -39,8 +39,8 @@ function terminal(type) {
   if (type === 'dupload') return ['document','text'];
   if (type === 'build3d') return ['model3d'];
   if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes','draw2d'].includes(type)) return ['image'];
-  if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','vlettering','lipsync'].includes(type)) return ['video'];
-  if (['music','aupload','remix','tts','mixaudio','trim','extractaudio','cleanvoice'].includes(type)) return ['audio'];
+  if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','overlayvideo','vlettering','lipsync','videosound'].includes(type)) return ['video'];
+  if (['music','aupload','remix','tts','mixaudio','trim','extractaudio','cleanvoice','splitsong'].includes(type)) return ['audio'];
   return ['text'];
 }
 
@@ -60,7 +60,7 @@ export function cardLayout(graph) {
   for (const l of Array.isArray(graph.links) ? graph.links : []) {
     const from = steps.get(l?.from?.node), to = steps.get(l?.to?.node);
     if (!from || !to || from === to) continue;
-    const kind = from.key === 'split' ? 'text' : output(l.from.port);   // its ports have names somebody typed
+    const kind = from.key === 'split' ? 'text' : from.key === 'splitsong' ? 'audio' : output(l.from.port);   // ports with names of their own
     from.next.push(to);
     to.parents++;
     from.outputs.add(kind);

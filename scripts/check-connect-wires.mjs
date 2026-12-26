@@ -36,6 +36,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { runRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -113,13 +114,14 @@ const ctx = {
   updateNodePrice: () => { spy.updateNodePrice++; },
   NODE_TYPES: { text: {}, model: { modelKind: "video" } },  // modelKind gate on updateNodePrice
   rerenderNode: () => {},          // only reached for inpaint nodes — not exercised
-  redraw: () => {}, refreshPortFills: () => {}, save: () => {},
+  dressRunIf: () => {}, redraw: () => {}, refreshPortFills: () => {}, save: () => {},
   toast: () => { spy.toast++; },   // PR #231's loop refusal notice, and "both wires stay"
   t: (s) => s, liveNodeLabel: (n) => ({ name: n.id }),
 };
 vm.createContext(ctx);
 const bundle =
   "let lid = 500;\n" +
+  runRules + "\n" +
   wouldCycleFn + "\n" +
   allocateLinkIdFn + "\n" +
   splitFn + "\n" +
@@ -153,10 +155,10 @@ ok(vm.runInContext("lid", ctx) === 3, "connect retains a safe next counter after
 // Only one side runs, so both may end in one input. Anything a run could deliver together still replaces.
 {
   const w = (s) => { const [a, b] = s.split(">").map((e) => { const [node, port = "out"] = e.split("."); return { node, port }; }); return { id: s, from: a, to: b }; };
-  const draw = (sides, first, second) => {
+  const draw = (sides, first, second, end = "in") => {
     ctx.graph.nodes = [...nodes("a", "b", "c", "x", "t", "m"), ...["d", "e"].map((id) => ({ id, type: "decide", fields: { branch: true } }))];
-    reset([...sides, first + ">m.in"].map(w)); const [node, port = "out"] = second.split("."); connect(node, port, "m", "in");
-    return into("in").map((l) => l.from.node).join("+") + (spy.toast ? "!" : "");
+    reset([...sides, first + ">m." + end].map(w)); const [node, port = "out"] = second.split("."); connect(node, port, "m", end);
+    return into(end).map((l) => l.from.node).join("+") + (spy.toast ? "!" : "");
   };
   const is = (what, got, want) => ok(got === want, `${what}: expected ${want}, got ${got}`);
   is("opposite sides", draw(["d.yes>a.p", "d.no>b.p"], "a", "b"), "a+b!");
@@ -169,6 +171,9 @@ ok(vm.runInContext("lid", ctx) === 3, "connect retains a safe next counter after
   is("from yes to no of the same Decide", draw([], "d.yes", "d.no"), "d");
   is("a side joined to the port of the other", draw(["d.yes>a.p"], "a", "d.no"), "a+d!");
   is("the same wire again", draw(["d.yes>a.p", "d.no>b.p"], "a", "a"), "a");
+  is("sides picked with run only if", draw(["d.yes>a.runIf", "t>a.p", "d.no>b.runIf", "t>b.p"], "a", "b"), "a+b!");
+  is("two answers into run only if", draw([], "d.yes", "e.no", "runIf"), "d+e");
+  is("the other answer of the same Decide there", draw([], "d.yes", "d.no", "runIf"), "d");
   is("a loop in a loaded file", draw(["d.yes>a.p", "b>c.p", "c>b.p"], "a", "b"), "b");
 }
 

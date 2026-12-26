@@ -118,7 +118,7 @@ for (const [name, src, end] of [["editor", IDX, "function nodeUnitUsd("], ["play
     videoRules.replace(/^const /gm, "var "),
     "var PRICE_OR_DIM_PARAM = " + IDX.match(/const PRICE_OR_DIM_PARAM = (\/[^\n]*\/);/)[1] + ";",
     block(IDX, "function videoFreetextSkip(key, d){"),
-    block(IDX, "function videoOptDefs(model, nodeType){"),
+    block(IDX, "function videoOptDefs(model, nodeType, saved){"),
     "var NODE_TYPES = { vedit:{ modelKind:'video', modelFilter:'v2v', refInputs:true }, tvideo:{ modelKind:'video', modelFilter:'t2v' } };",
     "var catalogs = { image:[], video:[] };",
     "function catItem(kind,id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
@@ -231,7 +231,8 @@ for (const [name, src, end] of [["editor", IDX, "function nodeUnitUsd("], ["play
     block(PLAY, "function nearestDimOption(cur, options, def){"),
     block(PLAY, "function rangeDurOpts(param){"),
     block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
-    block(PLAY, "async function videoDimParams(n){"),
+    block(PLAY, "async function videoDimParams(n){"), block(PLAY, "function videoEntry(m){"),
+    videoRules.replace(/^const /gm, "var "),
     "var CAT = {};",
     "async function rawCatItem(kind, id){ return CAT[kind+':'+id] || null; }",
   ].join("\n");

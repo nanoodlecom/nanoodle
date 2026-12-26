@@ -430,7 +430,7 @@ function editorFn(name) {
   const allPorts=[imagePort,promptPort];
   const ctx={
     graph, tempWire:null, NODE_TYPES:{resize:{inputs:[{name:"image",type:"image"}]},image:{inputs:[],body(){}},upload:{inputs:[]}},
-    byId:id=>graph.nodes.find(n=>n.id===id), geoOn:()=>enabled, isInputKind:type=>type==="upload",
+    byId:id=>graph.nodes.find(n=>n.id===id), geoOn:()=>enabled, isInputKind:type=>type==="upload", wireOutput:(out,port)=>out?.[port],
     window:{__nextAction:{disabled:false,pickRunFailPort:q=>pickRunFailPort(tables,q),record(){},refresh(){}},matchMedia:()=>({matches:reduced})},
     document:{
       querySelector:sel=>allPorts.find(p=>sel.includes('data-node="'+p.dataset.node+'"') && sel.includes('data-port="'+p.dataset.port+'"')),

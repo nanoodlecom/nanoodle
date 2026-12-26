@@ -26,6 +26,7 @@ const LISTED = {
   "speaks": ["text+video+audio", { audio: { type: "text", aliases: ["audioUrl"], description: "Optional sound." } }],
   "pixverse-v7": ["text+image+video+audio", { reference_images: text("Up to 30 reference images.") }],
   "vidu-q4": ["image+audio", { reference_images: text("Up to 12 images. The start image counts as one of them.") }, { t2v: false }],
+  "voiced": ["image+audio", { reference_audios: text("Reference mode only. Enable generate_audio."), generate_audio: { type: "switch", default: false } }, { t2v: false }],
   "happy-wan": ["text+image+video+audio", { reference_audios: { ...list(5), description: "Public HTTPS audio links." } }],
   "couple": ["image+audio", { people: mode("single", "two"), left_audio: text("Left voice.", { showWhen: { people: "two" } }), right_audio: text("Right voice.", { showWhen: { people: "two" } }) }, { avatar: true }],
   "public couple": ["image+audio", { left_audio: text("Public HTTPS link."), right_audio: text("Public HTTPS link.") }, { avatar: true }],
@@ -60,7 +61,7 @@ same(names("lipsync", "couple", { people: "two" }), { audio2: "right_audio !" })
 same(names("tvideo", "interview"), { guest_image: "guest_image", guest_audio: "guest_audio" });
 same(names("tvideo", "kling-v3"), { multi_prompt: "multi_prompt" }, "a shot list; saved elements need a start picture");
 same(Object.keys(names("ivideo", "kling-v3")), ["multi_prompt", "element_list"]);
-same(names("tvideo", "kling-v3-turbo"), {}, "no port for a list that has to replace the prompt, which the step always sends");
+same(names("tvideo", "kling-v3-turbo"), { multi_prompt: "multi_prompt" }, "a list that goes out in place of the prompt (check-video-modes)");
 same(names("ivideo", "p-video-2-pro"), { endframe: "end_image", ref: "reference_images 7" }, "the start picture and the end frame take two of the nine places");
 same(names("tvideo", "p-video-2-pro"), { ref: "reference_images 9" });
 same(names("ivideo", "kling-4.0").keyframes, null, "a list of pictures is not a text");
@@ -94,6 +95,7 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   const E = editorVM(["missingVideoInput", "refusedWire", "modelVideoPort", "videoExtraPorts", "withVideoJob"], {
     graph, t: (s) => s, NODE_TYPES: { vedit: { modelKind: "video" }, lipsync: { modelKind: "video" }, tvideo: { modelKind: "video" }, ivideo: { modelKind: "video" } },
     catalogs: { video: Object.keys(LISTED).map(entry) }, catItem: (kind, id) => LISTED[id] ? entry(id) : null, byId: (id) => graph.nodes.find((n) => n.id === id),
+    optNode: (n) => n.fields.optional === true,
     modelLabel: (n) => n.fields.model, liveNodeLabel: () => ({ name: "Step" }), videoRefSpec: () => null, imgSpec: () => null, plannedModel: (n) => n, effectiveModelFields: (n) => n.fields,
   }, "const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];\nconst REF_PORT_RE = /^ref\\d*$/, IMG_PORT_RE = /^img\\d*$/, EDIT_IMG_RE = /^image\\d*$/;\n" + videoRules);
   const step = (type, model, wired, modelOpts) => { const n = { id: "v", type, fields: { model, modelOpts } }; graph.nodes = [n];
@@ -193,6 +195,8 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("quote_token"), { quote_token: "saved" }, by + " a saved quote goes out: " + r.said);
   r = await send("ivideo", "vidu-q4", ["image > image", "image > ref1"]);
   same(r.has("reference_images"), { reference_images: [PNG] }, by + " references beside a start picture: " + r.said);
+  r = await send("ivideo", "voiced", ["image > image", "audio > refaudio1"]);
+  same(r.has("reference_audios", "generate_audio"), { reference_audios: [SONG], generate_audio: true }, by + " a voice turns on the switch that it needs: " + r.said);
   r = await send("tvideo", "happy-wan", ["wav > refaudio1"]);
   assert.ok(!r.body && /public web link/.test(r.said), by + " pays nothing for a sound the model can't fetch: " + r.said);
   r = await send("tvideo", "interview", ["image > guest_image", "audio > guest_audio"]);
@@ -208,7 +212,7 @@ for (const library of bundle ? [false, true] : [false]) {
   r = await send("lipsync", "couple", ["image > image", "audio > audio"], { people: "two" });
   assert.ok(!r.body && /needs “right voice”/.test(r.said), by + " pays nothing without the second voice: " + r.said);
   r = await send("tvideo", "plain", ["audio > refaudio1", "image > ref1"]);
-  assert.ok(r.body && !Object.keys(r.body).some((k) => /^reference|audio/i.test(k)) && /ignored/.test(r.said), by + " leaves out what the model doesn't list: " + JSON.stringify(r.body));
+  assert.ok(!r.body && /can’t send “ref audio 1” to plain\. Remove that wire or pick another model\./.test(r.said), by + " pays nothing for what the model doesn't list: " + r.said);
   if (library) assert.ok(used.has("tvideo") && used.has("ivideo") && used.has("vedit"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") sends every wired input under the listed name");
 }

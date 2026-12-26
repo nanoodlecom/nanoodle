@@ -67,8 +67,20 @@ if (edC && plC) {
   ok(clampS("omnihuman-1.5", 1, {}) === 1 && clampS("omnihuman-1.5", 400, null) === 400, "avatar models with no billable-duration limits are not clamped");
   ok(clampS(lc, null, P) === null, "no estimate stays no estimate");
 }
-if (ed) ok(/if\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*\{[\s\S]{0,900}duration: avatarClampSecs\(fields\.model, secs, it\.pricing\)/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html lipsync estimate doesn't clamp the billable seconds before pricing");
-if (pl) ok(/if\(\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*STATE\.graph\)\{[\s\S]{0,900}duration: avatarClampSecs\(f\.model, secs, pricing\)/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html lipsync estimate doesn't clamp the billable seconds before pricing");
+// Two people: longcat-avatar-1.6 bills the longer voice when they speak together, and both when they take turns.
+const edV = lift("index.html", "avatarVoiceSecs"), plV = lift("play.html", "avatarVoiceSecs");
+if (edV && plV) {
+  ok(edV.fn === plV.fn, "index.html and play.html avatarVoiceSecs differ (twin drift)");
+  const secs = new Function(edV.fn + "\nreturn avatarVoiceSecs;")();
+  const got = [[{ order: "meanwhile" }, 20, 12], [undefined, 12, 20], [{ order: "left_right" }, 20, 20], [{ order: "right_left" }, 9, 4], [{ order: "left_right" }, 20, null], [{}, null, 20]].map(([opts, l, r]) => secs(opts, l, r));
+  ok(JSON.stringify(got) === "[20,20,40,13,20,null]", "the seconds of two voices: " + JSON.stringify(got));
+  for (const [f, src, name] of [["index.html", edV.src, "nodeUnitUsd("], ["play.html", plV.src, "nodeUnitUsdPlay("]]) {
+    const body = src.slice(src.indexOf("function " + name));
+    ok(/(?:let|const) secs = avatarVoiceSecs\((fields|vf)\.modelOpts, voice\("audio"\), videoPorts\([^)]*\)\.audio2 \? voice\("audio2"\) : null\);/.test(body.slice(0, 9000)), f + " prices the second voice too");
+  }
+}
+if (ed) ok(/if\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*\{[\s\S]{0,1200}duration: avatarClampSecs\(fields\.model, secs, it\.pricing\)/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html lipsync estimate doesn't clamp the billable seconds before pricing");
+if (pl) ok(/if\(\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*STATE\.graph\)\{[\s\S]{0,1200}duration: avatarClampSecs\(f\.model, secs, pricing\)/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html lipsync estimate doesn't clamp the billable seconds before pricing");
 for (const [f, x] of [["index.html", ed], ["play.html", pl]]) if (x) ok(!/avatarClampUsd/.test(x.src), `${f}: the old fixed-dollar avatarClampUsd is back`);
 if (ed) ok(/if\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*\{[\s\S]{0,900}avatarAudioEstSeconds\(/.test(ed.src.slice(ed.src.indexOf("function nodeUnitUsd(n)"))), "index.html nodeUnitUsd doesn't price lipsync off avatarAudioEstSeconds");
 if (pl) ok(/if\(\(n\.type==="lipsync" \|\| \/input_audio\/[^{]*\{\}\)\.unit[^{]*STATE\.graph\)\{[\s\S]{0,900}avatarAudioEstSeconds\(/.test(pl.src.slice(pl.src.indexOf("async function nodeUnitUsdPlay(n)"))), "play.html nodeUnitUsdPlay doesn't price lipsync off avatarAudioEstSeconds");

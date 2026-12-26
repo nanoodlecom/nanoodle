@@ -51,7 +51,7 @@ const bundle = [
   videoRules,
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "refreshModelOpts"),
+  extractFn(IDX, "pruneModelOpts"), extractFn(IDX, "inLimits"), extractFn(IDX, "refreshModelOpts"),
   "globalThis.__t = { videoOptDefs, showWhenOK, refreshModelOpts };",
 ].join("\n");
 
@@ -120,7 +120,7 @@ const ctx = {
   catItem: (_kind, id) => CAT[id] || null,
   nearestDimOption: (v, pairs, dflt) => dflt,
   t: (s) => s, translateTree: () => {},
-  updateNodePrice: () => {}, refreshRunEstimate: () => {}, save: () => {},
+  updateNodePrice: () => {}, refreshDims() {}, refreshRunEstimate: () => {}, save: () => {},
 };
 vm.createContext(ctx);
 new vm.Script(bundle, { filename: "index.html#model-opts-string-enum" }).runInContext(ctx);
