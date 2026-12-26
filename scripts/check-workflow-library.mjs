@@ -101,13 +101,23 @@ for (const x of otherWorkflows) checkGraph(x);
 // Exercise the same normalization, form and results builders that recipients
 // use. The catalog is the independent expectation for the cost guidance.
 const engine = loadEngine();
-const titleFor = runInNewContext(read('../app-title.js') + '\nderiveTitle');
+const { deriveTitle: titleFor, exampleBrief } = runInNewContext(read('../app-title.js') + '\n({ deriveTitle, exampleBrief })');
 const note = { type: 'comment', name: 'Start here', fields: { text: 'An ordinary note' } };
 const text = { type: 'text', fields: { text: 'A short story.' } };
 assert.equal(titleFor({ nodes: [note, text] }), 'A short story');
 note.fields.text = 'The title\n\nAn explanation\n\nA last tip';
 assert.equal(titleFor({ nodes: [note] }), 'AI Workflow');
 assert.equal(titleFor({ nodes: [note, text] }), 'The title');
+for (const [task, check, expected] of [
+  ['x'.repeat(180), 'A last tip', 180],
+  ['x'.repeat(181), 'A last tip', 0],
+  ['x'.repeat(360), 'Start with Scene brief.', 360],
+  ['x'.repeat(361), 'Start with Scene brief.', 0],
+  ['Two\nlines', 'Start with Scene brief.', 0],
+]) {
+  note.fields.text = 'The title\n\n' + task + '\n\n' + check;
+  assert.equal(exampleBrief({ nodes: [note, text] }).task.length, expected, check);
+}
 note.name = 'Planning';
 assert.equal(titleFor({ nodes: [note, text] }), 'A short story');
 let forms = 0, editorOnly = 0;
@@ -117,6 +127,7 @@ for (const { slug, kind, graph, copy } of [...examples, ...otherWorkflows]) {
   if (!kind || ['library','field','alternate'].includes(kind)) {
     const title = slug === 'slice-3d' ? 'Sprite stack' : (kind ? copy : cards[slug]).title;
     assert.equal(titleFor(graph), title, id + ' title');
+    if (kind === 'library') assert.equal(exampleBrief(graph)?.task, copy.task, id + ' app tagline');
   }
   const blocked = graph.nodes.some(n => n.type === 'model3d');
   const local = !!copy?.practice || slug === 'slice-3d' || (kind === 'field' && slug === 'grimpack-v2');

@@ -22,10 +22,33 @@ assert.deepEqual(live.modelOpts, {
 });
 const catalog = json('../scripts/fixtures/example-catalogs.json').video;
 const happy = catalog.find(m => m.id === live.model);
+assert.ok(happy, `Missing current example model ${live.model} in the offline catalog`);
 assert.equal(happy.supported_parameters.parameters.reference_audios.type, 'array');
 // Keep checking the original prices for previously saved FLUX graphs.
 const f = { ...live, model:'blackforestlabs/flux-3.1-video', modelOpts:{ ...live.modelOpts, quality:'fast' } };
-const model = catalog.find(m => m.id === f.model);
+// The gallery catalog follows current examples. Retain the pricing fields
+// from 39493f21 for saved FLUX graphs when no current recipe uses this model.
+const model = catalog.find(m => m.id === f.model) ?? {
+  pricing: {
+    unit:'per_second', currency:'USD', default_duration:5, min_duration:5, max_duration:20,
+    video_edit_min_duration:1, video_edit_max_duration:20, minimum:0.11,
+    rates_per_second: {
+      quality:            {'720p':0.12, '1080p':0.22, '1440p':0.28, '2160p':0.41},
+      fast:               {'720p':0.10, '1080p':0.20, '1440p':0.26, '2160p':0.39},
+      reference_quality:  {'720p':0.13, '1080p':0.23, '1440p':0.30, '2160p':0.44},
+      reference_fast:     {'720p':0.11, '1080p':0.21, '1440p':0.28, '2160p':0.42},
+      video_edit_quality: {'720p':0.13, '1080p':0.23, '1440p':0.30, '2160p':0.44},
+      video_edit_fast:    {'720p':0.11, '1080p':0.21, '1440p':0.28, '2160p':0.42},
+    },
+  },
+  supported_parameters: { parameters: {
+    mode:{type:'string', default:'auto'},
+    quality:{type:'string', default:'quality'},
+    resolution:{type:'string', default:'720p'},
+    duration:{type:'integer', min:5, max:20, default:5},
+    reference_audios:{type:'array'},
+  } },
+};
 const p = model.pricing, params = model.supported_parameters.parameters;
 assert.equal(params.reference_audios.type,'array');
 assert.equal(params.quality.default,'quality');

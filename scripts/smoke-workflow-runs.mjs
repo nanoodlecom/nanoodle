@@ -179,8 +179,7 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
       }
       case '/api/v1/audio/speech':
         if (body.model === 'veed/clean-audio') {
-          // The CLI recipe replay supplies /audio. The editor replay has a separate WAV.
-          assert.equal(body.audio, files + (wav ? '/audio' : '/voice.wav'), 'missing source for voice isolation');
+          assert.equal(body.audio, files + '/voice.wav', 'missing source for voice isolation');
         }
         return ok({ url: files + '/audio' });
       case '/api/v1/audio/transcriptions':

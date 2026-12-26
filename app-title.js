@@ -9,7 +9,10 @@ function exampleBrief(graph){
   if(typeof body!=="string") return null;
   const [title, task, check] = body.trim().split(/\r?\n\r?\n/);
   if(!title || !task || title.length>64 || /[\r\n]|^By\s/i.test(title)) return null;
-  return { title, task:check && task.length<=180 && !/[\r\n]/.test(task) ? task : "" };
+  // Library guides name the first input in the final paragraph. Give their
+  // one-line task room for a second sentence without lifting long freeform notes.
+  const limit = check?.startsWith("Start with ") ? 360 : 180;
+  return { title, task:check && task.length<=limit && !/[\r\n]/.test(task) ? task : "" };
 }
 function deriveTitle(graph){
   const brief = exampleBrief(graph);

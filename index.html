@@ -5843,8 +5843,10 @@ function pruneModelOpts(cur, type, model, keep = []){
   const item = catItem((NODE_TYPES[type] && NODE_TYPES[type].modelKind) || "video", model);
   if(!item) return;
   const declared = item.params || {};
+  const audio = NODE_TYPES[type]?.modelKind==="video" && videoAudioAlias(item, cur);
   for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
     if(keep.includes(k)) continue;
+    if(audio && k===audio.alias && cur[audio.key]==null && allDefs.some(d=>d.key===audio.key)) continue;
     if(cur[k]==="talking-avatar" ? k===talkKey(item) : allDefs.some(d=>d.key===k)) continue;   // that mode never stands for another model's setting of the same name
     const dp = declared[k];
     if(dp && (dp.type==="array" || dp.type==="object")) continue;
@@ -5870,7 +5872,10 @@ function pruneModelOpts(cur, type, model, keep = []){
   // showWhen: a knob that doesn't apply to the current controller values never rides in the request
   // (editor run, njs and play.html exports all send fields.modelOpts as-is).
   const idle = allDefs.filter(d=> d.sw && !showWhenOK(d.sw, cur, item));
-  for(const d of idle) delete cur[d.key];
+  for(const d of idle){
+    delete cur[d.key];
+    if(audio && d.key===audio.key) delete cur[audio.alias];
+  }
 }
 // Avatar keeps the mode in the graph, so that whatever runs it later asks for a portrait that talks, also without the list of models.
 function saveTalkMode(f){
@@ -6004,7 +6009,11 @@ function refreshModelOpts(n){
         if(unset && !el.checked && !selected.length) drop();   // none picked: the model's own choice
         else store(el.checked ? [...selected,value] : selected);
       }
-      else if(el.type==="checkbox") store(el.checked);
+      else if(el.type==="checkbox"){
+        const audio = NODE_TYPES[n.type]?.modelKind==="video" && videoAudioAlias(catItem("video",fields.model), n.fields.modelOpts);
+        if(audio && key===audio.key) delete n.fields.modelOpts[audio.alias];
+        store(el.checked);
+      }
       else if(el.value==="") drop();   // omit empty → the model's own default applies (send-only-when-nonempty)
       else if(el.type==="number"){
         const num=Number(el.value), dd=defs.find(x=>x.key===key);
@@ -7303,10 +7312,26 @@ function videoWireProblem(type, it, opts, wired, fields){
   const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k) && ports[videoPortWord(k)]);
   return both && !/combined with reference/i.test(videoSays(it, "end_image")) ? { port:"endframe", why:"both" } : null;
 }
+// Older graphs and the current catalog can spell the same audio switch differently.
+// Only match a single declared switch. A model with both options owns both names.
+function videoAudioAlias(it, opts){
+  const p = it && it.params;
+  if(!p || !opts) return null;
+  const key = p.generate_audio ? "generate_audio" : "generateAudio";
+  const alias = key==="generate_audio" ? "generateAudio" : "generate_audio";
+  return p[key] && /^(switch|boolean)$/.test(p[key].type) && !p[alias] && opts[alias]!=null ? { key, alias } : null;
+}
 // The model options to send. They name the job when the catalog's default is one this step can't feed, or when
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  // Translate on a copy so viewing the controls or running the graph keeps the original download intact.
+  const audio = videoAudioAlias(it, opts);
+  if(audio){
+    opts = Object.assign({}, opts);
+    if(opts[audio.key]==null) opts[audio.key] = opts[audio.alias];
+    delete opts[audio.alias];
+  }
   if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
     for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
@@ -7584,11 +7609,23 @@ async function withVideoWires(type, it, opts, inp, link, note, fields){
     : "wired " + videoPortType(word) + " ignored — this model doesn't take one");
   return soundJobOpts(it, out);
 }
-// The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
-function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
+// Libraries with the Video edit audio port check required wires before calling ctx.video.
+// Leave them connected and resolve local sounds and clips the same way the page does.
+async function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
   const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
   if(!wired.length) return inp;
-  const rest = Object.assign({}, inp), send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
+  const rest = Object.assign({}, inp);
+  if(window.NanoodleEngine?.NODE_TYPES?.vedit?.inputs?.includes("audio")){
+    for(const k of wired){
+      const kind = videoPortType(k);
+      if(!inp[k] || (kind!=="video" && kind!=="audio")) continue;
+      const resolve = url=> link(url, kind, videoPortWord(k));
+      rest[k] = Array.isArray(inp[k]) ? await Promise.all(inp[k].filter(Boolean).map(resolve)) : await resolve(inp[k]);
+    }
+    return rest;
+  }
+  // A cached older library can only carry these wires in the final request.
+  const send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
   for(const k of wired) delete rest[k];
   if(shots) rest.prompt = "-";   // gets past the library's check for a prompt; it is not sent
   ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note, fields), image);
@@ -12110,7 +12147,9 @@ function recompactRefLinks(n){
   for(const word of [...Object.keys(VIDEO_REF_KEYS), "middle", "keyframe"]){
     const links = graph.links.filter(l=> l.to.node===n.id && (VIDEO_LIST_PORT_RE.test(l.to.port) || VIDEO_FRAME_PORT_RE.test(l.to.port)) && videoPortWord(l.to.port)===word)
       .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
-    const ports = compactInputSlots(links, i=> word==="keyframe" && i===1 ? word : word+i);
+    // A saved first reference may be called ref or ref1. Keep its name when it is already in place.
+    const bare = word==="keyframe" || links[0]?.to.port===word;
+    const ports = compactInputSlots(links, i=> bare && i===1 ? word : word+i);
     if(word!=="keyframe" || !links.length) continue;
     // Each keyframe takes its time along, and the time goes when the keyframe goes.
     const was = { ...n.fields }, field = (port)=> port.replace("keyframe", "keyframeTime");
@@ -12465,11 +12504,12 @@ function refreshRefInputs(n){
   refreshUnusedVideoPorts(n);
   const picked = withEffectiveModel(n), ports = videoExtraPorts(picked);
   for(const [word, { cap, instead }] of Object.entries(ports)){
-    const wired = !cap ? [] : (graph.links||[]).filter(l=> l.to.node===n.id && videoPortWord(l.to.port)===word).map(l=> portIdx(l.to.port));
+    const names = !cap ? [] : (graph.links||[]).filter(l=> l.to.node===n.id && videoPortWord(l.to.port)===word).map(l=> l.to.port);
+    const wired = names.map(portIdx), bare = word==="keyframe" || names.includes(word);
     const count = Math.max(1, Math.min(Math.max(0, ...wired)+1, cap || 1));   // wired ports + one empty trailing slot, capped at the model's max
     const over = [...new Set(wired)].filter(i=> i>count && wirePlace(n, word+i, graph.links, byId)<=cap);   // an empty optional input before it takes no place
     for(const i of [...Array(count).keys()].map(i=> i+1).concat(over)){
-      const port = cap && !(word==="keyframe" && i===1) ? word+i : word, type = videoPortType(port), tip = VIDEO_PORT_TIPS[instead ? "instead" : word];
+      const port = cap && !(bare && i===1) ? word+i : word, type = videoPortType(port), tip = VIDEO_PORT_TIPS[instead ? "instead" : word];
       const row = document.createElement("div");
       row.className = "prow refrow";
       row.innerHTML = `<i class="port ${type}" data-node="${esc(n.id)}" data-port="${port}" data-dir="in" data-ptype="${type}"${tip?` title="${tip}"`:""}></i><span>${esc(modelPortName(port))}</span>`;
@@ -14294,7 +14334,7 @@ async function meshFormatOf(source, signal){
   return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
 }
 // A 3D file on a host that lets no other page read it, or an app that may only read from nano-gpt.com.
-const unreadMesh = (url, e)=> /^https?:/i.test(url) && /Failed to fetch|Load failed|NetworkError|couldn't download media/i.test(e?.message || "") ? new Error(t("This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.")) : e;
+const unreadMesh = (url, e)=> /^https?:/i.test(url) && (e?.code === "download" || /Failed to fetch|Load failed|NetworkError|couldn't download media/i.test(e?.message || "")) ? new Error(t("This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.")) : e;
 // Render 3D and Slice 3D open GLB, glTF and, for slices, PLY. When one fails on another kind of file, the message names that kind.
 async function openMesh(source, opens, signal, work){
   try{ return await work(); }
@@ -18645,7 +18685,7 @@ function njsRunFor(type, rn, inp, n){
         return sendImage(Object.assign({}, args, { extra }, noPrompt ? { prompt:"" } : {}));
       };
     }
-    if(VIDEO_EXTRA_PORTS[type]) inp2 = videoWiresForLibrary(ctx, type, catItem("video", rn.fields.model), rn.fields.modelOpts, inp2, videoLink(rn), null, rn.fields);
+    if(VIDEO_EXTRA_PORTS[type]) inp2 = await videoWiresForLibrary(ctx, type, catItem("video", rn.fields.model), rn.fields.modelOpts, inp2, videoLink(rn), null, rn.fields);
     // The library sends a stored aspect to t2v/i2v models that list none, and does not know a combined size yet.
     if(type==="tvideo" || type==="ivideo"){
       const dims = videoDimParams(rn), sendVideo = ctx.video;

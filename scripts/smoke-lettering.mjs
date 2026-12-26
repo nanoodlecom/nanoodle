@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { ENDPOINTS } from "./check-example-models.mjs";
 import { letteringPorts } from "./lib/lettering-ports.mjs";
@@ -133,6 +133,8 @@ export async function verifyLettering(browser, { origin }){
 // The picture goes on to every card that takes one. Each card runs for real, up to the request it would send, which stops here.
 export async function verifyLetteringWires(browser, { origin }){
   const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } }), errors = [], sent = [];
+  // Shot Edit needs a clip with the same aspect as the square Lettering picture.
+  const clip = "https://nanoodle.com/examples/gallery/orbit-the-character/orbit.mp4", time = 1.25, edits = [];
   const catalogs = JSON.parse(await readFile(new URL("./fixtures/example-catalogs.json", import.meta.url), "utf8")), kinds = new Map(Object.entries(ENDPOINTS).map(([kind, path])=> [path.split("?")[0], kind]));
   const headers = { "access-control-allow-origin":"*", "access-control-allow-headers":"*" };
   try {
@@ -141,7 +143,9 @@ export async function verifyLetteringWires(browser, { origin }){
     await context.route("**/*", route=>{
       const req = route.request(), url = new URL(req.url());
       if(url.origin===origin && req.method()==="GET") return route.continue();
+      if(req.url()===clip && req.method()==="GET") return route.fulfill({ path:fileURLToPath(new URL(".." + url.pathname, import.meta.url)), headers, contentType:"video/mp4" });
       if(req.method()==="OPTIONS") return route.fulfill({ status:204, headers });
+      if(req.method()==="POST" && url.pathname==="/api/generate-video") edits.push(req.postDataJSON());
       if(req.method()==="POST"){ sent.push((req.postDataBuffer() || Buffer.alloc(0)).toString("latin1")); return route.fulfill({ status:400, headers, json:{ error:{ message:"Stopped by the test" } } }); }
       return kinds.has(url.pathname) ? route.fulfill({ headers, json:{ data:catalogs[kinds.get(url.pathname)] } }) : route.abort();
     });
@@ -149,15 +153,17 @@ export async function verifyLetteringWires(browser, { origin }){
     const start = { v:1, nodes:[{ id:"word", type:"lettering", x:40, y:40, fields:{ text:WORD, font:"slab", finish:"inlay" } }], links:[] };
     await page.goto(origin + "/?product=off&na=0#g=" + gzipSync(JSON.stringify(start)).toString("base64url"), { waitUntil:"domcontentloaded" });
     await page.waitForFunction(()=> typeof appWorkspaceReady!=="undefined" && appWorkspaceReady && !wsRestorePending && byId("word")?.el);
+    assert.ok(await page.evaluate(async ()=> !!(await loadNjsEngine())?.RUNNERS?.vedit), "the editor loaded the video-edit runner");
     const picture = await page.evaluate(async ()=>{ await Promise.all(Object.keys(catalogs).map(kind=> loadCatalog(kind))); await runGroup(["word"]); return byId("word").out?.image; });
     assert.match(picture, /^data:image\/jpeg;base64,/);
     const bytes = picture.split(",")[1];
     for(const { type, port, fields, also = {}, pixels:reads, free } of letteringPorts){
-      sent.length = 0;
-      const to = await page.evaluate(async ({ type, port, fields, also })=>{
+      sent.length = edits.length = 0;
+      const frame = type==="vedit" && port==="keyframe";
+      const to = await page.evaluate(async ({ type, port, fields, also, clip })=>{
         const c = Object.assign(document.createElement("canvas"), { width:64, height:64 }), g = c.getContext("2d");
         g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(16, 16, 32, 32);
-        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:"https://media.invalid/shot.mp4" }] };
+        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:clip }] };
         const n = addNode(type, 500, 40, fields), extra = [];
         // The other wires first: image 2 shows once image 1 is taken.
         for(const [p, kind] of Object.entries(also)){ const m = addNode(media[kind][0], 40, 500, media[kind][1]); extra.push(m.id); connect(m.id, kind, n.id, p); }
@@ -166,12 +172,17 @@ export async function verifyLetteringWires(browser, { origin }){
         const out = { offered, joined, status:n.el.dataset.status, made:n.out?.image || n.out?.video || "", says:n.el.innerText.slice(0, 600) };
         for(const id of [n.id, ...extra]) removeNode(id);
         return out;
-      }, { type, port, fields, also });
+      }, { type, port, fields:frame ? { ...fields, keyframeTime:time } : fields, also, clip });
       const what = type + "." + port + ": " + to.says;
       assert.ok(to.offered && to.joined, "the port takes the wire. " + what);
       if(free) assert.ok(to.status==="done" && /^(data:image\/|blob:)/.test(to.made) && !sent.length, "it makes a new picture or film on the device. " + what);
       else if(reads) assert.ok(sent.some(body=> /data:image\/\w+;base64,[\w+/]{6000}/.test(body.replaceAll("\\/", "/"))), "it sends the picture, resized. " + what);
       else assert.ok(sent.some(body=> body.replaceAll("\\/", "/").includes(bytes)), "it sends the picture as drawn. " + what);
+      if(frame){
+        const [body] = edits;
+        assert.ok(edits.length===1 && body.model===fields.model && body.videoUrl===clip, "one edit with the chosen clip. " + what);
+        assert.ok(body.keyframes?.length===1 && body.keyframes[0].time===time && body.keyframes[0].image_url===picture, "one unaltered keyframe at the chosen time. " + what);
+      }
     }
     assert.deepEqual(errors, []);
     console.log(`✓ Lettering: its picture reaches ${letteringPorts.length} ports in the editor`);
