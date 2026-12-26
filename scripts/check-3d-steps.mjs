@@ -55,7 +55,7 @@ function stub(models) {
   };
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
-    "/api/v1/image-models": [{ id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: { "1024x1024": 0.01 } }, supported_parameters: { resolutions: ["1024x1024"], max_input_images: 4 } }],
+    "/api/v1/image-models": [{ id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: { "1024x1024": 0.01 } }, supported_parameters: { resolutions: ["1024x1024"], max_input_images: 4, max_output_images: 3 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", capabilities: { video_generation: true, text_to_video: true }, pricing: { per_second: 0.01 }, supported_parameters: { parameters: {} } }],
     "/api/v1/3d-models": models,
   };
@@ -78,7 +78,7 @@ function stub(models) {
     }
     if (!/generate-video|images\//.test(u.pathname)) return json({});
     const body = JSON.parse(opt.body); window.posts.push(body);
-    if (!/generate-video/.test(u.pathname)) return json({ data: [{ b64_json: PIC }], cost: 0 });
+    if (!/generate-video/.test(u.pathname)) return json({ data: Array(body.n || 1).fill({ b64_json: PIC }), cost: 0 });
     const runId = "job" + Math.random(); (window.jobs ||= {})[runId] = body.model;
     return json({ runId, status: "pending", cost: 0 });
   };
@@ -236,6 +236,13 @@ async function browser() {
       ok(!left.length, "nothing else is sent" + at + left.map(pictures));
     });
     ok(await run(`JSON.stringify(byId("named").fields.modelOpts)`) === '{"view_right":"https://files.example.test/r.png","view_top":"https://files.example.test/t.png"}', "links typed for a view stay on the card");
+    // All pictures of a set on one wire: a model that takes several in any order gets them all, any other the first.
+    const sets = { set: ["edit", { model: "t/edit", prompt: "a robot", variations: "3" }, { image: "photo" }], whole: ["model3d", { model: "meshy/v7.5" }, { image: "set.images" }], sides: ["model3d", { model: "tripo3d/v2.5" }, { image: "set.images" }], single: ["model3d", { model: "microsoft/moge-3" }, { image: "set.images" }] };
+    await four(sets, ["whole", "sides", "single"], ({ posts, cards }, at) => {
+      const got = posts.filter((b) => b.model !== "t/edit").map((b) => [b.model, typeof b.imageDataUrl, b.image_urls?.length].join()).sort().join(" ");
+      ok(got === "meshy/v7.5,undefined,3 microsoft/moge-3,string, tripo3d/v2.5,string,", "a list of pictures on one wire" + at + ": " + got + cards.whole.error);
+    });
+    ok(await run(`["whole", "sides", "single"].map((id) => takesSeveral(byId(id), "image")).join()`) === "true,false,false", "the wire for all pictures can only be drawn to a model that takes them");
     await load(refusedSteps);
     for (const [id, [, why]] of Object.entries(refused)) { got = await run(`playSteps(["${id}"], "0")`); ok(!got.posts.length && why.test(got.cards[id].error), `the ${id} step stops before it is paid for: ` + got.cards[id].error); }
     await load({ three: views.three }); await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);

@@ -10921,7 +10921,7 @@ const NODE_TYPES = {
         image = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload=()=>res(String(fr.result||"")); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(b); });
       }
       const extra = { ...n.fields.modelOpts }, pictured = mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && inp[k]);
-      if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && k!=="image" && inp[k]) || inp.reference)
+      if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && (k!=="image" || Array.isArray(inp[k])) && inp[k]) || inp.reference)
         image = await model3dPictures(n, { ...inp, image }, extra);
       const params = catItem("model3d", n.fields.model)?.params || {}, typo = Object.keys(extra).find(k=> typeof extra[k]==="string" && /^(array|object)$/.test(params[k]?.type));
       if(typo) throw new Error(t("There is a mistake in the JSON of “{setting}”.").replace("{setting}", ()=>params[typo].label || typo));
@@ -11571,8 +11571,9 @@ function pictureNotMade(links, id, nodeOf, outOf){
   }
   return "";
 }
-// Only Edit, Decide and AI text take a list of pictures; everything else wants one.
-const takesSeveral = (n, port)=> !!imgSpec(n)?.re.test(port);
+// Only some steps take a list of pictures: Edit, Decide, AI text, and a 3D model that wants several in any order. Everything else wants one,
+// and so does a model with a fixed place for each picture.
+const takesSeveral = (n, port)=>{ const s = imgSpec(n); return !!s?.re.test(port) && !s.roles && !s.sides && (n.type!=="model3d" || s.cap>1); };
 const sendsSeveral = (id)=> PICTURE_STEP.test(byId(id)?.type);
 function refreshPicturePort(n){
   const col = PICTURE_STEP.test(n.type) && n.el?.querySelector(".col.out");
@@ -12183,7 +12184,10 @@ function pendingVideoPort(n, port){
 // the single picture, which is returned when it is still sent on its own.
 async function model3dPictures(n, inp, extra){
   if(!catItem("model3d", n.fields.model)) await ensureModel3dCatalog();
-  const it = catItem("model3d", n.fields.model), views = it?.views, urls = model3dInputMods(n.fields.model).image ? collectImageInputs(inp, n) : [], several = urls.length>1;
+  const it = catItem("model3d", n.fields.model), views = it?.views;
+  if(!views || views.sides) inp = Object.fromEntries(Object.entries(inp).map(([k, v])=> [k, Array.isArray(v) ? v[0] : v]));   // of a list, each input for one picture gets the first
+  const all = model3dInputMods(n.fields.model).image ? collectImageInputs(inp, n) : [], max = views?.max || 1, urls = all.slice(0, max), several = urls.length>1;
+  if(all.length>max) toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", all.length-max).replace("{max}", max), "warn");
   if(!it || several && !views) throw new Error(t("model unavailable — pick another"));
   if(urls.length && !inp.image && views?.sides) throw new Error(t("Connect the front view to “image” too. The other views can’t be sent without it."));
   if(several){
@@ -18967,6 +18971,8 @@ async function runGroup(seedIds, ctx){
         if(t.backgroundInput && videoTakesBackground(picked)) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="background") inp.background = wiredLink(l, graph.links, byId, wireValue);
         }
+        // A list of pictures goes whole to the steps that take several and to a custom endpoint. Any other input gets the first, as in the library.
+        for(const {from, to} of activeLinks) if(from.port==="images" && Array.isArray(inp[to.port]) && !imgRe?.test(to.port) && n.type!=="endpoint") inp[to.port] = inp[to.port][0];
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`
         // so endpointResolveTarget can join them onto the typed host. Stomping fields.url with
