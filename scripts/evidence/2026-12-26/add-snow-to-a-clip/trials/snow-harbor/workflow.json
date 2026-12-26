@@ -1,0 +1,149 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Make it snow at the tram stop\n\nBuild a snow-free clip in three seconds of screen time. Add falling snow to that same clip.\n\nStart with Street scene. Compare the dark wall, the red shelter and the lamp before and after the weather edit.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "p-still",
+      "type": "text",
+      "name": "Street scene",
+      "x": 40,
+      "y": 430,
+      "w": 320,
+      "fields": {
+        "text": "A tiny handcrafted fishing village at blue hour in early autumn. A golden yellow fishing hut with a bright porthole window, a jade green door and a red triangular pennant on a pole. A deep blue rowboat sits on a dark dry wooden jetty. Behind them are the still dark sea and midnight blue pine forest. Warm lamp on the side of the hut. Dry bare wood. Cinematic close miniature photograph, one camera looking straight ahead, everything sharp. No people, writing, vehicles, precipitation or white surfaces."
+      }
+    },
+    {
+      "id": "still",
+      "type": "image",
+      "name": "Dry street · Muse Image 2",
+      "x": 460,
+      "y": 470,
+      "w": 280,
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p-move",
+      "type": "text",
+      "name": "Small movement",
+      "x": 40,
+      "y": 740,
+      "w": 320,
+      "fields": {
+        "text": "Tripod shot. A faint breeze stirs the red pennant. All buildings, the boat, the water and the camera are still. The light stays warm and steady. Empty, calm, dry autumn evening. Keep the exact composition and framing throughout. One continuous shot, silent."
+      }
+    },
+    {
+      "id": "plain",
+      "type": "ivideo",
+      "name": "Before · Mischief 1",
+      "x": 860,
+      "y": 410,
+      "w": 300,
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "aspect": "16:9",
+        "duration": "3",
+        "resolution": "480p",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "p-fx",
+      "type": "text",
+      "name": "Weather edit",
+      "x": 40,
+      "y": 1050,
+      "w": 320,
+      "fields": {
+        "text": "It is snowing heavily. Fill the entire shot from the very first frame with hundreds of bright white snowflakes continuously falling from top to bottom against the dark background. Large soft flakes drift quickly past the camera and dozens of smaller distinct white specks fall in the distance. Constant snowfall in front of the buildings and across the foreground throughout. Add this layer of moving snow only. Keep the original light, camera, surfaces and motion underneath unchanged."
+      }
+    },
+    {
+      "id": "fx",
+      "type": "vedit",
+      "name": "After · FLUX.3 Edit Video",
+      "x": 1260,
+      "y": 530,
+      "w": 300,
+      "fields": {
+        "model": "blackforestlabs/flux-3/edit-video",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "p-still",
+        "port": "text"
+      },
+      "to": {
+        "node": "still",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "still",
+        "port": "image"
+      },
+      "to": {
+        "node": "plain",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "p-move",
+        "port": "text"
+      },
+      "to": {
+        "node": "plain",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "plain",
+        "port": "video"
+      },
+      "to": {
+        "node": "fx",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "p-fx",
+        "port": "text"
+      },
+      "to": {
+        "node": "fx",
+        "port": "prompt"
+      }
+    }
+  ]
+}

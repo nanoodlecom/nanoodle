@@ -1,0 +1,149 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Make it snow at the tram stop\n\nBuild a snow-free clip in three seconds of screen time. Add falling snow to that same clip.\n\nStart with Street scene. Compare the dark wall, the red shelter and the lamp before and after the weather edit.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "p-still",
+      "type": "text",
+      "name": "Street scene",
+      "x": 40,
+      "y": 430,
+      "w": 320,
+      "fields": {
+        "text": "Twilight in a tiny handcrafted tram-stop diorama. A bright red enamel shelter with a softly glowing amber lamp, empty wooden bench and a single hanging mustard-yellow scarf. Small dark teal brick storefront with two glowing square windows behind it. Charcoal cobblestone street, dry bare pavement, early autumn. Deep navy and petrol blue tones. Clean painted miniatures. Medium wide straight-on cinematic photograph, one street-level camera, side-lit, everything sharp. Just the red shelter, scarf and quiet empty street. No people, no writing, no vehicles, no precipitation, no white surfaces."
+      }
+    },
+    {
+      "id": "still",
+      "type": "image",
+      "name": "Dry street · Muse Image 2",
+      "x": 460,
+      "y": 470,
+      "w": 280,
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p-move",
+      "type": "text",
+      "name": "Small movement",
+      "x": 40,
+      "y": 740,
+      "w": 320,
+      "fields": {
+        "text": "Tripod shot. The end of the yellow scarf gently sways left and right in a faint breeze. The light stays warm and steady. All buildings and the camera are absolutely still. Empty, calm, dry autumn evening. Keep the exact composition and framing throughout. One continuous shot, silent."
+      }
+    },
+    {
+      "id": "plain",
+      "type": "ivideo",
+      "name": "Before · Mischief 1",
+      "x": 860,
+      "y": 410,
+      "w": 300,
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "aspect": "16:9",
+        "duration": "3",
+        "resolution": "480p",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "p-fx",
+      "type": "text",
+      "name": "Weather edit",
+      "x": 40,
+      "y": 1050,
+      "w": 320,
+      "fields": {
+        "text": "Add gentle falling snow to this street scene. Keep the same camera, lamp, colors, buildings, scarf and movement."
+      }
+    },
+    {
+      "id": "fx",
+      "type": "vedit",
+      "name": "After · FLUX.3 Edit Video",
+      "x": 1260,
+      "y": 530,
+      "w": 300,
+      "fields": {
+        "model": "blackforestlabs/flux-3/edit-video",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "p-still",
+        "port": "text"
+      },
+      "to": {
+        "node": "still",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "still",
+        "port": "image"
+      },
+      "to": {
+        "node": "plain",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "p-move",
+        "port": "text"
+      },
+      "to": {
+        "node": "plain",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "plain",
+        "port": "video"
+      },
+      "to": {
+        "node": "fx",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "p-fx",
+        "port": "text"
+      },
+      "to": {
+        "node": "fx",
+        "port": "prompt"
+      }
+    }
+  ]
+}

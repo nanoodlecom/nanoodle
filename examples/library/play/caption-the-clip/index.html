@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Subtitle preview</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#10171a;color:#f1efe7;--ink:#b6c5c6;--edge:#37464c;--accent:#fae88c}
+body{margin:0}
+main{width:min(1160px,94%);margin:clamp(1rem,5vw,4rem) auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{margin-bottom:1.3rem}
+h1,h2,p{margin:0}h1{line-height:1.1;font-size:clamp(1.7rem,4.8vw,2.8rem);letter-spacing:-.055em}
+h2{font-size:1.1rem}
+p,footer{color:var(--ink);font-size:.88rem}header p{margin-top:.45rem}
+button,.file{display:inline-block;cursor:pointer;font:600 .88rem system-ui,sans-serif;border:1px solid #44535b;border-radius:.7rem;background:#233138;color:#f1efe7;min-height:44px;padding:.72rem .95rem}
+button:hover,.file:hover{background:#354851}
+button:focus-visible,.file:focus-within,textarea:focus-visible,input:focus-visible{outline:3px solid #8edef0;outline-offset:3px}
+button:disabled{cursor:default;opacity:.5}
+button.active{border-color:var(--accent);color:var(--accent)}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+[hidden]{display:none!important}
+#save,#play{background:var(--accent);color:#212417;border-color:transparent}
+#play{min-width:86px}
+#grid{display:grid;grid-template-columns:1.4fr 1fr;gap:1.25rem}
+section{min-width:0;display:grid;align-content:start;gap:1rem}
+#screen{container-type:inline-size;aspect-ratio:16/10;position:relative;overflow:hidden;background:#04070a;border:1px solid var(--edge);border-radius:1rem}
+video,svg{display:block;height:100%;width:100%;object-fit:contain}
+#captions{position:absolute;bottom:8%;width:100%;padding:0 1%;margin:0;text-align:center;line-height:1.45;font-size:4cqw;font-family:Arial,sans-serif;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+#caption{padding:.16em .4em;border-radius:.18em;background:#060908e6;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#caption:empty{display:none}
+#time,#count,#status{font-variant-numeric:tabular-nums}
+#time{color:var(--accent);font-size:.88rem}
+#count{color:#a5e6d1}
+#rail{position:relative;height:1.7rem}
+#rail button{position:absolute;top:0;min-height:26px;height:26px;border-radius:5px;border:1px solid #10171a;background:#47625f;overflow:hidden;padding:0;color:white;font-size:.78rem}
+#rail button[aria-current=true]{background:var(--accent);color:#242916}
+input[type=range]{width:100%;accent-color:var(--accent);height:24px;cursor:pointer;display:block;margin:.1rem 0}
+aside{border:1px solid var(--edge);border-radius:1rem;min-width:0;padding:1rem;background:#162126;display:flex;flex-direction:column;gap:.9rem}
+textarea{display:block;resize:vertical;min-height:320px;flex:1;border:1px solid #40535d;border-radius:.68rem;background:#0d171b;color:#f1efe7;padding:1rem;width:100%;font:14px/1.48 ui-monospace,monospace;tab-size:2;white-space:pre;overflow:auto}
+#status{color:#a5e6d1}
+#status.issue{color:#ffb9a7}
+footer{margin-top:1.6rem;border-top:1px solid var(--edge);padding-top:1rem}
+@media(max-width:800px){#grid{grid-template-columns:1fr}main{width:min(94%,620px)}section{gap:.75rem}textarea{height:310px;min-height:280px;font-size:13px}button,.file{padding:.69rem .72rem}.row{gap:6px}}
+@media(max-width:410px){#time{font-size:.78rem}aside{padding:.7rem}#count{font-size:.78rem}#play{min-width:66px}textarea{font-size:12px;padding:.5rem}}
+</style>
+<main>
+<header>
+<div><h1>Subtitle preview</h1><p>Play the samples or paste your own SRT. Check the last line before saving.</p></div>
+<div class="row"><button id="umbrella">Lost umbrellas</button><button id="parcel">Wrong parcel</button></div>
+</header>
+<div id="grid">
+<section aria-label="Preview">
+<div id="screen">
+<svg id="art" viewBox="0 0 640 400" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#21555d"/><stop offset="1" stop-color="#91cbb8"/></linearGradient>
+<linearGradient id="night" x2="0" y2="1"><stop stop-color="#17343a"/><stop offset="1" stop-color="#071920"/></linearGradient>
+<pattern id="rain" width="83" height="49" patternUnits="userSpaceOnUse"><path stroke="#d8eedd" stroke-opacity=".26" stroke-width="1.5" d="M19 3l-7 18M60 31l-4 10M40 20l-3 8"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h640v400H0z"/>
+<circle cx="478" cy="98" r="53" fill="#ffe3a2"/>
+<path fill="#346069" d="M0 219v-90h96v-38h41v74h50v-53h88v78h60v-40h70v-40h45v74h70v-40h41V70h79v200z"/>
+<path fill="#22464e" d="M0 230V91h44v54h64v66h80v-28h112v42h58v-48h62v60h87V119h45v54h88v84H0z"/>
+<path stroke="#f8ce89" stroke-width="8" stroke-dasharray="8 11" d="M11 108h30m167 91h85m78-5h42m106-56h29m25 48h66"/>
+<path fill="url(#rain)" d="M0 0h640v251H0z"/>
+<path fill="url(#night)" d="M0 243h640v157H0z"/>
+<path d="M0 255h640" stroke="#89b9ae" stroke-width="5" stroke-dasharray="20 6"/>
+<g id="station">
+<path fill="#102f35" d="M0 0h640v20H0zm114 16h12v233h-12z"/>
+<path fill="#102f35" d="M52 11h143v62H52z"/>
+<path fill="#ffdc88" d="M82 40h64l-9-9h9l14 13-14 14h-9l9-9H82z"/>
+<path d="M329 74v143c0 29-34 30-34 5" stroke="#432e24" stroke-width="8" stroke-linecap="round" fill="none"/>
+<path fill="#ffcb43" d="M206 153c5-48 54-74 123-74s116 26 123 74q-30-21-61 0-31-21-62 0-31-21-62 0-31-21-61 0"/>
+<path fill="#f1a32f" d="M267 153q3-55 62-74v74q-31-21-62 0m124 0q-3-55-62-74 116 0 123 74-30-21-61 0"/>
+</g>
+<g id="box" hidden>
+<path fill="#a5693f" d="M216 113l112-51 102 48v97l-101 42-113-42z"/>
+<path fill="#f3bc78" d="M216 113l112-51 102 48-103 42z"/>
+<path fill="#cd8f56" d="M216 113l111 39 2 97-113-42z"/>
+<path fill="#eed799" d="M262 90l20-9 104 47v60l-20 9v-61z"/>
+<path fill="#95d491" d="M239 142l64 22v45l-64-24z"/>
+<path stroke="#245044" stroke-width="4" d="M250 159l41 14m-41-4 23 8"/>
+</g>
+</svg>
+<video id="video" playsinline preload="metadata" hidden></video>
+<div id="captions"><span id="caption"></span></div>
+</div>
+<div class="row"><button id="play">Play</button><output id="time"></output><output id="count"></output></div>
+<div><div id="rail"></div><input type="range" aria-label="Playback position in seconds" id="position" min="0" max="1" step="0.001" value="0"></div>
+<div class="row"><label class="file">Use local video<input type="file" id="loadVideo" accept="video/*"></label><button id="remove" hidden>Remove video</button><button id="last">Last cue ↗</button></div>
+<p id="tip">Click a colored segment to jump to that subtitle. The sample clock starts just before the first cue.</p>
+</section>
+<aside>
+<div class="row"><h2><label for="source">SRT text</label></h2><label class="file">Open SRT<input type="file" id="loadText" accept=".srt,.txt"></label></div>
+<textarea id="source" spellcheck="false" placeholder="Paste numbered SRT blocks here"></textarea>
+<p role="status" id="status"></p>
+<button id="save">Save .srt</button>
+</aside>
+</div>
+<footer><span>Offline · Your files stay on this device.</span><span>Preview checks timing and line fit. Compare the words with your transcript.</span></footer>
+</main>
+<script>
+const samples = {
+  "umbrella": "1\n00:00:00,200 --> 00:00:01,340\n[bell rings]\n\n2\n00:00:01,500 --> 00:00:05,000\nNext stop:\nthe museum of lost umbrellas.\n\n3\n00:00:05,250 --> 00:00:09,125\nHas anyone seen a yellow one\nwith a wooden handle?\n\n4\n00:00:09,300 --> 00:00:11,000\nIt's right behind you.\n\n5\n00:00:11,240 --> 00:00:14,750\nWait, that's the one I lost in 2007.\n\n6\n00:00:15,000 --> 00:00:16,300\n[doors close]\n\n7\n00:00:16,450 --> 00:00:17,250\nKeep it.",
+  "parcel": "1\n00:00:55,075 --> 00:00:56,245\n[scanner beeps]\n\n2\n00:00:56,400 --> 00:00:59,625\nIs that parcel 402 or parcel 420?\n\n3\n00:00:59,625 --> 00:01:03,250\nCheck the green label and\nput it on shelf B12.\n\n4\n00:01:03,500 --> 00:01:05,850\nNo, no, the other green label.\n\n5\n00:01:06,080 --> 00:01:07,340\n[paper tears]\n\n6\n00:01:07,400 --> 00:01:10,150\nThe café paid $7.50 for shipping.\n\n7\n00:01:10,500 --> 00:01:11,400\nTwice."
+};
+const $=id=>document.getElementById(id);
+const source=$('source'), position=$('position'), video=$('video'), play=$('play');
+let sample, cues=[], elapsed=0, start=0, stop=1, frame=0, origin=0, objectURL='';
+const stamp=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9]),([0-9]{3})$/;
+function seconds(s){
+  const m=stamp.exec(s);
+  if(!m) return NaN;
+  return +m[1]*3600 + +m[2]*60 + +m[3] + +m[4]/1000;
+}
+function readCues(text){
+  return text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim().split(/\n\n+/).map((block,i)=>{
+    const [n,times='',...lines]=block.split('\n');
+    const [a,b,...extra]=times.split(' --> ');
+    const from=seconds(a), to=seconds(b);
+    const problems=[];
+    if(String(i+1)!==n) problems.push('number');
+    if(!(to>from)||extra.length) problems.push('time range');
+    if(!lines.length||lines.some(l=>!l.trim()))problems.push('empty text');
+    if(problems.length) throw Error('Check cue '+(i+1)+' for '+problems.join(', ')+'.');
+    return {from,to,lines};
+  });
+}
+function clock(t){
+  const ms=Math.round(t*1000);
+  const pad=n=>String(Math.floor(n)).padStart(2,'0');
+  return (ms>=3600000?pad(ms/3600000)+':':'')+pad(ms/60000%60)+':'+pad(ms/1000%60)+'.'+String(ms%1000).padStart(3,'0');
+}
+function alertText(msg,bad=true){
+  $('status').textContent=msg;
+  $('status').classList.toggle('issue',bad);
+}
+function draw(){
+  position.value=elapsed;
+  $('time').textContent=clock(elapsed);
+  const on=cues.findIndex(c=>elapsed>=c.from && elapsed<c.to);
+  $('caption').textContent=on<0?'':cues[on].lines.join('\n');
+  $('count').textContent=on<0?'— / '+cues.length:(on+1)+' / '+cues.length;
+  Array.from($('rail').children).forEach((b,i)=>b.setAttribute('aria-current',i===on?'true':'false'));
+}
+function pause(){
+  cancelAnimationFrame(frame); frame=0;
+  video.pause(); play.textContent='Play';
+}
+function jump(t){
+  pause(); elapsed=Math.max(start,Math.min(stop,t));
+  if(objectURL && Number.isFinite(video.duration))video.currentTime=elapsed;
+  draw();
+}
+function advance(){
+  elapsed=objectURL ? video.currentTime : (performance.now()-origin)/1000;
+  if(elapsed>=stop||objectURL&&video.ended){jump(stop);return}
+  draw();
+  frame=requestAnimationFrame(advance);
+}
+play.onclick=async()=>{
+  if(frame){pause();return}
+  if(elapsed>=stop)jump(start);
+  if(objectURL){
+    try{await video.play()}catch{alertText('Cannot play this file. Try a browser-compatible video.');return}
+  }
+  origin=performance.now()-elapsed*1000;
+  play.textContent='Pause'; frame=requestAnimationFrame(advance);
+};
+position.oninput=()=>jump(+position.value);
+$('last').onclick=()=>jump(cues.at(-1).from);
+function refresh(keepPosition=false){
+  pause();
+  $('rail').replaceChildren();
+  cues=[];
+  try{
+    const parsed=readCues(source.value);
+    const warnings=[];
+    parsed.forEach(({from,to,lines},i)=>{
+      if(i && from<parsed[i-1].to)throw Error('Cue '+(i+1)+' overlaps the previous cue.');
+      if(lines.length>2||lines.some(l=>Array.from(l).length>36))warnings.push('wrap cue '+(i+1));
+      if(Array.from(lines.join(' ')).length>17*(to-from)+1e-7)warnings.push('slow cue '+(i+1));
+    });
+    cues=parsed;
+    const last=parsed.at(-1).to;
+    const ready=objectURL && Number.isFinite(video.duration);
+    if(ready&&last>video.duration+.001)warnings.push('last cue ends after the video');
+    start=ready?0:Math.max(0,cues[0].from-.5);
+    stop=ready?video.duration:last;
+    position.min=start; position.max=stop;
+    cues.forEach(({from,to,lines},i)=>{
+      const b=document.createElement('button');
+      b.textContent=i+1; b.title=clock(from)+' · '+lines.join(' ');
+      b.setAttribute('aria-label','Go to cue '+(i+1));
+      b.style.left=100*(from-start)/(stop-start)+'%';
+      b.style.width=100*(Math.min(to,stop)-from)/(stop-start)+'%';
+      b.hidden=from>=stop;
+      b.onclick=()=>jump(from); $('rail').append(b);
+    });
+    const msg=cues.length+' cues · Ends at '+clock(last)+'. ';
+    alertText(msg+(warnings.length?'Review '+warnings.join(', ')+'.':'Within two lines of 36 characters and 17 characters per second.'),!!warnings.length);
+    jump(keepPosition===true ? elapsed : start);
+  }catch(e){
+    $('rail').replaceChildren();cues=[];elapsed=0;draw();alertText(e.message);
+  }
+  for(const control of [play,$('save'),$('last'),position])control.disabled=!cues.length;
+}
+function select(name,keepPosition=false){
+  sample=name;
+  for(const id of Object.keys(samples))$(id).classList.toggle('active',name===id);
+  if(name){
+    $('station').toggleAttribute('hidden',name==='parcel');
+    $('box').toggleAttribute('hidden',name!=='parcel');
+    source.value=samples[name];
+  }
+  refresh(keepPosition);
+}
+for(const name of Object.keys(samples))$(name).onclick=()=>select(name);
+source.oninput=()=>select(null,true);
+$('loadText').onchange=async e=>{
+  const f=e.target.files[0];
+  if(f){source.value=await f.text();select(null)}
+  e.target.value='';
+};
+function removeVideo(){
+  pause();video.removeAttribute('src');video.load();
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  objectURL='';video.hidden=true;$('remove').hidden=true;
+  $('art').removeAttribute('hidden');
+  refresh();
+}
+$('remove').onclick=removeVideo;
+$('loadVideo').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  removeVideo();
+  objectURL=URL.createObjectURL(file);video.src=objectURL;
+  video.hidden=false;$('remove').hidden=false;$('art').setAttribute('hidden','');
+  e.target.value='';
+};
+video.onloadedmetadata=refresh;
+video.onerror=()=>{removeVideo();alertText('That video did not open. Try a different file.')};
+$('save').onclick=()=>{
+  const a=document.createElement('a');
+  const blob=new Blob([source.value.trim().replace(/\r?\n/g,'\r\n')+'\r\n'],{type:'application/x-subrip;charset=utf-8'});
+  a.href=URL.createObjectURL(blob); a.download=(sample||'captions')+'.srt'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+select('umbrella');
+</script>
+</html>

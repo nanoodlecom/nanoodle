@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 160,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Peekaboo in seven frames\n\nMake two looping GIFs with the same cast and compare their timing.\n\nStart with Peekaboo prompt. Look for a clear rise and fall, a steady container and a smooth return to the start."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "idea",
+      "type": "text",
+      "x": 40,
+      "y": 530,
+      "w": 340,
+      "name": "Peekaboo prompt",
+      "fields": {
+        "text": "Seven-frame looping sticker of one orange fox with pointed ears playing peekaboo in a teal mug. The large plain ceramic mug fills the lower half, fixed in exactly the same spot and size in every frame. 1. Mug alone, fox fully hidden inside. 2. Just ear tips. 3. Eyes peeking over the rim. 4. Full happy face and paws high above the rim. 5. Eyes at rim again. 6. Ear tips only. 7. Empty mug looks exactly like frame one. Fixed camera. Bold ink outlines, flat colors, pale cream background. No text, numbers or decorations."
+      }
+    },
+    {
+      "id": "flare",
+      "type": "image",
+      "x": 485,
+      "y": 40,
+      "w": 340,
+      "name": "Looping GIF · GPT Image 2.6 Flare (fast)",
+      "fields": {
+        "model": "gpt-image-2.6-flare",
+        "size": "960x960",
+        "modelOpts": {
+          "output_format": "gif",
+          "frame_count": 7,
+          "frame_duration_ms": 150,
+          "background": "opaque",
+          "quality": "medium"
+        }
+      }
+    },
+    {
+      "id": "sunburst",
+      "type": "image",
+      "x": 485,
+      "y": 510,
+      "w": 340,
+      "name": "Looping GIF · GPT Image 2.6 Sunburst (detailed)",
+      "fields": {
+        "model": "gpt-image-2.6-sunburst",
+        "size": "960x960",
+        "modelOpts": {
+          "output_format": "gif",
+          "frame_count": 7,
+          "frame_duration_ms": 150,
+          "background": "opaque",
+          "quality": "medium"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "flare",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "sunburst",
+        "port": "prompt"
+      }
+    }
+  ]
+}

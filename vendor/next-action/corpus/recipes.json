@@ -6,7 +6,7 @@
     {
       "id": "add-snow-to-a-clip",
       "slug": "add-snow-to-a-clip",
-      "title": "Add snow to a clip",
+      "title": "Make it snow at the tram stop",
       "sequence": [
         "text",
         "image",
@@ -40,15 +40,10 @@
     {
       "id": "blockout-to-shot",
       "slug": "blockout-to-shot",
-      "title": "Plan a shot before animating it",
+      "title": "Make a wind-up robot jump",
       "sequence": [
         "text",
         "text",
-        "llm",
-        "llm",
-        "llm",
-        "join",
-        "join",
         "text",
         "image",
         "edit",
@@ -56,8 +51,6 @@
       ],
       "multiset": {
         "text": 3,
-        "llm": 3,
-        "join": 2,
         "image": 1,
         "edit": 1,
         "ivideo": 1
@@ -249,7 +242,7 @@
     {
       "id": "grok-heygen-minimax-video-arena",
       "slug": "grok-heygen-minimax-video-arena",
-      "title": "Compare three video models",
+      "title": "Which balloon gets away?",
       "sequence": [
         "text",
         "tvideo",
@@ -393,45 +386,38 @@
     {
       "id": "one-photo-whole-campaign",
       "slug": "one-photo-whole-campaign",
-      "title": "Make a sale poster",
+      "title": "Turn a product photo into three ads",
       "sequence": [
         "upload",
-        "vision",
         "text",
-        "edit",
         "text",
-        "edit",
         "text",
+        "join",
+        "join",
         "edit",
-        "vision",
         "join",
+        "edit",
         "join",
-        "join",
-        "join",
-        "llm"
+        "edit"
       ],
       "multiset": {
         "upload": 1,
-        "vision": 2,
         "text": 3,
-        "edit": 3,
         "join": 4,
-        "llm": 1
+        "edit": 3
       }
     },
     {
       "id": "one-prompt-looping-gif",
       "slug": "one-prompt-looping-gif",
-      "title": "Compare two looping GIFs",
+      "title": "Peekaboo in seven frames",
       "sequence": [
         "text",
-        "llm",
         "image",
         "image"
       ],
       "multiset": {
         "text": 1,
-        "llm": 1,
         "image": 2
       }
     },

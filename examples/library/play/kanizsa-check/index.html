@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>The missing square · Nanoodle</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f3f0e8; color:#102755; font:1rem/1.45 system-ui,sans-serif }
+  main { max-width:39rem; margin:auto; padding:clamp(1rem,3vh,2rem) 1rem; text-align:center }
+  h1 { font:normal clamp(2rem,6vw,3.4rem)/1.05 Georgia,serif; margin:0; letter-spacing:-.035em }
+  p { margin:.65rem auto 1rem }
+  nav { display:flex; justify-content:center; gap:.4rem; flex-wrap:wrap }
+  nav button, label { position:relative; border:1px solid #b8bfcb; border-radius:2rem; padding:.55rem .85rem;
+    background:#fff; color:inherit; font:600 .9rem/1.4 system-ui,sans-serif; min-height:44px; cursor:pointer }
+  nav button:hover, label:hover, .active { border-color:#102755; background:#102755; color:#fff }
+  :focus-visible, label:focus-within { outline:3px solid #c05411; outline-offset:2px; z-index:1 }
+  input { position:absolute; width:1px; height:1px; opacity:0 }
+  section { display:grid; grid-template-columns:1fr 1fr; width:min(100%,58vh); max-width:35rem;
+    margin:1rem auto; overflow:hidden; background:white; box-shadow:0 .3rem 1rem #10275518 }
+  section button { position:relative; display:block; width:100%; aspect-ratio:1; border:0; background:white;
+    padding:0; overflow:hidden; cursor:pointer; outline-offset:-4px }
+  section button:focus-visible { outline-offset:-4px }
+  section span { position:absolute; inset:0; overflow:hidden;
+    transform-origin:var(--x, var(--pin)) var(--y, var(--pin)) }
+  section button:nth-child(even) { --x:calc(100% - var(--pin)) }
+  section button:nth-child(n+3) { --y:calc(100% - var(--pin)) }
+  img { position:absolute; width:200%; height:200%; top:0; left:0; pointer-events:none }
+  button:nth-child(even) img { left:-100% }
+  button:nth-child(n+3) img { top:-100% }
+  section button[aria-pressed=true] span { transform:rotate(180deg) }
+  #status { font-size:.9rem; min-height:1.45em; color:#405073 }
+  #shuffle { background:#ffce64; color:#102755; border-color:#edac35 }
+  #shuffle:hover { background:#ffc237 }
+</style>
+<main>
+  <h1>The missing square</h1>
+  <p>Tap any disk to turn it around. What happens to the white square?</p>
+  <nav aria-label="Choose a print">
+    <button data-file="night.webp" data-pin="58.6%" class="active" aria-pressed="true">Night</button>
+    <button data-file="small-orange.webp" data-pin="52.5%" aria-pressed="false">Orange</button>
+    <button data-file="fern.webp" data-pin="55.7%" aria-pressed="false">Fern</button>
+    <label>My print<input id="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  </nav>
+  <section aria-label="Four disks, each with a missing quarter">
+    <button aria-label="Turn top left" aria-pressed="false"><span><img alt=""></span></button>
+    <button aria-label="Turn top right" aria-pressed="false"><span><img alt=""></span></button>
+    <button aria-label="Turn bottom left" aria-pressed="false"><span><img alt=""></span></button>
+    <button aria-label="Turn bottom right" aria-pressed="false"><span><img alt=""></span></button>
+  </section>
+  <nav aria-label="Change all four disks">
+    <button id="shuffle">Turn all outward</button>
+    <button id="reset">Restore the print</button>
+  </nav>
+  <p id="status" role="status">Choose a square PNG, JPEG or WebP to try your own print locally.</p>
+</main>
+<script>
+  // Read the selected PNG, JPEG or WebP under the site's image policy.
+  function localImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reader.onabort = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  }
+  const disks = document.querySelectorAll('section button');
+  const samples = document.querySelectorAll('[data-file]');
+  const statusLine = document.querySelector('#status');
+  const upload = document.querySelector('#upload');
+  let choice = 0;
+  function turnAll(flipped) {
+    for (const disk of disks) disk.setAttribute('aria-pressed', flipped);
+  }
+  for (const disk of disks) {
+    disk.onclick = () => disk.setAttribute('aria-pressed', disk.getAttribute('aria-pressed') !== 'true');
+  }
+  document.querySelector('#shuffle').onclick = () => turnAll(true);
+  document.querySelector('#reset').onclick = () => turnAll(false);
+
+  async function show(sample, file) {
+    const id = ++choice;
+    if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      statusLine.textContent = 'Please choose a PNG, JPEG or WebP image.';
+      return;
+    }
+    try {
+      const src = file ? await localImage(file) : sample.dataset.file;
+      const check = new Image();
+      check.src = src;
+      await check.decode();
+      if (id !== choice) return;
+      if (check.naturalWidth !== check.naturalHeight) {
+        statusLine.textContent = 'Choose a square print so the disks stay round.';
+        return;
+      }
+      // The sample centers come from the disk bounds in measure.py.
+      // For a new print turn each quadrant around its own center.
+      document.querySelector('section').style.setProperty('--pin', sample?.dataset.pin || '50%');
+      for (const disk of disks) disk.querySelector('img').src = src;
+      for (const btn of samples) {
+        btn.classList.toggle('active', btn === sample);
+        btn.setAttribute('aria-pressed', btn === sample);
+      }
+      turnAll(false);
+      statusLine.textContent = file ? 'Your print stays on this device.' :
+        'Choose a square PNG, JPEG or WebP to try your own print locally.';
+    } catch {
+      if (id === choice) statusLine.textContent = file ? 'This picture could not be opened.' :
+        'Keep the sample WebP files next to this file or choose My print.';
+    }
+  }
+  upload.onchange = () => {
+    if (upload.files[0]) show(null, upload.files[0]);
+    upload.value = '';
+  };
+  for (const sample of samples) sample.onclick = () => show(sample);
+  show(samples[0]);
+</script>
+</html>

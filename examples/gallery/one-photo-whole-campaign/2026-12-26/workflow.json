@@ -1,0 +1,311 @@
+{
+ "v": 1,
+ "nid": 13,
+ "lid": 15,
+ "nodes": [
+  {
+   "id": "c-intent",
+   "type": "comment",
+   "name": "Start here",
+   "x": 40,
+   "y": 40,
+   "w": 330,
+   "fields": {
+    "color": "yellow",
+    "text": "Turn a product photo into three ads\n\nMake a square post, a wide banner and a portrait poster from one product photo and two lines of copy.\n\nStart with Product photo. Read every word, price and punctuation mark. Compare the logo and package edges with your original in all three sizes."
+   }
+  },
+  {
+   "id": "src",
+   "type": "upload",
+   "name": "Product photo",
+   "x": 438,
+   "y": 40,
+   "w": 324,
+   "fields": {
+    "image": ""
+   }
+  },
+  {
+   "id": "step1",
+   "type": "text",
+   "name": "Set design",
+   "x": 40,
+   "y": 460,
+   "w": 330,
+   "fields": {
+    "text": "Build a miniature ocean of sculpted teal paper waves on a bright golden sky. Low hard side light casts crisp shadows. Glossy commercial still life, warm highlights and deep teal shadows."
+   },
+   "sizes": {
+    "text": 180
+   }
+  },
+  {
+   "id": "step2",
+   "type": "text",
+   "name": "Props",
+   "x": 40,
+   "y": 940,
+   "w": 330,
+   "fields": {
+    "text": "Nestle a juicy cut yuzu, a long curling strip of orange peel and two glossy green leaves at the base."
+   },
+   "sizes": {
+    "text": 128
+   }
+  },
+  {
+   "id": "step3",
+   "type": "text",
+   "name": "Ad copy",
+   "x": 40,
+   "y": 1400,
+   "w": 330,
+   "fields": {
+    "text": "STEEP THE SUN.\n20% OFF"
+   },
+   "sizes": {
+    "text": 128
+   }
+  },
+  {
+   "id": "brief",
+   "type": "join",
+   "name": "Set and props",
+   "x": 438,
+   "y": 700,
+   "w": 324,
+   "fields": {
+    "sep": "\n"
+   }
+  },
+  {
+   "id": "copy1",
+   "type": "join",
+   "name": "Post layout",
+   "x": 842,
+   "y": 130,
+   "w": 348,
+   "fields": {
+    "sep": "\nA square social post. Center the product. Place the headline and offer above it. Use the entire original package from @Image1 once. Preserve its exact shape, colors, logo details and every letter of the label. Show its whole outline from top to base. Raise the product alone on a tall ivory display plinth. The props rest far below on the floor around the foot of the plinth. Leave the top of the plinth entirely empty except for the product. Set a bold, beautifully kerned headline and a smaller offer in a single contrasting ink, right down to every punctuation mark. Copy these two lines literally, including punctuation. No quotation marks, extra words or added marks.\n"
+   }
+  },
+  {
+   "id": "edit1",
+   "type": "edit",
+   "name": "Square post",
+   "x": 1280,
+   "y": 40,
+   "w": 352,
+   "fields": {
+    "model": "meta/muse-image-2",
+    "size": "1:1",
+    "prompt": ""
+   }
+  },
+  {
+   "id": "copy2",
+   "type": "join",
+   "name": "Banner layout",
+   "x": 842,
+   "y": 825,
+   "w": 348,
+   "fields": {
+    "sep": "\nA wide website banner. Put the product on the right, headline and offer on the left. Use the entire original package from @Image1 once. Preserve its exact shape, colors, logo details and every letter of the label. Show its whole outline from top to base. Raise the product alone on a tall ivory display plinth. The props rest far below on the floor around the foot of the plinth. Leave the top of the plinth entirely empty except for the product. Set a bold, beautifully kerned headline and a smaller offer in a single contrasting ink, right down to every punctuation mark. Copy these two lines literally, including punctuation. No quotation marks, extra words or added marks.\n"
+   }
+  },
+  {
+   "id": "edit2",
+   "type": "edit",
+   "name": "Wide banner",
+   "x": 1280,
+   "y": 735,
+   "w": 352,
+   "fields": {
+    "model": "meta/muse-image-2",
+    "size": "16:9",
+    "prompt": ""
+   }
+  },
+  {
+   "id": "copy3",
+   "type": "join",
+   "name": "Poster layout",
+   "x": 842,
+   "y": 1520,
+   "w": 348,
+   "fields": {
+    "sep": "\nA tall retail poster. Set the headline above the product, then the offer beneath the headline. Use the entire original package from @Image1 once. Preserve its exact shape, colors, logo details and every letter of the label. Show its whole outline from top to base. Raise the product alone on a tall ivory display plinth. The props rest far below on the floor around the foot of the plinth. Leave the top of the plinth entirely empty except for the product. Set a bold, beautifully kerned headline and a smaller offer in a single contrasting ink, right down to every punctuation mark. Copy these two lines literally, including punctuation. No quotation marks, extra words or added marks.\n"
+   }
+  },
+  {
+   "id": "edit3",
+   "type": "edit",
+   "name": "Portrait poster",
+   "x": 1280,
+   "y": 1430,
+   "w": 352,
+   "fields": {
+    "model": "meta/muse-image-2",
+    "size": "2:3",
+    "prompt": ""
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "step1",
+    "port": "text"
+   },
+   "to": {
+    "node": "brief",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "step2",
+    "port": "text"
+   },
+   "to": {
+    "node": "brief",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "brief",
+    "port": "text"
+   },
+   "to": {
+    "node": "copy1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "step3",
+    "port": "text"
+   },
+   "to": {
+    "node": "copy1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "copy1",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "src",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit1",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "brief",
+    "port": "text"
+   },
+   "to": {
+    "node": "copy2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "step3",
+    "port": "text"
+   },
+   "to": {
+    "node": "copy2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "copy2",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "src",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "brief",
+    "port": "text"
+   },
+   "to": {
+    "node": "copy3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "step3",
+    "port": "text"
+   },
+   "to": {
+    "node": "copy3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "copy3",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "src",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit3",
+    "port": "image"
+   }
+  }
+ ]
+}

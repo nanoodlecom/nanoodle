@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-// Leftover featured-arena identity after #682 / #684.
-// Those PRs already lock shelf membership, arena width, "same brief /
-// different models", and capability fixtures. This file pins the leftover
-// spend contract those checks never hit: the exact catalog ids and the
-// cheap demo knobs. Swapping Grok Lite for the full Grok, or lifting
-// 5s/480p to 15s/1080p, would still pass the width/comparison toys while
-// the Examples shelf billed a different run. Offline, zero API spend.
-// New file so it does not collide with check-example-results.
+// Pin each arena's scene, catalog IDs and demo settings. The gallery spend
+// check separately verifies the billed steps, wiring and editor/download match.
 import { parseExamples } from "./check-example-models.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,10 +24,6 @@ function example(slug) {
 
 function modelNodes(ex) {
   return (ex.graph.nodes || []).filter((n) => n.fields && n.fields.model);
-}
-
-function byModel(ex, id) {
-  return modelNodes(ex).find((n) => n.fields.model === id);
 }
 
 function sameSet(actual, expected) {
@@ -63,32 +53,35 @@ function sameSet(actual, expected) {
   }
 }
 
-{
-  const ex = example("grok-heygen-minimax-video-arena");
-  if (ex) {
-    const ids = modelNodes(ex).map((n) => n.fields.model);
-    const want = [
-      "grok-imagine-video-1.5-lite",
-      "heygen/heygen-video-1",
-      "minimax-h3",
-    ];
-    if (!sameSet(ids, want))
-      fail("video arena ids drifted: " + ids.join(", "));
-    else if (modelNodes(ex).some((n) => n.type !== "tvideo"))
-      fail("video arena must stay text-to-video");
-    else ok("video arena keeps Grok Lite / HeyGen / H3");
-
-    const grok = byModel(ex, "grok-imagine-video-1.5-lite");
-    const hey = byModel(ex, "heygen/heygen-video-1");
-    const h3 = byModel(ex, "minimax-h3");
-    if (!grok || grok.fields.duration !== "5" || grok.fields.resolution !== "480p")
-      fail("Grok Lite demo must stay 5s 480p, got " + JSON.stringify(grok && grok.fields));
-    else if (!hey || hey.fields.duration !== "5" || hey.fields.resolution !== "480p")
-      fail("HeyGen demo must stay 5s 480p, got " + JSON.stringify(hey && hey.fields));
-    else if (!h3 || h3.fields.duration !== "5")
-      fail("H3 demo must stay 5s, got " + JSON.stringify(h3 && h3.fields));
-    else ok("video arena keeps the cheap 5s demo knobs");
+function checkVideoArena(ex, earlier) {
+  const label = earlier ? "earlier ramen arena" : "balloon arena";
+  const models = modelNodes(ex);
+  const ids = models.map(n => n.fields.model);
+  const want = [
+    "grok-imagine-video-1.5-lite",
+    "heygen/heygen-video-1",
+    earlier ? "minimax-h3" : "minimax/h3-max-turbo",
+  ];
+  if (!sameSet(ids, want)) return fail(label + " ids drifted: " + ids.join(", "));
+  for (const { type, fields } of models) {
+    // Original H3 used its default resolution. Turbo must explicitly request 480p.
+    const resolution = fields.model === "minimax-h3" ? undefined : "480p";
+    if (type !== "tvideo" || fields.duration !== "5" || fields.resolution !== resolution || fields.aspect !== "16:9")
+      return fail(label + " changed video settings: " + JSON.stringify(fields));
   }
+  const briefs = ex.graph.nodes.filter(n => n.type === "text");
+  const subject = earlier ? [/ramen/i] : [/balloon/i, /\bred\b/i, /\bblue\b/i];
+  if (briefs.length !== 1 || !subject.every(re => re.test(briefs[0].fields.text)) || models.some(n => n.fields.prompt))
+    return fail(label + " must use one shared scene without per-model prompts");
+  ok(label + " keeps one scene, three models and the reviewed five-second settings");
+}
+
+{
+  const slug = "grok-heygen-minimax-video-arena";
+  const current = example(slug);
+  if (current) checkVideoArena(current, false);
+  const file = join(ROOT, "examples/gallery", slug, "workflow.json");
+  checkVideoArena({ graph: JSON.parse(readFileSync(file, "utf8")) }, true);
 }
 
 if (failed) {

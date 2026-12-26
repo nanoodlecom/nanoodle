@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Twin Tides · The two-chest challenge</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#092e3d; --teal:#006655; --line:#c4cdc4; --paper:#fffdf6 }
+body { margin:0; color:var(--ink); font:16px/1.46 system-ui,sans-serif; background:#f7f4e9 }
+main { max-width:1220px; margin:auto; padding:26px 30px 38px }
+h1,h2,p { margin:0 }
+header,.row,.switch { display:flex; align-items:center; gap:12px }
+header { justify-content:space-between; flex-wrap:wrap; margin-bottom:21px }
+h1 { font:bold italic clamp(40px,5vw,62px)/1 Georgia,serif; letter-spacing:-2px }
+h1 span { color:var(--teal) }
+header p { margin-top:9px; color:#3c595d }
+button,input,select { font:inherit; color:inherit; min-width:0 }
+button,select { padding:10px 14px; border:1px solid #aebeb8; border-radius:12px;
+  background:var(--paper); cursor:pointer; font-weight:650; min-height:44px }
+button:disabled { cursor:default; opacity:.55 }
+button:hover:enabled,select:hover { border-color:var(--teal) }
+:focus-visible { outline:3px solid #b75925; outline-offset:3px }
+.grid { display:grid; grid-template-columns:minmax(0,1fr) 338px; gap:20px; align-items:start }
+.chart { position:relative; overflow:hidden; background:var(--ink); border-radius:16px }
+canvas { display:block; max-width:100%; width:100%; height:auto }
+.hit { position:absolute; border:0; background:none; padding:0; border-radius:23%;
+  width:30%; height:38%; transform:translate(-50%,-50%); color:transparent }
+.hit:hover:enabled,.hit:focus-visible { outline:2px dotted #fff7cf }
+.hit[aria-pressed="true"] { outline:2px dashed #fcecae; background:#ffe9b30d }
+.hit span { position:absolute; top:2%; left:3%; display:grid; place-items:center; color:var(--ink);
+  background:#fff4d0; box-shadow:0 0 0 3px var(--ink); border-radius:50%; font-weight:850;
+  width:clamp(23px,3vw,34px); aspect-ratio:1 }
+.switch { margin-top:11px; justify-content:space-between; flex-wrap:wrap }
+.switch button[aria-pressed="true"] { background:var(--ink); color:#fff6d7; border-color:var(--ink) }
+.switch .row { gap:6px }
+.panel { background:var(--paper); border:1px solid var(--line); border-radius:17px; padding:20px }
+h2 { font:700 25px/1.15 Georgia,serif; margin-bottom:9px }
+.explain { color:#3c595d; font-size:15px }
+.turn { margin-top:15px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:#f5f7ed }
+.turn .row { justify-content:space-between; gap:6px; font-size:15px; font-weight:650 }
+.turn output { color:var(--teal); font-weight:800 }
+.turn input { display:block; width:100%; margin:5px 0 0; accent-color:var(--teal); height:23px; cursor:pointer }
+.moves { display:flex; gap:9px; margin:16px 0 0 }
+#score { background:var(--teal); border-color:var(--teal); color:#fff; flex:1 }
+#score:hover:enabled { background:#005143 }
+#result { margin-top:15px }
+#result strong { font:bold 22px/1.25 Georgia,serif; display:block; margin-bottom:6px }
+#result[data-pass=yes] strong { color:var(--teal) }
+#rival,#friends { margin-top:20px; padding-top:16px; border-top:1px solid var(--line) }
+summary { cursor:pointer; font-weight:750 }
+details p { font-size:15px; margin-top:9px; color:#3c595d }
+details input { display:block; width:100%; background:white; padding:9px; margin-top:10px;
+  border:1px solid #9dacaa; border-radius:8px }
+#friends .row { margin-top:10px }
+#friends input { flex:1; margin:0 }
+#comparison { margin-top:7px }
+.small { font-size:14px; color:#405c63; margin:13px 0 0 }
+@media(max-width:970px) {
+  .grid { grid-template-columns:minmax(0,1fr) 291px; gap:14px }
+  main { padding:19px }
+  .panel { padding:16px }
+  .row { gap:8px }
+  button,select { padding:9px 10px }
+}
+@media(max-width:810px) {
+  .grid { display:block }
+  main { padding:16px 12px 28px; max-width:680px }
+  .panel { margin-top:14px }
+  header { margin-bottom:12px }
+  header p { margin-top:5px; font-size:15px }
+  .turn { padding:9px 12px; margin-top:10px }
+  .switch { gap:6px }
+  .switch button { font-size:14px }
+}
+@media(max-width:420px) {
+  .switch button { padding:8px; font-size:13px }
+  .row { gap:6px }
+  .panel { padding:14px }
+}
+</style>
+<main>
+  <header>
+    <div>
+      <h1>Twin <span>Tides</span></h1>
+      <p>Two stops, one rising sea. Can you bring home the most gold?</p>
+    </div>
+    <div class="row">
+      <select id="board" aria-label="Choose an island map"></select>
+      <button id="shuffle">New map</button>
+    </div>
+  </header>
+  <div class="grid">
+    <section aria-label="Treasure map">
+      <div class="chart" id="chart">
+        <canvas id="art" width="1140" height="806" aria-hidden="true"></canvas>
+      </div>
+      <div class="switch">
+        <div class="row" role="group" aria-label="See what floods at each tide">
+          <button id="full" aria-pressed="true">Full map</button>
+          <button id="first" aria-pressed="false"></button>
+          <button id="second" aria-pressed="false"></button>
+        </div>
+        <button id="save">Save PNG</button>
+      </div>
+      <p class="small" id="water" aria-live="polite"></p>
+    </section>
+    <section class="panel" aria-label="Choose a route">
+      <h2>Pick two islands</h2>
+      <p class="explain">Tap one island for each stop, in order. Count the colored bands up to its summit. To land, the height must be <strong>above</strong> that turn’s tide.</p>
+      <div class="turn">
+        <div class="row"><label for="low">First tide <b id="lo"></b></label><output id="one" aria-live="polite"></output></div>
+        <input type="range" id="low" min="0" max="3" step="1" value="2">
+      </div>
+      <div class="turn">
+        <div class="row"><label for="high">Second tide <b id="hi"></b></label><output id="two" aria-live="polite"></output></div>
+        <input type="range" id="high" min="1" max="4" step="1" value="3">
+      </div>
+      <div class="moves"><button id="score" disabled>Count my gold</button><button id="reset">Reset</button></div>
+      <div id="result" role="status"></div>
+      <details id="rival">
+        <summary>Race the Nanoodle captain</summary>
+        <p>Save the PNG. In the contour-check recipe, upload it to <b>Treasure map</b> and set <b>Tides</b> to <strong id="levels"></strong>. A run uses model credit.</p>
+        <p>After your two picks, paste the rival’s first line below. The game checks both routes on your device.</p>
+        <input id="opponent" placeholder="Captain’s first line" aria-label="Rival captain’s first line" autocomplete="off" maxlength="125">
+        <div id="comparison" role="status"></div>
+      </details>
+      <details id="friends">
+        <summary>Challenge a friend</summary>
+        <p>Choose <b>New map</b> and send your friend the reef number and both tides. To replay, enter the number here and set the sliders.</p>
+        <form class="row" id="find">
+          <input id="reef" type="number" min="0" max="99999" required step="1" placeholder="Reef number" aria-label="Reef number from 0 to 99999" autocomplete="off">
+          <button>Open reef</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</main>
+<script>
+'use strict'
+const charts = [
+  { name: 'Moth Bay', seed: 732, tides: [2, 3], hills: [[2,90],[5,64],[1,78],[4,31],[3,47],[3,25]] },
+  { name: 'Kite Shoals', seed: 514, tides: [3, 4], hills: [[5,23],[3,78],[4,53],[2,29],[5,91],[1,94]] },
+  { name: 'Glass Keys', seed: 249, tides: [1, 4], hills: [[4,53],[1,82],[2,77],[5,44],[3,93],[4,38]] },
+  { name: 'Kelp Gate', seed: 116, tides: [2, 3], hills: [[3,37],[4,72],[5,69],[4,62],[2,85],[1,94]] }
+]
+const letters = 'ABCDEF'
+const levels = ['#12475b','#f5cb78','#91c778','#29a497','#5386d5','#b38bdf']
+const ink = '#082f40', paper = '#fff3ce', gold = '#ffd379'
+const W = 1140, H = 806, pi = Math.PI
+const cx = i => 202 + (i % 3) * 368
+const cy = i => i < 3 ? 266 : 586
+function dice(seed) {
+  let n = seed
+  return () => ((n = (Math.imul(n,1664525) + 1013904223) >>> 0) / 4294967296)
+}
+function draw(canvas, board, tide = 0) {
+  const ctx = canvas.getContext('2d')
+  const rand = dice(board.seed)
+  const text = (s,x,y,font,color=paper,align='center') => {
+    ctx.font=font; ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='middle'
+    ctx.fillText(s,x,y)
+  }
+  const rectangle = (x,y,w,h,r,color,stroke='',width=1) => {
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,r)
+    if (color) { ctx.fillStyle=color; ctx.fill() }
+    if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=width; ctx.stroke() }
+  }
+  const line = (x,y,X,Y,c,w=1) => {
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(X,Y)
+    ctx.strokeStyle=c; ctx.lineWidth=w; ctx.stroke()
+  }
+  const disk = (x,y,r,c) => {
+    ctx.beginPath(); ctx.arc(x,y,r,0,pi*2); ctx.fillStyle=c; ctx.fill()
+  }
+  const star = (x,y,r,c,n=4) => {
+    ctx.beginPath()
+    for(let k=0;k<2*n;k++) {
+      const a = k*pi/n-pi/2, R = k%2 ? .39*r : r
+      ctx.lineTo(x + R*Math.cos(a),y + R*Math.sin(a))
+    }
+    ctx.closePath(); ctx.fillStyle=c; ctx.fill()
+  }
+  const wave = (x,y,w) => {
+    ctx.beginPath(); ctx.moveTo(x-w,y)
+    ctx.bezierCurveTo(x-w/2,y-7,x+w/2,y+7,x+w,y)
+    ctx.strokeStyle='#318194'; ctx.lineWidth=1.5; ctx.stroke()
+  }
+  // A printed sea chart, with an original compass rose and a height key.
+  rectangle(0,0,W,H,0,ink)
+  rectangle(10,10,W-20,H-20,18,levels[0],'#dab67b',2)
+  for (let j=0;j<245;j++) {
+    const x=42+rand()*(W-84), y=135+rand()*(H-176)
+    if(j%8===0) { star(x,y,rand()*4+3,'#67a3ac') }
+    else { wave(x,y,7+rand()*13) }
+  }
+  rectangle(18,18,W-36,94,13,ink)
+  line(27,116,W-27,116,'#cdae7d',1.5)
+  disk(74,65,29,'#2a7180'); disk(74,65,27,ink)
+  star(74,65,36,gold); star(74,65,22,'#67a3ac',8); disk(74,65,6,paper)
+  text(board.name,134,64,'bold italic 55px Georgia, serif',paper,'left')
+  text('HEIGHT',629,66,'bold 24px Arial, sans-serif',paper,'right')
+  for(let i=1;i<=5;i++) {
+    const x=596+i*90
+    rectangle(x-34,38,68,53,13,levels[i])
+    text(i,x,66,'bold 35px Arial, sans-serif','#062839')
+  }
+  // Every nested contour raises its island by one step. The game floods
+  // whole terraces from the outside in, keeping each summit in place.
+  for (let i=0;i<6;i++) {
+    const [height,coins]=board.hills[i]
+    const x=cx(i), y=cy(i)
+    const phi=rand()*pi, theta=rand()*pi, drift=rand()*pi*2
+    const ring = scale => {
+      ctx.beginPath()
+      for(let k=0;k<160;k++){
+        const a=pi*k/80
+        const r=1+.089*Math.sin(3*a+phi)+.071*Math.sin(5*a+theta)+.033*Math.sin(8*a+drift)
+        ctx.lineTo(x+scale*133*r*Math.cos(a), y+scale*99*r*Math.sin(a))
+      }
+      ctx.closePath()
+    }
+    const remaining = Math.max(0,height-tide)
+    for (let k=0;k<2;k++) {
+      ring((remaining ? 1-.162*tide : .56) + .095*(2-k))
+      ctx.strokeStyle = remaining ? (k ? '#82c3c1' : '#368195') : '#427a8f'
+      ctx.lineWidth=k ? 2 : 1.4; ctx.stroke()
+    }
+    for(let k=tide;k<height;k++) {
+      ring(1-.162*k)
+      ctx.fillStyle=levels[k+1]; ctx.fill()
+      ctx.strokeStyle='#263d49'; ctx.lineWidth=3; ctx.stroke()
+    }
+    if(!remaining) {
+      for(let j=-1;j<=1;j++) wave(x,y+j*16,35)
+    }
+    const base=y+151
+    rectangle(x-90,base-29,180,58,26,ink,remaining ? '#f9d99a' : '#69929f',2)
+    text(letters[i],x-54,base+2,'bold 38px Arial, sans-serif',remaining ? paper : '#82a6ae')
+    line(x-25,base-18,x-25,base+18,'#6597a0',2)
+    disk(x+1,base,15,remaining ? gold : '#658995')
+    star(x+1,base,10,ink,5)
+    text(coins,x+50,base+2,'bold 36px Arial, sans-serif',remaining ? gold : '#82a6ae')
+  }
+}
+
+const ui = id => document.getElementById(id)
+let board, stops=[], tides, view=0, scored=false
+const beats = (i,t) => board.hills[i][0] > t
+const price = i => board.hills[i][1]
+const pair = p => letters[p[0]]+' then '+letters[p[1]]
+function worth(p) {
+  if (p[0]===p[1] || !beats(p[0],tides[0]) || !beats(p[1],tides[1])) return 0
+  return price(p[0])+price(p[1])
+}
+function bestPair() {
+  let best=[0,0]
+  for (let a=0;a<6;a++) for (let b=0;b<6;b++) {
+    if (worth([a,b])>worth(best)) best=[a,b]
+  }
+  return best
+}
+function compare() {
+  const out=ui('comparison')
+  const line=ui('opponent').value.trim()
+  out.textContent=''
+  if (!line) return
+  if (!scored) { out.textContent='Count your gold first.'; return }
+  const match=/^([a-f])\s+then\s+([a-f])\s*=\s*(\d+)\s+coins\.?$/i.exec(line)
+  if (!match) { out.textContent='Paste the line with both letters and the coin total.'; return }
+  const rival=match.slice(1,3).map(s=>letters.indexOf(s.toUpperCase()))
+  const gold=worth(rival), own=worth(stops)
+  const delta=own-gold
+  const start=gold===0 ? 'The rival cannot land twice. ' :
+    gold!==Number(match[3]) ? 'The rival’s sum was off. ' : ''
+  out.textContent=start+'You got '+own+' coins. The rival got '+gold+'. '+
+    (delta>0 ? 'You win by '+delta+'!' : delta===0 ? 'A draw!' : 'The rival wins by '+(-delta)+'.')
+}
+function update() {
+  const result=ui('result')
+  for (let t=0;t<2;t++) {
+    const value=tides[t], index=stops[t]
+    ui(t?'hi':'lo').textContent=value
+    ui(t?'second':'first').textContent='Tide '+value
+    ui(t?'two':'one').textContent=index===undefined ? 'Choose an island' : letters[index]+' · '+price(index)+' coins'
+  }
+  ui('levels').textContent=tides.join(' then ')
+  ui('score').disabled=stops.length!==2
+  for (const [i,btn] of Array.from(document.querySelectorAll('.hit')).entries()) {
+    const n=stops.indexOf(i)
+    btn.setAttribute('aria-pressed',String(n>=0))
+    btn.setAttribute('aria-label','Island '+letters[i]+', height '+board.hills[i][0]+', '+price(i)+' coins'+(n>=0?', pick '+(n+1):''))
+    btn.replaceChildren()
+    if (n>=0) {
+      const mark=document.createElement('span')
+      mark.textContent=n+1
+      btn.append(mark)
+    }
+  }
+  draw(ui('art'),board,view===0 ? 0 : tides[view-1])
+  ;['full','first','second'].forEach((id,i)=>ui(id).setAttribute('aria-pressed',String(i===view)))
+  ui('water').textContent=view===0 ?
+    'The star shows each chest’s value. Try a tide button to see which islands disappear.' :
+    'At tide '+tides[view-1]+', only islands above level '+tides[view-1]+' are dry. Full map restores all bands.'
+  result.replaceChildren()
+  if (scored) {
+    const total=worth(stops), best=bestPair(), maximum=worth(best)
+    const title=document.createElement('strong')
+    const fail=stops.findIndex((i,t)=>!beats(i,tides[t]))
+    title.textContent=total+' coins'+(total===maximum?' · Best haul!':'')
+    const detail=document.createElement('p')
+    let text=''
+    if (fail>=0) {
+      const i=stops[fail]
+      text=letters[i]+' floods at height '+board.hills[i][0]+'. Your tide was '+tides[fail]+'. Both landings must be dry. '
+    } else if (!beats(stops[0],tides[1])) {
+      text=letters[stops[0]]+' would have flooded by your second stop. '
+    } else {
+      text='Both chests stayed dry through the second tide. '
+    }
+    detail.textContent=text+(total===maximum ?
+      price(stops[0])+' + '+price(stops[1])+' = '+total+'.' : 'Try '+pair(best)+' for '+maximum+' coins.')
+    result.dataset.pass=total===maximum?'yes':'no'
+    result.append(title,detail)
+  }
+  compare()
+}
+function selectIsland(i) {
+  if (scored) stops=[]
+  scored=false
+  const old=stops.indexOf(i)
+  if (old>=0) stops.splice(old,1)
+  else if (stops.length<2) stops.push(i)
+  else stops[1]=i
+  update()
+}
+function selectBoard(b) {
+  board=b; stops=[]; scored=false; view=0
+  tides=board.tides.slice()
+  ui('low').value=tides[0]; ui('high').value=tides[1]
+  ui('opponent').value=''
+  update()
+}
+function moveTide(i) {
+  const a=+ui('low').value, b=+ui('high').value
+  tides=i===0 ? [a,Math.max(a+1,b)] : [Math.min(b-1,a),b]
+  ui('low').value=tides[0]; ui('high').value=tides[1]
+  view=i+1; scored=false; ui('opponent').value=''
+  update()
+}
+function reef(seed) {
+  const r=dice(seed)
+  const heights=[1,2,3,4,5,2+Math.floor(4*r())]
+  const coins=Array.from({length:89},(_,i)=>i+11)
+  const take=pool=>pool.splice(Math.floor(r()*pool.length),1)[0]
+  return {seed,name:'Reef '+seed,tides:tides.slice(), hills:Array.from(letters,()=>[take(heights),take(coins)])}
+}
+for(let i=0;i<6;i++) {
+  const hit=document.createElement('button')
+  hit.className='hit'
+  hit.style.left=100*cx(i)/W+'%'; hit.style.top=100*(cy(i)+34)/H+'%'
+  hit.onclick=()=>selectIsland(i)
+  ui('chart').append(hit)
+}
+charts.forEach((b,i)=>ui('board').add(new Option(b.name,i)))
+ui('board').onchange=()=>selectBoard(charts[+ui('board').value])
+function openReef(seed) {
+  const b=reef(seed)
+  ui('reef').value=seed
+  charts[4]=b
+  ui('board').options[4]=new Option(b.name,4)
+  ui('board').value='4'
+  selectBoard(b)
+}
+ui('shuffle').onclick=()=>openReef(Math.floor(Math.random()*100000))
+ui('find').onsubmit=event=>{
+  event.preventDefault()
+  openReef(ui('reef').valueAsNumber)
+}
+ui('low').oninput=()=>moveTide(0)
+ui('high').oninput=()=>moveTide(1)
+;['full','first','second'].forEach((id,i)=>ui(id).onclick=()=>{view=i; update()})
+ui('reset').onclick=()=>{stops=[]; view=0; scored=false; update()}
+ui('score').onclick=()=>{scored=true; view=2; update()}
+ui('opponent').oninput=compare
+ui('save').onclick=()=>{
+  const full=document.createElement('canvas')
+  full.width=W; full.height=H
+  draw(full,board)
+  const a=document.createElement('a')
+  a.download=board.name.toLowerCase().replaceAll(' ','-')+'.png'
+  a.href=full.toDataURL('image/png')
+  a.click()
+}
+selectBoard(charts[0])
+
+</script>
+</html>

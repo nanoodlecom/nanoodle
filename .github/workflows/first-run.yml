@@ -28,6 +28,7 @@ on:
       - "scripts/check-example-models*.mjs"
       - "scripts/fixtures/example-catalogs.json"
       - "scripts/fixtures/earlier-guides.json"
+      - "scripts/fixtures/previous-*.json"
       - "scripts/lib/earlier-guides.mjs"
       - "scripts/fixtures/mcp/*.json"
       - "scripts/lib/mcp-workflows.mjs"
@@ -70,6 +71,7 @@ on:
       - "scripts/check-example-models*.mjs"
       - "scripts/fixtures/example-catalogs.json"
       - "scripts/fixtures/earlier-guides.json"
+      - "scripts/fixtures/previous-*.json"
       - "scripts/lib/earlier-guides.mjs"
       - "scripts/fixtures/mcp/*.json"
       - "scripts/lib/mcp-workflows.mjs"
@@ -160,6 +162,18 @@ jobs:
             /examples/library/*.json
             /examples/gallery/*/workflow.json
             /examples/gallery/*/alternates/*/workflow.json
+      # The link journey also opens the original arena's adapter controls.
+      - name: Read the next release of library downloads and model fixtures as data
+        if: matrix.group == 'files' || matrix.group == 'links'
+        uses: actions/checkout@v4
+        with:
+          ref: 5bd6f06971d73b61b3e0a5583940562027a6d920
+          path: previous-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/library/*.json
+            /scripts/fixtures/example-catalogs.json
       # These three jobs already install one browser each.
       - name: Check examples and field notes after a single online visit
         if: matrix.journey == 'recordings'
@@ -174,6 +188,7 @@ jobs:
       - name: Check desktop and phone journeys
         env:
           NANOODLE_EARLIER_EXAMPLES: ${{ matrix.group == 'files' && 'earlier-source/examples' || '' }}
+          NANOODLE_PREVIOUS_EXAMPLES: ${{ (matrix.group == 'files' || matrix.group == 'links') && 'previous-source/examples' || '' }}
           NANOODLE_TEST_GROUP: ${{ matrix.group == 'companions' && 'all' || matrix.group }}
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
           NANOODLE_SMOKE_ARTIFACTS: ${{ runner.temp }}/nanoodle-smoke-artifacts
