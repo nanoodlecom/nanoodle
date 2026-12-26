@@ -12,6 +12,10 @@ const expected = {
   'creator-ad': ['mix', 'creator', 'product'],
   'adetailer-finisher': ['pass2', 'pass1', 'src'],
   'room-point': ['place', 'room', 'objects'],
+  'try-it-on': ['vton', 'person', 'garment'],
+  'shrink-and-regrow': ['fix', 'regrow', 'paint'],
+  'red-pen-edit': ['execute', 'paint', 'annotate'],
+  'depth-restyle': [['restyle', 'paint', 'depth1'], ['fix', 'restyle', 'depth1']],
   // Two steps combine pictures here, and the second one starts from the first one's card.
   'stitched-holiday-cards': [['xmas', 'cloth', 'sky'], ['newyear', 'xmas', 'cloth', 'sky']],
 };
@@ -58,6 +62,13 @@ export function referencePictures(slug, graph, inputs = {}) {
     return uri;
   };
   const steps = plans.map(([mix, ...order]) => {
+    // Two depth maps can share a model and a prompt. Check the actual source
+    // of each wire even if the mock server returns identical bytes.
+    order.forEach((id, i) => {
+      const port = i ? 'image' + (i + 1) : 'image';
+      const wire = graph.links.find(l => l.to.node === mix && l.to.port === port);
+      assert.equal(wire?.from.node, id, slug + ' source for ' + mix + '.' + port);
+    });
     for (const id of order) if (!made.has(id)) made.set(id, picture(id));
     return { mix, order, pictures: order.map(id => made.get(id)) };
   });
@@ -67,8 +78,9 @@ export function referencePictures(slug, graph, inputs = {}) {
     image(body) {
       const mixing = steps.filter(s => body.model === node(s.mix).fields.model);
       if (mixing.length) {
-        // Steps that share a model are told apart by how many pictures they take.
-        const step = mixing.length > 1 ? mixing.find(s => s.order.length === body.imageDataUrl?.length) : mixing[0];
+        // The two depth edits both take two pictures but start from different ones.
+        const step = mixing.length > 1 ? mixing.find(s => s.order.length === body.imageDataUrl?.length &&
+          s.pictures[0] === body.imageDataUrl[0]) : mixing[0];
         assert.equal(body.imageDataUrl?.length, step?.order.length, 'wrong reference count');
         const { mix, order, pictures } = step;
         if (prompt(mix)) assert.equal(body.prompt, prompt(mix), 'lost mixing instructions');

@@ -42,6 +42,19 @@ const localInputs = new Map([
   ['examples/field-notes/media/64-enamel.png', 'image/png'],
 ]);
 
+// Clean voice opens a hosted recording. Point it and the original transcript
+// at the same test file, using this runner's own provider origin.
+export function replayUploads(graph, origin, uploads = {}) {
+  const result = { ...uploads };
+  for (const { from, to } of graph.links) {
+    if (to.port === 'audio' && graph.nodes.some(n => n.id === to.node && n.type === 'cleanvoice') &&
+        graph.nodes.some(n => n.id === from.node && n.type === 'aupload')) {
+      result[from.node] = origin + '/voice.wav';
+    }
+  }
+  return result;
+}
+
 function prepare(graph, origin, inline, uploads) {
   const copy = structuredClone(graph);
   const media = { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model' };
@@ -128,7 +141,7 @@ export async function replayRunners(graph, inline, expected, provider, uploads =
   assert(rust && existsSync(rust), 'Set NANOODLE_RS to a compiled nanoodle-rs binary');
   assert(existsSync(resolve(python, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to a nanoodle-py checkout');
   await withReplayServer(async ({ dir, origin, respond }) => {
-    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline, uploads)));
+    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline, replayUploads(graph, origin, uploads))));
     for (const language of ['Python', 'Rust']) {
       const calls = { models: [], heard: [] };
       respond(provider(calls, origin));
