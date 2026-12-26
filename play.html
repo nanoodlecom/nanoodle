@@ -19879,7 +19879,7 @@ function imgExtra(n){
       }
       if(pend && runKey) PENDING_AUDIO.delete(runKey);
       const payload = JSON.stringify(body);
-      if(new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error("request body is too large");   // a sound that fits alone may not fit beside a long text
+      if(payload.length*3 > MEDIA_INLINE_MAX && new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error("request body is too large");   // a sound that fits alone may not fit beside a long text
       const r = await send(NANOGPT + "/api/v1/audio/speech", {method:"POST", headers:authHeaders(), body:payload});
       if(!r.ok){
         const t = (await r.text()).slice(0,220);

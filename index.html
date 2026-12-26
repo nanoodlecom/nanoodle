@@ -19737,7 +19737,7 @@ const CTX = {
     }
     if(pend && runKey) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
     const payload = JSON.stringify(body);
-    if(new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error("request body is too large");   // a sound that fits alone may not fit beside a long text
+    if(payload.length*3 > MEDIA_INLINE_MAX && new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error("request body is too large");   // a sound that fits alone may not fit beside a long text
     const r = await fetch(`${NANOGPT}/api/v1/audio/speech`, {method:"POST", headers, body:payload, signal});
     if(!r.ok){
       flagAuth(r, headers["x-api-key"]);
