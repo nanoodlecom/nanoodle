@@ -1,6 +1,39 @@
 [
   {
     "date": "2026-12-26",
+    "text": "Which balloon gets away? Compare three videos, make it snow at a tram stop or play peekaboo with a fox. Five new gallery runs include the first attempts and fresh tests. You can also try eleven saved puzzles and tools without a key.",
+    "examples": [
+      {
+        "id": "grok-heygen-minimax-video-arena",
+        "title": "Which balloon gets away?"
+      },
+      {
+        "id": "add-snow-to-a-clip",
+        "title": "Make it snow at the tram stop"
+      },
+      {
+        "id": "one-prompt-looping-gif",
+        "title": "Peekaboo in seven frames"
+      },
+      {
+        "id": "blockout-to-shot",
+        "title": "Make a wind-up robot jump"
+      },
+      {
+        "id": "one-photo-whole-campaign",
+        "title": "Turn a product photo into three ads"
+      }
+    ],
+    "i18n": {
+      "es": "¿Qué globo se escapa? Compara tres vídeos, haz que nieve en una parada de tranvía o juega al cucú con un zorro. Las cinco nuevas ejecuciones de la galería incluyen los primeros intentos y pruebas adicionales. También puedes probar sin clave los once ejemplos guardados de acertijos y herramientas.",
+      "fr": "Quel ballon s’envole ? Comparez trois vidéos, faites neiger à l’arrêt de tram ou jouez à coucou-caché avec un renard. Les cinq nouveautés de la galerie incluent les premiers essais et de nouveaux tests. Essayez aussi onze jeux et outils sans clé.",
+      "de": "Welcher Ballon fliegt davon? Vergleiche drei Videos, lass es an der Tramhaltestelle schneien oder spiel Kuckuck mit einem Fuchs. Fünf neue Galeriebeispiele zeigen erste Versuche und neue Tests. Elf gespeicherte Rätsel und Werkzeuge kannst du ohne Schlüssel ausprobieren.",
+      "pt": "Qual balão escapa? Compare três vídeos, faça nevar na parada do bonde ou brinque de esconde-esconde com uma raposa. A galeria traz cinco novas execuções, com as primeiras tentativas e novos testes. Mesmo sem uma chave, você também pode experimentar onze quebra-cabeças e ferramentas que já estão salvos.",
+      "ja": "飛んでいくのはどっちの風船？ 3本の動画を比べたり、路面電車の停留所に雪を降らせたり、キツネといないいないばあをしたりしてみましょう。ギャラリーに加わった5つの実行例では、最初の試みと別の条件でのテストも見られます。保存済みのパズルやツールも11種類、キーなしで試せます。"
+    }
+  },
+  {
+    "date": "2026-12-26",
     "text": "🎬 Let the graph cast the film — Nano Maxi gave one paper-lantern fish the same shared description in all three shots and let a Decide node pick which video model filmed each one. GLM 5.3 Flash plans the sequence and writes one prompt per shot; Cloudflare Clef picks P-Video 2 Pro for the escape from the stall (87%), Kandinsky 6 Lite for the weave between the lanterns (61%) and MiniMax H3 Max Turbo for the rise over the rooftops (94%) — three shots, three different models, $0.43 in all with a Mureka score. The fish starts as paper, grows eyes and scales in the middle shot, and turns back into paper above the roofs. One honest wrinkle: the middle clip came back 864 pixels wide against its neighbours' 832 and the first join froze solid — the published cut was rebuilt in FFmpeg, and the JavaScript and Python runners now join the saved shots cleanly, all 369 frames. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
     "media": {
       "src": "updates-media/model-casting.mp4",
@@ -2362,7 +2395,7 @@
     "text": "New example: One photo, whole campaign — one product photo becomes a finished sale poster in three chained Seedream 5.5 edits (backdrop, props, offer text), with a drift report that checks the label survived every round.",
     "examples": [
       {
-        "id": "one-photo-whole-campaign",
+        "id": "one-photo-whole-campaign--previous",
         "title": "Make a sale poster"
       }
     ],
@@ -3104,7 +3137,7 @@
     },
     "examples": [
       {
-        "id": "one-prompt-looping-gif",
+        "id": "one-prompt-looping-gif--previous",
         "title": "Compare two looping GIFs"
       }
     ]

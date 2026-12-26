@@ -31,11 +31,24 @@ function stub() {
   const noise = (size) => { const b = new Uint8Array(size); for (let i = 0; i < size; i += 65536) crypto.getRandomValues(b.subarray(i, Math.min(size, i + 65536))); return b; };   // doesn't get smaller on the disk
   window.picture = (size) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([noise(size)], { type: "image/png" })); });
   if (localStorage.getItem("slowdb")) {   // the workspace database answers after the page stopped waiting for it
-    const open = IDBFactory.prototype.open; let first = true;
+    // Keep the retry behind the same gate. On a busy browser the retry
+    // can otherwise finish before the test sees the fallback canvas.
+    const open = IDBFactory.prototype.open, pending = [];
+    window.releaseWorkspace = () => {
+      IDBFactory.prototype.open = open;
+      for (const start of pending) start();
+    };
     IDBFactory.prototype.open = function (name, ...rest) {
-      if (name !== "nanoodle-workspaces" || !first) return open.call(this, name, ...rest);
-      first = false; const late = {};
-      setTimeout(() => { const r = open.call(this, name, ...rest); for (const on of ["onupgradeneeded", "onerror", "onsuccess"]) r[on] = (e) => { late.result = on === "onerror" ? undefined : r.result; late.error = on === "onerror" ? r.error : null; late[on]?.(e); }; }, 3000);
+      if (name !== "nanoodle-workspaces") return open.call(this, name, ...rest);
+      const late = {};
+      pending.push(() => {
+        const r = open.call(this, name, ...rest);
+        for (const on of ["onupgradeneeded", "onerror", "onsuccess"]) r[on] = (e) => {
+          late.result = on === "onerror" ? undefined : r.result;
+          late.error = on === "onerror" ? r.error : null;
+          late[on]?.(e);
+        };
+      });
       return late;
     };
   }
@@ -221,6 +234,7 @@ async function visits({ run, until, open, send, origin, web }) {
   const tabs = () => run("readWorkspaces().tabs.map((t) => t.id + t.name).join()"), has = "graph.nodes.some((n) => n.type === 'upload') && keptLoading === null";
   await add(5e6); await visit(); await until(has); const one = await tabs(); seen = await run("cards()");
   await visit(`localStorage.setItem("slowdb", 1)`); ok(await run("graph.nodes.every((n) => n.type !== 'upload')"), "an older copy is shown first");
+  await run("releaseWorkspace(), 0");
   await until(has, 15000); const late = await run("cards()");
   ok(await tabs() === one && late.done === seen.done && seen.done === PAID.join(), `then the saved one takes its place, with its results (${await tabs()}, ${late.done}, was ${seen.done})`);
   await run(`localStorage.removeItem("slowdb"), 0`); await load(GRAPH);
@@ -257,7 +271,10 @@ async function visits({ run, until, open, send, origin, web }) {
 
   // A nearly full disk: kept results, also those on the cards, make room for a picture the user adds.
   await visit(`localStorage.setItem("pad", 6e6)`);
-  await load({ v: 1, nodes: ["one", "two", "three"].map((id) => node(id, "tts", { model: "t/voice", prompt: id })), links: [] }); await again(); await visit(); await run("Promise.all(graph.nodes.map((n) => fetch(n.out.audio).then((r) => r.blob())))");
+  await load({ v: 1, nodes: ["one", "two", "three"].map((id) => node(id, "tts", { model: "t/voice", prompt: id })), links: [] }); await again();
+  // The three large audio writes can outlast the 120 ms quiet period.
+  await until("stored().then(keys => graph.nodes.every(n => keys.split(',').includes(resultKey(n))))", 15000);
+  await visit(); await run("Promise.all(graph.nodes.map((n) => fetch(n.out.audio).then((r) => r.blob())))");
   await add(9e6);
   const saved = await run("workspacePersistence()"), fewer = await run("stored()");
   ok(saved.mode === "browser" && !saved.persistenceError, `the picture is saved (${JSON.stringify(saved)})`);

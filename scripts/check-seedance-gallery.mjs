@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { parseExamples } from './check-example-models.mjs';
+import { previousGallery } from './lib/earlier-guides.mjs';
 const read = p => readFileSync(new URL('../'+p, import.meta.url), 'utf8');
 const sha = data => createHash('sha256').update(data).digest('hex');
 const samples = JSON.parse(read('examples/gallery/samples.json'));
@@ -17,11 +18,10 @@ function checkLite(graph) {
   assert.equal(f.model, 'seedance-lite-video');
   assert.equal(f.resolution, '720p');
   assert.equal(f.duration, '5');
-  assert.equal(JSON.stringify(f.modelOpts), '{}');
+  assert.deepEqual(f.modelOpts, {});
 }
 
 function checkPrint(graph) {
-  // Array.from normalizes the editor's vm arrays before strict comparisons.
   const active = graph.nodes.filter(n => !['text', 'comment'].includes(n.type));
   assert.deepEqual(Array.from(active, n => [n.id, n.type]).sort(), [
     ['n2', 'image'], ['n3', 'edit'], ['n4', 'edit'], ['n5', 'composite'],
@@ -38,28 +38,66 @@ function checkPrint(graph) {
   ], 'each edit must use the previous result and the composite must show all three in order');
 }
 
+function checkBlockout(graph) {
+  const nodes = graph.nodes.filter(n => n.type !== 'comment');
+  assert.deepEqual(nodes.map(n => [n.id, n.type]).sort(), [
+    ['blockout', 'image'], ['idea', 'text'], ['look', 'edit'], ['motion', 'text'],
+    ['palette', 'text'], ['shot', 'ivideo'],
+  ], 'blockout uses three direct prompts and exactly three paid steps');
+  for (const n of nodes.filter(n => n.type === 'text')) assert(n.fields.text.trim(), n.id);
+  assert.deepEqual(graph.links.map(({ from, to }) => [from.node, from.port, to.node, to.port]).sort(), [
+    ['blockout', 'image', 'look', 'image'],
+    ['idea', 'text', 'blockout', 'prompt'],
+    ['look', 'image', 'shot', 'image'],
+    ['motion', 'text', 'shot', 'prompt'],
+    ['palette', 'text', 'look', 'prompt'],
+  ], 'paint the blockout and animate the painted result');
+  for (const id of ['blockout', 'look']) {
+    const { model, size } = nodes.find(n => n.id === id).fields;
+    assert.equal(model, 'meta/muse-image-2');
+    assert.equal(size, '16:9');
+  }
+  const shot = nodes.find(n => n.id === 'shot').fields;
+  assert.equal(shot.model, 'tbc/mischief-1');
+  assert.equal(shot.duration, '3');
+  assert.equal(shot.resolution, '480p');
+  assert.deepEqual(shot.modelOpts, {});
+  assert.deepEqual(shot.loras, []);
+}
+
 for (const slug of ['blockout-to-shot', 'same-shot-three-looks', 'product-photo-to-hero-ad']) {
   const sample = samples.find(s => s.slug === slug);
-  const original = read(`examples/gallery/${slug}/graph.json`);
+  const original = read('examples/gallery/' + slug + '/graph.json');
   assert.equal(sha(original), sample.graphSha256);
-  assert.ok(JSON.parse(original).nodes.some(n => n.fields?.model === 'bytedance-seedance-v1.5-pro'));
+  const pro = JSON.parse(original).nodes.filter(n => n.type === 'ivideo');
+  assert.equal(pro.length, 1);
+  assert.equal(pro[0].fields.model, 'bytedance-seedance-v1.5-pro');
   assert.ok(sample.models.includes('bytedance-seedance-v1.5-pro'));
   const current = read('examples/gallery/' + sample.workflow);
   assert.equal(sha(current), sample.workflowSha256);
-  const graphs = [JSON.parse(current), examples.find(e => e.slug === slug).graph];
-  if (slug === looks) {
-    // Keep both the sampled Pro clip and the previous Lite rerun intact.
-    const clip = sample.outputs.find(o => o.kind === 'video');
-    assert.equal(clip.src, looks + '/ambient.mp4');
-    assert.equal(sha(readFileSync(new URL('../examples/gallery/' + clip.src, import.meta.url))), clip.sha256);
-    const previous = JSON.parse(read('scripts/fixtures/previous-gallery.json'))[looks];
-    const archive = read('examples/gallery/' + previous.workflow);
-    assert.equal(sha(archive), previous.sha256);
-    checkLite(JSON.parse(archive));
-    graphs.forEach(checkPrint);
-  } else {
+  const graph = JSON.parse(current);
+  const editor = examples.find(e => e.slug === slug);
+  assert.deepEqual(structuredClone(editor.graph), graph, slug + ' editor and download disagree');
+
+  if (slug === 'product-photo-to-hero-ad') {
     assert.match(sample.workflowNote, /replacement has not been sampled/);
-    graphs.forEach(checkLite);
+    checkLite(graph);
+    continue;
+  }
+
+  // Keep the sampled Pro clip and each retired Lite download intact.
+  const clip = sample.outputs.find(o => o.kind === 'video');
+  assert.equal(clip.src, slug + (slug === looks ? '/ambient.mp4' : '/shot.mp4'));
+  assert.equal(sha(readFileSync(new URL('../examples/gallery/' + clip.src, import.meta.url))), clip.sha256);
+  const previous = previousGallery.get(slug);
+  assert.equal(previous.file, 'gallery/' + slug + '/workflow.json');
+  checkLite(previous.graph);
+  if (slug === looks) {
+    checkPrint(graph);
+  } else {
+    assert.equal(sample.workflow, slug + '/2026-12-26/workflow.json');
+    assert.doesNotMatch(sample.workflowNote, /replacement has not been sampled/);
+    checkBlockout(graph);
   }
 }
-console.log('✓ Preserved three Seedance originals, two current Lite workflows, the previous Lite download and the new three-image print');
+console.log('✓ Three original Pro runs, two archived Lite workflows, one current Lite workflow, the print and the new blockout shot');

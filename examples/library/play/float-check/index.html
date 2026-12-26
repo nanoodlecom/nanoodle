@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Midnight ferry</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102f38;--paper:#fcf5de;--teal:#0a6863;--edge:#c7c2a8;--rust:#b13c21}
+body{margin:0;font:1rem/1.45 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+main{width:min(890px,95%);margin:20px auto 12px;padding:0 10px}
+header,.flex,.toolbar,.meters,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1,h2,p{margin:0}
+h1{font:italic bold clamp(2.2rem,5vw,3.4rem)/1 Georgia,serif;letter-spacing:-.05em}
+header{padding:0 0 16px}
+button,select,textarea{font:inherit;background:transparent;border:1px solid var(--edge);color:inherit;border-radius:12px;padding:.6rem .9rem}
+button,select{cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #df651d;outline-offset:3px}
+select{font-weight:700;max-width:48vw}
+.toolbar{font-size:.92rem}
+#scene{display:block;width:100%;height:auto;border-radius:19px;background:#0b2543}
+#ship{transition:transform .75s cubic-bezier(.3,.2,.3,1)}
+#load{transition:transform .3s ease-out}
+@media (prefers-reduced-motion:reduce){#ship,#load{transition:none}}
+.meters{margin:13px 0 10px;font-size:.97rem}
+#story{font-weight:650;flex:1}
+.chip{display:flex;gap:8px;align-items:center;white-space:nowrap;border:1px solid var(--edge);border-radius:20px;padding:4px 14px;font-size:.9rem}
+.chip strong{font-size:1.05rem}
+.target{background:#f8d976;border-color:#dda32f}
+#cargo{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 17px}
+#cargo button{text-align:left;min-width:0;background:#fffbea;box-shadow:0 3px 0 #d5cbac;line-height:1.2;padding:.72rem .85rem}
+#cargo button[aria-pressed=true]{background:#114d4c;color:white;border-color:#114d4c;box-shadow:0 3px 0 #183940;transform:translateY(2px)}
+#cargo b{border-radius:7px;padding:.25rem .55rem;background:#f9da7d;color:var(--ink)}
+#cargo span{display:block;overflow-wrap:anywhere;font-size:1.04rem;margin-top:.5rem}
+#cargo i{font:bold 1.48rem Georgia,serif}
+#cargo button[aria-pressed=true] b{background:#80e3c1}
+#cargo button:disabled{cursor:default}
+#cargo button:disabled[aria-pressed=false]{background:#ede6cf;box-shadow:none}
+.result{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f2eacd;border-radius:14px;padding:14px 16px}
+#heading{font-size:1.1rem;font-weight:800}
+#heading[data-status=PASS]{color:var(--teal)}
+#heading[data-status=REEF],#heading[data-status=ARCH],#warning{color:var(--rust)}
+#detail{margin-top:2px}
+.primary{font-weight:750;color:#fff;background:var(--teal);border:0;min-width:128px;min-height:49px}
+.primary:hover:not(:disabled){background:#095750}
+.primary:disabled{background:#526e6e;cursor:default}
+footer{font-size:.86rem;padding:14px 1px;color:#4f5d59}
+dialog{width:min(510px,92vw);background:var(--paper);color:var(--ink);padding:24px;border:0;border-radius:18px}
+dialog::backdrop{background:#0c2034aa}
+dialog textarea{display:block;width:100%;margin:16px 0;background:white;font:14px/1.4 monospace}
+dialog p{margin:10px 0}
+@media(max-width:640px){
+main{width:100%;margin:14px auto}
+header,.result,.meters,footer{flex-wrap:wrap}
+h1{font-size:2.35rem}
+.toolbar{width:100%;font-size:.9rem}
+#scene{border-radius:11px}
+#story{flex-basis:100%}
+.meters{justify-content:flex-start;gap:8px}
+#cargo{gap:5px;margin:12px 0 15px}
+#cargo button{padding:.45rem .22rem;border-radius:9px;text-align:center}
+#cargo b{padding:.11rem .25rem;font-size:.85rem}
+#cargo i{font-size:1.05rem}
+#cargo .flex{justify-content:space-evenly;gap:0}
+#cargo span{font-size:.74rem}
+.result{padding:12px;gap:11px}
+.primary{width:100%;min-height:44px}
+footer{font-size:.8rem;gap:4px}
+}
+</style>
+<main>
+<header>
+<h1>Midnight ferry</h1>
+<div class="toolbar">
+<select id="route" aria-label="Choose a crossing"></select>
+<button id="open">Paste a log</button>
+</div>
+</header>
+<svg id="scene" viewBox="0 0 880 320" role="img" aria-label="A little ferry with three cargo spaces near a stone arch and a coral reef at night">
+<defs>
+<linearGradient id="sky" x2="0" y2="1">
+<stop stop-color="#111b44"/><stop offset=".58" stop-color="#345883"/><stop offset="1" stop-color="#eb9c82"/>
+</linearGradient>
+<linearGradient id="sea" x2="0" y2="1">
+<stop stop-color="#31948e"/><stop offset="1" stop-color="#083d54"/>
+</linearGradient>
+<linearGradient id="spray" x2="0" y2="1"><stop offset="0" stop-color="#53b2a2" stop-opacity=".6"/><stop offset="1" stop-color="#30938f" stop-opacity="0"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffdd8c" stop-opacity=".7"/><stop offset="1" stop-color="#ffdd8c" stop-opacity="0"/></radialGradient>
+<pattern id="brick" width="80" height="32" patternUnits="userSpaceOnUse">
+<rect width="80" height="32" fill="#263252"/><path d="M0 0H80M0 16H80M5 0V16M45 16V32" fill="none" stroke="#151d3b" stroke-width="2"/><path d="M10 3H39M16 19H33" stroke="#4c526a" stroke-width="2"/>
+</pattern>
+<g id="lantern">
+<circle r="50" fill="url(#glow)"/><path d="M0-11V-20" stroke="#201e3d" stroke-width="3"/>
+<path d="M-8-10H8L6 8H-6Z" fill="#ffdb7f" stroke="#ae4c3b" stroke-width="3"/>
+<path d="M-12-9L0-16L12-9ZM-8 8H8V12H-8Z" fill="#1d233d"/>
+</g>
+<g id="pine"><path d="M0 0L-8 20H-4L-14 37H-9L-18 54H18L9 37H14L4 20H8Z"/></g>
+<g id="star"><path d="M0-6L2-1L6 0L2 1L0 6L-2 1L-6 0L-2-1Z" fill="#fff4be"/></g>
+<g id="ripple"><path d="M0 0h36m8 0h8m-40 6h12" stroke-linecap="round" stroke="#8dead4" stroke-width="2.7"/></g>
+<path id="coral" d="M0 0V-26m0 14q-13-1-12-9v-8M0-21l4-8v-8M0-5l14-8v-5" stroke-linecap="round" fill="none" stroke-width="6"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H880V213H0Z"/>
+<circle cx="345" cy="81" r="127" fill="url(#glow)" opacity=".35"/>
+<circle cx="345" cy="81" r="48" fill="#ffecad"/>
+<path d="M192 84q32 0 37-6t19-2q17-20 43-2q11-3 18 3l31 4q5 2-2 3ZM345 110q25-1 38-7t29 0q9-9 21-4t25 9q-50 6-113 2" fill="#f4c7ac" opacity=".65"/>
+<g id="stars"></g>
+<use href="#star" x="94" y="61"/><use href="#star" x="272" y="45"/><use href="#star" x="435" y="23"/><use href="#star" x="820" y="21"/>
+<path d="M0 75L66 108L137 82L259 167L398 119L486 152L575 120L670 178L815 112L880 127V218H0Z" fill="#414066"/>
+<path d="M0 133L55 99L210 169L265 139L346 186L502 132L627 181L733 162L819 181L880 158V220H0Z" fill="#252c53"/>
+<g fill="#112244" id="trees"></g>
+<path d="M0 202Q210 180 380 203T880 194V216H0Z" fill="#142548"/>
+<path d="M0 210H880V320H0Z" fill="url(#sea)"/>
+<path d="M318 215h70m-89 10h52m-12 10h66m-93 8h40m-15 14h38m-65 8h30m3 11h24" stroke="#e6d49f" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+<g opacity=".65"><use href="#ripple" x="11" y="262"/><use href="#ripple" x="243" y="279"/><use href="#ripple" x="420" y="221"/><use href="#ripple" x="448" y="267"/><use href="#ripple" x="729" y="224"/><use href="#ripple" x="604" y="251"/><use href="#ripple" x="122" y="257"/></g>
+<path d="M532 217V48H900V226H860C855 61 553 61 553 217Z" fill="url(#brick)" stroke="#141e3e" stroke-width="4"/>
+<path d="M543 219C547 45 866 45 871 220" fill="none" stroke="#4e5372" stroke-width="17"/>
+<path d="M543 219C547 45 866 45 871 220" fill="none" stroke="#f0b77a" stroke-width="2" stroke-dasharray="19 3"/>
+<path d="M523 49H885" stroke="#161e3b" stroke-width="16"/><path d="M523 41H885" stroke="#84809a" stroke-width="5"/>
+<path d="M537 40V14M620 40V14M702 40V14M783 40V14M867 40V14M537 17H883" fill="none" stroke="#161e3b" stroke-width="6"/>
+<use href="#lantern" x="543" y="80"/><use href="#lantern" x="701" y="70"/><use href="#lantern" x="861" y="80"/>
+<g fill="#152642"><path d="M541 320Q572 284 609 301Q637 275 682 286Q710 251 751 285Q810 274 853 312L880 291V320Z"/></g>
+<use href="#coral" x="712" y="288" stroke="#f16f61"/><use href="#coral" x="650" y="305" stroke="#e65147"/><use href="#coral" x="797" y="305" stroke="#f2a168"/>
+<use href="#coral" transform="translate(743 298) scale(.83)" stroke="#f7b775"/>
+<path d="M586 313q18-25 28 0M670 320q29-56 68 0M816 320q17-44 55 0" fill="#165760"/>
+<g id="ship">
+<g id="load">
+<path d="M229 162V109" stroke="#19233d" stroke-width="4"/>
+<path d="M227 109L186 115L227 128Z" fill="#ff7750"/>
+<path d="M126 185Q168 174 229 130Q282 172 334 184" stroke="#dfc498" fill="none" stroke-width="1.5"/>
+<path d="M133 183l12-4-2 14ZM158 173l12-6v13ZM306 175l11 4-7 10ZM284 165l10 5-11 8Z" fill="#ffd276"/>
+<path d="M168 200H294L287 142H178Z" fill="#fde8ac" stroke="#162c40" stroke-width="4"/>
+<path d="M176 134H288L303 147H160Z" fill="#ef6c3b" stroke="#172944" stroke-width="4" stroke-linejoin="round"/>
+<g fill="#275b6c" stroke="#16404f" stroke-width="2"><rect x="184" y="153" width="24" height="21" rx="4"/><rect x="215" y="153" width="30" height="21" rx="4"/><rect x="252" y="153" width="26" height="21" rx="4"/></g>
+<g fill="#fdc861"><path d="M187 156h17l-17 14ZM218 156h22l-22 15ZM255 156h17l-17 15Z"/></g>
+<path d="M102 194Q196 213 358 190L335 231Q328 242 309 242H150Q125 241 117 226Z" fill="#dc5739" stroke="#10203c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M108 205Q208 223 350 201L340 221Q228 236 116 222Z" fill="#ffdd90"/>
+<path d="M114 223Q213 240 342 220L333 237Q320 244 297 244H153Q131 243 121 235Z" fill="#142841"/>
+<g fill="#193953" stroke="#ffe9bd" stroke-width="3">
+<circle cx="143" cy="216" r="7"/><circle cx="316" cy="215" r="7"/>
+</g>
+<circle cx="284" cy="218" r="16" fill="none" stroke="#faf2de" stroke-width="9"/>
+<circle cx="284" cy="218" r="16" fill="none" stroke="#bf382c" stroke-width="9" stroke-dasharray="12.57" transform="rotate(22 284 218)"/>
+<g id="boxes"></g>
+</g>
+<path d="M93 212q12 9 29 2q14-6 31 0t39-1q27-9 47 0t51-2q18-4 33-1t35-4l18 72H93Z" fill="url(#spray)"/>
+<path d="M69 217q22 6 51-4t40 1m69 0q19 6 38 0m23-2q11 5 33-1t31-2t24-4" fill="none" stroke="#91ebd4" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path d="M0 224H46Q74 257 120 303Q150 304 187 320H0Z" fill="#103846"/>
+<path d="M0 240q4-29 15-47q9 28 14 40q-4-29 33-56q-10 32-12 66q5-15 26-22q-7 15-6 33q13-8 26-10q-10 23-1 51l80 25H0Z" fill="#11283f"/>
+<g fill="#ffeb94"><circle cx="64" cy="133" r="2.3"/><circle cx="89" cy="186" r="3"/><circle cx="35" cy="171" r="2"/><circle cx="101" cy="117" r="1.5"/><circle cx="72" cy="212" r="2.3"/></g>
+</svg>
+
+<div class="meters">
+<p id="story"></p>
+<div class="chip">Empty <strong id="empty"></strong></div>
+<div class="chip target">Gate <strong id="gate"></strong></div>
+</div>
+<p>Choose three crates. Add their weights to the empty mark. Hit the gate mark exactly to get through.</p>
+<div id="cargo" role="group" aria-label="Choose three different crates"></div>
+<div class="result">
+<div role="status" aria-live="polite">
+<p id="heading"></p>
+<p id="detail"></p>
+</div>
+<button class="primary" id="cast" disabled>Cast off</button>
+</div>
+<footer><span id="progress"></span><span>Toy rules only · Calculated on this device</span></footer>
+<dialog id="importer">
+<form id="paste">
+<h2>Bring a new crossing</h2>
+<p>Paste the full <strong>Crossing log</strong> from Nanoodle. This page checks all ten results against the weights. Your log stays on this device.</p>
+<label for="log">Crossing log</label>
+<textarea id="log" rows="10" required maxlength="6000" spellcheck="false"></textarea>
+<p id="warning" role="alert"></p>
+<div class="actions"><button type="button" id="close">Cancel</button><button class="primary">Load crossing</button></div>
+</form>
+</dialog>
+</main>
+<script>
+"use strict";
+const examples = ["Moonmarsh. A frog choir races to a midnight wedding.\nEmpty 2\nGate 15\nA 2 veil\nB 3 trumpet\nC 5 fireflies\nD 6 cake\nE 9 tuba\n\nTicket ACE 18\n\nABC 12 ARCH The veil bumps the arch and flutters upside down.\nABD 13 ARCH The trumpet bumps the arch and honks a flat note.\nABE 16 REEF The tuba scrapes the reef and splutters bubbles.\nACD 15 PASS The cake glides through and arrives for the wedding.\nACE 18 REEF The fireflies scrape the reef and blink in dizzy spirals.\nADE 19 REEF The veil scrapes the reef and trails frothy lace.\nBCD 16 REEF The trumpet scrapes the reef and coughs up a bubble.\nBCE 19 REEF The fireflies scrape the reef and form a sorry glow.\nBDE 20 REEF The cake scrapes the reef and loses a sugary layer.\nCDE 22 REEF The tuba scrapes the reef and toots one last blub.", "Snowcone Bay. Penguins open a beach arcade at sunrise.\nEmpty 3\nGate 17\nA 1 tickets\nB 4 snowcones\nC 5 kites\nD 8 tokens\nE 9 jukebox\n\nTicket ABE 17\n\nABC 13 ARCH The tickets bumped the arch and fluttered into a penguin’s cap.\nABD 16 ARCH The snowcones bumped the arch and became chilly hats for the penguins.\nABE 17 PASS The jukebox rolled through, arriving to a sunrise dance on the dock.\nACD 17 PASS The kites sailed through and arrived tangled in the arcade’s welcome banner.\nACE 18 REEF The tickets scraped the reef and ended as a fluttery penguin flag.\nADE 21 REEF The jukebox scraped the reef and ended playing a soggy victory tune.\nBCD 20 REEF The tokens scraped the reef and ended in a penguin’s snack jar.\nBCE 21 REEF The snowcones scraped the reef and ended as sandy penguin sundaes.\nBDE 24 REEF The snowcones scraped the reef and ended decorating a hermit crab’s sundae.\nCDE 25 REEF The kites scraped the reef and ended folded into a soggy seagull nest."];
+const el = id => document.getElementById(id);
+const letters = 'ABCDE';
+function svgNode(parent,tag,attrs){
+  const item = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const k in attrs) item.setAttribute(k,attrs[k]);
+  parent.append(item);
+  return item;
+}
+for(let i=0;i<89;i++){
+  const cx=(23+i*371)%878, cy=(6+i*i*37)%116;
+  if((cx-345)**2+(cy-81)**2>2401) svgNode(el('stars'),'circle',{cx,cy,r:(i%3+1)*.49,fill:'#fff0b4',opacity:i%5===0 ? .9 : .5});
+}
+for(let i=0;i<43;i++){
+  const x=i*22, h=20+(i*37)%46;
+  svgNode(el('trees'),'use',{href:'#pine',transform:'translate('+x+' '+(206-h)+') scale('+(h/54)+')'});
+}
+function calculate(level,code){
+  const mark = [...code].reduce((sum,key)=>sum+level.items[key].weight,level.empty);
+  return {mark,result: mark<level.gate?'ARCH':mark>level.gate?'REEF':'PASS'};
+}
+function parse(raw){
+  const lines=raw.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const empty=/^Empty ([0-9]{1,3})$/.exec(lines[1]), gate=/^Gate ([0-9]{1,3})$/.exec(lines[2]);
+  if(!empty||!gate||!lines[0]||lines[0].length>240) throw Error('Start with a short scene, Empty and Gate on three separate lines.');
+  const level={scene:lines[0],empty:+empty[1],gate:+gate[1],items:{},endings:{}};
+  const names=new Set();
+  for(let i=0;i<5;i++){
+    const m=/^([A-E]) ([1-9][0-9]?) ([A-Za-z]{1,16})$/.exec(lines[3+i]);
+    if(!m||m[1]!==letters[i]||names.has(m[3].toLowerCase())) throw Error('Use rows A to E with a whole weight from 1 to 99 and a different short name on each.');
+    level.items[m[1]]={weight:+m[2],name:m[3]};
+    names.add(m[3].toLowerCase());
+  }
+  if(!lines[8]?.startsWith('Ticket ')) throw Error('Include the Ticket line from Crossing log.');
+  for (const row of lines.slice(9)){
+    const m=/^([A-E]{3}) +([0-9]{1,4}) +(ARCH|PASS|REEF) +(.+)$/.exec(row);
+    if(!m) throw Error('Each ending needs three letters, a number, ARCH, PASS or REEF, and a story.');
+    const [,code,mark,result,ending]=m;
+    if (code[0]>=code[1]||code[1]>=code[2]||level.endings[code]) throw Error('Use every three-letter load once in alphabetical order.');
+    const exact=calculate(level,code);
+    if(+mark!==exact.mark||result!==exact.result) throw Error('Check '+code+'. The weights give '+exact.mark+' '+exact.result+'. Correct that line and try again.');
+    level.endings[code]=ending;
+  }
+  if(Object.keys(level.endings).length!==10) throw Error('Copy all ten endings.');
+  return level;
+}
+const routes = examples.map(parse);
+let level, chosen, revealed, tried;
+function newCrossing(){
+  level=routes[el('route').selectedIndex];
+  el('empty').textContent=level.empty;
+  el('gate').textContent=level.gate;
+  el('story').textContent=level.scene;
+  tried=new Set();
+  el('cargo').replaceChildren();
+  for(const key of letters){
+    const crate=level.items[key];
+    const button=document.createElement('button');
+    button.dataset.key=key;
+    button.setAttribute('aria-label',key+', '+crate.name+', weight '+crate.weight);
+    const top=document.createElement('div'), code=document.createElement('b'), amount=document.createElement('i');
+    top.className='flex';
+    code.textContent=key;
+    amount.textContent='+'+crate.weight;
+    top.append(code,amount);
+    const label=document.createElement('span');
+    label.textContent=crate.name;
+    button.append(top,label);
+    button.onclick=()=>{
+      if(chosen.has(key)) chosen.delete(key);
+      else if(chosen.size<3) chosen.add(key);
+      update();
+    };
+    el('cargo').append(button);
+  }
+  restart();
+}
+function restart(){
+  revealed=false;
+  chosen=new Set();
+  update();
+}
+function update(){
+  let code=[...chosen].sort().join('');
+  const {mark,result}=calculate(level,code);
+  for(const b of el('cargo').children){
+    const active=chosen.has(b.dataset.key);
+    b.setAttribute('aria-pressed',active);
+    b.disabled=revealed||(!active&&chosen.size===3);
+  }
+  el('boxes').replaceChildren();
+  for(let i=0;i<3;i++){
+    const box=svgNode(el('boxes'),'g',{transform:'translate('+(148+55*i)+' 172)'});
+    svgNode(box,'rect',{x:0,y:0,width:49,height:33,rx:3,stroke:'#183a42','stroke-width':3,fill:code[i]?'#fbc159':'#725449'});
+    if(code[i]){
+      svgNode(box,'path',{d:'M5 3V31M44 3V31',stroke:'#be743e','stroke-width':3});
+      svgNode(box,'text',{x:24.5,y:25,fill:'#153449','text-anchor':'middle','font-family':'system-ui','font-size':24,'font-weight':800}).textContent=code[i];
+    }else svgNode(box,'path',{d:'M6 6L43 28M43 6L6 28',stroke:'#e0b787','stroke-width':3});
+  }
+  el('ship').style.transform='translateX('+(revealed?477:0)+'px)';
+  const delta=mark-level.gate;
+  el('load').style.transform='translateY('+(revealed?Math.max(-46,Math.min(delta*12,43)):-16+chosen.size*4)+'px)';
+  el('cast').disabled=code.length!==3;
+  el('cast').textContent=revealed?'Try again':'Cast off';
+  el('heading').dataset.status=revealed?result:'';
+  if(revealed){
+    tried.add(code);
+    const sum=[level.empty,...[...code].map(k=>level.items[k].weight)].join(' + ');
+    el('heading').textContent=result+' · '+code+' · '+sum+' = '+mark;
+    const lead=delta===0?'Perfect fit!':delta<0?'Too light by '+(-delta)+'.':'Too heavy by '+delta+'.';
+    el('detail').textContent=lead+' '+level.endings[code];
+  } else {
+    el('heading').textContent=(code||'At the dock')+' · '+chosen.size+' of 3 crates';
+    el('detail').textContent=code.length===3?'Predict the mark, then cast off.':'Ride too high and you bump the arch. Too low and you scrape the reef.';
+  }
+  const wins=[...tried].filter(key=>calculate(level,key).result==='PASS').length;
+  el('progress').textContent=tried.size+' of 10 loads tried · '+wins+' across';
+}
+function setOptions(index){
+  el('route').replaceChildren();
+  for(const [i,l] of routes.entries()) el('route').add(new Option(i===examples.length?'My log':l.scene.split('.')[0],String(i)));
+  el('route').selectedIndex=index;
+  newCrossing();
+}
+el('route').onchange=newCrossing;
+el('cast').onclick=()=>{
+  if(revealed){
+    restart();
+    el('cargo').firstElementChild.focus();
+  } else if(chosen.size===3){
+    revealed=true;
+    update();
+  }
+};
+el('open').onclick=()=>{
+  el('warning').textContent='';
+  el('importer').showModal();
+  el('log').focus();
+};
+el('close').onclick=()=>el('importer').close();
+el('paste').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    routes[examples.length]=parse(el('log').value);
+    setOptions(examples.length);
+    el('importer').close();
+  }catch(error){ el('warning').textContent=error.message; }
+};
+setOptions(0);
+</script>
+</html>

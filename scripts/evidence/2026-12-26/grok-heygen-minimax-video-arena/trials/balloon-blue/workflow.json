@@ -1,0 +1,109 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "comment",
+      "x": 40,
+      "y": 350,
+      "w": 320,
+      "fields": {
+        "text": "Which balloon gets away?\n\nSend the same five-second challenge to three video models at 480p. Choose which balloon should fly away.\n\nStart with Shared video brief. Check the colors, what stays tied and what leaves the frame."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "n2",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "fields": {
+        "text": "One uncut five-second silent stop-motion shot. Locked tripod, wide view, plain warm cream background. A tiny wood park bench at bottom center with exactly two small round helium balloons, one bright red on the left and one deep blue on the right, on short strings tied to opposite arms of the bench. Their centers begin halfway up the frame, leaving the upper third empty. Hold still for one second. Only the blue string slips free. The blue balloon rises straight up and completely exits through the top by second four, taking its string with it. Last second shows just the bench and the red balloon, still tied in its exact original place. No camera movement, words or people."
+      },
+      "name": "Shared video brief"
+    },
+    {
+      "id": "n3",
+      "type": "tvideo",
+      "x": 460,
+      "y": 40,
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      },
+      "name": "Grok Imagine 1.5 Lite"
+    },
+    {
+      "id": "n4",
+      "type": "tvideo",
+      "x": 460,
+      "y": 490,
+      "fields": {
+        "model": "heygen/heygen-video-1",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      },
+      "name": "HeyGen Video 1"
+    },
+    {
+      "id": "n5",
+      "type": "tvideo",
+      "x": 460,
+      "y": 940,
+      "fields": {
+        "model": "minimax/h3-max-turbo",
+        "prompt": "",
+        "duration": "5",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": [],
+        "resolution": "480p"
+      },
+      "name": "MiniMax H3 Max Turbo"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    }
+  ]
+}

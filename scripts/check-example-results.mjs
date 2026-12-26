@@ -127,13 +127,44 @@ for (const ex of examples) {
     assert.equal(render.fields.turntable, false, 'The motion must come from the clip');
     const wires = Array.from(ex.graph.links, l => [l.from.node, l.from.port, l.to.node, l.to.port]);
     assert.deepEqual(wires, [[source.id, 'model', slice.id, 'model'], [slice.id, 'sheet', render.id, 'sheet']]);
-  } else if (!dependent) {
-    const arenaWidth = { 'image-model-arena': 4, 'flux3-seedream-ideogram-arena': 5, 'grok-heygen-minimax-video-arena': 3 };
+  } else if (ex.slug === 'one-photo-whole-campaign') {
+    // The three ads vary the layout while keeping the product and brief fixed.
+    assert.ok(!dependent && models.length === 3 && models.every(n => n.type === 'edit'),
+      'campaign needs three parallel photo edits');
+    assert.deepEqual(new Set(models.map(n => n.fields.size)), new Set(['1:1', '16:9', '2:3']),
+      'campaign needs a banner, square post and portrait poster');
+    const photos = ex.graph.nodes.filter(n => n.type === 'upload');
+    assert.deepEqual(Array.from(photos, n => n.name), ['Product photo']);
+    const saved = JSON.parse(file('examples/gallery/reruns.json'))[ex.slug]?.uploads?.[photos[0].id];
+    assert.ok(saved?.src && ex.photos?.[photos[0].id] === 'examples/gallery/' + saved.src,
+      'Use sample must load the current campaign photo');
+    const brief = ex.graph.nodes.filter(n => n.type === 'text');
+    assert.ok(brief.length === 3 && brief.every(n => n.fields.text?.trim()),
+      'campaign needs editable set design, props and copy');
+    for (const edit of models) {
+      const input = port => ex.graph.links.find(l => l.to.node === edit.id && l.to.port === port)?.from;
+      const photo = input('image'), prompt = input('prompt');
+      assert.ok(photo?.node === photos[0].id && photo.port === 'image', 'every ad needs the original photo');
+      assert.ok(prompt?.port === 'text' && brief.every(n => canReach(n.id, prompt.node)),
+        'every ad prompt needs the same set design, props and copy');
+    }
+  } else if (!dependent || ex.slug === 'one-prompt-looping-gif') {
+    const arenaWidth = {
+      'image-model-arena': 4, 'flux3-seedream-ideogram-arena': 5,
+      'grok-heygen-minimax-video-arena': 3, 'one-prompt-looping-gif': 2,
+    };
     assert.ok(ex.slug in arenaWidth, 'independent calls need a meaningful comparison');
     assert.equal(models.length, arenaWidth[ex.slug]);
     assert.equal(new Set(models.map(n => n.fields.model)).size, arenaWidth[ex.slug], 'arena must compare different models');
     const sources = models.map(n => ex.graph.links.find(l => l.to.node === n.id && l.to.port === 'prompt')?.from.node);
     assert.ok(sources.every(Boolean) && new Set(sources).size === 1, 'arena must compare the same brief');
+    if (ex.slug === 'one-prompt-looping-gif') {
+      const idea = ex.graph.nodes.find(n => n.id === sources[0]);
+      assert.ok(!dependent && idea?.type === 'text' && idea.fields.text?.trim(),
+        'both GIFs must use the same editable prompt directly');
+      assert.ok(models.every(n => n.type === 'image' && n.fields.modelOpts?.output_format === 'gif'),
+        'both GIF models must output animations');
+    }
   }
   const sample = bySlug.get(ex.slug);
   assert.ok(sample?.outputs?.length, `${ex.slug}: cover art is not a workflow result`);

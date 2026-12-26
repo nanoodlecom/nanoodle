@@ -71,8 +71,8 @@ const HOWTO = {
     costHow: "The mesh cost $0.10 and the survey added about $0.0029.",
   },
   "one-photo-whole-campaign": {
-    tip: "Each edit uses the previous result. If the label changes, find the first image where it goes wrong and revise that instruction before trying a different headline.",
-    costHow: "Three edits cost $0.028 each. Reading the label before and after added about $0.0065. The total here covers the completed run only.",
+    tip: "Start with a clear label. Put the product on a stand to keep the edges visible. Inspect every punctuation mark and compare the logo in all three layouts.",
+    costHow: "Each of the three layouts cost $0.01. Writing the set, props and offer and joining the text are local steps.",
   },
   "edit-with-references": {
     tip: "Keep the main portrait in the first slot. The instruction refers to the other pictures by number. Update the numbers if you change their order or remove one.",
@@ -123,16 +123,16 @@ const HOWTO = {
     costHow: "The total includes five posters. The first four were made on October 5, 2026. MOSS Image joined the comparison on October 19.",
   },
   "grok-heygen-minimax-video-arena": {
-    tip: "Write one action with a clear start and finish. Compare the clips at the same point in that action. Duration, resolution and sound can differ between models.",
-    costHow: "Grok and HeyGen each cost about $0.10. The MiniMax clip accounted for about $0.363.",
+    tip: "Start with the balloons near the middle of the screen so there is room to see the rise. Compare the clips at the same timestamp. The models can return different frame counts and audio even with the same brief.",
+    costHow: "Grok and HeyGen each cost $0.10. MiniMax H3 Max Turbo cost $0.125 for the same requested length and resolution.",
   },
   "idea-to-3d-model": {
     tip: "The concept picture shows only one view. Rotate the model, look underneath and check narrow parts such as handles or keys. A GLB can contain a single fixed mesh even if the object looks articulated.",
     costHow: "Building the model cost $0.20. Most of the remainder went to the concept image. A separate test of the concept cost about $0.01.",
   },
   "blockout-to-shot": {
-    tip: "A blockout is a rough drawing of the pose and camera position. Inspect it before changing the materials or lighting. The later steps use that pose as their starting point.",
-    costHow: "The two stills cost $0.01 each and the original animation cost $0.13. The text calls added a fraction of a cent.",
+    tip: "Keep the starting pose in the gray layout and save the jump for Motion brief. Leave space above the head as well as room on the right to land.",
+    costHow: "The gray layout and the painted edit cost $0.01 each. Three requested seconds at 480p cost $0.015.",
   },
   "story-to-shot": {
     tip: "Keep the story short. Let the action establish the order of events. Change one object and see whether it survives the rewrite and the final film.",
@@ -187,8 +187,8 @@ const HOWTO = {
     costHow: "The still cost $0.011. Five seconds of motion at 768p cost $0.20.",
   },
   "add-snow-to-a-clip": {
-    tip: "Compare the two clips at the same timestamp. Watch the existing objects first, then the falling snow. To try your footage, connect a Video input directly to the edit step.",
-    costHow: "The still and plain clip cost $0.136 together. The edit cost $0.306 because the source ran just over five seconds and was billed for six.",
+    tip: "Start with a dark wall and a fixed camera. Compare the clips at the same time, since their frame rates differ. To edit your own footage, wire a Video input directly to the edit step.",
+    costHow: "The still cost $0.01 and the dry clip cost $0.015. The clip ran just over three seconds. The selected edit cost $0.204. We reused the same dry clip for both edits and counted one edit in the price above.",
   },
   "logo-pile": {
     tip: "Inspect a badge near the edge as well as the largest one. Check both the symbol and the transparent outline against a dark and a light background.",
@@ -224,8 +224,8 @@ const HOWTO = {
   },
   "one-prompt-looping-gif": {
     resources: '<a href="/guide/field-notes/#pelican-gif">Compare the original and current GIF settings</a>',
-    tip: "Compare the two loops at full speed. Check the frame where the motion repeats, then compare details such as the pedals and the bird’s feet.",
-    costHow: "Both saved GIFs used twelve 512 × 512 frames at medium quality and cost $0.0948 each. Preparing the prompt cost about $0.0005. The still-image catalog price is not the GIF bill. GIF cost depends on the returned tokens and can be unknown until the call finishes. The current seven-frame preset uses 960 × 960 frames. Both padded frame-sheet layouts contain eight cells, including one empty cell. At 3840 × 1920 or 1920 × 3840, the sheet fits the recorded 3840-pixel edge and 8,294,400-pixel area limits.",
+    tip: "Use one fixed container and one action. Write the poses in order. Compare the last frame with the first and check whether the animal vanishes before the restart.",
+    costHow: "Each GIF cost about $0.115. The still-image catalog price is not the GIF bill. Token costs can be unknown until the call finishes. At seven 960 × 960 frames, both padded frame-sheet layouts use eight cells with one left empty. The 3840 × 1920 and 1920 × 3840 sheets fit the recorded 3840-pixel edge and 8,294,400-pixel area limits.",
     edit: "To adjust <em>frame_count</em>, <em>frame_duration_ms</em> or <em>quality</em>, edit the Image node’s <code>modelOpts</code> in the exported or saved graph JSON. Keep <em>output_format</em> set to <code>gif</code> and the background opaque. To try just one model, remove the other Image node.",
   },
 };
@@ -293,7 +293,7 @@ const SHARE_CARDS = {
   },
   "grok-heygen-minimax-video-arena": {
     path: "/examples/gallery/grok-heygen-minimax-video-arena/og.png",
-    alt: "Three saved night-ramen video frames side by side: Grok Imagine 1.5 Lite lifting a noodle clump, HeyGen Video 1 lifting noodles, and MiniMax H3 lifting one strand",
+    alt: "Three shots compare red and blue balloons above a bench in Grok Imagine 1.5 Lite, HeyGen Video 1 and MiniMax H3 Max Turbo.",
   },
 };
 
@@ -512,12 +512,18 @@ function renderAlternates(s) {
   }).join('\n');
 }
 
+function inputPhoto(input) {
+  const src = "/examples/gallery/" + local(input.src);
+  return `<figure><img src="${esc(src)}" alt="${esc(input.label)}" ${imageDimensions(join(ROOT, src))} loading="lazy" /><figcaption>${esc(input.label)}</figcaption></figure>`;
+}
+
 function earlierRun(old) {
   if (!old) return "";
   return `<details class="run-note" id="previous">
         <summary>Earlier run · ${esc(old.title)} · ${esc(old.date)} · ${esc(formatCost(old.costUsd, old.costExact))}</summary>
         ${renderMedia(old, old.title)}
-        ${old.inputs.map(i => `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n")}
+        ${old.inputs.map(i => i.src ? `<div class="media input-refs">${inputPhoto(i)}</div>`
+          : `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n")}
         <p class="meta-row">${old.models.map(m => `<code>${esc(m)}</code>`).join(" · ")}</p>
         <blockquote class="sample">${textHtml(old.note)}</blockquote>
       </details>`;
@@ -555,10 +561,7 @@ function samplePage(s, prev, next) {
     `<a href="${esc(gallery)}">Reviewed run</a>`,
   ].filter(Boolean).map((a) => "        " + a).join("\n");
 
-  const inputImgs = s.inputs.filter((i) => i.src).map((i) => {
-    const src = "/examples/gallery/" + local(i.src);
-    return `<figure><img src="${esc(src)}" alt="${esc(i.label)}" ${imageDimensions(join(ROOT, src))} loading="lazy" /><figcaption>${esc(i.label)}</figcaption></figure>`;
-  }).join("\n          ");
+  const inputImgs = s.inputs.filter((i) => i.src).map(inputPhoto).join("\n          ");
   const texts = s.inputs.filter(i => i.text).map(i =>
     `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n");
   const current = s.workflowNote && !s.workflowNote.startsWith("Inspired by")

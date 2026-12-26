@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { root, json, articles, posts, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
 import { searchHash, syncGuidePolicy } from './lib/guide-assets.mjs';
+import { playerSlugs } from './sync-recipe-players.mjs';
 
 const check = process.argv.includes('--check');
 syncGuidePolicy(check);
@@ -52,7 +53,7 @@ function recipe({ slug, copy: c, graph, href, file }) {
   const models = modelNames(graph.nodes);
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
   const practice = c.practice;
-  const diagram = slug === 'dijkstra-check' ? 'map' : slug === 'bst-check' ? 'tree' : null;
+  const diagram = slug === 'dijkstra-check' ? 'map' : null;
   const directions = c.edit;
   const example = c.worked && `  <details class="wf-example"><summary>Check an earlier run</summary>
     <p>${esc(c.worked.observation)}</p>
@@ -80,6 +81,7 @@ ${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and sour
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
+    (playerSlugs.includes(slug) ? ' ' + out('/examples/library/play/' + slug + '/', 'Try without a key') : '') +
     (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') +
     (diagram ? ' ' + out('/guide/check-a-drawing#' + diagram, 'Try the diagram') : '') +
     (c.measured ? ' ' + out(repo + '/blob/main/evidence/' + slug + '/README.md', 'Samples and scores') : '') +
@@ -148,10 +150,10 @@ function directory(isLibrary) {
     ? `Choose from ${items.length} Awesome Noodles recipes. Each one shows what to change and how to check the result.`
     : `Explore ${items.length} experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.`;
   const links = isLibrary
-    ? out(repo, 'Awesome Noodles ↗') + ' ' + out('/guide/field-notes/', 'Field notes')
+    ? out('/examples/library/ranking/', 'Recipe rankings') + ' ' + out(repo, 'Awesome Noodles ↗') + ' ' + out('/guide/field-notes/', 'Field notes')
     : out('https://subnano.ai/@nano_maxi', 'Nano Maxi on Subnano ↗') + ' ' + out('/examples/library/', 'Workflow library');
   const start = isLibrary
-    ? `Try ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key. ${out(repo + '/blob/main/evidence/2026-12-26/README.md', 'Try 12 scored examples')} with saved results.`
+    ? `Try ${out('/examples/library/play/', playerSlugs.length + ' interactive samples')}, ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key. See scores for ${out(repo + '/blob/main/evidence/2026-12-26/README.md', '12 earlier recipes')} and ${out(repo + '/blob/main/evidence/2026-12-26/second-pass/README.md', '13 updates')}.`
     : 'Some articles have a separate paid section.';
   const help = isLibrary
     ? 'Search by task, model or detail from a saved result. Open “Check an earlier run” for an example or “Recipe” for step-by-step instructions. Results can vary between runs.'
@@ -212,7 +214,8 @@ ${entries.map(isLibrary ? recipe : article).join('\n')}
 </div>
 </section>`).join('\n')}
 </main>
-<footer>${out('/guide/', 'Nanoodle guide')} · ${out('/guide/run-headless', 'Run a graph from the terminal')} · ${out('/guide/share-links', 'Share a workflow')}</footer>
+<footer>${out('/guide/', 'Nanoodle guide')} · ${out('/guide/run-headless', 'Run a graph from the terminal')} · ${out('/guide/share-links', 'Share a workflow')}${isLibrary
+  ? `<span>Archived search tree · ${out('/guide/check-a-drawing#tree', 'Try the diagram')}</span>` : ''}</footer>
 </div>
 </body>
 </html>

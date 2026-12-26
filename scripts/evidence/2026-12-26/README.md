@@ -2,7 +2,9 @@
 
 We reviewed the **45 saved examples and two editor lessons** available before this release. The order below reflects how urgently each needed attention. We favored examples with an obvious payoff, a useful first edit and a result the visitor could check. We moved false promises, repeated ideas and expensive ambiguous results up the list. The ordering is editorial. The measurements describe the saved attempts.
 
-## What changed
+[Second round · five more comparisons](second-pass/README.md) includes the snowfall, jumping robot, three ads, video comparison and looping GIFs. Open any saved example to see both the new output and the earlier attempt.
+
+## First round
 
 | Try it | Small comparison | Fresh test | Saved cost before → now |
 | --- | --- | --- | --- |
@@ -16,7 +18,7 @@ We also fixed [the music video example](https://nanoodle.com/guide/examples/song
 
 ## Review order before the changes
 
-The first four rows have new workflows. The three replaced examples open their earlier results below. The full [gallery](https://nanoodle.com/examples/gallery/) opens the current versions. The separate [awesome-noodles review](https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/2026-12-26/README.md) covers the imported library.
+We revisited rows 1–4 in the first round and 5–9 in the second. The eight replaced examples link to their earlier results below. The full [gallery](https://nanoodle.com/examples/gallery/) opens the current versions. The separate [awesome-noodles review](https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/2026-12-26/README.md) covers the imported library.
 
 | Rank | Original example | What the saved result showed and what to do with it |
 | ---: | --- | --- |
@@ -24,11 +26,11 @@ The first four rows have new workflows. The three replaced examples open their e
 | 2 | [Make a music video](https://nanoodle.com/examples/gallery/#song-to-music-video) | Moving the trim start changed the animated performance while the soundtrack still started at zero. Fixed both downloads, including the owl version. The saved clips still have long introductions. |
 | 3 | [Animate a still from text](https://nanoodle.com/examples/gallery/#photo-to-video--previous) | The tea clip kept the desk steady. Steam was hard to see. Across 124 frames only 0.47% of pixel samples differed from frame one by more than 20 gray levels. The [new train](https://nanoodle.com/guide/examples/photo-to-video) has a measurable crossing. |
 | 4 | [Compare four image models](https://nanoodle.com/examples/gallery/#image-model-arena--previous) | All four bicycle posters got both lines right. The ramen poster already tests lettering. The [duck game](https://nanoodle.com/guide/examples/image-model-arena) exposes count, position and direction mistakes immediately. |
-| 5 | [Add snow to a clip](https://nanoodle.com/examples/gallery/#add-snow-to-a-clip) | The dock starts snowy. Six frame checks showed no clear snowfall or accumulation. The edit also added a frame, 125 versus 124. Compare progressive coverage and object drift in the next trial. |
-| 6 | [Plan a shot before animating it](https://nanoodle.com/examples/gallery/#blockout-to-shot) | The still starts mid-jump while the motion brief asks for a crouch before takeoff. The robot goes back before it goes forward. Start with both feet on the roof. |
-| 7 | [Make a sale poster](https://nanoodle.com/examples/gallery/#one-photo-whole-campaign) | An extra quote slipped into “12.12 SALE” despite the automated all-clear. Check the exact headline, punctuation and product label separately. |
-| 8 | [Compare three video models](https://nanoodle.com/examples/gallery/#grok-heygen-minimax-video-arena) | Only MiniMax lifted one noodle as requested. It also used 1440p at $0.363, against two $0.10 clips at 480p. Judge the action first and compare resolution separately. |
-| 9 | [Compare two looping GIFs](https://nanoodle.com/examples/gallery/#one-prompt-looping-gif) | Both 12-frame loops have gentle seams yet the feet slip. The newer seven-frame setting needs a saved demonstration. Check foot contact across an entire cycle. |
+| 5 | [Add snow to a clip](https://nanoodle.com/examples/gallery/#add-snow-to-a-clip--previous) | The dock starts snowy. Six frame checks showed no clear snowfall or accumulation. The edit also added a frame, 125 versus 124. Compare progressive coverage and object drift in the next trial. |
+| 6 | [Plan a shot before animating it](https://nanoodle.com/examples/gallery/#blockout-to-shot--previous) | The still starts mid-jump while the motion brief asks for a crouch before takeoff. The robot goes back before it goes forward. Start with both feet on the roof. |
+| 7 | [Make a sale poster](https://nanoodle.com/examples/gallery/#one-photo-whole-campaign--previous) | An extra quote slipped into “12.12 SALE” despite the automated all-clear. Check the exact headline, punctuation and product label separately. |
+| 8 | [Compare three video models](https://nanoodle.com/examples/gallery/#grok-heygen-minimax-video-arena--previous) | Only MiniMax lifted one noodle as requested. It also used 1440p at $0.363, against two $0.10 clips at 480p. Judge the action first and compare resolution separately. |
+| 9 | [Compare two looping GIFs](https://nanoodle.com/examples/gallery/#one-prompt-looping-gif--previous) | Both 12-frame loops have gentle seams yet the feet slip. The newer seven-frame setting needs a saved demonstration. Check foot contact across an entire cycle. |
 | 10 | [Send a public test request](https://nanoodle.com/#example=custom-endpoint) | Useful for learning HTTP, with little payoff for a casual visitor. Keep as a developer lesson. The fictional receipt leaves the browser and appears in two request fields. |
 | 11 | [View a photo as 3D points](https://nanoodle.com/examples/gallery/#photo-to-3d-splat) | A third dragon looks familiar as a thumbnail. This preview has 245,428 points and no faces. Put a rotating point view beside the textured mesh. |
 | 12 | [Simplify a 3D mesh](https://nanoodle.com/examples/gallery/#mesh-diet) | The simplified dragon drops from 30,000 to 3,929 triangles, yet grows from 10.0 to 11.8 MB. Check file size and silhouette as well as the triangle target. |

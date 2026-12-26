@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Under the lens · Nanoodle</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#fff5df; color:#162944; font:1rem/1.45 system-ui,sans-serif }
+  main { width:min(100%,36rem); margin:auto; padding:clamp(1rem,4vh,3rem) 1rem; text-align:center }
+  header, footer { display:flex; justify-content:space-between; align-items:center; gap:.4rem; flex-wrap:wrap }
+  header { border-bottom:2px solid; padding-bottom:.4rem; font-weight:750 }
+  h1 { letter-spacing:-.045em; font-size:clamp(2rem,5vh,3rem); line-height:1.08; margin:1rem 0 .45rem }
+  p { margin:.5rem 0 1rem }
+  figure { position:relative; margin:1rem auto; border:3px solid; box-shadow:.32rem .32rem #162944;
+    width:min(100%,52vh); aspect-ratio:1; background:#f4d098; overflow:hidden; border-radius:1rem }
+  img { width:100%; height:100%; display:block; object-fit:contain }
+  figure.mark::after { position:absolute; inset:43.75%; border:2px dashed white; content:'';
+    box-shadow:0 0 0 1px #14263b,0 0 0 100vh #0b1d3590; pointer-events:none }
+  #zoom { position:absolute; left:.75rem; top:.75rem; color:white; background:#162944;
+    padding:.18rem .55rem; border-radius:1rem; font:bold 1rem monospace }
+  nav { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin:.8rem 0 }
+  button, label { position:relative; min-height:44px; padding:.65rem 1rem; border:2px solid #162944;
+    border-radius:.65rem; cursor:pointer; font:700 .96rem system-ui; color:#162944; background:white }
+  button.primary { color:white; background:#113eaf }
+  button:hover, label:hover { background:#ffc464; color:#162944 }
+  button:focus-visible, label:focus-within { outline:3px solid #cc4c0e; outline-offset:3px }
+  footer { border-top:1px solid #d9cbaa; padding-top:.45rem; margin-top:1rem }
+  footer button, label { border:0; background:transparent; padding:.5rem }
+  input { position:absolute; width:1px; height:1px; opacity:0 }
+  #error { color:#983416 }
+  [hidden] { display:none }
+</style>
+<main>
+  <header><span>Under the lens</span><span id="round"></span><span id="score"></span></header>
+  <div aria-live="polite">
+    <h1 id="title"></h1>
+    <p id="prompt"></p>
+  </div>
+  <figure><img alt="Mystery card"><span id="zoom"></span></figure>
+  <p id="error" role="alert" hidden></p>
+  <nav aria-label="Play" id="moves"></nav>
+  <footer>
+    <label>Load my 3 cards<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <button id="reset">Restart samples</button>
+  </footer>
+</main>
+<script>
+  // Read the selected PNG, JPEG or WebP under the site's image policy.
+  function localImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reader.onabort = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  }
+  const $ = selector => document.querySelector(selector);
+  const samples = [1,2,3].map(n => [1,2,3].map(i => 'round-' + n + '-' + i + '.jpg'));
+  const descriptions = [
+    ['Red fabric beside a teal seam and a sliver of orange thread.',
+     'An orange boat stitched on a patch beside a row of laces.',
+     'A single scarlet high-top sneaker on blue.'],
+    ['Gold yarn, dark stitches and an orange point on teal cloth.',
+     'Braids of knit yarn arch over the embroidered patch.',
+     'A yellow cable-knit hat with a ribbed cuff and pom-pom.'],
+    ['Pale stitches in a rounded corner beside a fold of orange thread.',
+     'An orange boat on dark green canvas with a thin yellow stripe to the left.',
+     'A green canvas backpack with bright yellow zippers.']
+  ];
+  let cards = samples, round = 0, score = 0, stage = 0, value = 2, request = 0;
+  const picture = $('img');
+  const moves = $('#moves');
+  function button(text, action, primary = false) {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.onclick = action;
+    if (primary) b.className = 'primary';
+    moves.append(b);
+    return b;
+  }
+  function error(text) {
+    $('#error').textContent = text;
+    $('#error').hidden = !text;
+  }
+  function award(points) {
+    score += points;
+    round++;
+    stage = 0;
+    value = 2;
+    show();
+  }
+  function show() {
+    const done = round === cards.length;
+    moves.replaceChildren();
+    error('');
+    $('#round').textContent = done ? 'Finished' : 'Round ' + (round + 1) + ' / ' + cards.length;
+    $('#score').textContent = score + ' / ' + cards.length * 2 + ' pts';
+    $('figure').hidden = done;
+    $('figure').classList.remove('mark');
+    if (done) {
+      $('#title').textContent = 'You scored ' + score + ' out of ' + cards.length * 2;
+      $('#prompt').textContent = 'Try a new round or pass your screen to a friend.';
+      button('Play again', () => start(cards), true);
+      return;
+    }
+    picture.alt = cards === samples ? descriptions[round][stage] : ['Detail', 'Hint', 'Answer'][stage];
+    picture.src = cards[round][stage];
+    $('#zoom').textContent = ['8×','2×','1×'][stage];
+    $('#title').textContent = ['What is it?', 'What fits this clue?', 'Did you get it?'][stage];
+    if (stage < 2) {
+      $('#prompt').textContent = stage ? 'Name the whole object for one point.' : 'Say the name of the whole object for two points.';
+      button('Show answer', () => { stage = 2; show(); }, true);
+      if (!stage) button('Take a hint • −1', () => { stage = 1; value = 1; show(); });
+    } else {
+      $('#prompt').textContent = 'Score your guess or find the detail on the full picture.';
+      button('Yes • +' + value, () => award(value), true);
+      button('Missed it', () => award(0));
+      const mark = button('Find detail', () => {
+        const active = $('figure').classList.toggle('mark');
+        mark.setAttribute('aria-pressed', active);
+        mark.textContent = active ? 'Hide box' : 'Find detail';
+      });
+      mark.setAttribute('aria-pressed', false);
+    }
+  }
+  picture.onerror = () => {
+    moves.replaceChildren();
+    error('Keep the nine round images next to this file or load three cards from your own run.');
+  };
+  function start(next) {
+    cards = next; round = score = stage = 0; value = 2;
+    show();
+  }
+  function cardNumber(file) {
+    const name = file.name.toLowerCase();
+    if (/^[123]/.test(name)) return Number(name[0]);
+    return ['noodle-clue', 'noodle-hint', 'noodle-reveal'].findIndex(stem => name.startsWith(stem)) + 1;
+  }
+  $('#upload').onchange = async event => {
+    const id = ++request;
+    const files = Array.from(event.target.files).sort((a,b) => cardNumber(a) - cardNumber(b));
+    event.target.value = '';
+    if (files.length !== 3 || files.some((f,i) => !['image/jpeg','image/png','image/webp'].includes(f.type)
+        || cardNumber(f) !== i + 1)) {
+      error('Choose the three cards saved from the editor or three picture files beginning with 1, 2 and 3.');
+      return;
+    }
+    try {
+      const urls = await Promise.all(files.map(localImage));
+      await Promise.all(urls.map(async src => {
+        const test = new Image(); test.src = src;
+        await test.decode();
+        if (test.naturalWidth !== test.naturalHeight) throw Error();
+      }));
+      if (request === id) start([urls]);
+    } catch {
+      if (request === id) error('Choose three square JPEG, PNG or WebP images.');
+    }
+  };
+  $('#reset').onclick = () => { request++; start(samples); };
+  start(samples);
+</script>
+</html>

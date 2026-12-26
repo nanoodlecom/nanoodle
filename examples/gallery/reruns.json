@@ -77,5 +77,157 @@
     ],
     "note": "The red paint moved 46% of the frame width in three seconds. The train slowed but was still moving in the final frame. A red sunset confused the tracker in a separate test.",
     "showcase": "Follow the front wheel for three seconds."
+  },
+  "add-snow-to-a-clip": {
+    "title": "Snow on a night line",
+    "date": "2026-12-26",
+    "workflowSha256": "a31b148549329e2b87e0048ed7cb838abf6db190412bf524dcb6b4ff4a7dc69e",
+    "costUsd": 0.229,
+    "costExact": true,
+    "preview": "add-snow-to-a-clip/2026-12-26/snow-poster.webp",
+    "outputs": [
+      {
+        "src": "add-snow-to-a-clip/2026-12-26/still.webp",
+        "label": "Street scene · Muse Image 2",
+        "kind": "image",
+        "sha256": "e019fefb2cca9531dc0a4a2660b872d7f892eb6b35a89bd7184cdb07a5f0059d"
+      },
+      {
+        "src": "add-snow-to-a-clip/2026-12-26/plain.mp4",
+        "label": "Dry clip · Mischief 1, 49 frames",
+        "kind": "video",
+        "sha256": "8154a0fcf939fcd58bcdbe288debcaab20db55510831b20fb798a485e61338d0"
+      },
+      {
+        "src": "add-snow-to-a-clip/2026-12-26/snow.mp4",
+        "label": "Weather edit · FLUX.3 Edit Video, 73 frames",
+        "kind": "video",
+        "sha256": "87a0d9abea0648c0dd36cbf6090a8b4f2ea8138253ce5569cd590a5bbd5281dc"
+      }
+    ],
+    "note": "The gentle edit barely changed the street. With heavy snow, 91% of the moving specks we matched traveled down. On a second scene, the edit also whitened the roof.",
+    "showcase": "Watch the wall behind the lamp."
+  },
+  "blockout-to-shot": {
+    "title": "From crouch to touchdown",
+    "date": "2026-12-26",
+    "workflowSha256": "9510f0d4edafdd0d1cb03fcc627aed3658145add2402432bc34f17a3b8e4307c",
+    "costUsd": 0.035,
+    "costExact": true,
+    "preview": "blockout-to-shot/2026-12-26/jump-poster.webp",
+    "outputs": [
+      {
+        "src": "blockout-to-shot/2026-12-26/gray.webp",
+        "label": "Gray layout · Both boots on the left ledge",
+        "kind": "image",
+        "sha256": "061c0376c1bbd22744d2e05d7d0d5689f26c5ab451a674b4082a3a1c67a93adc"
+      },
+      {
+        "src": "blockout-to-shot/2026-12-26/paint.webp",
+        "label": "Painted set · Same crouch, mint rooftops",
+        "kind": "image",
+        "sha256": "ea8e44b93bc5416e1a42ec2a1bf355c551b2f0078c18c32c1f1b6d9281fef4c1"
+      },
+      {
+        "src": "blockout-to-shot/2026-12-26/jump.mp4",
+        "label": "One jump · Mischief 1, 49 frames",
+        "kind": "video",
+        "sha256": "74b94c468023fab44b96149045edf045f7d40cd850e2b42fcc32ffaef9d00440"
+      }
+    ],
+    "note": "The red body rose 22.5% of the frame height and crossed 40% of the width. The first boot landed at 0.75 seconds. The turn reveals a second eye.",
+    "showcase": "Watch the feet before the jump."
+  },
+  "one-photo-whole-campaign": {
+    "title": "Steep the sun",
+    "date": "2026-12-26",
+    "workflowSha256": "ea1bd564367f97cc8f3e296394b08f61109dca32d935ce044c6c8d828d3c66eb",
+    "costUsd": 0.03,
+    "costExact": true,
+    "preview": "one-photo-whole-campaign/2026-12-26/post.webp",
+    "outputs": [
+      {
+        "src": "one-photo-whole-campaign/2026-12-26/post.webp",
+        "label": "Square post · 1:1",
+        "kind": "image",
+        "sha256": "0561e8bebd1cd636f875f50a4b40ce21b628722fe593a4364b8568e98ca2a8d9"
+      },
+      {
+        "src": "one-photo-whole-campaign/2026-12-26/banner.webp",
+        "label": "Wide banner · 16:9",
+        "kind": "image",
+        "sha256": "449f5a7634660656159b7e419df13e4296ccda43c0fcc8e10a591cb3864de8bc"
+      },
+      {
+        "src": "one-photo-whole-campaign/2026-12-26/poster.webp",
+        "label": "Portrait poster · 2:3",
+        "kind": "image",
+        "sha256": "f06eab6ba1ccc88b5abad731c27a41669b6923e250bc6cbac6e3a21ca7f27dce"
+      }
+    ],
+    "note": "All three kept the lettering, discount, three cream waves and full outline of the tin. The stand came out round in the square post and square in the other two.",
+    "showcase": "Find the period after SUN.",
+    "uploads": {
+      "src": {
+        "src": "one-photo-whole-campaign/2026-12-26/yuzu-tea.png",
+        "sha256": "d187f1a0ad19bdab3a3a580265b86f6d4117a66254fad64ea3a1bec8356e69a7"
+      }
+    },
+    "layout": "comparison"
+  },
+  "grok-heygen-minimax-video-arena": {
+    "title": "One knot comes loose",
+    "date": "2026-12-26",
+    "workflowSha256": "bebf4ff9649c1f4d24902ce0862f270eb1e7753bfb5d23be41c381222d1bfae9",
+    "costUsd": 0.325,
+    "costExact": true,
+    "preview": "grok-heygen-minimax-video-arena/2026-12-26/minimax-poster.webp",
+    "outputs": [
+      {
+        "src": "grok-heygen-minimax-video-arena/2026-12-26/grok.mp4",
+        "label": "Grok Imagine 1.5 Lite · $0.10",
+        "kind": "video",
+        "sha256": "2274e1851a0c1cbc90e2cbf1591b9c056149495a510e7e3830a24567c63f0541"
+      },
+      {
+        "src": "grok-heygen-minimax-video-arena/2026-12-26/heygen.mp4",
+        "label": "HeyGen Video 1 · $0.10",
+        "kind": "video",
+        "sha256": "4278b3a28c7d9e37ac6061a1653ae8e863ba133cc2d9edc954f54cc3807f6c54"
+      },
+      {
+        "src": "grok-heygen-minimax-video-arena/2026-12-26/minimax.mp4",
+        "label": "MiniMax H3 Max Turbo · $0.125",
+        "kind": "video",
+        "sha256": "f44b99ca5fafc334714f228ad206849c1e3a056b2caaef985a7f35623cd69cba"
+      }
+    ],
+    "note": "All three let red go and held blue steady. At four seconds HeyGen still showed part of the red balloon. The clips here contain just the picture streams.",
+    "showcase": "Pause all three at four seconds."
+  },
+  "one-prompt-looping-gif": {
+    "title": "A fox in a teacup",
+    "date": "2026-12-26",
+    "workflowSha256": "ab47601aef0cef896efd32bec4f0d7f26acd940a9b76de0f098f1b46fc44c618",
+    "costUsd": 0.229942,
+    "costExact": true,
+    "preview": "one-prompt-looping-gif/2026-12-26/sunburst-still.webp",
+    "outputs": [
+      {
+        "src": "one-prompt-looping-gif/2026-12-26/flare.gif",
+        "label": "GPT Image 2.6 Flare · Seven frames at 150 ms",
+        "kind": "image",
+        "sha256": "51187c6abfa9936f8ab02f2f7fcc67df65f7d3936764775d15c9b7130f71135c"
+      },
+      {
+        "src": "one-prompt-looping-gif/2026-12-26/sunburst.gif",
+        "label": "GPT Image 2.6 Sunburst · Seven frames at 150 ms",
+        "kind": "image",
+        "sha256": "ee8e1e82218cc94de91bde474d29c64d277248daffff745c1e6c68fe2dbc5daa"
+      }
+    ],
+    "note": "Both foxes disappear completely before the loop restarts. Flare rests its paws on the rim. Sunburst throws both paws in the air.",
+    "showcase": "Which fox waves?",
+    "layout": "comparison"
   }
 }

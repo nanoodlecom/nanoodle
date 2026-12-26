@@ -69,5 +69,78 @@
         "edit": "Give the lighthouse keeper a red scarf in the song. In Performer & stage, change the owl’s blue scarf to red."
       }
     ]
+  },
+  "add-snow-to-a-clip": {
+    "workflow": "add-snow-to-a-clip/workflow.json",
+    "sha256": "f295b34d791130c51eac4dde838a8f66549874d7939662848ff35d7501a40d96",
+    "card": {
+      "em": "❄️",
+      "title": "Add snow to a clip",
+      "task": "Animate a clean scene and add falling snow in a separate video edit.",
+      "first": "p-still",
+      "also": [
+        "p-fx"
+      ],
+      "edit": "Give the rowboat a red hull. Keep the slow camera move. In Effect, try smaller snowflakes so you can follow the boat through the snow.",
+      "check": "Compare both clips at the same moment. Check the action and background as well as the snow.",
+      "thumb": "examples/gallery/add-snow-to-a-clip/preview.webp"
+    }
+  },
+  "blockout-to-shot": {
+    "workflow": "blockout-to-shot/workflow.json",
+    "sha256": "5b972f6a5ce75bd66d34cc60f217030941ecb15eb53b0f536f961beef7f07ad4",
+    "card": {
+      "em": "🧱",
+      "title": "Plan a shot before animating it",
+      "task": "Place simple shapes, add the final look and animate the scene.",
+      "first": "idea",
+      "edit": "Start the courier on the left roof and have it jump to the right. Keep the camera low.",
+      "check": "Compare the rough layout, finished still and clip. Track the subject’s starting position.",
+      "thumb": "examples/gallery/blockout-to-shot/preview.webp"
+    }
+  },
+  "one-photo-whole-campaign": {
+    "workflow": "one-photo-whole-campaign/workflow.json",
+    "sha256": "1fce3d7c1bfd480c99fecf0b55c384924413197e144bb7f3b74c32b7e679e655",
+    "card": {
+      "em": "🛍️",
+      "title": "Make a sale poster",
+      "task": "Change a product photo’s background, add props and set the offer text.",
+      "first": "src",
+      "also": [
+        "step1",
+        "step2",
+        "step3"
+      ],
+      "edit": "Choose a product photo. In Edit 1, Edit 2 and Edit 3, replace the candle and label with your product and its exact wording. Then try a different backdrop.",
+      "check": "Read every label and price against your brief. Check for stray punctuation.",
+      "thumb": "examples/gallery/one-photo-whole-campaign/preview.webp"
+    }
+  },
+  "grok-heygen-minimax-video-arena": {
+    "workflow": "grok-heygen-minimax-video-arena/workflow.json",
+    "sha256": "e4ef510f1b46742b0099881cd2cd22234f70a7608b30b97a8d5eb3e64babbb83",
+    "card": {
+      "em": "🍜",
+      "title": "Compare three video models",
+      "task": "Send one action to three video models and watch the clips side by side.",
+      "first": "n2",
+      "edit": "Have the chopstick lift one noodle, pause, then lower it into the bowl. Keep the lighting and framing the same.",
+      "check": "Play all three clips. Check the timing and whether the subject changes along the way.",
+      "thumb": "examples/gallery/grok-heygen-minimax-video-arena/preview.webp"
+    }
+  },
+  "one-prompt-looping-gif": {
+    "workflow": "one-prompt-looping-gif/workflow.json",
+    "sha256": "d93c6001b2862e5dc25fef7c43ced6974bf96ec29355604b75b0db05595935a8",
+    "card": {
+      "em": "🚲",
+      "title": "Compare two looping GIFs",
+      "task": "Make two 7-frame looping GIFs from the same one-line idea.",
+      "first": "idea",
+      "edit": "Try a pelican pedaling a stationary bike. Ask for one full turn of the pedals and a still background.",
+      "check": "Play both loops twice. Check the seam, motion and any changes in the subject.",
+      "thumb": "examples/gallery/one-prompt-looping-gif/preview.webp"
+    }
   }
 }

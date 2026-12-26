@@ -59,11 +59,19 @@ assert(recommendRecipes(corpus, { numNodes: 0, nodeTypeCounts: {} }, 3).length =
 assert(confidentRecipe(corpus, { numNodes: 0, nodeTypeCounts: {} }) === null, "empty canvas is not a completion");
 assert(confidentRecipe(corpus, { numNodes: 1, nodeTypeCounts: { text: 1 } }) === null, "one node is not confident");
 
+// A shorter gallery workflow can move a valid completion past an arbitrary
+// cutoff. Check eligibility across the corpus and the default shortlist.
+function partialRecipes(sketch) {
+  const matches = recommendRecipes(corpus, sketch, corpus.recipes.length);
+  const shortlist = recommendRecipes(corpus, sketch);
+  assert(matches.every((r, i) => !i || matches[i - 1].score >= r.score), "partial matches ordered by score");
+  assert(shortlist.length === 3 && shortlist.every((r, i) => r.slug === matches[i].slug), "default returns the top three partial matches");
+  return matches;
+}
+
 {
   const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, image: 1 } };
-  // Gallery growth keeps adding short text→image recipes (color-to-manga, mix-the-references…);
-  // keep k wide enough that talking-avatar still appears.
-  const rec = recommendRecipes(corpus, sketch, 16);
+  const rec = partialRecipes(sketch);
   const ta = rec.find((r) => r.slug === "talking-avatar");
   assert(ta && ta.actions.length >= 2 && ta.actions.every((a) => a.startsWith("add:")), "talking-avatar partial");
   assert(
@@ -75,8 +83,7 @@ assert(confidentRecipe(corpus, { numNodes: 1, nodeTypeCounts: { text: 1 } }) ===
 
 {
   const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
-  // Gallery growth added short text→llm recipes; keep k wide enough that sing still appears.
-  const rec = recommendRecipes(corpus, sketch, 14);
+  const rec = partialRecipes(sketch);
   const sing = rec.find((r) => r.slug === "sing");
   const sprites = rec.find((r) => r.slug === "character-sprites");
   assert(sing && sing.remaining.includes("music"), "sing partial keeps music");

@@ -60,18 +60,18 @@
     "thumb": "examples/gallery/photo-to-game-ready-mesh/preview.webp"
   },
   "one-photo-whole-campaign": {
-    "em": "🛍️",
-    "title": "Make a sale poster",
-    "task": "Change a product photo’s background, add props and set the offer text.",
+    "em": "🍊",
+    "title": "Turn a product photo into three ads",
+    "task": "Make a square post, a wide banner and a portrait poster from one product photo and two lines of copy.",
     "first": "src",
     "also": [
       "step1",
       "step2",
       "step3"
     ],
-    "edit": "Choose a product photo. In Edit 1, Edit 2 and Edit 3, replace the candle and label with your product and its exact wording. Then try a different backdrop.",
-    "check": "Read every label and price against your brief. Check for stray punctuation.",
-    "thumb": "examples/gallery/one-photo-whole-campaign/preview.webp"
+    "edit": "Choose a photo with a clear label. In Set design, describe the scene and lighting. In Props, name one or two accents. In Ad copy, type the headline on the first line and the offer on the second.",
+    "check": "Read every word, price and punctuation mark. Compare the logo and package edges with your original in all three sizes.",
+    "thumb": "examples/gallery/one-photo-whole-campaign/2026-12-26/post.webp"
   },
   "edit-with-references": {
     "em": "🖼️",
@@ -162,13 +162,13 @@
     "thumb": "examples/gallery/flux3-seedream-ideogram-arena/preview.webp"
   },
   "grok-heygen-minimax-video-arena": {
-    "em": "🍜",
-    "title": "Compare three video models",
-    "task": "Send one action to three video models and watch the clips side by side.",
+    "em": "🎈",
+    "title": "Which balloon gets away?",
+    "task": "Send the same five-second challenge to three video models at 480p. Choose which balloon should fly away.",
     "first": "n2",
-    "edit": "Have the chopstick lift one noodle, pause, then lower it into the bowl. Keep the lighting and framing the same.",
-    "check": "Play all three clips. Check the timing and whether the subject changes along the way.",
-    "thumb": "examples/gallery/grok-heygen-minimax-video-arena/preview.webp"
+    "edit": "Keep red on the left and blue on the right. In Shared video brief, change only the last three sentences about the action so the blue balloon leaves and the red one stays.",
+    "check": "Check the colors, what stays tied and what leaves the frame.",
+    "thumb": "examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/minimax-poster.webp"
   },
   "idea-to-3d-model": {
     "em": "🧊",
@@ -181,12 +181,12 @@
   },
   "blockout-to-shot": {
     "em": "🧱",
-    "title": "Plan a shot before animating it",
-    "task": "Place simple shapes, add the final look and animate the scene.",
-    "first": "idea",
-    "edit": "Start the courier on the left roof and have it jump to the right. Keep the camera low.",
-    "check": "Compare the rough layout, finished still and clip. Track the subject’s starting position.",
-    "thumb": "examples/gallery/blockout-to-shot/preview.webp"
+    "title": "Make a wind-up robot jump",
+    "task": "Block out a crouching robot in gray, paint a tiny world around it and animate one jump across the gap.",
+    "first": "palette",
+    "edit": "In Paint the set, replace the mint rooftops and clouds with blue ice ledges and snowy mountain peaks. Keep the robot red.",
+    "check": "Check the feet before takeoff, at the top of the jump and after landing. Watch the gap for camera movement.",
+    "thumb": "examples/gallery/blockout-to-shot/2026-12-26/jump-poster.webp"
   },
   "story-to-shot": {
     "em": "📖",
@@ -335,15 +335,16 @@
   },
   "add-snow-to-a-clip": {
     "em": "❄️",
-    "title": "Add snow to a clip",
-    "task": "Animate a clean scene and add falling snow in a separate video edit.",
+    "title": "Make it snow at the tram stop",
+    "task": "Build a snow-free clip in three seconds of screen time. Add falling snow to that same clip.",
     "first": "p-still",
     "also": [
+      "p-move",
       "p-fx"
     ],
-    "edit": "Give the rowboat a red hull. Keep the slow camera move. In Effect, try smaller snowflakes so you can follow the boat through the snow.",
-    "check": "Compare both clips at the same moment. Check the action and background as well as the snow.",
-    "thumb": "examples/gallery/add-snow-to-a-clip/preview.webp"
+    "edit": "In Street scene, put a yellow fishing hut by the water. In Small movement, make a flag flutter. Keep the falling flakes in Weather edit.",
+    "check": "Compare the dark wall, the red shelter and the lamp before and after the weather edit.",
+    "thumb": "examples/gallery/add-snow-to-a-clip/2026-12-26/snow-poster.webp"
   },
   "logo-pile": {
     "em": "🧱",
@@ -442,13 +443,13 @@
     "thumb": "examples/gallery/creator-ad/preview.webp"
   },
   "one-prompt-looping-gif": {
-    "em": "🚲",
-    "title": "Compare two looping GIFs",
-    "task": "Make two 7-frame looping GIFs from the same one-line idea.",
+    "em": "🦊",
+    "title": "Peekaboo in seven frames",
+    "task": "Make two looping GIFs with the same cast and compare their timing.",
     "first": "idea",
-    "edit": "Try a pelican pedaling a stationary bike. Ask for one full turn of the pedals and a still background.",
-    "check": "Play both loops twice. Check the seam, motion and any changes in the subject.",
-    "thumb": "examples/gallery/one-prompt-looping-gif/preview.webp"
+    "edit": "In Peekaboo prompt, swap the fox for a striped kitten and the mug for a flowerpot. Keep the first and last poses empty.",
+    "check": "Look for a clear rise and fall, a steady container and a smooth return to the start.",
+    "thumb": "examples/gallery/one-prompt-looping-gif/2026-12-26/sunburst-still.webp"
   },
   "photo-to-video": {
     "em": "🎬",

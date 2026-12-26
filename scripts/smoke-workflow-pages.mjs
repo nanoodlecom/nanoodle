@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { samples, articles, posts, libraryWorkflows, beforeRunning } from './lib/workflow-catalog.mjs';
+import { samples, articles, posts, libraryWorkflows, beforeRunning, json } from './lib/workflow-catalog.mjs';
 
 import { base, site, serveExamples } from './lib/static-example-page.mjs';
 import { PAGES } from './gen-lang-pages.mjs';
@@ -223,10 +223,10 @@ async function browse(width, scripts) {
   }
   async function checkDrawings() {
     await visit('/guide/check-a-drawing');
-    const card = slug => libraryWorkflows.find(x => x.slug === slug).graph.nodes
-      .find(n => n.id === 'director').fields.system;
-    const map = card('dijkstra-check').split('CARD: COPPER LINE\n')[1].split('\nKEEP:')[0];
-    const tree = card('bst-check').split('CARD: COPPER BEECH\n')[1].split('\nTREE: ')[1].split('\n')[0];
+    const card = graph => graph.nodes.find(n => n.id === 'director').fields.system;
+    const map = card(libraryWorkflows.find(x => x.slug === 'dijkstra-check').graph).split('CARD: COPPER LINE\n')[1].split('\nKEEP:')[0];
+    const tree = card(json('library/bst-check.json')).split('CARD: COPPER BEECH\n')[1].split('\nTREE: ')[1].split('\n')[0];
+    assert.equal(await page.locator('a[href="/#library=bst-check"]').innerText(), 'Open the archived tree workflow');
     // Read actual endpoints in SVG coordinates. A horizontal line has zero
     // bounding-box height even when its stroke is clearly visible.
     const drawing = name => page.locator('.' + name + ' svg').evaluate(svg => {
@@ -322,9 +322,12 @@ async function browse(width, scripts) {
     await checkDrawings();
     await visit('/examples/library/');
     await directoryHelp();
-    for (const [slug, section] of [['dijkstra-check', 'map'], ['bst-check', 'tree']]) {
+    assert.equal(await page.locator('#bst-check').count(), 0, 'archived exercise is still listed');
+    for (const [where, section] of [['#dijkstra-check .wf-links', 'map'], ['footer', 'tree']]) {
       const path = '/guide/check-a-drawing#' + section;
-      assert.equal(await page.locator('#' + slug + ' .wf-links [href="' + path + '"]').innerText(), 'Try the diagram');
+      const link = page.locator(where + ' [href="' + path + '"]');
+      assert(await link.isVisible(), path);
+      assert.equal(await link.innerText(), 'Try the diagram');
     }
     const library = '.wf-card';
     assert.equal(await visible(library), libraryWorkflows.length);

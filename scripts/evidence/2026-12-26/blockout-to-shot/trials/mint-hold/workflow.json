@@ -1,0 +1,71 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "motion",
+      "type": "text",
+      "x": 1220,
+      "y": 40,
+      "w": 346,
+      "name": "Motion brief",
+      "sizes": {
+        "text": 215
+      },
+      "fields": {
+        "text": "One locked side view for three seconds. Facing right the whole time, the little red wind-up robot springs off the left ledge, tucks both feet and follows one low, smooth arc across the gap. Its entire body stays in frame. Both boots land together on the right ledge. Its knees bend to absorb the landing, then it holds that pose for the last second. Keep the winding key and the single bright eye. The platforms and skyline stay fixed. Silent."
+      }
+    },
+    {
+      "id": "look",
+      "type": "upload",
+      "x": 800,
+      "y": 580,
+      "w": 320,
+      "name": "Painted set",
+      "fields": {}
+    },
+    {
+      "id": "shot",
+      "type": "ivideo",
+      "x": 1220,
+      "y": 580,
+      "w": 320,
+      "name": "One jump",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "3",
+        "modelOpts": {},
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "look",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot",
+        "port": "prompt"
+      }
+    }
+  ]
+}

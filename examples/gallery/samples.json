@@ -397,8 +397,9 @@
     "collapsed": true
    }
   ],
-  "workflow": "one-photo-whole-campaign/workflow.json",
-  "workflowSha256": "1fce3d7c1bfd480c99fecf0b55c384924413197e144bb7f3b74c32b7e679e655"
+  "workflow": "one-photo-whole-campaign/2026-12-26/workflow.json",
+  "workflowSha256": "ea1bd564367f97cc8f3e296394b08f61109dca32d935ce044c6c8d828d3c66eb",
+  "workflowNote": "The earlier candle poster used a chain of edits. Each new layout starts from the same unedited tea tin."
  },
  {
   "slug": "edit-with-references",
@@ -1254,8 +1255,9 @@
    }
   ],
   "preview": "grok-heygen-minimax-video-arena/preview.webp",
-  "workflow": "grok-heygen-minimax-video-arena/workflow.json",
-  "workflowSha256": "e4ef510f1b46742b0099881cd2cd22234f70a7608b30b97a8d5eb3e64babbb83"
+  "workflow": "grok-heygen-minimax-video-arena/2026-12-26/workflow.json",
+  "workflowSha256": "bebf4ff9649c1f4d24902ce0862f270eb1e7753bfb5d23be41c381222d1bfae9",
+  "workflowNote": "The earlier ramen shot mixed two resolutions. These clips all requested five seconds at 480p. The comparison keeps each original picture stream and omits audio."
  },
  {
   "slug": "idea-to-3d-model",
@@ -1345,9 +1347,9 @@
    }
   ],
   "preview": "blockout-to-shot/preview.webp",
-  "workflow": "blockout-to-shot/workflow.json",
-  "workflowSha256": "5b972f6a5ce75bd66d34cc60f217030941ecb15eb53b0f536f961beef7f07ad4",
-  "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
+  "workflow": "blockout-to-shot/2026-12-26/workflow.json",
+  "workflowSha256": "9510f0d4edafdd0d1cb03fcc627aed3658145add2402432bc34f17a3b8e4307c",
+  "workflowNote": "The earlier robot started in midair. This version stages a crouch, paints the same pose and animates it with Mischief 1."
  },
  {
   "slug": "story-to-shot",
@@ -2157,8 +2159,9 @@
    }
   ],
   "preview": "add-snow-to-a-clip/preview.webp",
-  "workflow": "add-snow-to-a-clip/workflow.json",
-  "workflowSha256": "f295b34d791130c51eac4dde838a8f66549874d7939662848ff35d7501a40d96"
+  "workflow": "add-snow-to-a-clip/2026-12-26/workflow.json",
+  "workflowSha256": "a31b148549329e2b87e0048ed7cb838abf6db190412bf524dcb6b4ff4a7dc69e",
+  "workflowNote": "The lakeside run showed snow on surfaces. Here the same dry street clip was edited twice. Both new edits reused the original animation."
  },
  {
   "slug": "logo-pile",
@@ -2994,8 +2997,8 @@
    }
   ],
   "preview": "one-prompt-looping-gif/preview.webp",
-  "workflow": "one-prompt-looping-gif/workflow.json",
-  "workflowSha256": "d93c6001b2862e5dc25fef7c43ced6974bf96ec29355604b75b0db05595935a8",
-  "workflowNote": "The saved GIFs used twelve 512 \u00d7 512 frames. Both the prompt and image settings now ask for seven frames at 960 \u00d7 960 to fit the padded sheet limits. This preset has yet to be sampled. The saved cost applies to the original GIFs."
+  "workflow": "one-prompt-looping-gif/2026-12-26/workflow.json",
+  "workflowSha256": "ab47601aef0cef896efd32bec4f0d7f26acd940a9b76de0f098f1b46fc44c618",
+  "workflowNote": "The cycling bird used twelve 512 \u00d7 512 frames and a separate writer. Now both models receive the seven poses directly."
  }
 ]
