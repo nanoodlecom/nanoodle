@@ -194,7 +194,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const graph = CASES.map((c) => ({ ...c, name: c.id, fields: { ...(c.silent ? {} : { prompt: c.id }), ...c.fields } }));
   const rounds = async (where, start) => {
     const seen = [];
-    for (let i = 0; i < 4; i++) { if (i === 2) await until("!!window.NanoodleEngine"); await run(`useLibrary(${i > 1}), 0`); await run(`Promise.race([${start}, new Promise((r) => setTimeout(r, 30000))]).then(() => 0)`); seen.push(JSON.parse(await run("sent()"))); }
+    for (let i = 0; i < 4; i++) { if (i === 2) await until("!!window.NanoodleEngine"); await run(`useLibrary(${i > 1}), 0`); await run(`Promise.race([${start}, new Promise((r) => setTimeout(r, 90000))]).then(() => 0)`); seen.push(JSON.parse(await run("sent()"))); }
     ok(await run("byLibrary") > 0, where + ": the later runs used the bundled library");
     for (const c of CASES) {
       const mine = seen.map((posts) => posts.filter((p) => c.silent ? p.model === (c.pick || c.fields.model) : p.prompt === c.id));

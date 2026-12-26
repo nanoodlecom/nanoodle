@@ -76,16 +76,18 @@ function mayNotRun(links, find){
 // ---------- what a run leaves out ----------
 // The steps that need not wait for their turn: each one that can't run (problems: id → why), and the paid steps whose result would go to
 // such steps alone. The rest of the run goes on. sure: the steps that will certainly be reached. asked: those the user pressed Play on.
-// paid(id): whether running it now costs money. Returns id → { problem } or, for a step that would be paid for nothing, { behind }.
-function leftOut(ids, sure, asked, links, problems, paid){
+// paid(id): whether it is a paid step. Returns id → { problem } or, for a step that would be paid for nothing, { behind }: that one may
+// still show a result it has, but sends nothing. A result that only lets a step run is one to show, so its step is not left out.
+function leftOut(ids, sure, asked, links, problems, paid, find){
   const out = new Map([...problems].map(([id, problem])=> [id, { problem }])), dead = new Map([...problems.keys()].map(id=> [id, id])), idle = new Map();
+  const shown = (id)=> !links.some(l=> l.from.node===id && (l.to.port!=="runIf" || isAnswer(l, find)));
   for(let more = dead.size>0; more;){   // what comes after a step that can't run is passed over too
     more = false;
     for(const l of links) if(sure.has(l.to.node) && dead.has(l.from.node) && !dead.has(l.to.node)){ dead.set(l.to.node, dead.get(l.from.node)); more = true; }
   }
   for(let more = dead.size>0; more;){
     more = false;
-    for(const id of ids) if(!dead.has(id) && !idle.has(id) && !asked.has(id)){
+    for(const id of ids) if(!dead.has(id) && !idle.has(id) && !asked.has(id) && !shown(id)){
       const next = links.filter(l=> l.from.node===id && ids.has(l.to.node)).map(l=> dead.get(l.to.node) || idle.get(l.to.node));
       if(next.length && next.every(Boolean)){ idle.set(id, next[0]); more = true; }
     }

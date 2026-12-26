@@ -572,7 +572,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || src.type==="tts" && spokenInParts(src, links, byId) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -580,6 +580,11 @@ function spokenInParts(src, links, byId){
   const known = (port, typed)=>{ const wire = links.find(l=> l.to.node===src.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node))); return wire ? sureText(wire, links, byId) : typed; };
   const text = known(/^(text|prompt)$/, src.fields.prompt), as = { ...src, fields:{ ...src.fields, model:known(/^model$/, src.fields.model) } };
   return !!text && !!as.fields.model && speaksInParts(as) && speechTexts(String(text), speechCap(as)).length>1;
+}
+// What stops a step because such a Speech is wired to it, or "". it: as for linkProblem. The rest of the run goes on without it (leftOut).
+function spokenLinkProblem(n, it, links, byId){
+  const joined = (id)=>{ const src = byId(id); return src?.type==="tts" && spokenInParts(src, links, byId) ? { ...src, type:"mixaudio" } : src; };   // a sound made here
+  return links.some(l=> joined(l.from.node)!==byId(l.from.node)) ? linkProblem(n, it, links, joined) || voiceSampleProblem(n, it, links, joined) : "";
 }
 // The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
 // under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
@@ -619,9 +624,10 @@ function linkProblem(n, it, links, byId){
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
 const STEP_NEEDS = {
+  dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
-  vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d+$/, 2, "wire at least two clips to combine"]],
+  vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d*$/, 2, "wire at least two clips to combine"]],
   trim:[NO_SOUND], remix:[NO_SOUND], lipsync:[NO_SOUND], mixaudio:[[/^audio\d*$/, 1, NO_SOUND[2]]], splitsong:[[/^audio$/, 1, "Connect a song to split."]],
   transcribe:[[/^audio$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]], cleanvoice:[[/^(audio|video)$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]],
   lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
@@ -629,12 +635,14 @@ const STEP_NEEDS = {
 };
 // Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". For leftOut.
 function missingInput(n, links, byId){
-  if(optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick" || n.type==="split" && n.fields.missing==="empty") return "";
-  const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> String(n.fields[key] ?? "").trim())
+  const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));   // a wire can fill a field too
+  if(optNode(n) || n.type==="decide" && (wired("mode") || decideMode(n.fields)!=="pick") || n.type==="split" && (wired("missing") || n.fields.missing==="empty")) return "";
+  const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
-  if(lacks) return t(lacks[2]);
+  if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
   // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
-  const link = (text)=>{ if(/^(data|blob):/i.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
+  // A step that works here opens a file next to this page as well.
+  const link = (text)=>{ if(/^(data|blob):/i.test(text) || !isPaidNanoType(n.type) && /^\S+\.\w{2,5}([?#]\S*)?$/.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
   const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
   return words ? t("Use a full link that starts with https://.") : "";
 }

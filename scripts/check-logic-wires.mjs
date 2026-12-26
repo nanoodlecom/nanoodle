@@ -166,6 +166,21 @@ const CASES = [
     graph([llm("w", { prompt: "first" }), node("x", "image", { model: "t/gone" }), node("e", "edit", { model: "t/edit" }), node("y", "image", { model: "t/image" }), node("v", "join")], "w.text > x.prompt", "w.text > y.prompt", "w.text > e.prompt", "w.text > v.a"), "", (p, n, got) => n === 2 && p[1].model === "t/image" && got.all.x[0] === "error" && got.all.e[0] === "error" && got.all.y[0] === "done" && got.all.v[0] === "done"],
   ["and only what works for that step alone is passed over, and says why",
     graph([llm("w", { prompt: "first" }), node("j", "join"), node("x", "image", { model: "t/gone" }), llm("v", { prompt: "second" })], "w.text > j.a", "j.text > x.prompt", "v.text > j.b"), "", (_, n, got) => n === 0 && got.all.x[0] === "error" && ["w", "v"].every((id) => got.all[id][0] === "skip" && /can’t run/.test(got.all[id][1])) && got.all.j[0] === "skip"],
+  // What a step can't do without may come through a wire into one of its fields, and a wired job is read before the step is judged.
+  ["a link that a Text brings to Clean voice's own link field",
+    graph([node("t", "text", { text: "https://files.example/talk.mp3" }), node("v", "cleanvoice", { model: "elevenlabs/audio-isolation" })], "t.text > v.url"), "v", (_, n, got) => n === 1 && got.status === "done"],
+  ["a Decide whose job is wired needs no pictures",
+    graph([llm("w", { prompt: "first" }), node("m", "text", { text: "yesno" }), node("v", "decide", { model: "t/decide", question: "Is it good?" })], "w.text > v.text", "m.text > v.mode"), "", (_, n, got) => got.all.w[0] === "done" && !/two pictures/.test(got.all.v[1])],
+  ["a Split told by a wire to let nothing pass",
+    graph([node("m", "text", { text: "empty" }), node("s", "split"), llm("v", { prompt: "mine" })], "m.text > s.missing", "s.title > v.system"), "", (_, n, got) => n === 1 && got.all.v[0] === "done"],
+  ...[["an empty Document input", "dupload", "text"], ["a Choice without options", "choice", "text"]].map(([what, type, out]) => ["nothing is paid beside " + what,
+    graph([node("d", type), llm("w", { prompt: "first" }), llm("v")], "d." + out + " > v.system", "w.text > v.prompt"), "", (_, n, got) => n === 0 && got.all.d[0] === "error" && got.all.w[0] === "skip"]),
+  ["a picture that also opens the gate of a step that can't run is still made",
+    graph([node("i", "image", { model: "t/image", prompt: "a set" }), node("u", "upload", { optional: true }), node("v", "edit", { model: "t/edit", prompt: "make it blue" })], "i.image > v.runIf", "u.image > v.image"), "", (_, n, got) => n === 1 && got.all.i[0] === "done" && got.all.v[0] === "error"],
+  ["a gate that waits for a picture that won't be made stops the run before it is paid for",
+    graph([node("i", "image", { model: "t/image", prompt: "a set" }), llm("v", { prompt: "second" })], "i.picture2 > v.runIf"), "v", (_, n, got) => n === 0 && got.status === "error" && /no picture 2/.test(got.note)],
+  ["a Speech that goes in parts stops Clean voice alone, and the mix is made",
+    graph([node("s", "tts", { model: "t/brief", prompt: "One sentence that is long enough. And one more that is long too." }), node("c", "cleanvoice", { model: "elevenlabs/audio-isolation" }), node("v", "mixaudio")], "s.audio > c.audio", "s.audio > v.audio"), "", (p, n, got) => n >= 1 && p.every((x) => x.model === "t/brief") && got.all.c[0] === "error" && /hosted file/.test(got.all.c[1]) && got.all.s[0] === "done"],
   ["a wired model is sent only the options it has",
     graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
   ["an effort it doesn't list is left to the model",
@@ -277,6 +292,18 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   const again = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph([node("x", "image", { model: "t/image", prompt: "a set" }), node("v", "resize", { width: 4 })], "x.image > v.image"))}); await runGroup(["v"]);
     const list = catalogs.image; catalogs.image = list.filter((m) => m.id !== "t/image"); await runGroup(["v"]); catalogs.image = list; return taken(byId("v").el.dataset.status, byId("x").el.dataset.status); })()`));
   ok(again.posts.length === 1 && again.status === "done" && again.note === "done", "a step whose model is gone still hands on the result it has: " + JSON.stringify(again).slice(0, 300));
+
+  // But a result that no longer fits is not made again for a step that can't run. One that fits is shown again.
+  const stale = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph([llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "w.text > v.prompt"))}); await runGroup(["w"]); await runGroup(["v"]); const kept = byId("w").el.dataset.status;
+    byId("w").fields.prompt = "other"; await runGroup(["v"]); return taken(kept, byId("w").el.dataset.status); })()`));
+  ok(stale.posts.length === 1 && stale.status === "done" && stale.note === "skip", "a paid step with an old result is not paid again for a step that can't run: " + JSON.stringify(stale).slice(0, 300));
+  const gone = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph([llm("w", { prompt: "first" }), node("v", "image", { model: "t/image" })], "w.text > v.prompt"))}); await runGroup(["v"]);
+    const list = catalogs.image; catalogs.image = list.filter((m) => m.id !== "t/image"); byId("w").fields.prompt = "other"; await runGroup(["v"]); catalogs.image = list; return taken(byId("v").el.dataset.status, byId("w").el.dataset.status); })()`));
+  ok(gone.posts.length === 2 && gone.status === "error" && gone.note === "skip", "nor for a step whose model is gone, though its old picture is still there: " + JSON.stringify(gone).slice(0, 300));
+  const needs = JSON.parse(await run(`(() => { const links = (type, ...ports) => ports.map((port, i) => ({ from: { node: "s" + i, port: "video" }, to: { node: "v", port } })), find = (text) => (id) => id === "v" ? null : text ? { id, type: "text", fields: { text } } : { id, type: "vupload", fields: { video: "data:," } };
+    const says = (type, text, ...ports) => missingInput({ id: "v", type, fields: {} }, links(type, ...ports), find(text));
+    return JSON.stringify([says("combine", "", "vid", "vid2"), says("combine", "", "vid"), says("resize", "demo-sample.jpg", "image"), says("resize", "a red fox", "image"), says("edit", "demo-sample.jpg", "image")]); })()`));
+  ok(!needs[0] && /two clips/.test(needs[1]) && !needs[2] && /https/.test(needs[3]) && /https/.test(needs[4]), "Combine takes its first port under both names, and a step that works here opens a file next to the page: " + JSON.stringify(needs));
 
   // The card: a typed prompt stays in view while the wire only decides whether the step runs.
   const card = async (g, id) => { await run(`applyGraphData(${JSON.stringify(g)}), 0`); return JSON.parse(await run(`(() => { const w = byId("${id}").el.querySelector('textarea[data-f="prompt"]').parentElement, box = w.querySelector("textarea"), chip = w.querySelector(".wire-chip");
