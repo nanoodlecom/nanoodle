@@ -195,7 +195,8 @@ const re = new RegExp(BEGIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\\s\\S]*?
 
 let next;
 if (re.test(html)) {
-  next = html.replace(re, block);
+  // Insert verbatim. The bundle itself can contain replacement patterns such as "$&".
+  next = html.replace(re, () => block);
 } else {
   // first insertion: a classic script parsed before the (deferred) builder module runs
   const anchor = '<script type="module">';
