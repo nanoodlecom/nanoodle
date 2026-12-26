@@ -186,12 +186,14 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("last_image", "videoUrl"), { last_image: PNG, videoUrl: CLIP }, by + " what is wired goes out, not a saved copy: " + r.said);
   r = await send("vedit", "latentsync", ["video > video", "wav > audio"], { audioUrl: SAVED });
   same(r.has("audioUrl", "audioDataUrl"), { audioUrl: null, audioDataUrl: WAV }, by + " a wired sound goes out alone, not beside a saved link: " + r.said);
-  if (!library) {   // the bundled library follows with nanoodle-js 0.19.0
-    r = await send("vedit", "plain", ["video > video"], { videoUrl: SAVED, videoDataUrl: SAVED });
-    same(r.has("videoUrl", "videoDataUrl"), { videoUrl: CLIP, videoDataUrl: null }, "and so does the clip: " + r.said);
-  }
+  r = await send("vedit", "plain", ["video > video"], { videoUrl: SAVED, videoDataUrl: SAVED });
+  same(r.has("videoUrl", "videoDataUrl"), { videoUrl: CLIP, videoDataUrl: null }, by + " and so does the clip: " + r.said);
+  used.delete("vedit");
   r = await send("vedit", "latentsync", ["video > video", "audio > audio"]);
   same(r.has("audioUrl", "audioDataUrl"), { audioUrl: SONG, audioDataUrl: null }, by + " a linked sound: " + r.said);
+  if (library) assert.ok(used.has("vedit"), "the library ran the edit with its required sound");
+  r = await send("vedit", "latentsync", ["video > video", "audio > audio"], { audioDataUrl: SAVED });
+  same(r.has("audioUrl", "audioDataUrl"), { audioUrl: SONG, audioDataUrl: null }, by + " a wired link replaces a saved sound file: " + r.said);
   r = await send("vedit", "latentsync", ["video > video", "wav > audio"]);
   same(r.has("audioUrl", "audioDataUrl"), { audioUrl: null, audioDataUrl: WAV }, by + " a sound file: " + r.said);
   r = await send("vedit", "latentsync", ["video > video"]);

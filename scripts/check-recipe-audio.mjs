@@ -29,6 +29,26 @@ try {
   assert.throws(() => check([...wav, wav[0]]), /different WAV/);
   assert.throws(() => check([{ ...wav[0], data: wav[1].data }, wav[1]]), /different WAV/);
   assert.throws(() => check([{ ...wav[0], model: 'music' }, wav[1]]), /different WAV/);
+  // Six 24 kHz stereo frames downmix to [8, 2, -9, -8, 20, 40].
+  // Sampling every 1.5 frames gives [8, -3.5, -8, 30] before rounding.
+  const pcm = (rate, channels, samples) => {
+    const bytes = Buffer.alloc(44 + samples.length * 2);
+    readFileSync(sample).copy(bytes, 0, 0, 44);
+    bytes.writeUInt32LE(bytes.length - 8, 4);
+    bytes.writeUInt16LE(channels, 22);
+    bytes.writeUInt32LE(rate, 24);
+    bytes.writeUInt32LE(rate * 2 * channels, 28);
+    bytes.writeUInt16LE(2 * channels, 32);
+    bytes.writeUInt32LE(samples.length * 2, 40);
+    samples.forEach((value, i) => bytes.writeInt16LE(value, 44 + 2 * i));
+    return bytes;
+  };
+  const master = pcm(24000, 2, [10, 6, 1, 3, -8, -10, -9, -7, 18, 22, 41, 39]);
+  writeFileSync(path('raw'), master);
+  const sent = data => check([wav[0], { ...wav[1], data: data.toString('base64') }]);
+  sent(pcm(16000, 1, [8, -3, -8, 30]));
+  assert.throws(() => sent(pcm(16000, 1, [8, -4, -8, 30])), /different WAV/);
+  assert.throws(() => sent(master), /different WAV/);
   writeFileSync(path('raw'), Buffer.alloc(1024));
   assert.throws(() => check(), /Invalid recording/);
   console.log('Recipe listeners match the saved recording and model, including extracted and trimmed audio.');

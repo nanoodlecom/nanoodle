@@ -1,0 +1,669 @@
+{
+    "v": 1,
+    "nodes": [
+        {
+            "id": "c1",
+            "type": "comment",
+            "x": 40,
+            "y": 400,
+            "fields": {
+                "text": "Foley a silent clip\n\nUpload a silent clip. Card the sounds its picture calls for, generate the foley track, and check a blind listener hears every one.\n\nStart with Your clip. Compare the heard card with the seen card event by event. Watch the LAST line: a missing final sound means the track ended early."
+            },
+            "w": 320,
+            "name": "Start here"
+        },
+        {
+            "id": "clip",
+            "type": "vupload",
+            "x": 40,
+            "y": 790,
+            "fields": {
+                "video": ""
+            },
+            "w": 300,
+            "name": "Your clip"
+        },
+        {
+            "id": "frames",
+            "type": "vframes",
+            "x": 460,
+            "y": 790,
+            "fields": {
+                "frames": "5",
+                "gap": "1",
+                "dir": "start"
+            },
+            "w": 240,
+            "name": "Sample the clip's frames"
+        },
+        {
+            "id": "ask",
+            "type": "text",
+            "x": 460,
+            "y": 1080,
+            "fields": {
+                "text": "Write the seen card for these frames."
+            },
+            "w": 300,
+            "name": "Ask for the seen card"
+        },
+        {
+            "id": "seer",
+            "type": "llm",
+            "x": 840,
+            "y": 790,
+            "fields": {
+                "model": "google/gemini-3.8-flash",
+                "system": "You are the eyes of a foley stage. You receive five frames sampled in order from a short silent clip, and nothing else - no brief, no script. Your job is to write the SEEN CARD: every sound the clip's picture calls for, in the order the picture calls for it.\n\n- EVENTS: list each distinct sound-making event the frames show, numbered in the order it happens. One line each: '<number>. <the thing making the sound> - <the sound it makes>' (for example '1. dominoes - sharp wooden clicks, one after another, speeding up'). A repeated action (a row of dominoes falling) is ONE event with its repetition described, not one event per repetition. List only events whose sound a viewer would expect to hear; silent objects (a sleeping cat, a table) are not events.\n- AMBIENCE: any continuous background sound the setting plainly implies (rain on a roof, crowd murmur), in a few words, or 'none'.\n- LAST EVENT: copy the source of the final event on the list out again, exactly. The end of a soundtrack is where a generated track most often drops its last sound, so the last event is named on its own line.\n- If the frames are illegible or clearly not from one clip, output only: 'EVENTS: none' and 'AMBIENCE: none' and 'LAST EVENT: none'.\n\nOutput exactly in this shape, nothing else:\nEVENTS:\n1. <source> - <sound>\n<further events, numbered, in order>\nAMBIENCE: <background sound or none>\nLAST EVENT: <the final event's source, copied exactly>",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Seen card - Gemini cards the sounds the picture calls for",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "designer",
+            "type": "llm",
+            "x": 1220,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a foley sound designer. You receive a SEEN CARD: the sound-making events a silent clip's picture calls for, numbered in order, with an ambience line and a last event. Write ONE prompt for a sound-effects generator that performs exactly this card as the clip's soundtrack:\n\n- Every carded event, in the card's order, and no other sounds: no music, no speech, no sounds the card does not list.\n- Name each sound plainly and concretely (the material and the action: 'hard wooden dominoes clicking and clattering on a tabletop'), and pace the events across the whole clip: the first event near the start, each next event after the one before, and the LAST EVENT clear and unmistakable in the final seconds - a soundtrack that ends early fails the clip.\n- If the card's AMBIENCE is not 'none', lay it quietly underneath throughout; if it is 'none', keep the background clean and dry.\n- HARD LIMIT: the sound-effects generator rejects prompts over 450 characters. Your prompt must be at most 400 characters long, counting every letter and space. Be terse: short phrases, no filler words.\n- Output ONLY the prompt, one paragraph, no preamble, no notes.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Sound prompt - GLM turns the card into a foley prompt",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "sfx1",
+            "type": "music",
+            "x": 1600,
+            "y": 360,
+            "fields": {
+                "model": "elevenlabs/sound-effects/v3",
+                "duration": "10"
+            },
+            "w": 280,
+            "name": "First track - ElevenLabs Sound Effects performs the prompt"
+        },
+        {
+            "id": "mix1",
+            "type": "soundtrack",
+            "x": 1980,
+            "y": 360,
+            "fields": {
+                "loop": false
+            },
+            "w": 280,
+            "name": "First foley clip - the new track on the original picture"
+        },
+        {
+            "id": "raw1",
+            "type": "extractaudio",
+            "x": 2360,
+            "y": 360,
+            "fields": {
+                "start": "0"
+            },
+            "w": 280,
+            "name": "Track sound - the first foley clip's audio"
+        },
+        {
+            "id": "ask2",
+            "type": "text",
+            "x": 2360,
+            "y": 1080,
+            "fields": {
+                "text": "Listen to this soundtrack and write a HEARD CARD in exactly this shape, nothing else:\n\nEVENTS:\n1. <the thing making the sound> - <the sound it makes>\n<further events, numbered, in the order you hear them>\nAMBIENCE: <any continuous background sound, or none>\nLAST EVENT: <the source of the final event you hear, copied exactly>\n\nList only sounds you really hear, in the order you hear them. A repeated sound (a row of clicks) is one event with its repetition described. If the audio is silence or unrecognisable noise, list no events and put 'none' on the AMBIENCE and LAST EVENT lines."
+            },
+            "w": 300,
+            "name": "Ask for the heard card"
+        },
+        {
+            "id": "listener1",
+            "type": "llm",
+            "x": 2740,
+            "y": 360,
+            "fields": {
+                "model": "qwen/qwen3.8-omni-flash",
+                "system": "You are a blind listener on a foley stage. You hear a short generated soundtrack and nothing else - no picture, no card, no prompt. You write a HEARD CARD of what is actually audible, in the exact shape the instruction asks for. Never guess sounds a scene like this usually has; if you do not hear it, it is not on the card.",
+                "maxTokens": 600
+            },
+            "w": 280,
+            "name": "Heard card - Qwen listens to the first track, blind",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j2",
+            "type": "join",
+            "x": 3120,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nHEARD CARD (a blind listener's card for the soundtrack that was actually made):\n\n"
+            },
+            "w": 200,
+            "name": "Join Seen card + heard card"
+        },
+        {
+            "id": "checker",
+            "type": "llm",
+            "x": 3460,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a foley auditor. You receive a SEEN CARD (the sound-making events a silent clip's picture calls for, numbered in order, with an ambience line and a LAST EVENT) and a HEARD CARD (a blind listener's card for the soundtrack that was actually generated; the listener never saw the picture or the seen card). Judge the soundtrack under this law, which is fixed: a foley track fits its picture only if every pictured sound is heard, in the picture's order, with nothing added, and the end of a generated track is where its last sound most often goes missing, so the last event is scored on its own line.\n\n- For each numbered event on the seen card, in order: HEARD when the heard card lists the same kind of sound from the same kind of source (near naming counts - 'wooden blocks' for dominoes is the same sound); MISSED when it does not.\n- EXTRAS: sounds on the heard card that match no seen event (the seen card's ambience, if any, is allowed and is not an extra), as a count, or 'none'.\n- ORDER: SAME when the heard seen-events keep the seen card's relative order; CHANGED otherwise.\n- LAST: HEARD when the seen card's LAST EVENT is among the heard events; MISSING otherwise.\n- EVENTS: the count of HEARD seen-events, out of the seen card's event count.\n- VERDICT, applying this precedence in order: UNREADABLE - the heard card lists no events at all, or no seen event is HEARD; LAST SOUND MISSING - LAST is MISSING; SOUNDS MISSING - any seen event is MISSED; ORDER CHANGED - ORDER is CHANGED; EXTRA SOUNDS - EXTRAS is not none; SOUND MATCHES - none of those fire.\n\nOutput exactly in this shape, nothing else:\nEVENT 1: <HEARD or MISSED>\nEVENT 2: <HEARD or MISSED>\n<one EVENT line per seen event, numbered to match the seen card>\nEVENTS: <a numeral> of <the seen card's event count> heard\nEXTRAS: <a numeral, or none>\nORDER: <SAME or CHANGED>\nLAST: <HEARD or MISSING>\nVERDICT: <SOUND MATCHES, LAST SOUND MISSING, SOUNDS MISSING, ORDER CHANGED, EXTRA SOUNDS or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+                "maxTokens": 1300,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Foley audit - GLM scores pictured sounds against the track",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j3",
+            "type": "join",
+            "x": 3840,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nFOLEY AUDIT (round 1 - each pictured sound scored against the blind listener's card, and whether the last sound survived):\n\n"
+            },
+            "w": 200,
+            "name": "Join Cards + foley audit"
+        },
+        {
+            "id": "audit",
+            "type": "decide",
+            "x": 4220,
+            "y": 40,
+            "fields": {
+                "model": "perplexity/pplx-decider-v1.2",
+                "mode": "choose",
+                "question": "The text is a SEEN CARD for a silent clip (the sound-making events its picture calls for, numbered in order, with an ambience line and a LAST EVENT), then a HEARD CARD written by a blind listener for the generated soundtrack, then a FOLEY AUDIT scoring each seen event HEARD or MISSED against the heard card, with EXTRAS, ORDER and LAST lines and a VERDICT. SOUND MATCHES when every pictured sound was heard in order with nothing added; LAST SOUND MISSING when the final pictured sound never arrived; SOUNDS MISSING when a pictured sound is absent but the ending survived; ORDER CHANGED when the sounds came in the wrong order; EXTRA SOUNDS when unlisted sounds were added; UNREADABLE when the listener heard no events at all. Choose the one label that best fits the round-1 soundtrack.",
+                "options": "sound matches\nlast sound missing\nsounds missing\norder changed\nextra sounds\nunreadable"
+            },
+            "w": 280,
+            "name": "Sound matches - audited",
+            "sizes": {
+                "question": 130
+            }
+        },
+        {
+            "id": "j4",
+            "type": "join",
+            "x": 4220,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nROUND-1 SOUND PROMPT (the exact prompt the first soundtrack was made from):\n\n"
+            },
+            "w": 200,
+            "name": "Join Audit bundle + round-1 prompt"
+        },
+        {
+            "id": "editor",
+            "type": "llm",
+            "x": 4600,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a foley repair editor. You receive a SEEN CARD, a HEARD CARD for the first soundtrack, a FOLEY AUDIT of it, and the ROUND-1 SOUND PROMPT that produced it. Produce the FINAL sound prompt for the sound-effects generator:\n\n- If the audit's VERDICT is SOUND MATCHES, output the ROUND-1 SOUND PROMPT exactly, word for word, and nothing else - a soundtrack that fits its picture is not redesigned.\n- For any other VERDICT, rewrite the prompt: keep every HEARD event as it was; name every MISSED event plainly and concretely (material and action) in the seen card's order; if LAST is MISSING, state the last event as the track's closing sound, loud, clear and in the final seconds; if EXTRAS were heard, explicitly exclude those sounds ('no <extra>'); if ORDER CHANGED, restate the sequence as an explicit first / then / finally chain. No music, no speech, no sounds the seen card does not list.\n- HARD LIMIT: the sound-effects generator rejects prompts over 450 characters. Your prompt must be at most 400 characters long, counting every letter and space. Be terse: short phrases, no filler words.\n- Output ONLY the final prompt, one paragraph, no preamble, no notes.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Repair prompt - GLM restores missing sounds and the ending",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "sfx2",
+            "type": "music",
+            "x": 4980,
+            "y": 360,
+            "fields": {
+                "model": "elevenlabs/sound-effects/v3",
+                "duration": "10"
+            },
+            "w": 280,
+            "name": "Second track - ElevenLabs Sound Effects performs the repair"
+        },
+        {
+            "id": "final",
+            "type": "soundtrack",
+            "x": 5360,
+            "y": 360,
+            "fields": {
+                "loop": false
+            },
+            "w": 280,
+            "name": "Foley clip - the corrected track on the original picture"
+        },
+        {
+            "id": "raw2",
+            "type": "extractaudio",
+            "x": 5740,
+            "y": 360,
+            "fields": {
+                "start": "0"
+            },
+            "w": 280,
+            "name": "Final sound - the foley clip's audio track"
+        },
+        {
+            "id": "listener2",
+            "type": "llm",
+            "x": 6120,
+            "y": 360,
+            "fields": {
+                "model": "qwen/qwen3.8-omni-flash",
+                "system": "You are a blind listener on a foley stage. You hear a short generated soundtrack and nothing else - no picture, no card, no prompt. You write a HEARD CARD of what is actually audible, in the exact shape the instruction asks for. Never guess sounds a scene like this usually has; if you do not hear it, it is not on the card.",
+                "maxTokens": 600
+            },
+            "w": 280,
+            "name": "Final heard card - Qwen listens to the repair, blind",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j5",
+            "type": "join",
+            "x": 6500,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nHEARD CARD (a blind listener's card for the corrected soundtrack):\n\n"
+            },
+            "w": 200,
+            "name": "Join Seen card + final heard card"
+        },
+        {
+            "id": "checker2",
+            "type": "llm",
+            "x": 6840,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a foley auditor. You receive a SEEN CARD (the sound-making events a silent clip's picture calls for, numbered in order, with an ambience line and a LAST EVENT) and a HEARD CARD (a blind listener's card for the soundtrack that was actually generated; the listener never saw the picture or the seen card). Judge the soundtrack under this law, which is fixed: a foley track fits its picture only if every pictured sound is heard, in the picture's order, with nothing added, and the end of a generated track is where its last sound most often goes missing, so the last event is scored on its own line.\n\n- For each numbered event on the seen card, in order: HEARD when the heard card lists the same kind of sound from the same kind of source (near naming counts - 'wooden blocks' for dominoes is the same sound); MISSED when it does not.\n- EXTRAS: sounds on the heard card that match no seen event (the seen card's ambience, if any, is allowed and is not an extra), as a count, or 'none'.\n- ORDER: SAME when the heard seen-events keep the seen card's relative order; CHANGED otherwise.\n- LAST: HEARD when the seen card's LAST EVENT is among the heard events; MISSING otherwise.\n- EVENTS: the count of HEARD seen-events, out of the seen card's event count.\n- VERDICT, applying this precedence in order: UNREADABLE - the heard card lists no events at all, or no seen event is HEARD; LAST SOUND MISSING - LAST is MISSING; SOUNDS MISSING - any seen event is MISSED; ORDER CHANGED - ORDER is CHANGED; EXTRA SOUNDS - EXTRAS is not none; SOUND MATCHES - none of those fire.\n\nOutput exactly in this shape, nothing else:\nEVENT 1: <HEARD or MISSED>\nEVENT 2: <HEARD or MISSED>\n<one EVENT line per seen event, numbered to match the seen card>\nEVENTS: <a numeral> of <the seen card's event count> heard\nEXTRAS: <a numeral, or none>\nORDER: <SAME or CHANGED>\nLAST: <HEARD or MISSING>\nVERDICT: <SOUND MATCHES, LAST SOUND MISSING, SOUNDS MISSING, ORDER CHANGED, EXTRA SOUNDS or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+                "maxTokens": 1300,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Foley re-audit - GLM re-scores the corrected track",
+            "sizes": {
+                "system": 150
+            }
+        }
+    ],
+    "links": [
+        {
+            "id": "l1",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "frames",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l2",
+            "from": {
+                "node": "ask",
+                "port": "text"
+            },
+            "to": {
+                "node": "seer",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l3",
+            "from": {
+                "node": "frames",
+                "port": "frame1"
+            },
+            "to": {
+                "node": "seer",
+                "port": "img1"
+            }
+        },
+        {
+            "id": "l4",
+            "from": {
+                "node": "frames",
+                "port": "frame2"
+            },
+            "to": {
+                "node": "seer",
+                "port": "img2"
+            }
+        },
+        {
+            "id": "l5",
+            "from": {
+                "node": "frames",
+                "port": "frame3"
+            },
+            "to": {
+                "node": "seer",
+                "port": "img3"
+            }
+        },
+        {
+            "id": "l6",
+            "from": {
+                "node": "frames",
+                "port": "frame4"
+            },
+            "to": {
+                "node": "seer",
+                "port": "img4"
+            }
+        },
+        {
+            "id": "l7",
+            "from": {
+                "node": "frames",
+                "port": "frame5"
+            },
+            "to": {
+                "node": "seer",
+                "port": "img5"
+            }
+        },
+        {
+            "id": "l8",
+            "from": {
+                "node": "seer",
+                "port": "text"
+            },
+            "to": {
+                "node": "designer",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l9",
+            "from": {
+                "node": "designer",
+                "port": "text"
+            },
+            "to": {
+                "node": "sfx1",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l10",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "mix1",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l11",
+            "from": {
+                "node": "sfx1",
+                "port": "audio"
+            },
+            "to": {
+                "node": "mix1",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l12",
+            "from": {
+                "node": "mix1",
+                "port": "video"
+            },
+            "to": {
+                "node": "raw1",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l13",
+            "from": {
+                "node": "ask2",
+                "port": "text"
+            },
+            "to": {
+                "node": "listener1",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l14",
+            "from": {
+                "node": "raw1",
+                "port": "audio"
+            },
+            "to": {
+                "node": "listener1",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l15",
+            "from": {
+                "node": "seer",
+                "port": "text"
+            },
+            "to": {
+                "node": "j2",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l16",
+            "from": {
+                "node": "listener1",
+                "port": "text"
+            },
+            "to": {
+                "node": "j2",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l17",
+            "from": {
+                "node": "j2",
+                "port": "text"
+            },
+            "to": {
+                "node": "checker",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l18",
+            "from": {
+                "node": "j2",
+                "port": "text"
+            },
+            "to": {
+                "node": "j3",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l19",
+            "from": {
+                "node": "checker",
+                "port": "text"
+            },
+            "to": {
+                "node": "j3",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l20",
+            "from": {
+                "node": "j3",
+                "port": "text"
+            },
+            "to": {
+                "node": "audit",
+                "port": "text"
+            }
+        },
+        {
+            "id": "l21",
+            "from": {
+                "node": "j3",
+                "port": "text"
+            },
+            "to": {
+                "node": "j4",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l22",
+            "from": {
+                "node": "designer",
+                "port": "text"
+            },
+            "to": {
+                "node": "j4",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l23",
+            "from": {
+                "node": "j4",
+                "port": "text"
+            },
+            "to": {
+                "node": "editor",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l24",
+            "from": {
+                "node": "editor",
+                "port": "text"
+            },
+            "to": {
+                "node": "sfx2",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l25",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "final",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l26",
+            "from": {
+                "node": "sfx2",
+                "port": "audio"
+            },
+            "to": {
+                "node": "final",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l27",
+            "from": {
+                "node": "final",
+                "port": "video"
+            },
+            "to": {
+                "node": "raw2",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l28",
+            "from": {
+                "node": "ask2",
+                "port": "text"
+            },
+            "to": {
+                "node": "listener2",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l29",
+            "from": {
+                "node": "raw2",
+                "port": "audio"
+            },
+            "to": {
+                "node": "listener2",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l30",
+            "from": {
+                "node": "seer",
+                "port": "text"
+            },
+            "to": {
+                "node": "j5",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l31",
+            "from": {
+                "node": "listener2",
+                "port": "text"
+            },
+            "to": {
+                "node": "j5",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l32",
+            "from": {
+                "node": "j5",
+                "port": "text"
+            },
+            "to": {
+                "node": "checker2",
+                "port": "prompt"
+            }
+        }
+    ],
+    "nid": 33,
+    "lid": 42,
+    "view": {
+        "panX": 20,
+        "panY": 20,
+        "scale": 0.2
+    }
+}

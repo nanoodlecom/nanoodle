@@ -1,0 +1,81 @@
+{
+  "image-model-arena": {
+    "title": "Five ducks, four models",
+    "date": "2026-12-26",
+    "workflowSha256": "e3fd7cb55768dd0f70572fb846ba409bdc86f2cf6201c07b91c20571f4eee058",
+    "costUsd": 0.075,
+    "costExact": true,
+    "preview": "image-model-arena/2026-12-26/thumb.webp",
+    "outputs": [
+      {
+        "src": "image-model-arena/2026-12-26/pictures/pair-1.webp",
+        "label": "Picture A · Muse Image 2",
+        "kind": "image",
+        "sha256": "5c679592c8a2723865290aabcec580a4e62d1e4a5a67073f85ae439404bbb7d4"
+      },
+      {
+        "src": "image-model-arena/2026-12-26/pictures/pair-2.webp",
+        "label": "Picture B · FLUX 3.1 Image",
+        "kind": "image",
+        "sha256": "d73ea0d718f204c3d7c9f222a469e1b2332ac0bb52fbd37570f95498861d35b3"
+      },
+      {
+        "src": "image-model-arena/2026-12-26/pictures/pair-3.webp",
+        "label": "Picture C · Kling Image O3",
+        "kind": "image",
+        "sha256": "918136e2f832e4cda110e075978a07e4c2bb3ee1a0fc4a0d3c09478d71442c5d"
+      },
+      {
+        "src": "image-model-arena/2026-12-26/pictures/pair-4.webp",
+        "label": "Picture D · Recraft 4.1 Flash v2",
+        "kind": "image",
+        "sha256": "174edb4db3356b736115265b88296a07215d4f49bf7190b773797d06fd02e2b0"
+      }
+    ],
+    "note": "Three pictures passed all five checks. Moving the pink duck to fourth place gave two perfect pictures. A and B got all four rounds right.",
+    "answer": "A, B and C passed all five checks. D put the pink duck second and turned it left, but drew just four ducks. It scored 2/5.",
+    "showcase": "Count the ducks before you reveal the scores."
+  },
+  "same-shot-three-looks": {
+    "title": "One lighthouse in three materials",
+    "date": "2026-12-26",
+    "workflowSha256": "5c0b534f681b51397eeec8acda9e703f80ffe883e67429fd9629fb423d692d96",
+    "costUsd": 0.03,
+    "costExact": true,
+    "preview": "same-shot-three-looks/2026-12-26/thumb.webp",
+    "outputs": [
+      {
+        "src": "same-shot-three-looks/2026-12-26/shore.webp",
+        "label": "Lighthouse · Cut paper, watercolor and woodcut",
+        "kind": "image",
+        "sha256": "c25c1a9417fc790c29694d07a29863762fd4867b27ed9b483d9d2a866ac0fff3"
+      }
+    ],
+    "note": "All three landmarks stayed in place through both edits. The new mountain scene kept the sun, cable car and chalet in place too. The roof changed color.",
+    "showcase": "One boat, two sails and three different textures."
+  },
+  "photo-to-video": {
+    "title": "The winter crossing",
+    "date": "2026-12-26",
+    "workflowSha256": "e8a4d0da22120798fcadee29e76280f2b82abdfc09f54c120fc568e87b851a0f",
+    "costUsd": 0.025,
+    "costExact": true,
+    "preview": "photo-to-video/2026-12-26/train-poster.webp",
+    "outputs": [
+      {
+        "src": "photo-to-video/2026-12-26/train.mp4",
+        "label": "Winter crossing · 49 frames, 832 × 480, silent",
+        "kind": "video",
+        "sha256": "2fba00ab9a3c295393be71b8e2ca6e0b6eae10b296ef467c1c7ebec3d8a4600f"
+      },
+      {
+        "src": "photo-to-video/2026-12-26/start.webp",
+        "label": "First frame · Muse Image 2",
+        "kind": "image",
+        "sha256": "3a39370d73580a689fc436f8dd2d9317f2076766714b7650a49e35dd35ff5ed0"
+      }
+    ],
+    "note": "The red paint moved 46% of the frame width in three seconds. The train slowed but was still moving in the final frame. A red sunset confused the tracker in a separate test.",
+    "showcase": "Follow the front wheel for three seconds."
+  }
+}

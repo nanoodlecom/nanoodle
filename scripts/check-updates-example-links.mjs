@@ -14,6 +14,8 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = f => readFileSync(join(ROOT, f), 'utf8');
 const updates = JSON.parse(read('updates.json'));
 const samples = JSON.parse(read('examples/gallery/samples.json'));
+const reruns = JSON.parse(read('examples/gallery/reruns.json'));
+const previous = JSON.parse(read('scripts/fixtures/previous-gallery.json'));
 const gallery = read('examples/gallery/index.html');
 const cards = JSON.parse(read('examples/cards.json'));
 const galleryScript = read('examples/gallery/gallery.js');
@@ -23,6 +25,7 @@ const editor = read('index.html');
 const targets = new Map();
 for (const s of samples) {
   targets.set(s.slug, { title: cards[s.slug].title, kind: 'section' });
+  if (reruns[s.slug]) targets.set(s.slug + '--previous', { title: previous[s.slug].card.title, kind: 'previous', slug: s.slug });
   for (const a of s.alternates || []) targets.set(s.slug + '--' + a.id, { title: a.title, kind: 'alternate', slug: s.slug });
 }
 const decode = v => v.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -41,16 +44,17 @@ updates.forEach((e, i) => {
     const t = targets.get(x.id);
     if (!t) { errs.push(`${where}: ${x.id} is not a gallery example or alternate`); continue; }
     if (x.title !== t.title) errs.push(`${where}: ${x.id} title "${x.title}" ≠ gallery title "${t.title}"`);
-    const tag = t.kind === 'alternate'
-      ? new RegExp(`<details class="alternate" id="${x.id}">`)
-      : new RegExp(sectionTag(x.id));
+    const className = t.kind === 'previous' ? 'run-details' : 'alternate';
+    const tag = t.kind === 'section' ? new RegExp(sectionTag(x.id))
+      : new RegExp(`<details class="${className}" id="${x.id}">`);
     if (!tag.test(gallery)) errs.push(`${where}: examples/gallery/index.html has no ${t.kind} with id ${x.id} (run node scripts/sync-gallery-samples.mjs)`);
     if (t.kind === 'section') {
       const h = gallery.match(new RegExp(`${sectionTag(x.id)}(?:(?!</section>).)*?<h2[^>]*>(.*?)</h2>`, 's'));
       if (!h || decode(h[1]) !== t.title) errs.push(`${where}: gallery section ${x.id} heading does not read "${t.title}"`);
     } else {
-      const b = gallery.match(new RegExp(`<details class="alternate" id="${x.id}">.*?<b>Another run: (.*?)</b>`));
-      if (!b || decode(b[1]) !== t.title) errs.push(`${where}: gallery alternate ${x.id} does not read "Another run: ${t.title}"`);
+      const prefix = t.kind === 'previous' ? '' : 'Another run: ';
+      const b = gallery.match(new RegExp(tag.source + `[^]*?<b>${prefix}(.*?)</b>`));
+      if (!b || decode(b[1]) !== t.title) errs.push(`${where}: gallery ${t.kind} ${x.id} has the wrong title`);
       // An alternate must sit inside its own example's section.
       const sec = gallery.search(new RegExp(sectionTag(t.slug))), alt = gallery.indexOf(`id="${x.id}"`);
       const next = gallery.indexOf('<section id=', sec + 1);
@@ -61,18 +65,19 @@ updates.forEach((e, i) => {
 
 // Announcements that must link, with exactly these targets (newest-first text prefixes).
 const REQUIRED = [
+  ['See which image model lost a duck', ['image-model-arena', 'photo-to-video', 'same-shot-three-looks']],
   ['🔁 Same workflow, different input:', ['song-to-music-video--owl-lighthouse-lullaby', 'composer-watches-your-film--domino-chain-bell', 'sketch-to-svg--camp-badge']],
   ['🎤 New example: Song in, music video out.', ['song-to-music-video']],
   ['🎻 New example: A composer that watches your film.', ['composer-watches-your-film']],
   ['🐉 New example: Prompt to an editable SVG sticker.', ['sketch-to-svg']],
   ['New gallery example: Mix the references', ['mix-the-references']],
-  ['New gallery example: Same shot, three looks', ['same-shot-three-looks']],
+  ['New gallery example: Same shot, three looks', ['same-shot-three-looks--previous']],
   ['New Examples card: Neon shrine duel', ['neon-shrine-duel']],
   ['New Examples card: Character sprites', ['character-sprites']],
-  ['Gallery first-click punch — image model arena is Light Rail', ['image-model-arena']],
+  ['Gallery first-click punch — image model arena is Light Rail', ['image-model-arena--previous']],
   ['Gallery first-click punch — talking avatar is a Hongyadong', ['talking-avatar']],
   ['Talking avatar gallery example now first-click Runs', ['talking-avatar']],
-  ['Examples shelf cut to five useful workflows', ['character-sprites', 'image-model-arena', 'photo-to-video', 'sing', 'talking-avatar']],
+  ['Examples shelf cut to five useful workflows', ['character-sprites', 'image-model-arena--previous', 'photo-to-video--previous', 'sing', 'talking-avatar']],
 ];
 for (const [prefix, ids] of REQUIRED) {
   const hits = updates.filter(e => e.text.startsWith(prefix));

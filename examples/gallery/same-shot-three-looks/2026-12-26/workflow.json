@@ -1,0 +1,210 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 32,
+      "y": 36,
+      "w": 340,
+      "name": "Start here",
+      "fields": {
+        "text": "Make a three-panel print\n\nDraw a paper scene, repaint it in watercolor and carve it as a woodcut. Save all three side by side.\n\nStart with Paper scene. Compare the moon, the tower and the little boat across the print. Which details moved or disappeared?",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "x": 32,
+      "y": 440,
+      "w": 340,
+      "sizes": {
+        "text": 235
+      },
+      "name": "Paper scene",
+      "fields": {
+        "text": "A scarlet lighthouse on a craggy dark island at blue hour. Its tall solid red tower rises in the center, with a tiny glowing light at the top. A big round golden yellow full moon floats high on the left. A single little sailboat with one white triangular sail crosses the water low on the right. Layered teal waves, dark indigo sky, a few wisps of cloud.\n\nMake a charming handmade paper diorama from overlapping pieces of cut card with curled edges and soft, deep cast shadows. A bold, simple, graphic silhouette. One vertical scene fills the whole picture. No text, borders, panels or people."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "image",
+      "x": 446,
+      "y": 477,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "1 · Cut paper",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "3:4",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "n3p",
+      "type": "text",
+      "x": 406,
+      "y": 36,
+      "w": 340,
+      "sizes": {
+        "text": 195
+      },
+      "name": "Watercolor edit",
+      "fields": {
+        "text": "Repaint @Image1 as a delicate watercolor on pale cream paper. Transparent washes bloom into each other. Leave airy white highlights, pencil outlines and granulated pigment. Replace the cut paper and cast shadows with loose brushwork.\n\nKeep the original framing. Trace every silhouette in place at the same size. Preserve all the objects and their colors. One full-bleed picture without letters or borders."
+      }
+    },
+    {
+      "id": "n3",
+      "type": "edit",
+      "x": 842,
+      "y": 36,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "2 · Watercolor",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "3:4",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "n4p",
+      "type": "text",
+      "x": 406,
+      "y": 1300,
+      "w": 340,
+      "sizes": {
+        "text": 195
+      },
+      "name": "Woodcut edit",
+      "fields": {
+        "text": "Reinterpret @Image1 as a bold woodcut from a hand-carved block. Use sweeping cream gouge marks, choppy hatching and solid ink shapes on rough paper. Print in black, scarlet, teal and golden yellow with the white paper showing through.\n\nKeep the original framing. Trace every silhouette in place at the same size. Preserve all the objects and their colors. One full-bleed picture without letters or borders."
+      }
+    },
+    {
+      "id": "n4",
+      "type": "edit",
+      "x": 842,
+      "y": 1000,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "3 · Woodcut",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "3:4",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "n5",
+      "type": "composite",
+      "x": 1260,
+      "y": 422,
+      "w": 320,
+      "name": "Three-panel print",
+      "fields": {
+        "layout": "row",
+        "gap": 16,
+        "background": "light"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n3p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "n4p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n5",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n5",
+        "port": "image2"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "n4",
+        "port": "image"
+      },
+      "to": {
+        "node": "n5",
+        "port": "image3"
+      }
+    }
+  ]
+}

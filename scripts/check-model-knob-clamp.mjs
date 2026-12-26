@@ -1008,70 +1008,47 @@ async function spyVedit(fields) {
   else ok("play: videoDimParams only posts resolution when the catalog lists it");
 }
 
-// njs videoDims (exported / editor-delegated path) — same Omni v1 leftover-resolution gate
-{
-  const njsSrc = readFileSync(join(ROOT, "vendor", "njs-engine.js"), "utf8");
-  const start = njsSrc.indexOf("function videoDims(n, ctx) {");
-  if (start === -1) fail("njs: videoDims() not found");
-  else {
-    let depth = 0, end = -1;
-    for (let j = njsSrc.indexOf("{", start); j < njsSrc.length; j++) {
-      if (njsSrc[j] === "{") depth++;
-      else if (njsSrc[j] === "}" && --depth === 0) { end = j + 1; break; }
-    }
-    const ctx = {
-      console,
-      catItem: (catalog, kind, id) => (catalog && catalog[kind] || []).find((m) => m && m.id === id) || null,
-    };
-    vm.createContext(ctx);
-    for (const helper of ["isUnset(v)", "frameRateKey(params)"]) {   // the engine's own helpers that videoDims calls
-      const at = njsSrc.indexOf("function " + helper + " {");
-      if (at === -1) fail("njs: " + helper + " not found");
-      else vm.runInContext(njsSrc.slice(at, njsSrc.indexOf("\n}", at) + 2), ctx);
-    }
-    vm.runInContext(njsSrc.slice(start, end), ctx);
-    const cat = {
-      video: [
-        {
-          id: "google/gemini-omni-flash",
-          supported_parameters: { parameters: {
-            duration: { type: "select", default: "8", options: OMNI_DUR_OPTS },
-            aspect_ratio: { type: "select", default: "16:9", options: [{ value: "16:9" }, { value: "9:16" }] },
-          } },
-        },
-        {
-          id: "google/gemini-omni-flash/v1.1",
-          supported_parameters: { parameters: {
-            duration: { type: "select", default: "8", options: OMNI_DUR_OPTS },
-            resolution: { type: "select", default: "720p", options: [{ value: "720p" }, { value: "4k" }] },
-            aspect_ratio: { type: "select", default: "16:9", options: [{ value: "16:9" }, { value: "9:16" }] },
-          } },
-        },
-      ],
-    };
-    const v1 = ctx.videoDims(
-      { type: "tvideo", fields: { model: "google/gemini-omni-flash", duration: "8", aspect: "16:9", resolution: "4k" } },
-      { catalog: cat },
-    );
-    if (v1.resolution != null) fail("njs send: Omni v1 posted leftover resolution " + JSON.stringify(v1.resolution));
-    else if (String(v1.duration) !== "8" || v1.aspect_ratio !== "16:9") {
-      fail("njs send: Omni v1 dropped duration/aspect, got " + JSON.stringify(v1));
-    } else ok("njs send: Omni v1 omits leftover 4k resolution (catalog has none)");
-
-    const v11 = ctx.videoDims(
-      { type: "tvideo", fields: { model: "google/gemini-omni-flash/v1.1", duration: "8", aspect: "16:9", resolution: "4k" } },
-      { catalog: cat },
-    );
-    if (String(v11.resolution) !== "4k") fail("njs send: Omni 1.1 dropped listed 4k, got " + JSON.stringify(v11.resolution));
-    else ok("njs send: Omni 1.1 still posts listed 4k resolution");
-
-    const ved = ctx.videoDims(
-      { type: "vedit", fields: { model: "google/gemini-omni-flash", duration: "8", aspect: "9:16", resolution: "4k" } },
-      { catalog: cat },
-    );
-    if (ved.resolution != null) fail("njs send: Omni v1 vedit posted leftover resolution");
-    else if (ved.aspect_ratio !== "9:16") fail("njs send: Omni v1 vedit dropped advertised aspect");
-    else ok("njs send: vedit omits leftover resolution when the catalog does not list it");
+// Exercise the public video runners in both SDK copies. The same catalog used
+// by the player above decides which dimensions survive in the submitted JSON.
+const embedded = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(PLAY);
+if (!embedded) throw new Error("play.html is missing the njs-engine script");
+for (const [label, source] of [
+  ["vendor/njs-engine.js", readFileSync(join(ROOT, "vendor", "njs-engine.js"), "utf8")],
+  ["play.html #njs-engine", embedded[1]],
+]) {
+  const window = {};
+  vm.runInNewContext(source, {
+    window, URL, TextEncoder, TextDecoder, AbortController, performance, setTimeout, clearTimeout,
+  }, { filename: label });
+  const { NanoClient, RUNNERS } = window.NanoodleEngine;
+  const bodies = [];
+  const client = new NanoClient({
+    apiKey: "test-key", baseUrl: "https://fixture.invalid", pollIntervals: { video: 0 },
+    async fetch(url, init) {
+      const path = new URL(url).pathname;
+      if (path === "/api/generate-video") {
+        bodies.push(JSON.parse(init.body));
+        return Response.json({ runId: "offline" });
+      }
+      if (path === "/api/video/status") return Response.json({ status: "COMPLETED", output: { url: "https://fixture.invalid/out.mp4" } });
+      throw new Error("Unexpected SDK request " + path);
+    },
+  });
+  for (const [type, model, aspect, expectedResolution] of [
+    ["tvideo", OMNI_V1.id, "16:9", undefined],
+    ["tvideo", OMNI_11.id, "16:9", "4k"],
+    ["vedit", OMNI_V1.id, "9:16", undefined],
+  ]) {
+    const node = { id: "v1", type, fields: { prompt: "waves", model, duration: "8", aspect, resolution: "4k" } };
+    const inputs = type === "vedit" ? { video: "https://fixture.invalid/in.mp4" } : {};
+    bodies.length = 0;
+    await RUNNERS[type](node, inputs, { catalog, video: client.video.bind(client) });
+    const [body] = bodies;
+    const name = label + " " + type + " " + model;
+    if (bodies.length !== 1) fail(name + " submitted " + bodies.length + " requests");
+    else if (body.model !== model || String(body.duration) !== "8" || body.aspect_ratio !== aspect || body.resolution !== expectedResolution) {
+      fail(name + " wrong dimensions on the wire " + JSON.stringify(body));
+    } else ok(name + (expectedResolution ? " keeps listed 4k" : " omits leftover 4k") + " and keeps duration and aspect");
   }
 }
 

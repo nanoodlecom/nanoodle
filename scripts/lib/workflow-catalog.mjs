@@ -11,6 +11,22 @@ export const read = name => readFileSync(join(root, name), "utf8");
 export const json = name => JSON.parse(read(name));
 export const samples = json("gallery/samples.json");
 export const cards = json("cards.json");
+
+// Preserve the original capture (including observations, inputs and costs).
+// In the gallery, lead with the run that matches the current Open link.
+export const reruns = json("gallery/reruns.json");
+const previous = json("../scripts/fixtures/previous-gallery.json");
+export const displayedSamples = samples.map(original => {
+  const current = reruns[original.slug];
+  if (!current) return original;
+  if (current.workflowSha256 !== original.workflowSha256)
+    throw new Error("Review the saved run after changing " + original.slug);
+  const { nodes } = json("gallery/" + original.workflow);
+  const inputs = nodes.filter(n => n.type === "text").map(n => ({ label: n.name, text: n.fields.text }));
+  const models = [...new Set(nodes.map(n => n.fields?.model).filter(Boolean))];
+  const evidence = `https://github.com/nanoodlecom/nanoodle/blob/main/scripts/evidence/${current.date}/${original.slug}/README.md`;
+  return { ...original, ...current, inputs, models, original, evidence, previousTitle: previous[original.slug].card.title };
+});
 // Steps in which a model writes code run in the JavaScript executor only (nanoodle-js docs/SPEC-report.md, "Known differences").
 export const codeStep = node => ["game", "draw2d", "build3d"].includes(node.type);
 export const fieldNotes = json("field-notes/catalog.json");

@@ -1,0 +1,477 @@
+{
+  "selected": "pair",
+  "method": "Manual review. Each character shows color and beak direction. Y is yellow and P is pink.",
+  "checks": [
+    "Five ducks in one row",
+    "Four yellow and one pink",
+    "Single pink in requested position",
+    "Single pink facing left",
+    "All yellows facing right"
+  ],
+  "rounds": {
+    "short": {
+      "date": "2026-12-26",
+      "prompt": "Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float in one straight horizontal row. Four yellow ducks face right. One pink duck, second from the left, faces left.",
+      "target": 2,
+      "graphSha256": "43c3a0910d1365dfa8bd3f08d4db16e8594773682edee0d6ea17da831d323563",
+      "costUsd": 0.075,
+      "models": [
+        {
+          "contender": 1,
+          "model": "meta/muse-image-2",
+          "settings": {
+            "model": "meta/muse-image-2",
+            "size": "1:1",
+            "variations": "1"
+          },
+          "costUsd": 0.01,
+          "originalDimensions": [
+            1552,
+            1552
+          ],
+          "originalSha256": "974fc548b58d30781b5f24e7a75715a77ecb152ce959505b4582300076d377bb",
+          "src": "pictures/short-1.webp",
+          "sha256": "06afe9b41ee6751b6be8d806ae855cf4b18561a0a82d79bb8e52e7913d1da4a9",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 2,
+          "model": "blackforestlabs/flux-3.1/image",
+          "settings": {
+            "model": "blackforestlabs/flux-3.1/image",
+            "size": "1k",
+            "variations": "1",
+            "aspect": "1:1"
+          },
+          "costUsd": 0.03,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "4e4b3e38e0cc881bdf6dd29c5043ebd3887e94483018d02fbd0b4c0977253e3a",
+          "src": "pictures/short-2.webp",
+          "sha256": "008e0dc83d1d4ec6b1f3a0f38d150da73019abc1ae5c05276682607d902bcca3",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 3,
+          "model": "kwaivgi/kling-image-o3",
+          "settings": {
+            "model": "kwaivgi/kling-image-o3",
+            "size": "1k",
+            "variations": "1"
+          },
+          "costUsd": 0.028,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "7d294117d06f0d484a60c42f50829981c8a2285168f347b340086940527c7142",
+          "src": "pictures/short-3.webp",
+          "sha256": "9cc8c7818547cd95ce830e61e2e80170ef12914c29c13cc61e0579b80e9664ab",
+          "formation": "Y> Y> P< Y> Y> Y>",
+          "checks": [
+            false,
+            false,
+            false,
+            true,
+            true
+          ],
+          "points": 2
+        },
+        {
+          "contender": 4,
+          "model": "recraft/v4.1/flash/v2/text-to-image",
+          "settings": {
+            "model": "recraft/v4.1/flash/v2/text-to-image",
+            "size": "1024x1024",
+            "variations": "1"
+          },
+          "costUsd": 0.007,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "5c68da78e0caccb2688073cb921c86421591a7be3c6671d3a0a2403183eb6454",
+          "src": "pictures/short-4.webp",
+          "sha256": "77a56588f72f7ed8d56cc25bafb8ad399e3bdeff194dfe4e68ea01bd02b3bc81",
+          "formation": "Y< P< Y< Y< Y<",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "points": 4
+        }
+      ],
+      "points": 16,
+      "correct": 2
+    },
+    "slots": {
+      "date": "2026-12-26",
+      "prompt": "Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float side by side in a single horizontal row. From left to right across the picture, show these five ducks in this exact order.\n1. Yellow facing right\n2. Pink facing left\n3. Yellow facing right\n4. Yellow facing right\n5. Yellow facing right",
+      "target": 2,
+      "graphSha256": "11514acf4eee43901fdcba955cae113b51f59f8816991ac0698f0da1a6073b8e",
+      "costUsd": 0.075,
+      "models": [
+        {
+          "contender": 1,
+          "model": "meta/muse-image-2",
+          "settings": {
+            "model": "meta/muse-image-2",
+            "size": "1:1",
+            "variations": "1"
+          },
+          "costUsd": 0.01,
+          "originalDimensions": [
+            1552,
+            1552
+          ],
+          "originalSha256": "0631b8d805770e256a082e19f26cbafb829c94975ff97000cfbdff6dd1d321ba",
+          "src": "pictures/slots-1.webp",
+          "sha256": "2648c1dd709cb3673d9194754105998393f92a9f50e10c765aca657ac7a7506b",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 2,
+          "model": "blackforestlabs/flux-3.1/image",
+          "settings": {
+            "model": "blackforestlabs/flux-3.1/image",
+            "size": "1k",
+            "variations": "1",
+            "aspect": "1:1"
+          },
+          "costUsd": 0.03,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "26acc888a42738e1bfeae35a4058bc9a4b50dc8df9d0742c7214e749c9b8842f",
+          "src": "pictures/slots-2.webp",
+          "sha256": "767c8f94dbe552f4efcd04e4268c933cac11682c04b951123dcf0c7142f1c114",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 3,
+          "model": "kwaivgi/kling-image-o3",
+          "settings": {
+            "model": "kwaivgi/kling-image-o3",
+            "size": "1k",
+            "variations": "1"
+          },
+          "costUsd": 0.028,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "1f923f6387ddc6d92b79e268f4a68bd78a71bada4b8b74202c6f4b4e9db9f603",
+          "src": "pictures/slots-3.webp",
+          "sha256": "8ff3768f325bcca3a00f28f06d38402226a53f0233e811dcbff7f527c9817b1f",
+          "formation": "Y> P> Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            false,
+            true
+          ],
+          "points": 4
+        },
+        {
+          "contender": 4,
+          "model": "recraft/v4.1/flash/v2/text-to-image",
+          "settings": {
+            "model": "recraft/v4.1/flash/v2/text-to-image",
+            "size": "1024x1024",
+            "variations": "1"
+          },
+          "costUsd": 0.007,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "29ed1ee586a364b594a1ca9a4c02c714d4d99ef544ac0face668a71158bf1311",
+          "src": "pictures/slots-4.webp",
+          "sha256": "32fa0eb7ae98bcf9773fe7d4d872c823f840e3ff120110f2f3f14270574ee3b2",
+          "formation": "Y> P> Y> Y>",
+          "checks": [
+            false,
+            false,
+            true,
+            false,
+            true
+          ],
+          "points": 2
+        }
+      ],
+      "points": 16,
+      "correct": 2
+    },
+    "pair": {
+      "date": "2026-12-26",
+      "prompt": "Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float in one straight horizontal row. The first two on the left face each other, beaks almost touching. First comes a yellow duck facing right, then a pink duck facing left. Three more yellow ducks complete the row, all facing right.",
+      "target": 2,
+      "graphSha256": "e3fd7cb55768dd0f70572fb846ba409bdc86f2cf6201c07b91c20571f4eee058",
+      "costUsd": 0.075,
+      "models": [
+        {
+          "contender": 1,
+          "model": "meta/muse-image-2",
+          "settings": {
+            "model": "meta/muse-image-2",
+            "size": "1:1",
+            "variations": "1"
+          },
+          "costUsd": 0.01,
+          "originalDimensions": [
+            1552,
+            1552
+          ],
+          "originalSha256": "78ec86a35b95829c685f96d680a9fe975a0a39553e5e80a6ab3484abef4d50ad",
+          "src": "../../../../examples/gallery/image-model-arena/2026-12-26/pictures/pair-1.webp",
+          "sha256": "5c679592c8a2723865290aabcec580a4e62d1e4a5a67073f85ae439404bbb7d4",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 2,
+          "model": "blackforestlabs/flux-3.1/image",
+          "settings": {
+            "model": "blackforestlabs/flux-3.1/image",
+            "size": "1k",
+            "variations": "1",
+            "aspect": "1:1"
+          },
+          "costUsd": 0.03,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "6c14f1ed5b80b5c3acc87a81cda5b3437583a6589d67b20f0e3ef5fd61fdf129",
+          "src": "../../../../examples/gallery/image-model-arena/2026-12-26/pictures/pair-2.webp",
+          "sha256": "d73ea0d718f204c3d7c9f222a469e1b2332ac0bb52fbd37570f95498861d35b3",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 3,
+          "model": "kwaivgi/kling-image-o3",
+          "settings": {
+            "model": "kwaivgi/kling-image-o3",
+            "size": "1k",
+            "variations": "1"
+          },
+          "costUsd": 0.028,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "0e1491443310d64044ea7ac0707d8e67b13f61c9f8691a805e42cd2a64223ac1",
+          "src": "../../../../examples/gallery/image-model-arena/2026-12-26/pictures/pair-3.webp",
+          "sha256": "918136e2f832e4cda110e075978a07e4c2bb3ee1a0fc4a0d3c09478d71442c5d",
+          "formation": "Y> P< Y> Y> Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 4,
+          "model": "recraft/v4.1/flash/v2/text-to-image",
+          "settings": {
+            "model": "recraft/v4.1/flash/v2/text-to-image",
+            "size": "1024x1024",
+            "variations": "1"
+          },
+          "costUsd": 0.007,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "e0634eb77b6f46fc9af566f2d629b02c9c3bde14c4b34a938b4dcb2598b9fe32",
+          "src": "../../../../examples/gallery/image-model-arena/2026-12-26/pictures/pair-4.webp",
+          "sha256": "174edb4db3356b736115265b88296a07215d4f49bf7190b773797d06fd02e2b0",
+          "formation": "Y> P< Y< Y<",
+          "checks": [
+            false,
+            false,
+            true,
+            true,
+            false
+          ],
+          "points": 2
+        }
+      ],
+      "points": 17,
+      "correct": 3
+    },
+    "fresh": {
+      "date": "2026-12-26",
+      "prompt": "Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float in one straight horizontal row. The third and fourth ducks from the left face each other, beaks almost touching. First come three yellow ducks facing right, then a pink duck facing left. One more yellow duck completes the row, facing right.",
+      "target": 4,
+      "graphSha256": "114079c9003828065d0e5155f9892352acdba8f2169c1dd2e0d5944af295625c",
+      "costUsd": 0.075,
+      "models": [
+        {
+          "contender": 1,
+          "model": "meta/muse-image-2",
+          "settings": {
+            "model": "meta/muse-image-2",
+            "size": "1:1",
+            "variations": "1"
+          },
+          "costUsd": 0.01,
+          "originalDimensions": [
+            1552,
+            1552
+          ],
+          "originalSha256": "5d96a64d78dbac5e7c549ca8d77247894b1af21a36f78da60fd02ce71ea45b67",
+          "src": "pictures/fresh-1.webp",
+          "sha256": "22378cea24d6e43fb9248a8b756006b888d2f22bdc098a2019fdb03a96560e3a",
+          "formation": "Y> Y> Y> P< Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 2,
+          "model": "blackforestlabs/flux-3.1/image",
+          "settings": {
+            "model": "blackforestlabs/flux-3.1/image",
+            "size": "1k",
+            "variations": "1",
+            "aspect": "1:1"
+          },
+          "costUsd": 0.03,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "24cbfbd184f454ad1c9086ee7c6d8e295569e1ef612836c933a8bdf877a7420d",
+          "src": "pictures/fresh-2.webp",
+          "sha256": "7e5c09dc66d06be886867b9e13078d608dabe4f6985e119e68d7084d693c9825",
+          "formation": "Y> Y> Y> P< Y>",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": 5
+        },
+        {
+          "contender": 3,
+          "model": "kwaivgi/kling-image-o3",
+          "settings": {
+            "model": "kwaivgi/kling-image-o3",
+            "size": "1k",
+            "variations": "1"
+          },
+          "costUsd": 0.028,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "515289297ba4ef644e6539659ce7c83e95373dcdf28de8be31c90588bd78a283",
+          "src": "pictures/fresh-3.webp",
+          "sha256": "cf85e9a6871726fb7426e4849ff2effc0b9e11debfdcc4832fae973e9f6ed4d6",
+          "formation": "Y> Y> P> Y< P< Y<",
+          "checks": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "points": 0
+        },
+        {
+          "contender": 4,
+          "model": "recraft/v4.1/flash/v2/text-to-image",
+          "settings": {
+            "model": "recraft/v4.1/flash/v2/text-to-image",
+            "size": "1024x1024",
+            "variations": "1"
+          },
+          "costUsd": 0.007,
+          "originalDimensions": [
+            1024,
+            1024
+          ],
+          "originalSha256": "af1bc99e43bf2b5db867aa04e05a6da8798bbb8b38ac6b195c172fbc80ad6195",
+          "src": "pictures/fresh-4.webp",
+          "sha256": "27dbe4703340bd4ee60df0b46cafd7df324d5fcb0aa8b1eec1a88ab323ec5738",
+          "formation": "Y> Y> P< Y<",
+          "checks": [
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          "points": 1
+        }
+      ],
+      "points": 11,
+      "correct": 2
+    }
+  }
+}

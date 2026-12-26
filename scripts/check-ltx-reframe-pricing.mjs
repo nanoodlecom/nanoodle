@@ -55,7 +55,10 @@ const types = { vupload: {}, vedit: { modelKind: "video", modelFilter: "v2v" }, 
 const settings = { params: model.supported_parameters.parameters, defaults: model.supported_parameters.defaults };
 
 for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html", "async function nodeUnitUsdPlay("]]) {
-  const html = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+  const page = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+  // The embedded SDK also declares picturesAsked, with a different signature.
+  const html = file === "play.html" ? /const RUNTIME_JS = String\.raw`([\s\S]*?)\n`;/.exec(page)?.[1] : page;
+  assert.ok(html, `missing runtime in ${file}`);
   const element = { hidden: true, innerHTML: "", title: "", focus() {} };
   let normalized, probes = 0, repaints = 0;
   const ctx = {

@@ -6,11 +6,11 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { root, samples } from './lib/workflow-catalog.mjs';
+import { root, samples, reruns } from './lib/workflow-catalog.mjs';
 import { recordings, localPreviews, readCues, recordingNotes } from './lib/recording-notes.mjs';
 
 const dir = join(root, 'gallery');
-const media = samples.flatMap(s => [s, ...(s.alternates || [])])
+const media = [...samples, ...Object.values(reruns)].flatMap(s => [s, ...(s.alternates || [])])
   .flatMap(take => take.outputs.filter(o => ['audio', 'video'].includes(o.kind)));
 assert(media.length);
 media.push(...localPreviews);

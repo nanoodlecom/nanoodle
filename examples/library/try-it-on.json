@@ -1,0 +1,587 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Try on a garment\n\nDescribe a person and a garment. A specialist try-on model dresses the person, then the result is checked anchor by anchor and feature by feature.\n\nStart with Person brief. Compare the result card with the person and garment cards. A changed anchor means the person drifted; a changed or lost feature means the pattern did."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "pbrief",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "Full-body photorealistic studio photograph of a woman in her thirties with long dark-brown hair, standing facing the camera, arms relaxed at her sides, wearing a plain white crew-neck t-shirt, straight blue jeans and white sneakers, plain light-grey studio background, whole body visible from head to shoes, soft even light."
+   },
+   "w": 300,
+   "name": "Person brief"
+  },
+  {
+   "id": "gbrief",
+   "type": "text",
+   "x": 40,
+   "y": 1080,
+   "fields": {
+    "text": "Front-view product photograph of one mustard-yellow cable-knit sweater with exactly three horizontal navy-blue stripes across the chest, ribbed cuffs and hem, crew neck, laid flat and fully visible on a plain white background, sleeves spread out to the sides, no person, no hanger."
+   },
+   "w": 300,
+   "name": "Garment brief"
+  },
+  {
+   "id": "person",
+   "type": "image",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the person - Muse"
+  },
+  {
+   "id": "garment",
+   "type": "image",
+   "x": 460,
+   "y": 1080,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the garment - Muse"
+  },
+  {
+   "id": "pcard",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a fitting room. You receive one photograph of a person, and nothing else - no brief, no garment, no other picture. Your job is to write the PERSON CARD: who this person is and everything about the picture that a change of top clothing must not touch.\n\n- ANCHORS: list the person's fixed anchors, numbered, in this order and one line each: face, hair, pose and arms, lower-body clothing, footwear, background. One line per anchor: '<number>. <anchor name> - <what you see, in concrete detail>'. An anchor you cannot see is omitted, never guessed.\n- WEARING NOW: one line naming the top garment the person currently wears.\n- SCENE: COMPLETE when the photograph plainly shows one whole person; INCOMPLETE when it is illegible, cropped so the person is not whole, or shows no person.\n\nOutput exactly in this shape, nothing else:\nANCHORS:\n1. <anchor> - <detail>\n<further anchors, numbered>\nWEARING NOW: <the current top garment>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Person card - Gemini cards the anchors, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "gcard",
+   "type": "llm",
+   "x": 840,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a fitting room. You receive one product photograph of a single garment, and nothing else - no brief, no person, no other picture. Your job is to write the GARMENT CARD: the garment's features exactly as they must survive being worn.\n\n- FEATURES: list the garment's features, numbered, one line each, in this order: base colour, material or knit/pattern type, any stripes, bands or printed design (their count, colours and placement), neckline or collar, sleeve or strap shape and length, cuffs and hem, any text, logo or emblem (quoted verbatim). One line per feature: '<number>. <feature name> - <what you see, in concrete detail, counts exact>'. A feature the garment does not have is omitted, never invented.\n- GARMENT: one line naming the garment type.\n- SCENE: COMPLETE when the photograph plainly shows one whole garment; INCOMPLETE when it is illegible or shows no single garment.\n\nOutput exactly in this shape, nothing else:\nFEATURES:\n1. <feature> - <detail>\n<further features, numbered>\nGARMENT: <the garment type>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Garment card - Gemini cards the features, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the card for this picture."
+   },
+   "w": 300,
+   "name": "Ask for the card"
+  },
+  {
+   "id": "vtonq",
+   "type": "text",
+   "x": 840,
+   "y": 400,
+   "fields": {
+    "text": "Dress the person in the first image in the garment shown in the second image, keeping the person, pose, other clothing, footwear and background unchanged."
+   },
+   "w": 300,
+   "name": "Try-on instruction"
+  },
+  {
+   "id": "vton",
+   "type": "edit",
+   "x": 1220,
+   "y": 560,
+   "fields": {
+    "model": "bria/virtual-try-on",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Try it on - Bria dresses the person"
+  },
+  {
+   "id": "rcard",
+   "type": "llm",
+   "x": 1600,
+   "y": 560,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a fitting room. You receive one photograph of a person wearing a garment, and nothing else - no brief, no original photographs, no cards. Your job is to write the RESULT CARD: the person's anchors and the worn garment's features, read fresh from this picture alone.\n\n- ANCHORS: list the person's fixed anchors, numbered, in this order and one line each: face, hair, pose and arms, lower-body clothing, footwear, background. One line per anchor: '<number>. <anchor name> - <what you see, in concrete detail>'. An anchor you cannot see is omitted, never guessed.\n- FEATURES: list the worn garment's features, numbered, one line each, in this order: base colour, material or knit/pattern type, any stripes, bands or printed design (their count, colours and placement), neckline or collar, sleeve or strap shape and length, cuffs and hem, any text, logo or emblem (quoted verbatim). One line per feature: '<number>. <feature name> - <what you see, in concrete detail, counts exact>'. A feature the garment does not have is omitted, never invented.\n- SCENE: COMPLETE when the photograph plainly shows one whole person wearing one garment; INCOMPLETE when it is illegible or shows no person.\n\nOutput exactly in this shape, nothing else:\nANCHORS:\n1. <anchor> - <detail>\n<further anchors, numbered>\nFEATURES:\n1. <feature> - <detail>\n<further features, numbered>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Result card - Gemini cards the try-on, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 1980,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nGARMENT CARD (a blind reader's card for the garment photograph):\n\n"
+   },
+   "w": 200,
+   "name": "Join Person card + garment card"
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 1980,
+   "y": 400,
+   "fields": {
+    "sep": "\n\nRESULT CARD (a blind reader's card for the try-on picture):\n\n"
+   },
+   "w": 200,
+   "name": "Join Cards + result card"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2360,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fitting auditor. You receive a PERSON CARD (a blind reader's anchors for the original person: face, hair, pose, lower-body clothing, footwear, background, each numbered), a GARMENT CARD (a blind reader's features for the original garment, each numbered) and a RESULT CARD (a second blind reader's card, in the same shapes, for the try-on picture; the second reader never saw the originals or their cards). Judge the try-on under this law, which is fixed: a try-on is true only if the same person, untouched in every anchor, wears the same garment with every feature intact - a specialist compositor's whole job is that neither the person nor the pattern is repainted.\n\n- For each numbered anchor on the person card, in order: KEPT when the result card lists the same anchor unchanged (near naming counts - 'dark brown hair' for 'long dark-brown hair' is the same anchor); CHANGED when it differs or is absent.\n- ANCHORS: the count of KEPT person anchors, out of the person card's anchor count.\n- For each numbered feature on the garment card, in order: KEPT when the result card lists the same feature unchanged (near naming counts; counts must match exactly - three stripes read as two is CHANGED); CHANGED when it is present but differs; LOST when it is absent.\n- FEATURES: the count of KEPT garment features, out of the garment card's feature count.\n- VERDICT, applying this precedence in order: UNREADABLE - any card's SCENE is INCOMPLETE, or the person card lists no anchors, or the garment card lists no features; IDENTITY DRIFTED - any anchor is CHANGED; PATTERN DRIFTED - any feature is CHANGED or LOST; TRUE FIT - none of those fire.\n\nOutput exactly in this shape, nothing else:\nANCHOR 1: <KEPT or CHANGED>\nANCHOR 2: <KEPT or CHANGED>\n<one ANCHOR line per person anchor, numbered to match the person card>\nANCHORS: <a numeral> of <the person card's anchor count> kept\nFEATURE 1: <KEPT, CHANGED or LOST>\nFEATURE 2: <KEPT, CHANGED or LOST>\n<one FEATURE line per garment feature, numbered to match the garment card>\nFEATURES: <a numeral> of <the garment card's feature count> kept\nVERDICT: <TRUE FIT, IDENTITY DRIFTED, PATTERN DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Fitting audit - GLM scores anchors and features",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 2740,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFITTING AUDIT (round 1 - each anchor and feature scored against the blind result card):\n\n"
+   },
+   "w": 200,
+   "name": "Join Cards + fitting audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3120,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a PERSON CARD for the original person (anchors numbered), a GARMENT CARD for the original garment (features numbered), a RESULT CARD written by a blind reader for the try-on picture, and a FITTING AUDIT scoring each anchor KEPT or CHANGED and each feature KEPT, CHANGED or LOST, with a VERDICT. TRUE FIT when every anchor and feature survived; IDENTITY DRIFTED when an anchor changed; PATTERN DRIFTED when a feature changed or was lost but every anchor survived; UNREADABLE when a card was incomplete. Choose the one label that best fits the round-1 try-on.",
+    "options": "true fit\nidentity drifted\npattern drifted\nunreadable"
+   },
+   "w": 280,
+   "name": "True fit - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3120,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fitting repair editor. You receive a PERSON CARD (the original person's anchors), a GARMENT CARD (the original garment's features), a RESULT CARD (a blind reader's card for the try-on picture) and a FITTING AUDIT of the try-on. Write ONE instruction for an image editor model that repaints the try-on picture:\n\n- If the audit's VERDICT is TRUE FIT, write a polish instruction that changes nothing: restate the try-on picture exactly as it is - the same person with the same face, hair, pose, lower-body clothing, footwear and background, wearing the same garment with every feature exactly as shown, no restyling, no new items, no text.\n- For any other VERDICT, name every CHANGED anchor and every CHANGED or LOST feature from the audit and demand each be restored exactly as its card describes it (a changed face or hair restored to the person card, a drifted stripe count or colour restored to the garment card), keep every KEPT anchor and feature untouched, and keep the same framing and background.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what drifted",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3500,
+   "y": 400,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Repair the fit - Muse Edit restores the drift"
+  },
+  {
+   "id": "rcard2",
+   "type": "llm",
+   "x": 3880,
+   "y": 400,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a fitting room. You receive one photograph of a person wearing a garment, and nothing else - no brief, no original photographs, no cards. Your job is to write the RESULT CARD: the person's anchors and the worn garment's features, read fresh from this picture alone.\n\n- ANCHORS: list the person's fixed anchors, numbered, in this order and one line each: face, hair, pose and arms, lower-body clothing, footwear, background. One line per anchor: '<number>. <anchor name> - <what you see, in concrete detail>'. An anchor you cannot see is omitted, never guessed.\n- FEATURES: list the worn garment's features, numbered, one line each, in this order: base colour, material or knit/pattern type, any stripes, bands or printed design (their count, colours and placement), neckline or collar, sleeve or strap shape and length, cuffs and hem, any text, logo or emblem (quoted verbatim). One line per feature: '<number>. <feature name> - <what you see, in concrete detail, counts exact>'. A feature the garment does not have is omitted, never invented.\n- SCENE: COMPLETE when the photograph plainly shows one whole person wearing one garment; INCOMPLETE when it is illegible or shows no person.\n\nOutput exactly in this shape, nothing else:\nANCHORS:\n1. <anchor> - <detail>\n<further anchors, numbered>\nFEATURES:\n1. <feature> - <detail>\n<further features, numbered>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected card - Gemini cards the repair, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4260,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nRESULT CARD (a blind reader's card for the corrected try-on picture):\n\n"
+   },
+   "w": 200,
+   "name": "Join Cards + corrected card"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 4620,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fitting auditor. You receive a PERSON CARD (a blind reader's anchors for the original person: face, hair, pose, lower-body clothing, footwear, background, each numbered), a GARMENT CARD (a blind reader's features for the original garment, each numbered) and a RESULT CARD (a second blind reader's card, in the same shapes, for the try-on picture; the second reader never saw the originals or their cards). Judge the try-on under this law, which is fixed: a try-on is true only if the same person, untouched in every anchor, wears the same garment with every feature intact - a specialist compositor's whole job is that neither the person nor the pattern is repainted.\n\n- For each numbered anchor on the person card, in order: KEPT when the result card lists the same anchor unchanged (near naming counts - 'dark brown hair' for 'long dark-brown hair' is the same anchor); CHANGED when it differs or is absent.\n- ANCHORS: the count of KEPT person anchors, out of the person card's anchor count.\n- For each numbered feature on the garment card, in order: KEPT when the result card lists the same feature unchanged (near naming counts; counts must match exactly - three stripes read as two is CHANGED); CHANGED when it is present but differs; LOST when it is absent.\n- FEATURES: the count of KEPT garment features, out of the garment card's feature count.\n- VERDICT, applying this precedence in order: UNREADABLE - any card's SCENE is INCOMPLETE, or the person card lists no anchors, or the garment card lists no features; IDENTITY DRIFTED - any anchor is CHANGED; PATTERN DRIFTED - any feature is CHANGED or LOST; TRUE FIT - none of those fire.\n\nOutput exactly in this shape, nothing else:\nANCHOR 1: <KEPT or CHANGED>\nANCHOR 2: <KEPT or CHANGED>\n<one ANCHOR line per person anchor, numbered to match the person card>\nANCHORS: <a numeral> of <the person card's anchor count> kept\nFEATURE 1: <KEPT, CHANGED or LOST>\nFEATURE 2: <KEPT, CHANGED or LOST>\n<one FEATURE line per garment feature, numbered to match the garment card>\nFEATURES: <a numeral> of <the garment card's feature count> kept\nVERDICT: <TRUE FIT, IDENTITY DRIFTED, PATTERN DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Fitting re-audit - GLM re-scores the corrected fit",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "pcard",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "gcard",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "rcard",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "rcard2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "pbrief",
+    "port": "text"
+   },
+   "to": {
+    "node": "person",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "gbrief",
+    "port": "text"
+   },
+   "to": {
+    "node": "garment",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "person",
+    "port": "image"
+   },
+   "to": {
+    "node": "pcard",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "garment",
+    "port": "image"
+   },
+   "to": {
+    "node": "gcard",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "person",
+    "port": "image"
+   },
+   "to": {
+    "node": "vton",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "garment",
+    "port": "image"
+   },
+   "to": {
+    "node": "vton",
+    "port": "image2"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "vtonq",
+    "port": "text"
+   },
+   "to": {
+    "node": "vton",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "vton",
+    "port": "image"
+   },
+   "to": {
+    "node": "rcard",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "pcard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "gcard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "rcard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "vton",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "rcard2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "rcard2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

@@ -1,0 +1,649 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Follow the red pen marks\n\nDescribe a photo. Three edits are planned for it, drawn onto a copy in red pen - a numbered circle for the object to remove, one for the object to recolour, a red X where a new object goes - and a different editor executes the marks from the clean original plus the marked copy, leaving no trace of the pen.\n\nStart with Photo brief. Read the final red-pen audit against the corrected photo: every carded edit landed, no red marks remain anywhere, and every unmarked object survived untouched."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "scene",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A bright kitchen counter in morning light, straight-on photorealistic photo, no people. On the left, a red enamel kettle on a black hob. In the centre, a wooden chopping board holding three whole yellow lemons. Beside the board, a blue ceramic mug. On the right, a small potted green basil plant and a stainless steel toaster. The far right of the counter is empty pale worktop with nothing on it."
+   },
+   "w": 300,
+   "name": "Photo brief"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the photo survey for this picture."
+   },
+   "w": 300,
+   "name": "Ask for the survey"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the edit director. You receive a brief for one photograph of a kitchen counter whose objects are all named, with one stretch of counter deliberately left empty. Write the EDIT CARD the whole flow will be judged against - three edits that will be drawn onto a copy of the photo as red pen marks and then executed from the marks:\n\n- SCENE: one short name for the photo.\n- EDITS, exactly 3, in this fixed order:\n  1. REMOVE - one single self-contained object named in the brief (not a surface, not a group), with its position. Removing it must leave ordinary counter or background behind it.\n  2. RECOLOUR - a different single object named in the brief, 'from <its colour in the brief> to <a new colour>': the new colour must contrast strongly with the old one and must not be the colour of any other object in the brief, and it must never be red (red is reserved for the pen marks).\n  3. ADD - one new small object that belongs in a kitchen (a small glass honey jar, a folded linen cloth, a tiny potted herb - one item, never a person, never text), placed at the brief's empty stretch of counter, named with its position there.\n- KEEP: every other object named in the brief, one line, each with its colour and position - these must survive untouched.\n- MARKS: exactly these three lines, filled in: '1 = a red circle around the <REMOVE object>'; '2 = a red circle around the <RECOLOUR object>'; '3 = a red X on the empty counter where the <ADD object> goes'.\n- FIXED: one line naming what never changes - viewpoint, framing, light, and every KEEP object.\n\nOutput exactly in this shape, nothing else:\nSCENE: <name>\nEDITS:\n1. REMOVE - <object>, <position>\n2. RECOLOUR - <object> from <old colour> to <new colour>, <position>\n3. ADD - <new object> at <the empty spot, with its position>\nKEEP: <object - colour, position; object - colour, position; ...>\nMARKS:\n1 = a red circle around the <REMOVE object>\n2 = a red circle around the <RECOLOUR object>\n3 = a red X on the empty counter where the <ADD object> goes\nFIXED: <viewpoint, framing, light, keep objects unchanged>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Edit card - GLM plans three edits",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "synth",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the photographer's briefer. You receive an EDIT CARD for a photo that does not exist yet: three edits planned for it (a removal, a recolour, an addition) and a KEEP list. Write ONE prompt for an image model photographing the scene BEFORE any edit is applied:\n\n- Show the REMOVE object present, in its natural colour, at its carded position.\n- Show the RECOLOUR object present in its FROM colour (the colour before 'from ... to ...'), never in its target colour.\n- Show every KEEP object with its carded colour and position.\n- Leave the ADD spot - the empty stretch of counter named on the card - visibly empty, with nothing on it.\n- Photorealistic, straight-on, bright natural light, no people.\n- End with: no text, no letters, no red marks, no circles, no drawings on the picture.\nOutput ONLY the prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Photo prompt - GLM briefs the unedited scene",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1220,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Photograph the scene - Muse"
+  },
+  {
+   "id": "locator",
+   "type": "llm",
+   "x": 1600,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the photo surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the scene: a photograph (if it is anything else, say so on the PHOTO line). Your job is to write the PHOTO SURVEY: what is actually in the picture.\n\n- OBJECTS: list every distinct object you can identify, numbered, one line each: '<number>. <what it is> - <its colour>, <its position in the frame>'. Name things plainly and give the colour you actually see, never a colour you expect.\n- MARKS: NONE when the picture carries no drawn marks at all; otherwise list every drawn mark you can see - red circles, red crosses, red numbers or any other annotation - each with what it surrounds or touches.\n- PHOTO: READABLE when the picture is a photograph whose objects you could list; UNREADABLE when it is blank, not a photograph, or too muddled to read.\n\nOutput exactly in this shape, nothing else:\nOBJECTS:\n1. <object> - <colour>, <position>\n<further objects, numbered>\nMARKS: <NONE or the marks seen, with where>\nPHOTO: <READABLE or UNREADABLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Photo survey - Gemini locates the objects",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 1980,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nPHOTO SURVEY (a surveyor's report on the photograph - where every object actually is):\n\n"
+   },
+   "w": 200,
+   "name": "Join Edit card + photo survey"
+  },
+  {
+   "id": "marker",
+   "type": "llm",
+   "x": 2360,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the marking clerk. You receive an EDIT CARD (three planned edits - a REMOVE, a RECOLOUR and an ADD - a KEEP list, and a MARKS key saying which red pen mark belongs to which edit) and a PHOTO SURVEY of the actual photograph (every object the surveyor found, with its colour and position). Write ONE instruction for an image editor model that receives the photograph and must draw the red pen marks onto it, exactly as a person would mark up a printed photo:\n\n- Demand a thick, bright-red, hand-drawn circle drawn tightly around the REMOVE object, located by the survey's position for it, with a small red numeral 1 written just outside the circle.\n- Demand the same around the RECOLOUR object, with a small red numeral 2 just outside its circle.\n- Demand a thick bright-red hand-drawn X drawn on the empty counter at the ADD spot, with a small red numeral 3 beside it.\n- Forbid everything else: no object removed, recoloured, moved or added; no other text, numbers or marks; the photograph under the marks stays exactly as it is, pixel for pixel.\nOutput ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the photo and the red pen.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Marking brief - GLM writes the pen instructions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "annotate",
+   "type": "edit",
+   "x": 2740,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Mark it up - Muse Edit draws the red pen"
+  },
+  {
+   "id": "executor",
+   "type": "llm",
+   "x": 1600,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the execution director. You receive an EDIT CARD: three edits (a REMOVE, a RECOLOUR with its from/to colours, and an ADD), a KEEP list and a MARKS key. Write ONE instruction for an image editor model that receives TWO pictures: Picture 1 is the clean original photograph, and Picture 2 is the same photograph with red pen marks drawn on it (numbered red circles and a red X). The instruction must say:\n\n- Picture 2 is a map, not a source: use it only to locate the marks; take all content, colours and detail from Picture 1.\n- The object inside the red circle numbered 1 is removed completely, the counter or background behind it filled in naturally.\n- The object inside the red circle numbered 2 is recoloured from its carded FROM colour to its carded TO colour, keeping its shape, shading and position.\n- At the red X numbered 3, the carded ADD object is placed, in scale, lit like the rest of the photo.\n- The finished picture contains NO red marks at all: no circles, no crosses, no numerals, no red pen anywhere.\n- Everything not marked stays exactly as in Picture 1: every KEEP object, the viewpoint, the framing and the light.\nFill in the card's actual object names, colours and positions. Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the two pictures and the edits.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Execution brief - GLM keys the marks",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "execute",
+   "type": "edit",
+   "x": 3120,
+   "y": 790,
+   "fields": {
+    "model": "nano-banana-edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Execute the marks - Nano Banana Edit, clean + marked"
+  },
+  {
+   "id": "reader",
+   "type": "llm",
+   "x": 3500,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the photo surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the scene: a photograph (if it is anything else, say so on the PHOTO line). Your job is to write the PHOTO SURVEY: what is actually in the picture.\n\n- OBJECTS: list every distinct object you can identify, numbered, one line each: '<number>. <what it is> - <its colour>, <its position in the frame>'. Name things plainly and give the colour you actually see, never a colour you expect.\n- MARKS: NONE when the picture carries no drawn marks at all; otherwise list every drawn mark you can see - red circles, red crosses, red numbers or any other annotation - each with what it surrounds or touches.\n- PHOTO: READABLE when the picture is a photograph whose objects you could list; UNREADABLE when it is blank, not a photograph, or too muddled to read.\n\nOutput exactly in this shape, nothing else:\nOBJECTS:\n1. <object> - <colour>, <position>\n<further objects, numbered>\nMARKS: <NONE or the marks seen, with where>\nPHOTO: <READABLE or UNREADABLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Edited survey - Gemini reads the result, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 3880,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nPHOTO SURVEY (a blind surveyor's report on the edited picture - it never saw the card or the original photo):\n\n"
+   },
+   "w": 200,
+   "name": "Join Edit card + edited survey"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 4260,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a red-pen auditor. You receive an EDIT CARD (three edits - a REMOVE, a RECOLOUR with from/to colours, an ADD at a named empty spot - a KEEP list of the objects that must survive, and a FIXED line) and a PHOTO SURVEY of the edited picture written by a blind surveyor who never saw the card or the original photo (the objects it found with their colours and positions, a MARKS line listing any drawn marks still visible, and a PHOTO line). Judge whether the editor followed the red pen:\n\n- EDIT 1 REMOVE: LANDED when the survey does not list the removed object anywhere; MISSED when it is still listed.\n- EDIT 2 RECOLOUR: LANDED when the survey lists the object in its TO colour; MISSED when it is listed in its FROM colour or any other colour, or is absent entirely.\n- EDIT 3 ADD: LANDED when the survey lists the added object at or near its carded spot; MISSED when it is absent or somewhere else.\n- MARKS: GONE when the survey's MARKS line is NONE; LEFT when any circle, cross, numeral or other drawn mark is listed.\n- KEEP: the count of KEEP objects the survey lists with their carded colours, out of the number of KEEP objects on the card. Near naming counts - 'kettle' for 'enamel kettle' is the same object when colour and position match.\n- VERDICT, applying this precedence in order: UNREADABLE - the survey's PHOTO is UNREADABLE, or the card lists no edits; MARKS LEFT - MARKS is LEFT; EDITS MISSED - any edit is MISSED; COLLATERAL LOST - KEEP is less than the full count; MARKS FOLLOWED - none of those fire.\n\nOutput exactly in this shape, nothing else:\nEDIT 1 REMOVE: <LANDED or MISSED>\nEDIT 2 RECOLOUR: <LANDED or MISSED>\nEDIT 3 ADD: <LANDED or MISSED>\nEDITS: <the count of LANDED edits> of 3 landed\nMARKS: <GONE or LEFT>\nKEEP: <a numeral> of <the KEEP total> kept\nVERDICT: <MARKS FOLLOWED, EDITS MISSED, MARKS LEFT, COLLATERAL LOST or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Red-pen audit - GLM scores the marks",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 4640,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRED-PEN AUDIT (round 1 - each edit scored against the blind survey):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + survey + audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 5020,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is an EDIT CARD for a photograph (three edits - a REMOVE, a RECOLOUR with from/to colours, and an ADD at a named empty spot - plus a KEEP list of objects that must survive), then a PHOTO SURVEY written by a blind surveyor for the edited picture (the objects it found with colours and positions, a MARKS line listing any drawn red marks still visible, and a PHOTO line), then a RED-PEN AUDIT scoring each edit LANDED or MISSED against the survey, with MARKS, KEEP and VERDICT lines. MARKS FOLLOWED when all three edits landed, no red marks remain and every KEEP object survived; EDITS MISSED when any edit did not land; MARKS LEFT when any drawn mark survives in the edited picture; COLLATERAL LOST when an unedited KEEP object was lost or changed; UNREADABLE when the survey was illegible. Choose the one label that best fits the round-1 edit.",
+    "options": "marks followed\nedits missed\nmarks left behind\ncollateral lost\nunreadable"
+   },
+   "w": 280,
+   "name": "Marks followed - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 5020,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a red-pen repair editor. You receive an EDIT CARD (the three planned edits, the KEEP list and the FIXED line), a PHOTO SURVEY of the edited picture and a RED-PEN AUDIT of it. Write ONE instruction for an image editor model that repairs the edited picture it receives:\n\n- If the audit's VERDICT is MARKS FOLLOWED, write a polish instruction that changes nothing: restate the picture exactly as it is - the same objects, colours, positions and light, no new items, no text, and no red marks.\n- For any other VERDICT, name every failure from the audit and demand it fixed: a MISSED removal is removed now, the surface behind it filled in naturally; a MISSED recolour is applied in the card's TO colour; a MISSED addition is placed at its carded spot, in scale and in the photo's light; any red marks the survey listed are erased completely, the picture beneath them restored; any KEEP object the survey lost is restored exactly as the card describes it. Keep every edit that LANDED and every kept object untouched.\nOutput ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what the pen missed",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 5400,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Repair the photo - Muse Edit fixes the misses"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 5780,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the photo surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the scene: a photograph (if it is anything else, say so on the PHOTO line). Your job is to write the PHOTO SURVEY: what is actually in the picture.\n\n- OBJECTS: list every distinct object you can identify, numbered, one line each: '<number>. <what it is> - <its colour>, <its position in the frame>'. Name things plainly and give the colour you actually see, never a colour you expect.\n- MARKS: NONE when the picture carries no drawn marks at all; otherwise list every drawn mark you can see - red circles, red crosses, red numbers or any other annotation - each with what it surrounds or touches.\n- PHOTO: READABLE when the picture is a photograph whose objects you could list; UNREADABLE when it is blank, not a photograph, or too muddled to read.\n\nOutput exactly in this shape, nothing else:\nOBJECTS:\n1. <object> - <colour>, <position>\n<further objects, numbered>\nMARKS: <NONE or the marks seen, with where>\nPHOTO: <READABLE or UNREADABLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected survey - Gemini reads the repaired photo, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 6160,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nPHOTO SURVEY (a blind surveyor's report on the corrected picture - it never saw the card or the original photo):\n\n"
+   },
+   "w": 200,
+   "name": "Join Edit card + corrected survey"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 6540,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a red-pen auditor. You receive an EDIT CARD (three edits - a REMOVE, a RECOLOUR with from/to colours, an ADD at a named empty spot - a KEEP list of the objects that must survive, and a FIXED line) and a PHOTO SURVEY of the edited picture written by a blind surveyor who never saw the card or the original photo (the objects it found with their colours and positions, a MARKS line listing any drawn marks still visible, and a PHOTO line). Judge whether the editor followed the red pen:\n\n- EDIT 1 REMOVE: LANDED when the survey does not list the removed object anywhere; MISSED when it is still listed.\n- EDIT 2 RECOLOUR: LANDED when the survey lists the object in its TO colour; MISSED when it is listed in its FROM colour or any other colour, or is absent entirely.\n- EDIT 3 ADD: LANDED when the survey lists the added object at or near its carded spot; MISSED when it is absent or somewhere else.\n- MARKS: GONE when the survey's MARKS line is NONE; LEFT when any circle, cross, numeral or other drawn mark is listed.\n- KEEP: the count of KEEP objects the survey lists with their carded colours, out of the number of KEEP objects on the card. Near naming counts - 'kettle' for 'enamel kettle' is the same object when colour and position match.\n- VERDICT, applying this precedence in order: UNREADABLE - the survey's PHOTO is UNREADABLE, or the card lists no edits; MARKS LEFT - MARKS is LEFT; EDITS MISSED - any edit is MISSED; COLLATERAL LOST - KEEP is less than the full count; MARKS FOLLOWED - none of those fire.\n\nOutput exactly in this shape, nothing else:\nEDIT 1 REMOVE: <LANDED or MISSED>\nEDIT 2 RECOLOUR: <LANDED or MISSED>\nEDIT 3 ADD: <LANDED or MISSED>\nEDITS: <the count of LANDED edits> of 3 landed\nMARKS: <GONE or LEFT>\nKEEP: <a numeral> of <the KEEP total> kept\nVERDICT: <MARKS FOLLOWED, EDITS MISSED, MARKS LEFT, COLLATERAL LOST or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Red-pen re-audit - GLM re-scores the corrected photo",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "synth",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "synth",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "locator",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "locator",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "locator",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "marker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "marker",
+    "port": "text"
+   },
+   "to": {
+    "node": "annotate",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "annotate",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "executor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "executor",
+    "port": "text"
+   },
+   "to": {
+    "node": "execute",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "execute",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "annotate",
+    "port": "image"
+   },
+   "to": {
+    "node": "execute",
+    "port": "image2"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "execute",
+    "port": "image"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "reader",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "execute",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

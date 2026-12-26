@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workflow library · Nanoodle</title>
-<meta name="description" content="Choose from 160 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
+<meta name="description" content="Choose from 161 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
 <meta property="og:title" content="Workflow library · Nanoodle">
-<meta property="og:description" content="Choose from 160 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
+<meta property="og:description" content="Choose from 161 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
 <meta property="og:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/gallery-social.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -29,10 +29,10 @@
 <div class="guide-intro">
 <h1>Workflow library</h1>
 <img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/weave.svg">
-<p class="lede">Choose from 160 Awesome Noodles recipes. Each one shows what to change and how to check the result.</p>
+<p class="lede">Choose from 161 Awesome Noodles recipes. Each one shows what to change and how to check the result.</p>
 </div>
 <aside class="callout">
-<p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. Try <a href="#topic-local-video-editing">a video edit</a> or <a href="/guide/examples/slice-3d">the animated fox</a> without a key.</p>
+<p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. Try <a href="#topic-local-video-editing">a video edit</a> or <a href="/guide/examples/slice-3d">the animated fox</a> without a key. <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/2026-12-26/README.md">Try 12 scored examples</a> with saved results.</p>
 <details><summary>How to use a recipe</summary>
 <p>Search by task, model or detail from a saved result. Open “Check an earlier run” for an example or “Recipe” for step-by-step instructions. Results can vary between runs.</p>
 <p>Each workflow opens on the whole canvas. In <b>Outline</b>, expand a name to trace its wires or choose <b>Read text</b> to copy a prompt. The magnifier zooms to that box. <b>Details</b> explains what a run involves and how to check the result.</p></details>
@@ -44,18 +44,18 @@
 </div>
 <p role="status" id="wf-count" hidden></p>
 <nav class="wf-jumps" aria-label="Browse by subject">
-<a href="#topic-local-video-editing">Local video editing <span>5</span></a>
-<a href="#topic-photos-and-design">Photos and design <span>12</span></a>
+<a href="#topic-local-video-editing">Local video editing <span>9</span></a>
+<a href="#topic-photos-and-design">Photos and design <span>22</span></a>
 <a href="#topic-everyday-tasks">Everyday tasks <span>6</span></a>
 <a href="#topic-stories-motion-and-3d">Stories, motion and 3D <span>13</span></a>
-<a href="#topic-sound-speech-and-music">Sound, speech and music <span>13</span></a>
+<a href="#topic-sound-speech-and-music">Sound, speech and music <span>16</span></a>
 <a href="#topic-puzzles-and-games">Puzzles and games <span>23</span></a>
-<a href="#topic-words-symbols-and-codes">Words, symbols and codes <span>17</span></a>
-<a href="#topic-numbers-time-and-notation">Numbers, time and notation <span>8</span></a>
+<a href="#topic-words-symbols-and-codes">Words, symbols and codes <span>12</span></a>
+<a href="#topic-numbers-time-and-notation">Numbers, time and notation <span>4</span></a>
 <a href="#topic-pictures-that-play-tricks">Pictures that play tricks <span>12</span></a>
-<a href="#topic-composition-and-illustration">Composition and illustration <span>14</span></a>
-<a href="#topic-patterns-and-materials">Patterns and materials <span>11</span></a>
-<a href="#topic-science-and-diagrams">Science and diagrams <span>26</span></a>
+<a href="#topic-composition-and-illustration">Composition and illustration <span>13</span></a>
+<a href="#topic-patterns-and-materials">Patterns and materials <span>9</span></a>
+<a href="#topic-science-and-diagrams">Science and diagrams <span>22</span></a>
 </nav>
 <section id="topic-local-video-editing">
 <div class="wf-heading"><h2>Local video editing</h2><a href="#top">Back to top ↑</a></div>
@@ -130,11 +130,129 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=save-a-sound-bite">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/save-a-sound-bite.md">Recipe</a> <a href="/guide/local-edits#save-a-sound-bite">See the sample result</a></div>
 </article>
+<article id="reframe-the-clip" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>23 steps</span></div>
+  <h3>Reframe a clip for vertical</h3>
+  <p>Describe a wide scene. A landscape clip is generated from it, reframed to vertical 9:16 following the action, then checked for which subjects and steps survived the narrower frame.</p>
+  <p class="wf-hint"><b>Input · Scene brief</b> Write a scene whose action spreads across the frame - subjects at the left and right edges are the ones a vertical crop loses - and a motion brief with one simple action.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the source card with the vertical card subject by subject. A subject carded in the left or right third is the one a centre crop would lose; the audit names anything cropped.</p>
+  <p class="wf-hint wf-caution">The reframer answers to nobody: it has no steering input, so a subject it crops can only be recovered by the repair round's generative re-stage, which restores subjects approximately - on the recorded run the sunflowers came back whole, but the cat returned in a corner, off its bench.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run the reframer kept the centre and cropped both edge subjects (1 of 3, SUBJECTS CROPPED); the repair restored the sunflowers whole and the cat only as a partial corner figure the re-reader never carded, so the re-audit stayed SUBJECTS CROPPED, 2 of 3.</p>
+    <p><b>Try this check</b> Read the source card, then watch the vertical clip and write down its subjects in order. Does every carded subject appear, including the ones carded in the left and right thirds?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/reframe-the-clip.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>google/gemini-3.8-flash</li>
+<li>veed/reframe</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>perplexity/pplx-decider-v1.2</li>
+<li>blackforestlabs/flux-3/edit-video</li>
+<li>meta/muse-image/text-to-image</li>
+<li>minimax-h3-singularity/image-to-video</li></ul>
+    <a href="/examples/library/reframe-the-clip.json" download="reframe-the-clip.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=reframe-the-clip">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/reframe-the-clip.md">Recipe</a></div>
+</article>
+<article id="extend-the-clip" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>24 steps</span></div>
+  <h3>Extend a clip past its ending</h3>
+  <p>Describe a scene, a first action and one next action. A first clip is generated, a specialist extend model continues it from its real final frame, then the seam is checked subject by subject.</p>
+  <p class="wf-hint"><b>Input · Scene brief</b> Write a first action that ends mid-story and a next action with one visible end state - a can set down, a cat waking, a door closing. The clearer the end state, the sharper the audit.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the end card with the tail card subject by subject. A lost or replaced subject, or a changed setting, breaks the seam; a half-done next action is named separately.</p>
+  <p class="wf-hint wf-caution">The extend model returns the full lengthened clip and its new seconds are its own: on the isolated probe the gardener clip grew from 5.2 to 10.1 seconds and the briefed action completed, but the framing drifted slightly wider and one sunflower of five left the frame.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the full live run the born-in-graph 5.2-second clip came back extended to 10.1 seconds and audited TRUE CONTINUATION: all three subjects kept, the can set down on the ground and the cat sitting up awake, exactly as briefed.</p>
+    <p><b>Try this check</b> Watch the corrected clip's final seconds. Did the cat reach its briefed end state - sitting up awake on the bench - and can you spot anything the seam moved?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/extend-the-clip.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>minimax-h3-singularity/image-to-video</li>
+<li>google/gemini-3.8-flash</li>
+<li>bytedance-seedance-2-0-mini-video-extend</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>perplexity/pplx-decider-v1.2</li>
+<li>blackforestlabs/flux-3/edit-video</li></ul>
+    <a href="/examples/library/extend-the-clip.json" download="extend-the-clip.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=extend-the-clip">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/extend-the-clip.md">Recipe</a></div>
+</article>
+<article id="cue-the-references" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>32 steps</span></div>
+  <h3>Cue the references</h3>
+  <p>Paint a character, a prop and a setting as three separate stills, then cast them by address into one clip on a timeline - the setting alone first, the character entering with the prop, then raising it - and score every entrance against the script, repair the prompt and film it again.</p>
+  <p class="wf-hint"><b>Input · Reference 1 - the character</b> Rewrite any of the three briefs or the timeline script: keep one character with two or three named anchors (a coat, a hat, a beard), one portable prop with a visible end state (raised, opened, lit), and a setting that reads clearly in a single frame.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final cue audit against the corrected clip: an entrance is only ON CUE if the first sampled frame is empty of that reference, and the prop's state is scored on the last frame alone.</p>
+  <p class="wf-hint wf-caution">The audit reads three sampled frames, so an entrance between samples is timed by its neighbours; and the repair is a fresh render, not an edit - it can fix a cue and drift a face in the same spend, which is what the re-audit is for.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the full live run both rounds kept the setting, the keeper's entrance and his identity, but the lantern's entrance scored LATE in both: the repair raised it fully overhead (state DOWN to RAISED), yet it still was not visible in the 2-second frame.</p>
+    <p><b>Try this check</b> Watch the corrected clip against the timeline script: is the quay truly empty in the opening span, does the keeper enter from the left at about two seconds, and is the lantern high and glowing by the end? Which cue would you score differently?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/cue-the-references.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>pixverse-v7</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/cue-the-references.json" download="cue-the-references.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=cue-the-references">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/cue-the-references.md">Recipe</a></div>
+</article>
+<article id="hold-the-cast" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>26 steps</span></div>
+  <h3>Hold the cast across the cuts</h3>
+  <p>Paint a character and a setting as two stills, then film them in one 12-second pass as three shots joined by hard cuts - a wide shot, a close-up, a medium shot - and score whether the same actor and the same place survived every cut, repair the prompt and film it again.</p>
+  <p class="wf-hint"><b>Input · Reference 1 - the character</b> Rewrite either brief or the shot list: keep one character with three named anchors (hair, jacket, scarf), one setting that reads in any framing, and three shots whose framings and actions differ plainly - a wide action, a face close-up, a medium action with a visible end state.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final cast audit against the corrected film shot by shot: the actor's anchors in each shot, the setting in all three, each action, and whether the framing truly changes at both cuts.</p>
+  <p class="wf-hint wf-caution">The audit reads two sampled frames per shot, so a recast that recovers inside a shot's unsampled seconds is invisible to it; and the repair is a fresh render, not an edit - it can hold the cast and lose a cut in the same spend, which is what the re-audit is for.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Live-proven 2026-12-17 with HappyWan, now retired: round 1 held the cast completely (identity, setting, actions, two cuts - CAST HELD, prompt returned verbatim); the identical re-render kept cast and cuts but scored two actions partial, ending CAST DRIFTED.</p>
+    <p><b>Try this check</b> Watch the corrected film and pause at each cut. Is it the same woman in all three shots - same hair, jacket and scarf - and did the framing truly change twice?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/hold-the-cast.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>alibaba/happy-wan/prime</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/hold-the-cast.json" download="hold-the-cast.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=hold-the-cast">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/hold-the-cast.md">Recipe</a></div>
+</article>
 </div>
 </section>
 <section id="topic-photos-and-design">
 <div class="wf-heading"><h2>Photos and design</h2><a href="#top">Back to top ↑</a></div>
 <div class="wf-grid">
+<article id="expand-the-frame" class="wf-card" data-input="photo">
+  <div class="wf-meta"><span>Bring a photo</span><span>16 steps</span></div>
+  <h3>Widen a photo beyond its frame</h3>
+  <p>Expand a photo to a wide 16:9 frame, then check its subjects, lines and light survived the widening.</p>
+  <p class="wf-hint"><b>Input · Your photo</b> Choose a square or portrait photo with a clear subject and a line that crosses the frame, like a horizon, a wall or a path.</p>
+  <p class="wf-hint"><b>What to look for</b> Trace each line in the wide picture from edge to edge. A break, a stepped horizon or a second copy of the subject means the widening cheated.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run the widening was faithful - subjects 4 of 4 kept, horizon and light matched, no intruder - but the audit returned LINES BROKEN: five carded lines end at the lighthouse by design, and the wide card could only call them BREAKS.</p>
+    <p><b>Try this check</b> Place the original beside the wide picture. Trace each line that crosses the original from edge to edge of the wide frame. Does it stay unbroken and at the same height, and is the subject still single and centred?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/expand-the-frame.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>google/gemini-3.8-flash</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>bria/fibo-edit-1.5/expand</li>
+<li>perplexity/pplx-decider-v1.2</li>
+<li>nano-banana-edit</li></ul>
+    <a href="/examples/library/expand-the-frame.json" download="expand-the-frame.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=expand-the-frame">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/expand-the-frame.md">Recipe</a></div>
+</article>
 <article id="restore-the-photo" class="wf-card" data-input="photo">
   <div class="wf-meta"><span>Bring a photo</span><span>6 steps</span></div>
   <h3>Restore a damaged photo</h3>
@@ -195,6 +313,101 @@
     <a href="/examples/library/edit-with-references.json" download="edit-with-references.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=edit-with-references">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/edit-with-references.md">Recipe</a> <a href="/guide/examples/edit-with-references">Saved result</a></div>
+</article>
+<article id="try-it-on" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>20 steps</span></div>
+  <h3>Try on a garment</h3>
+  <p>Describe a person and a garment. A specialist try-on model dresses the person, then the result is checked anchor by anchor and feature by feature.</p>
+  <p class="wf-hint"><b>Input · Person brief</b> Describe a person standing whole and front-facing, and one top garment with a pattern worth checking - exact stripes, a print or a logo are what a repaint garbles.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the result card with the person and garment cards. A changed anchor means the person drifted; a changed or lost feature means the pattern did.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The try-on model decides the fit and drape on its own: the cards record the garment flat, so a feature that only shows when worn - how the fabric falls - is the compositor's call, not the audit's.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run the try-on was convicted on a stripe count the pixels acquit: the blind reader counted two chest stripes in both rounds while three are visible under the hair; the repair restored the face's freckles and the re-audit's anchors went 6 of 6.</p>
+    <p><b>Try this check</b> Read the garment card, then look at the try-on picture and count the stripes or pattern repeats yourself. Does the count match the card, and is it the same person?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/try-it-on.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>google/gemini-3.8-flash</li>
+<li>bria/virtual-try-on</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>perplexity/pplx-decider-v1.2</li>
+<li>meta/muse-image/edit</li></ul>
+    <a href="/examples/library/try-it-on.json" download="try-it-on.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=try-it-on">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/try-it-on.md">Recipe</a></div>
+</article>
+<article id="depth-restyle" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>22 steps</span></div>
+  <h3>Restyle a photo by its depth</h3>
+  <p>Describe a scene and a new look for it. A specialist depth model measures the scene's depth map, the repaint follows that map, and a second measurement checks every subject stayed in its depth band.</p>
+  <p class="wf-hint"><b>Input · Scene brief</b> Describe a scene with subjects at clearly different depths - something near, something at mid distance, something far - and a restyle that changes the season, light or colours, never the layout.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the two depth cards band by band. A subject in a different band, or a changed near-to-far order, means the repaint moved the scene's geometry.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The depth map guides the editor as a reference picture; it is not forced conditioning. The second measurement is the proof, and a subject straddling a band boundary can be carded either side of it.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run the winter restyle kept the scene's geometry on the pixels, yet its depth card read the cottage a band nearer (4 of 5, DEPTH DRIFTED); the repair shrank the cottage to a speck the re-reader never carded - SUBJECT LOST.</p>
+    <p><b>Try this check</b> Open the scene and its depth map side by side, then the restyle and its depth map. Name the subjects near to far in each map - does the order and brightness band of each subject match?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/depth-restyle.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>depth-pro-2/image</li>
+<li>google/gemini-3.8-flash</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/edit</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/depth-restyle.json" download="depth-restyle.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=depth-restyle">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/depth-restyle.md">Recipe</a></div>
+</article>
+<article id="shrink-and-regrow" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>16 steps</span></div>
+  <h3>Shrink and regrow a photo</h3>
+  <p>Describe a scene full of fine detail. The picture is shrunk to a 192-pixel thumbnail and a specialist upscaler enlarges it back, then each fine detail is checked for what survived, what was lost and what the upscaler invented.</p>
+  <p class="wf-hint"><b>Input · Scene brief</b> Describe a scene rich in fine detail - legible lettering, small objects in exact counts, a countable pattern - and keep the detail bold enough to be read at full size.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the two detail cards detail by detail. Lettering that changed, counts that drifted and details that appear only in the regrown card are the upscaler's inventions.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The shrink is savage by design - full size to a 192-pixel thumbnail, then a roughly fifteen-fold regrowth - so the flow measures the extreme case. The repair round sees the original picture, which a real upscale never could; that advantage is the point, and the notes say so.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run the regrowth held all 7 carded details (DETAIL HELD; sign and prices letter-perfect), yet its clock returned with invented pseudo-numerals no card caught, and the copy repair scored DETAIL LOST on a pattern its reader never listed.</p>
+    <p><b>Try this check</b> Open the original and the regrown picture side by side and read the smallest lettering in each, then count the smallest repeated objects. Which details match, and which did the regrowth invent?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/shrink-and-regrow.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>google/gemini-3.8-flash</li>
+<li>pruna-ai/p-image/upscale</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>perplexity/pplx-decider-v1.2</li>
+<li>meta/muse-image/edit</li></ul>
+    <a href="/examples/library/shrink-and-regrow.json" download="shrink-and-regrow.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=shrink-and-regrow">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/shrink-and-regrow.md">Recipe</a></div>
+</article>
+<article id="edit-after-edit" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>31 steps</span></div>
+  <h3>Edit a photo four turns in a row</h3>
+  <p>Describe a starting scene. It is painted once and then edited four times in a row - each turn adds or recolours exactly one thing and must change nothing else - while a blind reader inventories the picture after every turn, an auditor scores which turns are still standing at the end, and a repair edit restores whatever a later turn erased.</p>
+  <p class="wf-hint"><b>Input · Starting scene</b> Rewrite the starting scene with bold, nameable things - a coloured door, a striped awning, a tree, a bicycle - in distinct positions, so four small edits have room to land without touching each other.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the five inventories in order against the final picture: each turn's change should appear in its own inventory and still be there in the last one. A change that vanishes mid-sequence was erased by a later turn, not by the turn that made it.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The auditor compares inventories, not pixels: a turn a painter landed but a reader failed to list scores as never landed, so check the pictures yourself before trusting a verdict. The repair is a fifth edit on the same picture and can drift something itself - the re-audit is what catches it.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the live run all four turns landed and stood - awning, red bicycle, teal sign, olive tree - with the base intact and no intruders (ALL STANDING in both rounds), though the repair editor's polish text restated the sign in both its pale and teal states.</p>
+    <p><b>Try this check</b> Run it on a scene you know well and read the five inventories against the pictures yourself. Which turn's change would you score differently, and did the repair hold everything else still?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/edit-after-edit.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/text-to-image</li>
+<li>google/gemini-3.8-flash</li>
+<li>meta/muse-image/edit</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/edit-after-edit.json" download="edit-after-edit.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=edit-after-edit">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/edit-after-edit.md">Recipe</a></div>
 </article>
 <article id="one-photo-whole-campaign" class="wf-card" data-input="photo">
   <div class="wf-meta"><span>Bring a photo</span><span>14 steps</span></div>
@@ -388,6 +601,116 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=hidden-word">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/hidden-word.md">Recipe</a></div>
 </article>
+<article id="face-recast" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
+  <h3>Recast a face in a new scene</h3>
+  <p>Paint a portrait, then regenerate the same person from scratch in a scene you describe - no pixel of the original survives - and check the face anchor by anchor.</p>
+  <p class="wf-hint"><b>Input · Person brief</b> Describe a close, front-facing portrait with anchors worth testing - freckles, a mole, a distinctive eye colour - and a new scene far from the studio.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the result card with the identity card anchor by anchor. A changed eye colour or a faded skin mark means the identity drifted in the crossing.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The regeneration keeps nothing but the reference face: pose, clothing and background are the new scene's, and only the carded anchors are scored - a face the reader cards loosely is a face the audit cannot convict.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run both regenerations scored 6 of 8 anchors (IDENTITY DRIFTED): the eyes lightened from sage green to seafoam and the mole beside the mouth never crossed, though the repair restored the dense freckles.</p>
+    <p><b>Try this check</b> Open the original portrait and the recast side by side. Is it the same woman - and which anchor, eye colour or skin marks, moved first?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/face-recast.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>google/gemini-3.8-flash</li>
+<li>flux-pulid</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/face-recast.json" download="face-recast.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=face-recast">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/face-recast.md">Recipe</a></div>
+</article>
+<article id="caption-compile" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>16 steps</span></div>
+  <h3>Compile a scene from JSON</h3>
+  <p>Describe a scene. A compiler turns it into a structured JSON caption, a renderer that eats JSON paints from the data alone, a blind decompiler reads the picture back into the same schema, and the two documents are diffed field by field and repaired.</p>
+  <p class="wf-hint"><b>Input · Scene brief</b> Describe a still-life scene with four nameable objects, one of them counted (a pair, a trio), one strong colour, and a small sign or label whose words matter.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final field diff against the corrected picture. Every DRIFT names a field the data lost on its way through the render - count the kept fields out of 17 and look for the extras nobody compiled.</p>
+  <p class="wf-hint wf-caution">The differ compares two JSON documents, not pixels: an object the decompiler names loosely can score a drift the picture does not deserve, and an extra the renderer invented is only caught if the decompiler lists it.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the full live run the compiled caption rendered EXACT at 17 of 17 fields kept, and the corrected re-render scored CLOSE at 14 of 17: every object, count, colour, position and the FRESH TODAY sign kept, three DETAIL lines drifted on detail choice.</p>
+    <p><b>Try this check</b> Read the corrected caption, then look at the corrected picture field by field: count each object, name its colour and zone, and read the sign. Which fields match the data, and did anything appear that the JSON never ordered?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/caption-compile.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>ideogram/v4.6</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/caption-compile.json" download="caption-compile.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=caption-compile">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/caption-compile.md">Recipe</a></div>
+</article>
+<article id="relief-carve" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
+  <h3>Carve the painting into stone</h3>
+  <p>Describe a scene. It is painted in full colour, then carved into a pale limestone bas-relief - colour and texture destroyed on purpose - and a blind surveyor must recover every element from the stone by silhouette and carved depth alone.</p>
+  <p class="wf-hint"><b>Input · Scene brief</b> Describe a scene whose five elements have unmistakable silhouettes at clearly different depths - a boat, a lighthouse, a pine - shapes that still read when every colour is taken away.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final relief audit against the corrected panel: every carded element recovered by shape, the near-to-far order held as relief height, no colour anywhere, and the shadows all falling one way.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The surveyor reads a photograph of the panel by eye, so relief height and light direction are judged, not measured; and an edit can fake carved shadow with painted shading in a way a picture-reading survey cannot always catch.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Live-proven 2026-12-17: the carving kept all five elements, monochrome, light matched, but the survey read the pines ahead of the lighthouse (DEPTH FLATTENED); the re-carve set the pines back and re-audited CARVED LEGIBLY.</p>
+    <p><b>Try this check</b> Cover the painting and read the relief alone. Can you name all five elements near to far from the stone, and is there any colour left anywhere in the panel?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/relief-carve.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/text-to-image</li>
+<li>meta/muse-image/edit</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/relief-carve.json" download="relief-carve.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=relief-carve">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/relief-carve.md">Recipe</a></div>
+</article>
+<article id="red-pen-edit" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>21 steps</span></div>
+  <h3>Follow the red pen marks</h3>
+  <p>Describe a photo. Three edits are planned for it, drawn onto a copy in red pen - a numbered circle for the object to remove, one for the object to recolour, a red X where a new object goes - and a different editor executes the marks from the clean original plus the marked copy, leaving no trace of the pen.</p>
+  <p class="wf-hint"><b>Input · Photo brief</b> Describe a scene of separate, nameable objects with one stretch of surface deliberately left empty - the addition needs somewhere to land.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final red-pen audit against the corrected photo: every carded edit landed, no red marks remain anywhere, and every unmarked object survived untouched.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The marks are drawn by an image editor, not a graphics layer, so a circle can drift off its target; the audit grades from a blind surveyor's text, so a loosely named colour can score a miss the picture does not deserve.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Live-proven 2026-12-18: the pen was followed exactly - toaster removed, mug recoloured blue to purple, honey jar added where the X stood, no red left, all four keeps intact (MARKS FOLLOWED both rounds).</p>
+    <p><b>Try this check</b> Cover the marked copy and read the final photo alone. Can you tell what was removed, what changed colour and what was added - and is there any red left anywhere?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/red-pen-edit.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/text-to-image</li>
+<li>google/gemini-3.8-flash</li>
+<li>meta/muse-image/edit</li>
+<li>nano-banana-edit</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/red-pen-edit.json" download="red-pen-edit.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=red-pen-edit">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/red-pen-edit.md">Recipe</a></div>
+</article>
+<article id="chladni-check" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>8 steps</span></div>
+  <h3>Make a sand rosette and album cover</h3>
+  <p>Design a Chladni-inspired sand print and turn it into a square cover with your own title.</p>
+  <p class="wf-hint"><b>Input · Sand motif</b> Try six rounded petals in coral and ivory sand. Set Cover title to SOFT SIGNAL.</p>
+  <p class="wf-hint"><b>What to look for</b> Count the petals. Read the cover title and look for changes to the sand trails.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>The DUST BLOOM print had eight pointed petals with alternating gold and turquoise lines. The cover moved the design up for the title and changed some details at the center.</p>
+    <p><b>Try this check</b> Follow one tip clockwise to the next. Do the two petals have the same number of separate sand lines? Now compare the center on both pictures.</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/chladni-check.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image-2</li></ul>
+    <a href="/examples/library/chladni-check.json" download="chladni-check.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=chladni-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/chladni-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/chladni-check/README.md">Samples and scores</a></div>
+</article>
 </div>
 </section>
 <section id="topic-everyday-tasks">
@@ -479,47 +802,42 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=humanize-comment">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/humanize-comment.md">Recipe</a></div>
 </article>
-<article id="bar-chart-audit" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>8 steps</span></div>
-  <h3>Check a bar chart</h3>
-  <p>Turn a short brief into a dataset, draw the bars and read their values back.</p>
-  <p class="wf-hint"><b>Input · Chart brief</b> Replace Saturday with another day in the title and the brief. Keep five drinks, one unit and a common baseline.</p>
-  <p class="wf-hint"><b>What to look for</b> Match each label, color and height to the table. Recheck the numbers yourself.</p>
+<article id="bar-chart-audit" class="wf-card" data-input="photo">
+  <div class="wf-meta"><span>Bring a photo</span><span>3 steps</span></div>
+  <h3>Proofread a bar chart</h3>
+  <p>Compare the title, unit and printed values in your chart with a source table. Get a list of corrections and missing labels.</p>
+  <p class="wf-hint"><b>Input · Chart image</b> Upload a single-series bar chart. In Source table, replace the sample title, unit and category values. Use one line per category in any order.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the Chart and Source columns. Look for missing bars and check any question marks by eye.</p>
+  <p class="wf-hint wf-caution">Use a chart and data you can share with the model. This checks printed labels only. Inspect the bar lengths and axis yourself.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>All five drink names and values matched. The poster said “Cafe Drinks” where the brief asked for “Saturday in Cups”.</p>
-    <p><b>Try this check</b> Read the title from the brief first. Then cover the printed numbers. Cold Brew at 84 should stand about three times as high as Espresso at 27. Do the heights tell the same story as the labels?</p>
+    <p>The chart said Sunday orders and showed 86 cups for Latte. The source said Saturday and 68 cups. Flat white had no printed number, so the report flagged it for review.</p>
+    <p><b>Try this check</b> Find Flat white in the sample chart. Is 31 printed above that bar or only in the source table? Look for a missing category and a new one before opening the list of corrections.</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/bar-chart-audit.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>google/gemini-3.8-flash</li></ul>
+    <ul class="wf-models"><li>tencent/hy4.1-flash</li></ul>
     <a href="/examples/library/bar-chart-audit.json" download="bar-chart-audit.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=bar-chart-audit">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/bar-chart-audit.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=bar-chart-audit">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/bar-chart-audit.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/bar-chart-audit/README.md">Samples and scores</a></div>
 </article>
-<article id="metro-map-audit" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>8 steps</span></div>
-  <h3>Check a transit map</h3>
-  <p>Draw a two-line network and compare the stops with the route plan.</p>
-  <p class="wf-hint"><b>Input · Metro brief</b> Give the fictional city a theme for its station names. Keep five stops on each route and the transfer in the middle.</p>
-  <p class="wf-hint"><b>What to look for</b> Trace both lines in order. Check that they meet only at the intended station.</p>
+<article id="metro-map-audit" class="wf-card" data-input="photo">
+  <div class="wf-meta"><span>Bring a photo</span><span>5 steps</span></div>
+  <h3>Find a route on a transit map</h3>
+  <p>Upload a map and name two stations. Get the line, direction and every stop for each train you take.</p>
+  <p class="wf-hint"><b>Input · Transit map</b> Use a clear map with line names and transfer symbols. In Trip, replace Bell and Reef with the station names on your map.</p>
+  <p class="wf-hint"><b>What to look for</b> Trace each train to its last station to confirm the direction. Change only at marked transfers. Verify current service with the operator.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>Larkspur was the third stop on both lines of Kestwick Metro. The routes and names earned full marks, even though the vertical line crossed the label at the transfer.</p>
-    <p><b>Try this check</b> Trace five stops in each direction. Count the shared stop once to get nine distinct stations, then see if you can read its name without the plan.</p>
+    <p>On Ternhaven, the route from Bell to Reef used six stops and two transfers. The planner changed at Market and Cove and ignored the unmarked crossing between Clock and Market.</p>
+    <p><b>Try this check</b> Follow the arrows from Bell to Market, then to Cove and on to Reef. Count the three red, one blue and two green segments. Which symbol would turn the bare crossing into a transfer?</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/metro-map-audit.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>google/gemini-3.8-flash</li></ul>
+    <ul class="wf-models"><li>tencent/hy4.1-flash</li></ul>
     <a href="/examples/library/metro-map-audit.json" download="metro-map-audit.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=metro-map-audit">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/metro-map-audit.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=metro-map-audit">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/metro-map-audit.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/metro-map-audit/README.md">Samples and scores</a></div>
 </article>
 </div>
 </section>
@@ -844,27 +1162,25 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=say-it-back">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/say-it-back.md">Recipe</a></div>
 </article>
-<article id="clean-voice-rescue" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>11 steps</span></div>
-  <h3>Clean speech in a noisy clip</h3>
-  <p>Make a noisy market scene and compare transcripts before and after isolating the voice.</p>
-  <p class="wf-hint"><b>Input · Filming brief</b> Change the offer in Filming brief and copy those exact words into The line. The transcripts are compared against it.</p>
-  <p class="wf-hint"><b>What to look for</b> Listen for lost syllables. Check the spoken line against both transcripts.</p>
+<article id="clean-voice-rescue" class="wf-card" data-input="photo">
+  <div class="wf-meta"><span>Bring a photo</span><span>5 steps</span></div>
+  <h3>Clean up a noisy voice note</h3>
+  <p>Paste a public WAV link to isolate the speaker and compare transcripts before and after cleanup.</p>
+  <p class="wf-hint"><b>Input · Public recording</b> Paste a direct HTTPS link under “or a public link”. Use a WAV up to 30 seconds and under 3 MB with a name, number or time you can check.</p>
+  <p class="wf-hint"><b>What to look for</b> Play both clips at the same volume. Listen to the pauses, then compare any words the transcripts disagree on.</p>
+  <p class="wf-hint wf-caution">Use only non-sensitive audio you may share. Local uploads cannot reach the cleaner. The cleaned transcript covers the first 30 seconds.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The final label said the voice was rescued, yet both transcripts already contained all fourteen words. The comparison found no recovered words.</p>
-    <p><b>Try this check</b> Listen to the original before reading either transcript. Write down any syllables you miss. Replay just those spots in the cleaned recording. Can you hear something new?</p>
+    <p>The motor grew quieter and both transcripts kept gate 7 and 9:15. The cleaned transcript changed “blue ticket” to “boat ticket”. Both versions of the kitchen note matched all 16 words.</p>
+    <p><b>Try this check</b> Play the two ferry clips before reading the transcripts. Write down the last two words you hear in each. Compare them with the clean reference, then listen to the pauses in the kitchen clips.</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/clean-voice-rescue.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>bytedance/seedance-2.5</li>
-<li>whisper-1</li>
-<li>elevenlabs/audio-isolation</li>
-<li>z-ai/glm-5.3-flash</li>
-<li>perplexity/pplx-decider-v1.2</li></ul>
+    <ul class="wf-models"><li>elevenlabs/scribe-v3</li>
+<li>veed/clean-audio</li></ul>
     <a href="/examples/library/clean-voice-rescue.json" download="clean-voice-rescue.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=clean-voice-rescue">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/clean-voice-rescue.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=clean-voice-rescue">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/clean-voice-rescue.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/clean-voice-rescue/README.md">Samples and scores</a></div>
 </article>
 <article id="dub-the-clip" class="wf-card" data-input="video">
   <div class="wf-meta"><span>1 video</span><span>26 steps</span></div>
@@ -887,6 +1203,29 @@
     <a href="/examples/library/dub-the-clip.json" download="dub-the-clip.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=dub-the-clip">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dub-the-clip.md">Recipe</a></div>
+</article>
+<article id="foley-the-clip" class="wf-card" data-input="video">
+  <div class="wf-meta"><span>1 video</span><span>22 steps</span></div>
+  <h3>Foley a silent clip</h3>
+  <p>Upload a silent clip. Card the sounds its picture calls for, generate the foley track, and check a blind listener hears every one.</p>
+  <p class="wf-hint"><b>Input · Your clip</b> Choose a short clip with clear, separate sound-making actions, and set the sound-effects steps' duration to your clip's length.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the heard card with the seen card event by event. Watch the LAST line: a missing final sound means the track ended early.</p>
+  <p class="wf-hint wf-caution">A full run requests a second music track even if the first attempt passes. Sound-effects prompts are capped at 450 characters by the provider; the designer and editor steps stay under 400. On the recorded run the first track's dominoes were heard as keys (SOUNDS MISSING); the repair prompt excluded them and the re-audit returned SOUND MATCHES.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the recorded run the blind listener heard the first track's domino cascade as keys, so the audit returned SOUNDS MISSING; the repair prompt named dry wooden clicks and excluded keys, and the re-audit returned SOUND MATCHES, 2 of 2 heard.</p>
+    <p><b>Try this check</b> Read the seen card, then listen to the foley clip with the picture covered. Write down the sounds in order. Do they match the card, and is the last carded sound there?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/foley-the-clip.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>google/gemini-3.8-flash</li>
+<li>z-ai/glm-5.3-flash</li>
+<li>elevenlabs/sound-effects/v3</li>
+<li>qwen/qwen3.8-omni-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/foley-the-clip.json" download="foley-the-clip.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=foley-the-clip">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/foley-the-clip.md">Recipe</a></div>
 </article>
 <article id="cover-version" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>15 steps</span></div>
@@ -1002,26 +1341,22 @@
   <div class="wf-links"><a class="wf-open" href="/#library=chord-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/chord-check.md">Recipe</a></div>
 </article>
 <article id="echo-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>18 steps</span></div>
-  <h3>Listen for three echoes</h3>
-  <p>Make two recordings of a single strike followed by three echoes. Count the sounds and listen for the fade.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Count the original strike separately from the repeats.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Listen for four sounds in total. The three repeats should arrive at even intervals, each quieter than the last. Check for silence at the end.</p>
-  <p class="wf-hint wf-caution">A full run requests a second music track even if the first attempt passes.</p>
+  <div class="wf-meta"><span>Text included</span><span>8 steps</span></div>
+  <h3>Make a game countdown</h3>
+  <p>Turn a sound into a two-second countdown. Save the full cue and a separate hit for a button or a pickup.</p>
+  <p class="wf-hint"><b>Input · Sound source</b> In Sound source, swap the woodblock knocks for short high-pitched arcade laser zaps.</p>
+  <p class="wf-hint"><b>What to look for</b> Tap along. Are there four hits half a second apart? Does each get quieter? Play First hit on its own before reusing it.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The canyon recording asked for one wood block strike plus three echoes. The first listener counted three sounds altogether, at uneven intervals.</p>
-    <p><b>Try this check</b> Tap once for every sound you hear. Set the first tap aside. Do three repeats remain? Compare the gaps, then listen again for a drop in volume after each repeat.</p>
+    <p>The woodblock countdown grew louder. The arcade zaps landed exactly half a second apart, but the third was louder than the second. The free mixer gave both a steady fade.</p>
+    <p><b>Try this check</b> Play the saved laser countdown, then its echo mix. Tap four times and listen for the third zap getting quieter. Try the first zap as a button sound.</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/echo-check.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>elevenlabs/sound-effects/v3</li>
-<li>qwen/qwen3.8-omni-flash</li>
-<li>perplexity/pplx-decider-v1.2</li></ul>
+    <ul class="wf-models"><li>elevenlabs/sound-effects/v3</li></ul>
     <a href="/examples/library/echo-check.json" download="echo-check.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=echo-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/echo-check.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=echo-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/echo-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/echo-check/README.md">Samples and scores</a></div>
 </article>
 <article id="feeling-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>22 steps</span></div>
@@ -1068,28 +1403,67 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=rhyme-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/rhyme-check.md">Recipe</a></div>
 </article>
-<article id="sheet-music-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Read a melody from a score</h3>
-  <p>Draw a short melody and compare the notes and timing with the original bars.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Use the center of each note head to decide whether it sits on a line or in a space.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Count the beats in each measure and check the pitches against the requested melody.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
+<article id="sheet-music-check" class="wf-card" data-input="photo">
+  <div class="wf-meta"><span>Bring a photo</span><span>3 steps</span></div>
+  <h3>Read a staff one beat at a time</h3>
+  <p>Turn a short treble exercise into a practice chart with one pitch per beat and a dash for each hold.</p>
+  <p class="wf-hint"><b>Input · Staff image</b> Upload a clear crop of one or two complete bars, including the treble clef and time signature. Keep only quarter and half notes within the staff.</p>
+  <p class="wf-hint"><b>What to look for</b> Tap a steady pulse and read across each row. Check that each hollow note lasts two taps.</p>
+  <p class="wf-hint wf-caution">Use 3/4 or 4/4 with no sharps, flats, rests or chords. Check each pitch against the oval center. A question mark signals an uncertain note. If you get RETAKE, try a clearer crop or a simpler bar.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>All six notes had the requested durations, but only two pitches matched on a manual check. The reader credited one. The edit added a seventh note.</p>
-    <p><b>Try this check</b> Find the center of each note head and identify its line or space. Compare pitch first, then recount the beats on both sides of the bar line.</p>
+    <p>The 4/4 reading matched all six notes and both holds. In the first bar, E4 starts on beat three and continues on beat four. The second bar starts with a held F4.</p>
+    <p><b>Try this check</b> Count four taps while saying A4, G4, E4. Keep E4 going on the fourth tap. Then say F4 for two taps followed by A4 and B4.</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/sheet-music-check.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
+    <ul class="wf-models"><li>google/gemini-4-helium</li></ul>
     <a href="/examples/library/sheet-music-check.json" download="sheet-music-check.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=sheet-music-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/sheet-music-check.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=sheet-music-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/sheet-music-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/sheet-music-check/README.md">Samples and scores</a></div>
+</article>
+<article id="caption-the-clip" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>25 steps</span></div>
+  <h3>Caption the speaking clip</h3>
+  <p>Give a speaker three short lines. Film the take, burn a captioning tool's own subtitles onto it, then check every caption against the script and its time window.</p>
+  <p class="wf-hint"><b>Input · Speaker brief</b> Describe one speaker and one setting with three short announcements to make - the clip is five seconds, so keep the lines short and the scene simple.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final caption audit against the corrected clip: every line captioned completely, inside its frame window, with no extra words - and the speech itself word-perfect.</p>
+  <p class="wf-hint wf-caution">The captions are the captioning tool's own transcription, not a supplied subtitle file, and timing is judged at one-second frame granularity - a caption half a second late inside the right frame still scores on time.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Live-proven 2026-12-18: speech word-perfect in both takes and lines 1-2 captioned on time, but both audits returned CAPTIONS MISSING - line 3's caption sits in the final second (verified at 4.6s and 4.9s), past the last sampled frame at 4s.</p>
+    <p><b>Try this check</b> Watch the corrected clip with the sound off and read the captions alone: do they say exactly the three carded lines, each while its line is being spoken? Then listen with the captions covered and check the speech itself against the card.</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/caption-the-clip.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>bytedance/seedance-2.5</li>
+<li>whisper-1</li>
+<li>veed/subtitles</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/caption-the-clip.json" download="caption-the-clip.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=caption-the-clip">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/caption-the-clip.md">Recipe</a></div>
+</article>
+<article id="fret-check" class="wf-card" data-input="photo">
+  <div class="wf-meta"><span>Bring a photo</span><span>3 steps</span></div>
+  <h3>Play a chord from a diagram</h3>
+  <p>Upload a guitar chord box. See where to put your fingers, which strings to skip and where to start your strum.</p>
+  <p class="wf-hint"><b>Input · Chord box</b> Upload one upright six-string diagram with the thick nut at the top and low E on the left. In Practice question, try “How can I avoid sounding the muted string as I strum?”</p>
+  <p class="wf-hint"><b>What to look for</b> Read from low E to high E. An X means skip and a ring means open. Count spaces down to each dot for its fret. A number inside a dot names a finger.</p>
+  <p class="wf-hint wf-caution">Use a single open-position shape without a capo or a barre. Crop out unrelated material before uploading.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>On the amber chart, the dots marked 3 and 4 both sit at fret 2. The reader put the ring finger on G, the little finger on high E and left B open.</p>
+    <p><b>Try this check</b> Cover those two numbers and count spaces from the thick top line. Pluck G, B and high E separately. Can you keep the open B ringing between your fingertips?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/fret-check.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>mistralai/mistral-5-flash</li></ul>
+    <a href="/examples/library/fret-check.json" download="fret-check.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=fret-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/fret-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/fret-check/README.md">Samples and scores</a></div>
 </article>
 </div>
 </section>
@@ -1463,27 +1837,23 @@
   <div class="wf-links"><a class="wf-open" href="/#library=twist-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/twist-check.md">Recipe</a></div>
 </article>
 <article id="life-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Advance a grid one turn</h3>
-  <p>Picture one generation of Conway’s Game of Life and compare it with the starting cells.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Read the two grids independently. Check every corner before moving to the next grid.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Count live neighbors in the starting grid, including diagonals. A live cell stays on with two or three neighbors. An empty one turns on with three.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
+  <div class="wf-meta"><span>Text included</span><span>2 steps</span></div>
+  <h3>Stage a collision in Conway’s Life</h3>
+  <p>Describe a starting pattern, then paste the generated seed into an offline player to watch it evolve for 64 turns.</p>
+  <p class="wf-hint"><b>Input · Describe a scene</b> Replace the center square with a horizontal line of three live cells. Keep the four gliders in place.</p>
+  <p class="wf-hint"><b>What to look for</b> In Awesome Noodles, open evidence/life-check/player.html and paste the seed. Press Play seed, then Reset. Step four turns. Each glider should shift one cell on each axis.</p>
+  <p class="wf-hint wf-caution">Download the player once and open the file in a browser. Each run produces a plain text seed. The player applies the rules offline.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>In the glider example, two cells turned on, two turned off and three stayed on. Both grids had five live cells, but the shape changed.</p>
-    <p><b>Try this check</b> Place a tracing of the second grid over the first and mark the new cells. Each should have exactly three live neighbors in the original grid, counting diagonals.</p>
+    <p>The pinwheel opened with 28 live cells. By turn 62 it had 152. Switching off just one cell at the start left only 11 at the same turn.</p>
+    <p><b>Try this check</b> In the saved player, choose Pinwheel, press Reset and tap the top middle cell of the small ring. Slide to turn 62 and check the count. Undo the flip and compare the same turn.</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/life-check.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
+    <ul class="wf-models"><li>mistralai/mistral-5-nano</li></ul>
     <a href="/examples/library/life-check.json" download="life-check.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=life-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/life-check.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=life-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/life-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/life-check/README.md">Samples and scores</a></div>
 </article>
 <article id="punch-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
@@ -1554,29 +1924,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=fold-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/fold-check.md">Recipe</a></div>
 </article>
-<article id="rewrite-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Check a mosaic one tile at a time</h3>
-  <p>Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>Both SUN TERRACE drawings had four circles, two squares and one last circle. Reading the row backward gives the same totals but puts the squares in the wrong places.</p>
-    <p><b>Try this check</b> Start with A and replace it with BBA. For the next round, change each B to AA and each A to BBA at the same time. Join AA, AA and BBA. The squares should be fifth and sixth.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/rewrite-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/rewrite-check.json" download="rewrite-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=rewrite-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/rewrite-check.md">Recipe</a></div>
-</article>
 <article id="bst-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Check each line in a binary search tree</h3>
@@ -1622,6 +1969,25 @@
     <a href="/examples/library/dijkstra-check.json" download="dijkstra-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=dijkstra-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dijkstra-check.md">Recipe</a> <a href="/guide/check-a-drawing#map">Try the diagram</a></div>
+</article>
+<article id="read-my-lips" class="wf-card" data-input="video">
+  <div class="wf-meta"><span>1 video</span><span>4 steps</span></div>
+  <h3>Play a silent password duel</h3>
+  <p>Watch a four-second clip, guess the four mouth shapes and see if you can beat a vision model. Each player gets one point per match.</p>
+  <p class="wf-hint"><b>Input · Silent clip</b> Upload a sample round or record a four-second H.264 MP4. Hold one mouth shape per second. In Code words, give each shape a short name. Keep the winning order off the canvas.</p>
+  <p class="wf-hint"><b>What to look for</b> Guess before running. Check the model’s four guesses against the performer’s key, one point per correct beat. A question mark means a pass.</p>
+  <p class="wf-hint wf-caution">Use only clips you have permission to share. Four stills and the code words go to the provider. This game does not transcribe conversations.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Reef repeated a shape and changed the code words. Mistral 5 Flash got both uses of the repeated shape right. Covering the mouth in the control drew four question marks.</p>
+    <p><b>Try this check</b> Try the two rounds in the offline game. Enter your four guesses before revealing the saved answer. A replay is free. Can you match the model on both rounds?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/read-my-lips.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>mistralai/mistral-5-flash</li></ul>
+    <a href="/examples/library/read-my-lips.json" download="read-my-lips.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=read-my-lips">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/read-my-lips.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/read-my-lips/README.md">Samples and scores</a></div>
 </article>
 </div>
 </section>
@@ -1720,29 +2086,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=pigpen-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/pigpen-check.md">Recipe</a></div>
 </article>
-<article id="roman-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Write Roman numerals</h3>
-  <p>Turn a number into a Roman inscription and check its value and spelling.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Copy repeated letters individually and keep the order exactly as carved.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Convert it back to digits and check the order of any subtractive pairs.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>For 944, the plaque read CMXLIV. The three pairs stood for 900, 40 and 4, and the edit preserved all six letters.</p>
-    <p><b>Try this check</b> Copy the letters first. Group a smaller value with the larger one immediately after it, subtract within each allowed pair and add the results.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/roman-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/roman-check.json" download="roman-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=roman-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/roman-check.md">Recipe</a></div>
-</article>
 <article id="morse-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Read dots and dashes</h3>
@@ -1765,52 +2108,6 @@
     <a href="/examples/library/morse-check.json" download="morse-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=morse-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/morse-check.md">Recipe</a></div>
-</article>
-<article id="hamming-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Decode a seven-bit message</h3>
-  <p>Draw a Hamming code and check the data and parity bits.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Read the discs in order. Check light and dark separately before writing the bits.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Number the positions from one and recompute each parity group separately.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The Lantern row read 0110011, with ivory for zero and black for one. It carried 1011. Both readings matched the plan.</p>
-    <p><b>Try this check</b> Take the third, fifth, sixth and seventh digits to recover the message. For one parity check, count the ones at positions 1, 3, 5 and 7. Is the total even?</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/hamming-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/hamming-check.json" download="hamming-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=hamming-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/hamming-check.md">Recipe</a></div>
-</article>
-<article id="luhn-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Verify a check digit</h3>
-  <p>Picture a numeric code and check its final digit with the Luhn calculation.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Copy the digits one by one, including any zeros. Record the gold tile’s position.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Work from the right with the supplied example digits. Compare each intermediate total.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The seven cream tiles read 3141592. The weighted sum was 30. The gold tile showed 0, which kept the total a multiple of ten.</p>
-    <p><b>Try this check</b> Cover the gold tile. Double the rightmost cream digit and then every other digit, adding the digits of any two-digit result. From left to right you should have 6, 1, 8, 1, 1, 9 and 4. Add them.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/luhn-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/luhn-check.json" download="luhn-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=luhn-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/luhn-check.md">Recipe</a></div>
 </article>
 <article id="braille-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>15 steps</span></div>
@@ -1927,52 +2224,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=blazon-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/blazon-check.md">Recipe</a></div>
 </article>
-<article id="dewey-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Sort a library shelf</h3>
-  <p>Illustrate a row of books and check the order of the spine labels.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Check the decimal point on every label. Use ? if you can’t read the number.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Read the printed numbers from left to right. Compare the digits after the decimal point.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The KITCHEN shelf placed SUPPERS at 641.5 before FEASTS at 641.508. It also put BROTHS at 641.09 before SAUCES at 641.1.</p>
-    <p><b>Try this check</b> Give each number three digits after the point by adding zeros on the right. Compare 641.500 with 641.508, then 641.090 with 641.100. Do the pairs appear in that order?</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dewey-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/dewey-check.json" download="dewey-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=dewey-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dewey-check.md">Recipe</a></div>
-</article>
-<article id="dna-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Check a DNA tile diagram</h3>
-  <p>Draw two rows of letter tiles and compare the pairs with the diagram brief.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Read each row from left to right. Check the stars at the ends separately.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Read both rows, one tile at a time. Check that the stars are at the requested ends.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The FERN picture had two rows of eight tiles and two gold stars. The upper star sat at the left end and the lower star at the right.</p>
-    <p><b>Try this check</b> Cover the letters. Count eight spaces in each row and mark both starred corners. Uncover the tiles one at a time and compare their positions with the diagram card.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dna-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/dna-check.json" download="dna-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=dna-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dna-check.md">Recipe</a></div>
-</article>
 <article id="fingerprint-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Inspect a fingerprint drawing</h3>
@@ -2070,29 +2321,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=alphametic-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/alphametic-check.md">Recipe</a></div>
 </article>
-<article id="sort-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Trace a sorting network</h3>
-  <p>Draw a sequence of pairwise comparisons that sorts four digits.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Read each column from top to bottom, keeping unclear digits in their original positions.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Read from left to right. Track the four digits through every swap and check the final column from top to bottom.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The four digits kept their colors through all three steps. Each intermediate column matched the sorting rule, and the second image preserved the whole sequence.</p>
-    <p><b>Try this check</b> Number the rows from the top. Compare rows 1 and 2, then 3 and 4. In the next step compare 1 with 3 and 2 with 4. Finish with 2 and 3, always putting the smaller digit above.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/sort-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/sort-check.json" download="sort-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=sort-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/sort-check.md">Recipe</a></div>
-</article>
 <article id="venn-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Sort objects into sets</h3>
@@ -2115,29 +2343,6 @@
     <a href="/examples/library/venn-check.json" download="venn-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=venn-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/venn-check.md">Recipe</a></div>
-</article>
-<article id="calendar-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Lay out a month</h3>
-  <p>Draw a calendar from a starting weekday and month length and check each date.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Check the first and last rows for empty squares before reading the dates.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Count forward from day one. Check the week breaks and the final date.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>Both pictures got all 28 dates right on VELVET MONTH. It starts on Monday and ends on Sunday. This case has no empty cells to place.</p>
-    <p><b>Try this check</b> Trace Monday down the calendar. You should see 1, 8, 15 and 22. Try the last column too. If you get a different month, check the blank cells before day one separately.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/calendar-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/calendar-check.json" download="calendar-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=calendar-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/calendar-check.md">Recipe</a></div>
 </article>
 <article id="clock-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
@@ -2162,79 +2367,28 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=clock-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/clock-check.md">Recipe</a></div>
 </article>
-<article id="segment-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Read a digital clock</h3>
-  <p>Draw a segmented display and check which bars form each digit.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Count only bars that glow, even if you can see the outlines of the others.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Count the lit bars for each digit. Compare the decoded time with the brief.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>Three zeros and a nine glowed red on the display. Both readers left out the faint outlines of unlit bars, including the middle bar on each zero.</p>
-    <p><b>Try this check</b> Cover all but one digit. List only the bars that glow. Compare the middle and lower left bars of a zero with the same positions on a nine.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/segment-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/segment-check.json" download="segment-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=segment-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/segment-check.md">Recipe</a></div>
-</article>
-<article id="fret-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Check a guitar chord chart</h3>
-  <p>Draw a fingering diagram and work out the pitches from the strings and frets.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Count vertical lines and spaces between frets before reading any markers.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Read from low string to high. Check the tuning, open strings and muted strings.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The chord chart gained an extra vertical line beside the lowest string and seven rows instead of five. The edit moved some marks but left the extra lines.</p>
-    <p><b>Try this check</b> Count six string lines and five fret spaces before working out any notes. If you counted seven verticals, is one actually the edge of the box?</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/fret-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/fret-check.json" download="fret-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=fret-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/fret-check.md">Recipe</a></div>
-</article>
 </div>
 </section>
 <section id="topic-pictures-that-play-tricks">
 <div class="wf-heading"><h2>Pictures that play tricks</h2><a href="#top">Back to top ↑</a></div>
 <div class="wf-grid">
 <article id="anamorphosis-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>25 steps</span></div>
-  <h3>Stretch a hidden word</h3>
-  <p>Paint a word so wide it becomes readable only after squeezing the image.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Look at the shape in the corner separately from the letters.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Compare the wide and compressed views. Try reading the letters before seeing the answer.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
+  <div class="wf-meta"><span>Text included</span><span>6 steps</span></div>
+  <h3>Make a tilt-to-read postcard</h3>
+  <p>Turn a word and a scene into a long strip. Look along it from one end, then open the square reveal.</p>
+  <p class="wf-hint"><b>Input · Poster word</b> Try TIDE in Poster word and a breaching whale over turquoise waves in Illustration. Use three to six capital letters.</p>
+  <p class="wf-hint"><b>What to look for</b> Open the Wide strip first. Look along its long edge until the red sun looks round, then check the spelling in Square reveal.</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>COMET was already easy to read on the wide sign. Squeezing it made the letters tall and narrow and turned the round reference disc into an oval.</p>
-    <p><b>Try this check</b> Cover the word and compare the disc in the two views. Then uncover the word. Does it only become easy to read after squeezing?</p>
+    <p>The strip turned the sun into a red streak 705 pixels wide and 59 high. After the squeeze it measured 176 by 177, with COMET above the observatory.</p>
+    <p><b>Try this check</b> Open the first strip and bring one short edge of the screen toward you until the sun looks round. Can you spot the shooting star before opening the square?</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/anamorphosis-check.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
+    <ul class="wf-models"><li>meta/muse-image-2</li></ul>
     <a href="/examples/library/anamorphosis-check.json" download="anamorphosis-check.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=anamorphosis-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/anamorphosis-check.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=anamorphosis-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/anamorphosis-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/anamorphosis-check/README.md">Samples and scores</a></div>
 </article>
 <article id="bistable-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>29 steps</span></div>
@@ -2329,27 +2483,22 @@
   <div class="wf-links"><a class="wf-open" href="/#library=ishihara-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/ishihara-check.md">Recipe</a></div>
 </article>
 <article id="kanizsa-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>23 steps</span></div>
-  <h3>Suggest a shape with gaps</h3>
-  <p>Arrange cutout disks so an unwritten shape appears between them.</p>
-  <p class="wf-hint"><b>Input · First impression prompt</b> Add “Go with your first impression before looking at individual disks.” Make the same change in Revised image prompt.</p>
-  <p class="wf-hint"><b>What to look for</b> Trace the implied edges. Check that the picture did not add a literal outline.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
+  <div class="wf-meta"><span>Text included</span><span>4 steps</span></div>
+  <h3>Make a square appear between stickers</h3>
+  <p>Design four round stickers. A missing quarter of each makes a white square seem to float above the page.</p>
+  <p class="wf-hint"><b>Input · Sticker design</b> Try candy orange stickers with small blood orange slices and tiny cream pips. Keep each slice in the outer corner.</p>
+  <p class="wf-hint"><b>What to look for</b> Look for gaps halfway along all four sides. Cover the stickers with your hands. Can you still see a square?</p>
 
   <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The plan called for a square. The four cutouts pointed diagonally and suggested a diamond. The reader saw no complete shape in either version.</p>
-    <p><b>Try this check</b> Glance once and write down your first impression. For the square example, put a ruler along each edge of a cutout. Does it line up with an edge in the next disk?</p>
+    <p>On the first night print the lower right moon vanished with the cutout. Turning the designs outward kept all four crescents. All four edges still had white gaps.</p>
+    <p><b>Try this check</b> Find the center of the top edge, between the two disks. Follow it down through the square. Is there any change in the paper color?</p>
     <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/kanizsa-check.md#check-the-result">Recipe and run notes</a>
   </details>
   <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
+    <ul class="wf-models"><li>meta/muse-image-2</li></ul>
     <a href="/examples/library/kanizsa-check.json" download="kanizsa-check.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=kanizsa-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/kanizsa-check.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=kanizsa-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/kanizsa-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/kanizsa-check/README.md">Samples and scores</a></div>
 </article>
 <article id="negative-space-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>10 steps</span></div>
@@ -2643,27 +2792,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=scale-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/scale-check.md">Recipe</a></div>
 </article>
-<article id="stack-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>10 steps</span></div>
-  <h3>Balance a stack of objects</h3>
-  <p>Draw a tower and compare the shape and order of its supports.</p>
-  <p class="wf-hint"><b>Input · Setting</b> Change the tabletop color. Use a straight side view so you can see where the pieces meet.</p>
-  <p class="wf-hint"><b>What to look for</b> Work from the bottom up. Look for floating pieces, gaps and unsupported edges.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The stack went from crate to lunchbox, book, tin, platter and pot. All six supports matched, although the reader called the platter a saucer.</p>
-    <p><b>Try this check</b> Start at the table and name what touches it. At each level, check what the next object is resting on before you compare the names.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/stack-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li></ul>
-    <a href="/examples/library/stack-check.json" download="stack-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=stack-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/stack-check.md">Recipe</a></div>
-</article>
 <article id="perspective-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>10 steps</span></div>
   <h3>Test a vanishing point</h3>
@@ -2824,29 +2952,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=tile-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/tile-check.md">Recipe</a></div>
 </article>
-<article id="weave-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Trace a woven pattern</h3>
-  <p>Draw a close-up of plain weave and check where threads cross.</p>
-  <p class="wf-hint"><b>Input · First review instructions</b> Add “At each crossing, trace which strand continues across the other without a break.” Make the same change in Second review instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Follow one thread across the fabric. Check that over and under alternate in both directions.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>All 20 crossings alternated in both pictures. Small pieces of extra rows were visible along the top and bottom edges.</p>
-    <p><b>Try this check</b> Start with a complete crossing at the upper left. Record which strand is on top, work across one row and then down one column. Count complete crossings separately from clipped ones.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/weave-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/weave-check.json" download="weave-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=weave-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/weave-check.md">Recipe</a></div>
-</article>
 <article id="kaleidoscope-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Reflect a pattern across a square</h3>
@@ -2869,29 +2974,6 @@
     <a href="/examples/library/kaleidoscope-check.json" download="kaleidoscope-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=kaleidoscope-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/kaleidoscope-check.md">Recipe</a></div>
-</article>
-<article id="paint-mix-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Check a paint chart</h3>
-  <p>Illustrate a mixing chart and compare the painted results with the specified color rules.</p>
-  <p class="wf-hint"><b>Input · First review instructions</b> Add “Check each result for streaks before deciding whether it is one even color.” Make the same change in Second review instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Read each pair of starting swatches, then compare the mixture with the chart key.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>Adding white gave pale pink and pale blue. With black, the results were maroon and navy. All four mixtures looked uniform.</p>
-    <p><b>Try this check</b> Cover the result column and predict which samples should get lighter or darker. Then look for streaks of either starting color in each result.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/paint-mix-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/paint-mix-check.json" download="paint-mix-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=paint-mix-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/paint-mix-check.md">Recipe</a></div>
 </article>
 <article id="glow-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
@@ -2962,52 +3044,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=settle-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/settle-check.md">Recipe</a></div>
 </article>
-<article id="repose-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Compare piles of material</h3>
-  <p>Illustrate piles of loose material and compare the steepness of their sides.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Compare each pile’s height with its own base width, including the widest pile.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Check the slope of each pile against the proposed order. Look for impossible overhangs.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. Each picture report can now use up to 2,400 tokens. The earlier limit of 700 cut a report short. Longer replies can cost more.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The edit lowered the sand and marbles too far while leaving the gravel alone. The second report stopped mid-sentence, so that comparison came from the pictures.</p>
-    <p><b>Try this check</b> Measure each pile from the bench to its peak. Divide by the width of that same pile. A pile half as high as it is wide should read about 50.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/repose-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/repose-check.json" download="repose-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=repose-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/repose-check.md">Recipe</a></div>
-</article>
-<article id="tree-ring-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Read a tree’s rings</h3>
-  <p>Illustrate a cross-section and compare its ring widths with a sequence of growing seasons.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Trace a second path from center to bark before counting a faint line as a new ring.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Trace a radius from the center outward. Check the order of narrow and wide bands.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>The plan had nine rings. The first reader found 12 by counting faint lines inside broad bands. After the edit it found 10 and called them all medium width.</p>
-    <p><b>Try this check</b> Trace two paths outward from the center. Check whether a faint line lies inside one broad band or marks the start of another.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/tree-ring-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/tree-ring-check.json" download="tree-ring-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=tree-ring-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/tree-ring-check.md">Recipe</a></div>
-</article>
 <article id="phyllotaxis-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Count spirals in a flower</h3>
@@ -3053,6 +3089,47 @@
     <a href="/examples/library/knot-check.json" download="knot-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=knot-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/knot-check.md">Recipe</a></div>
+</article>
+<article id="material-maps" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
+  <h3>Split a texture into material maps</h3>
+  <p>Describe one material surface. Paint its flat colour texture, decompose it into a 2x2 sheet of basecolor, normal, height and roughness maps, then check the channels agree feature by feature.</p>
+  <p class="wf-hint"><b>Input · Material brief</b> Describe one surface whose features have clear heights and finishes - a raised knot, a recessed crack, a patch worn smooth - so the channels have something definite to agree or disagree about.</p>
+  <p class="wf-hint"><b>What to look for</b> Read the final map audit against the corrected sheet: every feature at the same position in all four quadrants, the normal and height channels agreeing on its height, the roughness channel matching its finish, and every channel pure.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. The maps are drawn by an image editor, not computed from geometry, and the surveyor reads their brightness and tints by eye - a normal map with the right colours but scrambled slope directions would pass while shading wrongly in a renderer.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Live-proven 2026-12-18: round 1 audited MAPS AGREE (5 of 5 features kept in every channel, heights and finishes agreeing, channels pure), but the re-audit of the polished sheet convicted the moss groove - BUMP in the normal map, DARK in height - HEIGHT DISAGREES.</p>
+    <p><b>Try this check</b> Pick one feature and follow it around the four quadrants: same position in each, bright or dark in height as its depth demands, bumped or dented in the normal map to match, and bright in roughness only if its finish is rough.</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/material-maps.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/text-to-image</li>
+<li>meta/muse-image/edit</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li></ul>
+    <a href="/examples/library/material-maps.json" download="material-maps.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=material-maps">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/material-maps.md">Recipe</a></div>
+</article>
+<article id="rewrite-check" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>4 steps</span></div>
+  <h3>Grow a ceramic tile mural</h3>
+  <p>Choose two motifs and turn a four-letter pattern into a mural of sixteen hand-painted tiles.</p>
+  <p class="wf-hint"><b>Input · Tile motifs</b> Pick a motif for LIGHT tiles and another for DARK tiles. Keep the glazes pale and dark. In Seed square, change AB/BA to AB/AA to flip the pattern in the lower left quarter.</p>
+  <p class="wf-hint"><b>What to look for</b> Each seed letter controls one quarter. A puts light tiles at top left and bottom right. B puts them on the other diagonal.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>The AB/BA mural put a fox at each corner and four more in the center. Changing the third letter to A swapped the fox and moth positions in the lower left quarter.</p>
+    <p><b>Try this check</b> Sketch the four quarters of AB/AA. Which quarter has its pale tiles at top right and bottom left? Check your rows against ABBA, BAAB, ABAB, BABA, reading A as light.</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/rewrite-check.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>meta/muse-image-2</li></ul>
+    <a href="/examples/library/rewrite-check.json" download="rewrite-check.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=rewrite-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/rewrite-check.md">Recipe</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/rewrite-check/README.md">Samples and scores</a></div>
 </article>
 </div>
 </section>
@@ -3266,29 +3343,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=level-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/level-check.md">Recipe</a></div>
 </article>
-<article id="capillary-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Compare liquid in narrow tubes</h3>
-  <p>Show liquid rising in tubes and compare the heights with the requested pattern.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Use the water in the trough as the same starting level for every tube.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Find the shared reservoir level. Compare each tube’s width and the height above it.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>BLUE BENCH called for the thinnest tube in position three. It appeared in position one. Two liquid levels still matched their planned heights.</p>
-    <p><b>Try this check</b> Rank the tubes by width. Then measure from the water line in the trough to the top of each blue column. Does the narrowest tube show the greatest rise?</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/capillary-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/capillary-check.json" download="capillary-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=capillary-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/capillary-check.md">Recipe</a></div>
-</article>
 <article id="diffusion-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Track a spreading spot</h3>
@@ -3311,29 +3365,6 @@
     <a href="/examples/library/diffusion-check.json" download="diffusion-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=diffusion-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/diffusion-check.md">Recipe</a></div>
-</article>
-<article id="chladni-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Draw a vibrating plate pattern</h3>
-  <p>Picture sand on a vibrating plate and compare the lines with the selected pattern.</p>
-  <p class="wf-hint"><b>Input · First review instructions</b> Add “Trace each line from edge to edge. Mention any line that stops partway.” Make the same change in Second review instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Count the lines and inspect their crossings and symmetry against the plan.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>Both FOUR SQUARES images showed two sand lines crossing in the middle of the plate. They divided it into four equal areas.</p>
-    <p><b>Try this check</b> Trace each line all the way across. A cross has four arms but only two full lines. Check that no extra ridge cuts one of the four areas in half.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/chladni-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/chladni-check.json" download="chladni-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=chladni-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/chladni-check.md">Recipe</a></div>
 </article>
 <article id="lissajous-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
@@ -3404,29 +3435,6 @@
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=circuit-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/circuit-check.md">Recipe</a></div>
 </article>
-<article id="resistor-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Read color bands</h3>
-  <p>Picture a row of resistors and decode the colored bands in the illustration.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Keep pale bands in the sequence and check the order from the same end each time.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Check the reading direction and each stripe against the color key.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>All the color sequences matched. The faint lavender stripe was read as violet, and the picture showed the three bodies end to end instead of side by side.</p>
-    <p><b>Try this check</b> Read each set of bands from the same end and circle the hardest color to name. Check the arrangement of the three bodies separately.</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/resistor-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/resistor-check.json" download="resistor-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=resistor-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/resistor-check.md">Recipe</a></div>
-</article>
 <article id="field-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
   <h3>Compare compass directions</h3>
@@ -3449,29 +3457,6 @@
     <a href="/examples/library/field-check.json" download="field-check.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#library=field-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/field-check.md">Recipe</a></div>
-</article>
-<article id="falloff-check" class="wf-card" data-input="text">
-  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
-  <h3>Compare light at a distance</h3>
-  <p>Illuminate a row of cards and check how brightness changes with distance.</p>
-  <p class="wf-hint"><b>Input · First reading instructions</b> Add “Check that you can see the card behind the screen before judging its shade.” Make the same change in Second reading instructions.</p>
-  <p class="wf-hint"><b>What to look for</b> Read the distance labels and rank the cards from lightest to darkest.</p>
-  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes.</p>
-
-  <details class="wf-example"><summary>Check an earlier run</summary>
-    <p>After the edit, the three cards went from white to light gray to mid gray. The fourth card disappeared behind the screen, so the reader couldn’t check its shade.</p>
-    <p><b>Try this check</b> Find all four card outlines first. Put the three lit cards in order of distance from the bulb. Which pair shows the biggest change in shade?</p>
-    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/falloff-check.md#check-the-result">Recipe and run notes</a>
-  </details>
-  <details><summary>Models and files</summary>
-    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>google/gemini-3.8-flash</li>
-<li>perplexity/pplx-decider-v1.2</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/library/falloff-check.json" download="falloff-check.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=falloff-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/falloff-check.md">Recipe</a></div>
 </article>
 <article id="refraction-check" class="wf-card" data-input="text">
   <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>

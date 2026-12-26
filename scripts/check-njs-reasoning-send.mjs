@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 /**
- * Leftover #602 send path on the njs / library engine.
- *
- * Editor + play RUNTIME catalog clamp/send are pinned in the open #618 check.
- * The vendored library still ships a 4-option fallback select (not a failure).
- * The billed POST must still forward catalog levels the UI can store:
- * none / minimal / xhigh / max are truthy and !== "default", so llmOpts must
- * put them on the body. A leftover "default" stays omitted.
- *
- * Offline. Lifts llmOpts from both njs copies (play.html #njs-engine + vendor).
+ * Exercise the shipped LLM runner and client together, offline, in both SDK
+ * copies. Check the effort selected by the runner and the intercepted POST
+ * separately. The client drops thinking controls for Gemini 4 Carbon.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -26,20 +20,6 @@ const fail = (m) => {
 };
 const ok = (m) => console.log("✓ " + m);
 
-function braceMatch(src, start) {
-  let depth = 0;
-  for (let j = src.indexOf("{", start); j < src.length; j++) {
-    if (src[j] === "{") depth++;
-    else if (src[j] === "}" && --depth === 0) return src.slice(start, j + 1);
-  }
-  throw new Error("unbalanced braces from: " + src.slice(start, start + 60));
-}
-function extractFn(src, name) {
-  const at = src.search(new RegExp("(async )?function " + name + "\\s*\\("));
-  if (at === -1) throw new Error(name + "() not found");
-  return braceMatch(src, at);
-}
-
 function njsSrc(label) {
   if (label === "vendor") return VENDOR;
   const block = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(PLAY);
@@ -47,19 +27,12 @@ function njsSrc(label) {
   return block[1];
 }
 
-function loadLlmOpts(src) {
-  const ctx = {};
-  vm.createContext(ctx);
-  for (const helper of ["isUnset", "jsNumber"]) vm.runInContext(extractFn(src, helper), ctx);   // llmOpts calls these
-  vm.runInContext(extractFn(src, "llmOpts"), ctx);
-  return ctx.llmOpts;
-}
-
 const CASES = [
   ["none", { reasoningEffort: "none" }, "none"],
   ["minimal", { reasoningEffort: "minimal" }, "minimal"],
   ["xhigh", { reasoningEffort: "xhigh" }, "xhigh"],
   ["max", { reasoningEffort: "max" }, "max"],
+  ["low", { reasoningEffort: "low" }, "low"],
   ["medium", { reasoningEffort: "medium" }, "medium"],
   ["high", { reasoningEffort: "high" }, "high"],
   ["legacy default omitted", { reasoningEffort: "default" }, undefined],
@@ -69,40 +42,48 @@ const CASES = [
 
 for (const label of ["play.html #njs-engine", "vendor/njs-engine.js"]) {
   const src = njsSrc(label === "vendor/njs-engine.js" ? "vendor" : "play");
-  let llmOpts;
-  try {
-    llmOpts = loadLlmOpts(src);
-  } catch (e) {
-    fail(`${label}: ${e.message}`);
-    continue;
-  }
-  let body;
-  // Run the generated client with its real helpers and intercept the request.
   const window = {};
   vm.runInNewContext(src, { window, TextEncoder, TextDecoder, AbortController, performance, setTimeout, clearTimeout });
-  const client = new window.NanoodleEngine.NanoClient({
-    apiKey: "fixture",
-    fetch: async (_url, init) => {
-      body = JSON.parse(init.body);
-      return Response.json({ choices: [{ message: { content: "fixture" } }] });
-    },
-  });
-  for (const [name, fields, want] of CASES) {
-    for (const model of ["google/gemini-4-carbon", "google/gemini-4-argon", "fixture/other"]) {
-      await client.chat([], model, llmOpts({fields}));
-      const expected = model === "google/gemini-4-carbon" ? undefined : want;
-      if (body.reasoning_effort !== expected || "thinking" in body || "max_tokens" in body) {
-        fail(`${label}: ${model} ${name} send contract`);
-      }
-    }
-  }
-  ok(`${label}: actual request preserves supported efforts; Carbon omits provider thinking controls`);
+  const { NanoClient, RUNNERS } = window.NanoodleEngine;
 
-  for (const [name, fields, want] of CASES) {
-    const got = llmOpts({ fields }).reasoning_effort;
-    if (got !== want) fail(`${label}: ${name} → ${JSON.stringify(got)} (expected ${JSON.stringify(want)})`);
-    else ok(`${label}: ${name}`);
+  async function checkRun(model, [name, fields, want], row) {
+    const test = `${label}: ${model} ${name}`;
+    let body, options;
+    const client = new NanoClient({
+      apiKey: "fixture",
+      fetch: async (_url, init) => {
+        body = JSON.parse(init.body);
+        return Response.json({ choices: [{ message: { content: "fixture" } }] });
+      },
+    });
+    const node = { id: "step", type: "llm", fields: { model, prompt: "Hello", ...fields } };
+    await RUNNERS.llm(node, {}, {
+      catalog: { chat: row ? [{ id: model, ...row }] : [] },
+      chat(messages, id, opts) {
+        options = opts;
+        return client.chat(messages, id, opts);
+      },
+    });
+    if (!options || options.reasoning_effort !== want)
+      fail(`${test}: runner chose ${JSON.stringify(options?.reasoning_effort)} (expected ${JSON.stringify(want)})`);
+    const expected = model === "google/gemini-4-carbon" ? undefined : want;
+    if (!body || body.model !== model || body.reasoning_effort !== expected || "thinking" in body || "max_tokens" in body)
+      fail(`${test}: unexpected request ${JSON.stringify(body)}`);
   }
+
+  const before = failed;
+  const supported = { capabilities: { reasoning: true }, reasoning_efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"] };
+  for (const test of CASES) {
+    await checkRun("google/gemini-4-carbon", test);
+    await checkRun("google/gemini-4-argon", test);
+    await checkRun("fixture/other", test);
+    await checkRun("fixture/listed", test, supported);
+  }
+  await checkRun("fixture/limited", ["fallback", { reasoningEffort: "max" }, "medium"],
+    { ...supported, reasoning_efforts: ["none", "medium", "high"] });
+  await checkRun("fixture/plain", ["unsupported", { reasoningEffort: "max" }, undefined],
+    { capabilities: { reasoning: false } });
+  if (failed === before) ok(`${label}: runner and request honor catalog efforts and Carbon restrictions`);
 }
 
 if (failed) {

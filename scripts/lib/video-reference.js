@@ -470,10 +470,26 @@ function videoWireProblem(type, it, opts, wired, fields){
   const both = ports.endframe && wired.includes("endframe") && wired.some(k=> VIDEO_LIST_PORT_RE.test(k) && ports[videoPortWord(k)]);
   return both && !/combined with reference/i.test(videoSays(it, "end_image")) ? { port:"endframe", why:"both" } : null;
 }
+// Older graphs and the current catalog can spell the same audio switch differently.
+// Only match a single declared switch. A model with both options owns both names.
+function videoAudioAlias(it, opts){
+  const p = it && it.params;
+  if(!p || !opts) return null;
+  const key = p.generate_audio ? "generate_audio" : "generateAudio";
+  const alias = key==="generate_audio" ? "generateAudio" : "generate_audio";
+  return p[key] && /^(switch|boolean)$/.test(p[key].type) && !p[alias] && opts[alias]!=null ? { key, alias } : null;
+}
 // The model options to send. They name the job when the catalog's default is one this step can't feed, or when
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  // Translate on a copy so viewing the controls or running the graph keeps the original download intact.
+  const audio = videoAudioAlias(it, opts);
+  if(audio){
+    opts = Object.assign({}, opts);
+    if(opts[audio.key]==null) opts[audio.key] = opts[audio.alias];
+    delete opts[audio.alias];
+  }
   if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
     for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
@@ -751,11 +767,23 @@ async function withVideoWires(type, it, opts, inp, link, note, fields){
     : "wired " + videoPortType(word) + " ignored — this model doesn't take one");
   return soundJobOpts(it, out);
 }
-// The library knows only some of these wires, so they stay out of its inputs and join the request it makes.
-function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
+// Libraries with the Video edit audio port check required wires before calling ctx.video.
+// Leave them connected and resolve local sounds and clips the same way the page does.
+async function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
   const wired = Object.keys(inp).filter(k=> isVideoExtraPort(type, k));
   if(!wired.length) return inp;
-  const rest = Object.assign({}, inp), send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
+  const rest = Object.assign({}, inp);
+  if(window.NanoodleEngine?.NODE_TYPES?.vedit?.inputs?.includes("audio")){
+    for(const k of wired){
+      const kind = videoPortType(k);
+      if(!inp[k] || (kind!=="video" && kind!=="audio")) continue;
+      const resolve = url=> link(url, kind, videoPortWord(k));
+      rest[k] = Array.isArray(inp[k]) ? await Promise.all(inp[k].filter(Boolean).map(resolve)) : await resolve(inp[k]);
+    }
+    return rest;
+  }
+  // A cached older library can only carry these wires in the final request.
+  const send = ctx.video, shots = shotsForPrompt(type, it, opts, inp);
   for(const k of wired) delete rest[k];
   if(shots) rest.prompt = "-";   // gets past the library's check for a prompt; it is not sent
   ctx.video = async (model, prompt, opts, image)=> send(model, shots ? undefined : prompt, await withVideoWires(type, it, opts, inp, link, note, fields), image);

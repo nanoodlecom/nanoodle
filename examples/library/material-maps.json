@@ -1,0 +1,504 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Split a texture into material maps\n\nDescribe one material surface. Paint its flat colour texture, decompose it into a 2x2 sheet of basecolor, normal, height and roughness maps, then check the channels agree feature by feature.\n\nStart with Material brief. Read the final map audit against the corrected sheet: every feature at the same position in all four quadrants, the normal and height channels agreeing on its height, the roughness channel matching its finish, and every channel pure."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "scene",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A weathered oak plank surface seen flat from directly above, filling the whole square frame: warm mid-brown wood with long horizontal grain. Near the upper right, one raised knot standing proud of the surface. Along the lower left, one deep open crack recessed into the wood. In the centre, one pale patch worn completely smooth and level by years of feet. Along the top edge, rough splintered grain, raised and jagged. Along the bottom edge, a recessed groove filled with dark green moss, soft and rough. Colour and pattern of the surface only."
+   },
+   "w": 300,
+   "name": "Material brief"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the map survey for this picture."
+   },
+   "w": 300,
+   "name": "Ask for the survey"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the material director. You receive a brief for one flat material surface that will first be painted as a colour texture and then decomposed into rendering maps (a normal map, a height map and a roughness map of the same surface). Write the MATERIAL CARD the whole flow will be judged against:\n\n- MATERIAL: one short name for the material.\n- FEATURES: exactly 5 surface features, numbered in the order the brief names them. One line each: '<number>. <feature> - <position in the square frame, in plain words: upper right, lower left, centre, top edge, bottom edge and so on>, HEIGHT: <RAISED, LEVEL or RECESSED>, SURFACE: <ROUGH or SMOOTH>'. HEIGHT is the feature's height against the surrounding surface (a knot standing proud is RAISED, an open crack is RECESSED, a worn-flat patch is LEVEL). SURFACE is its finish (splintered grain and moss are ROUGH, a polished worn patch is SMOOTH). Across the 5 features there must be at least one RAISED, at least one RECESSED, at least one ROUGH and at least one SMOOTH.\n- LAYOUT: exactly the line 'LAYOUT: 2x2 sheet - top left basecolor, top right normal map, bottom left height map, bottom right roughness map'.\n\nOutput exactly in this shape, nothing else:\nMATERIAL: <name>\nFEATURES:\n1. <feature> - <position>, HEIGHT: <RAISED, LEVEL or RECESSED>, SURFACE: <ROUGH or SMOOTH>\n2. <feature> - <position>, HEIGHT: <RAISED, LEVEL or RECESSED>, SURFACE: <ROUGH or SMOOTH>\n3. <feature> - <position>, HEIGHT: <RAISED, LEVEL or RECESSED>, SURFACE: <ROUGH or SMOOTH>\n4. <feature> - <position>, HEIGHT: <RAISED, LEVEL or RECESSED>, SURFACE: <ROUGH or SMOOTH>\n5. <feature> - <position>, HEIGHT: <RAISED, LEVEL or RECESSED>, SURFACE: <ROUGH or SMOOTH>\nLAYOUT: 2x2 sheet - top left basecolor, top right normal map, bottom left height map, bottom right roughness map",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Material card - GLM cards the surface",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "synth",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the texture painter's briefer. You receive a MATERIAL CARD: 5 surface features, each with a position in the square frame, a HEIGHT and a SURFACE finish, plus a layout line. Write ONE prompt for an image model painting the material's BASECOLOR texture - the flat colour layer a 3D renderer calls albedo:\n\n- Show the material surface flat, seen from directly above, filling the whole square frame edge to edge, every carded feature in its carded position, drawn with its natural colours and pattern.\n- Demand perfectly even, diffuse, shadowless light: colour and pattern ONLY. No shadows, no shading, no highlights, no gloss, no depth cues of any kind - the heights and finishes on the card are for later maps and must NOT be drawn into this layer as light or shade.\n- End with: no text, no letters, no border, no frame inside the picture.\nOutput ONLY the prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Texture prompt - GLM briefs by the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1220,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the basecolor - Muse"
+  },
+  {
+   "id": "carver",
+   "type": "llm",
+   "x": 1600,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the map-making director. You receive a MATERIAL CARD (5 surface features, each with a position, a HEIGHT - RAISED, LEVEL or RECESSED - and a SURFACE finish - ROUGH or SMOOTH - plus a LAYOUT line) for a flat colour texture. Write ONE instruction for an image editor model that receives the basecolor texture and must decompose it into ONE square 2x2 material sheet, four quadrants separated by a thin dark cross, in the card's layout order:\n\n- TOP LEFT - BASECOLOR: the received texture itself, unchanged, same features in the same positions, still flat and unshaded.\n- TOP RIGHT - NORMAL MAP: a tangent-space normal map of the same surface. Flat areas are the standard normal-map blue (RGB 128, 128, 255). Every feature appears at exactly its basecolor position: a RAISED feature drawn as a bump (its slopes tinted by direction - reddish toward the right, greenish toward the top, blue on top), a RECESSED feature as a dent (the inverse tints, hollow), a LEVEL feature left flat blue. Blue, purple, pink and green normal-map tints ONLY - no natural colours, no brown wood colour anywhere in this quadrant.\n- BOTTOM LEFT - HEIGHT MAP: a grayscale height map of the same surface. Every feature at exactly its basecolor position: RAISED features bright, near white at their highest; RECESSED features dark, near black at their deepest; LEVEL areas mid gray. Gray shades ONLY, no colour anywhere in this quadrant.\n- BOTTOM RIGHT - ROUGHNESS MAP: a grayscale roughness map of the same surface. Every feature at exactly its basecolor position: ROUGH features bright, near white; SMOOTH features dark, near black; in-between finishes mid gray. Gray shades ONLY, no colour anywhere in this quadrant.\n- All four quadrants show the SAME surface at the SAME scale and alignment: a feature's position in any quadrant must match its position in the basecolor quadrant. Forbid: text, letters, labels, titles, watermarks, and any feature not on the card.\nOutput ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the maps.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Sheet instruction - GLM directs by the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "carve",
+   "type": "edit",
+   "x": 1980,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Split into maps - Muse Edit builds the sheet"
+  },
+  {
+   "id": "reader",
+   "type": "llm",
+   "x": 2360,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the map surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the surface: a square 2x2 material sheet whose quadrants should be, top left a flat colour texture (basecolor), top right a tangent-space normal map (blue-family), bottom left a grayscale height map, bottom right a grayscale roughness map, all four showing the same surface at the same scale (if the picture is anything else, say so on the SHEET line). Write the MAP SURVEY: what each quadrant actually shows.\n\n- LAYOUT: CORRECT when the four quadrants are those four map types in that order; WRONG otherwise (name what each quadrant actually is).\n- BASE: the distinct surface features you can identify in the top-left colour quadrant, numbered, each with its position in the quadrant. One line each: '<number>. <feature> - <position>'.\n- NORMAL: the features you can identify in the top-right quadrant, numbered to match the BASE list where they are the same feature, each tagged BUMP (drawn raised), DENT (drawn hollow) or FLAT, with its position.\n- NORMAL COLOUR: BLUE FAMILY when the quadrant uses only normal-map tints (blue, purple, pink, green); OTHER otherwise (name the foreign colours).\n- HEIGHT: the features you can identify in the bottom-left quadrant, numbered to match the BASE list, each tagged BRIGHT (among the lightest), MID or DARK (among the darkest), with its position.\n- HEIGHT COLOUR: GRAYSCALE or COLOURED.\n- ROUGH: the features you can identify in the bottom-right quadrant, numbered to match the BASE list, each tagged LIGHT (among the lightest), MID or DARK (among the darkest), with its position.\n- ROUGH COLOUR: GRAYSCALE or COLOURED.\n- BASE SHADING: NONE when the colour quadrant is flat and unshaded; PRESENT when it carries shadows, highlights or gloss.\n- SHEET: LEGIBLE when the picture is a 2x2 material sheet whose quadrants you could read; ILLEGIBLE when it is not a sheet, is blank, or is too muddled to read.\n\nOutput exactly in this shape, nothing else:\nLAYOUT: <CORRECT or WRONG - what the quadrants are>\nBASE:\n1. <feature> - <position>\n<further features, numbered>\nNORMAL:\n1. <feature> - <BUMP, DENT or FLAT>, <position>\n<further features, numbered to match BASE>\nNORMAL COLOUR: <BLUE FAMILY or OTHER>\nHEIGHT:\n1. <feature> - <BRIGHT, MID or DARK>, <position>\n<further features, numbered to match BASE>\nHEIGHT COLOUR: <GRAYSCALE or COLOURED>\nROUGH:\n1. <feature> - <LIGHT, MID or DARK>, <position>\n<further features, numbered to match BASE>\nROUGH COLOUR: <GRAYSCALE or COLOURED>\nBASE SHADING: <NONE or PRESENT>\nSHEET: <LEGIBLE or ILLEGIBLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Map survey - Gemini reads the sheet, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2740,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nMAP SURVEY (a blind surveyor's report on the material sheet - it never saw the card or the texture brief):\n\n"
+   },
+   "w": 200,
+   "name": "Join Material card + map survey"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3120,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a material-map auditor. You receive a MATERIAL CARD (5 surface features, each with a position, a HEIGHT - RAISED, LEVEL or RECESSED - and a SURFACE finish - ROUGH or SMOOTH - plus a LAYOUT line) and a MAP SURVEY (a blind surveyor's report on a 2x2 material sheet built from that material's basecolor texture: per-quadrant feature lists - NORMAL features tagged BUMP, DENT or FLAT, HEIGHT features tagged BRIGHT, MID or DARK, ROUGH features tagged LIGHT, MID or DARK - plus NORMAL COLOUR, HEIGHT COLOUR, ROUGH COLOUR and BASE SHADING lines, a LAYOUT line and a SHEET line; the surveyor never saw the card). Judge the sheet under this law, which is fixed: the four quadrants are four channels of ONE surface, so a feature must sit at the same position in every channel, the normal and height channels must agree on whether it stands up or sinks in, the roughness channel must match its finish, and each channel must stay in its own colour language.\n\n- For each numbered feature on the card, in order: KEPT when the survey locates it at the carded position in the NORMAL, HEIGHT and ROUGH lists (near naming counts when the position matches); LOST when it is missing from any one of those three lists or sits at a clearly different position there.\n- HEIGHT for a feature: AGREE when both channels match the card - RAISED needs HEIGHT tag BRIGHT and NORMAL tag BUMP; RECESSED needs DARK and DENT; LEVEL needs MID and FLAT. DISAGREE otherwise.\n- SURFACE for a feature: AGREE when the ROUGH tag matches the card - ROUGH needs LIGHT, SMOOTH needs DARK (a MID tag agrees with neither). DISAGREE otherwise.\n- HEIGHT count: the number of features whose HEIGHT agrees, out of 5. SURFACE count likewise.\n- PURITY: PURE when NORMAL COLOUR is BLUE FAMILY, HEIGHT COLOUR and ROUGH COLOUR are GRAYSCALE and BASE SHADING is NONE; IMPURE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - the survey's SHEET is ILLEGIBLE or its LAYOUT is WRONG; FEATURES LOST - any feature is LOST; HEIGHT DISAGREES - any feature's HEIGHT is DISAGREE; ROUGHNESS OFF - any feature's SURFACE is DISAGREE; CHANNEL IMPURE - PURITY is IMPURE; MAPS AGREE - none of those fire.\n\nOutput exactly in this shape, nothing else:\nFEATURE 1: <KEPT or LOST>\nFEATURE 2: <KEPT or LOST>\nFEATURE 3: <KEPT or LOST>\nFEATURE 4: <KEPT or LOST>\nFEATURE 5: <KEPT or LOST>\nFEATURES: <a numeral> of 5 kept\nHEIGHT: <a numeral> of 5 agree\nSURFACE: <a numeral> of 5 agree\nPURITY: <PURE or IMPURE>\nVERDICT: <MAPS AGREE, FEATURES LOST, HEIGHT DISAGREES, ROUGHNESS OFF, CHANNEL IMPURE or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Map audit - GLM scores the channels against each other",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3500,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nMAP AUDIT (round 1 - each feature scored across the channels against the blind survey):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + survey + audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3880,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a MATERIAL CARD for one material surface (5 features, each with a position, a HEIGHT - RAISED, LEVEL or RECESSED - and a SURFACE finish - ROUGH or SMOOTH), then a MAP SURVEY written by a blind surveyor for the 2x2 material sheet decomposed from that surface's basecolor texture (per-quadrant feature lists with BUMP/DENT/FLAT, BRIGHT/MID/DARK and LIGHT/MID/DARK tags, channel colour lines, a LAYOUT line and a SHEET line), then a MAP AUDIT scoring each carded feature KEPT or LOST across the channels, with HEIGHT, SURFACE, PURITY and VERDICT lines. MAPS AGREE when every feature was kept in every channel, the normal and height channels agreed on every height, the roughness channel matched every finish and every channel stayed pure; FEATURES LOST when a feature is absent from a channel; HEIGHT DISAGREES when a normal or height channel contradicts a carded height; ROUGHNESS OFF when the roughness channel contradicts a carded finish; CHANNEL IMPURE when a channel leaves its colour language (colour in a grayscale map, natural colour in the normal map, shading in the basecolor); UNREADABLE when the sheet was illegible or its layout wrong. Choose the one label that best fits the round-1 sheet.",
+    "options": "maps agree\nfeatures lost\nheight disagrees\nroughness off\nchannel impure\nunreadable"
+   },
+   "w": 280,
+   "name": "Maps agree - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3880,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a material-map repair editor. You receive a MATERIAL CARD (the material's 5 features with positions, HEIGHT and SURFACE lines, and the LAYOUT line), a MAP SURVEY (a blind surveyor's report on the 2x2 material sheet) and a MAP AUDIT of the sheet. Write ONE instruction for an image editor model that repairs the sheet it receives:\n\n- If the audit's VERDICT is MAPS AGREE, write a polish instruction that changes nothing: restate the sheet exactly as it is - the same four quadrants in the same layout, the same features at the same positions in every quadrant, the same channel colours, no new items, no text.\n- For any other VERDICT, name every failure from the audit and demand it fixed in the sheet: a LOST feature is drawn back at its carded position in every quadrant it is missing from, in that quadrant's own channel language; a DISAGREE height is fixed by making the height quadrant's shade and the normal quadrant's bump-or-dent for that feature match the card (raised bright and bumped, recessed dark and dented, level mid and flat); a DISAGREE surface is fixed by making that feature's roughness-quadrant shade match the card (rough bright, smooth dark); an IMPURE channel is cleaned - natural colour stripped out of the normal quadrant back to blue-family tints, colour stripped out of the height and roughness quadrants back to pure gray shades, shading stripped out of the basecolor quadrant back to flat colour. Keep every KEPT feature, every agreeing channel reading and the 2x2 layout untouched.\nOutput ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the maps.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what the channels lost",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 4260,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Repair the sheet - Muse Edit fixes the maps"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 4640,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the map surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the surface: a square 2x2 material sheet whose quadrants should be, top left a flat colour texture (basecolor), top right a tangent-space normal map (blue-family), bottom left a grayscale height map, bottom right a grayscale roughness map, all four showing the same surface at the same scale (if the picture is anything else, say so on the SHEET line). Write the MAP SURVEY: what each quadrant actually shows.\n\n- LAYOUT: CORRECT when the four quadrants are those four map types in that order; WRONG otherwise (name what each quadrant actually is).\n- BASE: the distinct surface features you can identify in the top-left colour quadrant, numbered, each with its position in the quadrant. One line each: '<number>. <feature> - <position>'.\n- NORMAL: the features you can identify in the top-right quadrant, numbered to match the BASE list where they are the same feature, each tagged BUMP (drawn raised), DENT (drawn hollow) or FLAT, with its position.\n- NORMAL COLOUR: BLUE FAMILY when the quadrant uses only normal-map tints (blue, purple, pink, green); OTHER otherwise (name the foreign colours).\n- HEIGHT: the features you can identify in the bottom-left quadrant, numbered to match the BASE list, each tagged BRIGHT (among the lightest), MID or DARK (among the darkest), with its position.\n- HEIGHT COLOUR: GRAYSCALE or COLOURED.\n- ROUGH: the features you can identify in the bottom-right quadrant, numbered to match the BASE list, each tagged LIGHT (among the lightest), MID or DARK (among the darkest), with its position.\n- ROUGH COLOUR: GRAYSCALE or COLOURED.\n- BASE SHADING: NONE when the colour quadrant is flat and unshaded; PRESENT when it carries shadows, highlights or gloss.\n- SHEET: LEGIBLE when the picture is a 2x2 material sheet whose quadrants you could read; ILLEGIBLE when it is not a sheet, is blank, or is too muddled to read.\n\nOutput exactly in this shape, nothing else:\nLAYOUT: <CORRECT or WRONG - what the quadrants are>\nBASE:\n1. <feature> - <position>\n<further features, numbered>\nNORMAL:\n1. <feature> - <BUMP, DENT or FLAT>, <position>\n<further features, numbered to match BASE>\nNORMAL COLOUR: <BLUE FAMILY or OTHER>\nHEIGHT:\n1. <feature> - <BRIGHT, MID or DARK>, <position>\n<further features, numbered to match BASE>\nHEIGHT COLOUR: <GRAYSCALE or COLOURED>\nROUGH:\n1. <feature> - <LIGHT, MID or DARK>, <position>\n<further features, numbered to match BASE>\nROUGH COLOUR: <GRAYSCALE or COLOURED>\nBASE SHADING: <NONE or PRESENT>\nSHEET: <LEGIBLE or ILLEGIBLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected survey - Gemini reads the repaired sheet, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 5020,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nMAP SURVEY (a blind surveyor's report on the corrected sheet - it never saw the card or the texture brief):\n\n"
+   },
+   "w": 200,
+   "name": "Join Material card + corrected survey"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5400,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a material-map auditor. You receive a MATERIAL CARD (5 surface features, each with a position, a HEIGHT - RAISED, LEVEL or RECESSED - and a SURFACE finish - ROUGH or SMOOTH - plus a LAYOUT line) and a MAP SURVEY (a blind surveyor's report on a 2x2 material sheet built from that material's basecolor texture: per-quadrant feature lists - NORMAL features tagged BUMP, DENT or FLAT, HEIGHT features tagged BRIGHT, MID or DARK, ROUGH features tagged LIGHT, MID or DARK - plus NORMAL COLOUR, HEIGHT COLOUR, ROUGH COLOUR and BASE SHADING lines, a LAYOUT line and a SHEET line; the surveyor never saw the card). Judge the sheet under this law, which is fixed: the four quadrants are four channels of ONE surface, so a feature must sit at the same position in every channel, the normal and height channels must agree on whether it stands up or sinks in, the roughness channel must match its finish, and each channel must stay in its own colour language.\n\n- For each numbered feature on the card, in order: KEPT when the survey locates it at the carded position in the NORMAL, HEIGHT and ROUGH lists (near naming counts when the position matches); LOST when it is missing from any one of those three lists or sits at a clearly different position there.\n- HEIGHT for a feature: AGREE when both channels match the card - RAISED needs HEIGHT tag BRIGHT and NORMAL tag BUMP; RECESSED needs DARK and DENT; LEVEL needs MID and FLAT. DISAGREE otherwise.\n- SURFACE for a feature: AGREE when the ROUGH tag matches the card - ROUGH needs LIGHT, SMOOTH needs DARK (a MID tag agrees with neither). DISAGREE otherwise.\n- HEIGHT count: the number of features whose HEIGHT agrees, out of 5. SURFACE count likewise.\n- PURITY: PURE when NORMAL COLOUR is BLUE FAMILY, HEIGHT COLOUR and ROUGH COLOUR are GRAYSCALE and BASE SHADING is NONE; IMPURE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - the survey's SHEET is ILLEGIBLE or its LAYOUT is WRONG; FEATURES LOST - any feature is LOST; HEIGHT DISAGREES - any feature's HEIGHT is DISAGREE; ROUGHNESS OFF - any feature's SURFACE is DISAGREE; CHANNEL IMPURE - PURITY is IMPURE; MAPS AGREE - none of those fire.\n\nOutput exactly in this shape, nothing else:\nFEATURE 1: <KEPT or LOST>\nFEATURE 2: <KEPT or LOST>\nFEATURE 3: <KEPT or LOST>\nFEATURE 4: <KEPT or LOST>\nFEATURE 5: <KEPT or LOST>\nFEATURES: <a numeral> of 5 kept\nHEIGHT: <a numeral> of 5 agree\nSURFACE: <a numeral> of 5 agree\nPURITY: <PURE or IMPURE>\nVERDICT: <MAPS AGREE, FEATURES LOST, HEIGHT DISAGREES, ROUGHNESS OFF, CHANNEL IMPURE or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Map re-audit - GLM re-scores the corrected sheet",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "synth",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "synth",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "carver",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "carver",
+    "port": "text"
+   },
+   "to": {
+    "node": "carve",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "carve",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "carve",
+    "port": "image"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "reader",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "carve",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

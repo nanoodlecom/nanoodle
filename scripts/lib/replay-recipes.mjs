@@ -136,6 +136,43 @@ function checkFiles(dir, target, out, recipe, workflow) {
   return files;
 }
 
+// Trim and Extract may save a full-quality PCM master. A speech request then
+// carries the linear 16 kHz mono copy. Rebuild it independently, sample for
+// sample. Older CLIs save that copy directly, including any ffmpeg metadata.
+function listenerWav(saved, id) {
+  const valid = ok => assert(ok, 'Invalid recording for ' + id);
+  valid(saved.length > 44 && saved.toString('ascii', 0, 4) === 'RIFF' &&
+    saved.toString('ascii', 8, 16) === 'WAVEfmt ' && saved.readUInt16LE(20) === 1 && saved.readUInt16LE(34) === 16);
+  const channels = saved.readUInt16LE(22), rate = saved.readUInt32LE(24);
+  valid((channels === 1 || channels === 2) && rate > 0);
+  let pos = 12;
+  while (pos + 8 <= saved.length && saved.toString('ascii', pos, pos + 4) !== 'data') {
+    const n = saved.readUInt32LE(pos + 4);
+    pos += 8 + n + (n & 1);
+  }
+  valid(pos + 8 < saved.length);
+  const bytes = saved.readUInt32LE(pos + 4), frames = bytes / (2 * channels);
+  valid(bytes > 0 && pos + 8 + bytes <= saved.length && Number.isInteger(frames));
+  if (channels === 1 && rate <= 16000) return saved;
+  const mean = i => {
+    const offset = pos + 8 + i * channels * 2;
+    const left = saved.readInt16LE(offset);
+    return channels === 1 ? left : (left + saved.readInt16LE(offset + 2)) / 2;
+  };
+  const step = rate / 16000, count = Math.max(1, Math.floor(frames / step));
+  const out = Buffer.alloc(44 + 2 * count);
+  out.write('RIFF'); out.writeUInt32LE(out.length - 8, 4); out.write('WAVEfmt ', 8);
+  out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(16000, 24); out.writeUInt32LE(32000, 28); out.writeUInt16LE(2, 32);
+  out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(2 * count, 40);
+  for (let i = 0; i < count; i++) {
+    const t = i * step, a = Math.floor(t), part = t - a;
+    const value = mean(a) * (1 - part) + mean(Math.min(a + 1, frames - 1)) * part;
+    out.writeInt16LE(Math.round(Math.fround(value)), 44 + 2 * i);
+  }
+  return out;
+}
+
 // The recipe must save the exact recording it asks a model to review.
 export function checkRecordings(graph, calls, folder) {
   const listeners = [], expected = [];
@@ -149,9 +186,7 @@ export function checkRecordings(graph, calls, folder) {
     if (!['extractaudio', 'trim'].includes(nodes.get(from.node).type)) continue;
     assert.match(from.node, /^[\w-]+$/);
     const saved = readFileSync(resolve(folder, 'step-' + from.node + '.wav'));
-    assert(saved.length > 44 && saved.toString('ascii', 0, 4) === 'RIFF' &&
-      saved.toString('ascii', 8, 12) === 'WAVE', 'Invalid recording for ' + from.node);
-    expected.push(fingerprint(model, saved));
+    expected.push(fingerprint(model, listenerWav(saved, from.node)));
   }
   assert.deepEqual(calls.heard.sort(), listeners.sort(), 'A chat step lost its audio input');
   const actual = calls.wav.map(({ model, data }) => fingerprint(model, Buffer.from(data, 'base64')));
@@ -237,7 +272,7 @@ async function check(runner, recipe, workflow, options) {
       return checkFiles(dir, target, out, recipe, workflow);
     };
     const localArgs = args.map(flag => recipe.hosted.includes(flag)
-      ? flag.split('=')[0] + '=' + origin + '/audio' : flag);
+      ? flag.split('=')[0] + '=' + origin + '/voice.wav' : flag);
     const files = await generate(localArgs, 'out');
     if (markers.size) {
       for (const [file, record] of markers) {

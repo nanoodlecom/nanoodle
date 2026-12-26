@@ -72,6 +72,21 @@ const alternateBlocks = html => detailsBlocks(html).filter(b => /\bclass="[^"]*\
 const blockId = block => block.opening.match(/\bid="([^"]+)"/)?.[1];
 const cost = a => `${a.costExact ? '' : 'at least '}$${Number(a.costUsd.toFixed(5))}`;
 
+// Check each current graph independently. Comparing them to one another
+// would miss both copies reverting to the full track after a start-time edit.
+function checkSongCut(graph, label) {
+  const node = id => graph.nodes.find(n => n.id === id);
+  assert.equal(node('cut15')?.type, 'trim', label + ': missing trim');
+  assert.equal(Number(node('cut15').fields.length), 15, label + ': expected a 15-second excerpt');
+  assert.equal(node('mv')?.type, 'lipsync', label + ': missing performance');
+  assert.equal(node('final')?.type, 'soundtrack', label + ': missing soundtrack');
+  for (const [target, source] of [['cut15', 'song'], ['mv', 'cut15'], ['final', 'cut15']]) {
+    const inputs = graph.links.filter(l => l.to.node === target && l.to.port === 'audio');
+    assert.deepEqual(inputs.map(l => [l.from.node, l.from.port]), [[source, 'audio']],
+      label + ': ' + target + ' must take audio from ' + source);
+  }
+}
+
 function checkRendered(page, slug, a, workflowBytes, texts, guide) {
   const id = slug + '--' + a.id;
   const variants = alternateBlocks(page).filter(b => blockId(b) === id);
@@ -205,13 +220,18 @@ export function checkAlternates({
     // current editor workflow with precisely these same recorded inputs.
     const primary = samples.find(s => s.slug === slug);
     const current = JSON.parse(asset(primary.workflow, primary.workflowSha256, slug + '/'));
+    const alternate = JSON.parse(workflowBytes);
+    if (slug === 'song-to-music-video') {
+      checkSongCut(current, slug);
+      checkSongCut(alternate, a.id);
+    }
     for (const n of textNodes) current.nodes.find(m => m.id === n.id).fields.text = overrides[n.name];
     for (const f of fieldOverrides) current.nodes.find(m => m.id === f.node).fields[f.field] = overrides[f.label];
     const execution = g => ({
       ...g,
       nodes: g.nodes.filter(n => n.type !== 'comment').map(({ x, y, w, ...node }) => node),
     });
-    assert.deepEqual(execution(JSON.parse(workflowBytes)), execution(current),
+    assert.deepEqual(execution(alternate), execution(current),
       slug + ': current alternate differs beyond its recorded input overrides');
     const models = [...new Set(source.nodes.map(n => n.fields?.model).filter(Boolean))];
     assert.deepEqual(a.models, models, slug + ': graph model list mislabeled');

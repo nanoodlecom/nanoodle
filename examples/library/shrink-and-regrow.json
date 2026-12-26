@@ -1,0 +1,493 @@
+{
+    "v": 1,
+    "nodes": [
+        {
+            "id": "c1",
+            "type": "comment",
+            "x": 40,
+            "y": 400,
+            "w": 320,
+            "name": "Start here",
+            "fields": {
+                "text": "Shrink and regrow a photo\n\nDescribe a scene full of fine detail. The picture is shrunk to a 192-pixel thumbnail and a specialist upscaler enlarges it back, then each fine detail is checked for what survived, what was lost and what the upscaler invented.\n\nStart with Scene brief. Compare the two detail cards detail by detail. Lettering that changed, counts that drifted and details that appear only in the regrown card are the upscaler's inventions."
+            }
+        },
+        {
+            "id": "scene",
+            "type": "text",
+            "x": 40,
+            "y": 790,
+            "w": 300,
+            "name": "Scene brief",
+            "fields": {
+                "text": "Photorealistic street-corner bookstall in soft morning light, seen straight on. A hand-painted wooden sign above the stall reads MABEL'S BOOKS in white capital letters. Below it, a small chalkboard leans against the stall with three handwritten lines: NOVELS 2 COINS, POEMS 3 COINS, MAPS 1 COIN. On the stall counter stand exactly five brass candlesticks in a row, a stack of exactly four red clothbound books, and a woven basket holding exactly six green apples. The stall's awning is striped in alternating red and cream bands. Behind the stall, a brick wall carries a round clock showing ten past ten. Sharp fine detail throughout, every letter crisp and legible, no people."
+            }
+        },
+        {
+            "id": "ask",
+            "type": "text",
+            "x": 840,
+            "y": 1400,
+            "w": 300,
+            "name": "Ask for the card",
+            "fields": {
+                "text": "Write the detail card for this picture."
+            }
+        },
+        {
+            "id": "paint",
+            "type": "image",
+            "x": 460,
+            "y": 790,
+            "w": 280,
+            "name": "Paint the scene - Muse",
+            "fields": {
+                "model": "meta/muse-image/text-to-image",
+                "prompt": ""
+            }
+        },
+        {
+            "id": "card1",
+            "type": "llm",
+            "x": 840,
+            "y": 790,
+            "w": 280,
+            "name": "Detail card - Gemini reads the original, blind",
+            "fields": {
+                "model": "google/gemini-3.8-flash",
+                "system": "You are the detail reader of a shrink-and-regrow pipeline. You receive ONE picture and nothing else - no brief, no other version of the picture. Your job is to write the DETAIL CARD: the picture's FINE details, the ones that live in small print, small objects and fine texture and would be the first to die if the picture were shrunk to a thumbnail and enlarged again.\n\n- DETAILS: at most seven fine details, numbered in reading order, top to bottom then left to right. Each detail is one of three kinds. TEXT: lettering you can read, quoted verbatim in double quotes exactly as written, or the word illegible if letters are visible but cannot be read. OBJECT: one small distinct thing, with its exact count when several alike stand together. PATTERN: a repeated fine pattern or texture, with its colours and its count when the repeats can be counted. One line each: '<number>. <TEXT, OBJECT or PATTERN>: <the detail>'.\n- BIG PICTURE: one line naming the scene's main subject and setting. It is context only and is never scored.\n- SCENE: COMPLETE when the picture is a legible scene whose fine details can be attempted; INCOMPLETE when the picture is blank, broken or illegible as a whole.\n\nOutput exactly in this shape, nothing else:\nDETAILS:\n1. <KIND>: <detail>\n<further details, numbered>\nBIG PICTURE: <one line>\nSCENE: <COMPLETE or INCOMPLETE>",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "shrink",
+            "type": "resize",
+            "x": 840,
+            "y": 400,
+            "w": 200,
+            "name": "Shrink to a 192px thumbnail",
+            "fields": {
+                "mode": "fit",
+                "width": "192",
+                "height": "192"
+            }
+        },
+        {
+            "id": "regrow",
+            "type": "edit",
+            "x": 1220,
+            "y": 400,
+            "w": 280,
+            "name": "Regrow the thumbnail - Pruna upscale",
+            "fields": {
+                "model": "pruna-ai/p-image/upscale"
+            }
+        },
+        {
+            "id": "card2",
+            "type": "llm",
+            "x": 1600,
+            "y": 790,
+            "w": 280,
+            "name": "Regrown detail card - Gemini reads the regrowth, blind",
+            "fields": {
+                "model": "google/gemini-3.8-flash",
+                "system": "You are the detail reader of a shrink-and-regrow pipeline. You receive ONE picture and nothing else - no brief, no other version of the picture. Your job is to write the DETAIL CARD: the picture's FINE details, the ones that live in small print, small objects and fine texture and would be the first to die if the picture were shrunk to a thumbnail and enlarged again.\n\n- DETAILS: at most seven fine details, numbered in reading order, top to bottom then left to right. Each detail is one of three kinds. TEXT: lettering you can read, quoted verbatim in double quotes exactly as written, or the word illegible if letters are visible but cannot be read. OBJECT: one small distinct thing, with its exact count when several alike stand together. PATTERN: a repeated fine pattern or texture, with its colours and its count when the repeats can be counted. One line each: '<number>. <TEXT, OBJECT or PATTERN>: <the detail>'.\n- BIG PICTURE: one line naming the scene's main subject and setting. It is context only and is never scored.\n- SCENE: COMPLETE when the picture is a legible scene whose fine details can be attempted; INCOMPLETE when the picture is blank, broken or illegible as a whole.\n\nOutput exactly in this shape, nothing else:\nDETAILS:\n1. <KIND>: <detail>\n<further details, numbered>\nBIG PICTURE: <one line>\nSCENE: <COMPLETE or INCOMPLETE>",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j1",
+            "type": "join",
+            "x": 1980,
+            "y": 1080,
+            "w": 200,
+            "name": "Join Source card + regrown card",
+            "fields": {
+                "sep": "\n\nREGROWN CARD (a blind reader's card for the shrunk-and-regrown picture; it never saw the original):\n\n"
+            }
+        },
+        {
+            "id": "checker",
+            "type": "llm",
+            "x": 2360,
+            "y": 790,
+            "w": 280,
+            "name": "Detail audit - GLM scores detail by detail",
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a detail auditor. You receive a SOURCE DETAIL CARD (a blind reader's card for an original full-size picture: its fine details numbered - TEXT quoted verbatim, OBJECTs with exact counts, PATTERNs with colours and counts - a BIG PICTURE line and a SCENE line) and a REGROWN CARD (a second blind reader's card, in the same shape, for a version of the same picture that was shrunk to a 192-pixel thumbnail and then enlarged back by a specialist upscaler; the second reader never saw the original or its card). Judge the regrowth under this law, which is fixed: enlarging a thumbnail cannot recover information that the shrink destroyed, so every fine detail the upscaler presents is either genuinely carried through the shrink or invented by the upscaler. Composition, colours and the big picture may soften freely; what is scored is the fine detail itself.\n\n- For each numbered detail on the source card, in order: KEPT when the regrown card lists the same detail in substance - TEXT letter for letter inside its quotes, OBJECT counts exact, PATTERN colours and counts the same (near naming counts: 'candlesticks' for 'brass candlesticks' is the same object); CHANGED when the detail is present but its substance differs - different words or letters, a different count, a different small object in its place; LOST when the detail is absent from the regrown card, or the regrown card calls it illegible.\n- EXTRA: the count of details on the regrown card that have no counterpart on the source card (a new legible sign, a new small object, a new pattern). The BIG PICTURE line never counts as a detail on either card.\n- DETAILS: the count of KEPT details, out of the source card's detail count.\n- VERDICT, applying this precedence in order: UNREADABLE - either card's SCENE is INCOMPLETE, or the source card lists no details; DETAIL INVENTED - any detail is CHANGED, or EXTRA is 1 or more; DETAIL LOST - any detail is LOST; DETAIL HELD - none of those fire.\n\nOutput exactly in this shape, nothing else:\nDETAIL 1: <KEPT, CHANGED or LOST>\nDETAIL 2: <KEPT, CHANGED or LOST>\n<one DETAIL line per source detail, numbered to match the source card>\nDETAILS: <a numeral> of <the source card's detail count> kept\nEXTRA: <a numeral>\nVERDICT: <DETAIL HELD, DETAIL INVENTED, DETAIL LOST or UNREADABLE>\nNOTE: <one short sentence naming what the scores rest on>",
+                "maxTokens": 1300,
+                "reasoningEffort": "low"
+            },
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j3",
+            "type": "join",
+            "x": 2740,
+            "y": 1080,
+            "w": 200,
+            "name": "Join Cards + detail audit",
+            "fields": {
+                "sep": "\n\nDETAIL AUDIT (round 1 - each source detail scored against the blind regrown card):\n\n"
+            }
+        },
+        {
+            "id": "audit",
+            "type": "decide",
+            "x": 3120,
+            "y": 40,
+            "w": 280,
+            "name": "Detail held - audited",
+            "fields": {
+                "model": "perplexity/pplx-decider-v1.2",
+                "mode": "choose",
+                "question": "The text is a SOURCE DETAIL CARD for an original full-size picture (its fine details numbered: TEXT quoted verbatim, OBJECTs with exact counts, PATTERNs with colours and counts), then a REGROWN CARD written by a blind reader for the same picture after it was shrunk to a 192-pixel thumbnail and enlarged back by a specialist upscaler, then a DETAIL AUDIT scoring each source detail KEPT, CHANGED or LOST against the regrown card, with an EXTRA count and a VERDICT line. DETAIL HELD when every detail kept its substance and nothing extra appeared; DETAIL INVENTED when a detail's substance changed (different words, wrong count) or extra details appeared; DETAIL LOST when a detail vanished or became illegible but nothing was invented; UNREADABLE when a card was incomplete. Choose the one label that best fits the round-1 regrowth.",
+                "options": "detail held\ndetail invented\ndetail lost\nunreadable"
+            },
+            "sizes": {
+                "question": 130
+            }
+        },
+        {
+            "id": "editor",
+            "type": "llm",
+            "x": 3120,
+            "y": 790,
+            "w": 280,
+            "name": "Repair instruction - GLM names the invented details",
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a detail repair editor. You receive a SOURCE DETAIL CARD (the original full-size picture's fine details: TEXT quoted verbatim, OBJECTs with exact counts, PATTERNs with colours and counts), a REGROWN CARD (a blind reader's card for the shrunk-and-regrown version) and a DETAIL AUDIT of the regrowth. Write ONE instruction for an image editor model that repaints the regrown picture, receiving it as its first image and the original full-size photograph as its second image, the ground truth for every detail:\n\n- If the audit's VERDICT is DETAIL HELD, write a polish instruction that changes nothing: restate the regrown picture exactly as it is - the same scene, the same details letter for letter and count for count, no new items, no removed items, no new text.\n- For any other VERDICT, name every CHANGED and LOST detail from the audit and demand each restored exactly as the source card states it (TEXT repainted letter for letter as quoted on the source card, OBJECT counts made exact, PATTERN colours and counts made exact), name every EXTRA detail and demand it removed, and keep every KEPT detail and the whole composition untouched.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the two pictures.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "fix",
+            "type": "edit",
+            "x": 3500,
+            "y": 790,
+            "w": 280,
+            "name": "Repair the regrowth - Muse Edit restores the true details",
+            "fields": {
+                "model": "meta/muse-image/edit",
+                "prompt": ""
+            }
+        },
+        {
+            "id": "card3",
+            "type": "llm",
+            "x": 3880,
+            "y": 790,
+            "w": 280,
+            "name": "Corrected detail card - Gemini reads the repair, blind",
+            "fields": {
+                "model": "google/gemini-3.8-flash",
+                "system": "You are the detail reader of a shrink-and-regrow pipeline. You receive ONE picture and nothing else - no brief, no other version of the picture. Your job is to write the DETAIL CARD: the picture's FINE details, the ones that live in small print, small objects and fine texture and would be the first to die if the picture were shrunk to a thumbnail and enlarged again.\n\n- DETAILS: at most seven fine details, numbered in reading order, top to bottom then left to right. Each detail is one of three kinds. TEXT: lettering you can read, quoted verbatim in double quotes exactly as written, or the word illegible if letters are visible but cannot be read. OBJECT: one small distinct thing, with its exact count when several alike stand together. PATTERN: a repeated fine pattern or texture, with its colours and its count when the repeats can be counted. One line each: '<number>. <TEXT, OBJECT or PATTERN>: <the detail>'.\n- BIG PICTURE: one line naming the scene's main subject and setting. It is context only and is never scored.\n- SCENE: COMPLETE when the picture is a legible scene whose fine details can be attempted; INCOMPLETE when the picture is blank, broken or illegible as a whole.\n\nOutput exactly in this shape, nothing else:\nDETAILS:\n1. <KIND>: <detail>\n<further details, numbered>\nBIG PICTURE: <one line>\nSCENE: <COMPLETE or INCOMPLETE>",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j4",
+            "type": "join",
+            "x": 4260,
+            "y": 1080,
+            "w": 200,
+            "name": "Join Source card + corrected card",
+            "fields": {
+                "sep": "\n\nREGROWN CARD (a blind reader's card for the corrected regrown picture; it never saw the original):\n\n"
+            }
+        },
+        {
+            "id": "checker2",
+            "type": "llm",
+            "x": 4640,
+            "y": 790,
+            "w": 280,
+            "name": "Detail re-audit - GLM re-scores the corrected regrowth",
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a detail auditor. You receive a SOURCE DETAIL CARD (a blind reader's card for an original full-size picture: its fine details numbered - TEXT quoted verbatim, OBJECTs with exact counts, PATTERNs with colours and counts - a BIG PICTURE line and a SCENE line) and a REGROWN CARD (a second blind reader's card, in the same shape, for a version of the same picture that was shrunk to a 192-pixel thumbnail and then enlarged back by a specialist upscaler; the second reader never saw the original or its card). Judge the regrowth under this law, which is fixed: enlarging a thumbnail cannot recover information that the shrink destroyed, so every fine detail the upscaler presents is either genuinely carried through the shrink or invented by the upscaler. Composition, colours and the big picture may soften freely; what is scored is the fine detail itself.\n\n- For each numbered detail on the source card, in order: KEPT when the regrown card lists the same detail in substance - TEXT letter for letter inside its quotes, OBJECT counts exact, PATTERN colours and counts the same (near naming counts: 'candlesticks' for 'brass candlesticks' is the same object); CHANGED when the detail is present but its substance differs - different words or letters, a different count, a different small object in its place; LOST when the detail is absent from the regrown card, or the regrown card calls it illegible.\n- EXTRA: the count of details on the regrown card that have no counterpart on the source card (a new legible sign, a new small object, a new pattern). The BIG PICTURE line never counts as a detail on either card.\n- DETAILS: the count of KEPT details, out of the source card's detail count.\n- VERDICT, applying this precedence in order: UNREADABLE - either card's SCENE is INCOMPLETE, or the source card lists no details; DETAIL INVENTED - any detail is CHANGED, or EXTRA is 1 or more; DETAIL LOST - any detail is LOST; DETAIL HELD - none of those fire.\n\nOutput exactly in this shape, nothing else:\nDETAIL 1: <KEPT, CHANGED or LOST>\nDETAIL 2: <KEPT, CHANGED or LOST>\n<one DETAIL line per source detail, numbered to match the source card>\nDETAILS: <a numeral> of <the source card's detail count> kept\nEXTRA: <a numeral>\nVERDICT: <DETAIL HELD, DETAIL INVENTED, DETAIL LOST or UNREADABLE>\nNOTE: <one short sentence naming what the scores rest on>",
+                "maxTokens": 1300,
+                "reasoningEffort": "low"
+            },
+            "sizes": {
+                "system": 150
+            }
+        }
+    ],
+    "links": [
+        {
+            "id": "l1",
+            "from": {
+                "node": "scene",
+                "port": "text"
+            },
+            "to": {
+                "node": "paint",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l2",
+            "from": {
+                "node": "ask",
+                "port": "text"
+            },
+            "to": {
+                "node": "card1",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l3",
+            "from": {
+                "node": "paint",
+                "port": "image"
+            },
+            "to": {
+                "node": "card1",
+                "port": "img1"
+            }
+        },
+        {
+            "id": "l4",
+            "from": {
+                "node": "paint",
+                "port": "image"
+            },
+            "to": {
+                "node": "shrink",
+                "port": "image"
+            }
+        },
+        {
+            "id": "l5",
+            "from": {
+                "node": "shrink",
+                "port": "image"
+            },
+            "to": {
+                "node": "regrow",
+                "port": "image"
+            }
+        },
+        {
+            "id": "l6",
+            "from": {
+                "node": "ask",
+                "port": "text"
+            },
+            "to": {
+                "node": "card2",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l7",
+            "from": {
+                "node": "regrow",
+                "port": "image"
+            },
+            "to": {
+                "node": "card2",
+                "port": "img1"
+            }
+        },
+        {
+            "id": "l8",
+            "from": {
+                "node": "card1",
+                "port": "text"
+            },
+            "to": {
+                "node": "j1",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l9",
+            "from": {
+                "node": "card2",
+                "port": "text"
+            },
+            "to": {
+                "node": "j1",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l10",
+            "from": {
+                "node": "j1",
+                "port": "text"
+            },
+            "to": {
+                "node": "checker",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l11",
+            "from": {
+                "node": "j1",
+                "port": "text"
+            },
+            "to": {
+                "node": "j3",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l12",
+            "from": {
+                "node": "checker",
+                "port": "text"
+            },
+            "to": {
+                "node": "j3",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l13",
+            "from": {
+                "node": "j3",
+                "port": "text"
+            },
+            "to": {
+                "node": "audit",
+                "port": "text"
+            }
+        },
+        {
+            "id": "l14",
+            "from": {
+                "node": "regrow",
+                "port": "image"
+            },
+            "to": {
+                "node": "audit",
+                "port": "img1"
+            }
+        },
+        {
+            "id": "l15",
+            "from": {
+                "node": "j3",
+                "port": "text"
+            },
+            "to": {
+                "node": "editor",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l16",
+            "from": {
+                "node": "editor",
+                "port": "text"
+            },
+            "to": {
+                "node": "fix",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l17",
+            "from": {
+                "node": "regrow",
+                "port": "image"
+            },
+            "to": {
+                "node": "fix",
+                "port": "image"
+            }
+        },
+        {
+            "id": "l18",
+            "from": {
+                "node": "paint",
+                "port": "image"
+            },
+            "to": {
+                "node": "fix",
+                "port": "image2"
+            }
+        },
+        {
+            "id": "l19",
+            "from": {
+                "node": "ask",
+                "port": "text"
+            },
+            "to": {
+                "node": "card3",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l20",
+            "from": {
+                "node": "fix",
+                "port": "image"
+            },
+            "to": {
+                "node": "card3",
+                "port": "img1"
+            }
+        },
+        {
+            "id": "l21",
+            "from": {
+                "node": "card1",
+                "port": "text"
+            },
+            "to": {
+                "node": "j4",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l22",
+            "from": {
+                "node": "card3",
+                "port": "text"
+            },
+            "to": {
+                "node": "j4",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l23",
+            "from": {
+                "node": "j4",
+                "port": "text"
+            },
+            "to": {
+                "node": "checker2",
+                "port": "prompt"
+            }
+        }
+    ]
+}

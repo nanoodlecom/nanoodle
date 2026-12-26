@@ -8,9 +8,9 @@
 // without an image; catalog-miss accepts either; empty/non-image-text
 // modalities fall through (do not invent "neither"); mediaKind model3d;
 // empty 3D prompt is omitted from the POST (video still sends "");
-// default 3D poll cap is 25 min; a completed video-shaped payload is
-// not a GLB. Offline, zero API spend. New file so it does not collide
-// with check-3d-edges / check-media-placeholders / #697.
+// default 3D poll cap is 25 min. A video alone cannot satisfy a 3D job,
+// but a mesh returned in the video field is kept as a separate asset.
+// Offline, zero API spend.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -207,7 +207,7 @@ for (const [label, E] of engines()) {
   check(posts[0] && posts[0].prompt === "",
     label + ": a video job still posts a blank prompt (the 3D omit must not leak)");
 
-  const noUrl = new E.NanoClient({
+  const poll3d = (video, wantAssets = false) => new E.NanoClient({
     apiKey: "k",
     pollIntervals: { model3d: 1 },
     fetch: async (url, opts) => {
@@ -215,14 +215,23 @@ for (const [label, E] of engines()) {
       if (/\/api\/generate-video/.test(path) && opts && opts.method === "POST") return jsonResp({ runId: "r2" });
       if (/\/api\/video\/status/.test(path)) {
         return jsonResp({
-          data: { status: "COMPLETED", output: { video: { url: "https://cdn.example/clip.glb" } } },
+          data: { status: "COMPLETED", output: { video } },
         });
       }
       throw new Error("unexpected fetch " + path);
     },
-  });
-  check(await throwsMsg(() => noUrl.video("tripo3d/v2.5", "", { mediaKind: "model3d" }, TINY), /completed but no model url/),
-    label + ": a completed video-shaped payload (no kind 3d / format glb) is not a GLB");
+  }).video("tripo3d/v2.5", "", { mediaKind: "model3d", wantAssets }, TINY);
+  const clip = "https://cdn.example/clip.glb";
+  for (const video of [{ url: "https://cdn.example/clip.mp4" }, { url: clip, contentType: "video/mp4" }]) {
+    check(await throwsMsg(() => poll3d(video), /completed but no model url/),
+      label + ": a video alone cannot complete a 3D job (" + (video.contentType || video.url) + ")");
+  }
+  // Without kind or format the API has no primary mesh, but the 3D job
+  // records files it can identify by type or extension, under any field.
+  const result = await poll3d({ url: clip }, true);
+  check(result.url === "" && result.assets.length === 1 && result.assets[0].label === "video" &&
+    result.assets[0].url === clip && result.assets[0].kind === "model3d",
+    label + ": a GLB in the video field is recovered as an asset without claiming a primary mesh");
 }
 
 if (failed) { console.error("\n✗ check-njs-3d-run-edges: " + failed + " failure(s)"); process.exit(1); }

@@ -63,7 +63,7 @@
       </ol>
       <details class="run-note"><summary>How the current workflow differs</summary><p>The editor includes a saved GLB preview. The simplifier now explicitly takes the mesh made in the previous step and carries its texture into the smaller model.</p></details>
       <h2 id="result">Saved result</h2>
-      <p>The saved model went from 30,000 triangles to 3,929. The wings and curled tail are clear, but small details such as the whiskers and wing tips merge.</p>
+      <p>The triangle count fell 87%, from 30,000 to 3,929. The textured file grew from 10.0 to 11.8 MB. Look at the whiskers and wing tips to see what the simpler mesh lost.</p>
       <div class="media sequence">
           <figure><video controls playsinline preload="none" poster="/examples/gallery/mesh-diet/preview.webp" width="768" height="768" aria-label="1. The diet mesh turning: Hyper3D Low Poly&#39;s retopologized GLB rendered one full turn, 3,929 triangles · reported $0.20 — Simplify a 3D mesh"><source src="/examples/gallery/mesh-diet/turntable.mp4" type="video/mp4"></video><figcaption>1. The diet mesh turning: Hyper3D Low Poly&#39;s retopologized GLB rendered one full turn, 3,929 triangles · reported $0.20 · <a href="/examples/gallery/mesh-diet/turntable.mp4" download>Download</a><details class="recording-notes"><summary aria-label="Silent clip · What to watch · 1. The diet mesh turning: Hyper3D Low Poly's retopologized GLB rendered one full turn, 3,929 triangles">Silent clip · What to watch</summary><p>A bronze dragon turns on a square base. Follow the wing tips and horns through the side and back views to check the outline.</p></details></figcaption></figure>
           <figure><a href="/examples/gallery/mesh-diet/before-after.png"><img src="/examples/gallery/mesh-diet/before-after.png" alt="2. The countable diet: 30,000 triangles (left) → 3,929 (right), same angle, both parsed from the saved GLBs — Simplify a 3D mesh" width="1536" height="768" loading="lazy" /></a><figcaption>2. The countable diet: 30,000 triangles (left) → 3,929 (right), same angle, both parsed from the saved GLBs · <a href="/examples/gallery/mesh-diet/before-after.png" download>Download</a></figcaption></figure>
@@ -96,7 +96,7 @@ Automatic retopology is not hand retopology: a character that must deform at the
 
       <h2>How it works</h2>
       <p>Idol builds a textured model from one photo. Hyper3D Low Poly takes that model and aims for a smaller triangle count. The saved target was 4,000.</p>
-      <div class="callout"><p>Keep the first model when you compare two face budgets. Count the triangles in the delivered file. A target of 4,000 can produce a slightly different count.</p></div>
+      <div class="callout"><p>Keep the first model when you compare two face budgets. Count the triangles in the delivered file. The guide mentions an earlier trial with 3,876 triangles. The downloadable file has 3,929.</p></div>
 
 
 

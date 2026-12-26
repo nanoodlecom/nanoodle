@@ -147,32 +147,32 @@ function rawItem(id, sp, pricing) {
 
   E.catalogs.audio = [yue, m2m, cover, normItem("elevenlabs/music", { min_duration: 5, max_duration: 300 }, { per_second: 0.01 })];
 
-  const wav = E.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "[Verse] hi", response_format: "wav" } });
+  const wav = E.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "wav" } });
   if (wav.output_format !== "wav" || "response_format" in wav)
     fail(`editor Yue2 wav must send output_format, got ${JSON.stringify(wav)}`);
   else ok("editor Yue2 text-to-music wav → output_format");
 
-  const mp3 = E.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "[Verse] hi", response_format: "mp3" } });
+  const mp3 = E.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "mp3" } });
   if ("output_format" in mp3 || "response_format" in mp3)
     fail(`editor Yue2 default mp3 must be omitted, got ${JSON.stringify(mp3)}`);
   else ok("editor Yue2 default mp3 is omitted");
 
-  const opus = E.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "[Verse] hi", response_format: "opus" } });
+  const opus = E.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "opus" } });
   if ("output_format" in opus || "response_format" in opus)
     fail(`editor Yue2 must drop a format outside the catalog enum, got ${JSON.stringify(opus)}`);
   else ok("editor Yue2 drops opus (not in mp3/wav/flac)");
 
-  const classic = E.collectAudioParams({ type: "music", fields: { model: "elevenlabs/music", lyrics: "la", response_format: "wav" } });
+  const classic = E.collectAudioParams({ type: "music", fields: { model: "elevenlabs/music", lyrics: "hi", response_format: "wav" } });
   if (classic.response_format !== "wav" || "output_format" in classic)
     fail(`editor music without output_format must keep response_format, got ${JSON.stringify(classic)}`);
   else ok("editor music without output_format still sends response_format");
 
-  const remixWav = E.collectAudioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "[Verse] hi", response_format: "flac" } });
+  const remixWav = E.collectAudioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "hi", response_format: "flac" } });
   if (remixWav.output_format !== "flac" || "response_format" in remixWav)
     fail(`editor Yue2 music-to-music flac must send output_format, got ${JSON.stringify(remixWav)}`);
   else ok("editor Yue2 music-to-music flac → output_format");
 
-  const stale = E.collectAudioParams({ type: "remix", fields: { model: "minimax/music-cover", lyrics: "la", response_format: "wav" } });
+  const stale = E.collectAudioParams({ type: "remix", fields: { model: "minimax/music-cover", lyrics: "hi", response_format: "wav" } });
   if ("response_format" in stale || "output_format" in stale)
     fail(`editor cover remix must drop a stale format, got ${JSON.stringify(stale)}`);
   else ok("editor cover remix drops a stale response_format");
@@ -202,38 +202,38 @@ function playCollector() {
     rawItem("minimax/music-cover", { min_duration: 5, max_duration: 120 }, { per_second: 0, minimum: 0.15 }),
     rawItem("elevenlabs/music", { min_duration: 5, max_duration: 300 }, { per_second: 0.01 }),
   ];
-  const wav = await P.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "[Verse] hi", response_format: "wav" } });
+  const wav = await P.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "wav" } });
   if (wav.output_format !== "wav" || "response_format" in wav)
     fail(`play Yue2 wav must send output_format, got ${JSON.stringify(wav)}`);
   else ok("play Yue2 text-to-music wav → output_format");
 
-  const mp3 = await P.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "[Verse] hi", response_format: "mp3" } });
+  const mp3 = await P.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "mp3" } });
   if ("output_format" in mp3 || "response_format" in mp3)
     fail(`play Yue2 default mp3 must be omitted, got ${JSON.stringify(mp3)}`);
   else ok("play Yue2 default mp3 is omitted");
 
-  const opus = await P.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "[Verse] hi", response_format: "opus" } });
+  const opus = await P.collectAudioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "opus" } });
   if ("output_format" in opus || "response_format" in opus)
     fail(`play Yue2 must drop opus, got ${JSON.stringify(opus)}`);
   else ok("play Yue2 drops opus");
 
-  const classic = await P.collectAudioParams({ type: "music", fields: { model: "elevenlabs/music", lyrics: "la", response_format: "wav" } });
+  const classic = await P.collectAudioParams({ type: "music", fields: { model: "elevenlabs/music", lyrics: "hi", response_format: "wav" } });
   if (classic.response_format !== "wav" || "output_format" in classic)
     fail(`play music without output_format must keep response_format, got ${JSON.stringify(classic)}`);
   else ok("play music without output_format still sends response_format");
 
-  const remixWav = await P.collectAudioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "[Verse] hi", response_format: "flac" } });
+  const remixWav = await P.collectAudioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "hi", response_format: "flac" } });
   if (remixWav.output_format !== "flac" || "response_format" in remixWav)
     fail(`play Yue2 music-to-music flac must send output_format, got ${JSON.stringify(remixWav)}`);
   else ok("play Yue2 music-to-music flac → output_format");
 
-  const stale = await P.collectAudioParams({ type: "remix", fields: { model: "minimax/music-cover", lyrics: "la", response_format: "wav" } });
+  const stale = await P.collectAudioParams({ type: "remix", fields: { model: "minimax/music-cover", lyrics: "hi", response_format: "wav" } });
   if ("response_format" in stale || "output_format" in stale)
     fail(`play cover remix must drop a stale format, got ${JSON.stringify(stale)}`);
   else ok("play cover remix drops a stale response_format");
 
   P._raw = [];
-  const offline = await P.collectAudioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "[Verse] hi", response_format: "wav" } });
+  const offline = await P.collectAudioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "hi", response_format: "wav" } });
   if (offline.response_format !== "wav" || "output_format" in offline)
     fail(`play catalog miss must keep response_format (send-everything), got ${JSON.stringify(offline)}`);
   else ok("play catalog miss keeps response_format");
@@ -253,7 +253,7 @@ function playCollector() {
   new Function("window", VENDOR)(w);
   const sentBy = async (n, { catalog } = {}) => {
     let sent;
-    await w.NanoodleEngine.RUNNERS[n.type]({ ...n, fields: { prompt: "a tune", ...n.fields } }, n.type === "remix" ? { audio: "https://cdn.example/source.mp3" } : {},
+    await w.NanoodleEngine.RUNNERS[n.type]({ ...n, fields: { prompt: "sound check", ...n.fields } }, n.type === "remix" ? { audio: "https://cdn.example/source.mp3" } : {},
       { catalog, audio: async (_model, _text, params) => { sent = params; return "https://cdn.example/out.mp3"; } });
     return sent;
   };
@@ -290,7 +290,8 @@ function playCollector() {
     fail(`njs cover remix must drop a stale format, got ${JSON.stringify(stale)}`);
   else ok("njs cover remix drops a stale response_format");
 
-  const offline = await sentBy({ type: "music", fields: { model: YUE2_T2M, response_format: "wav" } }, {});
+  // Yue2 requires a nonempty lyrics field even without a catalog.
+  const offline = await sentBy({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "wav" } }, {});
   if (offline.response_format !== "wav" || "output_format" in offline)
     fail(`njs with no catalog must keep response_format, got ${JSON.stringify(offline)}`);
   else ok("njs with no catalog keeps response_format");
@@ -409,7 +410,7 @@ async function runMusicCost({ njs, headers, fields, onBlob }) {
 }
 
 {
-  const fields = { model: ELV2, prompt: "choir", duration: "61" };
+  const fields = { model: ELV2, prompt: "meter check", duration: "61" };
   for (const njs of [false, true]) {
     const label = njs ? "njs" : "play";
     const miss = await runMusicCost({ njs, headers: {}, fields });
@@ -433,8 +434,8 @@ async function runMusicCost({ njs, headers, fields, onBlob }) {
 {
   const fields = {
     model: YUE2_T2M,
-    prompt: "cinematic choir",
-    lyrics: "[Verse]\nhello",
+    prompt: "format check",
+    lyrics: "hi",
     response_format: "wav",
   };
   const blobs = [];

@@ -7,16 +7,15 @@
 // Offline, no API spend. Skips cleanly if nanoodle-js is not checked out next
 // to this repo (../nanoodle-js or NANOODLE_JS path).
 //
-// Known intentional diffs (NOT asserted equal yet — catalog lives only in play):
-//   - max_input_images caps / drifted-model preflight
+// Known intentional diffs:
 //   - seed skip-cache / demo / locale suffixes (library has none by design)
 //   - play snaps a stored dim that the live catalog does not list (8s on Wan Prime,
 //     9:16 on a landscape/portrait orientation model). nanoodle-js still forwards
 //     the raw field. The orientation/seconds scenario below uses a listed value so
 //     it pins wire-name remapping + empty-duration backfill, not that pass-through.
-//   - sound wired to a chat model that cannot hear, or a portrait wired to a preset-only avatar:
-//     play leaves the wire out and runs the step (with a note for sound, without one for a portrait).
-//     nanoodle-js 0.17.0+ refuses before paying. The two scenarios with `jsRefuses` pin both sides.
+//   - sound wired to a chat model that cannot hear, or pictures wired past max_input_images:
+//     play leaves the unsupported inputs out. The SDK refuses before paying.
+//     The two scenarios with `jsRefuses` pin both sides.
 
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
@@ -49,6 +48,8 @@ const link = (from, fromPort, to, toPort) => ({
 
 const IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const AUD = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+// Single-label hosts are local inputs in the SDK. Test forwarding a public clip URL.
+const CLIP = "https://cdn.example/clip.mp4";
 
 // ---- inpaint fixtures + headless canvas/Image shim -------------------------
 // play's maskToSource composites via <canvas>; the vm context has no DOM, so we
@@ -212,7 +213,8 @@ function recordingFetchFactory(bucket) {
 async function runJs(data, catalog) {
   const bucket = [];
   const fetchFn = recordingFetchFactory(bucket);
-  const wf = Workflow.fromJSON(data, { apiKey: "test-key", fetch: fetchFn, quiet: true, catalog });
+  // The recording fetch always completes a video on the first poll.
+  const wf = Workflow.fromJSON(data, { apiKey: "test-key", fetch: fetchFn, quiet: true, catalog, pollIntervals: { video: 1 } });
   let code = null;
   try {
     // defaults:false = the play-delegation contract: fields are authoritative,
@@ -225,8 +227,18 @@ async function runJs(data, catalog) {
   return { reqs: await sortReqs(bucket), code };
 }
 
+// Distinct images make a dropped or reordered reference visible in the request.
+const editCatalog = { image: [{ id: "compositor", supported_parameters: { max_input_images: 2 } }] };
+const editPair = [IMG, INPAINT_SRC];
+const editRequest = [{ path: "/v1/images/generations", body: {
+  model: "compositor", prompt: "merge", imageDataUrl: editPair, n: 1, response_format: "b64_json", size: "1024x1024",
+} }];
+const editWith = (images) => ({
+  nodes: [...images.map((image, i) => node("u" + i, "upload", { image })), node("e1", "edit", { model: "compositor", prompt: "merge" })],
+  links: images.map((_, i) => link("u" + i, "image", "e1", i === 0 ? "image" : "image" + (i + 1))),
+});
+
 // Scenarios: network-payload shapes both engines must agree on.
-// Skip catalog-only behavior (caps, drift preflight) — intentional library gap.
 const SCENARIOS = [
   {
     name: "text → LLM (string content)",
@@ -357,11 +369,30 @@ const SCENARIOS = [
     },
   },
   {
-    name: "vedit dims (resolution + aspect + duration)",
+    name: "vedit omits dimensions without a catalog",
+    playSends: [{ path: "/api/generate-video", body: { model: "x", prompt: "", videoUrl: CLIP } }],
     data: {
       nodes: [
-        node("s1", "vupload", { video: "https://example/clip.mp4" }),
+        node("s1", "vupload", { video: CLIP }),
         node("v1", "vedit", { model: "x", resolution: "1080p", aspect: "9:16", duration: "8" }),
+      ],
+      links: [link("s1", "video", "v1", "video")],
+    },
+  },
+  {
+    name: "catalog: vedit sends advertised resolution, aspect and duration",
+    catalog: { video: [{ id: "editor", supported_parameters: { parameters: {
+      resolution: { type: "select", options: [{ value: "1080p" }] },
+      aspect_ratio: { type: "select", options: [{ value: "9:16" }] },
+      duration: { type: "select", options: [{ value: "8" }] },
+    } } }] },
+    playSends: [{ path: "/api/generate-video", body: {
+      model: "editor", prompt: "", videoUrl: CLIP, resolution: "1080p", aspect_ratio: "9:16", duration: "8",
+    } }],
+    data: {
+      nodes: [
+        node("s1", "vupload", { video: CLIP }),
+        node("v1", "vedit", { model: "editor", resolution: "1080p", aspect: "9:16", duration: "8" }),
       ],
       links: [link("s1", "video", "v1", "video")],
     },
@@ -404,15 +435,13 @@ const SCENARIOS = [
     },
   },
   {
-    name: "catalog: edit refs capped to max_input_images",
-    catalog: { image: [{ id: "compositor", supported_parameters: { max_input_images: 2 } }] },
-    data: {
-      nodes: [
-        node("u1", "upload", { image: IMG }), node("u2", "upload", { image: IMG }), node("u3", "upload", { image: IMG }),
-        node("e1", "edit", { model: "compositor", prompt: "merge" }),
-      ],
-      links: [link("u1", "image", "e1", "image"), link("u2", "image", "e1", "image2"), link("u3", "image", "e1", "image3")],
-    },
+    name: "catalog: edit sends both pictures at max_input_images in wire order",
+    catalog: editCatalog, data: editWith(editPair), playSends: editRequest,
+  },
+  {
+    name: "catalog: edit over max_input_images: play caps the references, js refuses",
+    catalog: editCatalog, data: editWith([...editPair, INPAINT_MASK]), playSends: editRequest,
+    jsRefuses: "unsupported-model-input",
   },
   {
     name: "catalog: image variations clamped to max_output_images",
@@ -427,6 +456,7 @@ const SCENARIOS = [
     // the send (zero requests on both sides), so the guard can never be a play-only behavior that
     // makes the same graph cost money through the library.
     name: "min-count: vto with one image sends NOTHING on both engines",
+    playSends: [],
     catalog: { image: [{ id: "flux-pro/v1/vto", supported_parameters: { max_input_images: 2 } }] },
     data: {
       nodes: [node("u1", "upload", { image: IMG }), node("e1", "edit", { model: "flux-pro/v1/vto", prompt: "try it on" })],
@@ -468,12 +498,15 @@ const SCENARIOS = [
   },
   {
     name: "catalog: vedit refs ride the model's real key (video-edit family)",
+    playSends: [{ path: "/api/generate-video", body: {
+      model: "seedance-edit", prompt: "swap the character", reference_images: [IMG], videoUrl: CLIP,
+    } }],
     catalog: { video: [{ id: "seedance-edit", supported_parameters: { parameters: {
       reference_images: { max: 9 },
     } } }] },
     data: {
       nodes: [
-        node("s1", "vupload", { video: "https://example/clip.mp4" }),
+        node("s1", "vupload", { video: CLIP }),
         node("u1", "upload", { image: IMG }),
         node("v1", "vedit", { model: "seedance-edit", prompt: "swap the character" }),
       ],
@@ -505,8 +538,7 @@ const SCENARIOS = [
     },
   },
   {
-    name: "catalog: lipsync preset-only avatar with a wired image: play drops it, js refuses",
-    jsRefuses: "unsupported-model-input",
+    name: "catalog: lipsync preset-only avatar with a wired image sends audio alone",
     playSends: [{ path: "/api/generate-video", body: { model: "heygen/avatar-v", prompt: "", audioDataUrl: AUD } }],
     catalog: { video: [{ id: "heygen/avatar-v", architecture: { modality: "audio->video" }, capabilities: { image_to_video: false, audio_input: true } }] },
     data: {
@@ -516,6 +548,7 @@ const SCENARIOS = [
   },
   {
     name: "catalog: lipsync image_to_video avatar (Avatar IV) still sends the portrait",
+    playSends: [{ path: "/api/generate-video", body: { model: "heygen/avatar-iv", prompt: "", audioDataUrl: AUD, imageDataUrl: IMG } }],
     catalog: { video: [{ id: "heygen/avatar-iv", architecture: { modality: "image+audio->video" }, capabilities: { image_to_video: true, audio_input: true } }] },
     data: {
       nodes: [node("u1", "upload", { image: IMG }), node("a1", "aupload", { audio: AUD }), node("l1", "lipsync", { model: "heygen/avatar-iv", prompt: "" })],
@@ -560,15 +593,18 @@ async function main() {
     const jsReqs = js.reqs.filter((r) =>
       /\/(chat\/completions|images\/generations|generate-video|audio\/speech|transcriptions)/.test(r.path));
 
+    // Pin the expected payload as well as parity so two missing requests
+    // or two omitted fields cannot look like a successful match.
+    const want = sc.playSends?.map((r) => ({ path: r.path, body: canon(r.body) }));
     let err;
     if (sc.jsRefuses) {
       // Known difference: play must send exactly playSends, the library nothing, for this reason.
-      const want = sc.playSends.map((r) => ({ path: r.path, body: canon(r.body) }));
       err = jsReqs.length || js.code !== sc.jsRefuses
         ? `nanoodle-js no longer refuses with ${sc.jsRefuses} (code ${js.code}, ${jsReqs.length} req)`
         : diffReqs(playReqs, want, "expected");
     } else {
-      err = diffReqs(playReqs, jsReqs);
+      err = diffReqs(playReqs, jsReqs) || (want && diffReqs(playReqs, want, "expected"));
+      if (!err && !want && playReqs.length !== 1) err = `expected one request, got ${playReqs.length}`;
     }
     if (err) {
       failed++;

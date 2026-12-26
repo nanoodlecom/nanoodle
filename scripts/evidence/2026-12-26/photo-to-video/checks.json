@@ -1,0 +1,320 @@
+[
+  {
+    "take": "train-a",
+    "graph": "ff97bfe52b2428477cf6578d4661ad4abcce5fa29a920612a1fb64ba8d023582",
+    "first_image": null,
+    "video": "4bb1f4829ae78dab216db97a969b2276a7d5fb8c6c55a44e1c757dc0bd2c3e87",
+    "price": 0.025,
+    "file": "train-a/out/Animated_clip.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 43.87,
+    "vertical_range_pct": 0.83,
+    "max_camera_shift_pct": 0.02,
+    "min_background_tracks_pct": 95.83,
+    "changed_pixels_pct": 19.26,
+    "background_change_pct": 15.23,
+    "red_area_pct": [
+      1.44,
+      1.2,
+      1.05
+    ],
+    "subject_x_pct": [
+      19.95,
+      27.28,
+      34.74,
+      42.19,
+      49.76,
+      56.97,
+      63.82
+    ],
+    "audio": false,
+    "passed": 5,
+    "missed": [],
+    "workflow": "train-a/graph.json"
+  },
+  {
+    "take": "train-b",
+    "graph": "e8a4d0da22120798fcadee29e76280f2b82abdfc09f54c120fc568e87b851a0f",
+    "first_image": "3a39370d73580a689fc436f8dd2d9317f2076766714b7650a49e35dd35ff5ed0",
+    "video": "2fba00ab9a3c295393be71b8e2ca6e0b6eae10b296ef467c1c7ebec3d8a4600f",
+    "price": 0.025,
+    "file": "../../../../examples/gallery/photo-to-video/2026-12-26/train.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 46.27,
+    "vertical_range_pct": 2.5,
+    "max_camera_shift_pct": 0.03,
+    "min_background_tracks_pct": 97.08,
+    "changed_pixels_pct": 18.95,
+    "background_change_pct": 9.72,
+    "red_area_pct": [
+      4.17,
+      2.94,
+      2.02
+    ],
+    "subject_x_pct": [
+      20.19,
+      29.81,
+      38.22,
+      46.51,
+      53.97,
+      60.7,
+      66.47
+    ],
+    "audio": false,
+    "passed": 5,
+    "missed": [],
+    "workflow": "../../../../examples/gallery/photo-to-video/2026-12-26/workflow.json"
+  },
+  {
+    "take": "train-fixed",
+    "graph": "3281e585ea61b0d1e1691ea6dd0884e6d8438c8ac51d1ea9ca6a0c70d2ebb6a7",
+    "first_image": "3a39370d73580a689fc436f8dd2d9317f2076766714b7650a49e35dd35ff5ed0",
+    "video": "5e2e686f64bc7e7a15b53cb57873fd20b4a5dce0e5fffa18e91249c2544c126d",
+    "price": 0.015,
+    "file": "train-fixed/out/Animated_clip.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 20.91,
+    "vertical_range_pct": 5.83,
+    "max_camera_shift_pct": 7.63,
+    "min_background_tracks_pct": 10.42,
+    "changed_pixels_pct": 52.78,
+    "background_change_pct": 48.7,
+    "red_area_pct": [
+      4.15,
+      3.9,
+      3.92
+    ],
+    "subject_x_pct": [
+      20.43,
+      24.88,
+      28.73,
+      32.21,
+      35.82,
+      39.06,
+      41.35
+    ],
+    "audio": false,
+    "passed": 3,
+    "missed": [
+      "moves_right",
+      "camera"
+    ],
+    "workflow": "train-fixed/graph.json"
+  },
+  {
+    "take": "train-summer",
+    "graph": "d7bb0ba5a6f16c6b4889f1013153966e607c16009f7b6e1a0cf7ee46b3c0e6df",
+    "first_image": "7f8fc289800d40934dcabbaf68a93a838436074ddd076ea7ec9454e60d762690",
+    "video": "50ad440fe4614fd16409e6b8198a0a16a44bf21ed315baaea911cc77d7d06d3f",
+    "price": 0.025,
+    "file": "train-summer/out/Animated_clip.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 56.25,
+    "vertical_range_pct": 11.67,
+    "max_camera_shift_pct": 0.03,
+    "min_background_tracks_pct": 95.83,
+    "changed_pixels_pct": 13.18,
+    "background_change_pct": 8.53,
+    "red_area_pct": [
+      2.89,
+      3.06,
+      1.63
+    ],
+    "subject_x_pct": [
+      13.94,
+      20.31,
+      29.57,
+      40.02,
+      50.84,
+      60.94,
+      70.19
+    ],
+    "audio": false,
+    "passed": 4,
+    "missed": [
+      "level"
+    ],
+    "workflow": "train-summer/graph.json"
+  },
+  {
+    "take": "train-c",
+    "graph": "9594185b5d0b80f2522af19e2296408e10616c03a184cc0010818fa8d02aee5a",
+    "first_image": "41ac839b15fba6a89ec5a3defa245209a04c3ae4566c5fa8da4d686c73212ff4",
+    "video": "bd46fbe6299a2cb1aa8d0bc93263b59137fcedde8ab740129d1089a342277ad0",
+    "price": 0.025,
+    "file": "train-c/out/Animated_clip.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 6.25,
+    "vertical_range_pct": 1.04,
+    "max_camera_shift_pct": 4.56,
+    "min_background_tracks_pct": 39.17,
+    "changed_pixels_pct": 47.28,
+    "background_change_pct": 53.85,
+    "red_area_pct": [
+      2.36,
+      3.2,
+      4.25
+    ],
+    "subject_x_pct": [
+      23.92,
+      25.84,
+      28.61,
+      31.37,
+      28.25,
+      27.64,
+      30.17
+    ],
+    "audio": false,
+    "passed": 3,
+    "missed": [
+      "moves_right",
+      "camera"
+    ],
+    "workflow": "train-c/graph.json"
+  },
+  {
+    "take": "train-summer-repair",
+    "graph": "ab545fd3350b601d83193d3d88f8262bb1e0ace1cd497e691e934e7fe9ca2b87",
+    "first_image": "9b62c56848331d1d94cda055378b130459a88b6325a51a66ae7722e6c8ff6f1f",
+    "video": "5c3cab59638c325b23e528dfb93fbd5ea59e7423867fcaae3c717cdd9d2f413b",
+    "price": 0.025,
+    "file": "train-summer-repair/out/Animated_clip.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 54.09,
+    "vertical_range_pct": 0.62,
+    "max_camera_shift_pct": 0.03,
+    "min_background_tracks_pct": 89.17,
+    "changed_pixels_pct": 17.19,
+    "background_change_pct": 14.34,
+    "red_area_pct": [
+      2.05,
+      1.92,
+      1.86
+    ],
+    "subject_x_pct": [
+      25.36,
+      33.41,
+      42.19,
+      50.84,
+      60.22,
+      70.07,
+      79.45
+    ],
+    "audio": false,
+    "passed": 5,
+    "missed": [],
+    "workflow": "train-summer-repair/graph.json"
+  },
+  {
+    "take": "train-desert",
+    "graph": "5de16e5ebee64b170ad6f9e1c734a851951fe96b7e4971fb9f95cd4ebd869155",
+    "first_image": "2f89adf0b4b272ec985752d55701906b85d63f632eb147c8d8ce1236710e264e",
+    "video": "c587c2a9529fbc25ff4e96ba9379659811478cb97d330f09c65970344da952d5",
+    "price": 0.025,
+    "file": "train-desert/out/Animated_clip.mp4",
+    "frames": 49,
+    "size": [
+      832,
+      480
+    ],
+    "seconds": 3.062,
+    "visible_frames": 49,
+    "visible_pct": 100.0,
+    "first_last": [
+      0,
+      48
+    ],
+    "right_pct": 2.88,
+    "vertical_range_pct": 5.0,
+    "max_camera_shift_pct": 0.8,
+    "min_background_tracks_pct": 60.42,
+    "changed_pixels_pct": 29.21,
+    "background_change_pct": 27.71,
+    "red_area_pct": [
+      17.36,
+      18.67,
+      18.71
+    ],
+    "subject_x_pct": [
+      46.88,
+      46.51,
+      47.36,
+      48.8,
+      49.88,
+      50.96,
+      49.76
+    ],
+    "audio": false,
+    "passed": 4,
+    "missed": [
+      "moves_right"
+    ],
+    "workflow": "train-desert/graph.json"
+  }
+]

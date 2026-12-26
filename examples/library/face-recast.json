@@ -1,0 +1,503 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Recast a face in a new scene\n\nPaint a portrait, then regenerate the same person from scratch in a scene you describe - no pixel of the original survives - and check the face anchor by anchor.\n\nStart with Person brief. Compare the result card with the identity card anchor by anchor. A changed eye colour or a faded skin mark means the identity drifted in the crossing."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "pbrief",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "Close photorealistic portrait of a woman in her thirties, head and shoulders, facing the camera, light skin with a dense band of freckles across her nose and cheeks, a small dark mole on her left cheek, green eyes, dark eyebrows, long dark-brown wavy hair with a centre parting worn loose over both shoulders, calm slight smile, plain light-grey studio background, soft even light, face large and sharp in frame."
+   },
+   "w": 300,
+   "name": "Person brief"
+  },
+  {
+   "id": "sbrief",
+   "type": "text",
+   "x": 40,
+   "y": 1080,
+   "fields": {
+    "text": "Photorealistic portrait of the same woman as a lighthouse keeper standing outdoors on a rocky coast at dawn, wearing a dark yellow raincoat over a cream scarf, grey sea and a white lighthouse behind her, wind in her hair, looking at the camera."
+   },
+   "w": 300,
+   "name": "Scene brief"
+  },
+  {
+   "id": "person",
+   "type": "image",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the portrait - Muse"
+  },
+  {
+   "id": "icard",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a casting room. You receive one portrait of a person, and nothing else - no brief, no other picture. Your job is to write the IDENTITY CARD: the face anchors that make this person this person, and nothing that a new scene is allowed to change.\n\n- ANCHORS: list the person's face anchors, numbered, in this order and one line each: face shape, eyes (colour and shape), eyebrows, nose, lips, skin marks (freckles, moles, scars - where they sit and how dense), hair (colour, length, texture and parting), expression. One line per anchor: '<number>. <anchor name> - <what you see, in concrete detail>'. An anchor you cannot see is omitted, never guessed. Clothing, jewellery and background are NOT anchors - never list them.\n- FACE: one line naming the person's apparent age range and gender presentation.\n- SCENE: COMPLETE when the portrait plainly shows one clear face, large in frame; INCOMPLETE when it is illegible, shows no person, or the face is small, turned away or obscured.\n\nOutput exactly in this shape, nothing else:\nANCHORS:\n1. <anchor> - <detail>\n<further anchors, numbered>\nFACE: <apparent age range and gender presentation>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Identity card - Gemini cards the face, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the identity card for this portrait."
+   },
+   "w": 300,
+   "name": "Ask for the card"
+  },
+  {
+   "id": "gen",
+   "type": "edit",
+   "x": 1220,
+   "y": 560,
+   "fields": {
+    "model": "flux-pulid",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Recast the face - PuLID regenerates the person"
+  },
+  {
+   "id": "rcard",
+   "type": "llm",
+   "x": 1600,
+   "y": 560,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a casting room. You receive one portrait of a person, and nothing else - no brief, no other picture. Your job is to write the IDENTITY CARD: the face anchors that make this person this person, and nothing that a new scene is allowed to change.\n\n- ANCHORS: list the person's face anchors, numbered, in this order and one line each: face shape, eyes (colour and shape), eyebrows, nose, lips, skin marks (freckles, moles, scars - where they sit and how dense), hair (colour, length, texture and parting), expression. One line per anchor: '<number>. <anchor name> - <what you see, in concrete detail>'. An anchor you cannot see is omitted, never guessed. Clothing, jewellery and background are NOT anchors - never list them.\n- FACE: one line naming the person's apparent age range and gender presentation.\n- SCENE: COMPLETE when the portrait plainly shows one clear face, large in frame; INCOMPLETE when it is illegible, shows no person, or the face is small, turned away or obscured.\n\nOutput exactly in this shape, nothing else:\nANCHORS:\n1. <anchor> - <detail>\n<further anchors, numbered>\nFACE: <apparent age range and gender presentation>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Result card - Gemini cards the recast, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 1980,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nRESULT CARD (a blind reader's card for the regenerated portrait):\n\n"
+   },
+   "w": 200,
+   "name": "Join Identity card + result card"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2280,
+   "y": 560,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an identity auditor. You receive an IDENTITY CARD (a blind reader's face anchors for the original portrait: face shape, eyes, eyebrows, nose, lips, skin marks, hair, expression, each numbered) and a RESULT CARD (a second blind reader's card, in the same shape, for a regenerated portrait; the second reader never saw the original portrait or its card). Judge the regeneration under this law, which is fixed: the new picture was generated from scratch - no pixel of the original survives in it - so identity is held only if every face anchor survived the crossing on the strength of the reference alone. Clothing, pose and background are supposed to change and are never scored.\n\n- For each numbered anchor on the identity card, in order: KEPT when the result card lists the same anchor unchanged (near naming counts - 'dark brown hair' for 'long dark-brown hair' is the same anchor; a skin mark present but much fainter is CHANGED, not KEPT); CHANGED when it is present but differs; LOST when it is absent.\n- ANCHORS: the count of KEPT anchors, out of the identity card's anchor count.\n- VERDICT, applying this precedence in order: UNREADABLE - any card's SCENE is INCOMPLETE, or the identity card lists no anchors; IDENTITY DRIFTED - any anchor is CHANGED or LOST; IDENTITY HELD - none of those fire.\n\nOutput exactly in this shape, nothing else:\nANCHOR 1: <KEPT, CHANGED or LOST>\nANCHOR 2: <KEPT, CHANGED or LOST>\n<one ANCHOR line per identity anchor, numbered to match the identity card>\nANCHORS: <a numeral> of <the identity card's anchor count> kept\nVERDICT: <IDENTITY HELD, IDENTITY DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Identity audit - GLM scores anchor by anchor",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 1980,
+   "y": 400,
+   "fields": {
+    "sep": "\n\nIDENTITY AUDIT:\n\n"
+   },
+   "w": 200,
+   "name": "Join Cards + identity audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 2700,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is an IDENTITY CARD for the original portrait (face anchors numbered), a RESULT CARD written by a blind reader for a portrait regenerated from scratch from that face, and an IDENTITY AUDIT scoring each anchor KEPT, CHANGED or LOST, with a VERDICT. IDENTITY HELD when every anchor survived the regeneration; IDENTITY DRIFTED when an anchor changed or was lost; UNREADABLE when a card was incomplete. Choose the one label that best fits the round-1 regeneration.",
+    "options": "identity held\nidentity drifted\nunreadable"
+   },
+   "w": 280,
+   "name": "Identity held - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 2700,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a recast repair editor. You receive an IDENTITY CARD (the original portrait's face anchors), a RESULT CARD (a blind reader's card for the regenerated portrait) and an IDENTITY AUDIT of the regeneration. Write ONE instruction for a portrait generator that will regenerate the portrait again from the original reference face:\n\n- If the audit's VERDICT is IDENTITY HELD, write an instruction that restates the scene exactly as the result card's picture shows it - the same person, the same clothing, setting and framing - and demands every anchor be kept exactly as the identity card describes it.\n- For any other VERDICT, name every CHANGED or LOST anchor from the audit and demand each be restored exactly as the identity card describes it, keep every KEPT anchor untouched, and keep the regenerated picture's scene, clothing and framing exactly as they are.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what drifted",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3120,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nIdentity, exactly: "
+   },
+   "w": 200,
+   "name": "Join Scene brief + repair instruction"
+  },
+  {
+   "id": "gen2",
+   "type": "edit",
+   "x": 3420,
+   "y": 560,
+   "fields": {
+    "model": "flux-pulid",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Recast again - PuLID regenerates with the audit's demands"
+  },
+  {
+   "id": "rcard2",
+   "type": "llm",
+   "x": 3800,
+   "y": 560,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a casting room. You receive one portrait of a person, and nothing else - no brief, no other picture. Your job is to write the IDENTITY CARD: the face anchors that make this person this person, and nothing that a new scene is allowed to change.\n\n- ANCHORS: list the person's face anchors, numbered, in this order and one line each: face shape, eyes (colour and shape), eyebrows, nose, lips, skin marks (freckles, moles, scars - where they sit and how dense), hair (colour, length, texture and parting), expression. One line per anchor: '<number>. <anchor name> - <what you see, in concrete detail>'. An anchor you cannot see is omitted, never guessed. Clothing, jewellery and background are NOT anchors - never list them.\n- FACE: one line naming the person's apparent age range and gender presentation.\n- SCENE: COMPLETE when the portrait plainly shows one clear face, large in frame; INCOMPLETE when it is illegible, shows no person, or the face is small, turned away or obscured.\n\nOutput exactly in this shape, nothing else:\nANCHORS:\n1. <anchor> - <detail>\n<further anchors, numbered>\nFACE: <apparent age range and gender presentation>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected card - Gemini cards the second recast, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4120,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nRESULT CARD (a blind reader's card for the regenerated portrait):\n\n"
+   },
+   "w": 200,
+   "name": "Join Identity card + corrected card"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 4420,
+   "y": 560,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an identity auditor. You receive an IDENTITY CARD (a blind reader's face anchors for the original portrait: face shape, eyes, eyebrows, nose, lips, skin marks, hair, expression, each numbered) and a RESULT CARD (a second blind reader's card, in the same shape, for a regenerated portrait; the second reader never saw the original portrait or its card). Judge the regeneration under this law, which is fixed: the new picture was generated from scratch - no pixel of the original survives in it - so identity is held only if every face anchor survived the crossing on the strength of the reference alone. Clothing, pose and background are supposed to change and are never scored.\n\n- For each numbered anchor on the identity card, in order: KEPT when the result card lists the same anchor unchanged (near naming counts - 'dark brown hair' for 'long dark-brown hair' is the same anchor; a skin mark present but much fainter is CHANGED, not KEPT); CHANGED when it is present but differs; LOST when it is absent.\n- ANCHORS: the count of KEPT anchors, out of the identity card's anchor count.\n- VERDICT, applying this precedence in order: UNREADABLE - any card's SCENE is INCOMPLETE, or the identity card lists no anchors; IDENTITY DRIFTED - any anchor is CHANGED or LOST; IDENTITY HELD - none of those fire.\n\nOutput exactly in this shape, nothing else:\nANCHOR 1: <KEPT, CHANGED or LOST>\nANCHOR 2: <KEPT, CHANGED or LOST>\n<one ANCHOR line per identity anchor, numbered to match the identity card>\nANCHORS: <a numeral> of <the identity card's anchor count> kept\nVERDICT: <IDENTITY HELD, IDENTITY DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Identity re-audit - GLM re-scores the second recast",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "pbrief",
+    "port": "text"
+   },
+   "to": {
+    "node": "person",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "person",
+    "port": "image"
+   },
+   "to": {
+    "node": "icard",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "icard",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "rcard",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "rcard2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "person",
+    "port": "image"
+   },
+   "to": {
+    "node": "gen",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "sbrief",
+    "port": "text"
+   },
+   "to": {
+    "node": "gen",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "gen",
+    "port": "image"
+   },
+   "to": {
+    "node": "rcard",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "icard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "rcard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "sbrief",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "gen2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "person",
+    "port": "image"
+   },
+   "to": {
+    "node": "gen2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "gen2",
+    "port": "image"
+   },
+   "to": {
+    "node": "rcard2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "icard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "rcard2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}
