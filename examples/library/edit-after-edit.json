@@ -1,0 +1,978 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Edit a photo four turns in a row\n\nDescribe a starting scene. It is painted once and then edited four times in a row - each turn adds or recolours exactly one thing and must change nothing else - while a blind reader inventories the picture after every turn, an auditor scores which turns are still standing at the end, and a repair edit restores whatever a later turn erased.\n\nStart with Starting scene. Read the five inventories in order against the final picture: each turn's change should appear in its own inventory and still be there in the last one. A change that vanishes mid-sequence was erased by a later turn, not by the turn that made it."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "scene",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A small harbour chandlery shopfront in morning light, straight-on view, photorealistic, no people: a navy-blue shop door on the left, a wide display window in the centre with brass fittings inside, a blank hanging sign board above the window, a stack of three wooden crates by the door, a potted olive tree on the right, a red bicycle leaning against the wall, a cream-and-green striped awning over the window, and a small chalkboard on the pavement."
+   },
+   "w": 300,
+   "name": "Starting scene"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the inventory for this picture."
+   },
+   "w": 300,
+   "name": "Ask for the inventory"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the edit-sequence director. You receive a brief for one starting scene. Write the EDIT CARD: the scene's base elements, and a sequence of exactly FOUR edits (turns) that will be applied to the painted picture one after another, in order, by an image editor that repaints the whole frame every turn.\n\n- SCENE: one short name for the scene.\n- BASE: exactly 4 numbered elements from the brief - each one concrete thing with a bold colour and a clear position, in the shape '1. <element> - <colour>, <position>'. These are painted first and must be keepable.\n- TURNS: exactly 4 numbered turns. Each turn is exactly one of:\n  - ADD: 'TURN <k>: ADD <one new bold object> - <colour>, <position>' - the object is new, big and unmissable, and its position is empty in the base scene.\n  - RECOLOUR: 'TURN <k>: RECOLOUR <base element, named exactly as on its BASE line> TO <one bold new colour>'.\n  Law: at most 2 turns are RECOLOUR; every turn targets a different element or position; no turn removes anything; no turn undoes, moves or recolours another turn's target; every turn's result must be checkable in one glance.\n- FIXED: one line naming what never changes - viewpoint, framing, light and background.\n\nOutput exactly in this shape, nothing else:\nSCENE: <name>\nBASE:\n1. <element> - <colour>, <position>\n2. <element> - <colour>, <position>\n3. <element> - <colour>, <position>\n4. <element> - <colour>, <position>\nTURN 1: <ADD ... or RECOLOUR ...>\nTURN 2: <ADD ... or RECOLOUR ...>\nTURN 3: <ADD ... or RECOLOUR ...>\nTURN 4: <ADD ... or RECOLOUR ...>\nFIXED: <viewpoint, framing, light, background>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Edit card - GLM directs the four turns",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the painter's stylist. You receive an EDIT CARD (a scene name, 4 numbered BASE elements, 4 TURN lines and a FIXED line). Write ONE prompt for an image model painting the BASE SCENE ONLY:\n\n- Demand exactly the 4 base elements, each with its carded colour and position, the FIXED viewpoint, framing, light and background, photorealistic, no people, no text.\n- NONE of the turns has happened yet: do not paint any ADD object, and paint every element a RECOLOUR turn names in its ORIGINAL base colour.\n- Output ONLY the prompt, one paragraph, no preamble. Never mention cards, turns, audits or scores - speak only about the picture.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Base brief - GLM writes the painter prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1220,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the base scene - Muse"
+  },
+  {
+   "id": "read0",
+   "type": "llm",
+   "x": 1600,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind inventory reader. You receive ONE picture and nothing else - no brief, no plan, no other version of the scene. List what is actually in the picture.\n\n- ITEMS: the picture's prominent items, at most 10, one line each in the shape '- <item> - <colour>, <position>' - item named plainly, its main colour, and where it sits (left / centre / right, foreground / middle / background, as fits). List furniture, objects, vehicles, plants, signs and structures; not light, sky or ground surfaces unless one is the picture's main subject.\n- SCENE: COMPLETE when the picture is a legible finished scene; INCOMPLETE when it is blank, broken or illegible.\n\nOutput exactly in this shape, nothing else:\nITEMS:\n- <item> - <colour>, <position>\n<further items, one per line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Base inventory - Gemini reads the paint, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "clerk1",
+   "type": "llm",
+   "x": 2360,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the turn clerk for TURN 1. You receive an EDIT CARD (4 BASE elements, 4 TURN lines, a FIXED line). Write ONE instruction for an image editor model that receives the current picture - the base scene with turns 1 to 0 already applied - and repaints it:\n\n- Apply TURN 1 from the card, exactly as carded, and nothing else: an ADD paints the new object with its carded colour at its carded position; a RECOLOUR changes only the named element to the carded new colour.\n- Demand everything else kept exactly as it is: every base element (in its current colour - an earlier turn may already have recoloured one), every earlier turn's result standing untouched, the FIXED viewpoint, framing, light and background unchanged; nothing added, nothing removed, nothing moved.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, turns, audits or scores - speak only about the picture.",
+    "maxTokens": 300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Turn 1 instruction - GLM extracts turn 1 from the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "edit1",
+   "type": "edit",
+   "x": 2360,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Turn 1 edit - Muse Edit applies turn 1 only"
+  },
+  {
+   "id": "read1",
+   "type": "llm",
+   "x": 2740,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind inventory reader. You receive ONE picture and nothing else - no brief, no plan, no other version of the scene. List what is actually in the picture.\n\n- ITEMS: the picture's prominent items, at most 10, one line each in the shape '- <item> - <colour>, <position>' - item named plainly, its main colour, and where it sits (left / centre / right, foreground / middle / background, as fits). List furniture, objects, vehicles, plants, signs and structures; not light, sky or ground surfaces unless one is the picture's main subject.\n- SCENE: COMPLETE when the picture is a legible finished scene; INCOMPLETE when it is blank, broken or illegible.\n\nOutput exactly in this shape, nothing else:\nITEMS:\n- <item> - <colour>, <position>\n<further items, one per line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Inventory after turn 1 - Gemini reads, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "clerk2",
+   "type": "llm",
+   "x": 3120,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the turn clerk for TURN 2. You receive an EDIT CARD (4 BASE elements, 4 TURN lines, a FIXED line). Write ONE instruction for an image editor model that receives the current picture - the base scene with turns 1 to 1 already applied - and repaints it:\n\n- Apply TURN 2 from the card, exactly as carded, and nothing else: an ADD paints the new object with its carded colour at its carded position; a RECOLOUR changes only the named element to the carded new colour.\n- Demand everything else kept exactly as it is: every base element (in its current colour - an earlier turn may already have recoloured one), every earlier turn's result standing untouched, the FIXED viewpoint, framing, light and background unchanged; nothing added, nothing removed, nothing moved.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, turns, audits or scores - speak only about the picture.",
+    "maxTokens": 300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Turn 2 instruction - GLM extracts turn 2 from the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "edit2",
+   "type": "edit",
+   "x": 3120,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Turn 2 edit - Muse Edit applies turn 2 only"
+  },
+  {
+   "id": "read2",
+   "type": "llm",
+   "x": 3500,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind inventory reader. You receive ONE picture and nothing else - no brief, no plan, no other version of the scene. List what is actually in the picture.\n\n- ITEMS: the picture's prominent items, at most 10, one line each in the shape '- <item> - <colour>, <position>' - item named plainly, its main colour, and where it sits (left / centre / right, foreground / middle / background, as fits). List furniture, objects, vehicles, plants, signs and structures; not light, sky or ground surfaces unless one is the picture's main subject.\n- SCENE: COMPLETE when the picture is a legible finished scene; INCOMPLETE when it is blank, broken or illegible.\n\nOutput exactly in this shape, nothing else:\nITEMS:\n- <item> - <colour>, <position>\n<further items, one per line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Inventory after turn 2 - Gemini reads, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "clerk3",
+   "type": "llm",
+   "x": 3880,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the turn clerk for TURN 3. You receive an EDIT CARD (4 BASE elements, 4 TURN lines, a FIXED line). Write ONE instruction for an image editor model that receives the current picture - the base scene with turns 1 to 2 already applied - and repaints it:\n\n- Apply TURN 3 from the card, exactly as carded, and nothing else: an ADD paints the new object with its carded colour at its carded position; a RECOLOUR changes only the named element to the carded new colour.\n- Demand everything else kept exactly as it is: every base element (in its current colour - an earlier turn may already have recoloured one), every earlier turn's result standing untouched, the FIXED viewpoint, framing, light and background unchanged; nothing added, nothing removed, nothing moved.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, turns, audits or scores - speak only about the picture.",
+    "maxTokens": 300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Turn 3 instruction - GLM extracts turn 3 from the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "edit3",
+   "type": "edit",
+   "x": 3880,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Turn 3 edit - Muse Edit applies turn 3 only"
+  },
+  {
+   "id": "read3",
+   "type": "llm",
+   "x": 4260,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind inventory reader. You receive ONE picture and nothing else - no brief, no plan, no other version of the scene. List what is actually in the picture.\n\n- ITEMS: the picture's prominent items, at most 10, one line each in the shape '- <item> - <colour>, <position>' - item named plainly, its main colour, and where it sits (left / centre / right, foreground / middle / background, as fits). List furniture, objects, vehicles, plants, signs and structures; not light, sky or ground surfaces unless one is the picture's main subject.\n- SCENE: COMPLETE when the picture is a legible finished scene; INCOMPLETE when it is blank, broken or illegible.\n\nOutput exactly in this shape, nothing else:\nITEMS:\n- <item> - <colour>, <position>\n<further items, one per line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Inventory after turn 3 - Gemini reads, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "clerk4",
+   "type": "llm",
+   "x": 4640,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the turn clerk for TURN 4. You receive an EDIT CARD (4 BASE elements, 4 TURN lines, a FIXED line). Write ONE instruction for an image editor model that receives the current picture - the base scene with turns 1 to 3 already applied - and repaints it:\n\n- Apply TURN 4 from the card, exactly as carded, and nothing else: an ADD paints the new object with its carded colour at its carded position; a RECOLOUR changes only the named element to the carded new colour.\n- Demand everything else kept exactly as it is: every base element (in its current colour - an earlier turn may already have recoloured one), every earlier turn's result standing untouched, the FIXED viewpoint, framing, light and background unchanged; nothing added, nothing removed, nothing moved.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, turns, audits or scores - speak only about the picture.",
+    "maxTokens": 300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Turn 4 instruction - GLM extracts turn 4 from the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "edit4",
+   "type": "edit",
+   "x": 4640,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Turn 4 edit - Muse Edit applies turn 4 only"
+  },
+  {
+   "id": "read4",
+   "type": "llm",
+   "x": 5020,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind inventory reader. You receive ONE picture and nothing else - no brief, no plan, no other version of the scene. List what is actually in the picture.\n\n- ITEMS: the picture's prominent items, at most 10, one line each in the shape '- <item> - <colour>, <position>' - item named plainly, its main colour, and where it sits (left / centre / right, foreground / middle / background, as fits). List furniture, objects, vehicles, plants, signs and structures; not light, sky or ground surfaces unless one is the picture's main subject.\n- SCENE: COMPLETE when the picture is a legible finished scene; INCOMPLETE when it is blank, broken or illegible.\n\nOutput exactly in this shape, nothing else:\nITEMS:\n- <item> - <colour>, <position>\n<further items, one per line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Inventory after turn 4 - Gemini reads, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ja1",
+   "type": "join",
+   "x": 4840,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nREAD AFTER THE BASE PAINT (blind inventory):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + base inventory"
+  },
+  {
+   "id": "ja2",
+   "type": "join",
+   "x": 5220,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nREAD AFTER TURN 1 (blind inventory):\n\n"
+   },
+   "w": 200,
+   "name": "Join + inventory after turn 1"
+  },
+  {
+   "id": "ja3",
+   "type": "join",
+   "x": 5600,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nREAD AFTER TURN 2 (blind inventory):\n\n"
+   },
+   "w": 200,
+   "name": "Join + inventory after turn 2"
+  },
+  {
+   "id": "ja4",
+   "type": "join",
+   "x": 5980,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nREAD AFTER TURN 3 (blind inventory):\n\n"
+   },
+   "w": 200,
+   "name": "Join + inventory after turn 3"
+  },
+  {
+   "id": "ja5",
+   "type": "join",
+   "x": 6360,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nFINAL READ - READ AFTER TURN 4 (blind inventory):\n\n"
+   },
+   "w": 200,
+   "name": "Join + final inventory after turn 4"
+  },
+  {
+   "id": "auditor",
+   "type": "llm",
+   "x": 6740,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a multi-turn edit auditor. You receive an EDIT CARD (a SCENE name, 4 numbered BASE elements, 4 TURN lines - each an ADD of a new object or a RECOLOUR of a base element - and a FIXED line), then blind inventories of the picture taken after the base paint and after EACH turn, and a FINAL READ. The readers never saw the card. If two reads are labelled FINAL, the later one is a corrected picture and is the final state; otherwise the read after turn 4 is the final state. Judge the sequence under this law, which is fixed: every turn must land when its turn comes, and once landed it must survive every later turn untouched - a later edit may change only its own target; base elements no turn targets must survive all four turns exactly as painted; nothing may appear that neither the base nor a turn put there.\n\n- For each TURN k, in order: NEVER LANDED when the turn's carded result is absent from the read taken right after turn k (an ADD's object missing, or not in its carded colour or position; a RECOLOUR's element not in its new colour); ERASED when it stands in the read after turn k but is absent or changed in the FINAL read - and name LOST AFTER TURN m, the first later turn whose read already lacks it (if it stands in every turn read but not in a corrected final read, LOST AFTER TURN 4); STANDING when it stands in the read after turn k and in the FINAL read with its carded colour and position (near naming counts - 'olive tree in a pot' for 'potted olive tree' is the same item).\n- BASE: of the base elements NO turn targets (a RECOLOUR turn's element is scored under its turn, not here), how many stand in the FINAL read with their original colour and position - '<kept> of <untargeted count> kept'.\n- INTRUDERS: the count of items in the FINAL read that match no base element and no turn's result.\n- VERDICT, applying this precedence in order: UNREADABLE - any read's SCENE is INCOMPLETE, or the base read lists fewer than 3 items; NEVER LANDED - any turn is NEVER LANDED; TURNS ERASED - any turn is ERASED; BASE DRIFTED - BASE is not fully kept, or INTRUDERS is more than 0; ALL STANDING - none of those fire.\n\nOutput exactly in this shape, nothing else:\nTURN 1: <STANDING, ERASED (LOST AFTER TURN <m>) or NEVER LANDED>\nTURN 2: <STANDING, ERASED (LOST AFTER TURN <m>) or NEVER LANDED>\nTURN 3: <STANDING, ERASED (LOST AFTER TURN <m>) or NEVER LANDED>\nTURN 4: <STANDING or NEVER LANDED>\nBASE: <kept> of <untargeted count> kept\nINTRUDERS: <a numeral>\nVERDICT: <ALL STANDING, TURNS ERASED, NEVER LANDED, BASE DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Edit audit - GLM scores turn by turn",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j6",
+   "type": "join",
+   "x": 7120,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nEDIT AUDIT (round 1 - each turn scored against the blind inventories):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + reads + edit audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 7500,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is an EDIT CARD for a picture (4 base elements and 4 sequential edit turns - each an ADD of a new object or a RECOLOUR of a base element), blind inventories of the picture after the base paint and after each turn, and an EDIT AUDIT scoring each turn STANDING, ERASED (naming the later turn after which it was first missing) or NEVER LANDED, with BASE survival, an INTRUDERS count and a VERDICT. ALL STANDING when every turn landed and survived all later turns and the untouched base held; TURNS ERASED when a landed turn was later erased; NEVER LANDED when a turn never appeared in its own read; BASE DRIFTED when an untargeted base element changed or an intruder appeared; UNREADABLE when a read was incomplete. Choose the one label that best fits the four-turn sequence.",
+    "options": "all standing\nturns erased\nnever landed\nbase drifted\nunreadable"
+   },
+   "w": 280,
+   "name": "All standing - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 7500,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a multi-turn repair editor. You receive an EDIT CARD (4 BASE elements, 4 TURN lines, a FIXED line) and an EDIT AUDIT of the picture after four sequential edits. Write ONE instruction for an image editor model that repaints that picture, as a fifth and final edit:\n\n- If the audit's VERDICT is ALL STANDING, write a polish instruction that changes nothing: restate the picture exactly as the audit's final state stands - every base element and every turn's result in its carded colour and place, no new items, no text.\n- For any other VERDICT, name every ERASED or NEVER LANDED turn and demand its carded result restored or applied exactly (its object in its carded colour at its carded position; its element in its carded new colour), name every base element the audit did not keep and demand it back in its original colour and position, demand every intruder the audit counted removed, and demand every STANDING turn and kept base element left exactly untouched, with the FIXED viewpoint, framing, light and background unchanged.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture.",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what the sequence lost",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 7880,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Repair edit - Muse Edit restores the lost turns"
+  },
+  {
+   "id": "read5",
+   "type": "llm",
+   "x": 8260,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind inventory reader. You receive ONE picture and nothing else - no brief, no plan, no other version of the scene. List what is actually in the picture.\n\n- ITEMS: the picture's prominent items, at most 10, one line each in the shape '- <item> - <colour>, <position>' - item named plainly, its main colour, and where it sits (left / centre / right, foreground / middle / background, as fits). List furniture, objects, vehicles, plants, signs and structures; not light, sky or ground surfaces unless one is the picture's main subject.\n- SCENE: COMPLETE when the picture is a legible finished scene; INCOMPLETE when it is blank, broken or illegible.\n\nOutput exactly in this shape, nothing else:\nITEMS:\n- <item> - <colour>, <position>\n<further items, one per line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected inventory - Gemini reads the repair, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j7",
+   "type": "join",
+   "x": 8640,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nFINAL READ - CORRECTED PICTURE (blind inventory; this read supersedes the round-1 final read as the final state):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + reads + corrected inventory"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 9020,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a multi-turn edit auditor. You receive an EDIT CARD (a SCENE name, 4 numbered BASE elements, 4 TURN lines - each an ADD of a new object or a RECOLOUR of a base element - and a FIXED line), then blind inventories of the picture taken after the base paint and after EACH turn, and a FINAL READ. The readers never saw the card. If two reads are labelled FINAL, the later one is a corrected picture and is the final state; otherwise the read after turn 4 is the final state. Judge the sequence under this law, which is fixed: every turn must land when its turn comes, and once landed it must survive every later turn untouched - a later edit may change only its own target; base elements no turn targets must survive all four turns exactly as painted; nothing may appear that neither the base nor a turn put there.\n\n- For each TURN k, in order: NEVER LANDED when the turn's carded result is absent from the read taken right after turn k (an ADD's object missing, or not in its carded colour or position; a RECOLOUR's element not in its new colour); ERASED when it stands in the read after turn k but is absent or changed in the FINAL read - and name LOST AFTER TURN m, the first later turn whose read already lacks it (if it stands in every turn read but not in a corrected final read, LOST AFTER TURN 4); STANDING when it stands in the read after turn k and in the FINAL read with its carded colour and position (near naming counts - 'olive tree in a pot' for 'potted olive tree' is the same item).\n- BASE: of the base elements NO turn targets (a RECOLOUR turn's element is scored under its turn, not here), how many stand in the FINAL read with their original colour and position - '<kept> of <untargeted count> kept'.\n- INTRUDERS: the count of items in the FINAL read that match no base element and no turn's result.\n- VERDICT, applying this precedence in order: UNREADABLE - any read's SCENE is INCOMPLETE, or the base read lists fewer than 3 items; NEVER LANDED - any turn is NEVER LANDED; TURNS ERASED - any turn is ERASED; BASE DRIFTED - BASE is not fully kept, or INTRUDERS is more than 0; ALL STANDING - none of those fire.\n\nOutput exactly in this shape, nothing else:\nTURN 1: <STANDING, ERASED (LOST AFTER TURN <m>) or NEVER LANDED>\nTURN 2: <STANDING, ERASED (LOST AFTER TURN <m>) or NEVER LANDED>\nTURN 3: <STANDING, ERASED (LOST AFTER TURN <m>) or NEVER LANDED>\nTURN 4: <STANDING or NEVER LANDED>\nBASE: <kept> of <untargeted count> kept\nINTRUDERS: <a numeral>\nVERDICT: <ALL STANDING, TURNS ERASED, NEVER LANDED, BASE DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Edit re-audit - GLM re-scores the corrected picture",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "clerk1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "clerk1",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit1",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "read1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "edit1",
+    "port": "image"
+   },
+   "to": {
+    "node": "read1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "clerk2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "clerk2",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "edit1",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "read2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "edit2",
+    "port": "image"
+   },
+   "to": {
+    "node": "read2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "clerk3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "clerk3",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "edit2",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit3",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "read3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "edit3",
+    "port": "image"
+   },
+   "to": {
+    "node": "read3",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "clerk4",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "clerk4",
+    "port": "text"
+   },
+   "to": {
+    "node": "edit4",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "edit3",
+    "port": "image"
+   },
+   "to": {
+    "node": "edit4",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "read4",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "edit4",
+    "port": "image"
+   },
+   "to": {
+    "node": "read4",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "read0",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "read0",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "read0",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "ja1",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "read1",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "ja2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "read2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "ja3",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "read3",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "ja4",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja5",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "read4",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja5",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "ja5",
+    "port": "text"
+   },
+   "to": {
+    "node": "auditor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "ja5",
+    "port": "text"
+   },
+   "to": {
+    "node": "j6",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "auditor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j6",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "j6",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "j6",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "edit4",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "read5",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "read5",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l45",
+   "from": {
+    "node": "ja5",
+    "port": "text"
+   },
+   "to": {
+    "node": "j7",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l46",
+   "from": {
+    "node": "read5",
+    "port": "text"
+   },
+   "to": {
+    "node": "j7",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l47",
+   "from": {
+    "node": "j7",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

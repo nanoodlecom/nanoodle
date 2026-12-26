@@ -196,6 +196,8 @@ for (const x of [...libraryWorkflows, ...articles]) {
     const card = page.split('id="' + slug + '"')[1].split('</article>')[0];
     const link = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/' + slug + '.md#check-the-result';
     assert.equal(card.includes(link), !copy.practice, key + ' worked example link');
+    const results = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/' + slug + '/README.md';
+    assert.equal(card.includes(results), !!copy.measured, key + ' saved results');
     if (copy.worked) {
       const text = unescapeCopy(card);
       assert(text.includes(copy.worked.observation) && text.includes(copy.worked.try), key + ' missing worked example');
@@ -238,6 +240,24 @@ for (const page of [fieldPage, libraryPage]) {
 // Compare decompressed bytes so different zlib versions cannot mask stale links.
 const gallery = read('gallery/index.html');
 const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1].replace(/,\n\}$/, '\n}'));
+// A named library link must still identify a single verified file. Never
+// accept a replaced graph for the current slug, even when its guide survives.
+const prior = json('../scripts/fixtures/previous-library.json');
+for (const [slug, row] of Object.entries(prior)) {
+  const named = Object.entries(links).filter(([, r]) => r.kind === 'library' && r.slug === slug);
+  assert.equal(named.length, 1, slug + ' ambiguous named download');
+  const graph = json('library/' + slug + '.json');
+  assert.equal(named[0][0], sha(JSON.stringify(graph)), slug + ' unexpected download');
+  assert.equal(named[0][0] === row.digest, !!row.archived, slug + ' wrong library version');
+  assert.equal(libraryPage.includes('id="' + slug + '"'), !row.archived, slug + ' listing');
+  const guide = links[row.digest];
+  assert(guide.previous && guide.slug === slug && guide.first === row.first, slug + ' lost earlier guide');
+  assert.deepEqual(guide.worked, row.worked, slug + ' changed earlier result');
+  if (row.archived) {
+    const ids = graph.nodes.map(n => [n.id, n.type]);
+    assert.equal(sha(JSON.stringify([ids, graph.links])), row.wiring, slug + ' archived connections');
+  }
+}
 for (const { slug, graph, copy } of fieldWorkflows) {
   if (copy.workflowOnly !== true) continue;
   const record = links[sha(JSON.stringify(graph))];

@@ -1,0 +1,938 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Cue the references\n\nPaint a character, a prop and a setting as three separate stills, then cast them by address into one clip on a timeline - the setting alone first, the character entering with the prop, then raising it - and score every entrance against the script, repair the prompt and film it again.\n\nStart with Reference 1 - the character. Read the final cue audit against the corrected clip: an entrance is only ON CUE if the first sampled frame is empty of that reference, and the prop's state is scored on the last frame alone."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "brief1",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A weathered harbour keeper with a grey beard, wearing a yellow oilskin coat and a red knitted beanie, full-length standing portrait on a plain pale-grey studio background, hands empty at his sides, photorealistic."
+   },
+   "w": 300,
+   "name": "Reference 1 - the character"
+  },
+  {
+   "id": "brief2",
+   "type": "text",
+   "x": 40,
+   "y": 1080,
+   "fields": {
+    "text": "A tall brass ship's lantern with glass panels and a warm glowing flame inside, standing alone on a plain pale-grey studio background, photorealistic."
+   },
+   "w": 300,
+   "name": "Reference 2 - the prop"
+  },
+  {
+   "id": "brief3",
+   "type": "text",
+   "x": 40,
+   "y": 1370,
+   "fields": {
+    "text": "An empty stone harbour quay at dawn: moored fishing boats along the left edge, calm water, wooden mooring posts, a lighthouse far away in the mist, no people anywhere, photorealistic, wide view."
+   },
+   "w": 300,
+   "name": "Reference 3 - the setting"
+  },
+  {
+   "id": "script",
+   "type": "text",
+   "x": 40,
+   "y": 1660,
+   "fields": {
+    "text": "A 5-second clip in two spans. [0s-2s] The empty quay alone: no person anywhere, and no lantern. At about 2 seconds the keeper walks in from the left, carrying the brass lantern down at his side. [2s-5s] The keeper stops near the centre of the quay and slowly raises the lantern high above his head; its flame glows warmly."
+   },
+   "w": 300,
+   "name": "Timeline script"
+  },
+  {
+   "id": "paint1",
+   "type": "image",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": "",
+    "size": "1:1",
+    "variations": 1
+   },
+   "w": 280,
+   "name": "Paint reference 1 - Muse paints the character"
+  },
+  {
+   "id": "paint2",
+   "type": "image",
+   "x": 460,
+   "y": 1080,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": "",
+    "size": "1:1",
+    "variations": 1
+   },
+   "w": 280,
+   "name": "Paint reference 2 - Muse paints the prop"
+  },
+  {
+   "id": "paint3",
+   "type": "image",
+   "x": 460,
+   "y": 1370,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": "",
+    "size": "3:2",
+    "variations": 1
+   },
+   "w": 280,
+   "name": "Paint reference 3 - Muse paints the setting"
+  },
+  {
+   "id": "shrink1",
+   "type": "resize",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "mode": "fit",
+    "width": "768",
+    "height": "768"
+   },
+   "w": 240,
+   "name": "Shrink reference 1"
+  },
+  {
+   "id": "shrink2",
+   "type": "resize",
+   "x": 840,
+   "y": 1080,
+   "fields": {
+    "mode": "fit",
+    "width": "768",
+    "height": "768"
+   },
+   "w": 240,
+   "name": "Shrink reference 2"
+  },
+  {
+   "id": "shrink3",
+   "type": "resize",
+   "x": 840,
+   "y": 1370,
+   "fields": {
+    "mode": "fit",
+    "width": "768",
+    "height": "768"
+   },
+   "w": 240,
+   "name": "Shrink reference 3"
+  },
+  {
+   "id": "spec0",
+   "type": "text",
+   "x": 840,
+   "y": 1660,
+   "fields": {
+    "text": "REFERENCE 1 (the CHARACTER):"
+   },
+   "w": 300,
+   "name": "Spec header - reference 1 label"
+  },
+  {
+   "id": "jd0",
+   "type": "join",
+   "x": 1220,
+   "y": 650,
+   "fields": {
+    "sep": "\n"
+   },
+   "w": 200,
+   "name": "Join Header + character brief"
+  },
+  {
+   "id": "jd1",
+   "type": "join",
+   "x": 1220,
+   "y": 940,
+   "fields": {
+    "sep": "\n\nREFERENCE 2 (the PROP):\n"
+   },
+   "w": 200,
+   "name": "Join Character + prop briefs"
+  },
+  {
+   "id": "jd2",
+   "type": "join",
+   "x": 1220,
+   "y": 1230,
+   "fields": {
+    "sep": "\n\nREFERENCE 3 (the SETTING):\n"
+   },
+   "w": 200,
+   "name": "Join Briefs + setting brief"
+  },
+  {
+   "id": "jd3",
+   "type": "join",
+   "x": 1220,
+   "y": 1520,
+   "fields": {
+    "sep": "\n\nTIMELINE SCRIPT:\n"
+   },
+   "w": 200,
+   "name": "Join Briefs + timeline script"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 1600,
+   "y": 1520,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a video director writing ONE prompt for PixVerse V7 reference-to-video. You receive three REFERENCE BRIEFS in order - brief 1 is the CHARACTER, brief 2 is the PROP, brief 3 is the SETTING - and then a TIMELINE SCRIPT for a 5-second clip.\n\nThe renderer receives the three reference pictures in the same order and is addressed by number: the character is @image1, the prop is @image2, the setting is @image3.\n\nWrite the prompt so it:\n- Opens by placing @image3 as the scene and naming what @image1 and @image2 are in one short clause each (e.g. 'The harbour keeper in @image1, carrying the brass lantern in @image2, on the quay in @image3.').\n- Keeps the script's timeline in bracket form, [0s-2s] then [2s-5s], saying in each span only what is visible then: who is absent, who enters, what state the prop is in.\n- Ends with: 'Photorealistic, the camera stays still, no text, no captions.'\nOutput ONLY the prompt, no commentary, at most 600 characters.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Direct the clip - GLM writes the V7 prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film1",
+   "type": "tvideo",
+   "x": 1980,
+   "y": 1080,
+   "fields": {
+    "model": "pixverse-v7",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "5",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 300,
+   "name": "Film round 1 - PixVerse V7 casts the refs"
+  },
+  {
+   "id": "frames1",
+   "type": "vframes",
+   "x": 2380,
+   "y": 1080,
+   "fields": {
+    "frames": "3",
+    "gap": "2",
+    "dir": "start"
+   },
+   "w": 240,
+   "name": "Sample round 1 - frames at 0s, 2s, 4s"
+  },
+  {
+   "id": "ask1",
+   "type": "text",
+   "x": 2380,
+   "y": 700,
+   "fields": {
+    "text": "Card these three frames, in the order received."
+   },
+   "w": 300,
+   "name": "Ask for the round-1 card"
+  },
+  {
+   "id": "reader1",
+   "type": "llm",
+   "x": 2760,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a frame carder. You receive THREE frames sampled from one 5-second clip, in the order received: the first frame is the clip's opening moment (about 0 seconds), the second is about 2 seconds in, the third is about 4 seconds in. You know nothing about what the clip was supposed to show. Describe only what you can actually see in each frame, in exactly this shape, nothing else:\n\nFRAME 1 (opening):\nSETTING: <the place, its main elements and light, one line>\nPERSON: <'absent' if no person is visible; otherwise the person's clothing, headwear, hair and what they are doing, one line>\nLANTERN: <'absent' if no lantern-like object is visible; otherwise where it is and whether it is held down low, raised high, or somewhere else, one line>\nFRAME 2 (about 2 seconds):\nSETTING: <same shape>\nPERSON: <same shape>\nLANTERN: <same shape>\nFRAME 3 (about 4 seconds):\nSETTING: <same shape>\nPERSON: <same shape>\nLANTERN: <same shape>\n\nNever guess what happens between frames. If a frame is unclear, describe what is visible and say '(unclear)' at the end of that line.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Card round 1 - Gemini reads frames, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ja1",
+   "type": "join",
+   "x": 3140,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nFRAME CARD (a blind reader's card of three sampled frames - it never saw the briefs or the script):\n"
+   },
+   "w": 200,
+   "name": "Join Spec + round-1 card"
+  },
+  {
+   "id": "auditor1",
+   "type": "llm",
+   "x": 3520,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cue auditor. You receive a SPEC - three reference briefs in order (1 CHARACTER, 2 PROP, 3 SETTING) and a TIMELINE SCRIPT - and a FRAME CARD: a blind reader's description of three sampled frames (opening, about 2 seconds, about 4 seconds) from a clip rendered from those references. The reader never saw the spec. Score the card against the spec, line by line:\n\n- SETTING: KEPT if the card's setting matches the setting brief in all three frames; PARTIAL if it matches in one or two frames; WRONG if it matches in none.\n- CHARACTER ENTRANCE: ON CUE if the person is absent in frame 1 and present in frames 2 and 3; EARLY if the person is already present in frame 1; LATE if the person is present only in frame 3; NEVER if the person is absent in all three frames.\n- CHARACTER IDENTITY: KEPT if the card's person carries the character brief's anchors (the same coat, headwear and hair, near names counting as the same anchor); DRIFTED if the person is present but one or more anchors differ; MOOT if the entrance scored NEVER.\n- PROP ENTRANCE: ON CUE if the lantern is absent in frame 1 and present in frames 2 and 3; EARLY if present in frame 1; LATE if present only in frame 3; NEVER if absent in all three frames.\n- PROP STATE: RAISED if frame 3 shows the lantern raised high; DOWN if it is present in frame 3 but held low; MOOT if it is absent in frame 3.\n- VERDICT, applying this precedence in order: CAST LOST - the character or the prop scored NEVER, or the setting scored WRONG; ALL CUES LANDED - both entrances ON CUE, identity KEPT, setting KEPT, state RAISED; otherwise CUES DRIFTED.\n- FIXES: numbered concrete corrections to the video prompt, one per missed cue, each naming the reference by its @image address and the cue to restate or strengthen (e.g. '@image1 must not appear before 2s - the opening span is the empty quay alone'). If the verdict is ALL CUES LANDED, write 'FIXES: none'.\n\nOutput exactly in this shape, nothing else:\nSETTING: <KEPT, PARTIAL or WRONG>\nCHARACTER ENTRANCE: <ON CUE, EARLY, LATE or NEVER>\nCHARACTER IDENTITY: <KEPT, DRIFTED or MOOT>\nPROP ENTRANCE: <ON CUE, EARLY, LATE or NEVER>\nPROP STATE: <RAISED, DOWN or MOOT>\nVERDICT: <ALL CUES LANDED, CUES DRIFTED or CAST LOST>\nFIXES:\n1. <first fix>\n2. <second fix, if any>",
+    "maxTokens": 1000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Audit round 1 - GLM scores every cue",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "je",
+   "type": "join",
+   "x": 3900,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nCUE AUDIT (an auditor scored the first clip against the script, with fixes):\n"
+   },
+   "w": 200,
+   "name": "Join Prompt + round-1 audit"
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 4280,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a prompt editor for PixVerse V7 reference-to-video. You receive the ORIGINAL PROMPT (the one the first clip was rendered from) and a CUE AUDIT of that clip, with FIXES. Output the CORRECTED PROMPT only - no commentary, no quotes:\n\n- Keep the @image1, @image2 and @image3 addresses and the [0s-2s] / [2s-5s] bracket form exactly as the original uses them.\n- Apply every FIX: restate or strengthen each missed cue where the fix names it.\n- Keep every cue the audit scored as landed worded as it was.\n- If the audit says 'FIXES: none', output the original prompt exactly, word for word.\n- Output at most 600 characters total.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Fix the prompt - GLM applies the fixes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film2",
+   "type": "tvideo",
+   "x": 4660,
+   "y": 1080,
+   "fields": {
+    "model": "pixverse-v7",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "5",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 300,
+   "name": "Film round 2 - PixVerse V7, corrected prompt"
+  },
+  {
+   "id": "frames2",
+   "type": "vframes",
+   "x": 5060,
+   "y": 1080,
+   "fields": {
+    "frames": "3",
+    "gap": "2",
+    "dir": "start"
+   },
+   "w": 240,
+   "name": "Sample round 2 - frames at 0s, 2s, 4s"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 5060,
+   "y": 700,
+   "fields": {
+    "text": "Card these three frames, in the order received."
+   },
+   "w": 300,
+   "name": "Ask for the round-2 card"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 5440,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a frame carder. You receive THREE frames sampled from one 5-second clip, in the order received: the first frame is the clip's opening moment (about 0 seconds), the second is about 2 seconds in, the third is about 4 seconds in. You know nothing about what the clip was supposed to show. Describe only what you can actually see in each frame, in exactly this shape, nothing else:\n\nFRAME 1 (opening):\nSETTING: <the place, its main elements and light, one line>\nPERSON: <'absent' if no person is visible; otherwise the person's clothing, headwear, hair and what they are doing, one line>\nLANTERN: <'absent' if no lantern-like object is visible; otherwise where it is and whether it is held down low, raised high, or somewhere else, one line>\nFRAME 2 (about 2 seconds):\nSETTING: <same shape>\nPERSON: <same shape>\nLANTERN: <same shape>\nFRAME 3 (about 4 seconds):\nSETTING: <same shape>\nPERSON: <same shape>\nLANTERN: <same shape>\n\nNever guess what happens between frames. If a frame is unclear, describe what is visible and say '(unclear)' at the end of that line.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Card round 2 - Gemini reads frames, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ja2",
+   "type": "join",
+   "x": 5820,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nFRAME CARD (a blind reader's card of three sampled frames - it never saw the briefs or the script):\n"
+   },
+   "w": 200,
+   "name": "Join Spec + round-2 card"
+  },
+  {
+   "id": "auditor2",
+   "type": "llm",
+   "x": 6200,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cue auditor. You receive a SPEC - three reference briefs in order (1 CHARACTER, 2 PROP, 3 SETTING) and a TIMELINE SCRIPT - and a FRAME CARD: a blind reader's description of three sampled frames (opening, about 2 seconds, about 4 seconds) from a clip rendered from those references. The reader never saw the spec. Score the card against the spec, line by line:\n\n- SETTING: KEPT if the card's setting matches the setting brief in all three frames; PARTIAL if it matches in one or two frames; WRONG if it matches in none.\n- CHARACTER ENTRANCE: ON CUE if the person is absent in frame 1 and present in frames 2 and 3; EARLY if the person is already present in frame 1; LATE if the person is present only in frame 3; NEVER if the person is absent in all three frames.\n- CHARACTER IDENTITY: KEPT if the card's person carries the character brief's anchors (the same coat, headwear and hair, near names counting as the same anchor); DRIFTED if the person is present but one or more anchors differ; MOOT if the entrance scored NEVER.\n- PROP ENTRANCE: ON CUE if the lantern is absent in frame 1 and present in frames 2 and 3; EARLY if present in frame 1; LATE if present only in frame 3; NEVER if absent in all three frames.\n- PROP STATE: RAISED if frame 3 shows the lantern raised high; DOWN if it is present in frame 3 but held low; MOOT if it is absent in frame 3.\n- VERDICT, applying this precedence in order: CAST LOST - the character or the prop scored NEVER, or the setting scored WRONG; ALL CUES LANDED - both entrances ON CUE, identity KEPT, setting KEPT, state RAISED; otherwise CUES DRIFTED.\n- FIXES: numbered concrete corrections to the video prompt, one per missed cue, each naming the reference by its @image address and the cue to restate or strengthen (e.g. '@image1 must not appear before 2s - the opening span is the empty quay alone'). If the verdict is ALL CUES LANDED, write 'FIXES: none'.\n\nOutput exactly in this shape, nothing else:\nSETTING: <KEPT, PARTIAL or WRONG>\nCHARACTER ENTRANCE: <ON CUE, EARLY, LATE or NEVER>\nCHARACTER IDENTITY: <KEPT, DRIFTED or MOOT>\nPROP ENTRANCE: <ON CUE, EARLY, LATE or NEVER>\nPROP STATE: <RAISED, DOWN or MOOT>\nVERDICT: <ALL CUES LANDED, CUES DRIFTED or CAST LOST>\nFIXES:\n1. <first fix>\n2. <second fix, if any>",
+    "maxTokens": 1000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Audit round 2 - GLM scores the corrected clip",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "jdec",
+   "type": "join",
+   "x": 6580,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nFINAL CUE AUDIT (an auditor scored the corrected clip against the script):\n"
+   },
+   "w": 200,
+   "name": "Join Script + final audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 6960,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a TIMELINE SCRIPT and the FINAL CUE AUDIT of the corrected clip: a setting score, per-reference entrance scores, an identity score, a prop state score and a VERDICT. CUES LANDED when the verdict is ALL CUES LANDED; CUES DRIFTED when it is CUES DRIFTED; CAST LOST when it is CAST LOST. Choose the one label that best fits the final audit.",
+    "options": "cues landed\ncues drifted\ncast lost"
+   },
+   "w": 280,
+   "name": "Cues landed - audited",
+   "sizes": {
+    "question": 130
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "brief1",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "brief2",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "brief3",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint1",
+    "port": "image"
+   },
+   "to": {
+    "node": "shrink1",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "paint2",
+    "port": "image"
+   },
+   "to": {
+    "node": "shrink2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint3",
+    "port": "image"
+   },
+   "to": {
+    "node": "shrink3",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "spec0",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "brief1",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "jd0",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "brief2",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "jd1",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "brief3",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "jd2",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "script",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "jd3",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "film1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "shrink1",
+    "port": "image"
+   },
+   "to": {
+    "node": "film1",
+    "port": "ref"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "shrink2",
+    "port": "image"
+   },
+   "to": {
+    "node": "film1",
+    "port": "ref2"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "shrink3",
+    "port": "image"
+   },
+   "to": {
+    "node": "film1",
+    "port": "ref3"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "film1",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames1",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "ask1",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "frames1",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "frames1",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "frames1",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "jd3",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "reader1",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "ja1",
+    "port": "text"
+   },
+   "to": {
+    "node": "auditor1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "je",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "auditor1",
+    "port": "text"
+   },
+   "to": {
+    "node": "je",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "je",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "film2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "shrink1",
+    "port": "image"
+   },
+   "to": {
+    "node": "film2",
+    "port": "ref"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "shrink2",
+    "port": "image"
+   },
+   "to": {
+    "node": "film2",
+    "port": "ref2"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "shrink3",
+    "port": "image"
+   },
+   "to": {
+    "node": "film2",
+    "port": "ref3"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "frames2",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "frames2",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "jd3",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "ja2",
+    "port": "text"
+   },
+   "to": {
+    "node": "auditor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "script",
+    "port": "text"
+   },
+   "to": {
+    "node": "jdec",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "auditor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "jdec",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l45",
+   "from": {
+    "node": "jdec",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  }
+ ]
+}

@@ -1,0 +1,843 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Hold the cast across the cuts\n\nPaint a character and a setting as two stills, then film them in one 12-second pass as three shots joined by hard cuts - a wide shot, a close-up, a medium shot - and score whether the same actor and the same place survived every cut, repair the prompt and film it again.\n\nStart with Reference 1 - the character. Read the final cast audit against the corrected film shot by shot: the actor's anchors in each shot, the setting in all three, each action, and whether the framing truly changes at both cuts."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "brief1",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A woman in her thirties with voluminous curly red hair, wearing a green canvas jacket over a white shirt and a bright yellow scarf, full-length standing portrait on a plain pale-grey studio background, hands empty at her sides, photorealistic."
+   },
+   "w": 300,
+   "name": "Reference 1 - the character"
+  },
+  {
+   "id": "brief2",
+   "type": "text",
+   "x": 40,
+   "y": 1080,
+   "fields": {
+    "text": "A small rooftop greenhouse at golden hour: a glass roof, long rows of terracotta plant pots on wooden benches, a wooden workbench at the far end, city rooftops visible beyond the glass, warm low sunlight, no people anywhere, photorealistic, wide view."
+   },
+   "w": 300,
+   "name": "Reference 2 - the setting"
+  },
+  {
+   "id": "script",
+   "type": "text",
+   "x": 40,
+   "y": 1370,
+   "fields": {
+    "text": "A 12-second film in three shots, joined by hard cuts. [0s-4s] SHOT 1, wide shot: the woman walks slowly between the pot rows, carrying a blue watering can in her right hand. [4s-8s] SHOT 2, close-up: her face and shoulders fill the frame; she smiles and tucks a loose curl of hair behind her ear with her left hand. [8s-12s] SHOT 3, medium shot: she sets the blue watering can down on the workbench and waves at the camera with her right hand. The same woman and the same greenhouse in all three shots."
+   },
+   "w": 300,
+   "name": "Shot list"
+  },
+  {
+   "id": "paint1",
+   "type": "image",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": "",
+    "size": "1:1",
+    "variations": 1
+   },
+   "w": 280,
+   "name": "Paint reference 1 - Muse paints the character"
+  },
+  {
+   "id": "paint2",
+   "type": "image",
+   "x": 460,
+   "y": 1080,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": "",
+    "size": "3:2",
+    "variations": 1
+   },
+   "w": 280,
+   "name": "Paint reference 2 - Muse paints the setting"
+  },
+  {
+   "id": "spec0",
+   "type": "text",
+   "x": 460,
+   "y": 1370,
+   "fields": {
+    "text": "REFERENCE 1 (the CHARACTER):"
+   },
+   "w": 300,
+   "name": "Spec header - reference 1 label"
+  },
+  {
+   "id": "jd0",
+   "type": "join",
+   "x": 840,
+   "y": 650,
+   "fields": {
+    "sep": "\n"
+   },
+   "w": 200,
+   "name": "Join Header + character brief"
+  },
+  {
+   "id": "jd1",
+   "type": "join",
+   "x": 840,
+   "y": 940,
+   "fields": {
+    "sep": "\n\nREFERENCE 2 (the SETTING):\n"
+   },
+   "w": 200,
+   "name": "Join Character + setting briefs"
+  },
+  {
+   "id": "jd2",
+   "type": "join",
+   "x": 840,
+   "y": 1230,
+   "fields": {
+    "sep": "\n\nSHOT LIST:\n"
+   },
+   "w": 200,
+   "name": "Join Briefs + shot list"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 1220,
+   "y": 1230,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a film director writing ONE prompt for HappyWan reference-to-video. You receive two REFERENCE BRIEFS in order - brief 1 is the CHARACTER, brief 2 is the SETTING - and then a SHOT LIST for a 12-second film in three shots joined by hard cuts.\n\nThe renderer receives the two reference pictures in the same order and is addressed by number: the character is @image1, the setting is @image2.\n\nWrite the prompt so it:\n- Opens by naming the cast in one short clause (e.g. 'The woman in @image1, in the rooftop greenhouse in @image2.').\n- Keeps the shot list's three spans in bracket form, [0s-4s], [4s-8s], [8s-12s], and starts each span with 'SHOT 1 - WIDE SHOT:', 'SHOT 2 - CLOSE-UP:' or 'SHOT 3 - MEDIUM SHOT:' followed by 'hard cut.' and only what that shot shows: its framing, the action, and the same character anchors (hair, jacket, scarf) restated in every shot.\n- Ends with: 'Photorealistic, native sound off-screen is fine, no text, no captions, no subtitles.'\nOutput ONLY the prompt, no commentary, at most 900 characters.",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Direct the film - GLM writes the HappyWan prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film1",
+   "type": "tvideo",
+   "x": 1600,
+   "y": 940,
+   "fields": {
+    "model": "alibaba/happy-wan/prime",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "12",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 300,
+   "name": "Film round 1 - HappyWan shoots three shots"
+  },
+  {
+   "id": "frames1",
+   "type": "vframes",
+   "x": 1980,
+   "y": 940,
+   "fields": {
+    "frames": "6",
+    "gap": "2",
+    "dir": "start",
+    "startSec": "1"
+   },
+   "w": 240,
+   "name": "Sample round 1 - six frames, two per shot"
+  },
+  {
+   "id": "ask1",
+   "type": "text",
+   "x": 1980,
+   "y": 560,
+   "fields": {
+    "text": "Card these six frames, in the order received."
+   },
+   "w": 300,
+   "name": "Ask for the round-1 card"
+  },
+  {
+   "id": "reader1",
+   "type": "llm",
+   "x": 2380,
+   "y": 940,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a frame carder. You receive SIX frames sampled from one 12-second film, in the order received: frame 1 is about 1 second in, frame 2 about 3 seconds, frame 3 about 5 seconds, frame 4 about 7 seconds, frame 5 about 9 seconds, frame 6 about 11 seconds. The film was supposed to be three shots joined by hard cuts: frames 1-2 belong to shot 1, frames 3-4 to shot 2, frames 5-6 to shot 3. You know nothing about what the film was supposed to show. Describe only what you can actually see, shot by shot, in exactly this shape, nothing else:\n\nSHOT 1 (frames 1-2):\nFRAMING: <wide shot, medium shot, close-up, or other - and how much of the person and place it shows>\nPERSON: <'absent' if no person is visible; otherwise the person's hair, clothing and face in plain words, and what they are doing>\nSETTING: <the place, its main elements and light, one line>\nSHOT 2 (frames 3-4):\nFRAMING: <same shape>\nPERSON: <same shape>\nSETTING: <same shape>\nSHOT 3 (frames 5-6):\nFRAMING: <same shape>\nPERSON: <same shape>\nSETTING: <same shape>\n\nNever guess what happens between frames. If a frame is unclear, describe what is visible and say '(unclear)' at the end of that line.",
+    "maxTokens": 2000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Card round 1 - Gemini reads frames, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ja1",
+   "type": "join",
+   "x": 2760,
+   "y": 940,
+   "fields": {
+    "sep": "\n\nSHOT CARD (a blind reader's card of six sampled frames, two per shot - it never saw the briefs or the shot list):\n"
+   },
+   "w": 200,
+   "name": "Join Spec + round-1 card"
+  },
+  {
+   "id": "auditor1",
+   "type": "llm",
+   "x": 3140,
+   "y": 940,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cast auditor. You receive a SPEC - two reference briefs in order (1 CHARACTER, 2 SETTING) and a SHOT LIST for a three-shot film - and a SHOT CARD: a blind reader's per-shot description of six sampled frames (two per shot) from a film rendered from those references. The reader never saw the spec. Score the card against the spec, line by line:\n\n- SHOT 1 IDENTITY / SHOT 2 IDENTITY / SHOT 3 IDENTITY: KEPT if the shot's person carries all the character brief's anchors (the same hair, jacket and scarf, near names counting as the same anchor; in the close-up, judge the anchors that framing can show - hair, face, scarf, jacket shoulders); DRIFTED if the person is recognisably the same person but one or more visible anchors differ; RECAST if the person is plainly a different person (different hair or face) or a different kind of subject; ABSENT if no person is visible in that shot.\n- SETTING: KEPT if the card's setting matches the setting brief in all three shots; PARTIAL if it matches in one or two shots; WRONG if it matches in none.\n- SHOT 1 ACTION / SHOT 2 ACTION / SHOT 3 ACTION: LANDED if the card shows that shot's briefed action or its visible end state (shot 1: walking the pot rows with the blue watering can; shot 2: smiling, a hand at her hair; shot 3: the can set on the workbench, or her waving, or both); PARTIAL if only part of the action or a neighbouring action shows; MISSED if the shot shows a different action or none.\n- CUTS: TWO CUTS if the framing plainly changes between shot 1 and shot 2 AND between shot 2 and shot 3 in the way the shot list orders (wide, then close-up, then medium); ONE CUT if only one of those changes shows; NO CUTS if all three shots share one continuous framing.\n- VERDICT, applying this precedence in order: RECAST - any shot's identity scored RECAST or ABSENT, or the setting scored WRONG; CAST HELD - every identity KEPT, setting KEPT, every action LANDED and cuts TWO CUTS; otherwise CAST DRIFTED.\n- FIXES: numbered concrete corrections to the video prompt, one per failed axis, each naming the shot by its bracket span and the anchor, action or cut to restate or strengthen (e.g. '[4s-8s] must open on a hard cut to a close-up - restate SHOT 2 as a face-and-shoulders close-up of the same woman, curly red hair and yellow scarf'). If the verdict is CAST HELD, write 'FIXES: none'.\n\nOutput exactly in this shape, nothing else:\nSHOT 1 IDENTITY: <KEPT, DRIFTED, RECAST or ABSENT>\nSHOT 2 IDENTITY: <KEPT, DRIFTED, RECAST or ABSENT>\nSHOT 3 IDENTITY: <KEPT, DRIFTED, RECAST or ABSENT>\nSETTING: <KEPT, PARTIAL or WRONG>\nSHOT 1 ACTION: <LANDED, PARTIAL or MISSED>\nSHOT 2 ACTION: <LANDED, PARTIAL or MISSED>\nSHOT 3 ACTION: <LANDED, PARTIAL or MISSED>\nCUTS: <TWO CUTS, ONE CUT or NO CUTS>\nVERDICT: <CAST HELD, CAST DRIFTED or RECAST>\nFIXES:\n1. <first fix>\n2. <second fix, if any>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Audit round 1 - GLM scores the cast",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "je",
+   "type": "join",
+   "x": 3520,
+   "y": 940,
+   "fields": {
+    "sep": "\n\nCAST AUDIT (an auditor scored the first film against the shot list, with fixes):\n"
+   },
+   "w": 200,
+   "name": "Join Prompt + round-1 audit"
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3900,
+   "y": 940,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a prompt editor for HappyWan reference-to-video. You receive the ORIGINAL PROMPT (the one the first film was rendered from) and a CAST AUDIT of that film, with FIXES. Output the CORRECTED PROMPT only - no commentary, no quotes:\n\n- Keep the @image1 and @image2 addresses and the [0s-4s] / [4s-8s] / [8s-12s] bracket form with its SHOT labels and 'hard cut.' markers exactly as the original uses them.\n- Apply every FIX: restate or strengthen each failed identity anchor, action or cut where the fix names it.\n- Keep every shot the audit scored as landed worded as it was.\n- If the audit says 'FIXES: none', output the original prompt exactly, word for word.\n- Output at most 900 characters total.",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Fix the prompt - GLM applies the fixes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film2",
+   "type": "tvideo",
+   "x": 4280,
+   "y": 940,
+   "fields": {
+    "model": "alibaba/happy-wan/prime",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "12",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 300,
+   "name": "Film round 2 - HappyWan, corrected prompt"
+  },
+  {
+   "id": "frames2",
+   "type": "vframes",
+   "x": 4660,
+   "y": 940,
+   "fields": {
+    "frames": "6",
+    "gap": "2",
+    "dir": "start",
+    "startSec": "1"
+   },
+   "w": 240,
+   "name": "Sample round 2 - six frames, two per shot"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 4660,
+   "y": 560,
+   "fields": {
+    "text": "Card these six frames, in the order received."
+   },
+   "w": 300,
+   "name": "Ask for the round-2 card"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 5060,
+   "y": 940,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a frame carder. You receive SIX frames sampled from one 12-second film, in the order received: frame 1 is about 1 second in, frame 2 about 3 seconds, frame 3 about 5 seconds, frame 4 about 7 seconds, frame 5 about 9 seconds, frame 6 about 11 seconds. The film was supposed to be three shots joined by hard cuts: frames 1-2 belong to shot 1, frames 3-4 to shot 2, frames 5-6 to shot 3. You know nothing about what the film was supposed to show. Describe only what you can actually see, shot by shot, in exactly this shape, nothing else:\n\nSHOT 1 (frames 1-2):\nFRAMING: <wide shot, medium shot, close-up, or other - and how much of the person and place it shows>\nPERSON: <'absent' if no person is visible; otherwise the person's hair, clothing and face in plain words, and what they are doing>\nSETTING: <the place, its main elements and light, one line>\nSHOT 2 (frames 3-4):\nFRAMING: <same shape>\nPERSON: <same shape>\nSETTING: <same shape>\nSHOT 3 (frames 5-6):\nFRAMING: <same shape>\nPERSON: <same shape>\nSETTING: <same shape>\n\nNever guess what happens between frames. If a frame is unclear, describe what is visible and say '(unclear)' at the end of that line.",
+    "maxTokens": 2000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Card round 2 - Gemini reads frames, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ja2",
+   "type": "join",
+   "x": 5440,
+   "y": 940,
+   "fields": {
+    "sep": "\n\nSHOT CARD (a blind reader's card of six sampled frames, two per shot - it never saw the briefs or the shot list):\n"
+   },
+   "w": 200,
+   "name": "Join Spec + round-2 card"
+  },
+  {
+   "id": "auditor2",
+   "type": "llm",
+   "x": 5820,
+   "y": 940,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cast auditor. You receive a SPEC - two reference briefs in order (1 CHARACTER, 2 SETTING) and a SHOT LIST for a three-shot film - and a SHOT CARD: a blind reader's per-shot description of six sampled frames (two per shot) from a film rendered from those references. The reader never saw the spec. Score the card against the spec, line by line:\n\n- SHOT 1 IDENTITY / SHOT 2 IDENTITY / SHOT 3 IDENTITY: KEPT if the shot's person carries all the character brief's anchors (the same hair, jacket and scarf, near names counting as the same anchor; in the close-up, judge the anchors that framing can show - hair, face, scarf, jacket shoulders); DRIFTED if the person is recognisably the same person but one or more visible anchors differ; RECAST if the person is plainly a different person (different hair or face) or a different kind of subject; ABSENT if no person is visible in that shot.\n- SETTING: KEPT if the card's setting matches the setting brief in all three shots; PARTIAL if it matches in one or two shots; WRONG if it matches in none.\n- SHOT 1 ACTION / SHOT 2 ACTION / SHOT 3 ACTION: LANDED if the card shows that shot's briefed action or its visible end state (shot 1: walking the pot rows with the blue watering can; shot 2: smiling, a hand at her hair; shot 3: the can set on the workbench, or her waving, or both); PARTIAL if only part of the action or a neighbouring action shows; MISSED if the shot shows a different action or none.\n- CUTS: TWO CUTS if the framing plainly changes between shot 1 and shot 2 AND between shot 2 and shot 3 in the way the shot list orders (wide, then close-up, then medium); ONE CUT if only one of those changes shows; NO CUTS if all three shots share one continuous framing.\n- VERDICT, applying this precedence in order: RECAST - any shot's identity scored RECAST or ABSENT, or the setting scored WRONG; CAST HELD - every identity KEPT, setting KEPT, every action LANDED and cuts TWO CUTS; otherwise CAST DRIFTED.\n- FIXES: numbered concrete corrections to the video prompt, one per failed axis, each naming the shot by its bracket span and the anchor, action or cut to restate or strengthen (e.g. '[4s-8s] must open on a hard cut to a close-up - restate SHOT 2 as a face-and-shoulders close-up of the same woman, curly red hair and yellow scarf'). If the verdict is CAST HELD, write 'FIXES: none'.\n\nOutput exactly in this shape, nothing else:\nSHOT 1 IDENTITY: <KEPT, DRIFTED, RECAST or ABSENT>\nSHOT 2 IDENTITY: <KEPT, DRIFTED, RECAST or ABSENT>\nSHOT 3 IDENTITY: <KEPT, DRIFTED, RECAST or ABSENT>\nSETTING: <KEPT, PARTIAL or WRONG>\nSHOT 1 ACTION: <LANDED, PARTIAL or MISSED>\nSHOT 2 ACTION: <LANDED, PARTIAL or MISSED>\nSHOT 3 ACTION: <LANDED, PARTIAL or MISSED>\nCUTS: <TWO CUTS, ONE CUT or NO CUTS>\nVERDICT: <CAST HELD, CAST DRIFTED or RECAST>\nFIXES:\n1. <first fix>\n2. <second fix, if any>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Audit round 2 - GLM scores the corrected film",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "jdec",
+   "type": "join",
+   "x": 6200,
+   "y": 650,
+   "fields": {
+    "sep": "\n\nFINAL CAST AUDIT (an auditor scored the corrected film against the shot list):\n"
+   },
+   "w": 200,
+   "name": "Join Shot list + final audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 6580,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a SHOT LIST and the FINAL CAST AUDIT of the corrected film: three per-shot identity scores, a setting score, three action scores, a cuts score and a VERDICT. CAST HELD when the verdict is CAST HELD; CAST DRIFTED when it is CAST DRIFTED; RECAST when it is RECAST. Choose the one label that best fits the final audit.",
+    "options": "cast held\ncast drifted\nrecast"
+   },
+   "w": 280,
+   "name": "Cast held - audited",
+   "sizes": {
+    "question": 130
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "brief1",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "brief2",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "paint1",
+    "port": "image"
+   },
+   "to": {
+    "node": "film1",
+    "port": "ref"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint2",
+    "port": "image"
+   },
+   "to": {
+    "node": "film1",
+    "port": "ref2"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "spec0",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "brief1",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "jd0",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "brief2",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "jd1",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "script",
+    "port": "text"
+   },
+   "to": {
+    "node": "jd2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "jd2",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "film1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "film1",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames1",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "ask1",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "frames1",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "frames1",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "frames1",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "frames1",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "frames1",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "frames1",
+    "port": "frame6"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img6"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "jd2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "reader1",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "ja1",
+    "port": "text"
+   },
+   "to": {
+    "node": "auditor1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "je",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "auditor1",
+    "port": "text"
+   },
+   "to": {
+    "node": "je",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "je",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "film2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "paint1",
+    "port": "image"
+   },
+   "to": {
+    "node": "film2",
+    "port": "ref"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "paint2",
+    "port": "image"
+   },
+   "to": {
+    "node": "film2",
+    "port": "ref2"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "frames2",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "frames2",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "frames2",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "frames2",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "frames2",
+    "port": "frame6"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img6"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "jd2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ja2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ja2",
+    "port": "text"
+   },
+   "to": {
+    "node": "auditor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "script",
+    "port": "text"
+   },
+   "to": {
+    "node": "jdec",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "auditor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "jdec",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "jdec",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  }
+ ]
+}

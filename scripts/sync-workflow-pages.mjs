@@ -82,6 +82,7 @@ ${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and sour
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
     (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') +
     (diagram ? ' ' + out('/guide/check-a-drawing#' + diagram, 'Try the diagram') : '') +
+    (c.measured ? ' ' + out(repo + '/blob/main/evidence/' + slug + '/README.md', 'Samples and scores') : '') +
     (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
 </article>`;
 }
@@ -150,7 +151,7 @@ function directory(isLibrary) {
     ? out(repo, 'Awesome Noodles ↗') + ' ' + out('/guide/field-notes/', 'Field notes')
     : out('https://subnano.ai/@nano_maxi', 'Nano Maxi on Subnano ↗') + ' ' + out('/examples/library/', 'Workflow library');
   const start = isLibrary
-    ? `Try ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key.`
+    ? `Try ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key. ${out(repo + '/blob/main/evidence/2026-12-26/README.md', 'Try 12 scored examples')} with saved results.`
     : 'Some articles have a separate paid section.';
   const help = isLibrary
     ? 'Search by task, model or detail from a saved result. Open “Check an earlier run” for an example or “Recipe” for step-by-step instructions. Results can vary between runs.'
