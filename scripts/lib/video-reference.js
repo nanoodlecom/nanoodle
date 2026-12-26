@@ -385,7 +385,7 @@ function videoPorts(type, it, opts){
       else if(/\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;
     }
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
-    out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
+    if(cap>0) out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };   // the start image or the clip can be the only one
   }
   // Pictures for moments of the clip: { time, image_url } on Video edit, or plain pictures between the first and the last one.
   if((p.keyframes || {}).type==="array" && shown("keyframes")){
@@ -437,7 +437,7 @@ function videoPortCap(type, it, opts, port){
   if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;
   if(type==="vedit" && port==="background") return it.params.background_image ? 1 : 0;
   const spec = videoPorts(type, it, opts)[videoPortWord(port)];
-  return spec ? spec.cap || Infinity : 0;
+  return spec ? spec.cap ?? Infinity : 0;
 }
 // Which one of its kind a wire is. An empty optional input brings nothing and takes no place, and neither does a gap in the numbers.
 function wirePlace(n, port, links, find){

@@ -80,6 +80,13 @@ const SAME = [
   ok(cut.includes("a".repeat(59) + "…”"), "a message never ends in half an emoji: " + JSON.stringify(cut));
 }
 
+// A switch that an earlier step still sets may turn out either way: only what neither yes nor no changes stops the run beforehand.
+{
+  const lib = readFileSync(new URL("./lib/wired-settings.js", import.meta.url), "utf8"), { sureProblem } = vm.runInNewContext("const t = (s) => s;\n" + lib + "\n({ sureProblem })");
+  const step = { type: "edit", waits: ["sound"], fields: { modelOpts: { sound: false } } }, it = { params: { sound: { type: "switch" } } }, needs = (on) => ({ fields: { modelOpts: { sound } } }) => (sound === on ? "" : "not like this");
+  ok([needs(true), needs(false), needs(null)].map((test) => sureProblem(step, it, test)).join() === ",,not like this", "a switch on a wire is tried on and off before a run is refused");
+}
+
 // [what it shows, graph, the steps to run, how many paid requests go out, the step that stops, what it says]
 const asks = node("m", "llm", { model: "t/chat", prompt: "how long?" }), other = node("o", "llm", { model: "t/chat", prompt: "a title" });
 const seven = node("q", "compare", { op: "at least", value: "7" }), ONLY_RUNS = (name) => ({ test: (s) => s.includes(`A yes or no only decides whether a step runs, so it can’t turn “${name}” on or off. Connect it to “run only if” instead.`) });

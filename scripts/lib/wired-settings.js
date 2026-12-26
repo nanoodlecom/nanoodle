@@ -182,8 +182,8 @@ function settledStep(n, links, find, kit){
 function sureProblem(n, it, test){
   let all = [n.fields.modelOpts];
   for(const key of it ? n.waits : []){
-    const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
-    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+    const takes = wiredOption(n.type, it, key, n.fields.modelOpts), list = takes?.onoff ? [true, false] : (takes?.options || []).map(o=> o[0]);   // nothing here depends on a number
+    if(list.length) all = all.flatMap(opts=> [opts, ...list.map(value=> ({ ...opts, [key]:value }))]);
     if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
   }
   const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
