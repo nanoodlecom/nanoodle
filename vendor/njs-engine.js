@@ -1,4 +1,4 @@
-/* data-hash=0eeec4d6b38b6107 */
+/* data-hash=8aac349b32fa9474 */
 /* nanoodle-js browser engine — generated from nanoodle-js@src-0e577b4d0bf3 (126 modules) */
 (function () {
   "use strict";
@@ -830,7 +830,7 @@ function afterProlog(text) {
   }
   for (;;) {
     let close;
-    if (text.startsWith("<!--", at)) close = "-->";
+    if (text.startsWith("\x3c!--", at)) close = "-->";
     else if (/^<!doctype/i.test(text.slice(at, at + 9))) close = /^[^>[]*\[/.test(text.slice(at)) ? "]>" : ">"; // [ opens declarations
     else return text.slice(at);
     const end = text.indexOf(close, at + 4);
@@ -22375,13 +22375,13 @@ const videoNames = (art) => Object.keys(art).filter((name) => /^video\d*$/.test(
 
 /**
  * Where the doctype of a page ends, or 0. Only spaces and comments may stand before it, read as a browser reads them:
- * "<!-->" is a whole comment, and after any other character the page has begun and its rules would not count.
+ * "\x3c!-->" is a whole comment, and after any other character the page has begun and its rules would not count.
  */
 function afterDoctype(html) {
   const space = /[\t\n\f\r ]*/y, comment = /--!?>/g, doctype = /<!doctype[^>]*>/iy;
   for (let at = 0; ;) {
     space.lastIndex = at; space.exec(html); at = space.lastIndex;
-    if (!html.startsWith("<!--", at)) { doctype.lastIndex = at; return doctype.test(html) ? doctype.lastIndex : 0; }
+    if (!html.startsWith("\x3c!--", at)) { doctype.lastIndex = at; return doctype.test(html) ? doctype.lastIndex : 0; }
     comment.lastIndex = at + 2;
     if (!comment.test(html)) return 0;
     at = comment.lastIndex;
@@ -22768,7 +22768,7 @@ function craftKit() {
 
 /** The page that runs the code. three: with the 3D kit. */
 const craftPage = (code, { art = {}, three = false } = {}) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script>window.art=${JSON.stringify(art).replace(/</g, "\\u003c")};(${craftKit})()<\/script>${
-  three ? `<script>(${stageKit})()<\/script>` : ""}<script>\n${String(code).replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--")}\n<\/script>`;
+  three ? `<script>(${stageKit})()<\/script>` : ""}<script>\n${String(code).replace(/<\/(script)/gi, "<\\/$1").replace(/\x3c!--/g, "<\\!--")}\n<\/script>`;
 
 __x.craftKit = craftKit; __x.craftPage = craftPage;
 });
