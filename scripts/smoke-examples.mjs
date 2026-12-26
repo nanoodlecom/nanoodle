@@ -5,13 +5,14 @@
 import assert from 'node:assert/strict';
 import { inspectNode, openOutline, outlineRow, zoomToNode } from './lib/example-outline.mjs';
 import { checkPlayback } from './lib/recording-check.mjs';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
+import { earlierGuides, earlierNotice, previousLibraryGuides } from './lib/earlier-guides.mjs';
 import { greetingTutorial, foxTutorial, writerTutorial, tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
@@ -30,9 +31,21 @@ const downloads = samples.map(s => {
   const card = cards.find(c => c.slug === s.slug);
   return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + s.workflow)).toString('base64url') };
 });
+// The drawing guide still opens the original tree by name. Keep testing
+// its link, JSON download and portable share even outside the active list.
+const archivedTree = (() => {
+  const slug = 'bst-check', file = 'library/' + slug + '.json', graph = json(file);
+  const saved = json('../scripts/fixtures/previous-library.json')[slug];
+  assert(saved.archived && saved.worked && saved.first === 'setting');
+  const [title, task, last] = graph.nodes.find(n => n.name === 'Start here').fields.text.split('\n\n');
+  const check = last.split('Start with Chart background. ')[1];
+  assert(check.includes('COPPER BEECH'));
+  return { slug, file, graph, kind: 'library', href: '/#library=' + slug, copy: { ...saved, title, task, check },
+    earlier: true, previous: true, earlierNotice, recipeRef: 'e73ce98c117c35d652573e73276ebc6b01e70530' };
+})();
 // Awesome Noodles serializes its portable links without indentation. The
 // editor must recognize both those links and each pretty-printed file.
-const portable = libraryWorkflows.map(x => ({ ...x, kind: 'portable',
+const portable = [...libraryWorkflows, archivedTree].map(x => ({ ...x, kind: 'portable',
   href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
 // Older gallery and MCP downloads have the same legacy Wan settings.
 // Compare the imported fields separately, keeping the original URL intact.
@@ -55,15 +68,24 @@ const captured = alternates.map(x => {
 });
 const hosted = mcpWorkflows.map(x => ({ ...x, graph: expectedImport(x.slug, x.graph) }));
 const oldRoot = process.env.NANOODLE_EARLIER_EXAMPLES;
-const previous = oldRoot ? (await import('./lib/earlier-guides.mjs')).earlierGuides(resolve(oldRoot), cards) : [];
+const previousRoot = process.env.NANOODLE_PREVIOUS_EXAMPLES;
+// Replay saved downloads against their published model metadata. Keep
+// those fixtures out of the contexts that check today's model choices.
+const previousCatalogs = previousRoot
+  ? JSON.parse(readFileSync(resolve(previousRoot, '../scripts/fixtures/example-catalogs.json'), 'utf8'))
+  : catalogs;
+const catalogsFor = x => x?.earlier ? previousCatalogs : catalogs;
+const released = previousRoot ? previousLibraryGuides(resolve(previousRoot)) : [];
+const previous = [...(oldRoot ? earlierGuides(resolve(oldRoot), cards) : []), ...released];
 const previousLinks = previous.filter(x => [
   'rewrite-check', 'luhn-check', 'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
+  'braille-check', 'reframe-the-clip', 'one-photo-whole-campaign',
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
+const files = [...tutorialWorkflows(), ...libraryWorkflows, archivedTree, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
-const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable, ...hosted];
+const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), archivedTree, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
@@ -76,7 +98,7 @@ async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
   let context, page, label = 'start', tamper = false, delay, videoGate, audioGate;
-  async function fresh(href, chatGate, lesson) {
+  async function fresh(href, chatGate, lesson, fixtures = catalogs) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
       ...(engine === 'firefox' ? {} : { isMobile: phone }), hasTouch: phone, locale: 'en-US' });
@@ -98,7 +120,7 @@ async function exercise(browser, width) {
         if (kind === 'video' && videoGate) await videoGate;
         if (kind === 'audio' && audioGate) await audioGate;
         if (kind === 'chat' && chatGate) await chatGate;
-        return route.fulfill({ json: { data: catalogs[kind] } });
+        return route.fulfill({ json: { data: fixtures[kind] } });
       }
       if (u.origin !== origin) {
         errors.push('unexpected external request ' + u.origin + u.pathname);
@@ -223,7 +245,7 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, previous, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
+    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, previous, recipeRef, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -308,7 +330,7 @@ async function exercise(browser, width) {
           contents.includes($('egsummary').textContent) && contents.includes(runInfo) &&
           (!caution || contents.includes(caution)), 'incomplete overview reader');
         const lesson = $('eglesson');
-        const ref = previous ? 'cede783da813f2be2a6d402c8eb4ede7b64b8da5' : 'main';
+        const ref = previous ? recipeRef : 'main';
         const exampleUrl = 'https://github.com/nanoodlecom/awesome-noodles/blob/' + ref + '/recipes/' + slug + '.md#check-the-result';
         const verifyExample = () => {
           const link = body.querySelector('a');
@@ -448,7 +470,8 @@ async function exercise(browser, width) {
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
-      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, previous: x.previous, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
+      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, previous: x.previous, recipeRef: x.recipeRef || x.copy.recipeRef,
+      caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
       blankInputs: x.blankInputs || [],
       traverse: ['file', 'community', 'artwork', 'mcp'].includes(x.kind),
       article: x.copy.articleTitle ? x.copy : undefined,
@@ -701,8 +724,10 @@ async function exercise(browser, width) {
       if (i && i % 50 === 0) console.log(`${width}px: ${i} workflows opened`);
       label = (x.earlier ? 'earlier-' : '') + x.kind + '-' + x.slug;
       // Exercise cold boot, then actual same-tab hash changes with a live workspace.
-      if (i % 16 === 0 || cases[i - 1]?.kind !== x.kind) await fresh(x.href);
-      else if (x.kind !== 'file') assert.equal(await open(x.href), true, label);
+      const last = cases[i - 1];
+      if (i % 16 === 0 || last?.kind !== x.kind || catalogsFor(last) !== catalogsFor(x)) {
+        await fresh(x.href, null, null, catalogsFor(x));
+      } else if (x.kind !== 'file') assert.equal(await open(x.href), true, label);
       if (x.kind === 'file') {
         await page.locator('#loadfile').setInputFiles(resolve(root, x.file));
         await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
@@ -716,7 +741,20 @@ async function exercise(browser, width) {
       }
     }
     console.log(`${width}px: ${cases.length} workflow imports checked`);
-    if (previous.length && group === 'files') {
+    if (released.length && group === 'files') {
+      // Check each unlisted bookmark and each replacement. A named route
+      // must accept exactly one digest, even when both guides still exist.
+      for (const { slug, archived, copy, recipeRef } of released) {
+        const named = await page.evaluate(async slug => (await namedExample('#library=' + slug)).copy, slug);
+        assert.equal(!!named.previous, archived, slug + ' wrong named download');
+        assert.equal(named.recipeRef, archived ? recipeRef : undefined, slug + ' wrong recipe release');
+        const expected = archived ? copy : libraryWorkflows.find(x => x.slug === slug).copy;
+        for (const field of ['title', 'first', 'also', 'edit', 'worked']) {
+          assert.deepEqual(named[field], expected[field], slug + ' named ' + field);
+        }
+      }
+    }
+    if (oldRoot && group === 'files') {
       // A portable copy can reopen offline. The current named route
       // must reject the exact same bytes if a stale cache serves them.
       const archived = await page.evaluate(async () => (await namedExample('#library=luhn-check')).copy);
@@ -872,8 +910,7 @@ async function exercise(browser, width) {
     // A large graph used to scan every connector for each rebuilt input.
     // Count real DOM sweeps instead of relying on a machine-specific deadline.
     label = 'bulk-port-updates';
-    const tree = libraryWorkflows.find(x => x.slug === 'bst-check');
-    await fresh(tree.href);
+    await fresh(archivedTree.href);
     const sweeps = await page.evaluate(data => {
       const all = document.querySelectorAll;
       let count = 0;
@@ -902,7 +939,7 @@ async function exercise(browser, width) {
       } finally {
         delete document.querySelectorAll;
       }
-    }, tree.graph);
+    }, archivedTree.graph);
     for (const { count, connected, locked } of sweeps) {
       assert.ok(connected, 'wire paths must reach every connected port');
       assert.equal(locked, 9, 'the tree has nine wired text inputs');
@@ -1224,18 +1261,19 @@ async function exercise(browser, width) {
         ]) {
           const name = language + ' ' + slug;
           assert.equal(await open('/?lang=' + language + '#library=' + slug), true, name);
-          const puzzle = await page.evaluate(() => {
+          const puzzle = await page.evaluate(earlier => {
             const { title, task, caution, edit, check, worked } = exampleGuide.copy;
             const guide = $('exampleguide');
+            const notice = [caution, earlier].filter(Boolean).map(text => t(text)).join(' ');
             return {
               overview: $('egtitle').textContent === t(title) && $('egsummary').textContent === t(task) &&
-                $('egnotice').hidden === !caution && $('egnotice').textContent === (caution ? t(caution) : '') &&
+                $('egnotice').hidden === !notice && $('egnotice').textContent === notice &&
                 guide.scrollWidth <= guide.clientWidth + 1 && !runningNodes.size,
-              translated: [title, task, caution, edit, check, worked.observation, worked.try, 'From an earlier run',
+              translated: [title, task, caution, earlier, edit, check, worked.observation, worked.try, 'From an earlier run',
                 'Try this check', 'Recipe and run notes'].filter(Boolean).every(text => LANG === 'en' || t(text) !== text),
               edit: t(edit), check: t(check), first: exampleGuide.ids[0], last: exampleGuide.ids.at(-1),
             };
-          });
+          }, slug === 'bst-check' ? earlierNotice : null);
           assert.ok(puzzle.overview && puzzle.translated, name + ' instructions and reminder');
           await openOutline(page);
           const drawing = '/guide/check-a-drawing#' + diagram;
@@ -1821,8 +1859,19 @@ async function exercise(browser, width) {
     await listen(kitten);
     await kitten.locator('.rc-amt').filter({hasText:'$0.70'}).first().waitFor({state:'attached'});
     assert.deepEqual(errors, []);
+    label = 'balloon-arena';
+    const arena = 'grok-heygen-minimax-video-arena';
+    await fresh('/#example=' + arena);
+    await zoomToNode(page, 'n5');
+    assert.equal(await page.evaluate(() => byId('n5').fields.model), 'minimax/h3-max-turbo');
+    assert.equal(await page.locator('.eg-current [data-loraparams]').innerHTML(), '');
+    // Turbo has no adapter controls. Exercise those on the published H3 download.
     label = 'style-adapter';
-    await fresh('/#example=grok-heygen-minimax-video-arena');
+    const oldArena = json('../scripts/fixtures/previous-gallery.json')[arena];
+    const arenaLink = '/#g=' + gzipSync(read('gallery/' + oldArena.workflow)).toString('base64url');
+    await fresh(arenaLink, undefined, undefined, previousCatalogs);
+    assert.equal(await page.locator('#egtitle').textContent(), oldArena.card.title);
+    assert.equal(await page.evaluate(() => byId('n5').fields.model), 'minimax-h3');
     await zoomToNode(page, 'n5');
     const layers = page.locator('.eg-current [data-loraparams]');
     assert.deepEqual(await page.evaluate(() => byId('n5').fields.loras), []);
@@ -1831,6 +1880,7 @@ async function exercise(browser, width) {
     await layers.locator('[data-lu]').fill(adapter);
     await layers.locator('[data-ladd]').click();
     assert.equal(await layers.locator('.lorarow:visible').count(), 2);
+    assert.equal(await page.evaluate(() => loraParams(byId('n5')).lora_url_1), adapter);
     await layers.locator('[data-lx]').first().click();
     assert.equal(await layers.locator('.lorarow').count(), 1);
     assert.equal(await page.evaluate(() => videoLoraOn(byId('n5').fields)), false);

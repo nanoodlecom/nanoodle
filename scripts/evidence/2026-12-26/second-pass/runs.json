@@ -1,0 +1,925 @@
+{
+  "add-snow-to-a-clip": {
+    "selected": "snow-strong",
+    "workflowSha256": "a31b148549329e2b87e0048ed7cb838abf6db190412bf524dcb6b4ff4a7dc69e",
+    "totalUsd": 0.662,
+    "trials": [
+      {
+        "name": "first-flakes",
+        "models": [
+          {
+            "id": "still",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "plain",
+            "model": "tbc/mischief-1",
+            "costUsd": 0.015
+          },
+          {
+            "id": "fx",
+            "model": "blackforestlabs/flux-3/edit-video",
+            "costUsd": 0.204
+          }
+        ],
+        "costUsd": 0.229,
+        "workflow": "add-snow-to-a-clip/trials/first-flakes/workflow.json",
+        "sha256": "d94d4e4e2f35e6c2c61a3221a6e8d3f3fc9a4d7e7a4de6eca3cad8ce08f4b0c0",
+        "outputs": [
+          {
+            "file": "../../../examples/gallery/add-snow-to-a-clip/2026-12-26/still.webp",
+            "sha256": "e019fefb2cca9531dc0a4a2660b872d7f892eb6b35a89bd7184cdb07a5f0059d"
+          },
+          {
+            "file": "../../../examples/gallery/add-snow-to-a-clip/2026-12-26/plain.mp4",
+            "sha256": "8154a0fcf939fcd58bcdbe288debcaab20db55510831b20fb798a485e61338d0",
+            "measurements": {
+              "frames": 49,
+              "medianSpotsByThird": [
+                0.0,
+                1.0,
+                2.0
+              ],
+              "peakSpots": 5,
+              "downward": 1,
+              "upward": 1,
+              "downPct": 50.0
+            }
+          },
+          {
+            "file": "add-snow-to-a-clip/trials/first-flakes/snow.mp4",
+            "sha256": "d9c2c0c775b26a7057e463fc852c3e9d0533ce159f3bbfc6abdbe38810a0a70d",
+            "measurements": {
+              "frames": 73,
+              "medianSpotsByThird": [
+                0.0,
+                1.0,
+                3.0
+              ],
+              "peakSpots": 4,
+              "downward": 1,
+              "upward": 1,
+              "downPct": 50.0
+            }
+          }
+        ]
+      },
+      {
+        "name": "snow-strong",
+        "models": [
+          {
+            "id": "fx",
+            "model": "blackforestlabs/flux-3/edit-video",
+            "costUsd": 0.204
+          }
+        ],
+        "costUsd": 0.204,
+        "workflow": "add-snow-to-a-clip/trials/snow-strong/workflow.json",
+        "sha256": "eeb9254662b578645c724af91f17d22d871bcaf17f832434decb117ff0bb4948",
+        "outputs": [
+          {
+            "file": "../../../examples/gallery/add-snow-to-a-clip/2026-12-26/snow.mp4",
+            "sha256": "87a0d9abea0648c0dd36cbf6090a8b4f2ea8138253ce5569cd590a5bbd5281dc",
+            "measurements": {
+              "frames": 73,
+              "medianSpotsByThird": [
+                78.0,
+                74.5,
+                53.0
+              ],
+              "peakSpots": 99,
+              "downward": 1689,
+              "upward": 160,
+              "downPct": 91.3
+            }
+          }
+        ]
+      },
+      {
+        "name": "snow-harbor",
+        "models": [
+          {
+            "id": "still",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "plain",
+            "model": "tbc/mischief-1",
+            "costUsd": 0.015
+          },
+          {
+            "id": "fx",
+            "model": "blackforestlabs/flux-3/edit-video",
+            "costUsd": 0.204
+          }
+        ],
+        "costUsd": 0.229,
+        "workflow": "add-snow-to-a-clip/trials/snow-harbor/workflow.json",
+        "sha256": "eb9c6ed633754d86c68b83fa0f8f341406a1bb540f7f1feebe3ffede25a010c2",
+        "outputs": [
+          {
+            "file": "add-snow-to-a-clip/trials/snow-harbor/still.webp",
+            "sha256": "6063787e14e09092b7aa1bc57d740d65d59e1bf004a5ba96e7cf119bcfa34a24"
+          },
+          {
+            "file": "add-snow-to-a-clip/trials/snow-harbor/plain.mp4",
+            "sha256": "3369423008677189290e8a82e3e7f9e51cb1e3390ebab20a3f28547242705863",
+            "measurements": {
+              "frames": 49,
+              "medianSpotsByThird": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "peakSpots": 0,
+              "downward": 0,
+              "upward": 0,
+              "downPct": null
+            }
+          },
+          {
+            "file": "add-snow-to-a-clip/trials/snow-harbor/snow.mp4",
+            "sha256": "73ce36a11a21204c219fa1bec812eb10c7a56289729aa0a8698c81d13756802d",
+            "measurements": {
+              "frames": 73,
+              "medianSpotsByThird": [
+                17.0,
+                10.0,
+                11.0
+              ],
+              "peakSpots": 76,
+              "downward": 107,
+              "upward": 13,
+              "downPct": 89.2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "blockout-to-shot": {
+    "selected": "mint-basic",
+    "workflowSha256": "9510f0d4edafdd0d1cb03fcc627aed3658145add2402432bc34f17a3b8e4307c",
+    "totalUsd": 0.085,
+    "trials": [
+      {
+        "name": "mint-basic",
+        "models": [
+          {
+            "id": "blockout",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "look",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "shot",
+            "model": "tbc/mischief-1",
+            "costUsd": 0.015
+          }
+        ],
+        "costUsd": 0.035,
+        "workflow": "../../../examples/gallery/blockout-to-shot/2026-12-26/workflow.json",
+        "sha256": "9510f0d4edafdd0d1cb03fcc627aed3658145add2402432bc34f17a3b8e4307c",
+        "outputs": [
+          {
+            "file": "../../../examples/gallery/blockout-to-shot/2026-12-26/gray.webp",
+            "sha256": "061c0376c1bbd22744d2e05d7d0d5689f26c5ab451a674b4082a3a1c67a93adc"
+          },
+          {
+            "file": "../../../examples/gallery/blockout-to-shot/2026-12-26/paint.webp",
+            "sha256": "ea8e44b93bc5416e1a42ec2a1bf355c551b2f0078c18c32c1f1b6d9281fef4c1"
+          },
+          {
+            "file": "../../../examples/gallery/blockout-to-shot/2026-12-26/jump.mp4",
+            "sha256": "74b94c468023fab44b96149045edf045f7d40cd850e2b42fcc32ffaef9d00440"
+          }
+        ]
+      },
+      {
+        "name": "mint-hold",
+        "models": [
+          {
+            "id": "shot",
+            "model": "tbc/mischief-1",
+            "costUsd": 0.015
+          }
+        ],
+        "costUsd": 0.015,
+        "workflow": "blockout-to-shot/trials/mint-hold/workflow.json",
+        "sha256": "31976eb62b96e4840acc4a51dde87b6815d2f9a5bf8c19e712181386e247ddb8",
+        "outputs": [
+          {
+            "file": "blockout-to-shot/trials/mint-hold/jump.mp4",
+            "sha256": "692e6df389eb9d148038199f15f2b5660f391edcffbbb1127c6f0f96f7ab0174"
+          }
+        ]
+      },
+      {
+        "name": "snow-square",
+        "models": [
+          {
+            "id": "blockout",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "look",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "shot",
+            "model": "tbc/mischief-1",
+            "costUsd": 0.015
+          }
+        ],
+        "costUsd": 0.035,
+        "workflow": "blockout-to-shot/trials/snow-square/workflow.json",
+        "sha256": "dae551c16076d316248b6590c86920cee8e5f4a6828ee5640e6521306036c024",
+        "outputs": [
+          {
+            "file": "blockout-to-shot/trials/snow-square/gray.webp",
+            "sha256": "be771371921afbafbb03889c485d48d7682ac9a0825e3c3f9152e12407225cd9"
+          },
+          {
+            "file": "blockout-to-shot/trials/snow-square/paint.webp",
+            "sha256": "a43b430f4899e7aade64c2bfb6a4c4427e4a52bc0e5ffc206912d7c7ce3b77cf"
+          },
+          {
+            "file": "blockout-to-shot/trials/snow-square/jump.mp4",
+            "sha256": "8d4887ad81bf75ddf33621ca6ea0e57e33bfa7f0f63d056494601f2840243486"
+          }
+        ]
+      }
+    ]
+  },
+  "one-photo-whole-campaign": {
+    "selected": "tea-plinth",
+    "workflowSha256": "ea1bd564367f97cc8f3e296394b08f61109dca32d935ce044c6c8d828d3c66eb",
+    "totalUsd": 0.12,
+    "trials": [
+      {
+        "name": "tea-plain",
+        "models": [
+          {
+            "id": "edit1",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit2",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit3",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          }
+        ],
+        "costUsd": 0.03,
+        "workflow": "one-photo-whole-campaign/trials/tea-plain/workflow.json",
+        "sha256": "045b30eab213294ee1cf756cc3f4eeb3a3eb1a9e447abd3dc7685362a808446e",
+        "outputs": [
+          {
+            "awesomeFile": "tea-plain-post.webp",
+            "sha256": "7466777585666e49a572fd9bc96cce09548aa2aa74cbf0d4cd5247865a9b867e"
+          },
+          {
+            "awesomeFile": "tea-plain-banner.webp",
+            "sha256": "631d3d62197a8d955b29a5cd9e31bb56905d98c7b55fee23ad5fcaecf2f35732"
+          },
+          {
+            "awesomeFile": "tea-plain-poster.webp",
+            "sha256": "f65a1d3df079c25d645b3c95c365fbe17061ddf26355ba267c5fc3d7f2f55f10"
+          }
+        ],
+        "source": "yuzu-tea.png",
+        "inputSha256": "d187f1a0ad19bdab3a3a580265b86f6d4117a66254fad64ea3a1bec8356e69a7"
+      },
+      {
+        "name": "tea-ink",
+        "models": [
+          {
+            "id": "edit1",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit2",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit3",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          }
+        ],
+        "costUsd": 0.03,
+        "workflow": "one-photo-whole-campaign/trials/tea-ink/workflow.json",
+        "sha256": "e13c90df8916cbc2916961f3edcd2329b53adc109bc7225ac40eaa4a2770c11b",
+        "outputs": [
+          {
+            "awesomeFile": "tea-ink-post.webp",
+            "sha256": "54aa021f36eba6b05cf79bef994fd0faad596aedf96f5d323b5f9166d4d5a065"
+          },
+          {
+            "awesomeFile": "tea-ink-banner.webp",
+            "sha256": "875d2b1c510fd5e97956b0f287d74937eb99de4fd88443f5112d9fc73725afcd"
+          },
+          {
+            "awesomeFile": "tea-ink-poster.webp",
+            "sha256": "2780889c2ae8996f9965d2d612d5b4bf3ef283ccb3312a7410075a91c87fea18"
+          }
+        ],
+        "source": "yuzu-tea.png",
+        "inputSha256": "d187f1a0ad19bdab3a3a580265b86f6d4117a66254fad64ea3a1bec8356e69a7"
+      },
+      {
+        "name": "tea-plinth",
+        "models": [
+          {
+            "id": "edit1",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit2",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit3",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          }
+        ],
+        "costUsd": 0.03,
+        "workflow": "one-photo-whole-campaign/trials/tea-plinth/workflow.json",
+        "sha256": "eae2dae538bb85caa4d8300f6217fd4b80bbcce19e89e4388938b5c482288b48",
+        "outputs": [
+          {
+            "file": "../../../examples/gallery/one-photo-whole-campaign/2026-12-26/post.webp",
+            "sha256": "0561e8bebd1cd636f875f50a4b40ce21b628722fe593a4364b8568e98ca2a8d9"
+          },
+          {
+            "file": "../../../examples/gallery/one-photo-whole-campaign/2026-12-26/banner.webp",
+            "sha256": "449f5a7634660656159b7e419df13e4296ccda43c0fcc8e10a591cb3864de8bc"
+          },
+          {
+            "file": "../../../examples/gallery/one-photo-whole-campaign/2026-12-26/poster.webp",
+            "sha256": "f06eab6ba1ccc88b5abad731c27a41669b6923e250bc6cbac6e3a21ca7f27dce"
+          }
+        ],
+        "source": "yuzu-tea.png",
+        "inputSha256": "d187f1a0ad19bdab3a3a580265b86f6d4117a66254fad64ea3a1bec8356e69a7"
+      },
+      {
+        "name": "soap-fresh",
+        "models": [
+          {
+            "id": "edit1",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit2",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          },
+          {
+            "id": "edit3",
+            "model": "meta/muse-image-2",
+            "costUsd": 0.01
+          }
+        ],
+        "costUsd": 0.03,
+        "workflow": "one-photo-whole-campaign/trials/soap-fresh/workflow.json",
+        "sha256": "eae2dae538bb85caa4d8300f6217fd4b80bbcce19e89e4388938b5c482288b48",
+        "outputs": [
+          {
+            "awesomeFile": "soap-fresh-post.webp",
+            "sha256": "105b670dce5de5c690e0ae3e51e310a308f1e510d06d07937fab2afcc6145668"
+          },
+          {
+            "awesomeFile": "soap-fresh-banner.webp",
+            "sha256": "da0e48057503f312f0f9764cff3215f7fab6b267ef53861d884056cb05403f4a"
+          },
+          {
+            "awesomeFile": "soap-fresh-poster.webp",
+            "sha256": "edee8473b1a3be01b5202b4a83e93009b1044813cc4399449b8d3b1b810474db"
+          }
+        ],
+        "source": "rose-soap.png",
+        "inputSha256": "5e4ac36caa270ae1619283fb3f0a59d099740dcdff20d7a01cc0e88806a057b1"
+      }
+    ]
+  },
+  "grok-heygen-minimax-video-arena": {
+    "selected": "balloon-timed",
+    "workflowSha256": "bebf4ff9649c1f4d24902ce0862f270eb1e7753bfb5d23be41c381222d1bfae9",
+    "totalUsd": 0.975,
+    "trials": [
+      {
+        "name": "balloon-start",
+        "models": [
+          {
+            "id": "n3",
+            "model": "grok-imagine-video-1.5-lite",
+            "costUsd": 0.1
+          },
+          {
+            "id": "n4",
+            "model": "heygen/heygen-video-1",
+            "costUsd": 0.1
+          },
+          {
+            "id": "n5",
+            "model": "minimax/h3-max-turbo",
+            "costUsd": 0.125
+          }
+        ],
+        "costUsd": 0.325,
+        "workflow": "grok-heygen-minimax-video-arena/trials/balloon-start/workflow.json",
+        "sha256": "4fe888c56a02719b1a49cd47b6f63aad39e05e7afa13c9aeca9ecf535cfc183d",
+        "outputs": [
+          {
+            "file": "grok-heygen-minimax-video-arena/trials/balloon-start/grok.mp4",
+            "sha256": "ec889387ef26e6427e208a555d2555f59e7db45f3ab9ca90209a3832c7df1e38",
+            "measurements": {
+              "frames": 121,
+              "startingPair": true,
+              "risePct": 33.49,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 3.4,
+              "stayedWithinEight": true,
+              "heldFrames": 121,
+              "releasedFrames": 84,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "b8a00ab1b6ff0b98d6a777eb95032feb79169499bae80c7f56a66dd88e944738"
+          },
+          {
+            "file": "grok-heygen-minimax-video-arena/trials/balloon-start/heygen.mp4",
+            "sha256": "95eb569b5785b44154bf2e5a3a4145d397eea5a5bf93fd6ca3c91e6d016117e0",
+            "measurements": {
+              "frames": 124,
+              "startingPair": true,
+              "risePct": 22.41,
+              "roseAtLeastQuarter": false,
+              "correctEnd": true,
+              "tetherDriftPct": 0.08,
+              "stayedWithinEight": true,
+              "heldFrames": 124,
+              "releasedFrames": 89,
+              "extraColorRegions": 4
+            },
+            "originalSha256": "06b1e85561c1e42359b411789303f3ef20cb1662e438144104d3c3bc7943cf43"
+          },
+          {
+            "file": "grok-heygen-minimax-video-arena/trials/balloon-start/minimax.mp4",
+            "sha256": "5e18a73a745e4a720925f0529188400585769b8541b4fd2bbb805f2c362a5983",
+            "measurements": {
+              "frames": 124,
+              "startingPair": true,
+              "risePct": 25.68,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 1.73,
+              "stayedWithinEight": true,
+              "heldFrames": 124,
+              "releasedFrames": 82,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "f8d6c4b62c257bb8b8bb8e283e7a9d2be751cbab9e5e745c9a0c6f791213ebbb"
+          }
+        ]
+      },
+      {
+        "name": "balloon-timed",
+        "models": [
+          {
+            "id": "n3",
+            "model": "grok-imagine-video-1.5-lite",
+            "costUsd": 0.1
+          },
+          {
+            "id": "n4",
+            "model": "heygen/heygen-video-1",
+            "costUsd": 0.1
+          },
+          {
+            "id": "n5",
+            "model": "minimax/h3-max-turbo",
+            "costUsd": 0.125
+          }
+        ],
+        "costUsd": 0.325,
+        "workflow": "../../../examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/workflow.json",
+        "sha256": "bebf4ff9649c1f4d24902ce0862f270eb1e7753bfb5d23be41c381222d1bfae9",
+        "outputs": [
+          {
+            "file": "../../../examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/grok.mp4",
+            "sha256": "2274e1851a0c1cbc90e2cbf1591b9c056149495a510e7e3830a24567c63f0541",
+            "measurements": {
+              "frames": 121,
+              "startingPair": true,
+              "risePct": 56.99,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 1.11,
+              "stayedWithinEight": true,
+              "heldFrames": 121,
+              "releasedFrames": 86,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "5c8e4da97c4f2851666f1bc70b1cb6b01067f6f49ab119dacd34a6d50b906519"
+          },
+          {
+            "file": "../../../examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/heygen.mp4",
+            "sha256": "4278b3a28c7d9e37ac6061a1653ae8e863ba133cc2d9edc954f54cc3807f6c54",
+            "measurements": {
+              "frames": 124,
+              "startingPair": true,
+              "risePct": 54.87,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 1.09,
+              "stayedWithinEight": true,
+              "heldFrames": 124,
+              "releasedFrames": 105,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "116992ed7e762888e10ad66361e556487717a28a85675f51a3b6df6349c34207"
+          },
+          {
+            "file": "../../../examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/minimax.mp4",
+            "sha256": "f44b99ca5fafc334714f228ad206849c1e3a056b2caaef985a7f35623cd69cba",
+            "measurements": {
+              "frames": 124,
+              "startingPair": false,
+              "risePct": 45.8,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 0.54,
+              "stayedWithinEight": true,
+              "heldFrames": 124,
+              "releasedFrames": 78,
+              "extraColorRegions": 64
+            },
+            "originalSha256": "22e90666076f5a619b2b5a8baff2e9df57e0c197857c879801836d434fb5ce9b"
+          }
+        ]
+      },
+      {
+        "name": "balloon-blue",
+        "models": [
+          {
+            "id": "n3",
+            "model": "grok-imagine-video-1.5-lite",
+            "costUsd": 0.1
+          },
+          {
+            "id": "n4",
+            "model": "heygen/heygen-video-1",
+            "costUsd": 0.1
+          },
+          {
+            "id": "n5",
+            "model": "minimax/h3-max-turbo",
+            "costUsd": 0.125
+          }
+        ],
+        "costUsd": 0.325,
+        "workflow": "grok-heygen-minimax-video-arena/trials/balloon-blue/workflow.json",
+        "sha256": "71ca761031a5c113e071b47d08520e44939469c2e7af1a173e04607a2b060ab4",
+        "outputs": [
+          {
+            "file": "grok-heygen-minimax-video-arena/trials/balloon-blue/grok.mp4",
+            "sha256": "605f0689df1f363ff55374db25b35395d4e32d70ad6f97942e1be33f095ee19f",
+            "measurements": {
+              "frames": 121,
+              "startingPair": true,
+              "risePct": 61.57,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 0.54,
+              "stayedWithinEight": true,
+              "heldFrames": 121,
+              "releasedFrames": 101,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "29bc069b464655501f94fc7e81be3e6e0ba4c2a4bf5ef63b470aaffdb853ebe9"
+          },
+          {
+            "file": "grok-heygen-minimax-video-arena/trials/balloon-blue/heygen.mp4",
+            "sha256": "6ea1a29567f3155583773163d5a3ba2ab2f34edfd89aec17fc8e064acfe33153",
+            "measurements": {
+              "frames": 124,
+              "startingPair": true,
+              "risePct": 57.01,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 1.0,
+              "stayedWithinEight": true,
+              "heldFrames": 124,
+              "releasedFrames": 103,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "9ad5c91ee648e9fbe84c488681df564f4515a68fd84c7a191fd95a90390412e6"
+          },
+          {
+            "file": "grok-heygen-minimax-video-arena/trials/balloon-blue/minimax.mp4",
+            "sha256": "0e76be852a1311c710fa52f3931bfb9b3c8b7dad76049a8cd21166a7d4159395",
+            "measurements": {
+              "frames": 124,
+              "startingPair": true,
+              "risePct": 49.06,
+              "roseAtLeastQuarter": true,
+              "correctEnd": true,
+              "tetherDriftPct": 0.65,
+              "stayedWithinEight": true,
+              "heldFrames": 124,
+              "releasedFrames": 75,
+              "extraColorRegions": 0
+            },
+            "originalSha256": "71e810e8a38ccd83625b3fb3cf22ad72c66e35babe2c5b4a0784a156cd26cc27"
+          }
+        ]
+      }
+    ]
+  },
+  "one-prompt-looping-gif": {
+    "selected": "fox-poses",
+    "workflowSha256": "ab47601aef0cef896efd32bec4f0d7f26acd940a9b76de0f098f1b46fc44c618",
+    "totalUsd": 0.6885,
+    "trials": [
+      {
+        "name": "fox-start",
+        "models": [
+          {
+            "id": "flare",
+            "model": "gpt-image-2.6-flare",
+            "costUsd": 0.114257
+          },
+          {
+            "id": "sunburst",
+            "model": "gpt-image-2.6-sunburst",
+            "costUsd": 0.114257
+          }
+        ],
+        "costUsd": 0.228514,
+        "workflow": "one-prompt-looping-gif/trials/fox-start/workflow.json",
+        "sha256": "867cd89c217c88164f5d1e34d2553c30c5902420d8fc852a60c0e6b69ecb2510",
+        "outputs": [
+          {
+            "file": "one-prompt-looping-gif/trials/fox-start/flare.gif",
+            "sha256": "e392163f0866354b13042dff0615600bb85f0035163417b3aa8e0737ae667b38",
+            "measurements": {
+              "frames": 7,
+              "loop": 0,
+              "delayMs": [
+                150,
+                150,
+                150,
+                150,
+                150,
+                150,
+                150
+              ],
+              "animalPixels": [
+                35107,
+                45708,
+                48705,
+                71506,
+                65014,
+                51554,
+                38071
+              ],
+              "doubled": true,
+              "bodyDriftPct": 0.38,
+              "stationary": true,
+              "medianStep": 18.326,
+              "boundary": 8.281,
+              "seamRatio": 0.452,
+              "gentleJoin": true
+            }
+          },
+          {
+            "file": "one-prompt-looping-gif/trials/fox-start/sunburst.gif",
+            "sha256": "2935d958e889ad639021905a2f08d5ee317943fb9fb4710a0598638d43b4565a",
+            "measurements": {
+              "frames": 7,
+              "loop": 0,
+              "delayMs": [
+                150,
+                150,
+                150,
+                150,
+                150,
+                150,
+                150
+              ],
+              "animalPixels": [
+                0,
+                17417,
+                35747,
+                48284,
+                47528,
+                47911,
+                14385
+              ],
+              "doubled": true,
+              "bodyDriftPct": 0.19,
+              "stationary": true,
+              "medianStep": 15.187,
+              "boundary": 11.771,
+              "seamRatio": 0.775,
+              "gentleJoin": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "fox-poses",
+        "models": [
+          {
+            "id": "flare",
+            "model": "gpt-image-2.6-flare",
+            "costUsd": 0.114971
+          },
+          {
+            "id": "sunburst",
+            "model": "gpt-image-2.6-sunburst",
+            "costUsd": 0.114971
+          }
+        ],
+        "costUsd": 0.229942,
+        "workflow": "../../../examples/gallery/one-prompt-looping-gif/2026-12-26/workflow.json",
+        "sha256": "ab47601aef0cef896efd32bec4f0d7f26acd940a9b76de0f098f1b46fc44c618",
+        "outputs": [
+          {
+            "file": "../../../examples/gallery/one-prompt-looping-gif/2026-12-26/flare.gif",
+            "sha256": "51187c6abfa9936f8ab02f2f7fcc67df65f7d3936764775d15c9b7130f71135c",
+            "measurements": {
+              "frames": 7,
+              "loop": 0,
+              "delayMs": [
+                150,
+                150,
+                150,
+                150,
+                150,
+                150,
+                150
+              ],
+              "animalPixels": [
+                0,
+                9047,
+                44460,
+                62610,
+                48763,
+                9579,
+                0
+              ],
+              "doubled": true,
+              "bodyDriftPct": 0.14,
+              "stationary": true,
+              "medianStep": 12.348,
+              "boundary": 5.233,
+              "seamRatio": 0.424,
+              "gentleJoin": true
+            }
+          },
+          {
+            "file": "../../../examples/gallery/one-prompt-looping-gif/2026-12-26/sunburst.gif",
+            "sha256": "ee8e1e82218cc94de91bde474d29c64d277248daffff745c1e6c68fe2dbc5daa",
+            "measurements": {
+              "frames": 7,
+              "loop": 0,
+              "delayMs": [
+                150,
+                150,
+                150,
+                150,
+                150,
+                150,
+                150
+              ],
+              "animalPixels": [
+                0,
+                11134,
+                53257,
+                92575,
+                52925,
+                10859,
+                0
+              ],
+              "doubled": true,
+              "bodyDriftPct": 0.16,
+              "stationary": true,
+              "medianStep": 15.644,
+              "boundary": 4.81,
+              "seamRatio": 0.307,
+              "gentleJoin": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "kitten-pot",
+        "models": [
+          {
+            "id": "flare",
+            "model": "gpt-image-2.6-flare",
+            "costUsd": 0.115022
+          },
+          {
+            "id": "sunburst",
+            "model": "gpt-image-2.6-sunburst",
+            "costUsd": 0.115022
+          }
+        ],
+        "costUsd": 0.230044,
+        "workflow": "one-prompt-looping-gif/trials/kitten-pot/workflow.json",
+        "sha256": "9fb37380ee263c42cce407a91ae82ebe54b714180b953d8b0f0fd08f76fd304b",
+        "outputs": [
+          {
+            "file": "one-prompt-looping-gif/trials/kitten-pot/flare.gif",
+            "sha256": "97f449cc73829bdd2074b82d4ac9163e3916594dd50757ca6ded2a63984df010",
+            "measurements": {
+              "frames": 7,
+              "loop": 0,
+              "delayMs": [
+                150,
+                150,
+                150,
+                150,
+                150,
+                150,
+                150
+              ],
+              "animalPixels": [
+                0,
+                18273,
+                52640,
+                69674,
+                57775,
+                12262,
+                0
+              ],
+              "doubled": true,
+              "bodyDriftPct": 0.23,
+              "stationary": true,
+              "medianStep": 15.879,
+              "boundary": 5.428,
+              "seamRatio": 0.342,
+              "gentleJoin": true
+            }
+          },
+          {
+            "file": "one-prompt-looping-gif/trials/kitten-pot/sunburst.gif",
+            "sha256": "c196b044f9d1d8175b4070d16e7a6db77abb81b5c2f8b5052e17de126c146717",
+            "measurements": {
+              "frames": 7,
+              "loop": 0,
+              "delayMs": [
+                150,
+                150,
+                150,
+                150,
+                150,
+                150,
+                150
+              ],
+              "animalPixels": [
+                0,
+                10351,
+                66929,
+                97938,
+                64661,
+                9193,
+                0
+              ],
+              "doubled": true,
+              "bodyDriftPct": 0.59,
+              "stationary": true,
+              "medianStep": 13.99,
+              "boundary": 4.117,
+              "seamRatio": 0.294,
+              "gentleJoin": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

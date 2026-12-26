@@ -10,9 +10,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
-import { beforeRunning } from "./lib/workflow-catalog.mjs";
+import { beforeRunning, displayedSamples as samples } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
-import { previousGallery } from "./lib/earlier-guides.mjs";
+import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -173,12 +173,11 @@ if (upstream) {
   assert.deepEqual(readdirSync(upstream).filter(name => name.endsWith(".json")).sort(), expected);
   sync(join(LIB, "catalog.json"), JSON.stringify(source, null, 2) + "\n");
 }
-// The 16 unlisted downloads keep their original paths for existing bookmarks.
+// Unlisted downloads keep their original paths for existing bookmarks.
 // For a replaced workflow only its new digest may be fetched by name. An old
 // file or portable share gets its own instructions and charge warning.
-const previous = json(join(ROOT, "scripts/fixtures/previous-library.json"));
 for (const [slug, saved] of Object.entries(previous)) {
-  const { digest, first, also, edit, worked, archived } = saved;
+  const { digest, first, also, edit, worked, archived, recipeRef } = saved;
   assert(validSlug(slug) && library.has(slug) === !archived, slug + " review the previous version");
   assert(/^[0-9a-f]{64}$/.test(digest) && !exampleLinks[digest], slug + " invalid or repeated digest");
   if (archived) {
@@ -186,7 +185,7 @@ for (const [slug, saved] of Object.entries(previous)) {
     assert.equal(sha(JSON.stringify(graph)), digest, slug + " archived download changed");
     for (const id of [first, ...(also || [])]) assert(graph.nodes.some(n => n.id === id), slug + " missing input " + id);
   }
-  exampleLinks[digest] = { kind: archived ? "library" : "previous", slug, previous: true,
+  exampleLinks[digest] = { kind: archived ? "library" : "previous", slug, previous: true, recipeRef,
     first, also, earlierFirst: first, edit, worked, caution: beforeRunning(saved) };
 }
 if (existsSync(LIB)) {
@@ -196,7 +195,6 @@ if (existsSync(LIB)) {
   }
 }
 
-const samples = json(join(EX, "gallery", "samples.json"));
 const bySlug = new Map(samples.map(s => [s.slug, s]));
 const cards = json(join(EX, "cards.json"));
 assert.deepEqual(Object.keys(alternateEdits).sort(), samples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
@@ -284,9 +282,10 @@ function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;
 }
+assert.equal(previousGallery.size, 10, 'Keep all earlier gallery downloads and their instructions');
 // Match retained downloads by the parsed graph, so a share link with
 // different whitespace gets the same guidance. Never resolve these by name.
-for (const [name, { graph, copy }] of previousGallery) {
+for (const [name, { graph, copy, previous: sharedRecipe }] of previousGallery) {
   const [slug, id] = name.split("--");
   checkGraph(slug, graph, copy);
   const first = graph.nodes.find(n => n.id === copy.first);
@@ -294,7 +293,13 @@ for (const [name, { graph, copy }] of previousGallery) {
   const prefix = id ? "" : "Start with " + first.name + ". ";
   assert.equal(note?.fields.text, [copy.title, copy.task, prefix + copy.check].join("\n\n"), name + " changed earlier guidance");
   assert(copy.edit?.trim(), name + " missing original edit");
-  remember(sha(JSON.stringify(graph)), { slug, ...copy });
+  const key = sha(JSON.stringify(graph));
+  if (sharedRecipe) {
+    const registered = exampleLinks[key];
+    assert(registered?.kind === "previous" && registered.slug === name, name + " shared download lost its recipe");
+  } else {
+    remember(key, { slug, ...copy });
+  }
 }
 for (const [slug, saved] of Object.entries(earlier.library)) {
   const predecessor = previous[slug]?.digest;

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Fireflies · Conway’s Life</title>
+<style>
+:root { color-scheme:dark; --sky:#101a22; --line:#334654; --leaf:#d8ff76; --mint:#79efe0; --fog:#abc2ca }
+* { box-sizing:border-box }
+body { margin:0; padding:clamp(18px,4vw,64px); font:16px/1.45 system-ui,sans-serif; color:#f5faf7; background:var(--sky) }
+main { margin:auto; max-width:1010px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(270px,1fr); gap:clamp(18px,5vw,64px); align-items:center }
+header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:1rem }
+h1 { font-size:clamp(30px,4vw,46px); letter-spacing:-.06em; margin:0 }
+code { white-space:nowrap }
+h2 { font-size:22px; margin: 0 0 10px }
+small, p { color:var(--fog) }
+p { margin:0 0 16px; font-size:15px }
+small { font: 13px ui-monospace,monospace }
+canvas { cursor:crosshair; display:block; width:100%; max-width:60vh; aspect-ratio:1; margin:auto; border-radius:12px; background:#0a1014 }
+.controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+.stats { justify-content:space-between; font-variant-numeric:tabular-nums; padding-top:10px; font-size:14px }
+#alive { color:var(--leaf) }
+#new { color:var(--mint) }
+button,textarea,select { font:inherit; color:inherit; background:#1c2b35; border:1px solid var(--line); border-radius:9px; padding:.55em .9em }
+button { cursor:pointer; font-weight:600 }
+button:hover,select:hover { background:var(--line) }
+button:disabled { opacity:.5; cursor:default }
+.primary { background:var(--leaf); color:#17251c; border:1px solid transparent }
+.primary:hover { background:#f3ffa8 }
+textarea { display:block; width:100%; resize:vertical; height:12em; margin:12px 0; white-space:pre; font:15px/1.35 ui-monospace,monospace; background:#09151c }
+input { accent-color:var(--leaf); width:100%; height:30px; margin:6px 0 10px; cursor:pointer }
+#play { min-width:88px }
+#notice { margin:10px 0; font-size:14px; color:var(--mint); min-height:1.5em }
+#notice.error { color:#ffad99 }
+aside { border-top:1px solid var(--line); padding-top:16px }
+:focus-visible { outline:3px solid var(--mint); outline-offset:3px }
+@media(max-width:750px) {
+  main { grid-template-columns:minmax(0,1fr); max-width:520px }
+  .controls { gap:5px; font-size:14px }
+  button,select { padding:.65em .75em }
+  select { max-width:72px }
+  #play { min-width:70px }
+}
+@media(max-width:355px) {
+  .controls button,.controls select { padding:.6em .5em }
+  #play { min-width:62px }
+  #speed { max-width:64px }
+}
+</style>
+<main>
+  <section aria-label="Playback">
+    <header><h1>Fireflies</h1><small>Conway’s Life</small></header>
+    <canvas width="750" height="750" aria-label="25 by 25 board. Lime cells survived and turquoise cells just appeared."></canvas>
+    <div class="controls stats">
+      <strong id="turn"></strong><span id="alive"></span><span id="new"></span>
+    </div>
+    <input type="range" aria-label="Generation" id="scrub" min="0" max="64" value="0">
+    <div class="controls">
+      <button id="play" class="primary">Play</button>
+      <button id="back" aria-label="Previous generation">−1</button>
+      <button id="step" aria-label="Next generation">+1</button>
+      <button id="start">Reset</button>
+      <select id="speed" aria-label="Playback speed">
+        <option value="2">2 fps</option>
+        <option value="5">5 fps</option>
+        <option value="8" selected>8 fps</option>
+        <option value="15">15 fps</option>
+      </select>
+    </div>
+    <p style="margin:10px 0 0">Tap a cell to flip it and start over from that turn.</p>
+  </section>
+  <section aria-label="Seed editor">
+    <h2>Start a new swarm</h2>
+    <p>Pick a scene or paste the full seed from Nanoodle. Stars mark live cells. Try replacing a star with a dot to break the middle ring.</p>
+    <div class="controls">
+      <button id="pinwheel">Pinwheel</button>
+      <button id="acorn">Acorn</button>
+    </div>
+    <textarea id="seed" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Life seed" maxlength="8192"></textarea>
+    <div class="controls">
+      <button class="primary" id="load">Play seed</button>
+      <button id="selectText">Select seed</button>
+      <button id="undo" disabled>Undo flip</button>
+    </div>
+    <div id="notice" role="status"></div>
+    <aside>
+      <p>A live cell survives with two or three neighbors. An empty cell comes alive with exactly three. All cells change together. Beyond this 25 × 25 board, all cells stay empty.</p>
+      <p>Each <code>#P x y</code> sets a block’s top left corner. The center is <code>0 0</code>. Positive coordinates go right and down. The replay starts over after turn 64.</p>
+      <small>Offline · No uploads or model calls</small>
+    </aside>
+  </section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const samples = {
+  pinwheel: `#Life 1.05
+#N
+#P -1 -1
+***
+*.*
+***
+#P -7 -10
+.*.
+..*
+***
+#P 8 -7
+*..
+*.*
+**.
+#P 5 8
+***
+*..
+.*.
+#P -10 5
+.**
+*.*
+..*`,
+  acorn: `#Life 1.05
+#N
+#P -3 -1
+.*.....
+...*...
+**..***
+#P -8 -7
+***
+#P 6 -7
+***
+#P -8 7
+***
+#P 6 7
+***`
+};
+const board = document.querySelector('canvas').getContext('2d');
+const N = 25, mid = 12, last = 64;
+const seed = byId('seed'), notice = byId('notice'), scrub = byId('scrub');
+let frames = [], time = 0, timer = null, previous = null, loaded = "";
+function parse(text) {
+  const lines = text.trim().split(/\r?\n/).map(line => line.replace(/^[ \t]+|[ \t]+$/g, ''));
+  if (text.length > 8192 || lines[0] !== '#Life 1.05' || lines[1] !== '#N')
+    throw Error('Paste a seed starting with #Life 1.05 and #N on separate lines.');
+  const cells = new Uint8Array(N*N);
+  let x, y, width;
+  for (const line of lines.slice(2)) {
+    const p = /^#P (-?[0-9]{1,2}) (-?[0-9]{1,2})$/.exec(line);
+    if (p) {
+      if (width === 0) throw Error('Add cells after each #P line.');
+      x = mid + Number(p[1]);
+      y = mid + Number(p[2]);
+      width = 0;
+      continue;
+    }
+    if (width === undefined || !/^[.*]{1,25}$/.test(line))
+      throw Error('Use #P x y followed by rows of stars and dots.');
+    if (width && width !== line.length) throw Error('Use equal row lengths within each block.');
+    width = line.length;
+    if (y < 0 || y >= N || x < 0 || x+width > N)
+      throw Error('Keep the whole block between −12 and 12 on each axis.');
+    for (let i=0; i<width; i++) if (line[i] === '*') cells[y*N+x+i] = 1;
+    y++;
+  }
+  if (!width || !cells.includes(1)) throw Error('Add at least one live cell and fill the last block.');
+  return cells;
+}
+function next(cells) {
+  const result = new Uint8Array(N*N);
+  for (let y=0; y<N; y++) for (let x=0; x<N; x++) {
+    const i = y*N+x;
+    let neighbors = -cells[i];
+    for (let row=Math.max(0,y-1); row<=Math.min(N-1,y+1); row++)
+      for (let col=Math.max(0,x-1); col<=Math.min(N-1,x+1); col++)
+        neighbors += cells[row*N+col];
+    result[i] = Number(neighbors === 3 || (cells[i] && neighbors === 2));
+  }
+  return result;
+}
+function draw(t) {
+  time = t;
+  const cells = frames[t], before = frames[Math.max(0,t-1)];
+  let alive = 0, born = 0;
+  board.clearRect(0,0,750,750);
+  for (let i=0; i<N*N; i++) {
+    const x = (i%N)*30+15, y = Math.floor(i/N)*30+15;
+    const fresh = cells[i] && !before[i];
+    if (cells[i]) alive++;
+    if (fresh) born++;
+    board.fillStyle = cells[i] ? (fresh ? '#79efe0' : '#d8ff76') : '#233845';
+    board.beginPath();
+    board.arc(x,y,cells[i] ? 12 : 2,0,Math.PI*2);
+    board.fill();
+  }
+  byId('turn').textContent = 'Turn '+time+' / '+last;
+  byId('alive').textContent = alive+' alive';
+  byId('new').textContent = born+' new';
+  scrub.value = t;
+  byId('back').disabled = t === 0;
+  byId('step').disabled = t === last;
+}
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  byId('play').textContent = 'Play';
+}
+function play() {
+  pause();
+  byId('play').textContent = 'Pause';
+  timer = setInterval(() => draw(time === last ? 0 : time+1), 1000/Number(byId('speed').value));
+}
+function load(text, autoplay=true, history=null) {
+  pause();
+  try {
+    frames = [parse(text)];
+  } catch (error) {
+    notice.className = 'error';
+    notice.textContent = error.message+' Previous replay retained.';
+    return;
+  }
+  for (let t=1; t<=last; t++) frames.push(next(frames[t-1]));
+  seed.value = loaded = text;
+  previous = history;
+  byId('undo').disabled = previous === null;
+  seed.scrollTop = 0;
+  notice.className = '';
+  notice.textContent = 'Loaded '+frames[0].reduce((sum, bit) => sum+bit, 0)+' live cells at turn 0.';
+  draw(0);
+  if (autoplay) play();
+}
+board.canvas.onclick = e => {
+  if (seed.value !== loaded) {
+    notice.textContent = "Play your edited seed before flipping cells.";
+    return;
+  }
+  const box = board.canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX-box.left)*N/box.width);
+  const y = Math.floor((e.clientY-box.top)*N/box.height);
+  if (x < 0 || y < 0 || x >= N || y >= N) return;
+  const edited = frames[time].slice();
+  edited[y*N+x] ^= 1;
+  const lines = ['#Life 1.05', '#N', '#P -12 -12'];
+  for (let i=0; i<N*N; i+=N) lines.push(Array.from(edited.slice(i,i+N), b=>b?'*':'.').join(''));
+  load(lines.join('\n'), timer !== null, { text:loaded, t:time });
+};
+byId('undo').onclick = () => {
+  if (!previous) return;
+  const save = previous;
+  load(save.text, false);
+  draw(save.t);
+};
+byId('play').onclick = () => timer === null ? play() : pause();
+byId('back').onclick = () => { pause(); draw(Math.max(0,time-1)); };
+byId('step').onclick = () => { pause(); draw(Math.min(last,time+1)); };
+byId('start').onclick = () => { pause(); draw(0); };
+byId('speed').onchange = () => { if (timer !== null) play(); };
+scrub.oninput = () => { pause(); draw(Number(scrub.value)); };
+for (const name of Object.keys(samples)) byId(name).onclick = () => load(samples[name]);
+byId('load').onclick = () => load(seed.value);
+byId('selectText').onclick = () => { seed.focus(); seed.select(); };
+seed.oninput = () => { byId('undo').disabled = true; notice.className = ''; notice.textContent = 'Press Play seed to apply your edits.'; };
+load(samples.pinwheel, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+</script>
+</html>

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Night Mail · A knight puzzle</title>
+<style>
+:root { color-scheme:dark; --paper:#fff3d9; --sky:#102235; --soft:#b7ccdc; --line:#3b5066; --gold:#ffcb76; --sea:#6be0d1 }
+* { box-sizing:border-box }
+body { margin:0; color:var(--paper); background:radial-gradient(ellipse at 12% -16%,#244c61,transparent 67%),var(--sky); min-height:100vh; font:16px/1.45 system-ui,sans-serif }
+main { width:min(994px,94vw); margin:auto; padding:clamp(18px,3vw,42px) 0 }
+header,.flex { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+header { justify-content:space-between; margin-bottom:clamp(18px,3vw,32px) }
+h1 { display:flex; gap:14px; align-items:center; margin:0; font:bold italic clamp(36px,5vw,58px)/1 Georgia,serif; letter-spacing:-.05em }
+h1 svg { width:1.08em; height:1.08em }
+p { margin:0 0 14px; color:var(--soft) }
+button,select,input,textarea { font:inherit; color:inherit; border:1px solid var(--line); background:#1c3248; border-radius:10px; padding:10px 14px; min-height:42px }
+select,button,summary { cursor:pointer; font-weight:600 }
+button:disabled { opacity:.45; cursor:default }
+button:not(.square):enabled:hover,select:hover { border-color:var(--paper) }
+:focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+button.primary { background:var(--gold); border-color:transparent; color:#1b2a3b }
+button[aria-pressed="true"] { background:var(--sea); color:#152435 }
+.game { display:grid; grid-template-columns:1.24fr 1fr; gap:clamp(25px,4vw,58px); align-items:start }
+#boardWrap { padding:5px; background:#102132; border:1px solid #55758a; border-radius:16px; box-shadow:0 18px 40px #0003 }
+#board { position:relative; display:grid; grid-template-columns:repeat(6,1fr); grid-template-rows:repeat(6,1fr); overflow:hidden; border-radius:10px; aspect-ratio:1; background:#1a3649 }
+.square { position:relative; padding:0; min-height:0; display:grid; align-items:center; justify-items:center; border:none; border-radius:0; background:#5a7990; aspect-ratio:1; touch-action:manipulation }
+.square.dark { background:#36576d }
+.square:hover { box-shadow:inset 0 0 0 3px #fff8 }
+.square:focus-visible { outline-offset:-4px; z-index:4 }
+.square b { font:600 clamp(10px,1.15vw,13px)/1 ui-monospace,monospace; position:absolute; z-index:3; top:5px; left:5px; text-shadow:0 1px 3px #123; color:#fff }
+.square svg { position:relative; z-index:2; width:76%; height:76%; margin-top:8%; filter:drop-shadow(0 3px 1px #0c28395c) }
+.square.hint::after { content:""; position:absolute; width:44%; aspect-ratio:1; border-radius:50%; border:3px solid var(--sea); box-shadow:0 0 0 2px #142c4380 }
+.square.post.hint::after { width:78%; border-style:dashed }
+.square.here { background:#936538 }
+#track { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1 }
+#trip { font-size:clamp(23px,2.6vw,31px); font-weight:750; letter-spacing:-.035em; display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin:0 0 4px }
+#count { color:var(--gold); font-size:19px; letter-spacing:-.02em }
+#blocks { font-size:15px }
+#history,.journey { font:600 16px/1.6 ui-monospace,monospace; overflow-wrap:anywhere; padding:10px 12px; border-radius:9px; background:#091c2f; color:var(--paper); margin:12px 0 }
+#history { max-height:7.4em; overflow:auto }
+#status,#outcome { color:var(--sea); min-height:1.5em; margin-top:12px }
+#status.error,#outcome.error { color:#ffb8a7 }
+details { border-top:1px solid var(--line); padding:14px 0 0; margin-top:15px }
+summary { color:var(--paper); font-size:17px; margin:0 0 12px }
+label { display:block; font-weight:600; font-size:14px; margin-top:12px }
+input,textarea { display:block; background:#091c2f; color:var(--paper); font:16px/1.4 ui-monospace,monospace; padding:8px; margin-top:5px; width:100% }
+textarea { resize:vertical; min-height:78px }
+.fields { display:grid; grid-template-columns:1.4fr 1fr; align-items:start; gap:12px }
+.fields button { margin:9px 0 0; width:100%; padding:8px; font-size:14px }
+.desc { font-size:14px }
+#compare { display:none }
+#compare.show { display:block }
+#compare button { font-size:14px }
+#routeText { color:var(--gold) }
+footer { font-size:13px; color:#b0c5d6; margin:22px auto; text-align:center }
+@media(max-width:815px) {
+  main { max-width:536px }
+  .game { grid-template-columns:minmax(0,1fr); gap:20px }
+  header { gap:14px; justify-content:space-between }
+  button,select { font-size:14px; padding:9px 11px }
+  .flex { gap:7px }
+  .square b { top:4px; left:4px; font-size:clamp(10px,2.6vw,13px) }
+}
+@media(max-width:400px) {
+  .square b { top:3px; left:3px; font-size:9px }
+  .fields { grid-template-columns:1.4fr 1fr; gap:7px }
+  header { margin-bottom:12px }
+  #count { font-size:17px }
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="horse" viewBox="0 0 80 80">
+    <path d="M13 70V64L20 61Q16 39 39 31L46 18L46 7L54 12L62 8L60 24L71 40L65 49L55 48L46 41L42 49Q47 58 54 61L60 64V70Z" fill="#fff3d7" stroke="#152d40" stroke-width="3.3" stroke-linejoin="round"/>
+    <path d="M43 22Q17 25 9 54L19 51Q24 34 40 30Z" fill="#deb87b" stroke="#152d40" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="54" cy="29" r="2.8" fill="#142b40"/>
+    <path d="M55 46L65 33M17 63H55M23 67H50" stroke="#183043" stroke-width="2.8" fill="none"/>
+    <g transform="rotate(-14 28 47)" stroke="#6e342f" stroke-width="2.2" stroke-linejoin="round"><rect x="9" y="38" width="33" height="22" rx="3" fill="#ffcb76"/><path d="M10 40L26 51L41 40" fill="none"/><circle cx="26" cy="50" r="3.5" fill="#e4503f"/></g>
+  </symbol>
+  <symbol id="pines" viewBox="0 0 80 80">
+    <path d="M23 56V67M52 56V67" stroke="#122f36" stroke-width="7"/>
+    <path d="M22 19L10 39H15L4 57H40L29 40H34Z" fill="#31857c" stroke="#12323a" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M49 6L34 29H40L28 44H36L22 60H75L61 44H68L57 29H64Z" fill="#12534f" stroke="#112f37" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M48 11L39 26L48 23L55 26L48 11ZM22 23L14 36L23 33L30 36Z" fill="#bbdfdb"/>
+    <path d="M39 40L47 36M33 55L47 48" stroke="#3b9680" stroke-width="3.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="mail" viewBox="0 0 80 80">
+    <path d="M17 66H65M41 51V66" stroke="#193143" stroke-width="8"/>
+    <path d="M13 52V33Q13 18 29 18H53Q68 18 68 33V52Z" fill="#ff785e" stroke="#262f42" stroke-width="3.5"/>
+    <path d="M13 52V33Q13 18 29 18Q44 18 44 33V52Z" fill="#ba3b39" stroke="#262f42" stroke-width="3"/>
+    <path d="M20 33H37" stroke="#271f2c" stroke-width="5" stroke-linecap="round"/>
+    <path d="M55 37V8H70V17H56" fill="#ffcb76" stroke="#233144" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="55" cy="37" r="4" fill="#ffdc8c"/>
+    <path d="M6 7V20M0 13H12" stroke="#fff1c9" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+</defs>
+</svg>
+<main>
+<header>
+  <h1><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M48 48A25 25 0 0 1 26 6A26 26 0 1 0 58 39Q54 46 48 48" fill="#ffce79"/><path d="M44 6L47 16L57 19L47 22L44 32L41 22L31 19L41 16ZM29 29L31 34L36 36L31 38L29 43L27 38L22 36L27 34Z" fill="#fff0ca"/></svg>Night Mail</h1>
+  <div class="flex">
+    <select id="course" aria-label="Delivery route"><option value="pine">Pine Pass</option><option value="island">Island Post</option><option value="lantern">Lantern Hill</option><option disabled value="custom">Custom route</option></select>
+    <button id="shuffle">New route</button>
+  </div>
+</header>
+<div class="game">
+  <div id="boardWrap"><div id="board" role="group" aria-label="Knight puzzle. Arrow keys move focus, Enter jumps."></div></div>
+  <section>
+    <h2 id="trip"><span id="ends"></span><span id="count"></span></h2>
+    <p id="blocks"></p>
+    <p>Deliver the letter to the red postbox. Jump two squares along one axis and one along the other. Fly over pines, but never land on them.</p>
+    <div class="flex">
+      <button id="hint" aria-pressed="false">Spot jumps</button>
+      <button id="undo" disabled>Undo</button>
+      <button id="reset">Restart</button>
+    </div>
+    <div id="history"></div>
+    <p id="status" role="status"></p>
+    <div class="flex">
+      <button class="primary" id="reveal" disabled>Compare routes</button>
+    </div>
+    <aside id="compare">
+      <p id="outcome" role="status"></p>
+      <div class="flex">
+        <button id="mine" aria-pressed="false">My opening</button>
+        <button id="fast" aria-pressed="false">Fastest</button>
+        <button id="close">Back to play</button>
+      </div>
+      <div id="routeText" class="journey"></div>
+    </aside>
+    <details id="lab">
+      <summary>Check a Nanoodle reply or set a route</summary>
+      <p class="desc">Copy the two inputs from the graph. Use NONE for an empty blocked list. Select Load board to play, or paste the four lines from Compare both routes to check them.</p>
+      <div class="fields">
+        <label>Delivery route<textarea id="spec" rows="3" maxlength="280" autocomplete="off" spellcheck="false"></textarea></label>
+        <div><label>Your first jump<input id="pick" maxlength="2" spellcheck="false" autocomplete="off"></label>
+        <button id="apply">Load board</button></div>
+      </div>
+      <label>Model reply<textarea id="reply" rows="4" maxlength="1200" placeholder="OPEN …&#10;YOU …&#10;BEST …&#10;EXTRA …" spellcheck="false"></textarea></label>
+      <div class="flex" style="margin-top:12px">
+        <button class="primary" id="check">Check reply</button>
+        <button id="sample">Try saved reply</button>
+        <button id="mistake">Find a mistake</button>
+      </div>
+      <p id="report" class="desc" role="status" style="margin:10px 0 0"></p>
+    </details>
+  </section>
+</div>
+<footer>6 × 6 knight puzzle · Works offline · No uploads</footer>
+</main>
+<script>
+'use strict';
+const samples = {"pine": {"course": {"start": "A2", "finish": "F6", "blocked": ["B4", "E4"], "first": "C1"}, "reply": "OPEN C1 C3\nYOU 5 A2 C1 D3 F4 D5 F6\nBEST 3 A2 C3 D5 F6\nEXTRA 2"}, "island": {"course": {"start": "F5", "finish": "B1", "blocked": ["C3", "D2", "E2"], "first": "E3"}, "reply": "OPEN D4 D6 E3\nYOU 4 F5 E3 C2 A3 B1\nBEST 4 F5 E3 C2 A3 B1\nEXTRA 0"}, "lantern": {"course": {"start": "B2", "finish": "E5", "blocked": ["D3", "F3", "C6"], "first": "D1"}, "reply": "OPEN D1 C4 A4\nYOU 4 B2 D1 E3 C4 E5\nBEST 2 B2 C4 E5\nEXTRA 2"}};
+const miscount = "OPEN D4 D6 E3\nYOU 3 F5 E3 C2 A3 B1\nBEST 4 F5 D4 C2 A3 B1\nEXTRA -1";
+const $ = id => document.getElementById(id);
+const files = 'ABCDEF';
+const squares = Array.from({length:36}, (_,i) => files[i%6] + (6-Math.floor(i/6)));
+const file = s => files.indexOf(s[0]);
+const rank = s => Number(s[1]);
+const steps = [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+const count = n => n + (n===1 ? ' jump' : ' jumps');
+const unit = s => squares.includes(s);
+const ns = 'http://www.w3.org/2000/svg';
+
+function moves(c, s) {
+  const choices = [];
+  for (const [dx,dy] of steps) {
+    const x=file(s)+dx, y=rank(s)+dy;
+    if (x>=0 && x<6 && y>=1 && y<=6 && !c.blocked.includes(files[x]+y))
+      choices.push(files[x]+y);
+  }
+  return choices;
+}
+function shortest(c, start) {
+  const queue=[[start]], seen=new Set([start]);
+  for (const route of queue) {
+    const here=route.at(-1);
+    if (here===c.finish) return route;
+    for (const next of moves(c,here)) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      queue.push([...route,next]);
+    }
+  }
+  return null;
+}
+function solve(c) {
+  const openings=moves(c,c.start).sort();
+  const best=shortest(c,c.start);
+  const legal=openings.includes(c.first);
+  const tail=legal && shortest(c,c.first);
+  const mine=tail ? [c.start,...tail] : null;
+  return {openings,best,mine,legal,extra:mine ? String(mine.length-best.length) : '-'};
+}
+function readCourse() {
+  const match=$('spec').value.trim().toUpperCase().match(/^START\s+([A-F][1-6])\s+FINISH\s+([A-F][1-6])\s+BLOCKED\s+(NONE|[A-F][1-6](?:\s+[A-F][1-6])*)$/);
+  if (!match) throw Error('Use Start, Finish and Blocked on three lines with squares A1 through F6.');
+  const [,start,finish,barriers]=match;
+  const blocked=barriers==='NONE' ? [] : [...new Set(barriers.split(/\s+/))];
+  if (finish===start || blocked.includes(start) || blocked.includes(finish))
+    throw Error('Choose two different, unblocked endpoints.');
+  return {start,finish,blocked,first:$('pick').value.trim().toUpperCase()};
+}
+function grade(c,reply) {
+  const key=solve(c);
+  const rows=reply.trim().split(/\r?\n/).map(line=>line.trim().split(/\s+/));
+  if (rows.length!==4 || !['OPEN','YOU','BEST','EXTRA'].every((s,i)=>rows[i][0]===s))
+    throw Error('Paste four plain lines beginning OPEN, YOU, BEST and EXTRA.');
+  const misses=[];
+  const want=(pass,what)=>{ if (!pass) misses.push(what); };
+  const text=rows[0].slice(1).sort().join(' ');
+  want(text===(key.openings.join(' ') || 'NONE'),'opening squares');
+  for (const [i,id] of [[1,'mine'],[2,'best']]) {
+    const [name,n,...path]=rows[i];
+    if (!key[id]) {
+      const ok=!path.length && n===(i===1 && !key.legal ? 'ILLEGAL' : 'NONE');
+      want(ok,name+' status');
+      want(ok,name+' missing route');
+      continue;
+    }
+    const legal=path.length>=2 && path[0]===c.start && path.at(-1)===c.finish
+      && (i===2 || path[1]===c.first)
+      && path.every((p,j)=>unit(p) && (!j || moves(c,path[j-1]).includes(p)));
+    want(legal,name+' route');
+    want(legal && n===String(path.length-1) && path.length===key[id].length,name+' shortest count');
+    if (legal) key[id]=path;
+  }
+  want(rows[3].length===2 && rows[3][1]===key.extra,'extra jumps');
+  return {misses,key};
+}
+let course, path, show=false, preview=null, displayed='mine', focusSquare;
+const cells = new Map();
+for (const s of squares) {
+  const b=document.createElement('button');
+  b.className='square';
+  b.dataset.square=s;
+  b.title=s;
+  b.onclick=()=>jump(s);
+  b.onkeydown=e=>{
+    const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+    if (!move) return;
+    e.preventDefault();
+    const target=files[file(s)+move[0]] + String(rank(s)+move[1]);
+    if (!cells.has(target)) return;
+    b.tabIndex=-1;
+    focusSquare=target;
+    cells.get(target).tabIndex=0;
+    cells.get(target).focus();
+  };
+  cells.set(s,b);
+  $('board').append(b);
+}
+const track=document.createElementNS(ns,'svg');
+track.id='track';
+track.setAttribute('viewBox','0 0 600 600');
+track.setAttribute('aria-hidden','true');
+$('board').append(track);
+function drawTrack(route) {
+  track.replaceChildren();
+  const points=route.map(s=>(50+file(s)*100)+','+(650-100*rank(s))).join(' ');
+  for (const [color,w] of [['#162636',8],['#ffdc8c',4]]) {
+    const trail=document.createElementNS(ns,'polyline');
+    trail.setAttribute('points',points);
+    trail.setAttribute('fill','none');
+    trail.setAttribute('stroke',color);
+    trail.setAttribute('stroke-width',w);
+    trail.setAttribute('stroke-linejoin','round');
+    trail.setAttribute('stroke-linecap','round');
+    if (w===4) trail.setAttribute('stroke-dasharray','6 11');
+    track.append(trail);
+  }
+  // The small waypoints are landings. A knight may cross a blocked square.
+  for (const s of new Set(route.slice(1,-1))) {
+    const mark=document.createElementNS(ns,'circle');
+    mark.setAttribute('cx',50+file(s)*100);
+    mark.setAttribute('cy',650-100*rank(s));
+    mark.setAttribute('r',10);
+    mark.setAttribute('fill','#ffdc8c');
+    mark.setAttribute('stroke','#142739');
+    mark.setAttribute('stroke-width',4);
+    track.append(mark);
+  }
+}
+function symbol(name) {
+  const icon=document.createElementNS(ns,'svg');
+  icon.setAttribute('viewBox','0 0 80 80');
+  icon.setAttribute('aria-hidden','true');
+  const sprite=document.createElementNS(ns,'use');
+  sprite.setAttribute('href','#'+name);
+  icon.append(sprite);
+  return icon;
+}
+function status(message,error=false) {
+  $('status').textContent=message;
+  $('status').classList.toggle('error',error);
+}
+function paint() {
+  const here=path.at(-1);
+  const done=here===course.finish;
+  const route=preview?.[displayed] || path;
+  const horse=preview ? course.start : here;
+  const jumps=moves(course,here);
+  for (const [s,b] of cells) {
+    const icon=s===horse ? 'horse' : course.blocked.includes(s) ? 'pines' : s===course.finish ? 'mail' : '';
+    const hint=show && !preview && !done && jumps.includes(s);
+    b.className='square' + ((file(s)+rank(s))%2 ? ' dark' : '')
+        + (hint ? ' hint' : '') + (icon==='mail' ? ' post' : '') + (icon==='horse' ? ' here' : '');
+    const label=document.createElement('b');
+    label.textContent=s;
+    b.replaceChildren(label);
+    if (icon) b.append(symbol(icon));
+    b.tabIndex=s===focusSquare ? 0 : -1;
+    b.setAttribute('aria-label',[s,icon==='horse'?'knight':icon==='pines'?'blocked':'',
+      s===course.start?'start':'', s===course.finish?'postbox':'',hint?'possible jump':''].filter(Boolean).join(', '));
+  }
+  drawTrack(route);
+  $('ends').textContent=course.start+' → '+course.finish;
+  $('blocks').textContent='Blocked squares · '+(course.blocked.join('  ') || 'None');
+  $('count').textContent=count(route.length-1);
+  $('history').textContent=path.join(' → ');
+  $('history').scrollTop=$('history').scrollHeight;
+  $('history').hidden=!!preview;
+  $('hint').setAttribute('aria-pressed',String(show));
+  $('hint').disabled=!!preview || done;
+  $('hint').textContent=show ? 'Hide jumps' : 'Spot jumps';
+  $('undo').disabled=!!preview || path.length===1;
+  $('reveal').disabled=path.length===1;
+  $('reveal').hidden=!!preview;
+  $('compare').classList.toggle('show',!!preview);
+  if (preview) {
+    status(preview.mode);
+    $('outcome').textContent=preview.mine ?
+      (preview.extra==='0' ? 'This opening can tie the fastest route.' : 'That opening costs '+count(Number(preview.extra))+' extra.') +
+      ' Best possible · '+count(preview.best.length-1)+'.' :
+      (preview.best ? 'That opening is illegal. Here is a fastest route.' : 'The postbox is unreachable.');
+    $('mine').disabled=!preview.mine;
+    $('fast').disabled=!preview.best;
+    for(const id of ['mine','fast']) $(id).setAttribute('aria-pressed',String(id===displayed));
+    $('routeText').textContent=preview[displayed] ? route.join(' → ') : 'No route';
+  } else if (done) {
+    const best=shortest(course,course.start).length-1;
+    const delay=path.length-1-best;
+    status('Mail delivered! '+(delay===0 ? 'You matched the fastest route.' : 'You can save '+count(delay)+'.'));
+  } else if (show) {
+    status('From '+here+' you can jump to '+(jumps.sort().join(', ')||'no other square')+'.');
+  } else {
+    status(path.length===1 ? 'Choose your first landing square.' : 'From '+here+', where will you jump next?');
+  }
+}
+function jump(s) {
+  if (preview) { status('Choose Back to play to move your knight.'); return; }
+  if (path.at(-1)===course.finish) { status('Delivered! Use Restart for another try.'); return; }
+  if (course.blocked.includes(s)) { status(s+' is blocked by pines. Try a different landing.',true); return; }
+  if (!moves(course,path.at(-1)).includes(s)) {
+    status('Try an L-shaped jump from '+path.at(-1)+'. Two squares one way, then one across.',true); return;
+  }
+  path.push(s);
+  focusSquare=s;
+  if (path.length===2) {
+    $('pick').value=s;
+    if ($('reply').value) $('report').textContent='Check your new first jump against the reply.';
+  }
+  paint();
+}
+function start(c,id,keepForm=false) {
+  course=c;
+  path=[c.start];
+  focusSquare=c.start;
+  preview=null;
+  show=false;
+  $('course').value=id;
+  $('sample').disabled=id==='custom';
+  $('report').textContent='';
+  if (!keepForm) {
+    $('reply').value='';
+    $('spec').value='Start '+c.start+'\nFinish '+c.finish+'\nBlocked '+(c.blocked.join(' ')||'NONE');
+    $('pick').value=c.first || '';
+  }
+  paint();
+  if (!shortest(c,c.start)) status('The postbox is unreachable. Try moving a block.',true);
+}
+function inspect(key,mode) {
+  preview={...key,mode};
+  displayed=key.mine ? 'mine' : 'best';
+  paint();
+}
+$('reveal').onclick=()=>inspect(solve({...course,first:path[1]}),'Shortest routes from this board');
+$('mine').onclick=()=>{displayed='mine';paint();};
+$('fast').onclick=()=>{displayed='best';paint();};
+$('close').onclick=()=>{preview=null;paint();};
+$('hint').onclick=()=>{show=!show;paint();};
+$('undo').onclick=()=>{if(path.length>1) path.pop();focusSquare=path.at(-1);paint();};
+$('reset').onclick=()=>start(course,$('course').value,true);
+$('course').onchange=e=>start(samples[e.target.value].course,e.target.value);
+$('shuffle').onclick=()=>{
+  for (let turn=0;turn<80;turn++) {
+    const bag=squares.slice();
+    const pick=()=>bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+    const c={start:pick(),finish:pick(),blocked:[pick(),pick(),pick()]};
+    const best=shortest(c,c.start);
+    if (best && best.length>=4 && best.length<=6 && moves(c,c.start).length>=2) {
+      start(c,'custom'); return;
+    }
+  }
+  start(samples.pine.course,'pine');
+};
+for (const field of ['pick','spec','reply']) {
+  $(field).oninput=()=>{ $('report').textContent='Check the new inputs to update the board.'; };
+}
+function load(check) {
+  try {
+    const c=readCourse();
+    const known=Object.keys(samples).find(id=>{
+      const v=samples[id].course;
+      return v.start===c.start && v.finish===c.finish &&
+        v.blocked.slice().sort().join()===c.blocked.slice().sort().join();
+    });
+    if (!check) { start(c,known||'custom'); return; }
+    if (!unit(c.first)) throw Error('Enter a first jump between A1 and F6.');
+    const result=grade(c,$('reply').value);
+    if (result.misses.length) throw Error((6-result.misses.length)+'/6. Recheck the '+result.misses.join(', ')+'.');
+    start(c,known||'custom',true);
+    inspect(result.key,'Checked model answer · 6/6');
+    $('report').textContent='All six checks passed. The board shows the supplied answer.';
+  } catch (error) {
+    $('report').textContent=error.message+' Previous board retained.';
+    if (preview) { preview=null; paint(); }
+  }
+}
+$('apply').onclick=()=>load(false);
+$('check').onclick=()=>load(true);
+$('sample').onclick=()=>{
+  const id=$('course').value;
+  if (!samples[id]) return;
+  start(samples[id].course,id);
+  $('reply').value=samples[id].reply;
+  load(true);
+};
+$('mistake').onclick=()=>{
+  start(samples.island.course,'island');
+  $('reply').value=miscount;
+  $('report').textContent='This saved reply went wrong. Can you correct it? Press Check reply to see your score.';
+  $('reply').focus();
+};
+start(samples.pine.course,'pine');
+</script>
+</html>

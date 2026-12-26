@@ -45,9 +45,10 @@ export const editorial = {
   },
   'one-photo-whole-campaign': {
     type: 'image',
-    summary: 'Turn a candle photo into a sale poster in three edits. Change the backdrop, add the props, then write in the offer.',
-    workflow: 'Give Seedream 5.5 a product photo and three instructions. Each edit starts with the previous image. Gemini transcribes the original label and reads the finished poster independently, then GLM compares the two descriptions.',
-    review: 'The checker says “CAMPAIGN COMPLETE”, but an extra opening quote slipped in before “12.12 SALE”. Compare the headline character by character before using the poster. The candle label held across all three edits.',
+    compare: true,
+    summary: 'Build one campaign from a product photo and two short lines of copy. Check all three sizes side by side.',
+    workflow: 'Set design, Props and Ad copy feed three layout instructions. Each sends the same original photo to Muse Image 2.',
+    review: 'Look closely at the period after SUN. It nearly disappeared against the golden sky in the first portrait. In the final three, dark ink kept it visible. A raised stand also kept the fruit clear of the bottom rim.',
   },
   'edit-with-references': {
     type: 'image',
@@ -133,9 +134,9 @@ export const editorial = {
     type: 'video',
     compare: true,
     indexTitle: 'Compare three video models',
-    summary: 'See how three video models handle the same rainy ramen-shop shot, from the first glimpse of the bowl to the noodle lift.',
-    workflow: 'Send one shot brief to Grok Imagine Video 1.5 Lite, HeyGen Video 1, and MiniMax H3.',
-    review: 'First count the strands. Only MiniMax lifts one as requested. Grok lifts a clump and HeyGen drops a strand. Compare sharpness separately. MiniMax ran at 1440p and the others at 480p.',
+    summary: 'Which model gets the release right? Watch the loose string as well as the two balloons.',
+    workflow: 'One brief goes to Grok Imagine 1.5 Lite, HeyGen Video 1 and MiniMax H3 Max Turbo. Each gets the same five seconds at 480p.',
+    review: 'All three let the correct balloon go, even when we swapped colors. The prompt also asks for an exit by four seconds. HeyGen missed that timing in both rounds, and Grok missed it on blue.',
   },
   'idea-to-3d-model': {
     asset: 'idea-to-3d-model/model.glb',
@@ -148,9 +149,9 @@ export const editorial = {
   'blockout-to-shot': {
     type: 'video',
     lead: 2,
-    summary: 'Set the camera and pose in a grayscale blockout before adding materials and motion. This shot follows a robot over a rooftop gap.',
-    workflow: 'GLM writes a blockout prompt, a look brief, and a motion brief. Muse paints the blockout, Muse Edit restyles it, and Seedance animates the finished still.',
-    review: 'The starting pose shows the courier in midair. The motion brief asks it to crouch before takeoff, so it moves back first. Try placing both feet on the roof in the blockout. Watch for an extra spin and a missing pause on landing.',
+    summary: 'Give a wind-up robot somewhere to land. Start with the feet firmly on a roof.',
+    workflow: 'Muse Image 2 makes a gray layout and paints it. Mischief 1 sees the painted still and a separate instruction to jump.',
+    review: 'Pause at the top of the arc. The robot clears the gap with only eight pixels above its head. Both boots are down by frame 13. A second trial kept the face in profile but one boot hid the other.',
   },
   'story-to-shot': {
     type: 'video',
@@ -245,9 +246,9 @@ export const editorial = {
   'add-snow-to-a-clip': {
     type: 'video',
     compare: true,
-    summary: 'Change the weather in an existing clip. Compare the same lakeside camera move before and after a snow edit.',
-    workflow: 'Start with your own footage or use Muse and MiniMax H3 to make it. Wire the clip into FLUX.3 Edit Video and describe the change.',
-    review: 'The dock and boat are white from the first frame. Look for falling flakes or snow building up over time. Neither is clear in this run. The edit has 125 frames, one more than the source.',
+    summary: 'How much snow can you add before the street itself starts to change?',
+    workflow: 'Muse Image 2 makes the still. Mischief 1 animates it. FLUX.3 Edit Video adds the weather to that exact clip.',
+    review: 'Follow one large flake against the dark brick. Compare the lamp and the shelter in both clips. The flakes move, and the lamp stays lit. This test measures falling snow. It does not measure how much settles.',
   },
   'logo-pile': {
     type: 'image',
@@ -308,9 +309,9 @@ export const editorial = {
   'one-prompt-looping-gif': {
     type: 'image',
     compare: true,
-    summary: 'Make two looping GIFs from one line. Both samples animate a cycling bird in 12 frames from a single image call each.',
-    workflow: 'GLM rewrites the idea as a brief with a repeatable motion cycle. GPT Image 2.6 Flare and Sunburst both use it with GIF output enabled.',
-    review: 'Sunburst gives the pelican a recognisable throat pouch. In both GIFs the feet sometimes miss the pedals. The loop seam is subtle, and each solid-background file weighs over 700 KB.',
+    summary: 'Make a sticker from a tiny story. The ears appear, the fox pops up, then the mug is empty again.',
+    workflow: 'One editable list of poses goes directly to GPT Image 2.6 Flare and Sunburst. Each returns seven frames in a 1.05-second loop.',
+    review: 'Check the paws on frame four. The first brief left one fox peeking over the rim. Specifying the first and last poses gave two clean returns to an empty mug. The same trick worked for a kitten.',
   },
 };
 

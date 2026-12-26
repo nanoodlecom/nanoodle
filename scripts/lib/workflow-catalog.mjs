@@ -22,7 +22,14 @@ export const displayedSamples = samples.map(original => {
   if (current.workflowSha256 !== original.workflowSha256)
     throw new Error("Review the saved run after changing " + original.slug);
   const { nodes } = json("gallery/" + original.workflow);
-  const inputs = nodes.filter(n => n.type === "text").map(n => ({ label: n.name, text: n.fields.text }));
+  // Keep a replacement photo with the run it belongs to. The earlier run
+  // can use the very same input label for a completely different product.
+  const inputs = nodes.filter(n => n.type === "text" || n.type === "upload").map(n => {
+    if (n.type === "text") return { label: n.name, text: n.fields.text };
+    const photo = current.uploads?.[n.id];
+    if (!photo?.src || !photo.sha256) throw new Error("Missing saved input for " + original.slug + "." + n.id);
+    return { label: n.name, src: photo.src };
+  });
   const models = [...new Set(nodes.map(n => n.fields?.model).filter(Boolean))];
   const evidence = `https://github.com/nanoodlecom/nanoodle/blob/main/scripts/evidence/${current.date}/${original.slug}/README.md`;
   return { ...original, ...current, inputs, models, original, evidence, previousTitle: previous[original.slug].card.title };

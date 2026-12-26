@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Lantern Post · Morse practice</title>
+<style>
+:root { --dark:#113846; --muted:#466065; --sea:#176763; --sand:#faf5e6; --line:#c9cebc; --mint:#c4e9d6; --gold:#ffc35a; }
+* { box-sizing:border-box }
+body { margin:0; color:var(--dark); font:16px/1.46 ui-sans-serif, system-ui, sans-serif; background:#dfede3; }
+main { max-width:1060px; margin:auto; padding:22px 24px 34px }
+nav, section, .row, .brand, header, footer { display:flex; align-items:center; gap:12px }
+nav, .between, footer { justify-content:space-between }
+nav, footer, .row { flex-wrap:wrap }
+nav { margin:2px 0 19px }
+.brand { gap:10px; font-size:21px; font-weight:780; letter-spacing:-.5px }
+.badge, .label { font-size:12px; font-weight:780; text-transform:uppercase; letter-spacing:1.45px }
+button, select, input, textarea { font:inherit; color:inherit; }
+button, select, input { border:1px solid #91a799; background:#fffef5; padding:10px 15px; min-height:45px; border-radius:9px }
+button, select { cursor:pointer; font-weight:660 }
+button:hover, select:hover { border-color:var(--sea) }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, textarea:focus-visible { outline:3px solid #d57e21; outline-offset:3px }
+button:disabled { opacity:.65; cursor:default }
+button[aria-expanded="true"] { background:var(--mint) }
+[hidden] { display:none !important }
+details { border-radius:14px; background:var(--sand); border:1px solid var(--line); margin-bottom:16px; padding:12px 20px }
+summary { font-weight:700; cursor:pointer }
+summary + p { margin-top:10px }
+#keyTable { margin:18px 0 0; padding:12px 15px; background:#edf5eb }
+#letters { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:6px; margin:12px 0 0 }
+#letters div { display:flex; align-items:center; gap:8px; border-radius:5px; background:#fffdf3; padding:6px 8px; font-weight:700 }
+#letters .marks { padding:3px 0 }
+#letters .marks i { width:5px; height:5px }
+#letters .marks .dash { width:13px }
+#step::before { display:inline-block; content:""; width:12px; height:12px; vertical-align:0; border:1px solid #829c8a; border-radius:100%; background:#d7e1d7; margin-right:8px }
+.lit #step::before { background:var(--gold); border-color:#9a5a15; box-shadow:0 0 0 3px #ffe3a9 }
+textarea { display:block; width:100%; height:200px; resize:vertical; padding:12px; border:1px solid var(--line); background:#fffef5; border-radius:9px; margin:13px auto; font:15px/1.5 ui-monospace, monospace }
+#loadError { color:#972c13; font-weight:700 }
+header { position:relative; overflow:hidden; isolation:isolate; color:#fffcec; background:#103847; border-radius:19px 19px 0 0; padding:26px 32px; min-height:210px }
+header .label { color:#a8dbbf }
+header p { color:#c5e4db; font-size:16px; margin:9px 0 0 }
+h1 { margin:7px 0; font:normal 49px/1.06 Georgia, serif; letter-spacing:-1.5px }
+.sky { z-index:-1; position:absolute; top:0; right:0; height:100%; width:auto }
+#glow,#beam { opacity:0 }
+#lamp { fill:#9aa388 }
+.lit #glow,.lit #beam { opacity:1 }
+.lit #lamp { fill:#ffef94 }
+.panel { background:var(--sand); border:1px solid #c9cebc; border-radius:0 0 19px 19px; padding:22px 32px 24px; box-shadow:0 6px 0 #13393712 }
+section { align-items:stretch; margin:0 -6px 18px; gap:6px; flex-wrap:wrap }
+.group { flex:1; min-width:68px; max-width:115px; min-height:69px; display:grid; place-items:center; border-radius:9px; background:#efe9d9; border:1px solid #e3dbc9 }
+.gap { align-self:center; color:var(--muted); font-size:20px; padding:0 2px }
+.group.current { background:var(--mint); border-color:var(--sea) }
+.marks { display:flex; align-items:center; justify-content:center; gap:3px; padding:8px 2px }
+.marks i { display:block; width:6px; height:6px; border-radius:10px; background:var(--dark) }
+.marks .dash { width:15px }
+.marks i.live { background:#be500c; box-shadow:0 0 0 3px #ffca76 }
+.group strong { font-size:17px; line-height:1.15; padding-bottom:8px }
+#hint { color:var(--sea); margin:13px 0 3px; font:italic 21px/1.4 Georgia, serif }
+hr { border:none; border-top:1px dashed #b3bba7; margin:19px 0 }
+h2 { font:normal 27px/1.2 Georgia,serif; margin:0 }
+#controls { margin-bottom:16px }
+label { display:flex; align-items:center; gap:9px; color:var(--muted) }
+label select { color:var(--dark); max-width:100% }
+.dark { background:var(--dark); color:white; border-color:var(--dark) }
+#play { min-width:135px }
+#key { background:var(--gold); color:#332916; border:1px solid #b77c22; box-shadow:0 5px #aa6b16; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; padding:18px 12px; font-size:19px; border-radius:13px; width:100% }
+#key[aria-pressed="true"] { transform:translateY(4px); box-shadow:0 1px #a66b15; background:#ffdb90 }
+.practice { display:grid; grid-template-columns:minmax(200px, 1fr) 1.8fr; align-items:center; gap:28px; margin:18px 0 24px }
+#meter { display:flex; gap:2px; flex-wrap:wrap; margin:10px 0 8px }
+#meter span { height:11px; flex:1; max-width:26px; background:#d9ddcf; border-radius:2px }
+#meter .press { background:var(--sea) }
+#meter .now { background:#cc641c }
+#feedback { min-height:47px; margin:0; font-size:15px }
+#step { font-weight:740 }
+#count { font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums }
+.intro { font-size:15px; color:var(--muted); margin:0 }
+#summary { color:var(--muted); font-size:14px }
+footer { color:var(--muted); margin-top:17px; font-size:14px; padding:0 4px }
+@media(max-width:900px) {
+ .sky { right:-64px }
+ .group { min-width:68px }
+ #controls { gap:8px }
+ .gap { padding:0 }
+ .panel { padding:22px }
+ h1 { font-size:39px }
+ header p { max-width:300px }
+}
+@media(max-width:680px) {
+ main { padding:10px 12px 30px }
+ nav { margin:0 2px 10px; gap:6px }
+ .brand { font-size:16px; gap:6px }
+ .brand svg { width:25px; height:25px }
+ header { min-height:122px; padding:14px 16px }
+ header h1 { max-width:190px; font-size:30px }
+ header p { display:none }
+ header .label { max-width:155px }
+ .sky { height:130px; top:auto; bottom:0; right:-54px; }
+ .panel { padding:13px 14px }
+ section { margin:0 auto 15px; gap:4px }
+ .group { min-width:61px; min-height:45px }
+ .marks i { width:5px; height:5px }
+ .marks .dash { width:13px }
+ .group strong { padding-bottom:4px }
+ #meter { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); gap:2px }
+ #meter span { height:8px }
+ .practice { display:flex; flex-direction:column-reverse; align-items:stretch; gap:11px; margin:12px 0 22px }
+ .row { gap:8px }
+ .intro { font-size:14px }
+ #hint { margin:8px 0; font-size:17px }
+ hr { margin:12px 0 }
+ #summary { display:none }
+ #controls label { display:grid; font-size:13px; gap:3px }
+ button,select { font-size:13px; padding:8px 9px }
+ #play { min-width:105px }
+ #feedback { min-height:44px }
+ footer { gap:7px }
+ .brand svg { display:none }
+ #open { padding:8px 6px }
+ #play { padding:8px 10px }
+}
+@media(max-width:375px) {
+ .brand { font-size:14px }
+ .brand svg { display:none }
+ .sky { right:-57px }
+ header h1 { max-width:165px; font-size:27px }
+ nav .row { gap:4px }
+}
+</style>
+</head>
+<body>
+<main>
+<nav>
+ <div class="brand">
+  <svg width="34" height="34" aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#113846"/><path d="M9 23h18m-13-4h9l-2-8h-5z" fill="#ffc35a" stroke="#ffc35a" stroke-width="2"/><path d="m7 9 4 4m18-4-4 4M18 4v3" stroke="#f9f2dc" stroke-width="2"/></svg>
+  Lantern Post
+ </div>
+ <div class="row"><select id="sample" aria-label="Choose a riddle"></select><button id="open" aria-expanded="false" aria-controls="importer">Paste card</button></div>
+</nav>
+<details id="importer" hidden>
+ <summary>Bring a riddle from Nanoodle</summary>
+ <p>Paste the full Tap card, starting with HINT. The player checks every mark and gap against the answer before practice.</p>
+ <textarea id="paste" spellcheck="false" maxlength="2300" placeholder="Paste the Tap card here" aria-label="Full Tap card"></textarea>
+ <div class="row"><button class="dark" id="load">Check and play</button><button id="cancel">Cancel</button><span role="alert" id="loadError"></span></div>
+</details>
+<header>
+ <div>
+  <div class="label" id="headerInfo">Morse practice</div>
+  <h1>Read the light.</h1>
+  <p>Guess the words, then tap the signal back.</p>
+ </div>
+ <svg aria-hidden="true" class="sky" viewBox="0 0 500 210">
+  <defs>
+   <radialGradient id="halo"><stop stop-color="#fff3ab"/><stop offset=".18" stop-color="#ffc14a" stop-opacity=".94"/><stop offset="1" stop-color="#ffc14a" stop-opacity="0"/></radialGradient>
+   <linearGradient id="ray"><stop stop-color="#ffc14a" stop-opacity="0"/><stop offset="1" stop-color="#ffc14a" stop-opacity=".53"/></linearGradient>
+  </defs>
+  <circle cx="153" cy="48" r="20" fill="#e7dfbe"/>
+  <path fill="#103847" d="M156 25a21 21 0 0 0 6 41 21 21 0 0 0-6-41"/>
+  <path d="M42 108h3m-1-2v4M88 49h6m-3-3v6M221 35h4m-2-2v4M380 78h4m-2-2v4M425 36h6m-3-3v6M275 99h3m-2-2v4" stroke="#d5efd6" stroke-width="1.5"/>
+  <path fill="#1c505b" d="M80 146q25-25 57-17 35-21 84-8l77 17 120-22 40-15 42 9v100H80z"/>
+  <path fill="#24606a" d="M53 165q27-21 90-18t126 6 119-15 112-10v82H53z"/>
+  <path fill="#103847" d="M0 164q28-18 63-3t94 25v24H0Z"/>
+  <path fill="#092e39" d="m177 210 47-35 44-26 77-6 52 10 62 29 41 5v23z"/>
+  <g stroke="#549289" stroke-width="2" stroke-linecap="round">
+   <path d="M123 160h53m-25 7h50m-87 6h24m13 11h38m-56 14h38m277-42h55m-63 8h26m-1 5h40"/>
+  </g>
+  <path id="beam" fill="url(#ray)" d="M110 36 300 69v17l-190 32z"/>
+  <path d="M303 85h28l11 74h-50z" fill="#ede2bf"/>
+  <path d="M300 104h34l3 17h-40zM294 139h45l3 19h-50z" fill="#d3654f"/>
+  <path d="M307 152v-15q10-11 19 0v15M298 87h38v7h-38z" fill="#0b3b47"/>
+  <path fill="#dde0bd" d="m296 65 21-17 21 17v4h-42z"/>
+  <path fill="#dd704e" d="m294 65 23-19 23 19z"/>
+  <path fill="#173640" d="M316 37h2v13h-2z"/>
+  <circle cx="317" cy="36" r="3" fill="#ffb147"/>
+  <circle cx="317" cy="77" r="64" fill="url(#halo)" id="glow"/>
+  <rect x="301" y="68" width="32" height="18" rx="1" id="lamp"/>
+  <path d="M300 66v21h34V66M311 66v20m12-20v20" stroke="#153743" stroke-width="2" fill="none"/>
+  <path d="M269 169h97l43 23m-112-14h57m-79 9h22m-59 10h32" stroke="#194550" stroke-width="4" fill="none" stroke-linecap="round"/>
+ </svg>
+</header>
+<article class="panel">
+ <section id="groups" aria-label="Morse groups"></section>
+ <div class="row between">
+  <div class="row">
+   <button id="hintButton" aria-expanded="false" aria-controls="hint">Show clue</button>
+   <button id="reveal" aria-expanded="false" aria-controls="groups">Reveal answer</button>
+  </div>
+  <span id="summary"></span>
+ </div>
+ <p id="hint" hidden></p>
+ <hr>
+ <div id="controls" class="row between">
+  <div class="row"><h2>Tap back</h2><button id="play" class="dark">▶ Play light</button></div>
+  <div class="row">
+   <label>Practice <select id="range"></select></label>
+   <label>Beat <select id="pace"><option value="320">Slow · 320 ms</option><option value="240" selected>Steady · 240 ms</option><option value="180">Quick · 180 ms</option></select></label>
+  </div>
+ </div>
+ <p class="intro">Hold for 1 beat on a dot or 3 on a dash. Rest 1 beat inside a letter, 3 between letters and 7 between words.</p>
+ <div class="practice">
+  <button type="button" id="key" aria-keyshortcuts="Space" aria-pressed="false">Hold here or press Space</button>
+  <div>
+   <div class="row between"><span id="step"></span><span id="count"></span></div>
+   <div id="meter" aria-hidden="true"></div>
+   <p id="feedback" role="status"></p>
+  </div>
+ </div>
+ <button id="reset">Start over</button>
+<details id="keyTable">
+  <summary>Morse alphabet</summary>
+  <div id="letters"></div>
+ </details>
+</article>
+<footer><span>Play light first. Practice a single group, then try the whole signal.</span><span>Works offline · No sound</span></footer>
+</main>
+<script>
+// Saved Tap cards are plain text. Any pasted card stays in this page.
+const samples = ["HINT A sky-tinted orb bobs playfully, tugging at an invisible string\nSEND -... .-.. ..- . / -... .- .-.. .-.. --- --- -.\nANSWER BLUE BALLOON\nB -... ███·█·█·█ +3\nL .-.. █·███·█·█ +3\nU ..- █·█·███ +3\nE . █ +7\nB -... ███·█·█·█ +3\nA .- █·███ +3\nL .-.. █·███·█·█ +3\nL .-.. █·███·█·█ +3\nO --- ███·███·███ +3\nO --- ███·███·███ +3\nN -. ███·█ +0\n\nShare HINT and SEND. Keep ANSWER and the rows for yourself. Hold one beat for each █, lift for each ·, then rest the number of beats after +. Try sending it back.", "HINT A trusty trail companion stuffed with snacks and mysteries\nSEND -... .- -.-. -.- .--. .- -.-. -.-\nANSWER BACKPACK\nB -... ███·█·█·█ +3\nA .- █·███ +3\nC -.-. ███·█·███·█ +3\nK -.- ███·█·███ +3\nP .--. █·███·███·█ +3\nA .- █·███ +3\nC -.-. ███·█·███·█ +3\nK -.- ███·█·███ +0\n\nShare HINT and SEND. Keep ANSWER and the rows for yourself. Hold one beat for each █, lift for each ·, then rest the number of beats after +. Try sending it back."];
+const $ = id => document.getElementById(id);
+const alphabet = ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --..".split(" ");
+const codeOf = ch => alphabet[ch.charCodeAt(0) - 65];
+
+function parseCard(source) {
+  const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.at(-1)?.startsWith("Share HINT and SEND.")) lines.pop();
+  if (!/^HINT .+/.test(lines[0]) || !/^SEND /.test(lines[1]) || !/^ANSWER /.test(lines[2]))
+    throw Error("Paste a complete card with HINT, SEND and ANSWER.");
+  const hint = lines[0].slice(5);
+  const answer = lines[2].slice(7);
+  if (!/^[A-Z]+( [A-Z]+)?$/.test(answer) || answer.replace(" ", "").length > 12)
+    throw Error("The answer needs one or two words, up to 12 letters.");
+  const terms = hint.toUpperCase().match(/[A-Z]+/g) || [];
+  if (!terms.length || hint.trim().split(/\s+/).length > 14 || answer.split(" ").some(word => terms.includes(word)))
+    throw Error("Use a short clue that leaves out the answer words.");
+  const symbols = [...answer].map(ch => ch === " " ? "/" : codeOf(ch));
+  if (lines[1] !== "SEND " + symbols.join(" "))
+    throw Error("The SEND signal differs from the answer. Check its letters and word break.");
+  const rows = [];
+  for (const [i, char] of [...answer].entries()) {
+    if (char === " ") continue;
+    const row = rows.length + 1;
+    const code = symbols[i], rest = i + 1 === answer.length ? 0 : symbols[i + 1] === "/" ? 7 : 3;
+    const marks = [...code].map(x => x === "." ? "█" : "███").join("·");
+    const target = [char, code, marks, "+" + rest].join(" ");
+    if (lines[row + 2] !== target) throw Error("Check row " + row + ". It should read " + target);
+    rows.push({char, code, rest});
+  }
+  if (lines.length !== rows.length + 3) throw Error("Remove the extra lines below the last letter.");
+  return { hint, answer, rows };
+}
+
+// A hold and a gap are separate events. A word gap replaces a letter gap.
+function sequence(rows, selected) {
+  let beats = 0;
+  const events = [];
+  function add(pressed, length, row, symbol) {
+    events.push({pressed, length, row, symbol, at:beats});
+    beats += length;
+  }
+  rows.forEach(({code, rest}, i) => {
+    if (selected >= 0 && selected !== i) return;
+    [...code].forEach((mark, j) => {
+      if (j) add(false, 1, i, j);
+      add(true, mark === "." ? 1 : 3, i, j);
+    });
+    if (selected < 0 && rest) add(false, rest, i, -1);
+  });
+  return {events, beats};
+}
+
+function checkTaps(events, measured) {
+  const wrong = [];
+  let marks = 0, pauses = 0;
+  events.forEach((event, i) => {
+    const actual = measured[i];
+    const tolerance = Math.max(0.7, 0.35 * event.length);
+    if (!Number.isFinite(actual) || Math.abs(actual - event.length) > tolerance)
+      wrong.push({event, actual});
+    else if (event.pressed) marks++;
+    else pauses++;
+  });
+  return {marks, pauses, wrong};
+}
+
+let current, plan, unit, groups = [], dots = [], bars = [];
+let activeKey = null, playing = false, frame = 0, start = 0;
+let attempt = [], lastTime = 0, complete = false, lastBeat = -1;
+const mainKey = $("key");
+function option(value, name) {
+  const element = document.createElement("option");
+  element.value = value;
+  element.textContent = name;
+  return element;
+}
+function light(on) {
+  document.body.classList.toggle("lit", on);
+}
+function focusStep(event, beat) {
+  const focus = event?.row ?? -1;
+  groups.forEach((el,i) => el.classList.toggle("current", i === focus));
+  dots.forEach((line,i) => line.forEach((el,j) =>
+    el.classList.toggle("live", i === focus && !!event?.pressed && j === event.symbol)));
+  bars.forEach((el,i) => el.classList.toggle("now", i === beat));
+}
+function drawMarks(code) {
+  const marks = document.createElement("span");
+  marks.className = "marks";
+  marks.setAttribute("role","img");
+  marks.setAttribute("aria-label", [...code].map(s => s === "." ? "dot" : "dash").join(" "));
+  for (const symbol of code) {
+    const dot = document.createElement("i");
+    if (symbol === "-") dot.className = "dash";
+    marks.append(dot);
+  }
+  return marks;
+}
+alphabet.forEach((code, index) => {
+  const entry = document.createElement("div");
+  entry.append(String.fromCharCode(index + 65), drawMarks(code)); $("letters").append(entry);
+});
+function renderGroups() {
+  groups = []; dots = []; $("groups").replaceChildren();
+  current.rows.forEach(({char, code, rest}) => {
+    const box = document.createElement("div");
+    box.className = "group";
+    const marks = drawMarks(code);
+    const parts = [...marks.children];
+    const label = document.createElement("strong");
+    label.textContent = char; label.hidden = true;
+    box.append(marks, label); $("groups").append(box);
+    if (rest === 7) {
+      const divider = document.createElement("span");
+      divider.className = "gap"; divider.textContent = "/";
+      divider.setAttribute("aria-label","word break"); $("groups").append(divider);
+    }
+    groups.push(box); dots.push(parts);
+  });
+}
+function updateHint(show) {
+  $("hintButton").setAttribute("aria-expanded", String(show));
+  $("hintButton").textContent = show ? "Hide clue" : "Show clue";
+  $("hint").hidden = !show;
+}
+function updateAnswer(show) {
+  $("reveal").setAttribute("aria-expanded", String(show));
+  $("reveal").textContent = show ? "Hide answer" : "Reveal answer";
+  groups.forEach(box => box.querySelector("strong").hidden = !show);
+}
+function showCard(data) {
+  current = data;
+  renderGroups();
+  $("hint").textContent = current.hint;
+  updateHint(false); updateAnswer(false);
+  $("headerInfo").textContent = "Morse practice";
+  const words = current.answer.includes(" ") ? "2 words" : "1 word";
+  $("summary").textContent = words + " · " + current.rows.length + (current.rows.length === 1 ? " letter" : " letters");
+  $("range").replaceChildren(option(-1, "Full signal"));
+  current.rows.forEach((row, i) => $("range").append(option(i,"Group " + (i+1))));
+  reset();
+}
+function stop() {
+  playing = false;
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0; lastBeat = -1;
+  light(false);
+  activeKey = null;
+  mainKey.setAttribute("aria-pressed","false");
+  $("play").textContent = "▶ Play light";
+}
+function reset() {
+  stop(); complete = false; lastTime = 0; attempt = [];
+  plan = sequence(current.rows, Number($("range").value));
+  unit = Number($("pace").value);
+  bars = []; $("meter").replaceChildren();
+  $("meter").style.setProperty("--cols", Math.ceil(plan.beats / Math.ceil(plan.beats / 56)));
+  for (const event of plan.events) for (let i=0; i<event.length; i++) {
+    const cell = document.createElement("span");
+    if (event.pressed) cell.className = "press";
+    bars.push(cell); $("meter").append(cell);
+  }
+  focusStep({row:plan.events[0].row}, -1);
+  $("step").textContent = "Ready";
+  $("count").textContent = plan.beats + " beats · " + (plan.beats * unit / 1000).toFixed(1) + " s";
+  $("feedback").textContent = "Green bars are holds. Pale bars are pauses. Press to begin.";
+}
+function playFrame(time) {
+  if (!playing) return;
+  const beat = Math.floor((time - start) / unit);
+  if (beat >= plan.beats) {
+    stop(); focusStep(null, -1); mainKey.focus({preventScroll:true});
+    $("step").textContent = "Your turn";
+    $("feedback").textContent = "Press and hold for each mark. You set the start time.";
+    return;
+  }
+  if (beat >= 0 && lastBeat !== beat) {
+    lastBeat = beat;
+    const event = plan.events.find(e => e.at + e.length > beat);
+    light(event.pressed); focusStep(event, beat);
+    $("step").textContent = event.pressed ? event.length === 1 ? "Dot" : "Dash" : "Rest";
+    $("count").textContent = "Beat " + (beat+1) + " of " + plan.beats;
+  }
+  frame = requestAnimationFrame(playFrame);
+}
+$("play").onclick = () => {
+  const wasPlaying = playing;
+  reset();
+  if (wasPlaying) return;
+  playing = true; start = performance.now() + unit;
+  $("play").textContent = "■ Stop";
+  $("step").textContent = "Get ready";
+  $("feedback").textContent = "Watch the light and follow the orange beat.";
+  frame = requestAnimationFrame(playFrame);
+};
+function finish() {
+  complete = true;
+  focusStep(null, -1);
+  const {marks, pauses, wrong} = checkTaps(plan.events, attempt);
+  const total = (plan.events.length + 1) / 2;
+  $("step").textContent = wrong.length ? "Try again" : "Message received!";
+  $("count").textContent = marks + "/" + total + " holds" +
+    (total > 1 ? " · " + pauses + "/" + (total - 1) + " rests" : "");
+  if (!wrong.length) {
+    $("feedback").textContent = Number($("range").value) >= 0 ?
+      "All timings matched. Pick another group or try the full signal." :
+      "All timings matched. Try another riddle or change the pace.";
+    return;
+  }
+  const {event, actual} = wrong[0];
+  $("feedback").textContent = "Group " + (event.row + 1) + ". " +
+    (event.pressed ? "Hold" : "Rest") + " for " + event.length + (event.length === 1 ? " beat" : " beats") +
+    ". You took " + actual.toFixed(1) + ". Tap again to restart.";
+}
+function press(key) {
+  if (activeKey !== null) return;
+  if (playing || complete) reset();
+  activeKey = key;
+  const now = performance.now();
+  if (attempt.length) attempt.push((now - lastTime) / unit);
+  lastTime = now;
+  mainKey.setAttribute("aria-pressed","true");
+  light(true);
+  const event = plan.events[attempt.length];
+  focusStep(event, event.at);
+  $("step").textContent = event.length === 1 ? "Dot · 1 beat" : "Dash · 3 beats";
+  $("count").textContent = "Press " + ((attempt.length/2) + 1) + " of " + ((plan.events.length+1)/2);
+  $("feedback").textContent = "Release to finish this mark.";
+}
+function release(key) {
+  if (activeKey !== key) return;
+  const now = performance.now();
+  attempt.push((now - lastTime) / unit);
+  lastTime = now; activeKey = null;
+  mainKey.setAttribute("aria-pressed","false"); light(false);
+  if (attempt.length === plan.events.length) { finish(); return; }
+  const gap = plan.events[attempt.length];
+  focusStep(gap, gap.at);
+  $("step").textContent = "Rest · " + gap.length + (gap.length === 1 ? " beat" : " beats");
+  $("feedback").textContent = "Next is a " + (plan.events[attempt.length+1].length === 1 ? "dot." : "dash.");
+}
+mainKey.onpointerdown = e => {
+  if (e.button !== 0 || activeKey !== null) return;
+  e.preventDefault(); mainKey.focus({preventScroll:true});
+  mainKey.setPointerCapture(e.pointerId); press(e.pointerId);
+};
+mainKey.onpointerup = e => release(e.pointerId);
+mainKey.onpointercancel = mainKey.onlostpointercapture = e => { if (activeKey === e.pointerId) reset(); };
+mainKey.oncontextmenu = e => e.preventDefault();
+window.addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.target !== mainKey && e.target.matches("textarea,select,input,button,summary")) return;
+  e.preventDefault();
+  if (!e.repeat) press("keyboard");
+});
+window.addEventListener("keyup", e => {
+  if (e.code === "Space" && activeKey === "keyboard") { e.preventDefault(); release("keyboard"); }
+});
+window.addEventListener("blur", () => { if (playing || activeKey !== null || (attempt.length && !complete)) reset(); });
+$("reset").onclick = reset;
+$("pace").onchange = $("range").onchange = reset;
+$("reveal").onclick = () => updateAnswer($("reveal").getAttribute("aria-expanded") !== "true");
+$("hintButton").onclick = () => updateHint($("hint").hidden);
+function showImport(open) {
+  $("importer").hidden = !open; $("importer").open = open;
+  $("open").setAttribute("aria-expanded", String(open));
+  $("loadError").textContent = "";
+  if (open) { reset(); $("paste").focus(); }
+}
+$("open").onclick = () => showImport($("importer").hidden);
+$("cancel").onclick = () => showImport(false);
+$("importer").ontoggle = () => { if (!$("importer").open) showImport(false); };
+$("load").onclick = () => {
+  try {
+    const data = parseCard($("paste").value.trim());
+    showCard(data);
+    let custom = $("sample").querySelector("option[value='custom']");
+    if (!custom) { custom = option("custom","Pasted card"); $("sample").append(custom); }
+    custom.card = data; $("sample").value = "custom";
+    $("paste").value = "";
+    showImport(false);
+  } catch (e) { $("loadError").textContent = e.message; }
+};
+samples.forEach((_, i) => $("sample").append(option(i,"Riddle " + (i + 1))));
+$("sample").onchange = () => {
+  const choice = $("sample").selectedOptions[0];
+  showCard(choice.card || parseCard(samples[choice.value]));
+  showImport(false);
+};
+showImport(false);
+showCard(parseCard(samples[0]));
+</script>
+</body>
+</html>

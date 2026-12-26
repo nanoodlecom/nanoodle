@@ -1,0 +1,253 @@
+{
+  "date": "2026-12-26",
+  "runs": [
+    {
+      "run": "mint-basic",
+      "observed": {
+        "grounded_crouch_in_all_three": true,
+        "one_clear_jump": true,
+        "landed_on_right": true,
+        "stayed_in_contact_final_window": true,
+        "one_robot_no_spin_or_cut": true,
+        "fixed_stage": true
+      },
+      "first_touchdown_frame": 12,
+      "note": "Both boots started on the left. One boot touched at frame 12 and both were down by frame 13. The robot bent its knees, stood up and turned to camera with two visible eyes.",
+      "graph_sha256": "9510f0d4edafdd0d1cb03fcc627aed3658145add2402432bc34f17a3b8e4307c",
+      "gray_sha256": "061c0376c1bbd22744d2e05d7d0d5689f26c5ab451a674b4082a3a1c67a93adc",
+      "painted_sha256": "ea8e44b93bc5416e1a42ec2a1bf355c551b2f0078c18c32c1f1b6d9281fef4c1",
+      "cost_usd": 0.035,
+      "cost_exact": true,
+      "paid_nodes": {
+        "blockout": 0.01,
+        "look": 0.01,
+        "shot": 0.015
+      },
+      "points": 6,
+      "touchdown_s": 0.75,
+      "metrics": {
+        "frames": 49,
+        "fps": 16.0,
+        "size": [
+          832,
+          480
+        ],
+        "tracked": 49,
+        "sha256": "74b94c468023fab44b96149045edf045f7d40cd850e2b42fcc32ffaef9d00440",
+        "first_xy_px": [
+          247.0,
+          194.0
+        ],
+        "peak_xy_px": [
+          438.0,
+          86.0
+        ],
+        "last_xy_px": [
+          580.0,
+          170.0
+        ],
+        "peak_frame": 9,
+        "peak_s": 0.562,
+        "min_red_y_px": 8,
+        "bottom_lift_px": 36,
+        "bottom_peak_frame": 9,
+        "rise_pct": 22.5,
+        "right_pct": 40.02,
+        "last_frames": 7,
+        "final_x_range_pct": 0.12,
+        "final_y_range_pct": 0.21,
+        "wall_points": [
+          [
+            289,
+            426
+          ],
+          [
+            514,
+            426
+          ]
+        ],
+        "wall_x_first_peak_last": [
+          [
+            289,
+            514
+          ],
+          [
+            289,
+            514
+          ],
+          [
+            289,
+            514
+          ]
+        ],
+        "wall_min_correlation": 0.943,
+        "wall_max_span_pct": 0.0
+      }
+    },
+    {
+      "run": "mint-hold",
+      "observed": {
+        "grounded_crouch_in_all_three": true,
+        "one_clear_jump": true,
+        "landed_on_right": true,
+        "stayed_in_contact_final_window": true,
+        "one_robot_no_spin_or_cut": true,
+        "fixed_stage": true
+      },
+      "first_touchdown_frame": 13,
+      "note": "The profile and key stayed visible. The robot held its crouch. The legs overlapped in profile at touchdown so separate boot contact is uncertain.",
+      "graph_sha256": "31976eb62b96e4840acc4a51dde87b6815d2f9a5bf8c19e712181386e247ddb8",
+      "gray_sha256": "061c0376c1bbd22744d2e05d7d0d5689f26c5ab451a674b4082a3a1c67a93adc",
+      "painted_sha256": "ea8e44b93bc5416e1a42ec2a1bf355c551b2f0078c18c32c1f1b6d9281fef4c1",
+      "cost_usd": 0.015,
+      "cost_exact": true,
+      "paid_nodes": {
+        "shot": 0.015
+      },
+      "points": 6,
+      "touchdown_s": 0.812,
+      "metrics": {
+        "frames": 49,
+        "fps": 16.0,
+        "size": [
+          832,
+          480
+        ],
+        "tracked": 49,
+        "sha256": "692e6df389eb9d148038199f15f2b5660f391edcffbbb1127c6f0f96f7ab0174",
+        "first_xy_px": [
+          247.0,
+          195.0
+        ],
+        "peak_xy_px": [
+          459.0,
+          104.0
+        ],
+        "last_xy_px": [
+          592.0,
+          194.0
+        ],
+        "peak_frame": 10,
+        "peak_s": 0.625,
+        "min_red_y_px": 10,
+        "bottom_lift_px": 50,
+        "bottom_peak_frame": 9,
+        "rise_pct": 18.96,
+        "right_pct": 41.47,
+        "last_frames": 7,
+        "final_x_range_pct": 0.12,
+        "final_y_range_pct": 0.42,
+        "wall_points": [
+          [
+            289,
+            426
+          ],
+          [
+            514,
+            426
+          ]
+        ],
+        "wall_x_first_peak_last": [
+          [
+            289,
+            514
+          ],
+          [
+            289,
+            514
+          ],
+          [
+            289,
+            514
+          ]
+        ],
+        "wall_min_correlation": 0.944,
+        "wall_max_span_pct": 0.0
+      }
+    },
+    {
+      "run": "snow-square",
+      "observed": {
+        "grounded_crouch_in_all_three": true,
+        "one_clear_jump": true,
+        "landed_on_right": true,
+        "stayed_in_contact_final_window": true,
+        "one_robot_no_spin_or_cut": true,
+        "fixed_stage": true
+      },
+      "first_touchdown_frame": 12,
+      "note": "The square helmet came within four pixels of the top. A heel reached the snowy roof at frame 12. The robot bent its knees and then stood facing slightly toward the camera, with two visible eyes.",
+      "graph_sha256": "dae551c16076d316248b6590c86920cee8e5f4a6828ee5640e6521306036c024",
+      "gray_sha256": "be771371921afbafbb03889c485d48d7682ac9a0825e3c3f9152e12407225cd9",
+      "painted_sha256": "a43b430f4899e7aade64c2bfb6a4c4427e4a52bc0e5ffc206912d7c7ce3b77cf",
+      "cost_usd": 0.035,
+      "cost_exact": true,
+      "paid_nodes": {
+        "blockout": 0.01,
+        "look": 0.01,
+        "shot": 0.015
+      },
+      "points": 6,
+      "touchdown_s": 0.75,
+      "metrics": {
+        "frames": 49,
+        "fps": 16.0,
+        "size": [
+          832,
+          480
+        ],
+        "tracked": 49,
+        "sha256": "8d4887ad81bf75ddf33621ca6ea0e57e33bfa7f0f63d056494601f2840243486",
+        "first_xy_px": [
+          250.0,
+          205.0
+        ],
+        "peak_xy_px": [
+          462.0,
+          100.0
+        ],
+        "last_xy_px": [
+          598.0,
+          173.0
+        ],
+        "peak_frame": 10,
+        "peak_s": 0.625,
+        "min_red_y_px": 4,
+        "bottom_lift_px": 41,
+        "bottom_peak_frame": 9,
+        "rise_pct": 21.88,
+        "right_pct": 41.83,
+        "last_frames": 7,
+        "final_x_range_pct": 0.0,
+        "final_y_range_pct": 0.0,
+        "wall_points": [
+          [
+            294,
+            447
+          ],
+          [
+            529,
+            447
+          ]
+        ],
+        "wall_x_first_peak_last": [
+          [
+            294,
+            529
+          ],
+          [
+            294,
+            531
+          ],
+          [
+            294,
+            530
+          ]
+        ],
+        "wall_min_correlation": 0.961,
+        "wall_max_span_pct": 0.24
+      }
+    }
+  ],
+  "total_usd": 0.085
+}

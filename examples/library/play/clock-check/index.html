@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can you catch the train?</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#132840;background:#143c4d;font:16px/1.4 system-ui,sans-serif}
+body{margin:0;padding:clamp(12px,3vw,40px) 12px}
+main{position:relative;max-width:740px;margin:auto;background:#fff8e3;padding:clamp(16px,3.5vw,35px);border-radius:16px;box-shadow:0 12px 35px #00152755}
+header,.actions,.row,form{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font-size:.79rem;font-weight:750;letter-spacing:.15em;text-transform:uppercase}
+header span{color:#ae361e}
+h1{font:700 clamp(1.6rem,5.2vw,2.8rem)/1.03 Georgia,serif;letter-spacing:-.035em;margin:.45em 0 .28em}
+p,figure{margin:0}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,2vw,18px);margin:20px 0 16px}
+svg{width:100%;height:auto;display:block;border-radius:9px}
+figcaption{display:flex;align-items:center;justify-content:space-between;font-size:clamp(.87rem,2vw,1rem);gap:.5em;flex-wrap:wrap;margin-top:5px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:#143c4d;color:white;border:2px solid #143c4d;border-radius:9px;min-height:40px;padding:7px 14px;font-weight:650}
+button:hover{background:#1e5e71}
+button:focus-visible,input:focus-visible{outline:3px solid #d13a21;outline-offset:3px}
+.save{font-size:.79rem;color:#075d58;background:transparent;border:0;padding:5px 0;min-height:30px;text-decoration:underline;text-underline-offset:3px}
+.save:hover{color:#9e351e;background:transparent}
+input[type=number]{width:4.2em;border:1px solid #366169;border-radius:7px;background:#fffefa;padding:7px 4px;text-align:center;font-weight:700}
+input[type=checkbox]{accent-color:#075d58;width:1rem;height:1rem;vertical-align:-.16em}
+.row{padding:12px 0;border-top:2px dashed #b9ad92;border-bottom:2px dashed #b9ad92}
+.actions{margin:15px 0 0}
+.actions button{flex:1}
+.secondary{background:transparent;color:#143c4d}
+.secondary:hover{background:#e7ecd9}
+#answer{font-size:1.05rem;background:#d9efe4;color:#134d43;border-radius:8px;padding:12px 15px;margin-top:14px}
+details{font-size:.95rem;margin-top:16px}
+summary{cursor:pointer;color:#195a64;font-weight:600}
+details p{padding-top:8px}
+@media(max-width:430px){figcaption{flex-direction:column;gap:0}.dials{margin:14px 0 8px}.row{font-size:.9rem}.actions button{font-size:.9rem;padding:7px 8px}}
+</style>
+<main>
+<header>Station puzzles <span id="ticket">Ticket 01</span></header>
+<h1>Can you catch the train?</h1>
+<p>Departure is less than an hour away. How early or late will you be?</p>
+<div class="dials">
+  <figure><div id="now" role="img" aria-label="Current time on an analog clock"></div><figcaption><b>Now</b><button class="save" aria-label="Save Now as PNG" data-id="now">Save PNG</button></figcaption></figure>
+  <figure><div id="train" role="img" aria-label="Train departure on an analog clock"></div><figcaption><b>Departure</b><button class="save" aria-label="Save Departure as PNG" data-id="train">Save PNG</button></figcaption></figure>
+</div>
+<form id="puzzle" class="row">
+  <label>Walk <input id="walk" type="number" min="0" max="99" value="16" required> min</label>
+  <label><input id="sparse" type="checkbox"> Fewer numbers</label>
+</form>
+<div class="actions">
+  <button id="show" form="puzzle" type="submit">Reveal answer</button>
+  <button id="next" class="secondary">New pair</button>
+</div>
+<p id="answer" role="status" hidden></p>
+<details><summary>Need a clue?</summary>
+<p>Use the hour under the short hand, or the last hour it passed. Count the long hand’s minutes from the top, five for each long mark and one for each small tick.</p>
+<p>Count forward to the train. If the minute hand goes past the top, count to the hour first, then add the remaining ticks. Subtract your walk.</p>
+</details>
+<details><summary>Try these clocks in Nanoodle</summary>
+<p>Save both pictures. Use the first in <b>Now</b> and the second in <b>Departure</b>. Enter the same walk in <b>Walk minutes</b>. Compare the model’s answer with the one here.</p>
+<p>Practice runs entirely on this device. The Nanoodle recipe uses a paid model. Use these clocks for play.</p>
+</details>
+</main>
+<script>
+const palettes = {
+  gold:['#173f5e','#0f796c','#fff8e3','#132840','#de452a','#f2c766'],
+  mint:['#145e65','#214370','#e6fbf1','#102b36','#c73722','#82d7c9'],
+  cherry:['#803646','#75345d','#ffffff','#271c3d','#c53438','#f7c46c'],
+}
+function clock(key, i, hour, minute){
+ const colors=palettes[key], [base, ink, red, gold]=colors.slice(2), trim=colors[i]
+ const point=(r,a)=>[320+r*Math.sin(a*Math.PI/180),320-r*Math.cos(a*Math.PI/180)]
+ const disc=(r,fill)=>'<circle cx="320" cy="320" r="'+r+'" fill="'+fill+'"/>'
+ const ring=(r,color,w=1)=>'<circle cx="320" cy="320" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+w+'"/>'
+ let out='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">'
+ out+='<rect width="640" height="640" fill="'+trim+'"/>'
+ for(let j=0;j<4;j++){
+   out+='<g transform="rotate('+90*j+' 320 320)" stroke="'+gold+'" fill="none"><path d="M16 125V16H125 M25 99V25H99" stroke-width="2"/><path d="M40 57L57 40L74 57L57 74Z M54 57H60 M57 54V60" stroke-width="3"/></g>'
+ }
+ out+=disc(302,ink)+ring(298,gold,6)+ring(287,gold,2)+disc(278,base)
+ for(let m=0;m<60;m++){
+   const big=m%5===0, [x,y]=point(265,m*6), [u,v]=point(big?235:249,m*6)
+   out+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+ink+'" stroke-width="'+(big?8:3.5)+'"/>'
+ }
+ for(let h=1;h<=12;h++){
+   if(key==='mint'&&h%3!==0)continue
+   const [x,y]=point(198,h*30)
+   out+='<text x="'+x+'" y="'+(y+18.4)+'" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="'+ink+'" text-anchor="middle">'+h+'</text>'
+ }
+ // The hour hand completes one revolution in 720 minutes.
+ out+='<path transform="rotate('+(30*(hour%12)+minute/2)+' 320 320)" fill="'+ink+'" d="M306 336 L306 192 320 164 334 192 334 336Z"/>'
+ // The minute tip points to a single tick and stops just short of the track.
+ out+='<path transform="rotate('+(6*minute)+' 320 320)" fill="'+red+'" d="M314 337 L314 117 311 117 320 88 329 117 326 117 326 337Z"/>'
+ out+=disc(20,ink)+disc(12,gold)+disc(5,ink)
+ return out+'</svg>'
+}
+
+const el = id => document.getElementById(id)
+let start = 11 * 60 + 47, gap = 18, count = 1
+function render(){
+  const key = el('sparse').checked ? 'mint' : count % 2 ? 'gold' : 'cherry'
+  for (const [index, id] of ['now', 'train'].entries()){
+    const t = (start + index * gap) % 720
+    const hour = Math.floor(t / 60) || 12
+    const minute = t % 60
+    const mark = Math.floor(minute / 5) || 12
+    const past = minute % 5
+    const longHand = past ? past + (past === 1 ? ' tick past ' : ' ticks past ') + mark : 'on ' + mark
+    const shortHand = minute ? 'between ' + hour + ' and ' + (hour % 12 + 1) : 'on ' + hour
+    const name = index ? 'Departure. ' : 'Now. '
+    el(id).setAttribute('aria-label', name + 'Short hand ' + shortHand + '. Long hand ' + longHand + '.')
+    el(id).innerHTML = clock(key, index, hour, minute)
+  }
+  el('ticket').textContent = 'Ticket ' + String(count).padStart(2,'0')
+  el('answer').hidden = true
+}
+function time(t){
+  return (Math.floor(t / 60) % 12 || 12) + ':' + String(t % 60).padStart(2,'0')
+}
+function separate(t){
+  const angle = Math.abs(6 * (t % 60) - t % 720 / 2)
+  return Math.min(angle, 360 - angle) >= 15
+}
+el('next').addEventListener('click', () => {
+  count++
+  do {
+    start = Math.floor(Math.random() * 720)
+    gap = 5 + Math.floor(Math.random() * 50)
+  } while (!separate(start) || !separate(start + gap))
+  el('walk').value = gap + Math.floor(Math.random() * 9) - 4
+  render()
+})
+el('walk').addEventListener('input', () => { el('answer').hidden = true })
+el('sparse').addEventListener('change', render)
+el('puzzle').addEventListener('submit', event => {
+  event.preventDefault()
+  const walk = el('walk').valueAsNumber, spare = gap - walk
+  const result = spare > 0 ? 'Early by ' + spare + ' min.' : spare < 0 ? 'Late by ' + -spare + ' min.' : 'Exactly on time.'
+  el('answer').hidden = false
+  el('answer').textContent = time(start) + ' to ' + time(start + gap) + ' gives you ' + gap + ' min. ' + gap + ' − ' + walk + ' = ' + spare + '. ' + result
+})
+for (const button of document.querySelectorAll('button.save')){
+  button.addEventListener('click', async () => {
+    const name = button.dataset.id
+    const pic = new Image()
+    pic.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(el(name).innerHTML)
+    try {
+      await pic.decode()
+    } catch {
+      el('answer').hidden = false
+      el('answer').textContent = 'Image export failed. Try a screenshot of each clock.'
+      return
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 640
+    canvas.getContext('2d').drawImage(pic,0,0)
+    const a = document.createElement('a')
+    a.download = 'ticket-' + count + '-' + name + '.png'
+    a.href = canvas.toDataURL('image/png')
+    a.click()
+  })
+}
+render()
+</script>
+</html>

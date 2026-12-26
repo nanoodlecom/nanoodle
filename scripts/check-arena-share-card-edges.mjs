@@ -10,6 +10,7 @@
 // card. Offline, zero API spend. New file so it does not collide with
 // check-guide-examples / check-arena-example-edges.
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -94,7 +95,27 @@ const GUIDE = [
     fail("SHARE_CARDS slugs drifted: " + ids.join(", "));
   else if (want.some((id) => ctx.SHARE_CARDS[id].path !== ARENA[id]))
     fail("SHARE_CARDS paths drifted: " + JSON.stringify(ctx.SHARE_CARDS));
-  else ok("SHARE_CARDS is only the two live arenas");
+  else ok("SHARE_CARDS keeps the two live arenas, holiday cards and games");
+}
+
+{
+  // The share URL stays the same when the featured scene changes.
+  const slug = "grok-heygen-minimax-video-arena";
+  const image = readFileSync(join(ROOT, ARENA[slug]));
+  const oldRamen = "1bfd03ea1279a5f54643a72038115b52053755d845fdef5f8f9b8bbfdc130dfd";
+  if (createHash("sha256").update(image).digest("hex") === oldRamen)
+    fail("video arena still serves the previous ramen share card");
+  const { alt } = ctx.shareFor(slug);
+  if (!/balloon/i.test(alt) || /ramen|chopstick/i.test(alt))
+    fail("video arena share text must describe the balloon scene");
+  const page = readFileSync(join(ROOT, "guide", "examples", slug + ".html"), "utf8");
+  const escaped = alt.replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+  const og = page.match(/<meta property="og:image:alt" content="([^"]+)"/);
+  const twitter = page.match(/<meta name="twitter:image:alt" content="([^"]+)"/);
+  if (og?.[1] !== escaped || twitter?.[1] !== escaped)
+    fail("video arena Open Graph and Twitter descriptions must match the share card");
 }
 
 {

@@ -131,6 +131,14 @@ check(read("guide/index.html").includes('href="/guide/check-a-drawing"'), "guide
 for (const slug of ["bst-check", "dijkstra-check"]) {
   check(drawing.includes('href="/#library=' + slug + '"'), "drawing exercise needs " + slug);
 }
+const tree = JSON.parse(read("examples/library/bst-check.json"));
+const savedTree = JSON.parse(read("scripts/fixtures/previous-library.json"))["bst-check"];
+graphIsPortable(tree, "archived search tree");
+check(savedTree?.archived && createHash("sha256").update(JSON.stringify(tree)).digest("hex") === savedTree.digest,
+  "the drawing exercise needs the archived search tree");
+check(drawing.includes('href="/#library=bst-check">Open the archived tree workflow</a>') &&
+  drawing.includes('href="https://github.com/nanoodlecom/awesome-noodles/blob/e73ce98c117c35d652573e73276ebc6b01e70530/graphs/bst-check.NOTE.txt#L18"'),
+  "identify the archived tree and link the original drawing");
 for (const sample of samples) {
   const page = read(`guide/examples/${sample.slug}.html`);
   const route = "/guide/examples/" + sample.slug;
@@ -179,8 +187,17 @@ for (const sample of samples) {
       check(createHash("sha256").update(localAsset(output.src)).digest("hex") === output.sha256, "changed " + output.src);
       check(page.includes('/examples/gallery/' + esc(output.src)) && galleryPage.includes(esc(output.src)), "missing " + output.src);
     }
+    const uploads = graph.nodes.filter(n => n.type === "upload");
+    check(uploads.length === Object.keys(rerun.uploads || {}).length, sample.slug + " saved photo count changed");
+    for (const node of uploads) {
+      const file = rerun.uploads[node.id];
+      check(file && createHash("sha256").update(localAsset(file.src)).digest("hex") === file.sha256, sample.slug + " changed source photo");
+      check(page.includes('/examples/gallery/' + esc(file.src)) && galleryPage.includes(esc(file.src)), "missing " + file.src);
+      check(!sample.inputs.some(i => i.src === file.src), sample.slug + " reused an earlier upload without review");
+    }
     for (const view of [page, galleryPage]) {
-      check(view.includes("$" + rerun.costUsd) && view.includes(esc(rerun.date)), sample.slug + " hides the rerun date or cost");
+      const price = Number(rerun.costUsd.toFixed(5));
+      check(view.includes("$" + price) && view.includes(esc(rerun.date)), sample.slug + " hides the rerun date or cost");
       for (const node of graph.nodes) {
         if (node.type === "text") check(view.includes(esc(node.fields.text)), sample.slug + " needs prompt " + node.name);
         if (node.fields?.model) check(view.includes(esc(node.fields.model)), sample.slug + " needs model " + node.fields.model);
@@ -189,7 +206,11 @@ for (const sample of samples) {
   }
   const recorded = rerun ? JSON.parse(graphBytes) : graph;
   for (const input of sample.inputs) {
-    if (input.src) localAsset(input.src);
+    if (input.src) {
+      localAsset(input.src);
+      if (rerun) check(page.split('id="previous">')[1]?.includes('/examples/gallery/' + esc(input.src)),
+        sample.slug + " lost the old source photo");
+    }
     if (input.text) {
       check(recorded.nodes.some((node) => node.name === input.label && [node.fields?.text, node.fields?.prompt].includes(input.text)), sample.slug + " saved input no longer matches its current workflow");
       check(page.includes(`<em>${esc(input.label)}</em>`), sample.slug + " instructions omit input " + input.label);
