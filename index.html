@@ -3815,7 +3815,7 @@ function speechTexts(text, cap){
   while(cap && rest.length>cap){
     const head = rest.slice(0, cap+1), least = cap*0.4;
     const ends = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g].map(re=> [...head.matchAll(re)].map(m=> m.index + m[0].length).filter(at=> at<=cap).pop() || 0);
-    const at = ends.find(at=> at>=least) || cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0);
+    const at = ends.find(at=> at>=least) || Math.max(1, cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0));
     parts.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim();
   }
   if(rest) parts.push(rest);
@@ -20442,7 +20442,7 @@ async function audioSourceOpts(url){
 // listen to 16 kHz mono, so a cut of many minutes that only they use is written like that at once ("speech"): an hour of
 // full sound takes 700 MB. A game carries its sound inside it, so there it has to be small too ("fit").
 function withSoundUse(n, links, byId){
-  const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+  const uses = links.filter(l=> l.from.node===n.id && l.to.port!=="runIf").map(l=> byId(l.to.node)?.type);   // runIf only asks whether there is a sound
   const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
   return { ...n, fields:{ ...n.fields, sound } };
 }
@@ -20923,7 +20923,7 @@ function transcriptLines(j, bySpeaker){
   for(const w of words){
     const last = lines.at(-1);
     if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
-      last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+      last.text += (/^[,.!?;:%)、，。！？]/.test(w.text) || /[、，\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
       last.end = w.end;
     }else lines.push({ ...w });
   }
