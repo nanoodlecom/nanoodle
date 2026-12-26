@@ -229,5 +229,8 @@ for (const library of [false, true]) {
   let r = await run(written); assert.deepEqual([r.sent, calls.find((c) => c.body?.model === "t/swap")?.body.swap_type], [["t/chat", "t/swap"], "object"], by + ": " + r.said);
   reply = "character"; r = await run(written); reply = "object";
   assert.deepEqual([r.said, r.sent], [NODE_TYPES.vedit.title + ": t/swap needs “character”. Connect it or pick another model.", ["t/chat"]], by);
+  // A card that is wired to nothing stops at its own turn, so an app that has one left over still works.
+  const loose = await run({ nodes: [{ id: "a", type: "llm", fields: { model: "t/chat", prompt: "write" } }, { id: "b", type: "resize", fields: { width: 9 } }, { id: "c", type: "image", fields: { model: "t/gone", prompt: "a beach" } }], links: [] });
+  assert.ok(loose.sent.includes("t/chat"), by + " runs beside a card without wires: " + JSON.stringify(loose));
   console.log("ok an app (" + by + ") stops before the first request, with the same words");
 }

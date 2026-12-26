@@ -572,7 +572,14 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || src.type==="tts" && spokenInParts(src, links, byId) || !!made && made(src, links, byId);
+}
+// Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
+// and a model that are known before the run. speechCap(step): the most characters its model takes at once.
+function spokenInParts(src, links, byId){
+  const known = (port, typed)=>{ const wire = links.find(l=> l.to.node===src.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node))); return wire ? sureText(wire, links, byId) : typed; };
+  const text = known(/^(text|prompt)$/, src.fields.prompt), as = { ...src, fields:{ ...src.fields, model:known(/^model$/, src.fields.model) } };
+  return !!text && !!as.fields.model && speaksInParts(as) && speechTexts(String(text), speechCap(as)).length>1;
 }
 // The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
 // under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
@@ -609,6 +616,32 @@ function linkProblem(n, it, links, byId){
   const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
   return file ? linkOnlyText(n.type, file) : "";
 }
+// What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
+const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
+const STEP_NEEDS = {
+  upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
+  edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
+  vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d+$/, 2, "wire at least two clips to combine"]],
+  trim:[NO_SOUND], remix:[NO_SOUND], lipsync:[NO_SOUND], mixaudio:[[/^audio\d*$/, 1, NO_SOUND[2]]], splitsong:[[/^audio$/, 1, "Connect a song to split."]],
+  transcribe:[[/^audio$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]], cleanvoice:[[/^(audio|video)$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]],
+  lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
+  decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
+};
+// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". Asked before anything is paid. A card
+// with no wires at all is left to its own turn: no other step is paid for its sake. So is one whose only wire comes from an optional input that
+// was left empty: the rest of the app can still be worth running.
+function missingInput(n, links, byId){
+  if(!links.some(l=> l.to.node===n.id || l.from.node===n.id) || optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick") return "";
+  const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> String(n.fields[key] ?? "").trim())
+    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+  if(lacks) return t(lacks[2]);
+  // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
+  const link = (text)=>{ if(/^(data|blob):/i.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
+  const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
+  return words ? t("Use a full link that starts with https://.") : "";
+}
+// An Avatar whose model wants a portrait (needed), with its sound connected and no picture.
+const noPortrait = (n, needed, links)=> n.type==="lipsync" && !!needed && links.some(l=> l.to.node===n.id) && !links.some(l=> l.to.node===n.id && l.to.port==="image");
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
 function overlayProblem(n, links, byId){
   const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));

@@ -3694,6 +3694,10 @@ function imageDefaultOk(x){
 // A saved/shared graph's fields.model can name a model NanoGPT has since renamed or retired.
 // True only when the catalog for that kind is actually LOADED (non-empty) yet the id is absent —
 // so an offline / not-yet-fetched catalog (or an empty node) never false-flags a valid typed-in id.
+const RETIRED_MODEL = "this model is no longer available on NanoGPT — click the node’s model name to pick another";
+// Whether this step can only stop at such a model, so that the steps before it must not be paid. One that still has its result may use it
+// again, and a card without wires holds up no other step.
+const retiredModel = (n, links)=> modelDrifted(n) && !(n.out && Object.keys(n.out).length) && links.some(l=> l.to.node===n.id || l.from.node===n.id);
 function modelDrifted(n){
   const t = NODE_TYPES[n.type]; if(!t.modelKind || !n.fields.model) return false;
   const list = catalogs[t.modelKind];
@@ -3798,6 +3802,7 @@ function learnPromptCap(kind, id, cap){
 }
 // This node's prompt character cap, or null when the model has none / we don't know one.
 // A learned cap wins over the table: it came from THIS account hitting THIS model today.
+const speechCap = (n)=> promptCap(n);
 function promptCap(n){
   const ty = NODE_TYPES[n?.type], id = n?.fields?.model;
   if(!ty || !ty.modelKind || !id) return null;
@@ -7403,7 +7408,14 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || src.type==="tts" && spokenInParts(src, links, byId) || !!made && made(src, links, byId);
+}
+// Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
+// and a model that are known before the run. speechCap(step): the most characters its model takes at once.
+function spokenInParts(src, links, byId){
+  const known = (port, typed)=>{ const wire = links.find(l=> l.to.node===src.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node))); return wire ? sureText(wire, links, byId) : typed; };
+  const text = known(/^(text|prompt)$/, src.fields.prompt), as = { ...src, fields:{ ...src.fields, model:known(/^model$/, src.fields.model) } };
+  return !!text && !!as.fields.model && speaksInParts(as) && speechTexts(String(text), speechCap(as)).length>1;
 }
 // The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
 // under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
@@ -7440,6 +7452,32 @@ function linkProblem(n, it, links, byId){
   const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
   return file ? linkOnlyText(n.type, file) : "";
 }
+// What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
+const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
+const STEP_NEEDS = {
+  upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
+  edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
+  vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d+$/, 2, "wire at least two clips to combine"]],
+  trim:[NO_SOUND], remix:[NO_SOUND], lipsync:[NO_SOUND], mixaudio:[[/^audio\d*$/, 1, NO_SOUND[2]]], splitsong:[[/^audio$/, 1, "Connect a song to split."]],
+  transcribe:[[/^audio$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]], cleanvoice:[[/^(audio|video)$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]],
+  lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
+  decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
+};
+// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". Asked before anything is paid. A card
+// with no wires at all is left to its own turn: no other step is paid for its sake. So is one whose only wire comes from an optional input that
+// was left empty: the rest of the app can still be worth running.
+function missingInput(n, links, byId){
+  if(!links.some(l=> l.to.node===n.id || l.from.node===n.id) || optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick") return "";
+  const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> String(n.fields[key] ?? "").trim())
+    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+  if(lacks) return t(lacks[2]);
+  // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
+  const link = (text)=>{ if(/^(data|blob):/i.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
+  const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
+  return words ? t("Use a full link that starts with https://.") : "";
+}
+// An Avatar whose model wants a portrait (needed), with its sound connected and no picture.
+const noPortrait = (n, needed, links)=> n.type==="lipsync" && !!needed && links.some(l=> l.to.node===n.id) && !links.some(l=> l.to.node===n.id && l.to.port==="image");
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
 function overlayProblem(n, links, byId){
   const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
@@ -9799,7 +9837,7 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
   if(ctx && typeof DEMO_CTX!=="undefined" && ctx===DEMO_CTX) return n.fields.model;
   // Run preflight: a drifted (renamed/retired) model id must never reach a paid sender —
   // block the node here, before any request, so there's no opaque 4xx and no charge on a dead id.
-  if(modelDrifted(n)) throw new Error(t("this model is no longer available on NanoGPT — click the node’s model name to pick another"));
+  if(modelDrifted(n)) throw new Error(t(RETIRED_MODEL));
   return n.fields.model; };
 /* Author-set required/optional on input nodes. Saved as fields.optional (rides the normal
    fields serialization → save files, share links, exported apps, nanoodle-js, MCP). An
@@ -12330,6 +12368,7 @@ function missingVideoInput(n, all = graph.links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
     if(src && src.type==="text" && !all.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
   }
+  if(noPortrait(n, it.i2v, all)) return liveNodeLabel(n).name + ": " + t(NO_PICTURE[2]);
   return videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(links.map(l=> [l.to.port, true])), liveNodeLabel(n).name, modelLabel(n), n.fields);
 }
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
@@ -18870,8 +18909,8 @@ async function runGroup(seedIds, ctx){
     return;
   }
   const fileProblem = (id)=>{
-    const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node));
-    return typeof documentProblem!=="function" ? "" : documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshLinkProblem(n, links, byId) || meshProblem(n, links, byId);
+    const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node)), lacks = typeof missingInput==="function" && missingInput(n, links, byId);
+    return lacks ? liveNodeLabel(n).name + ": " + lacks : typeof documentProblem!=="function" ? "" : documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshLinkProblem(n, links, byId) || meshProblem(n, links, byId);
   };
   for(const id of sure){
     const problem = fileProblem(id);
@@ -18880,7 +18919,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof stepProblem==="function" ? sure : []){
-    const missing = stepProblem(byId(id), plannedModel(byId(id)));
+    const n = byId(id), card = plannedModel(n), missing = stepProblem(n, card) || (!ctx.demo && card && retiredModel(card, graph.links) ? liveNodeLabel(n).name + ": " + t(RETIRED_MODEL) : "");
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;

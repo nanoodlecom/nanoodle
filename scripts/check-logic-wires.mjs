@@ -150,6 +150,18 @@ const CASES = [
     REWORD("", "w.text > o.text"), "v", (p, n) => n === 2 && p[1].prompt === "the answer"],
   ["and stops where that Text stays blank",
     REWORD(""), "v", (_, n, got) => n === 0 && got.status === "error" && /no edit instruction/.test(got.note)],
+  ...[["an Edit without a picture", graph([llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "w.text > v.prompt"), /Connect a picture/],
+    ["an empty Image input", graph([node("u", "upload"), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), /no image/],
+    ["an Edit whose picture is a text that is no address", graph([node("t", "text", { text: "https://[bad" }), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "t.text > v.image", "w.text > v.prompt"), /Use a full link/],
+    ["a Decide that has one picture to pick from", graph([pic, llm("w", { prompt: "first" }), node("v", "decide", { model: "t/decide", mode: "pick" })], "pic.image > v.img1", "w.text > v.text"), /at least two pictures/],
+    ["a retired model", graph([llm("w", { prompt: "first" }), node("v", "image", { model: "t/gone" })], "w.text > v.prompt"), /no longer available/],
+    ["Clean voice after a Speech that goes in parts", graph([node("t", "text", { text: "One sentence that is long enough. And one more that is long too." }), node("s", "tts", { model: "t/brief" }), node("v", "cleanvoice")], "t.text > s.text", "s.audio > v.audio"), /needs a hosted file/],
+    ["the same with the text typed on the Speech step", graph([node("s", "tts", { model: "t/brief", prompt: "One sentence that is long enough. And one more that is long too." }), node("v", "cleanvoice")], "s.audio > v.audio"), /needs a hosted file/],
+  ].map(([what, g, says]) => ["nothing is paid for the steps before " + what, g, "v", (_, n, got) => n === 0 && got.status === "error" && says.test(got.note)]),
+  ["a Speech in one piece can still have a link",
+    graph([node("s", "tts", { model: "t/brief", prompt: "One sentence." }), node("v", "cleanvoice", { model: "elevenlabs/audio-isolation" })], "s.audio > v.audio"), "v", (p, n) => n === 2 && p[0].model === "t/brief"],
+  ["an optional Image input left empty stops the Edit behind it at its own turn only",
+    graph([node("u", "upload", { optional: true }), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), "v", (_, n, got) => n === 1 && got.status === "error" && /no image/.test(got.note)],
   ["a wired model is sent only the options it has",
     graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
   ["an effort it doesn't list is left to the model",
@@ -190,6 +202,8 @@ function stub() {
       { id: "t/jobs", name: "jobs", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, architecture: { modality: "text+image+audio->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {
         mode: { type: "select", default: "auto", options: ["auto", "talking-avatar"].map((value) => ({ value, label: value })) }, multi_prompt: { type: "text", description: "Use either prompt or multi_prompt." } } } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } },
+      { id: "t/brief", name: "brief", type: "tts", capabilities: { text_to_speech: true }, architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 }, supported_parameters: { max_chars: 40 } },
+      { id: "elevenlabs/audio-isolation", name: "isolation", capabilities: { noise_reduction: true }, architecture: { modality: "audio->audio" }, pricing: { per_minute: 0.01 } },
       { id: "t/ears", name: "ears", capabilities: { speech_to_text: true }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.01 } }],
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true, image_limits: { maxImages: 4, maxDimension: 512, maxEncodedBytes: 3e6 } } }],
   };
@@ -253,6 +267,10 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await open("/", "typeof catalogs !== 'undefined' && ['chat','image','video','decision'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()", 20000);
   await run("undoMuted = true, 0");
   await everyRun("editor", "inEditor");
+
+  // A result that is there is used again, so its step may keep a model that is gone.
+  ok(await run(`(() => { const n = { id: "x", type: "image", fields: { model: "t/gone" } }, wire = [{ from: { node: "x", port: "image" }, to: { node: "y", port: "image" } }];
+    return retiredModel(n, wire) && !retiredModel({ ...n, out: { image: "data:," } }, wire) && !retiredModel(n, []); })()`), "a retired model stops the run beforehand only where its step holds up another and has no result");
 
   // The card: a typed prompt stays in view while the wire only decides whether the step runs.
   const card = async (g, id) => { await run(`applyGraphData(${JSON.stringify(g)}), 0`); return JSON.parse(await run(`(() => { const w = byId("${id}").el.querySelector('textarea[data-f="prompt"]').parentElement, box = w.querySelector("textarea"), chip = w.querySelector(".wire-chip");
