@@ -3,8 +3,8 @@
 // smoke-motion.mjs covers the rendered pixels in the editor, player and saved app.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readPlan, poseAt, readLayout, frameAt } from "../vendor/motion/plan.mjs";
-import { animate, blocked, particlePreview, runMotion } from "../vendor/motion/card.mjs";
+import { readPlan, poseAt, readLayout, frameAt, readTransitionPlan } from "../vendor/motion/plan.mjs";
+import { animate, blocked, particlePreview, runMotion, transitionProgress, transitionPreview } from "../vendor/motion/card.mjs";
 import { particleScenes, readParticles } from "../vendor/motion/particles.mjs";
 import { animationReady, readPicture } from "../vendor/media-tools/media-tools.mjs";
 import { loadEngine } from "./play-engine.mjs";
@@ -63,6 +63,33 @@ for (const bad of ["[]", "null", "run()", "{", '{"__proto__":1}', '{"points":{}}
   {path:"custom"}, {path:"custom",points:[[10,20,30],[100,20,30]]}, {path:"custom",points:[[0,1,2],[0,2,3]]},
   {path:"custom",points:[[0,1,2],[50,3,105]]}]) assert.throws(()=>readPlan(bad));
 
+for (const type of ["particlemorph", "inktransition"]) {
+  const plan = readTransitionPlan(type, "");
+  assert.equal(plan.playback,"loop");
+  assert.equal(plan.duration,8);
+  const partial = readTransitionPlan(type, '{"seed":0,"hold":0}', { seed:"bad", duration:"1.5" });
+  assert.deepEqual(partial, {...plan, seed:0, hold:0, duration:1.5});
+  for (const count of [24,25,48,135]) {
+    const at = (i, playback="loop")=>transitionProgress(i/count, count, {...partial,playback});
+    assert.equal(at(0),0);
+    assert.equal(at(Math.round(count/2)),1);
+    assert.ok(at(count-1)>0, "omit the repeated endpoint");
+    assert.equal(at(count),0);
+    assert.equal(at(count-1, "once"),1);
+    assert.equal(transitionProgress(.02,count,plan),0);
+    assert.equal(transitionProgress(.5,count,plan),1);
+  }
+  for (const bad of [{ playback:"repeat" },{ hold:-1 },{ hold:41 },{ duration:"2" },{ duration:31 },
+    { seed:1.5 },{ seed:"42" },{ seed:10000 },{ effect:"stars" },{ script:"x" },"[]","null","{",true])
+    assert.throws(()=>readTransitionPlan(type,bad));
+  for (const [aspect,w,h] of [["16:9",576,324],["1:1",324,324],["9:16",180,320]])
+    assert.deepEqual(transitionPreview({type,fields:{aspect}},{plan:'{"duration":2.5}'}).size,{width:w,height:h,seconds:2.5,fps:24});
+}
+assert.deepEqual(readTransitionPlan("particlemorph",'{"scatter":0}'),{scatter:0,duration:8,playback:"loop",hold:10,seed:1});
+for (const p of [{ direction:"left" },{ scatter:"22" },{ scatter:151 },{ scatter:NaN }]) assert.throws(()=>readTransitionPlan("particlemorph", p));
+for (const p of [{ scatter:1 },{ detail:-1 },{ direction:"orbit" },{ detail:151 }]) assert.throws(()=>readTransitionPlan("inktransition", p));
+for (const direction of ["right","left","up","down","center"]) assert.equal(readTransitionPlan("inktransition",{direction}).direction,direction);
+
 const cell = [48,32], clips = { flap:{row:0,frames:4,seconds:1}, land:{row:1,frames:2,seconds:.5,loop:false} };
 const layout = JSON.stringify({cell,clips}), image = { naturalWidth:192, naturalHeight:64 };
 assert.deepEqual([0,.25,.5,.75,1,1.25].map(t=>frameAt(readLayout(layout,"",image),t)), [0,1,2,3,0,1]);
@@ -114,11 +141,31 @@ const reset = [wire("text","text",film.id,"effect"),wire(step.id,"text",film.id,
 assert.match((await guard([disabled,blank,step],reset)).message,/seed/,"check a reset before paying for the plan");
 assert.equal(await guard([disabled,blank,step],reset,[film.id],{...services,leftEmpty:n=>n===blank}),null,"optional blank keeps None");
 assert.match((await guard([particles])).message,/fireflies/);
-assert.match((await guard([node("particles",{seed:"-1"}),step],[wire(step.id,"text","particles","effect")])).message,/seed/);
+assert.match((await guard([node("particles",{seed:"-1"}),node("llm")],[wire("llm","text","particles","effect")])).message,/seed/);
 assert.match((await guard([node("animate2d",{cycles:"1.5"}),step],[wire(step.id,"text",film.id,"plan")])).message,/loops/);
 assert.match((await guard([node("animate2d",{plan:{effect:"stars"},density:"bad"})])).message,/light/);
 assert.equal(await guard([node("animate2d",{plan:{effect:"stars"},effect:"none",density:"bad"})]),null);
 assert.match((await guard([step,film],[],[step.id,film.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
+
+const morph = node("particlemorph"), ink = node("inktransition");
+for (const [target,port] of [[morph,"word"],[film,"effect"],[film,"layout"],[film,"clip"],[particles,"effect"]])
+  assert.match((await guard([target,step],[wire(step.id,"text",target.id,port)])).message,/to Motion plan/);
+assert.equal(await guard([morph,node("llm")],[wire("llm","text",morph.id,"word")]),null);
+for (const n of [morph,ink]) {
+  const input = wire(step.id,"text",n.id,"plan");
+  assert.match((await guard([n, step],[input])).message,/matching animation/);
+  const director = {...step,fields:{...step.fields,target:n.type}};
+  assert.equal(await guard([{...n,fields:{plan:"{"}},director],[input]),null);
+  assert.equal(await guard([{...n,fields:{hold:-1}},director],[input]),null,"a complete plan replaces a hidden setting");
+  assert.match((await guard([{...n,fields:{hold:-1}},node("llm")],[wire("llm","text",n.id,"plan")])).message,/hold/);
+  assert.match((await guard([director,film],[wire(step.id,"text",film.id,"plan")])).message,/matching animation/);
+  assert.match((await guard([n],[],[n.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
+}
+assert.match((await guard([node("inktransition",{fit:"stretch"})])).message,/Fit picture/);
+assert.match((await guard([node("particlemorph",{word:"A\nB"})])).message,/one line/);
+assert.match((await guard([node("particlemorph",{mode:"gather"}),art],[wire(art.id,"image",morph.id,"image2")])).message,/end image/);
+assert.equal(await guard([node("particlemorph",{word:"x".repeat(65)}),art],[wire(art.id,"image",morph.id,"image2")]),null);
+assert.equal(await guard([node("inktransition",{detail:-1})],[],[]),null,"a skipped branch needs no setup");
 
 const media = {
   animationReady:async()=>{},
@@ -152,6 +199,18 @@ async function recipe(type, fields = {}, inputs = {}) {
   return key;
 }
 const dusk = await recipe("particles");
+const startOnly = await recipe(morph.type,{}, {image:"art"});
+const endOnly = await recipe(morph.type,{}, {image2:"art"});
+assert.notDeepEqual(startOnly,endOnly,"a single picture in opposite slots can't reuse a file");
+assert.notDeepEqual(startOnly,await recipe(ink.type,{}, {image:"art"}));
+assert.equal(endOnly.pictures,1);
+assert.equal(endOnly.word,undefined);
+assert.equal(startOnly.word,"BLOOM");
+assert.equal((await recipe(morph.type,{word:"A"},{word:"B"})).word,"B");
+assert.equal((await recipe(morph.type,{scatter:0},{plan:'{"scatter":100}'})).scatter,100);
+assert.equal((await recipe(ink.type,{seed:"0"},{image:"first",image2:"last"})).pictures,2);
+await assert.rejects(animate(ink,{plan:'{"direction":"diagonal"}'},{media}),/ink direction/);
+await assert.rejects(animate(morph,{image:"src"},{media,signal:AbortSignal.abort()}), /Abort/);
 assert.equal(dusk.plan,null);
 assert.equal(dusk.sea,false);
 assert.equal(dusk.overlay,false);
@@ -185,13 +244,19 @@ for (const type of ["particles", "animate2d"]) {
   const options = Array.from(settings.options, pair=>[...pair]);
   assert.deepEqual(options, type==="particles" ? scenes : [["plan","From plan"],["none","None"],...scenes]);
 }
-for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop"]) {
+for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop","particle-morph","ink-transition"]) {
   const saved = JSON.parse(readFileSync(new URL("../examples/motion/"+name+".noodle-graph.json",import.meta.url)));
   const graph = app.materialize(saved);
   assert.ok(graph.nodes.every(n=>!n.unknown));
   assert.equal(app.runRequirements(graph).models,name==="direct-a-sprite");
   assert.equal(await blocked(saved,new Set(saved.nodes.map(n=>n.id)),services),null);
   assert.ok(!app.deriveSettings(graph).some(s=>s.field==="path"),"the plan wire replaces the path menu");
+  if (name==="particle-morph" || name==="ink-transition") {
+    assert.equal(app.runRequirements(graph).local,true);
+    const options = app.deriveSettings(graph).filter(s=>s.nodeId==="film").map(s=>s.field);
+    assert.ok(options.includes(name==="particle-morph" ? "scatter" : "direction"));
+    assert.ok(options.includes("playback") && options.includes("hold") && !options.includes("word"));
+  }
   if(name==="particle-backdrop"){
     const choices = saved.nodes.find(n=>n.id==="scene").fields.options.split("\n");
     assert.deepEqual(choices, scenes.map(([,label]) => label));

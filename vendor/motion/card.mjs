@@ -1,8 +1,10 @@
 // The motion steps share this preflight in the editor, player and saved app.
-import { readPlan, readLayout, poseAt, frameAt } from "./plan.mjs";
+import { readPlan, readLayout, poseAt, frameAt, directorPlan, readTransitionPlan } from "./plan.mjs";
 import { drawSea, drawJelly } from "./sea.mjs";
 import { readParticles, makeParticles } from "./particles.mjs";
 import { checkDirection, directMotion } from "./director.mjs";
+import { makeInk } from "./ink.mjs";
+import { makeMorph } from "./morph.mjs";
 export { directMotion };
 
 function movie(fields) {
@@ -36,6 +38,56 @@ function planFor(value, path) {
   return readPlan(typeof value === "string" ? value.trim() || path : value ?? path);
 }
 
+function isTransition(type) {
+  return type === "particlemorph" || type === "inktransition";
+}
+
+function transitionSpec({ type, fields = {} }, inp) {
+  const plan = readTransitionPlan(type, inp.plan ?? fields.plan, fields);
+  const { aspect, color } = fields;
+  const size = movie({ aspect, color, duration:plan.duration });
+  // Remember which slots were connected, including the case where just
+  // the second picture is provided. The encoder hashes the pictures in order.
+  const recipe = { type, ...plan, start:!!inp.image, end:!!inp.image2 };
+  if (type === "inktransition") {
+    recipe.fit = fields.fit || "cover";
+    if (!["cover", "contain"].includes(recipe.fit)) throw new Error("Choose Fill frame or Fit picture.");
+    recipe.color = color || "#0a1320";
+  } else {
+    recipe.mode = fields.mode || "morph";
+    if (!["morph", "scatter", "gather"].includes(recipe.mode)) throw new Error("Choose Morph, Scatter or Gather.");
+    if (recipe.mode !== "morph" && inp.image2) throw new Error("Only Morph uses an end image. Choose Morph or disconnect that picture.");
+    if (recipe.mode === "morph" && !inp.image2) {
+      const word = inp.word ?? fields.word ?? "";
+      if (typeof word !== "string" || word.length > 256 || [...word.trim()].length > 64 || /[\r\n]/.test(word.trim()))
+        throw new Error("Use one line of up to 64 characters for the end word.");
+      recipe.word = word.trim() || "BLOOM";
+    }
+    if (fields.backdrop === "solid") recipe.color = color || "#101522";
+    else if (fields.backdrop && fields.backdrop !== "night") throw new Error("Choose Night sky or Solid.");
+  }
+  return { size, recipe };
+}
+
+// One-way exports show the exact destination on the last encoded frame.
+// Loops return to the start without repeating frame zero at the seam.
+export function transitionProgress(phase, frames, { playback, hold }) {
+  const at = phase * frames, turn = Math.round(frames / 2);
+  const leg = playback === "once" ? at / (frames - 1)
+    : at <= turn ? at / turn : (frames - at) / (frames - turn);
+  return Math.max(0, Math.min(1, (leg - hold/100) / (1 - hold/50)));
+}
+
+function transitionPainter({ width, height, seconds, fps }, recipe, start, end) {
+  const ink = recipe.type === "inktransition";
+  const draw = (ink ? makeInk : makeMorph)(width, height, { ...recipe, start, end });
+  const frames = Math.round(seconds * fps);
+  return (ctx, phase) => {
+    const p = transitionProgress(phase, frames, recipe);
+    draw(ctx, ink ? p*p*(3 - 2*p) : p);
+  };
+}
+
 export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
   // An optional source left blank doesn't replace the receiving card's own setting.
   const node = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -45,16 +97,39 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
     graph = { ...graph, links: (graph.links || []).filter(l => fed.has(l.from.node) || !leftEmpty(node.get(l.from.node))) };
   }
   for (const n of graph.nodes) {
-    if (!ids.has(n.id) || !["motiondirector", "animate2d", "particles"].includes(n.type)) continue;
+    if (!ids.has(n.id) || !(isTransition(n.type) || ["motiondirector", "animate2d", "particles"].includes(n.type))) continue;
     try {
       const value = (port) => known(graph, n, port), raw = value("plan");
-      const plan = n.type === "particles" || raw === unknown ? null : planFor(raw, n.type === "animate2d" ? n.fields?.path : "");
+      const target = n.type === "motiondirector" ? n.fields?.target ?? "animate2d" : n.type;
+      for (const { from, to } of graph.links || []) {
+        if (to.node !== n.id || !ids.has(from.node)) continue;
+        const source = node.get(from.node);
+        if (source?.type !== "motiondirector") continue;
+        if (["word", "effect", "layout", "clip"].includes(to.port))
+          throw new Error("Connect Motion director to Motion plan.");
+        if (to.port === "plan" && (source.fields?.target ?? "animate2d") !== target)
+          throw new Error("Choose the matching animation in Motion director before running.");
+      }
       if (n.type === "motiondirector") {
+        directorPlan(target, raw === unknown ? undefined : raw);
         const prompt = value("prompt"), model = value("model");
         checkDirection(prompt === unknown ? undefined : prompt, model === unknown ? undefined : model);
         await loadPatchling();
         continue;
       }
+      if (isTransition(n.type)) {
+        const word = value("word");
+        // A director supplies every motion setting. A stale value underneath
+        // that wire cannot affect the movie. Other sources can be partial.
+        const source = node.get(incoming(graph, n.id, "plan")?.node);
+        const plan = raw !== unknown ? raw : source?.type === "motiondirector" ? readTransitionPlan(n.type) : "";
+        const { size } = transitionSpec(n, { plan, word:word === unknown ? "" : word,
+          image2:incoming(graph, n.id, "image2") });
+        const { media } = await loadMedia();
+        await media.animationReady(size);
+        continue;
+      }
+      const plan = n.type === "particles" || raw === unknown ? null : planFor(raw, n.fields?.path);
       const effect = value("effect");
       // A generated choice may replace even a broken saved effect. Validate the
       // numeric settings now and check the actual choice again at render time.
@@ -121,12 +196,19 @@ function paint(ctx, phase, time, scene) {
 
 // Use the movie's timing, crop and painter at card resolution. Each play
 // gets a fresh painter so an idle preview needn't retain the scene buffers.
-export function particlePreview(fields, effect, background) {
-  const size = movie(fields);
-  const particles = readParticles(fields, effect, true);
+function previewSize(size) {
   const height = size.width < size.height ? 320 : 324;
-  size.width = Math.round(height * size.width / size.height);
-  size.height = height;
+  return { ...size, width:Math.round(height * size.width / size.height), height };
+}
+
+export function transitionPreview(n, inp = {}) {
+  const spec = transitionSpec(n, inp), size = previewSize(spec.size);
+  return { size, build:() => transitionPainter(size, spec.recipe, inp.image, inp.image2) };
+}
+
+export function particlePreview(fields, effect, background) {
+  const size = previewSize(movie(fields));
+  const particles = readParticles(fields, effect, true);
   return { size, build() {
     const scene = { size, particles, background, overlay: !!background, color: fields.color || "#101522" };
     return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
@@ -138,7 +220,7 @@ export async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPat
   signal?.throwIfAborted();
   if (n.type === "motiondirector") {
     const patchling = await loadPatchling();
-    const text = await directMotion({ prompt: inp.prompt ?? n.fields.prompt, plan: inp.plan ?? n.fields.plan, model, patchling, signal,
+    const text = await directMotion({ prompt: inp.prompt ?? n.fields.prompt, plan: inp.plan ?? n.fields.plan, target:n.fields.target, model, patchling, signal,
       chat: (messages, id, opts) => ctx.genChat(messages, id, { ...opts, motionDiff: true }) });
     return { text };
   }
@@ -146,6 +228,18 @@ export async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPat
 }
 
 export async function animate(n, inp, { media, mp4, toData, signal, progress }) {
+  if (isTransition(n.type)) {
+    const { size, recipe } = transitionSpec(n, inp);
+    signal?.throwIfAborted();
+    await media.animationReady(size);
+    const [start, end] = await Promise.all([inp.image, inp.image2].map(src => src ? media.readPicture(src, toData, signal) : null));
+    let draw;
+    const video = await media.animateFrames(size, (ctx, phase) => {
+      draw ??= transitionPainter(size, recipe, start, end);
+      draw(ctx, phase);
+    }, { mp4, signal, recipe, pictures:[start, end].filter(Boolean), progress:f => progress?.(Math.round(f * 100) + "%") });
+    return { video };
+  }
   const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
   const plan = standalone ? null : planFor(inp.plan ?? fields.plan, fields.path);
   const particles = readParticles(fields, inp.effect, standalone, plan?.effect);

@@ -66,7 +66,7 @@ async function sheet(page) {
 
 // Use the same MP4 sample tables as Video → frames. Decode every picture
 // in presentation order, without seeking a player or relying on wall time.
-async function inspect(video, sprite, particles) {
+async function inspect(video, sprite, particles, transition) {
   const result = await video.evaluate(async el => {
     const bytes = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
     const tracks = window.NanoodleEngine.MP4CAT.parseMp4(bytes, true).tracks;
@@ -110,6 +110,18 @@ async function inspect(video, sprite, particles) {
   assert.ok(Math.abs(width / height - 16 / 9) < .01 && Math.abs(seconds - 2) < .01, JSON.stringify({ width, height, seconds }));
   assert.equal(rows.length, 48, "two seconds at 24 fps");
   assert.ok(rows.some(r => r.moved > 80), "there is visible movement");
+  if (transition) {
+    assert.ok(rows[24].moved > 400, "the middle of the transition differs from the first picture");
+    if (transition === "particle-morph") {
+      assert.ok(rows[24].warm > rows[0].warm * 2, "embroidered letters at the turn");
+      // H.264 can change fine edges at a held frame. Compare the residual
+      // to the full change of subject, then test the raw loop exactly below.
+      assert.ok(rows.at(-1).moved < rows[24].moved / 8, "the butterfly returns for the loop");
+    } else {
+      assert.ok(rows.at(-1).moved > 5000, "the one-way reveal finishes on the second scene");
+    }
+    return;
+  }
   if (sprite || particles) assert.ok(rows.every(r => r.warm > 100), "the meadow behind the lights is visible");
   if (particles) return;
   if (!sprite) {
@@ -184,9 +196,50 @@ async function particleFrames(page) {
   for(const [effect,kind,...ok] of checks) assert.ok(ok.every(Boolean), JSON.stringify({effect,kind,ok}));
 }
 
+async function transitionFrames(page, type) {
+  const results = await page.evaluate(async type=>{
+    const { transitionPreview } = await loadMotion();
+    const picture = color=>{
+      const ctx = new OffscreenCanvas(120,120).getContext("2d");
+      ctx.fillStyle = color;
+      ctx.fillRect(0,0,120,120);
+      return ctx.canvas;
+    };
+    const image = picture("red"), image2 = picture("blue");
+    const samples = (aspect, extra={})=>{
+      const clip = transitionPreview({ type, fields:{ aspect, duration:1, hold:0, playback:"once", ...extra } }, { image, image2 });
+      const draw = clip.build(), { width, height } = clip.size;
+      const ctx = new OffscreenCanvas(width,height).getContext("2d", { willReadFrequently:true });
+      return [0, 11, 23, 11, 0].map(i=>{
+        draw(ctx, i/24);
+        const pixels = ctx.getImageData(0,0,width,height).data;
+        let hash = 0;
+        for (let j=0;j<pixels.length;j+=4)
+          hash = Math.imul(hash ^ (pixels[j] + 256*pixels[j+2]), 16777619) >>> 0;
+        return { hash, rgb:[...ctx.getImageData(width/2,height/2,1,1).data] };
+      });
+    };
+    return ["16:9","9:16","1:1"].map(aspect=>{
+      const [first, middle, last, replay, restart] = samples(aspect);
+      const changed = samples(aspect,{ seed:53 })[1];
+      const loop = samples(aspect,{ playback:"loop", hold:10 });
+      return { aspect, first, middle, last, replay, restart, changed, loop };
+    });
+  },type);
+  for (const { aspect, first, middle, last, replay, restart, changed, loop } of results) {
+    assert.deepEqual(first.rgb,[255,0,0,255],type+" start at "+aspect);
+    assert.deepEqual(last.rgb,[0,0,255,255],type+" end at "+aspect);
+    assert.deepEqual(first,restart);
+    assert.deepEqual(middle,replay,"the same time looks the same after seeking");
+    assert.notEqual(middle.hash,changed.hash,"changing the seed changes the pattern");
+    assert.deepEqual(loop[0],loop[2],"the held loop ends exactly where it starts");
+    assert.deepEqual(loop[1],last,"the held loop reaches the second image");
+  }
+}
+
 const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined });
 const temp = await mkdtemp(join(tmpdir(), "nanoodle-motion-"));
-async function journey(paid, particles = false) {
+async function journey(paid, particles = false, transition) {
   const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
   const errors = [], asked = [];
   let file = false;
@@ -222,7 +275,13 @@ async function journey(paid, particles = false) {
     errors.push(req.method() + " " + url.origin + path);
     return route.abort();
   });
-  const expected = paid ? directed() : particles ? backdrop : jelly;
+  const expected = transition ? JSON.parse(await readFile(join(root,"examples/motion/"+transition+".noodle-graph.json"),"utf8"))
+    : paid ? directed() : particles ? backdrop : jelly;
+  const movie = expected.nodes.find(n=>n.id==="film");
+  if (transition) {
+    movie.fields.duration = "2";
+    if (transition === "ink-transition") movie.fields.playback = "once";
+  }
   const url = (path, graph) => origin + path + "#g=" + gzipSync(JSON.stringify(graph)).toString("base64url");
   const checkRequests = () => {
     assert.equal(asked.length, paid ? 1 : 0, "one chat for direction, none for rendering");
@@ -236,6 +295,38 @@ async function journey(paid, particles = false) {
   };
   try {
     const page = await context.newPage(), art = await sheet(page);
+    if (transition === "particle-morph") {
+      const plans = ['{"scatter":20}', '{"hold":8}'];
+      const alternate = { v:1, nodes:[
+        { ...movie, fields:{ ...movie.fields, word:"Luna" } },
+        { id:"picture", type:"upload", x:0, y:0, fields:{ optional:true } },
+        { id:"pick", type:"choice", x:0, y:480, fields:{ options:plans.join("\n"), selected:plans[0] } }
+      ], links:[into("picture","image","image2"),into("pick","text","plan")] };
+      await page.goto(url("/?product=off&na=0",alternate));
+      const card = page.locator('.node[data-id="film"]');
+      await card.locator('[data-f="word"]').waitFor();
+      await card.locator('[data-f="scatter"]').waitFor({state:"hidden"});
+      await page.locator('[data-choicesel]').selectOption(plans[1]);
+      await card.locator('[data-f="hold"]').waitFor({state:"hidden"});
+      assert.ok(await card.locator('[data-f="scatter"]').isVisible());
+      await page.goto(url("/play", alternate));
+      const app = page.frameLocator("#appframe");
+      await app.locator("#app-inputs details.opt > summary").click();
+      const row = label => app.locator("#app-inputs .field").filter({hasText:label});
+      const action = app.locator('select:has(option[value="gather"])');
+      await row("End word").waitFor();
+      assert.ok(await row("Scatter (%)").isHidden());
+      await app.locator('select[data-ns="in"]').selectOption(plans[1]);
+      assert.ok(await row("Hold each end").isHidden());
+      assert.ok(await row("Scatter (%)").isVisible());
+      await action.selectOption("scatter");
+      assert.ok(await row("End word").isHidden());
+      await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
+      await app.locator('.file-prev img').waitFor();
+      await action.selectOption("morph");
+      assert.ok(await row("End word").isHidden(), "a picture overrides the word");
+      assert.equal(asked.length,0);
+    }
     if (particles) {
       const named = {v:1,links:[],nodes:[
         {id:"film",type:"particles",x:0,y:0,fields:{effect:" Spiral galaxy "}},
@@ -254,7 +345,7 @@ async function journey(paid, particles = false) {
       await page.goto("about:blank");
       await page.goto(url("/?product=off&na=0", graph), { waitUntil:"domcontentloaded" });
       await page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
-      assert.equal(await page.evaluate(() => byId("film")?.type), particles ? "particles" : "animate2d");
+      assert.equal(await page.evaluate(() => byId("film")?.type), movie.type);
       if (paid) {
         await page.locator('.node[data-id="sprite"] [data-upfile]').setInputFiles(art);
         await page.waitForFunction(() => byId("sprite").fields.image);
@@ -282,7 +373,7 @@ async function journey(paid, particles = false) {
       assert.equal(plan.path, "orbit");
       assert.equal(plan.effect, "fireflies");
     }
-    await inspect(card.locator(".result video").first(), paid, particles);
+    await inspect(card.locator(".result video").first(), paid, particles, transition);
     checkRequests();
     // Retrying the same output reuses its video and never repeats the chat.
     const reused = await page.evaluate(async () => {
@@ -347,6 +438,8 @@ async function journey(paid, particles = false) {
       assert.equal(await still(), meadow, "clearing an optional photo restores the scene");
       assert.equal(asked.length, 0, "preview makes no model request");
       await particleFrames(page);
+    } else if (transition) {
+      await transitionFrames(page, movie.type);
     } else if (!paid) {
       const paired = await page.evaluate(() => {
         const art = addNode("draw2d", 0, 0, {});
@@ -381,7 +474,7 @@ async function journey(paid, particles = false) {
       }
       const video = app.locator('.card.nd-latest[data-node="film"] video').first();
       await video.waitFor({ timeout:60000 }).catch(async () => { throw Error((await app.locator("body").innerText()).slice(0, 900)); });
-      await inspect(video, paid, particles);
+      await inspect(video, paid, particles, transition);
       checkRequests();
     };
     const player = async (graph, reason) => {
@@ -415,7 +508,8 @@ async function journey(paid, particles = false) {
       }, before, {timeout:60000});
       checkRequests();
     }
-    console.log(paid ? "✓ One mocked chat per orbit through fireflies, applied by Patchling in the editor, app and download"
+    console.log(transition ? "✓ " + transition + " renders signed out in the editor, app and offline download"
+      : paid ? "✓ One mocked chat per orbit through fireflies, applied by Patchling in the editor, app and download"
       : particles ? "✓ Particle backdrop renders signed out in the editor, app and offline download"
       : "✓ Animate 2D runs signed out in the editor and app, and offline in one downloaded file");
   } finally {
@@ -425,6 +519,8 @@ async function journey(paid, particles = false) {
 try {
   await journey(false);
   await journey(false,true);
+  await journey(false,false,"particle-morph");
+  await journey(false,false,"ink-transition");
   await journey(true);
 } finally {
   await browser.close();

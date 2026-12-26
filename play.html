@@ -24475,6 +24475,75 @@ window.NoodleApp = (function () {
   "From plan":{es:"Según el plan",fr:"Selon le plan",de:"Aus dem Plan",pt:"Conforme o plano",ja:"プランに従う"},
   "Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.":{es:"Elige none, fireflies, current, stars, aurora, petals, galaxy o rain como efecto del plan de movimiento.",fr:"Choisissez none, fireflies, current, stars, aurora, petals, galaxy ou rain comme effet du plan de mouvement.",de:"Wähle im Bewegungsplan none, fireflies, current, stars, aurora, petals, galaxy oder rain als Effekt.",pt:"Escolha none, fireflies, current, stars, aurora, petals, galaxy ou rain como efeito do plano de movimento.",ja:"モーションプランの effect には none、fireflies、current、stars、aurora、petals、galaxy、rain のいずれかを指定してください。"},
   "Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.":{es:"Usa un plan de movimiento con path, x, y, size, travel, tilt, cycles, trail, effect o points.",fr:"Utilisez un plan de mouvement avec path, x, y, size, travel, tilt, cycles, trail, effect ou points.",de:"Nutze einen Bewegungsplan mit path, x, y, size, travel, tilt, cycles, trail, effect oder points.",pt:"Use um plano de movimento com path, x, y, size, travel, tilt, cycles, trail, effect ou points.",ja:"モーションプランには path、x、y、size、travel、tilt、cycles、trail、effect、points が使えます。"},
+  "Particle morph":{es:"Metamorfosis de partículas",fr:"Morphing de particules",de:"Partikelverwandlung",pt:"Transformação de partículas",ja:"パーティクル変形"},
+  "Ink transition":{es:"Transición de tinta",fr:"Transition à l’encre",de:"Tintenübergang",pt:"Transição de tinta",ja:"インク切り替え"},
+  "Action":{es:"Acción",fr:"Action",de:"Aktion",pt:"Ação",ja:"動作"},
+  "Morph":{es:"Transformar",fr:"Transformer",de:"Verwandeln",pt:"Transformar",ja:"変形"},
+  "Scatter":{es:"Dispersar",fr:"Disperser",de:"Verstreuen",pt:"Dispersar",ja:"散らす"},
+  "Gather":{es:"Reunir",fr:"Rassembler",de:"Sammeln",pt:"Reunir",ja:"集める"},
+  "Scatter (%)":{es:"Dispersión (%)",fr:"Dispersion (%)",de:"Streuung (%)",pt:"Dispersão (%)",ja:"広がり（%）"},
+  "End word":{es:"Palabra final",fr:"Mot final",de:"Zielwort",pt:"Palavra final",ja:"最後の言葉"},
+  "Start image":{es:"Imagen inicial",fr:"Image de départ",de:"Startbild",pt:"Imagem inicial",ja:"最初の画像"},
+  "End image":{es:"Imagen final",fr:"Image finale",de:"Zielbild",pt:"Imagem final",ja:"最後の画像"},
+  "Ink direction":{es:"Dirección de la tinta",fr:"Sens de l’encre",de:"Tintenrichtung",pt:"Direção da tinta",ja:"インクの方向"},
+  "Up":{es:"Arriba",fr:"Vers le haut",de:"Nach oben",pt:"Para cima",ja:"上"},
+  "Down":{es:"Abajo",fr:"Vers le bas",de:"Nach unten",pt:"Para baixo",ja:"下"},
+  "From center":{es:"Desde el centro",fr:"Depuis le centre",de:"Von der Mitte aus",pt:"A partir do centro",ja:"中央から"},
+  "Edge detail (%)":{es:"Detalle del borde (%)",fr:"Détail du bord (%)",de:"Randdetails (%)",pt:"Detalhe da borda (%)",ja:"輪郭の細かさ（%）"},
+  "Playback":{es:"Reproducción",fr:"Lecture",de:"Wiedergabe",pt:"Reprodução",ja:"再生方法"},
+  "There and back":{es:"Ida y vuelta",fr:"Aller-retour",de:"Hin und zurück",pt:"Ida e volta",ja:"往復"},
+  "One way":{es:"Solo ida",fr:"Aller simple",de:"Nur vorwärts",pt:"Só ida",ja:"片道"},
+  "Hold each end (%)":{es:"Pausa en cada extremo (%)",fr:"Pause à chaque extrémité (%)",de:"Pause je Ende (%)",pt:"Pausa em cada ponta (%)",ja:"両端の停止時間（%）"},
+  "Night sky":{es:"Cielo nocturno",fr:"Ciel nocturne",de:"Nachthimmel",pt:"Céu noturno",ja:"夜空"},
+  "Picture fit":{es:"Ajuste de imagen",fr:"Cadrage",de:"Bildeinpassung",pt:"Ajuste da imagem",ja:"画像の配置"},
+  "Fill frame":{es:"Llenar el encuadre",fr:"Remplir le cadre",de:"Rahmen füllen",pt:"Preencher o quadro",ja:"画面を埋める"},
+  "Fit picture":{es:"Ajustar imagen",fr:"Voir l’image entière",de:"Ganzes Bild",pt:"Ajustar imagem",ja:"画像全体を表示"},
+  "Choose Fill frame or Fit picture.":{es:"Elige «Llenar el encuadre» o «Ajustar imagen».",fr:"Choisissez « Remplir le cadre » ou « Voir l’image entière ».",de:"Wähle „Rahmen füllen“ oder „Ganzes Bild“.",pt:"Escolha “Preencher o quadro” ou “Ajustar imagem”.",ja:"「画面を埋める」か「画像全体を表示」を選んでください。"},
+  "Choose Morph, Scatter or Gather.":{es:"Elige «Transformar», «Dispersar» o «Reunir».",fr:"Choisissez « Transformer », « Disperser » ou « Rassembler ».",de:"Wähle „Verwandeln“, „Verstreuen“ oder „Sammeln“.",pt:"Escolha “Transformar”, “Dispersar” ou “Reunir”.",ja:"「変形」「散らす」「集める」のいずれかを選んでください。"},
+  "Only Morph uses an end image. Choose Morph or disconnect that picture.":{es:"Solo «Transformar» usa una imagen final. Elige esa opción o desconecta la imagen final.",fr:"Seul le mode « Transformer » utilise une image finale. Choisissez ce mode ou débranchez cette image.",de:"Nur „Verwandeln“ verwendet ein Zielbild. Wähle „Verwandeln“ oder trenne die Verbindung zum Zielbild.",pt:"Só “Transformar” usa uma imagem final. Escolha essa opção ou desconecte a imagem final.",ja:"最後の画像を使えるのは「変形」のみです。「変形」を選ぶか、最後の画像の接続を外してください。"},
+  "Use one line of up to 64 characters for the end word.":{es:"Escribe la palabra final en una sola línea de hasta 64 caracteres.",fr:"Saisissez le mot final sur une seule ligne de 64 caractères maximum.",de:"Gib das Zielwort in einer Zeile mit höchstens 64 Zeichen ein.",pt:"Digite a palavra final em uma só linha de até 64 caracteres.",ja:"最後の言葉は64文字以内で1行に収めてください。"},
+  "Choose Night sky or Solid.":{es:"Elige «Cielo nocturno» o «Color liso».",fr:"Choisissez « Ciel nocturne » ou « Couleur unie ».",de:"Wähle „Nachthimmel“ oder „Einfarbig“.",pt:"Escolha “Céu noturno” ou “Cor sólida”.",ja:"「夜空」か「単色」を選んでください。"},
+  "Connect Motion director to Motion plan.":{es:"Conecta Dirección de movimiento a Plan de movimiento.",fr:"Reliez Direction du mouvement à Plan de mouvement.",de:"Verbinde Bewegungsregie mit Bewegungsplan.",pt:"Conecte Direção de movimento a Plano de movimento.",ja:"「モーション演出」を「モーションプラン」に接続してください。"},
+  "Choose the matching animation in Motion director before running.":{es:"Antes de ejecutar, elige la animación correspondiente en Dirección de movimiento.",fr:"Avant de lancer, choisissez l’animation correspondante dans Direction du mouvement.",de:"Wähle vor dem Ausführen in der Bewegungsregie die passende Animation.",pt:"Antes de executar, escolha a animação correspondente em Direção de movimento.",ja:"実行前に「モーション演出」で接続先に合うアニメーションを選んでください。"},
+  "Choose Animate 2D, Particle morph or Ink transition.":{es:"Elige «Animar en 2D», «Metamorfosis de partículas» o «Transición de tinta».",fr:"Choisissez « Animer en 2D », « Morphing de particules » ou « Transition à l’encre ».",de:"Wähle „2D animieren“, „Partikelverwandlung“ oder „Tintenübergang“.",pt:"Escolha “Animar em 2D”, “Transformação de partículas” ou “Transição de tinta”.",ja:"「2Dアニメーション」「パーティクル変形」「インク切り替え」のいずれかを選んでください。"},
+  "Use scatter, duration, playback, hold or seed for Particle morph.":{es:"Para Metamorfosis de partículas, usa scatter, duration, playback, hold o seed.",fr:"Pour Morphing de particules, utilisez scatter, duration, playback, hold ou seed.",de:"Verwende für die Partikelverwandlung scatter, duration, playback, hold oder seed.",pt:"Em Transformação de partículas, use scatter, duration, playback, hold ou seed.",ja:"「パーティクル変形」では scatter、duration、playback、hold、seed が使えます。"},
+  "Use detail, direction, duration, playback, hold or seed for Ink transition.":{es:"Para Transición de tinta, usa detail, direction, duration, playback, hold o seed.",fr:"Pour Transition à l’encre, utilisez detail, direction, duration, playback, hold ou seed.",de:"Verwende für den Tintenübergang detail, direction, duration, playback, hold oder seed.",pt:"Em Transição de tinta, use detail, direction, duration, playback, hold ou seed.",ja:"「インク切り替え」では detail、direction、duration、playback、hold、seed が使えます。"},
+  "Choose one way or a return loop.":{es:"Elige «Solo ida» o «Ida y vuelta».",fr:"Choisissez « Aller simple » ou « Aller-retour ».",de:"Wähle „Nur vorwärts“ oder „Hin und zurück“.",pt:"Escolha “Só ida” ou “Ida e volta”.",ja:"「片道」か「往復」を選んでください。"},
+  "Set the hold at each end from 0 to 40 percent.":{es:"Fija la pausa en cada extremo entre el 0 y el 40 %.",fr:"Réglez la pause à chaque extrémité entre 0 et 40 %.",de:"Lege die Pause an jedem Ende auf 0 bis 40 % fest.",pt:"Defina a pausa em cada ponta entre 0 e 40%.",ja:"両端での停止時間はそれぞれ0〜40%に設定してください。"},
+  "Set scatter from 0 to 150 percent.":{es:"Ajusta la dispersión entre el 0 y el 150 %.",fr:"Réglez la dispersion entre 0 et 150 %.",de:"Stelle die Streuung auf 0 bis 150 % ein.",pt:"Defina a dispersão entre 0 e 150%.",ja:"広がりを0〜150%に設定してください。"},
+  "Set edge detail from 0 to 150 percent.":{es:"Ajusta el detalle del borde entre el 0 y el 150 %.",fr:"Réglez le détail du bord entre 0 et 150 %.",de:"Stelle die Randdetails auf 0 bis 150 % ein.",pt:"Defina o detalhe da borda entre 0 e 150%.",ja:"輪郭の細かさを0〜150%に設定してください。"},
+  "Choose an ink direction or spread from the center.":{es:"Elige una dirección para la tinta o selecciona «Desde el centro».",fr:"Choisissez un sens pour l’encre ou sélectionnez « Depuis le centre ».",de:"Wähle eine Tintenrichtung oder „Von der Mitte aus“.",pt:"Escolha uma direção para a tinta ou selecione “A partir do centro”.",ja:"インクの方向を指定するか、「中央から」を選んでください。"},
+  "The image is fully transparent.":{es:"La imagen es totalmente transparente.",fr:"L’image est entièrement transparente.",de:"Das Bild ist vollständig transparent.",pt:"A imagem é totalmente transparente.",ja:"画像全体が透明です。"},
+  "Use a word with visible letters.":{es:"Usa una palabra con letras visibles.",fr:"Utilisez un mot avec des lettres visibles.",de:"Verwende ein Wort mit sichtbaren Buchstaben.",pt:"Use uma palavra com letras visíveis.",ja:"表示できる文字を含む言葉を入力してください。"},
+  "Motion director takes text. Connect the picture to the animation step.":{es:"Dirección de movimiento necesita texto. Conecta la imagen al paso de animación.",fr:"Direction du mouvement attend du texte. Reliez l’image à l’étape d’animation.",de:"Die Bewegungsregie erwartet Text. Verbinde das Bild mit dem Animationsschritt.",pt:"Direção de movimento recebe texto. Conecte a imagem à etapa de animação.",ja:"「モーション演出」にはテキストを入力します。画像はアニメーションのステップに接続してください。"},
+  "Choose a landscape, portrait or square frame.":{es:"Elige un encuadre horizontal, vertical o cuadrado.",fr:"Choisissez un format paysage, portrait ou carré.",de:"Wähle Querformat, Hochformat oder Quadrat.",pt:"Escolha o formato horizontal, vertical ou quadrado.",ja:"横長、縦長、正方形のいずれかを選んでください。"},
+  "Choose Auto, Sea or Solid for the background.":{es:"Elige «Automático», «Mar» o «Color liso» para el fondo.",fr:"Pour l’arrière-plan, choisissez « Automatique », « Mer » ou « Couleur unie ».",de:"Wähle für den Hintergrund „Automatisch“, „Meer“ oder „Einfarbig“.",pt:"Para o fundo, escolha “Automático”, “Mar” ou “Cor sólida”.",ja:"背景は「自動」「海」「単色」から選んでください。"},
+  "Choose a six-digit background color.":{es:"Elige un color de fondo con un código hexadecimal de seis cifras.",fr:"Choisissez une couleur de fond avec un code hexadécimal à six chiffres.",de:"Wähle eine Hintergrundfarbe mit einem sechsstelligen Hexcode.",pt:"Escolha uma cor de fundo com um código hexadecimal de seis dígitos.",ja:"背景色を6桁の16進数で指定してください。"},
+  "Use a motion plan or a path name.":{es:"Usa un plan de movimiento o el nombre de una trayectoria.",fr:"Utilisez un plan de mouvement ou un nom de trajectoire.",de:"Verwende einen Bewegungsplan oder den Namen eines Pfads.",pt:"Use um plano de movimento ou o nome de uma trajetória.",ja:"モーションプランか軌道名を指定してください。"},
+  "Only a custom path takes a list of points.":{es:"Solo las trayectorias personalizadas admiten una lista de puntos.",fr:"Seule une trajectoire personnalisée accepte une liste de points.",de:"Nur ein eigener Pfad kann eine Punktliste verwenden.",pt:"Só uma trajetória personalizada aceita uma lista de pontos.",ja:"点のリストを指定できるのはカスタム軌道のみです。"},
+  "Use 2 to 16 [time %, x %, y %] points. Start at 0 and increase time to less than 100. The last part returns to the start.":{es:"Usa de 2 a 16 puntos [tiempo %, x %, y %]. Empieza en el tiempo 0 y aumenta el valor sin llegar a 100. El último tramo vuelve al inicio.",fr:"Utilisez 2 à 16 points [temps %, x %, y %]. Le temps doit partir de 0 et augmenter sans atteindre 100. Le dernier segment revient au départ.",de:"Gib 2 bis 16 Punkte [Zeit %, x %, y %] an. Beginne bei 0 und erhöhe die Zeit bis unter 100. Das letzte Stück führt zum Start zurück.",pt:"Use de 2 a 16 pontos [tempo %, x %, y %]. Comece no tempo 0 e aumente o valor sem chegar a 100. O trecho final volta ao início.",ja:"[時間 %, x %, y %] の形式で2〜16点を指定してください。時間は0から始め、100未満の範囲で順に増やします。最後の区間は始点に戻ります。"},
+  "Use the layout output from Draw 2D with its sprite sheet.":{es:"Usa la salida de distribución de Dibujar 2D junto con su hoja de sprites.",fr:"Utilisez la sortie d’agencement de Dessiner en 2D avec sa planche de sprites.",de:"Verwende die Layout-Ausgabe von „2D zeichnen“ mit dem zugehörigen Spritebogen.",pt:"Use a saída de layout de Desenhar 2D com a folha de sprites correspondente.",ja:"「2Dを描く」のレイアウト出力と対応するスプライトシートを一緒に使ってください。"},
+  "Check the row, frames, seconds and loop values in the sprite layout.":{es:"Revisa los valores row, frames, seconds y loop de la distribución de sprites.",fr:"Vérifiez les valeurs row, frames, seconds et loop de l’agencement des sprites.",de:"Prüfe die Werte für row, frames, seconds und loop im Sprite-Layout.",pt:"Confira os valores de row, frames, seconds e loop no layout de sprites.",ja:"スプライトレイアウトの row、frames、seconds、loop の値を確認してください。"},
+  "The motion plan is too long. Keep it under 16 KB.":{es:"El plan de movimiento es demasiado largo. Redúcelo a menos de 16 KB.",fr:"Le plan de mouvement est trop long. Réduisez-le à moins de 16 Ko.",de:"Der Bewegungsplan ist zu lang. Kürze ihn auf unter 16 KB.",pt:"O plano de movimento é longo demais. Reduza-o para menos de 16 KB.",ja:"モーションプランが長すぎます。16 KB未満にしてください。"},
+  "The sprite layout is too long. Keep it under 16 KB.":{es:"La distribución de sprites es demasiado larga. Redúcela a menos de 16 KB.",fr:"L’agencement des sprites est trop long. Réduisez-le à moins de 16 Ko.",de:"Das Sprite-Layout ist zu lang. Kürze es auf unter 16 KB.",pt:"O layout de sprites é longo demais. Reduza-o para menos de 16 KB.",ja:"スプライトレイアウトが長すぎます。16 KB未満にしてください。"},
+  "Set x to a number from 0 to 100.":{es:"Asigna a x un número entre 0 y 100.",fr:"Pour x, indiquez un nombre entre 0 et 100.",de:"Gib für x eine Zahl von 0 bis 100 ein.",pt:"Defina x como um número entre 0 e 100.",ja:"x は0〜100の数値で指定してください。"},
+  "Set y to a number from 0 to 100.":{es:"Asigna a y un número entre 0 y 100.",fr:"Pour y, indiquez un nombre entre 0 et 100.",de:"Gib für y eine Zahl von 0 bis 100 ein.",pt:"Defina y como um número entre 0 e 100.",ja:"y は0〜100の数値で指定してください。"},
+  "Set size to a number from 1 to 100.":{es:"Asigna a size un número entre 1 y 100.",fr:"Pour size, indiquez un nombre entre 1 et 100.",de:"Gib für size eine Zahl von 1 bis 100 ein.",pt:"Defina size como um número entre 1 e 100.",ja:"size は1〜100の数値で指定してください。"},
+  "Set travel to a number from 0 to 45.":{es:"Asigna a travel un número entre 0 y 45.",fr:"Pour travel, indiquez un nombre entre 0 et 45.",de:"Gib für travel eine Zahl von 0 bis 45 ein.",pt:"Defina travel como um número entre 0 e 45.",ja:"travel は0〜45の数値で指定してください。"},
+  "Set tilt to a number from -360 to 360.":{es:"Asigna a tilt un número entre -360 y 360.",fr:"Pour tilt, indiquez un nombre entre -360 et 360.",de:"Gib für tilt eine Zahl von -360 bis 360 ein.",pt:"Defina tilt como um número entre -360 e 360.",ja:"tilt は-360〜360の数値で指定してください。"},
+  "Set cycles to a whole number from 1 to 6.":{es:"Asigna a cycles un número entero entre 1 y 6.",fr:"Pour cycles, indiquez un nombre entier entre 1 et 6.",de:"Gib für cycles eine ganze Zahl von 1 bis 6 ein.",pt:"Defina cycles como um número inteiro entre 1 e 6.",ja:"cycles は1〜6の整数で指定してください。"},
+  "Set trail to a whole number from 0 to 8.":{es:"Asigna a trail un número entero entre 0 y 8.",fr:"Pour trail, indiquez un nombre entier entre 0 et 8.",de:"Gib für trail eine ganze Zahl von 0 bis 8 ein.",pt:"Defina trail como um número inteiro entre 0 e 8.",ja:"trail は0〜8の整数で指定してください。"},
+  "Motion director needs a diff for motion.json alone.":{es:"Dirección de movimiento necesita un diff que afecte solo a motion.json.",fr:"Direction du mouvement attend un diff portant uniquement sur motion.json.",de:"Die Bewegungsregie benötigt einen Diff, der nur motion.json betrifft.",pt:"Direção de movimento precisa de um diff apenas para motion.json.",ja:"「モーション演出」には motion.json だけの差分が必要です。"},
+  "Could not load Motion director. Reopen the app and try again.":{es:"No se pudo cargar Dirección de movimiento. Vuelve a abrir la aplicación e inténtalo de nuevo.",fr:"Impossible de charger Direction du mouvement. Rouvrez l’application et réessayez.",de:"Die Bewegungsregie konnte nicht geladen werden. Öffne die App erneut und versuche es noch einmal.",pt:"Não foi possível carregar Direção de movimento. Reabra o aplicativo e tente de novo.",ja:"「モーション演出」を読み込めませんでした。アプリを開き直してもう一度お試しください。"},
+  "Motion director can make only one request.":{es:"Dirección de movimiento solo puede hacer una solicitud.",fr:"Direction du mouvement ne peut envoyer qu’une seule requête.",de:"Die Bewegungsregie kann nur eine Anfrage senden.",pt:"Direção de movimento só pode fazer uma solicitação.",ja:"「モーション演出」が送信できるリクエストは1回だけです。"},
+  "Motion director needs a text reply of at most 16,384 characters. Try a smaller change.":{es:"Dirección de movimiento necesita una respuesta de texto de hasta 16 384 caracteres. Pide un cambio menor.",fr:"Direction du mouvement attend une réponse en texte de 16 384 caractères maximum. Demandez une modification plus limitée.",de:"Die Bewegungsregie benötigt eine Textantwort mit höchstens 16.384 Zeichen. Bitte um eine kleinere Änderung.",pt:"Direção de movimento precisa de uma resposta em texto com até 16.384 caracteres. Peça uma alteração menor.",ja:"「モーション演出」には16,384文字以内のテキスト応答が必要です。変更範囲を小さくしてください。"},
+  "The diff does not fit.":{es:"El diff no coincide con el archivo.",fr:"Le diff ne correspond pas au fichier.",de:"Der Diff passt nicht zur Datei.",pt:"O diff não corresponde ao arquivo.",ja:"差分がファイルと一致しません。"},
+  "Motion director must edit motion.json alone.":{es:"Dirección de movimiento solo debe modificar motion.json.",fr:"Direction du mouvement doit modifier uniquement motion.json.",de:"Die Bewegungsregie darf nur motion.json bearbeiten.",pt:"Direção de movimento só pode editar motion.json.",ja:"「モーション演出」で編集できるのは motion.json だけです。"},
+  "Motion director returned invalid JSON. Try a smaller change.":{es:"Dirección de movimiento devolvió un JSON no válido. Pide un cambio menor.",fr:"Direction du mouvement a renvoyé un JSON invalide. Demandez une modification plus limitée.",de:"Die Bewegungsregie hat ungültiges JSON zurückgegeben. Bitte um eine kleinere Änderung.",pt:"Direção de movimento retornou um JSON inválido. Peça uma alteração menor.",ja:"「モーション演出」が無効なJSONを返しました。変更範囲を小さくしてください。"},
+  "Motion director removed a setting. Try a smaller change.":{es:"Dirección de movimiento eliminó un ajuste. Pide un cambio menor.",fr:"Direction du mouvement a supprimé un réglage. Demandez une modification plus limitée.",de:"Die Bewegungsregie hat eine Einstellung entfernt. Bitte um eine kleinere Änderung.",pt:"Direção de movimento removeu uma configuração. Peça uma alteração menor.",ja:"「モーション演出」が設定項目を削除しました。変更範囲を小さくしてください。"},
+  "Motion director repeated a setting. Try a smaller change.":{es:"Dirección de movimiento repitió un ajuste. Pide un cambio menor.",fr:"Direction du mouvement a répété un réglage. Demandez une modification plus limitée.",de:"Die Bewegungsregie hat eine Einstellung doppelt angegeben. Bitte um eine kleinere Änderung.",pt:"Direção de movimento repetiu uma configuração. Peça uma alteração menor.",ja:"「モーション演出」が同じ設定項目を複数回指定しました。変更範囲を小さくしてください。"},
+  "turns a picture into sparks on this device":{es:"convierte una imagen en chispas en este dispositivo",fr:"transforme une image en étincelles sur cet appareil",de:"verwandelt auf diesem Gerät ein Bild in Funken",pt:"transforma uma imagem em faíscas neste dispositivo",ja:"この端末で画像を光の粒に変えます"},
+  "reveals a second picture with ink on this device":{es:"revela una segunda imagen con tinta en este dispositivo",fr:"révèle une seconde image à l’encre sur cet appareil",de:"lässt auf diesem Gerät mit Tinte ein zweites Bild erscheinen",pt:"revela uma segunda imagem com tinta neste dispositivo",ja:"この端末でインクを広げて2枚目の画像を浮かび上がらせます"},
   "Particle backdrop":{es:"Fondo de partículas",fr:"Fond de particules",de:"Partikelhintergrund",pt:"Fundo de partículas",ja:"パーティクル背景"},
   "Particles":{es:"Partículas",fr:"Particules",de:"Partikel",pt:"Partículas",ja:"パーティクル"},
   "Silk current":{es:"Corriente de seda",fr:"Courant de soie",de:"Seidenstrom",pt:"Corrente de seda",ja:"絹の流れ"},
@@ -24501,7 +24570,6 @@ window.NoodleApp = (function () {
   "The video encoder stopped responding. Try a shorter animation.":{es:"El codificador de vídeo ha dejado de responder. Prueba con una animación más corta.",fr:"L’encodeur vidéo ne répond plus. Essayez une animation plus courte.",de:"Der Video-Encoder reagiert nicht mehr. Versuche eine kürzere Animation.",pt:"O codificador de vídeo parou de responder. Tente uma animação mais curta.",ja:"動画エンコーダーが応答しなくなりました。アニメーションを短くしてみてください。"},
   "Connect a text output to this motion setting.":{es:"Conecta una salida de texto a este ajuste de movimiento.",fr:"Reliez une sortie texte à ce réglage de mouvement.",de:"Verbinde einen Textausgang mit dieser Bewegungseinstellung.",pt:"Conecte uma saída de texto a este ajuste de movimento.",ja:"このモーション設定にはテキスト出力を接続してください。"},
   "Choose a chat model for Motion director.":{es:"Elige un modelo de chat para Dirección de movimiento.",fr:"Choisissez un modèle de chat pour Direction du mouvement.",de:"Wähle ein Chatmodell für die Bewegungsregie.",pt:"Escolha um modelo de chat para Direção de movimento.",ja:"モーション演出用のチャットモデルを選んでください。"},
-  "Motion director takes text. Connect the picture to Animate 2D.":{es:"Dirección de movimiento necesita texto. Conecta la imagen a Animar en 2D.",fr:"Direction du mouvement attend du texte. Reliez l’image à Animer en 2D.",de:"Die Bewegungsregie erwartet Text. Verbinde das Bild mit „2D animieren“.",pt:"Direção de movimento aceita texto. Conecte a imagem a Animar em 2D.",ja:"モーション演出にはテキストを入力し、画像は「2Dアニメーション」に接続してください。"},
   "Motion director returned no diff. Ask for a specific change.":{es:"Dirección de movimiento no devolvió ningún cambio. Pide un cambio concreto.",fr:"Direction du mouvement n’a proposé aucune modification. Demandez une modification précise.",de:"Die Bewegungsregie hat keine Änderung geliefert. Bitte um eine konkrete Änderung.",pt:"Direção de movimento não retornou alterações. Peça uma mudança específica.",ja:"モーション演出から差分が返されませんでした。変更内容を具体的に指定してください。"},
   "Motion director could not apply this edit. Try a smaller change.":{es:"Dirección de movimiento no pudo aplicar la edición. Pide un cambio menor.",fr:"Direction du mouvement n’a pas pu appliquer cette modification. Essayez un changement plus limité.",de:"Die Bewegungsregie konnte die Änderung nicht anwenden. Versuche eine kleinere Änderung.",pt:"Direção de movimento não conseguiu aplicar esta edição. Tente uma mudança menor.",ja:"モーション演出で編集を適用できませんでした。変更を小さくしてみてください。"},
   "The motion plan did not change. Ask for a specific change.":{es:"El plan de movimiento no ha cambiado. Pide un cambio concreto.",fr:"Le plan de mouvement est resté identique. Demandez une modification précise.",de:"Der Bewegungsplan ist unverändert. Bitte um eine konkrete Änderung.",pt:"O plano de movimento não mudou. Peça uma mudança específica.",ja:"モーションプランは変わりませんでした。変更内容を具体的に指定してください。"},
@@ -26333,7 +26401,7 @@ window.NoodleApp = (function () {
     }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|particlemorph|inktransition|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
   }
   // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
   // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -26574,8 +26642,8 @@ window.NoodleApp = (function () {
       }
       // Imported graphs can bypass the colored sockets. A director must never send
       // a file as chat text, or use it as a model name. Picture wires stay local.
-      if((target.type==="motiondirector" || target.type==="animate2d" || target.type==="particles") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-        const wanted = to.port==="image" || to.port==="background" ? "image" : "text";
+      if(/^(motiondirector|animate2d|particles|particlemorph|inktransition)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+        const wanted = NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
         const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
         const kind = (ports || []).find(p=>p.name===from.port)?.type ||
           (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
@@ -26606,6 +26674,21 @@ window.NoodleApp = (function () {
       catch{ return false; }
     }
     return !!plan?.effect && plan.effect!=="none";
+  }
+  // A director always supplies a complete plan. Text and Choice can supply
+  // just a few keys. Keep the other controls (and all saved values) intact.
+  function transitionPlanControls(n, links, find, wired){
+    const keys = n.type==="particlemorph" ? ["scatter"] : ["direction","detail"];
+    keys.push("hold","playback","duration","seed");
+    const plans = links.filter(l=> l.to.node===n.id && l.to.port==="plan");
+    if(plans.length && plans.every(l=> find(l.from.node)?.type==="motiondirector")) return new Set(keys);
+    let plan = wired(n,"plan") ?? n.fields.plan;
+    if(typeof plan==="string"){
+      if(!plan.includes("{") || plan.length>16384) return new Set();
+      try{ plan = JSON.parse(plan.trim().replace(/^\x60\x60\x60(?:json)?([\s\S]*)\x60\x60\x60$/i,"$1")); }
+      catch{ return new Set(); }
+    }
+    return new Set(keys.filter(key=> plan && Object.hasOwn(plan,key)));
   }
   function motionTokens(n, fields, wired){
     const length = (name)=>{
@@ -31142,6 +31225,8 @@ const STEP_SYMBOLS = {
   "compare":["text","M6 3L18 9L6 15M6 20H18"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "particles":["video","M10 5Q11 12 18 13Q11 14 10 21Q9 14 2 13Q9 12 10 5ZM18 2V8M15 5H21M19 17V21M17 19H21"],
+  "particlemorph":["video","M2 9H7V15H2ZM4 5H4.2M10 7H10.2M11 12H11.2M7 19H7.2M12 17H12.2M18 6L22 12L18 18L14 12Z"],
+  "inktransition":["video","M8 3C6 7 2 11 2 14C2 22 14 22 14 14C14 11 10 7 8 3ZM6 14Q6 16 8 16M15 10H22M19 7L22 10L19 13"],
   "animate2d":["video","M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15"],
   "motiondirector":["text","M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
@@ -31585,6 +31670,16 @@ const STEP_SYMBOLS = {
     particles: {
       em:"✨", title:"Particle backdrop",
       inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}],
+      run:(n, inp, ctx, onProgress)=> runMotionNode(n, inp, ctx, onProgress)
+    },
+    particlemorph: {
+      em:"🦋", title:"Particle morph",
+      inputs:[{name:"image",type:"image"},{name:"image2",type:"image"}], outputs:[{name:"video",type:"video"}],
+      run:(n, inp, ctx, onProgress)=> runMotionNode(n, inp, ctx, onProgress)
+    },
+    inktransition: {
+      em:"💧", title:"Ink transition",
+      inputs:[{name:"image",type:"image"},{name:"image2",type:"image"}], outputs:[{name:"video",type:"video"}],
       run:(n, inp, ctx, onProgress)=> runMotionNode(n, inp, ctx, onProgress)
     },
     animate2d: {
@@ -32291,6 +32386,8 @@ const PROMPT_CAPS = {
     inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
     motiondirector:"model prompt plan",
     particles:"effect",
+    particlemorph:"word plan",
+    inktransition:"plan",
     animate2d:"plan layout clip effect",
     game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
     model3d:"model prompt modelOpts",
@@ -32462,7 +32559,7 @@ const PROMPT_CAPS = {
     const byId = graph.byId;
     // What is wrong with a step that may not run is said when its turn comes: the run may do without it.
     const maybe = mayNotRun(graph.links, byId), sure = new Set([...ids].filter(id=> !maybe.has(id)));
-    if(graph.nodes.some(n=> (n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles") && sure.has(n.id))){
+    if(graph.nodes.some(n=> (n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles" || n.type==="particlemorph" || n.type==="inktransition") && sure.has(n.id))){
       const stop = await (await loadMotion()).blocked(graph, sure, { loadMedia:motionMedia, loadPatchling:loadPatchlingPack, leftEmpty });
       checkStopped();
       if(stop) throw new Error(displayName(byId(stop.id)) + ": " + stop.message);
@@ -32873,6 +32970,7 @@ const PROMPT_CAPS = {
     if(fed.type==="overlayvideo") return p==="top" ? "Video on top" : "Video below";
     if(n.type!=="upload") return null;
     if(p==="endframe") return "End frame";
+    if(fed.type==="particlemorph" || fed.type==="inktransition") return p==="image2" ? "End image" : "Start image";
     if(p==="image" && fed.type==="animate2d") return "cutout or sheet";
     if(p==="background") return "Background";
     if(p==="keyframe") return "Keyframe";
@@ -32978,6 +33076,15 @@ const PROMPT_CAPS = {
   const DURATIONS   = [["5","5 sec"],["10","10 sec"]];
   const RESOLUTIONS = [["","model default"]];   // "" sends nothing → the model's own default (behavior-preserving)
   const QR_TEXTURES = [["plain","Plain color"],["hedge","Hedge"],["grass","Grass"],["moss","Moss"],["snow","Snow"],["ice","Ice"],["sand","Sand"],["slate","Slate"],["blackMarble","Black marble"],["whiteMarble","White marble"],["paving","Paving"],["concrete","Concrete"],["brick","Brick"],["terracotta","Terracotta"],["plaster","White plaster"],["walnut","Walnut"],["oak","Oak"],["paleWood","Pale wood"],["cork","Cork"],["velvet","Velvet"],["linen","Linen"],["cotton","Blue cotton"],["denim","Denim"],["wool","Green wool"],["leather","Grey leather"],["rust","Rust"]];   // as in the editor and vendor/qr
+  function transitionSettings(hold, seed){
+    return [
+      { f:"playback", label:"Playback", kind:"select", options:[["loop","There and back"],["once","One way"]], def:"loop" },
+      { f:"hold", label:"Hold each end (%)", kind:"number", min:0, max:40, def:hold },
+      { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"8" },
+      { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
+      { f:"seed", label:"Pattern seed", kind:"number", min:0, max:9999, step:"1", def:seed }
+    ];
+  }
   const SETTING_SPECS = {
     "slice-3d": globalThis.NanoodleEngine?.SETTING_SPECS?.["slice-3d"] || [],
     "sprite-stack-render": globalThis.NanoodleEngine?.SETTING_SPECS?.["sprite-stack-render"] || [],
@@ -33119,6 +33226,19 @@ const PROMPT_CAPS = {
       { f:"seed", label:"Pattern seed", kind:"number", min:0, max:9999, step:"1", def:"1" },
       { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
       { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" }],
+    particlemorph: [
+      { f:"mode", label:"Action", kind:"select", options:[["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], def:"morph" },
+      { f:"word", label:"End word", kind:"text", def:"BLOOM", when:["mode","morph"] },
+      { f:"scatter", label:"Scatter (%)", kind:"number", min:0, max:150, def:"83" },
+      { f:"backdrop", label:"Background", kind:"select", options:[["night","Night sky"],["solid","Solid"]], def:"night" },
+      { f:"color", label:"Background color", kind:"color", def:"#101522", when:["backdrop","solid"] },
+      ...transitionSettings("10", "1") ],
+    inktransition: [
+      { f:"direction", label:"Ink direction", kind:"select", options:[["right","Right"],["left","Left"],["up","Up"],["down","Down"],["center","From center"]], def:"right" },
+      { f:"detail", label:"Edge detail (%)", kind:"number", min:0, max:150, def:"74" },
+      { f:"fit", label:"Picture fit", kind:"select", options:[["cover","Fill frame"],["contain","Fit picture"]], def:"cover" },
+      { f:"color", label:"Background color", kind:"color", def:"#0a1320" },
+      ...transitionSettings("6", "42") ],
     animate2d: [
       { f:"path", label:"Path", kind:"select", options:[["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], def:"drift", unless:"plan", custom:f=>!String(f.plan||"").trim() },
       { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" },
@@ -33173,7 +33293,13 @@ const PROMPT_CAPS = {
       if(n.unknown) continue;
       const specs = SETTING_SPECS[n.type]; if(!specs) continue;
       const preset = n.type==="slice-3d" ? slicePresetValues(n.fields.preset) : {};
+      const fixedEnd = n.type==="particlemorph" && graph.links.some(l=>{
+        if(l.to.node!==n.id || l.to.port!=="image2") return false;
+        const src = graph.byId(l.from.node);
+        return src && !(src.type==="upload" && optNode(src));
+      });
       for(const s of specs){
+        if(fixedEnd && s.f==="word") continue;
         if(n.type==="decide" && n.fields.branch===true && /^(mode|options|levels|gate)$/.test(s.f)) continue;
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (s.unless && s.unless.split(" ").includes(l.to.port))))) continue;
@@ -34183,7 +34309,23 @@ const PROMPT_CAPS = {
   }
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
   function refreshWhenRows(){
+    const planned = new Map();
     const unused = (STATE.settings || []).filter((it,i)=>{
+      if(it.node.type==="particlemorph" || it.node.type==="inktransition"){
+        const { links, byId } = STATE.graph, n = it.node;
+        const row = document.getElementById("set_"+i).closest(".field");
+        if(it.field==="mode" || it.field==="word"){
+          // An optional end picture can appear or disappear after opening the app.
+          // Keep Action available to correct Scatter/Gather if a picture was added.
+          const end = links.some(l=> l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
+          const morph = (n.fields.mode || "morph")==="morph";
+          return row.hidden = it.field==="word" ? end || !morph : end && morph;
+        }
+        if(!it.when){
+          if(!planned.has(n)) planned.set(n, transitionPlanControls(n, links, byId, wiredFieldValuePlay));
+          return row.hidden = planned.get(n).has(it.field);
+        }
+      }
       if(it.node.type==="tts" && it.field==="voice")   // a voice sample replaces it
         return document.getElementById("set_"+i).closest(".field").hidden = voiceSampleSources(it.node, STATE.graph.links, STATE.graph.byId).length>0;
       if(/^(image|edit)$/.test(it.node.type) && /^(aspect|variations)$/.test(it.field)) return document.getElementById("set_"+i).closest(".field").hidden;   // not every model has them (fillDimLists)
@@ -34314,6 +34456,8 @@ const PROMPT_CAPS = {
     game:   "builds a whole browser game from an idea, plays it and repairs it",
     motiondirector: "edits a motion plan with one chat request",
     particles: "makes a loop of moving lights on this device",
+    particlemorph: "turns a picture into sparks on this device",
+    inktransition: "reveals a second picture with ink on this device",
     animate2d: "moves a cutout or sprite sheet along a path on this device",
     draw2d: "draws a picture or an animated sprite sheet as code",
     build3d:"builds an animated 3D model as code, or adds to one",
@@ -34638,7 +34782,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d|motiondirector|particlemorph|inktransition)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -37692,7 +37836,7 @@ function packLettering(source, fonts){
 }
 // vendor/media-tools goes into an app that uses it the same way.
 // The second line has the steps that only need it for a long sound (bytesToWavUrl).
-const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|overlayvideo|animate2d|particles|trim|extractaudio|transcribe|tts|"
+const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|overlayvideo|animate2d|particles|particlemorph|inktransition|trim|extractaudio|transcribe|tts|"
   + "lipsync|remix|tvideo|ivideo|vedit|endpoint|videosound)$");
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
@@ -37732,7 +37876,7 @@ function packFilm(film, card, files){
 // The app runs in a sandbox or from a file. Carry the same motion modules
 // as a plain script. The director's Patchling bundle only travels with a director.
 async function loadMotionPack(){
-  const parts = await Promise.all(["plan","director","sea","meadow","current","stars","aurora","petals","galaxy","rain","particles","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
+  const parts = await Promise.all(["plan","director","sea","meadow","current","stars","aurora","petals","galaxy","rain","particles","butterfly","morph","ink","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
   const plain = source=>source.replace(/^import .+;$/gm, "").replace(/^export \{.+;$/gm, "").replace(/^export /gm, "");
   return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion };\n})();";
 }
@@ -37746,7 +37890,7 @@ function packRotoscopePlayer(graph){
   if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack());
   if(nodes.some(n=>n?.type==="vlettering")) parts.push(loadFilmPack(graph));
   if(nodes.some(n=>MEDIA_TOOL_STEPS.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/media-tools.mjs").then(packMediaTools));
-  if(nodes.some(n=>n?.type==="animate2d" || n?.type==="motiondirector" || n?.type==="particles")) parts.push(loadMotionPack());
+  if(nodes.some(n=>n?.type==="animate2d" || n?.type==="motiondirector" || n?.type==="particles" || n?.type==="particlemorph" || n?.type==="inktransition")) parts.push(loadMotionPack());
   if(nodes.some(n=>/^(game|draw2d|build3d|motiondirector)$/.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/patchling-app.js"));
   if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
@@ -40861,7 +41005,7 @@ async function renderAgentPop(initial=false){
     const graph = shareableGraph(APP_STATE.graph);
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(graph));
     // The CLI can inspect browser workflows but cannot yet run these steps.
-    const browserMotion = graph.nodes.some(n=>n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles");
+    const browserMotion = graph.nodes.some(n=>n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles" || n.type==="particlemorph" || n.type==="inktransition");
     const inputs = needs.blocked || browserMotion ? null : agentInputFlags(graph);
     const video = graph.nodes.some(n=>["tvideo","ivideo","vedit","lipsync"].includes(n.type));
     const render = graph.nodes.some(n=>n.type==="render3d");
