@@ -162,6 +162,10 @@ const CASES = [
     graph([pic, node("m", "join", {}), node("w", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "w.text > m.a", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
   ["a character that is saved in the options is not asked for, and is sent",
     graph(FACE(), "m.video > v.video"), "v", ([p], n) => n === 1 && p.image === "https://media.test/who.png"],
+  ["also when an optional Image input on that port is empty",
+    graph(FACE(node("p", "upload", { optional: true })), "m.video > v.video", "p.image > v.image"), "v", ([p], n) => n === 1 && p.image === "https://media.test/who.png"],
+  ["a picture on the wire takes its place",
+    graph(FACE(node("p", "upload", { image: PIC })), "m.video > v.video", "p.image > v.image"), "v", ([p], n) => n === 1 && p.imageDataUrl === PIC && !("image" in p)],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -329,6 +333,9 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
     c = JSON.parse(await run(`inEditor(${JSON.stringify(g)}, "v")`));
     ok(!c.posts.length && !c.asked.length && c.status === "error" && /competing wires for input "prompt"/.test(c.note), what + " stop before paying: " + JSON.stringify(c));
   }
+  // The card was drawn before the wire was: the picture saved in the options is still there, and stays out of the request.
+  c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph(FACE(node("p", "upload", { image: PIC })), "m.video > v.video"))}); connect("p", "image", "v", "image"); await runGroup(["v"]); return JSON.stringify(window.posts.splice(0)); })()`));
+  ok(c.length === 1 && c[0].imageDataUrl === PIC && !("image" in c[0]), "a character wired by hand is the only one sent: " + JSON.stringify(c));
 
   const routed = CASES.find((x) => x[0].startsWith("an endpoint switched"))[1];
   c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(routed)}); const ports = () => [...byId("e").el.querySelectorAll(".col.out .port")].map((p) => p.dataset.port) + " " + graph.links.length, was = ports();

@@ -5834,7 +5834,7 @@ function videoOptDefs(model, nodeType, saved){
 // The options that can hold the character of a Video edit while no wire brings one. They go out with the run (videoNeedsPicture).
 function savedCharacter(n, model){
   const it = n.type==="vedit" && catItem("video", model);
-  return it && videoTakesPicture(it) && !graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? SAVED_PICTURE_KEYS : [];
+  return it && videoTakesPicture(it) && !graph.links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node))) ? SAVED_PICTURE_KEYS : [];
 }
 // Drop the options `model` doesn't have and move the rest onto a value it offers. Changes `cur` in place.
 // An id the catalog doesn't have keeps them all: we don't know its list. keep: options that stay although the model doesn't list them.
@@ -7306,6 +7306,8 @@ function videoWireProblem(type, it, opts, wired, fields){
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
+    for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
   for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
     if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
