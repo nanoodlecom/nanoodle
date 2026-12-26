@@ -1,6 +1,10 @@
 [
   {
     "date": "2026-12-26",
+    "text": "New chat model: Kimi K3.2 Flash — Moonshot's fast K3.2 tier with a 1M-token context window, native text, image and video input, and reasoning effort you can dial from low to max. Tool calling and structured outputs are built in; $0.30 per million input tokens, $1.20 per million output."
+  },
+  {
+    "date": "2026-12-26",
     "text": "See which image model lost a duck. Open Spot the odd duck and count the birds before you reveal the scores. Or send a toy train across a bridge and print one lighthouse three ways. All three guides include saved trials you can compare for free.",
     "kind": "example",
     "examples": [
