@@ -572,7 +572,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -777,3 +777,54 @@ const shorterSecs = (sound, clip)=> clip>0 && !(sound<=clip) ? Math.ceil(clip) :
 // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
 const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
+
+// The editor and the app check wire names and types before starting a run.
+function invalidWireMessage(links, byId, ids){
+  if(!links?.length) return null;
+  const routed = new Set(links.filter(l=>l.to.port==="mode" || l.to.port==="url").map(l=>l.to.node));
+  for(const {from,to} of links){
+    const source = from.node!=null && byId(from.node);
+    const target = to.node!=null && byId(to.node);
+    // A dangling incoming wire belongs to its consumer. With no consumer,
+    // the source identifies its scope; a whole-workflow run checks all wires.
+    if(ids && !(target ? ids.has(to.node) : source && ids.has(from.node))) continue;
+    const src = from.node ?? "(missing)", dst = to.node ?? "(missing)";
+    if(!source) return 'Wire to node "' + dst + '" references missing source node "' + src + '". Reconnect or remove the wire.';
+    if(!target) return 'Wire from node "' + src + '" references missing target node "' + dst + '". Reconnect or remove the wire.';
+    if(Object.hasOwn(NODE_TYPES, source.type) && !declaresWireOutput(source, from.port, routed.has(source.id))){
+      const port = typeof from.port==="string" && from.port ? from.port : "(missing)";
+      return 'Node "' + src + '" has no output port "' + port + '". Reconnect its wire to node "' + dst + '".';
+    }
+    if(Object.hasOwn(NODE_TYPES, target.type) && !declaresWireInput(target, to.port)){
+      const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
+      return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
+    }
+    // Imported graphs can bypass the colored sockets. A director must never send
+    // a file as chat text, or use it as a model name. Picture wires stay local.
+    if((target.type==="motiondirector" || target.type==="animate2d") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = target.type==="animate2d" && (to.port==="image" || to.port==="background") ? "image" : "text";
+      const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
+      const kind = (ports || []).find(p=>p.name===from.port)?.type ||
+        (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
+          : /^(decision|yes|no)$/.test(from.port) ? "text"
+          : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+      if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this input on Animate 2D.";
+    }
+    // A file is no prompt: sent as text it would be paid for as thousands of words.
+    if(source.type==="dupload" && from.port==="document" && to.port!=="document")
+      return 'Node "' + src + '" gives a document, and "' + to.port + '" of node "' + dst + '" takes none. Use its text output, or a "document" port.';
+  }
+  return null;
+}
+
+// Runs a second check on the active branch. A layout from a model might arrive blank.
+function usesDrawSheet(id, links, byId){
+  return links.some(l=> l.to.node===id && l.to.port==="image" && l.from.port==="sheet" && byId(l.from.node)?.type==="draw2d");
+}
+function motionTokens(n, fields, wired){
+  const length = (name)=>{
+    const v = wired(n, name) ?? fields?.[name] ?? "";
+    return (typeof v==="string" ? v : JSON.stringify(v)).length;
+  };
+  return 900 + Math.round((length("prompt") + length("plan"))/4);
+}

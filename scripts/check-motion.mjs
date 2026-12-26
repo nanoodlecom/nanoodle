@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Local motion math, Draw 2D's atlas contract and errors knowable before paying.
+// smoke-motion.mjs covers the rendered pixels in the editor, player and saved app.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { readPlan, poseAt, readLayout, frameAt } from "../vendor/motion/plan.mjs";
+import { animate, blocked, runMotion } from "../vendor/motion/card.mjs";
+import { animationReady, readPicture } from "../vendor/media-tools/media-tools.mjs";
+import { loadEngine } from "./play-engine.mjs";
+
+const preset = readPlan("");
+assert.equal(preset.path, "drift");
+assert.deepEqual(readPlan(" Orbit "), readPlan({ path:"orbit" }));
+assert.deepEqual(readPlan("\x60\x60\x60json\n{\"trail\":4}\n\x60\x60\x60"), { ...preset, trail:4 });
+const points = [[0,20,60], [30,50,25], [45,50,25], [75,80,60]];
+const custom = readPlan({ path:"custom", points, tilt:12 });
+for (const [time, x, y] of points) assert.deepEqual(poseAt(custom, time/100), { x,y,tilt:12 });
+assert.deepEqual(poseAt(custom, .39), { x:50,y:25,tilt:12 }, "repeated positions hold still");
+assert.equal(poseAt(readPlan("bounce"), 0).y, 68);
+assert.equal(poseAt(readPlan("bounce"), .5).y, 32);
+assert.deepEqual(poseAt(readPlan("still"), .25), { x:50, y:50, tilt:0 });
+for (const p of ["drift","orbit","bounce","figure8","still",custom]) {
+  const plan = { ...readPlan(p), cycles:3 };
+  assert.deepEqual(poseAt(plan, 0), poseAt(plan, 1));
+  assert.deepEqual(poseAt(plan, 0), poseAt(plan, 1/3));
+  for (let i = -8; i <= 96; i++) {
+    const sample = poseAt(plan, i/96);
+    assert.ok(Object.values(sample).every(Number.isFinite));
+    assert.ok(sample.x >= 0 && sample.x <= 100 && sample.y >= 0 && sample.y <= 100);
+  }
+}
+for (const bad of ["[]", "null", "run()", "{", '{"__proto__":1}', '{"points":{}}', "x".repeat(17000),
+  {path:"spin"}, {size:0}, {size:"43"}, {x:-1}, {travel:46}, {tilt:Infinity}, {cycles:2.5}, {trail:9}, {points},
+  {path:"custom"}, {path:"custom",points:[[10,20,30],[100,20,30]]}, {path:"custom",points:[[0,1,2],[0,2,3]]},
+  {path:"custom",points:[[0,1,2],[50,3,105]]}]) assert.throws(()=>readPlan(bad));
+
+const cell = [48,32], clips = { flap:{row:0,frames:4,seconds:1}, land:{row:1,frames:2,seconds:.5,loop:false} };
+const layout = JSON.stringify({cell,clips}), image = { naturalWidth:192, naturalHeight:64 };
+assert.deepEqual([0,.25,.5,.75,1,1.25].map(t=>frameAt(readLayout(layout,"",image),t)), [0,1,2,3,0,1]);
+assert.deepEqual([0,.25,.5,.75,1].map(t=>frameAt(readLayout(layout,"land",image),t)), [0,1,1,1,1]);
+assert.equal(readLayout(layout,"land").row, 1);
+assert.equal(readLayout({ cell, clips: { land:clips.land, flap:clips.flap } }).row, 0, "first row even when clips are reordered");
+assert.throws(()=>readLayout(layout,"land",{...image,naturalHeight:32}), /doesn’t fit/);
+assert.throws(()=>readLayout(layout,"toString"), /Clip not found/);
+assert.throws(()=>readLayout("","land"), /Connect/);
+for (const bad of [{frames:33}, {row:-1}, {loop:"false"}, {seconds:0}, {frames:.5}])
+  assert.throws(()=>readLayout(JSON.stringify({cell, clips:{fly:{...clips.flap,...bad}}})));
+
+let checked = 0;
+const services = { loadMedia:async()=>({media:{animationReady:async()=>{ checked++; }}}), loadPatchling:async()=>({}) };
+const node = (type,fields={})=>({id:type,type,fields});
+const wire = (from, port, to, inlet)=>({from:{node:from,port},to:{node:to,port:inlet}});
+const guard = (nodes,links=[],ids=nodes.map(n=>n.id),deps=services)=>blocked({nodes,links},new Set(ids),deps);
+const film = node("animate2d"), art = node("draw2d"), path = wire("choice","text","animate2d","plan");
+const sheet = wire("draw2d","sheet","animate2d","image"), rows = wire("draw2d","layout","animate2d","layout");
+const step = node("motiondirector",{model:"mock",prompt:"Change the path"});
+assert.match((await guard([node("motiondirector")])).message,/Describe/);
+assert.match((await guard([node("animate2d",{duration:"31"})])).message,/30 seconds/);
+assert.match((await guard([film,art],[sheet])).message,/layout output/);
+assert.match((await guard([film,art],[rows])).message,/sprite sheet/);
+assert.match((await guard([film,art],[wire("draw2d","image",film.id,"image"),rows])).message,/sprite sheet output/);
+assert.match((await guard([node("motiondirector",{prompt:"Go"})])).message,/chat model/);
+assert.match((await guard([step,node("text",{text:"blob:private"})],[wire("text","text",step.id,"prompt")])).message,/takes text/);
+assert.equal(await guard([step,node("text")],[wire("text","text",step.id,"prompt")],[step.id],{
+  ...services,leftEmpty:n=>n.type==="text"
+}),null,"blank optional input keeps the prompt on the card");
+assert.match((await guard([film,node("choice",{options:"drift\nbad",selected:"bad"})],[path])).message,/JSON/);
+assert.equal(checked,0);
+assert.equal(await guard([node("animate2d",{plan:"{"}),step],[wire(step.id,"text",film.id,"plan")]),null);
+assert.equal(await guard([film,art],[sheet,rows]),null);
+assert.equal(await guard([node("animate2d",{plan:"{"})],[],[]),null,"a conditional branch can be skipped");
+assert.equal(checked,2);
+assert.equal(await guard([node("animate2d",{plan:{path:"orbit"}})]),null);
+assert.match((await guard([step,film],[],[step.id,film.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
+
+const media = {
+  animationReady:async()=>{},
+  readPicture:async()=>image,
+  animateFrames:async(size,paint,{progress})=>{
+    assert.deepEqual(size,{width:720,height:1280,seconds:2,fps:24});
+    const calls = [];
+    const ctx = { save(){},restore(){},fillRect(){},translate(){},rotate(){},drawImage(...args){calls.push(args);} };
+    paint(ctx,.25,.5);
+    assert.deepEqual(calls[0].slice(0,5),[image,48,32,48,32],"the last cel holds after landing");
+    assert.equal(calls.length,3,"two echoes and the main sprite");
+    progress(1);
+    return "blob:local";
+  }
+};
+let status;
+const render = node("animate2d",{ aspect:"9:16",duration:"2" });
+const inp = {image:"art",layout,clip:"land",plan:'{"trail":2}'};
+assert.deepEqual(await runMotion(render,inp,{loadMedia:async()=>({media}),progress:s=>{status=s;}}),{video:"blob:local"});
+assert.equal(status,"100%");
+await assert.rejects(animate(render,inp,{media,signal:AbortSignal.abort()}), /Abort/);
+await assert.rejects(animate(render,{image:"art",drawSheet:true},{media}), /layout output/);
+const stop = new AbortController();
+const hanging = readPicture("https://test.invalid/art",()=>new Promise(()=>{}),stop.signal);
+stop.abort();
+await assert.rejects(hanging,/Abort/);
+
+const app = loadEngine();
+for (const name of ["moon-jelly","direct-a-sprite"]) {
+  const saved = JSON.parse(readFileSync(new URL("../examples/motion/"+name+".noodle-graph.json",import.meta.url)));
+  const graph = app.materialize(saved);
+  assert.ok(graph.nodes.every(n=>!n.unknown));
+  assert.equal(app.runRequirements(graph).models,name==="direct-a-sprite");
+  assert.equal(await blocked(saved,new Set(saved.nodes.map(n=>n.id)),services),null);
+  assert.ok(!app.deriveSettings(graph).some(s=>s.field==="path"),"the plan wire replaces the path menu");
+}
+console.log("✓ Motion paths, sprite timing, preflight, cancellation and sample wiring");
