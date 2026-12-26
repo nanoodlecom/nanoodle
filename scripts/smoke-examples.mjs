@@ -1988,7 +1988,7 @@ async function exercise(browser, width) {
     await retry.click();
     await page.locator('[data-id="cam-c"] [data-play-sample]:not([aria-busy])').waitFor();
     assert.equal(await retry.getAttribute('aria-label'), playLabel);
-    const [read, preserved] = await Promise.all([
+    const [sampleResponse, preserved] = await Promise.all([
       page.waitForResponse('**/' + sample),
       retry.evaluate(async button => {
         const node = byId('cam-c'), replacement = byId('take').fields.video;
@@ -2001,7 +2001,7 @@ async function exercise(browser, width) {
         return node.fields.video === replacement && node.el.querySelector('[data-uprev] video').src === replacement;
       }),
     ]);
-    assert(read.ok() && preserved, 'late sample replaced the upload');
+    assert(sampleResponse.ok() && preserved, 'late sample replaced the upload');
     await page.evaluate(() => undo());
     await page.waitForFunction(() => !byId('cam-c')?.fields.video);
     assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
