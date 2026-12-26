@@ -159,6 +159,14 @@ const GRAPHS = [
     nodes: [node("i1", "image", { model: "wavespeed-ai/anima/text-to-image-lora", prompt: "a fox", variations: "1", loras: LORA_STACK3 })],
     links: [],
   }, ["image"], PIN_NUMBERED3],
+  ["MOSS sends three adapters and drops the fourth", {
+    nodes: [node("i1", "image", { model: "wavespeed-ai/moss-image/text-to-image-lora", prompt: "a fox", variations: "1", loras: LORA_STACK4 })],
+    links: [],
+  }, ["image"], PIN_NUMBERED3],
+  ["MOSS single adapter also uses numbered slots", {
+    nodes: [node("i1", "image", { model: "moss-image/text-to-image-lora", prompt: "a fox", variations: "1", loras: LORA_STACK1 })],
+    links: [],
+  }, ["image"], PIN_H3_IMAGE],
   ["h3 image lora (ids lack 'lora')", {
     nodes: [node("i1", "image", { model: "wavespeed-ai/minimax-h3/text-to-image", prompt: "a fox", variations: "1", loras: LORA_STACK1 })],
     links: [],
@@ -842,6 +850,10 @@ const total = GRAPHS.length + VETO_GRAPHS.length;
       [JSON.stringify(fns.loraBodyFor("minimax-h3-singularity/image-to-video-lora", items3)) === JSON.stringify(wantBody3), "H3 Singularity body is lora_url_1..3"],
       [JSON.stringify(fns.loraBodyFor("minimax-h3/reference-to-video-lora", items3)) === JSON.stringify(wantBody3), "H3 reference-to-video body is lora_url_1..3"],
       [fns.loraCap("wavespeed-ai/qwen-image-2.1/edit-lora") === 3, "qwen21 cap is 3"],
+      [fns.loraFamily("moss-image") == null, "plain MOSS has no adapters"],
+      [fns.loraFamily("wavespeed-ai/moss-image/text-to-image-lora") === "moss", "MOSS has its own family"],
+      [fns.loraCap("moss-image/text-to-image-lora") === 3, "MOSS cap is 3"],
+      [JSON.stringify(fns.loraBodyFor("moss-image/text-to-image-lora", items3)) === JSON.stringify(wantBody3), "MOSS uses lora_url_1..3"],
       [fns.loraCap("flux-lora") === 1, "flux-lora cap is 1"],
       [fns.imageTakesLora("wavespeed-ai/anima/text-to-image-lora") === true, "anima *-lora shows the LoRA box"],
       [fns.imageTakesLora("anima/text-to-image") === false, "plain anima hides the LoRA box"],
