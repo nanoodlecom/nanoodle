@@ -1,0 +1,71 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "n2",
+      "type": "upload",
+      "x": 460,
+      "y": 310,
+      "fields": {
+        "image": ""
+      },
+      "name": "First frame"
+    },
+    {
+      "id": "n3",
+      "type": "ivideo",
+      "x": 900,
+      "y": 270,
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "3",
+        "modelOpts": {},
+        "loras": []
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Animated clip"
+    },
+    {
+      "id": "n8",
+      "type": "text",
+      "x": 40,
+      "y": 720,
+      "w": 280,
+      "name": "Motion brief",
+      "fields": {
+        "text": "The red engine drives steadily to the right across the bridge. Its black wheels turn. Keep the whole train in the shot. The camera and the entire landscape remain fixed in place. No cuts. Silent."
+      },
+      "sizes": {
+        "text": 98
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "motion-direct",
+      "from": {
+        "node": "n8",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    }
+  ]
+}

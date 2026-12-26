@@ -1,0 +1,385 @@
+{
+  "anamorphosis-check": {
+    "digest": "d2263a754d814c146fc41129c7f75604442e086346237de7653f2fcc76452451",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Look at the shape in the corner separately from the letters.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "COMET was already easy to read on the wide sign. Squeezing it made the letters tall and narrow and turned the round reference disc into an oval.",
+      "try": "Cover the word and compare the disc in the two views. Then uncover the word. Does it only become easy to read after squeezing?"
+    },
+    "revision": "edit",
+    "wiring": "cf82927f0eb14291fe7bd6710640b28148bdf1e8ffc78a2885f919ffb08981c8"
+  },
+  "bar-chart-audit": {
+    "digest": "75df73b3b77277bc4cb5b8b961e0a2c6c88d30e01497039f11f27b1f984369c5",
+    "first": "brief",
+    "edit": "Replace Saturday with another day in the title and the brief. Keep five drinks, one unit and a common baseline.",
+    "worked": {
+      "observation": "All five drink names and values matched. The poster said “Cafe Drinks” where the brief asked for “Saturday in Cups”.",
+      "try": "Read the title from the brief first. Then cover the printed numbers. Cold Brew at 84 should stand about three times as high as Espresso at 27. Do the heights tell the same story as the labels?"
+    },
+    "wiring": "07c1d9c3a62e1dbf7f5c3c04fcf86a674c5364d1ae28ca4ce8aacb64967ddf90"
+  },
+  "calendar-check": {
+    "digest": "701b13dfb704cb6ffe84bf8090a982cd30e53fca347cde3172c02e8b381527e6",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check the first and last rows for empty squares before reading the dates.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "Both pictures got all 28 dates right on VELVET MONTH. It starts on Monday and ends on Sunday. This case has no empty cells to place.",
+      "try": "Trace Monday down the calendar. You should see 1, 8, 15 and 22. Try the last column too. If you get a different month, check the blank cells before day one separately."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "capillary-check": {
+    "digest": "45de5bd98a69d0058167bdaaab61fb01ffbce7add58d7679bb538b541bc3c1f5",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Use the water in the trough as the same starting level for every tube.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "BLUE BENCH called for the thinnest tube in position three. It appeared in position one. Two liquid levels still matched their planned heights.",
+      "try": "Rank the tubes by width. Then measure from the water line in the trough to the top of each blue column. Does the narrowest tube show the greatest rise?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "chladni-check": {
+    "digest": "d5d58ddf7d6689dfcb95d71be29eaf5d254160e6a1ef66168daeb45ffb851012",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Trace each line from edge to edge. Mention any line that stops partway.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "Both FOUR SQUARES images showed two sand lines crossing in the middle of the plate. They divided it into four equal areas.",
+      "try": "Trace each line all the way across. A cross has four arms but only two full lines. Check that no extra ridge cuts one of the four areas in half."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "clean-voice-rescue": {
+    "digest": "9c520289195deae23462054f1adc04afc4f0031a4c9580f40a2c9905bfabaa42",
+    "first": "brief",
+    "also": [
+      "line"
+    ],
+    "edit": "Change the offer in Filming brief and copy those exact words into The line. The transcripts are compared against it.",
+    "worked": {
+      "observation": "The final label said the voice was rescued, yet both transcripts already contained all fourteen words. The comparison found no recovered words.",
+      "try": "Listen to the original before reading either transcript. Write down any syllables you miss. Replay just those spots in the cleaned recording. Can you hear something new?"
+    },
+    "wiring": "b68d8e609a614d4e06a28477689a7c52636d39d130cea71c1cf157592ec9c6ec"
+  },
+  "dewey-check": {
+    "digest": "da5d38b7d744916cb748fbf940eb60d9a7184523d74a754e59b2d4e839938353",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check the decimal point on every label. Use ? if you can’t read the number.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The KITCHEN shelf placed SUPPERS at 641.5 before FEASTS at 641.508. It also put BROTHS at 641.09 before SAUCES at 641.1.",
+      "try": "Give each number three digits after the point by adding zeros on the right. Compare 641.500 with 641.508, then 641.090 with 641.100. Do the pairs appear in that order?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "dna-check": {
+    "digest": "5791d1df4fa002ba2fc318465be4a5f1c3e0a138a6ca342332d4db974405dc7d",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read each row from left to right. Check the stars at the ends separately.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The FERN picture had two rows of eight tiles and two gold stars. The upper star sat at the left end and the lower star at the right.",
+      "try": "Cover the letters. Count eight spaces in each row and mark both starred corners. Uncover the tiles one at a time and compare their positions with the diagram card."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "echo-check": {
+    "digest": "2d51b7b5174b297458db7d4ba5e5b7b73e3b47b493606ebc2522272b60a5f4b9",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Count the original strike separately from the repeats.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The canyon recording asked for one wood block strike plus three echoes. The first listener counted three sounds altogether, at uneven intervals.",
+      "try": "Tap once for every sound you hear. Set the first tap aside. Do three repeats remain? Compare the gaps, then listen again for a drop in volume after each repeat."
+    },
+    "revision": "music",
+    "wiring": "3faf3a0186bfb50bba67ff67c926bdfe3cc505d4cd4ba7f728e8c32b20f7db88"
+  },
+  "falloff-check": {
+    "digest": "b6d88b3d248bb5d756ea26e5b3b4bae2d2d3f3b6acc46c66ab7eefd359b42df4",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check that you can see the card behind the screen before judging its shade.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "After the edit, the three cards went from white to light gray to mid gray. The fourth card disappeared behind the screen, so the reader couldn’t check its shade.",
+      "try": "Find all four card outlines first. Put the three lit cards in order of distance from the bulb. Which pair shows the biggest change in shade?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "fret-check": {
+    "digest": "8c225f8feeae93e653feb633b72e7b2cf3c85360307355dbfb4be158e5910366",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Count vertical lines and spaces between frets before reading any markers.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The chord chart gained an extra vertical line beside the lowest string and seven rows instead of five. The edit moved some marks but left the extra lines.",
+      "try": "Count six string lines and five fret spaces before working out any notes. If you counted seven verticals, is one actually the edge of the box?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "hamming-check": {
+    "digest": "94dfbaa40a9999c7ab641926c41b3f9efe5b66c0db36f252babe53ada63bf4ee",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read the discs in order. Check light and dark separately before writing the bits.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The Lantern row read 0110011, with ivory for zero and black for one. It carried 1011. Both readings matched the plan.",
+      "try": "Take the third, fifth, sixth and seventh digits to recover the message. For one parity check, count the ones at positions 1, 3, 5 and 7. Is the total even?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "kanizsa-check": {
+    "digest": "66bc7925ea00466ce168add2c7282aad4a6315602287097f67f1ed2b79440450",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Go with your first impression before looking at individual disks.” Make the same change in Revised image prompt.",
+    "worked": {
+      "observation": "The plan called for a square. The four cutouts pointed diagonally and suggested a diamond. The reader saw no complete shape in either version.",
+      "try": "Glance once and write down your first impression. For the square example, put a ruler along each edge of a cutout. Does it line up with an edge in the next disk?"
+    },
+    "revision": "edit",
+    "wiring": "edc4954ccfea9ab7134b8df92ba0b6cc1cedde55c2c67d35175e11187223ed23"
+  },
+  "life-check": {
+    "digest": "e860137321f0f0c8d7ed82ee1ec57f38b7128ae750bfc56afd56960664dc7263",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read the two grids independently. Check every corner before moving to the next grid.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "In the glider example, two cells turned on, two turned off and three stayed on. Both grids had five live cells, but the shape changed.",
+      "try": "Place a tracing of the second grid over the first and mark the new cells. Each should have exactly three live neighbors in the original grid, counting diagonals."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "luhn-check": {
+    "digest": "9d43549de4c570f2e9754179b9fba957e14f16a0d6fe67ebbf897634b21823a1",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Copy the digits one by one, including any zeros. Record the gold tile’s position.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The seven cream tiles read 3141592. The weighted sum was 30. The gold tile showed 0, which kept the total a multiple of ten.",
+      "try": "Cover the gold tile. Double the rightmost cream digit and then every other digit, adding the digits of any two-digit result. From left to right you should have 6, 1, 8, 1, 1, 9 and 4. Add them."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "metro-map-audit": {
+    "digest": "75814436782c3ca1cd6c06442198b9ddcb976078351da8435bbd4d02b2d591bf",
+    "first": "brief",
+    "edit": "Give the fictional city a theme for its station names. Keep five stops on each route and the transfer in the middle.",
+    "worked": {
+      "observation": "Larkspur was the third stop on both lines of Kestwick Metro. The routes and names earned full marks, even though the vertical line crossed the label at the transfer.",
+      "try": "Trace five stops in each direction. Count the shared stop once to get nine distinct stations, then see if you can read its name without the plan."
+    },
+    "wiring": "a592caa23f83501b704fc5582ac23d3152fe8cf3d3fbe1f0c12a2ee4572d311b"
+  },
+  "paint-mix-check": {
+    "digest": "ac92be6f87b3330a1e39cc5936bd5d31e1a712759dab9ec6906e2f65c193ad4a",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check each result for streaks before deciding whether it is one even color.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "Adding white gave pale pink and pale blue. With black, the results were maroon and navy. All four mixtures looked uniform.",
+      "try": "Cover the result column and predict which samples should get lighter or darker. Then look for streaks of either starting color in each result."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "repose-check": {
+    "digest": "af327612b121388a59181e6daf1f51a186ffe8837da40444432be69a034e94b1",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Compare each pile’s height with its own base width, including the widest pile.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The edit lowered the sand and marbles too far while leaving the gravel alone. The second report stopped mid-sentence, so that comparison came from the pictures.",
+      "try": "Measure each pile from the bench to its peak. Divide by the width of that same pile. A pile half as high as it is wide should read about 50."
+    },
+    "revision": "edit",
+    "caution": "Each picture report can now use up to 2,400 tokens. The earlier limit of 700 cut a report short. Longer replies can cost more.",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "resistor-check": {
+    "digest": "5df41580f778285ad7a8f9ed00f2eda9ca77dc4c179d689ded637b91a7a46671",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Keep pale bands in the sequence and check the order from the same end each time.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "All the color sequences matched. The faint lavender stripe was read as violet, and the picture showed the three bodies end to end instead of side by side.",
+      "try": "Read each set of bands from the same end and circle the hardest color to name. Check the arrangement of the three bodies separately."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "rewrite-check": {
+    "digest": "de6a549897302400002ba4afc22e78468ce7b2ae9d86a9ab7f7397aaff6d9faa",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "Both SUN TERRACE drawings had four circles, two squares and one last circle. Reading the row backward gives the same totals but puts the squares in the wrong places.",
+      "try": "Start with A and replace it with BBA. For the next round, change each B to AA and each A to BBA at the same time. Join AA, AA and BBA. The squares should be fifth and sixth."
+    },
+    "revision": "edit",
+    "caution": "In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "roman-check": {
+    "digest": "e1997aa1a2f3eb4c53bc75ab57ded8a433c847cb9675b115eb53ec26e76f49d7",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Copy repeated letters individually and keep the order exactly as carved.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "For 944, the plaque read CMXLIV. The three pairs stood for 900, 40 and 4, and the edit preserved all six letters.",
+      "try": "Copy the letters first. Group a smaller value with the larger one immediately after it, subtract within each allowed pair and add the results."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "segment-check": {
+    "digest": "78741d633f8df1f0d5b1dc2381c1caf81593d9fd0397a79c5c3c82d25392183b",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Count only bars that glow, even if you can see the outlines of the others.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "Three zeros and a nine glowed red on the display. Both readers left out the faint outlines of unlit bars, including the middle bar on each zero.",
+      "try": "Cover all but one digit. List only the bars that glow. Compare the middle and lower left bars of a zero with the same positions on a nine."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "sheet-music-check": {
+    "digest": "0c7d692d64b4a9d45970295187dd5b0194ff18dbde21e81cc8f330e1a630c6e3",
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Use the center of each note head to decide whether it sits on a line or in a space.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "All six notes had the requested durations, but only two pitches matched on a manual check. The reader credited one. The edit added a seventh note.",
+      "try": "Find the center of each note head and identify its line or space. Compare pitch first, then recount the beats on both sides of the bar line."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "sort-check": {
+    "digest": "79a7d727a4c9b12eb2b8d358b456082141f7672d5ebcdd6896931b5a5ee7af5a",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read each column from top to bottom, keeping unclear digits in their original positions.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The four digits kept their colors through all three steps. Each intermediate column matched the sorting rule, and the second image preserved the whole sequence.",
+      "try": "Number the rows from the top. Compare rows 1 and 2, then 3 and 4. In the next step compare 1 with 3 and 2 with 4. Finish with 2 and 3, always putting the smaller digit above."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "stack-check": {
+    "digest": "d503f59ba6d451ccc3ec4133490e7e2e179ac14fb64ce065bdc7aa97bc395e72",
+    "archived": true,
+    "first": "setting",
+    "edit": "Change the tabletop color. Use a straight side view so you can see where the pieces meet.",
+    "worked": {
+      "observation": "The stack went from crate to lunchbox, book, tin, platter and pot. All six supports matched, although the reader called the platter a saucer.",
+      "try": "Start at the table and name what touches it. At each level, check what the next object is resting on before you compare the names."
+    },
+    "wiring": "2747dd390f7d4ee3788e036da5a74f1f294997e3326a51034d1aa1b1ed4ecc26"
+  },
+  "tree-ring-check": {
+    "digest": "24318da22cc5eb47bc8bd24582f0fa07d7a7721492c5965d1c656209c992d556",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Trace a second path from center to bark before counting a faint line as a new ring.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The plan had nine rings. The first reader found 12 by counting faint lines inside broad bands. After the edit it found 10 and called them all medium width.",
+      "try": "Trace two paths outward from the center. Check whether a faint line lies inside one broad band or marks the start of another."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "weave-check": {
+    "digest": "9d5476e4ffa1c80fbb9ff123f2dedeb4173467d67532ad14e20f1b472086eafa",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “At each crossing, trace which strand continues across the other without a break.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "All 20 crossings alternated in both pictures. Small pieces of extra rows were visible along the top and bottom edges.",
+      "try": "Start with a complete crossing at the upper left. Record which strand is on top, work across one row and then down one column. Count complete crossings separately from clipped ones."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  }
+}

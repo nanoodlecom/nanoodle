@@ -930,7 +930,7 @@
   "title": "Compare four image models",
   "date": "2026-09-05",
   "review": "Visual review",
-  "note": "Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. These saved results use Krea for contender 2; the current workflow uses Flare, which has not been sampled here.",
+  "note": "Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. Krea made the second poster. A later version of the poster workflow used Flare in that slot. No Flare result appears here.",
   "costUsd": 0.118,
   "costExact": true,
   "models": [
@@ -973,9 +973,9 @@
    }
   ],
   "preview": "image-model-arena/preview.webp",
-  "workflow": "image-model-arena/workflow.json",
-  "workflowSha256": "f13eb165614d83651ab670d9278b4e7b220054aef4c7194eb9ab8d93ed1a8c4d",
-  "workflowNote": "The brief is unchanged. The second picture now uses Flare in place of Krea. The saved Krea picture and its price are from the original comparison."
+  "workflow": "image-model-arena/2026-12-26/workflow.json",
+  "workflowSha256": "e3fd7cb55768dd0f70572fb846ba409bdc86f2cf6201c07b91c20571f4eee058",
+  "workflowNote": "The original bicycle posters tested lettering. The duck game tests count, position and direction on four new models."
  },
  {
   "slug": "photo-to-video",
@@ -1009,8 +1009,9 @@
    }
   ],
   "preview": "photo-to-video/preview.webp",
-  "workflow": "photo-to-video/workflow.json",
-  "workflowSha256": "60b8a83886ffe75f9a133fe5839872e2c1a4f0e220b0860820a84e48e720b5ec"
+  "workflow": "photo-to-video/2026-12-26/workflow.json",
+  "workflowSha256": "e8a4d0da22120798fcadee29e76280f2b82abdfc09f54c120fc568e87b851a0f",
+  "workflowNote": "The earlier clip animated steam over a cup of tea. This run uses a moving train and fixed arches so you can spot a camera pan."
  },
  {
   "slug": "sing",
@@ -1495,9 +1496,9 @@
    }
   ],
   "preview": "same-shot-three-looks/preview.webp",
-  "workflow": "same-shot-three-looks/workflow.json",
-  "workflowSha256": "67054b4c838f3a111e7a05bf026fa866311ec79e3f263e602273c87485951445",
-  "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
+  "workflow": "same-shot-three-looks/2026-12-26/workflow.json",
+  "workflowSha256": "5c0b534f681b51397eeec8acda9e703f80ffe883e67429fd9629fb423d692d96",
+  "workflowNote": "The original movie animated only the first image. The new workflow puts all three pictures in one print and skips the video call."
  },
  {
   "slug": "mix-the-references",
@@ -2439,8 +2440,9 @@
    }
   ],
   "preview": "song-to-music-video/preview.webp",
-  "workflow": "song-to-music-video/workflow.json",
-  "workflowSha256": "c87e43b8550bce926b929e72b1ff5c4c5425aa769bbca11db3f6788c504c2313",
+  "workflow": "song-to-music-video/2026-12-26/workflow.json",
+  "workflowSha256": "2306b4a4c4be91afec94c114dec39604f0726af55e5690e4c60920390864bdaf",
+  "workflowNote": "Trim now supplies both the animated performance and the final soundtrack. Move its start time once to change both.",
   "alternates": [
    {
     "id": "owl-lighthouse-lullaby",
@@ -2508,8 +2510,8 @@
     "previewSource": "song-to-music-video/alternates/owl-lighthouse-lullaby/still-image.webp",
     "graph": "song-to-music-video/alternates/owl-lighthouse-lullaby/graph.json",
     "graphSha256": "ce1cbfed213c43dade75c73f67adb97d2e838f25f729ef77cb5eaee1dcdeada0",
-    "workflow": "song-to-music-video/alternates/owl-lighthouse-lullaby/workflow.json",
-    "workflowSha256": "bd55fc3488d6a56c2eb19af0e56d46f82f75087d3bbedf9b6fd1f4a40251e7cc",
+    "workflow": "song-to-music-video/alternates/owl-lighthouse-lullaby/2026-12-26/workflow.json",
+    "workflowSha256": "bdf70f6dc1e0111aecaf6cffb09b969b3c733849ba4a9a4d92c0f9eea1b976b7",
     "sourceGraph": "song-to-music-video/alternates/owl-lighthouse-lullaby/source-graph.json",
     "sourceGraphSha256": "9ac8ce047a657ffbf0632e324e66227d76a473395ff8e5d40ee8c7bb8bf1750a",
     "inputOverrides": "song-to-music-video/alternates/owl-lighthouse-lullaby/inputs.json",
@@ -2530,7 +2532,7 @@
       "label": "Music video \u00b7 Music Video Generator \u00b7 prompt"
      }
     ],
-    "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
+    "workflowNote": "Trim now supplies both the animated performance and the final soundtrack. Move its start time once to change both."
    }
   ]
  },

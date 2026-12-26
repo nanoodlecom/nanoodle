@@ -10,7 +10,7 @@ import { recordingNotes } from './lib/recording-notes.mjs';
 import { alternateEditorial, alternateEdits, editorial, mediaLabels as types, leadKind, sampleType } from './lib/gallery-editorial.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
-import { samples, cards } from './lib/workflow-catalog.mjs';
+import { displayedSamples as samples, cards } from './lib/workflow-catalog.mjs';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 // Preserve the generated text, including Markdown hard-break spaces, without
 // introducing trailing whitespace into generated HTML source.
@@ -95,6 +95,17 @@ ${inputs.length ? `<div class="inputs">${renderInputs(inputs)}</div>` : ''}
 </details>`;
 }
 
+function renderEarlier(s) {
+  const old = s.original;
+  if (!old) return '';
+  return `<details class="run-details" id="${esc(s.slug)}--previous">
+<summary>Earlier run · <b>${esc(s.previousTitle)}</b> · ${date(old)} · ${cost(old)}</summary>
+<div class="alternate-body">
+${renderOutputGrid(old, old.outputs)}
+${renderRunDetails({ ...old, workflowNote: null }, 'Earlier inputs and models')}
+</div></details>`;
+}
+
 function renderAlternate(s, a) {
   checkedGraph(a.graph, a.graphSha256);
   const graph = checkedGraph(a.workflow, a.workflowSha256);
@@ -142,7 +153,8 @@ const sections = samples.map(s => {
 <p class="sample-edit"><strong>First edit</strong> ${esc(card.edit)}</p>
 <div class="actions">
 <a class="button primary" href="${openLink(workflow)}">Open workflow <span aria-hidden="true">↗</span></a>
-<a class="button secondary" href="/guide/examples/${esc(s.slug)}">Step-by-step guide</a>
+<a class="button secondary" href="/guide/examples/${esc(s.slug)}">Step-by-step guide</a>${s.evidence ? `
+<a class="button quiet" href="${esc(s.evidence)}">Compare trials and scores</a>` : ''}
 ${copy.asset ? `<a class="button secondary" href="${local(copy.asset)}" download>Download GLB <span aria-hidden="true">↓</span></a>` : ''}
 
 </div>
@@ -155,8 +167,9 @@ ${input ? `<div class="media-pair">${renderOutput(s, featured[0], { square: true
 <div><h3>How it runs</h3><p>${esc(copy.workflow)}</p></div>
 ${copy.review ? `<div><h3>What to look for</h3><p>${esc(copy.review)}</p>${related ? `<a class="related-link" href="#${esc(related.slug)}">Compare with ${esc(cards[related.slug].title)} <span aria-hidden="true">↗</span></a>` : ''}</div>` : ''}
 </div>
-${supporting.length ? `<div class="other-outputs"><h3>More from this run</h3>${renderOutputGrid(s, supporting)}</div>` : ''}
-${renderRunDetails(s, 'Inputs and run details', input ? s.inputs.slice(1) : s.inputs)}
+${supporting.length ? `<div class="other-outputs"><h3>More from this run</h3>${renderOutputGrid(s, supporting)}</div>` : ''}${s.answer ? `
+<details class="run-details"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ''}
+${renderRunDetails(s, 'Inputs and run details', input ? s.inputs.slice(1) : s.inputs)}${s.original ? "\n" + renderEarlier(s) : ""}
 <div class="actions sample-files">${downloads}<a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
 ${(s.alternates || []).map(a => renderAlternate(s, a)).join('\n')}
 </section>`;

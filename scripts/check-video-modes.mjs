@@ -94,6 +94,16 @@ near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
 near(E.nodeUnitUsd(on("lipsync", "p-video-2-pro", ["face > image", "short > audio"])), 3 * 0.035, "no price of its own: the rate of a clip");
 near(E.nodeUnitUsd(on("tvideo", "seedance-2.6", [], { duration: "5" })), 5 * 0.38, "a plain clip costs what it did");
+// Older downloads pin generateAudio. Show the switch the catalog lists and leave the saved fields alone.
+for (const flag of [true, false]) {
+  const modelOpts = { generateAudio: flag, obsolete: 1 }, clip = on("tvideo", "seedance-2.6", [], { modelOpts });
+  E.pruneModelOpts(modelOpts, clip.type, clip.fields.model);
+  same(E.withVideoJob(clip, clip.fields, {}).modelOpts, { generate_audio: flag }, "the listed sound switch reflects a saved value");
+  same(modelOpts, { generateAudio: flag }, "opening the graph keeps the saved spelling while pruning unknown settings");
+}
+const bothAudio = { generateAudio: true, generate_audio: false };
+E.pruneModelOpts(bothAudio, "tvideo", "seedance-2.6");
+same(bothAudio, { generate_audio: false }, "the declared switch wins when both spellings are present");
 // The mode is saved with the model. A run without the list of models waits for it, and stops when it doesn't come.
 const saved = (model, modelOpts) => { const f = { model, modelOpts }; if (modelOpts) E.pruneModelOpts(modelOpts, "lipsync", model); E.saveTalkMode(f); return f.modelOpts ?? null; };
 same(["seedance-2.6", "happy-wan", "p-video-2-pro", "longcat"].map((model) => saved(model)), [{ mode: "talking-avatar" }, { mode: "talking-avatar" }, { generation_mode: "talking-avatar" }, null], "the card saves the mode of the model that is picked");
@@ -129,6 +139,11 @@ same(beside("kling-turbo", typed(SHOTS.replace('"4"', '"3"'))), { secs: "6", bad
 same(beside("kling-turbo", { type: "llm", fields: {} }), { text: "If the shots have durations of their own, those set the length." }, "a list that still has to be written");
 same([beside("kling-turbo", typed(FILES.untimed[2].text)), beside("kling-v30", typed(SHOTS)), beside("kling-turbo", undefined)], [null, null, null], "otherwise the length on the card counts");
 // Pictures at moments of the clip.
+for (const first of ["ref", "ref1"]) {
+  const refs = on("tvideo", "kling-4", ["face > " + first, "pic > ref3"]);
+  E.recompactRefLinks(refs);
+  same(graph.links.map((l) => l.to.port), [first, "ref2"], "close gaps without changing the saved first reference port");
+}
 same(ports("vedit", "shot-edit"), ["keyframe 3 !"], "as many keyframes as the entry allows, and one at least");
 same([ports("vedit", "upscale"), ports("vedit", "upscale", { mode: "layout-to-render" })], [["keyframe 1"], ["keyframe 3", "look !"]], "more than one only in the mode that uses them");
 same([ports("vedit", "kling-4").includes("keyframe 9"), ports("ivideo", "kling-4").filter((p) => /middle|end/.test(p)), ports("ivideo", "kling-4", { mode: "reference-to-video" }).filter((p) => /middle/.test(p)), ports("tvideo", "kling-4").filter((p) => /middle/.test(p))],
@@ -172,6 +187,8 @@ for (const library of [false, true]) {
   const usd = (...a) => app.usd(app.materialize(graphOf(...a)));
 
   same(catalog.video.filter((m) => app.modelSuits("lipsync", m)).map((m) => m.id), listed("avatar"), "an app offers the same models");
+  await sends("sound switched off in an older download", ["tvideo", "seedance-2.6", [], { duration: "5", resolution: "720p", modelOpts: { generateAudio: false } }],
+    { model: "seedance-2.6", prompt: "walk", resolution: "720p", aspect_ratio: "16:9", duration: "5", generate_audio: false });
   await sends("a portrait that talks", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { duration: "6", aspect: "9:16", resolution: "1080p" }],
     { model: "seedance-2.6", prompt: "walk", resolution: "720p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3", mode: "talking-avatar" });
   await sends("with a file", ["lipsync", "happy-wan", ["face > image", "voice > audio"], { resolution: "480p", modelOpts: { mode: "auto" } }],

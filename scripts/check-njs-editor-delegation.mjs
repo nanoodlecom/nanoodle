@@ -263,9 +263,9 @@ const SCENARIOS = [
   // urlToDataUrl, the shim materializes before the library runner ("y" is catalog-absent, so
   // the audio-input gate stays permissive on both engines)
   ["llm blob audio inlined", "llm", { model: "y", system: "", prompt: "what is said?" }, { audio: "blob:vm/clip" }, null],
-  // Anima / H3 image LoRA: editor built-in (#548) and njs-engine (#571) must both
+  // Anima / MOSS / H3 image LoRA: editor built-in (#548) and njs-engine (#571) must both
   // POST numbered slots. Equality alone still passes if both regress to flux.
-  ["anima image 3-lora", "image", { model: "wavespeed-ai/anima/text-to-image-lora", prompt: "a fox", variations: "1", loras: [
+  ...["anima", "moss-image"].map(id => [id + " image 3-lora", "image", { model: `wavespeed-ai/${id}/text-to-image-lora`, prompt: "a fox", variations: "1", loras: [
     { url: "https://huggingface.co/x/y/resolve/main/a.safetensors", strength: "1" },
     { url: "https://huggingface.co/x/y/resolve/main/b.safetensors", strength: "0.8" },
     { url: "https://huggingface.co/x/y/resolve/main/c.safetensors", strength: "0.5" },
@@ -276,7 +276,7 @@ const SCENARIOS = [
       lora_url_3: "https://huggingface.co/x/y/resolve/main/c.safetensors", lora_scale_3: 0.5,
     },
     forbid: ["lora_url", "lora_strength"],
-  }],
+  }]),
   ["h3 image lora (ids lack 'lora')", "image", { model: "wavespeed-ai/minimax-h3/text-to-image", prompt: "a fox", variations: "1", loras: [
     { url: "https://huggingface.co/x/y/resolve/main/a.safetensors", strength: "1" },
   ] }, {}, null, {

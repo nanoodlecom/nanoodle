@@ -144,13 +144,13 @@
     "thumb": "examples/gallery/character-sprites/card.webp"
   },
   "image-model-arena": {
-    "em": "🥊",
-    "title": "Compare four image models",
-    "task": "Give four models the same brief and compare how they follow it.",
+    "em": "🦆",
+    "title": "Spot the odd duck",
+    "task": "Give four image models the same duck parade. Which one gets the count, order and direction right?",
     "first": "n2",
-    "edit": "Ask for three tire levers beside the red wheel. Keep the workshop heading and time the same.",
-    "check": "Count the levers beside each wheel. Read the heading and time on every poster. Which version gets all three details right?",
-    "thumb": "examples/gallery/image-model-arena/preview.webp"
+    "edit": "Put three yellow ducks before the pink one and one after it. Make the third and fourth ducks face each other.",
+    "check": "Look for five ducks in one row. Is the pink duck in the right spot and facing left? The four yellow ducks should face right.",
+    "thumb": "examples/gallery/image-model-arena/2026-12-26/thumb.webp"
   },
   "flux3-seedream-ideogram-arena": {
     "em": "🍜",
@@ -208,16 +208,16 @@
   },
   "same-shot-three-looks": {
     "em": "🎨",
-    "title": "Try three looks for one shot",
-    "task": "Restyle a glass scene in watercolor and photorealism, then animate a transition.",
+    "title": "Make a three-panel print",
+    "task": "Draw a paper scene, repaint it in watercolor and carve it as a woodcut. Save all three side by side.",
     "first": "n1",
     "also": [
       "n3p",
       "n4p"
     ],
-    "edit": "Replace the crescent moon with a full moon. Check the Watercolor and Photoreal edits for the same change. Keep the lighthouse in place.",
-    "check": "Compare the framing in the stills. Check for a jump during the transition.",
-    "thumb": "examples/gallery/same-shot-three-looks/preview.webp"
+    "edit": "In Paper scene, swap the lighthouse for a red windmill. In Watercolor edit or Woodcut edit, try another medium. Keep the line about the framing.",
+    "check": "Compare the moon, the tower and the little boat across the print. Which details moved or disappeared?",
+    "thumb": "examples/gallery/same-shot-three-looks/2026-12-26/thumb.webp"
   },
   "mix-the-references": {
     "em": "🧩",
@@ -452,15 +452,15 @@
   },
   "photo-to-video": {
     "em": "🎬",
-    "title": "Animate a still from text",
-    "task": "Create a still image and turn it into a short moving shot.",
+    "title": "Send a toy train across a bridge",
+    "task": "Make a miniature landscape, then move the train while the camera stays still.",
     "first": "n1",
     "also": [
       "n8"
     ],
-    "edit": "Change the tea to hot cocoa. In Motion brief, make the steam curl to the left above the cocoa. Keep the camera still.",
-    "check": "Compare the first frame with the still. Watch for changes outside the requested movement.",
-    "thumb": "examples/gallery/photo-to-video/preview.webp"
+    "edit": "Replace the snowy pines and frozen river with cacti and a turquoise creek at sunset. In Motion brief, keep the cacti and creek still.",
+    "check": "Track the front wheel against the arches. Check that the train keeps its shape and the bridge stays still.",
+    "thumb": "examples/gallery/photo-to-video/2026-12-26/train-poster.webp"
   },
   "sing": {
     "em": "🎵",

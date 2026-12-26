@@ -57,7 +57,7 @@ const hosted = mcpWorkflows.map(x => ({ ...x, graph: expectedImport(x.slug, x.gr
 const oldRoot = process.env.NANOODLE_EARLIER_EXAMPLES;
 const previous = oldRoot ? (await import('./lib/earlier-guides.mjs')).earlierGuides(resolve(oldRoot), cards) : [];
 const previousLinks = previous.filter(x => [
-  'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
+  'rewrite-check', 'luhn-check', 'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
 const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
@@ -223,7 +223,7 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
+    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, previous, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -308,7 +308,8 @@ async function exercise(browser, width) {
           contents.includes($('egsummary').textContent) && contents.includes(runInfo) &&
           (!caution || contents.includes(caution)), 'incomplete overview reader');
         const lesson = $('eglesson');
-        const exampleUrl = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/' + slug + '.md#check-the-result';
+        const ref = previous ? 'cede783da813f2be2a6d402c8eb4ede7b64b8da5' : 'main';
+        const exampleUrl = 'https://github.com/nanoodlecom/awesome-noodles/blob/' + ref + '/recipes/' + slug + '.md#check-the-result';
         const verifyExample = () => {
           const link = body.querySelector('a');
           expect(reader.open && body.textContent.includes(worked.observation) && body.textContent.includes(worked.try)
@@ -447,7 +448,7 @@ async function exercise(browser, width) {
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
-      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
+      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, previous: x.previous, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
       blankInputs: x.blankInputs || [],
       traverse: ['file', 'community', 'artwork', 'mcp'].includes(x.kind),
       article: x.copy.articleTitle ? x.copy : undefined,
@@ -718,6 +719,9 @@ async function exercise(browser, width) {
     if (previous.length && group === 'files') {
       // A portable copy can reopen offline. The current named route
       // must reject the exact same bytes if a stale cache serves them.
+      const archived = await page.evaluate(async () => (await namedExample('#library=luhn-check')).copy);
+      assert(archived.previous && archived.worked && archived.caution);
+      assert.equal(archived.first, json('../scripts/fixtures/previous-library.json')['luhn-check'].first);
       const old = previous.find(x => x.slug === 'fold-check');
       const pattern = '**/library/fold-check.json';
       const stale = route => route.fulfill({ json: old.graph });
@@ -1216,7 +1220,7 @@ async function exercise(browser, width) {
         }
         await page.setViewportSize({ width: 320, height: 568 });
         for (const [slug, clue, diagram] of [
-          ['rewrite-check', 'AAAABBA'], ['bst-check', 'COPPER BEECH', 'tree'], ['dijkstra-check', 'COPPER LINE', 'map'],
+          ['rewrite-check', 'A'], ['bst-check', 'COPPER BEECH', 'tree'], ['dijkstra-check', 'COPPER LINE', 'map'],
         ]) {
           const name = language + ' ' + slug;
           assert.equal(await open('/?lang=' + language + '#library=' + slug), true, name);
@@ -1225,10 +1229,10 @@ async function exercise(browser, width) {
             const guide = $('exampleguide');
             return {
               overview: $('egtitle').textContent === t(title) && $('egsummary').textContent === t(task) &&
-                !$('egnotice').hidden && $('egnotice').textContent === t(caution) &&
+                $('egnotice').hidden === !caution && $('egnotice').textContent === (caution ? t(caution) : '') &&
                 guide.scrollWidth <= guide.clientWidth + 1 && !runningNodes.size,
               translated: [title, task, caution, edit, check, worked.observation, worked.try, 'From an earlier run',
-                'Try this check', 'Recipe and run notes'].every(text => LANG === 'en' || t(text) !== text),
+                'Try this check', 'Recipe and run notes'].filter(Boolean).every(text => LANG === 'en' || t(text) !== text),
               edit: t(edit), check: t(check), first: exampleGuide.ids[0], last: exampleGuide.ids.at(-1),
             };
           });
@@ -1271,6 +1275,7 @@ async function exercise(browser, width) {
           const result = await inspectNode(page, puzzle.last);
           assert.equal(await result.locator('p').textContent(), puzzle.check, name + ' result');
           assert.ok(puzzle.check.includes(clue), name + ' worked example');
+          if (slug === 'rewrite-check') assert(puzzle.check.includes('B') && puzzle.edit.includes('AB/AA'), name + ' seed');
           const input = await inspectNode(page, puzzle.first);
           assert.equal(await input.locator('p').innerText(), puzzle.edit, name + ' first edit');
           assert.ok(await result.locator('p').isVisible(), name + ' preserve expanded result');
@@ -1516,7 +1521,7 @@ async function exercise(browser, width) {
     await search.fill('rock & roll#? + 猫');
     const query = await page.locator('#exnotes').evaluate(el => el.hash);
     assert.deepEqual([...new URLSearchParams(query.slice(1))], [['find', 'rock & roll#? + 猫']]);
-    await search.fill('h3 singularity');
+    await search.fill('mischief');
     assert.ok(await page.locator('[data-slug="photo-to-video"]').isVisible());
     await search.fill('');
     assert.equal(await page.locator('#exlibrary').evaluate(el => el.href), origin + '/examples/library/');

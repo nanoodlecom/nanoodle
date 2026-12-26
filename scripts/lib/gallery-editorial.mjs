@@ -24,7 +24,7 @@ export const editorial = {
     type: 'model3d',
     summary: 'Build a 3D mesh and simplify it while keeping its texture.',
     workflow: 'Idol builds a textured model from one photo. Hyper3D Low Poly takes that model and aims for a smaller triangle count. The saved target was 4,000.',
-    review: 'The saved model went from 30,000 triangles to 3,929. The wings and curled tail are clear, but small details such as the whiskers and wing tips merge.',
+    review: 'The triangle count fell 87%, from 30,000 to 3,929. The textured file grew from 10.0 to 11.8 MB. Look at the whiskers and wing tips to see what the simpler mesh lost.',
   },
   'slice-3d': {
     type: 'video',
@@ -47,7 +47,7 @@ export const editorial = {
     type: 'image',
     summary: 'Turn a candle photo into a sale poster in three edits. Change the backdrop, add the props, then write in the offer.',
     workflow: 'Give Seedream 5.5 a product photo and three instructions. Each edit starts with the previous image. Gemini transcribes the original label and reads the finished poster independently, then GLM compares the two descriptions.',
-    review: 'The candle label held across all three edits. The headline picked up an extra opening quote mark. The report also flagged wording differences between the two Gemini reads, so check the poster itself for visual changes.',
+    review: 'The checker says “CAMPAIGN COMPLETE”, but an extra opening quote slipped in before “12.12 SALE”. Compare the headline character by character before using the poster. The candle label held across all three edits.',
   },
   'edit-with-references': {
     type: 'image',
@@ -93,15 +93,15 @@ export const editorial = {
   'image-model-arena': {
     type: 'image',
     compare: true,
-    summary: 'Give four image models the same bicycle-workshop poster brief and compare their lettering and tool shapes.',
-    workflow: 'Write one poster prompt and connect it to four image nodes. Each model gets the same words.',
-    review: 'All four get “FIX A FLAT” and “SATURDAY 10 AM” right. Grok draws flat levers with holes, while Krea draws forked tools. The saved second panel uses Krea 2 Turbo. The current workflow uses Flare in that slot.',
+    summary: 'Can four image models put one pink duck in a line of four yellow ones and turn it the other way?',
+    workflow: 'All four models get the same parade instructions. Read from left to right. The second duck should be pink and face the first one. The yellow ducks should all look right.',
+    review: 'Find the picture that lost a duck. Count the birds before you check which way their beaks point.',
   },
   'photo-to-video': {
     type: 'video',
-    summary: 'Give a still scene a few seconds of motion. In this example, steam rises from a mug without moving the desk or notebook.',
-    workflow: 'Write a still brief and a motion brief. Muse creates the image, and MiniMax H3 animates it into a roughly five-second clip.',
-    review: 'Across the 124 saved frames, the composition barely changes. Watch the steam at the start and end to judge how it plays on repeat.',
+    summary: 'Send a red toy train across a stone bridge. Can the model keep the valley still while the wheels turn?',
+    workflow: 'Muse Image 2 draws the winter scene. Mischief 1 uses that still and a second prompt to animate three seconds of travel.',
+    review: 'In the winter clip the train moves nearly half the frame width while the bridge stays put. It slows near the last arch but keeps rolling.',
   },
   sing: {
     type: 'audio',
@@ -135,7 +135,7 @@ export const editorial = {
     indexTitle: 'Compare three video models',
     summary: 'See how three video models handle the same rainy ramen-shop shot, from the first glimpse of the bowl to the noodle lift.',
     workflow: 'Send one shot brief to Grok Imagine Video 1.5 Lite, HeyGen Video 1, and MiniMax H3.',
-    review: 'Grok lifts a clump of noodles. HeyGen starts with a nearly empty bowl and drops one strand into haze. MiniMax lifts a single strand, with sharper rain and steam at 1440p.',
+    review: 'First count the strands. Only MiniMax lifts one as requested. Grok lifts a clump and HeyGen drops a strand. Compare sharpness separately. MiniMax ran at 1440p and the others at 480p.',
   },
   'idea-to-3d-model': {
     asset: 'idea-to-3d-model/model.glb',
@@ -150,13 +150,13 @@ export const editorial = {
     lead: 2,
     summary: 'Set the camera and pose in a grayscale blockout before adding materials and motion. This shot follows a robot over a rooftop gap.',
     workflow: 'GLM writes a blockout prompt, a look brief, and a motion brief. Muse paints the blockout, Muse Edit restyles it, and Seedance animates the finished still.',
-    review: 'The restyle keeps the robot’s pose and camera angle. The animation adds an unrequested mid-air spin, and the robot rolls away without the requested pause after landing.',
+    review: 'The starting pose shows the courier in midair. The motion brief asks it to crouch before takeoff, so it moves back first. Try placing both feet on the roof in the blockout. Watch for an extra spin and a missing pause on landing.',
   },
   'story-to-shot': {
     type: 'video',
     summary: 'Write a short scene and let the video model choose where to put the camera. Here, a paper fox launches a yellow boat into a curbside puddle.',
     workflow: 'Write the story in prose. GLM keeps it in story form, then MiniMax H3 interprets it as a shot.',
-    review: 'The launch reads clearly. The umbrella becomes a green leaf, and the blue mailbox is hard to distinguish from a door or box.',
+    review: 'The leaf umbrella matches the story. The fox launches the boat, but the trip down the steps is missing. Try a separate shot for the stairs.',
   },
   'orbit-the-character': {
     type: 'video',
@@ -167,10 +167,9 @@ export const editorial = {
   },
   'same-shot-three-looks': {
     type: 'image',
-    compare: true,
-    summary: 'Keep the frame and change the finish. The same lantern-lit structure appears in glass, watercolour, and a photoreal fantasy look.',
-    workflow: 'Muse paints the first version. Muse Edit makes two successive restyles, then Seedance animates the glass version.',
-    review: 'The three stills keep a similar composition. The model interpreted the lighthouse as a birdcage-like structure, and the video adds sparkles in place of the requested material transition.',
+    summary: 'Print one seaside scene three ways, in cut paper, watercolor and ink.',
+    workflow: 'Muse Image 2 draws a paper scene, repaints it in watercolor and uses that painting to make a woodcut. Composite joins the three pictures with narrow gutters.',
+    review: 'The moon, tower and boat stay in place across all three panels. The boat has two sails even though the brief asked for one. Open the full print to compare the edges.',
   },
   'mix-the-references': {
     type: 'image',
@@ -248,7 +247,7 @@ export const editorial = {
     compare: true,
     summary: 'Change the weather in an existing clip. Compare the same lakeside camera move before and after a snow edit.',
     workflow: 'Start with your own footage or use Muse and MiniMax H3 to make it. Wire the clip into FLUX.3 Edit Video and describe the change.',
-    review: 'The new shot keeps the timing and paints snow onto the dock and boat from the first frame. The flakes and gradual buildup requested in the prompt never appear.',
+    review: 'The dock and boat are white from the first frame. Look for falling flakes or snow building up over time. Neither is clear in this run. The edit has 125 frames, one more than the source.',
   },
   'logo-pile': {
     type: 'image',

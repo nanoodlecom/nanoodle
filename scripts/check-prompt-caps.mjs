@@ -204,7 +204,17 @@ vm.runInContext([
 {
   const app = { console, learnedCaps: {}, t: (s) => s, loadCatalogRaw: async () => [{ id: "tts-1", supported_parameters: { max_chars: 4096 } }, { id: "x/voice-design", supported_parameters: { max_chars: 500 } }, { id: "song", supported_parameters: { max_chars: 500 } }] };
   vm.createContext(app);
-  vm.runInContext([block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "), block(PLAY, "async function promptCapFor(n){"), line(PLAY, "const speaksInParts =").replace("const ", "var "), block(PLAY, "function fitPromptText(s, cap){"), block(PLAY, "async function withFittedPrompt(rn, n){"), block(PLAY, "function noteShortened(n, trimmed){")].join("\n"), app);
+  // The embedded SDK has its own speaksInParts and fitPromptText. Lift the
+  // player's helpers together from its prompt-cap section, after the bundle.
+  const player = PLAY.slice(PLAY.indexOf("PROMPT LENGTH CAPS"));
+  vm.runInContext([
+    block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "),
+    block(player, "async function promptCapFor(n){"),
+    line(player, "const speaksInParts =").replace("const ", "var "),
+    block(player, "function fitPromptText(s, cap){"),
+    block(player, "async function withFittedPrompt(rn, n){"),
+    block(player, "function noteShortened(n, trimmed){"),
+  ].join("\n"), app);
   const fit = (type, model) => { const n = { type, fields: { model, prompt: "One more word. ".repeat(400) } }; return app.withFittedPrompt(n, n); };
   for (const [type, model] of [["image", "qwen-image"], ["tvideo", "minimax-hailuo-02"], ["music", "song"], ["llm", "any"]]) check(!(await fit(type, model)).trimmed, `an app sends the prompt of ${type} as it is`);
   check((await fit("tts", "tts-1")).parts === true, "a long text for Speech goes in parts");

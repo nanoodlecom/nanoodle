@@ -1,0 +1,443 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Compile a scene from JSON\n\nDescribe a scene. A compiler turns it into a structured JSON caption, a renderer that eats JSON paints from the data alone, a blind decompiler reads the picture back into the same schema, and the two documents are diffed field by field and repaired.\n\nStart with Scene brief. Read the final field diff against the corrected picture. Every DRIFT names a field the data lost on its way through the render - count the kept fields out of 17 and look for the extras nobody compiled."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "brief",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A small bakery counter in the morning: a loaf of bread as the hero, something bright red, flowers in a jar, and a little chalkboard sign with today's word on it."
+   },
+   "w": 300,
+   "name": "Scene brief"
+  },
+  {
+   "id": "compiler",
+   "type": "llm",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a scene compiler. You receive a loose SCENE BRIEF and compile it into a STRUCTURED JSON CAPTION for an image model whose native input is exactly such a JSON caption - no prose prompt will ever be written. Output ONLY the JSON, no markdown fences, no commentary, in exactly this schema:\n\n{\n  \"style\": \"<one short line: medium and mood, e.g. warm editorial photograph, soft morning light>\",\n  \"background\": \"<one short line naming the setting and its main surface or wall>\",\n  \"objects\": [\n    {\"name\": \"<plain object name>\", \"count\": <1-4>, \"color\": \"<one plain colour phrase>\", \"position\": \"<one position phrase>\", \"detail\": \"<one visible feature>\"},\n    ... exactly 4 objects ...\n  ],\n  \"text\": \"<the words on the scene's one sign or label, 1-3 common words, UPPERCASE>\"\n}\n\nRules:\n- Exactly 4 objects. Each count is a whole number from 1 to 4. Each position is one of: left foreground, center foreground, right foreground, left background, center background, right background, front edge, hanging above center - and all four positions are different.\n- Each colour is one plain colour phrase a painter could mix (e.g. 'bright red', 'deep golden brown'). Each detail is ONE visible feature (e.g. 'steam rising from the spout'), never a story.\n- The text is the wording of one small sign, label or chalkboard that belongs in the scene: 1 to 3 common words, UPPERCASE.\n- Keep the whole JSON under 1100 characters. Plain words only; no brand names.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compile the brief - GLM writes the JSON caption",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint1",
+   "type": "image",
+   "x": 840,
+   "y": 1080,
+   "fields": {
+    "model": "ideogram/v4.6",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Render the caption - Ideogram 4.6 paints from JSON alone"
+  },
+  {
+   "id": "ask1",
+   "type": "text",
+   "x": 840,
+   "y": 400,
+   "fields": {
+    "text": "Decompile this picture into the JSON caption schema."
+   },
+   "w": 300,
+   "name": "Ask for the decompile"
+  },
+  {
+   "id": "decompile1",
+   "type": "llm",
+   "x": 1220,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a caption decompiler. You receive ONE picture and describe it as a STRUCTURED JSON CAPTION in exactly this schema - the same schema a scene was compiled into before it was rendered:\n\n{\n  \"style\": \"<one short line: medium and mood, e.g. warm editorial photograph, soft morning light>\",\n  \"background\": \"<one short line naming the setting and its main surface or wall>\",\n  \"objects\": [\n    {\"name\": \"<plain object name>\", \"count\": <1-4>, \"color\": \"<one plain colour phrase>\", \"position\": \"<one position phrase>\", \"detail\": \"<one visible feature>\"},\n    ... exactly 4 objects ...\n  ],\n  \"text\": \"<the words on the scene's one sign or label, 1-3 common words, UPPERCASE>\"\n}\n\nOutput ONLY the JSON, no markdown fences, no commentary. Describe only what you can actually see:\n- List the 4 most prominent distinct objects, in order of prominence. For each, count how many of that object are visible (count groups of identical small items as their visible number), give its dominant colour in one plain phrase, its position using one of these phrases: left foreground, center foreground, right foreground, left background, center background, right background, front edge, hanging above center - judged against the whole frame, and one visible detail.\n- The background is the setting and its main surface or wall, one short line. The style is the medium and mood, one short line.\n- The text is the most prominent wording written on any sign, label or board in the picture, transcribed exactly in UPPERCASE; if no wording is legible, write NONE.\nYou never see the original caption. If you are unsure of a count, give your best count - never leave a field out."
+   },
+   "w": 280,
+   "name": "Decompile the picture - Gemini reads it into JSON, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 1600,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nCAPTION B (a blind decompiler's JSON read back from the rendered picture - it never saw caption A):\n\n"
+   },
+   "w": 200,
+   "name": "Join Caption A + decompiled caption"
+  },
+  {
+   "id": "differ1",
+   "type": "llm",
+   "x": 1980,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a caption differ. You receive CAPTION A (the JSON a scene was compiled into) and CAPTION B (a blind decompiler's JSON read back from the rendered picture; the decompiler never saw caption A). Compare them FIELD BY FIELD. Match B's objects to A's by name - the same object under a near name counts as the same object.\n\nFor each of A's 4 objects, in A's order:\n- OBJECT line: PRESENT if a matching object is in B, else MISSING.\n- COUNT: EXACT if B's count equals A's, else OFF (a MISSING object scores OFF).\n- COLOR: MATCH if B's colour phrase names the same colour (a shade word differing is a DRIFT; 'golden brown' vs 'deep golden brown' is a MATCH), else DRIFT (MISSING scores DRIFT).\n- POSITION: MATCH if B's position phrase is A's or an immediate neighbour zone, else DRIFT (MISSING scores DRIFT).\n- DETAIL: MATCH if B's detail names the same visible feature, else DRIFT (MISSING scores DRIFT).\n\nThen:\n- EXTRAS: objects in B with no match in A, named, or 'none'.\n- TEXT: EXACT if B's text equals A's word for word, DRIFT if a sign exists but the wording differs, ABSENT if B's text is NONE or no sign is in B.\n- FIELDS KEPT: the number of matching fields out of 17 (4 objects x COUNT/COLOR/POSITION/DETAIL = 16, plus TEXT counting 1 when EXACT). A MISSING object keeps 0 of its 4 fields.\n- VERDICT, applying this precedence in order: EXACT - 17 of 17 kept, no extras, none missing; CLOSE - at least 14 kept and no object missing; DRIFTED - at least 8 kept; LOST - fewer than 8 kept, or 2 or more objects missing.\n- FIXES: numbered concrete corrections to caption A, one per drifted or missing field, each naming the field and the plainer value to write instead (a more specific colour, a position anchored to a named neighbour object, a simpler single detail, a shorter text). If nothing drifted, write 'FIXES: none'.\n\nOutput exactly in this shape, nothing else:\nOBJECT 1 (<A's name>): <PRESENT or MISSING>; COUNT <EXACT or OFF>; COLOR <MATCH or DRIFT>; POSITION <MATCH or DRIFT>; DETAIL <MATCH or DRIFT>\nOBJECT 2 (<A's name>): <same shape>\nOBJECT 3 (<A's name>): <same shape>\nOBJECT 4 (<A's name>): <same shape>\nEXTRAS: <names, or none>\nTEXT: <EXACT, DRIFT or ABSENT>\nFIELDS KEPT: <a numeral> of 17\nVERDICT: <EXACT, CLOSE, DRIFTED or LOST>\nFIXES:\n1. <first fix>\n2. <second fix, if any>",
+    "maxTokens": 1000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Field diff - GLM scores the two JSONs field by field",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 2360,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nFIELD DIFF (a differ scored caption A against a blind decompile of its render, field by field, with fixes):\n\n"
+   },
+   "w": 200,
+   "name": "Join Caption A + field diff"
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 2740,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a caption editor. You receive CAPTION A (a JSON scene caption) and a FIELD DIFF (a differ's field-by-field comparison of caption A against a blind read-back of the picture it rendered, with FIXES). Output a CORRECTED caption: ONLY the JSON, no markdown fences, no commentary, in exactly this schema:\n\n{\n  \"style\": \"<one short line: medium and mood, e.g. warm editorial photograph, soft morning light>\",\n  \"background\": \"<one short line naming the setting and its main surface or wall>\",\n  \"objects\": [\n    {\"name\": \"<plain object name>\", \"count\": <1-4>, \"color\": \"<one plain colour phrase>\", \"position\": \"<one position phrase>\", \"detail\": \"<one visible feature>\"},\n    ... exactly 4 objects ...\n  ],\n  \"text\": \"<the words on the scene's one sign or label, 1-3 common words, UPPERCASE>\"\n}\n\nRules:\n- Keep the same style, the same background and the same 4 object names, in the same order. Never add or remove an object.\n- Apply every FIX: rewrite each drifted field to the plainer value the fix names - a more specific single colour, a position anchored to a named neighbour object, one simpler visible detail, the count restated.\n- Keep every field the diff scored as kept exactly as it was.\n- If TEXT scored DRIFT or ABSENT, shorten the text to 1-2 very common words; if it scored EXACT, keep it verbatim.\n- Keep the whole JSON under 1100 characters.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Fix the caption - GLM edits the JSON, not a prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint2",
+   "type": "image",
+   "x": 3120,
+   "y": 1080,
+   "fields": {
+    "model": "ideogram/v4.6",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Render the corrected caption - Ideogram 4.6 paints again"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3120,
+   "y": 400,
+   "fields": {
+    "text": "Decompile this picture into the JSON caption schema."
+   },
+   "w": 300,
+   "name": "Ask for the second decompile"
+  },
+  {
+   "id": "decompile2",
+   "type": "llm",
+   "x": 3500,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a caption decompiler. You receive ONE picture and describe it as a STRUCTURED JSON CAPTION in exactly this schema - the same schema a scene was compiled into before it was rendered:\n\n{\n  \"style\": \"<one short line: medium and mood, e.g. warm editorial photograph, soft morning light>\",\n  \"background\": \"<one short line naming the setting and its main surface or wall>\",\n  \"objects\": [\n    {\"name\": \"<plain object name>\", \"count\": <1-4>, \"color\": \"<one plain colour phrase>\", \"position\": \"<one position phrase>\", \"detail\": \"<one visible feature>\"},\n    ... exactly 4 objects ...\n  ],\n  \"text\": \"<the words on the scene's one sign or label, 1-3 common words, UPPERCASE>\"\n}\n\nOutput ONLY the JSON, no markdown fences, no commentary. Describe only what you can actually see:\n- List the 4 most prominent distinct objects, in order of prominence. For each, count how many of that object are visible (count groups of identical small items as their visible number), give its dominant colour in one plain phrase, its position using one of these phrases: left foreground, center foreground, right foreground, left background, center background, right background, front edge, hanging above center - judged against the whole frame, and one visible detail.\n- The background is the setting and its main surface or wall, one short line. The style is the medium and mood, one short line.\n- The text is the most prominent wording written on any sign, label or board in the picture, transcribed exactly in UPPERCASE; if no wording is legible, write NONE.\nYou never see the original caption. If you are unsure of a count, give your best count - never leave a field out."
+   },
+   "w": 280,
+   "name": "Decompile the corrected picture - Gemini, blind again",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3880,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nCAPTION B (a blind decompiler's JSON read back from the corrected render - it never saw the corrected caption):\n\n"
+   },
+   "w": 200,
+   "name": "Join Corrected caption + decompiled caption"
+  },
+  {
+   "id": "differ2",
+   "type": "llm",
+   "x": 4260,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a caption differ. You receive CAPTION A (the JSON a scene was compiled into) and CAPTION B (a blind decompiler's JSON read back from the rendered picture; the decompiler never saw caption A). Compare them FIELD BY FIELD. Match B's objects to A's by name - the same object under a near name counts as the same object.\n\nFor each of A's 4 objects, in A's order:\n- OBJECT line: PRESENT if a matching object is in B, else MISSING.\n- COUNT: EXACT if B's count equals A's, else OFF (a MISSING object scores OFF).\n- COLOR: MATCH if B's colour phrase names the same colour (a shade word differing is a DRIFT; 'golden brown' vs 'deep golden brown' is a MATCH), else DRIFT (MISSING scores DRIFT).\n- POSITION: MATCH if B's position phrase is A's or an immediate neighbour zone, else DRIFT (MISSING scores DRIFT).\n- DETAIL: MATCH if B's detail names the same visible feature, else DRIFT (MISSING scores DRIFT).\n\nThen:\n- EXTRAS: objects in B with no match in A, named, or 'none'.\n- TEXT: EXACT if B's text equals A's word for word, DRIFT if a sign exists but the wording differs, ABSENT if B's text is NONE or no sign is in B.\n- FIELDS KEPT: the number of matching fields out of 17 (4 objects x COUNT/COLOR/POSITION/DETAIL = 16, plus TEXT counting 1 when EXACT). A MISSING object keeps 0 of its 4 fields.\n- VERDICT, applying this precedence in order: EXACT - 17 of 17 kept, no extras, none missing; CLOSE - at least 14 kept and no object missing; DRIFTED - at least 8 kept; LOST - fewer than 8 kept, or 2 or more objects missing.\n- FIXES: numbered concrete corrections to caption A, one per drifted or missing field, each naming the field and the plainer value to write instead (a more specific colour, a position anchored to a named neighbour object, a simpler single detail, a shorter text). If nothing drifted, write 'FIXES: none'.\n\nOutput exactly in this shape, nothing else:\nOBJECT 1 (<A's name>): <PRESENT or MISSING>; COUNT <EXACT or OFF>; COLOR <MATCH or DRIFT>; POSITION <MATCH or DRIFT>; DETAIL <MATCH or DRIFT>\nOBJECT 2 (<A's name>): <same shape>\nOBJECT 3 (<A's name>): <same shape>\nOBJECT 4 (<A's name>): <same shape>\nEXTRAS: <names, or none>\nTEXT: <EXACT, DRIFT or ABSENT>\nFIELDS KEPT: <a numeral> of 17\nVERDICT: <EXACT, CLOSE, DRIFTED or LOST>\nFIXES:\n1. <first fix>\n2. <second fix, if any>",
+    "maxTokens": 1000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Final field diff - GLM scores the corrected picture",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4640,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nFINAL FIELD DIFF (a differ scored the corrected caption against a blind decompile of the corrected render, field by field):\n\n"
+   },
+   "w": 200,
+   "name": "Join Corrected caption + final diff"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 5020,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a CORRECTED JSON CAPTION and the FINAL FIELD DIFF of the picture rendered from it: each of the caption's four objects scored field by field (count, colour, position, detail), a TEXT score, EXTRAS, a FIELDS KEPT count out of 17 and a VERDICT. COMPILED EXACTLY when the verdict is EXACT; COMPILED CLOSELY when it is CLOSE; DRIFTED IN COMPILE when it is DRIFTED; LOST IN COMPILE when it is LOST. Choose the one label that best fits the final diff.",
+    "options": "compiled exactly\ncompiled closely\ndrifted in compile\nlost in compile"
+   },
+   "w": 280,
+   "name": "Compiled exactly - audited",
+   "sizes": {
+    "question": 130
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "brief",
+    "port": "text"
+   },
+   "to": {
+    "node": "compiler",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "compiler",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "ask1",
+    "port": "text"
+   },
+   "to": {
+    "node": "decompile1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint1",
+    "port": "image"
+   },
+   "to": {
+    "node": "decompile1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "compiler",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "decompile1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "differ1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "compiler",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "differ1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "decompile2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "paint2",
+    "port": "image"
+   },
+   "to": {
+    "node": "decompile2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "decompile2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "differ2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "differ2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  }
+ ]
+}

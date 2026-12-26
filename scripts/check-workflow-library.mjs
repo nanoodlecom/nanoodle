@@ -101,13 +101,23 @@ for (const x of otherWorkflows) checkGraph(x);
 // Exercise the same normalization, form and results builders that recipients
 // use. The catalog is the independent expectation for the cost guidance.
 const engine = loadEngine();
-const titleFor = runInNewContext(read('../app-title.js') + '\nderiveTitle');
+const { deriveTitle: titleFor, exampleBrief } = runInNewContext(read('../app-title.js') + '\n({ deriveTitle, exampleBrief })');
 const note = { type: 'comment', name: 'Start here', fields: { text: 'An ordinary note' } };
 const text = { type: 'text', fields: { text: 'A short story.' } };
 assert.equal(titleFor({ nodes: [note, text] }), 'A short story');
 note.fields.text = 'The title\n\nAn explanation\n\nA last tip';
 assert.equal(titleFor({ nodes: [note] }), 'AI Workflow');
 assert.equal(titleFor({ nodes: [note, text] }), 'The title');
+for (const [task, check, expected] of [
+  ['x'.repeat(180), 'A last tip', 180],
+  ['x'.repeat(181), 'A last tip', 0],
+  ['x'.repeat(360), 'Start with Scene brief.', 360],
+  ['x'.repeat(361), 'Start with Scene brief.', 0],
+  ['Two\nlines', 'Start with Scene brief.', 0],
+]) {
+  note.fields.text = 'The title\n\n' + task + '\n\n' + check;
+  assert.equal(exampleBrief({ nodes: [note, text] }).task.length, expected, check);
+}
 note.name = 'Planning';
 assert.equal(titleFor({ nodes: [note, text] }), 'A short story');
 let forms = 0, editorOnly = 0;
@@ -117,6 +127,7 @@ for (const { slug, kind, graph, copy } of [...examples, ...otherWorkflows]) {
   if (!kind || ['library','field','alternate'].includes(kind)) {
     const title = slug === 'slice-3d' ? 'Sprite stack' : (kind ? copy : cards[slug]).title;
     assert.equal(titleFor(graph), title, id + ' title');
+    if (kind === 'library') assert.equal(exampleBrief(graph)?.task, copy.task, id + ' app tagline');
   }
   const blocked = graph.nodes.some(n => n.type === 'model3d');
   const local = !!copy?.practice || slug === 'slice-3d' || (kind === 'field' && slug === 'grimpack-v2');
@@ -196,6 +207,8 @@ for (const x of [...libraryWorkflows, ...articles]) {
     const card = page.split('id="' + slug + '"')[1].split('</article>')[0];
     const link = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/' + slug + '.md#check-the-result';
     assert.equal(card.includes(link), !copy.practice, key + ' worked example link');
+    const results = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/evidence/' + slug + '/README.md';
+    assert.equal(card.includes(results), !!copy.measured, key + ' saved results');
     if (copy.worked) {
       const text = unescapeCopy(card);
       assert(text.includes(copy.worked.observation) && text.includes(copy.worked.try), key + ' missing worked example');
@@ -238,6 +251,24 @@ for (const page of [fieldPage, libraryPage]) {
 // Compare decompressed bytes so different zlib versions cannot mask stale links.
 const gallery = read('gallery/index.html');
 const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1].replace(/,\n\}$/, '\n}'));
+// A named library link must still identify a single verified file. Never
+// accept a replaced graph for the current slug, even when its guide survives.
+const prior = json('../scripts/fixtures/previous-library.json');
+for (const [slug, row] of Object.entries(prior)) {
+  const named = Object.entries(links).filter(([, r]) => r.kind === 'library' && r.slug === slug);
+  assert.equal(named.length, 1, slug + ' ambiguous named download');
+  const graph = json('library/' + slug + '.json');
+  assert.equal(named[0][0], sha(JSON.stringify(graph)), slug + ' unexpected download');
+  assert.equal(named[0][0] === row.digest, !!row.archived, slug + ' wrong library version');
+  assert.equal(libraryPage.includes('id="' + slug + '"'), !row.archived, slug + ' listing');
+  const guide = links[row.digest];
+  assert(guide.previous && guide.slug === slug && guide.first === row.first, slug + ' lost earlier guide');
+  assert.deepEqual(guide.worked, row.worked, slug + ' changed earlier result');
+  if (row.archived) {
+    const ids = graph.nodes.map(n => [n.id, n.type]);
+    assert.equal(sha(JSON.stringify([ids, graph.links])), row.wiring, slug + ' archived connections');
+  }
+}
 for (const { slug, graph, copy } of fieldWorkflows) {
   if (copy.workflowOnly !== true) continue;
   const record = links[sha(JSON.stringify(graph))];

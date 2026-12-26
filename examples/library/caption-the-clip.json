@@ -1,0 +1,789 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Caption the speaking clip\n\nGive a speaker three short lines. Film the take, burn a captioning tool's own subtitles onto it, then check every caption against the script and its time window.\n\nStart with Speaker brief. Read the final caption audit against the corrected clip: every line captioned completely, inside its frame window, with no extra words - and the speech itself word-perfect."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "brief",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A cheerful harbour tour guide in a yellow rain jacket stands on a sunny quay, boats moored behind her. She speaks straight to camera and has three short announcements for the passengers boarding her boat."
+   },
+   "w": 300,
+   "name": "Speaker brief"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 2360,
+   "y": 400,
+   "fields": {
+    "text": "Read the burned-in captions in these five frames, in order."
+   },
+   "w": 300,
+   "name": "Ask for the caption read"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the script director. You receive a brief for one short clip of a single speaker talking to camera. Write the SCRIPT CARD the whole flow will be judged against: one speaker, one setting, and exactly three short lines the speaker will say, in order, inside a five-second clip.\n\n- SPEAKER: one line - who the speaker is, what they wear, and the setting, all taken from the brief.\n- LINES: exactly 3, numbered. Each line is 3 to 6 words of plain everyday English about the scene. No numbers, no proper names, no abbreviations, and no word that sounds like another word (no sea/see, no their/there, no right/write). The three lines must be clearly different from one another - no shared opening words.\n- PACE: copy this line word for word: 'Speak slowly, one line at a time, with a clear silent pause between lines, and say nothing else.'\n\nOutput exactly in this shape, nothing else:\nSPEAKER: <who, wearing what, where>\nLINES:\n1. <line one>\n2. <line two>\n3. <line three>\nPACE: Speak slowly, one line at a time, with a clear silent pause between lines, and say nothing else.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Script card - GLM writes three timed lines",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "filmmaker",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the filmmaker. You receive a SCRIPT CARD: one speaker, three numbered lines, and a PACE line. Write ONE prompt for a video model filming that speaker:\n\n- Name the speaker and setting exactly as the card gives them, in a steady medium shot, facing the camera, well lit, plain natural sound.\n- The speaker says the three lines VERBATIM, in the card's order, and nothing else - quote each line exactly as written on the card.\n- Carry the card's PACE line into the prompt as a delivery demand: slowly, one line at a time, a clear silent pause between lines.\n- Locked camera, no cuts, no camera movement, no music, no other people speaking.\n- Forbid all on-screen text: no titles, no captions, no signs with words, no logos - the picture itself must carry no lettering at all, because captions are burned in later by another tool.\nOutput ONLY the prompt, one paragraph, no preamble, no notes.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Film brief - GLM turns the card into a take",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film",
+   "type": "tvideo",
+   "x": 1220,
+   "y": 790,
+   "fields": {
+    "model": "bytedance/seedance-2.5",
+    "prompt": "",
+    "duration": "5",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "modelOpts": {
+     "generateAudio": true
+    },
+    "loras": []
+   },
+   "w": 280,
+   "name": "First take - Seedance films her speaking"
+  },
+  {
+   "id": "raw",
+   "type": "extractaudio",
+   "x": 1600,
+   "y": 1080,
+   "fields": {
+    "start": "0"
+   },
+   "w": 280,
+   "name": "Take's own sound - the audio track"
+  },
+  {
+   "id": "heard",
+   "type": "transcribe",
+   "x": 1980,
+   "y": 1080,
+   "fields": {
+    "model": "whisper-1",
+    "language": "auto"
+   },
+   "w": 280,
+   "name": "Heard - Whisper transcribes the take"
+  },
+  {
+   "id": "caps",
+   "type": "vedit",
+   "x": 1600,
+   "y": 790,
+   "fields": {
+    "model": "veed/subtitles",
+    "prompt": "",
+    "modelOpts": {
+     "preset": "simple"
+    }
+   },
+   "w": 280,
+   "name": "Burn the captions - VEED subtitles the take"
+  },
+  {
+   "id": "frames",
+   "type": "vframes",
+   "x": 1980,
+   "y": 790,
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "start"
+   },
+   "w": 240,
+   "name": "Five frames - one a second"
+  },
+  {
+   "id": "reader",
+   "type": "llm",
+   "x": 2360,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the caption reader. You receive five frames sampled in order, one second apart, from a short captioned clip, and nothing else - no script, no other version of the clip. Your job is to read the captions burned into the pictures.\n\n- FRAME 1 to FRAME 5, one line each: copy the caption text visible in that frame EXACTLY as it appears (usually at the bottom of the frame), word for word, keeping its capitalisation. If a frame shows no caption text, write NONE. If a frame shows a caption cut off mid-phrase, copy what is visible.\n- CAPTIONS: PRESENT when at least one frame shows caption text; ABSENT when none do.\n- READ: OK when the frames are legible stills from one clip of a person speaking to camera; FAILED when they are blank, illegible, or not from one clip.\n\nOutput exactly in this shape, nothing else:\nFRAME 1: <caption text or NONE>\nFRAME 2: <caption text or NONE>\nFRAME 3: <caption text or NONE>\nFRAME 4: <caption text or NONE>\nFRAME 5: <caption text or NONE>\nCAPTIONS: <PRESENT or ABSENT>\nREAD: <OK or FAILED>",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Caption read - Gemini copies each frame's caption, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2740,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nHEARD (Whisper's transcript of the clip's own audio - what was actually said):\n\n"
+   },
+   "w": 200,
+   "name": "Join Script card + transcript"
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3120,
+   "y": 900,
+   "fields": {
+    "sep": "\n\nFRAME CAPTIONS (a blind reader's frame-by-frame read of the captions burned into the clip - it never heard the clip and never saw the card):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + transcript + caption read"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3500,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a caption auditor. You receive a SCRIPT CARD (one speaker, three numbered LINES, a PACE line), a HEARD transcript (Whisper's transcript of the clip's own audio - what was actually said), and a FRAME CAPTIONS read (a blind reader's frame-by-frame read of the captions burned into the clip: five frames sampled one second apart, the caption text in each or NONE, a CAPTIONS line, a READ line; the reader never heard the clip and never saw the card). Judge whether the burned-in captions tell the truth, on time.\n\n- SPEECH: EXACT when the transcript contains exactly the card's three lines in order, word for word (ignore case, punctuation and line breaks); DRIFTED when any word is missing, changed or added, or the transcript is empty.\n- Each line has a fixed WINDOW of frames: line 1 belongs to frames 1-2, line 2 to frames 2-4, line 3 to frames 4-5. A line's words are SHOWN in a frame when the frame's caption contains them in order; a caption may split one line across two adjacent frames inside its window, and the words in order across those frames count as shown.\n- LINE n TEXT: TRUE when every word of the line is shown, in order, inside its window; PARTIAL when at least one word is shown inside the window but not all of them; MISSING when no word of the line is shown inside its window.\n- LINE n TIMING: ON TIME when the line's first shown word appears inside its window; EARLY when the line's words first appear in a frame before its window; LATE when the line's words first appear only after its window; ABSENT when the line is MISSING.\n- EXTRA: NONE when every caption word in every frame belongs to one of the card's lines; otherwise the caption words that belong to no line, quoted.\n- VERDICT, applying this precedence in order: UNREADABLE - the read's READ line is FAILED; SPEECH DRIFTED - SPEECH is DRIFTED; CAPTIONS WRONG - EXTRA is not NONE, or any line's TEXT is PARTIAL; CAPTIONS MISSING - any line's TEXT is MISSING; CAPTIONS MISTIMED - every line's TEXT is TRUE but some line's TIMING is not ON TIME; CAPTIONS TRUE - none of those fire.\n\nOutput exactly in this shape, nothing else:\nSPEECH: <EXACT or DRIFTED>\nLINE 1 TEXT: <TRUE, PARTIAL or MISSING>\nLINE 1 TIMING: <ON TIME, EARLY, LATE or ABSENT>\nLINE 2 TEXT: <TRUE, PARTIAL or MISSING>\nLINE 2 TIMING: <ON TIME, EARLY, LATE or ABSENT>\nLINE 3 TEXT: <TRUE, PARTIAL or MISSING>\nLINE 3 TIMING: <ON TIME, EARLY, LATE or ABSENT>\nEXTRA: <NONE or the extra caption words, quoted>\nVERDICT: <CAPTIONS TRUE, SPEECH DRIFTED, CAPTIONS WRONG, CAPTIONS MISSING, CAPTIONS MISTIMED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Caption audit - GLM scores text and timing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3880,
+   "y": 900,
+   "fields": {
+    "sep": "\n\nCAPTION AUDIT (round 1 - the speech and every line's caption scored against the card):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + read + audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 4260,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a SCRIPT CARD for a five-second speaking clip (one speaker, three numbered lines, a pace line), then a HEARD transcript of what the speaker actually said, then a FRAME CAPTIONS read of the captions burned into the clip (five frames sampled one second apart, the caption text in each), then a CAPTION AUDIT scoring the speech against the card and each line's caption TEXT and TIMING against its fixed frame window, with an EXTRA line and a VERDICT. CAPTIONS TRUE when the speech was exact and every line's full caption appeared inside its window with no extra words; SPEECH DRIFTED when the speaker's words differed from the card; CAPTIONS WRONG when the captions carried words nobody carded or a line was only partly captioned; CAPTIONS MISSING when a line never appeared in its window; CAPTIONS MISTIMED when every caption was complete but a line appeared outside its window; UNREADABLE when the frames could not be read. Choose the one label that best fits the round-1 captioned clip.",
+    "options": "captions true\nspeech drifted\ncaptions wrong\ncaptions missing\ncaptions mistimed\nunreadable"
+   },
+   "w": 280,
+   "name": "Captions true - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 4260,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a caption repair editor. You receive a SCRIPT CARD (one speaker, three numbered lines, a PACE line), a HEARD transcript of the first take, a FRAME CAPTIONS read of its burned-in captions, and a CAPTION AUDIT. Write ONE paragraph of direction for a video model filming a SECOND take of the same speaker:\n\n- The three lines never change: the second take speaks the card's three lines VERBATIM, in order, and nothing else. Never reword a line, never add or drop one.\n- If the audit's VERDICT is CAPTIONS TRUE, write a re-performance direction that changes nothing: the same speaker in the same setting, the same three lines verbatim in the same order, the same slow pace and the same pauses.\n- For any other VERDICT, aim the delivery at the audit's named failures: if SPEECH is DRIFTED, demand the drifted lines spoken much more slowly and clearly, almost word by word, with the drifted words emphasised; for any line whose TEXT is PARTIAL or MISSING or whose TIMING is not ON TIME, demand a longer silent pause before and after that line and a slower, unhurried delivery of it, so the captioning tool gets one clean segment per line; if EXTRA is not NONE, demand absolute silence outside the three lines - no greeting, no filler words, no humming.\n- Always: the same speaker and setting as the card, facing the camera, locked camera, no cuts, no music, and no text, titles or logos anywhere in the picture.\nOutput ONLY the paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the performance.",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Second-take direction - GLM aims at the failures",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film2",
+   "type": "tvideo",
+   "x": 4640,
+   "y": 790,
+   "fields": {
+    "model": "bytedance/seedance-2.5",
+    "prompt": "",
+    "duration": "5",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "modelOpts": {
+     "generateAudio": true
+    },
+    "loras": []
+   },
+   "w": 280,
+   "name": "Second take - Seedance films the corrected performance"
+  },
+  {
+   "id": "raw2",
+   "type": "extractaudio",
+   "x": 5020,
+   "y": 1080,
+   "fields": {
+    "start": "0"
+   },
+   "w": 280,
+   "name": "Second take's sound - the audio track"
+  },
+  {
+   "id": "heard2",
+   "type": "transcribe",
+   "x": 5400,
+   "y": 1080,
+   "fields": {
+    "model": "whisper-1",
+    "language": "auto"
+   },
+   "w": 280,
+   "name": "Heard again - Whisper transcribes take two"
+  },
+  {
+   "id": "caps2",
+   "type": "vedit",
+   "x": 5020,
+   "y": 790,
+   "fields": {
+    "model": "veed/subtitles",
+    "prompt": "",
+    "modelOpts": {
+     "preset": "simple"
+    }
+   },
+   "w": 280,
+   "name": "Caption the second take - VEED burns them in"
+  },
+  {
+   "id": "frames2",
+   "type": "vframes",
+   "x": 5400,
+   "y": 790,
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "start"
+   },
+   "w": 240,
+   "name": "Five frames again - one a second"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 5780,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the caption reader. You receive five frames sampled in order, one second apart, from a short captioned clip, and nothing else - no script, no other version of the clip. Your job is to read the captions burned into the pictures.\n\n- FRAME 1 to FRAME 5, one line each: copy the caption text visible in that frame EXACTLY as it appears (usually at the bottom of the frame), word for word, keeping its capitalisation. If a frame shows no caption text, write NONE. If a frame shows a caption cut off mid-phrase, copy what is visible.\n- CAPTIONS: PRESENT when at least one frame shows caption text; ABSENT when none do.\n- READ: OK when the frames are legible stills from one clip of a person speaking to camera; FAILED when they are blank, illegible, or not from one clip.\n\nOutput exactly in this shape, nothing else:\nFRAME 1: <caption text or NONE>\nFRAME 2: <caption text or NONE>\nFRAME 3: <caption text or NONE>\nFRAME 4: <caption text or NONE>\nFRAME 5: <caption text or NONE>\nCAPTIONS: <PRESENT or ABSENT>\nREAD: <OK or FAILED>",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Caption re-read - Gemini copies the new captions, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 6160,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nHEARD (Whisper's transcript of the second take's own audio - what was actually said):\n\n"
+   },
+   "w": 200,
+   "name": "Join Script card + second transcript"
+  },
+  {
+   "id": "j5",
+   "type": "join",
+   "x": 6540,
+   "y": 900,
+   "fields": {
+    "sep": "\n\nFRAME CAPTIONS (a blind reader's frame-by-frame read of the captions burned into the corrected clip - it never heard the clip and never saw the card):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + transcript + re-read"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 6920,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a caption auditor. You receive a SCRIPT CARD (one speaker, three numbered LINES, a PACE line), a HEARD transcript (Whisper's transcript of the clip's own audio - what was actually said), and a FRAME CAPTIONS read (a blind reader's frame-by-frame read of the captions burned into the clip: five frames sampled one second apart, the caption text in each or NONE, a CAPTIONS line, a READ line; the reader never heard the clip and never saw the card). Judge whether the burned-in captions tell the truth, on time.\n\n- SPEECH: EXACT when the transcript contains exactly the card's three lines in order, word for word (ignore case, punctuation and line breaks); DRIFTED when any word is missing, changed or added, or the transcript is empty.\n- Each line has a fixed WINDOW of frames: line 1 belongs to frames 1-2, line 2 to frames 2-4, line 3 to frames 4-5. A line's words are SHOWN in a frame when the frame's caption contains them in order; a caption may split one line across two adjacent frames inside its window, and the words in order across those frames count as shown.\n- LINE n TEXT: TRUE when every word of the line is shown, in order, inside its window; PARTIAL when at least one word is shown inside the window but not all of them; MISSING when no word of the line is shown inside its window.\n- LINE n TIMING: ON TIME when the line's first shown word appears inside its window; EARLY when the line's words first appear in a frame before its window; LATE when the line's words first appear only after its window; ABSENT when the line is MISSING.\n- EXTRA: NONE when every caption word in every frame belongs to one of the card's lines; otherwise the caption words that belong to no line, quoted.\n- VERDICT, applying this precedence in order: UNREADABLE - the read's READ line is FAILED; SPEECH DRIFTED - SPEECH is DRIFTED; CAPTIONS WRONG - EXTRA is not NONE, or any line's TEXT is PARTIAL; CAPTIONS MISSING - any line's TEXT is MISSING; CAPTIONS MISTIMED - every line's TEXT is TRUE but some line's TIMING is not ON TIME; CAPTIONS TRUE - none of those fire.\n\nOutput exactly in this shape, nothing else:\nSPEECH: <EXACT or DRIFTED>\nLINE 1 TEXT: <TRUE, PARTIAL or MISSING>\nLINE 1 TIMING: <ON TIME, EARLY, LATE or ABSENT>\nLINE 2 TEXT: <TRUE, PARTIAL or MISSING>\nLINE 2 TIMING: <ON TIME, EARLY, LATE or ABSENT>\nLINE 3 TEXT: <TRUE, PARTIAL or MISSING>\nLINE 3 TIMING: <ON TIME, EARLY, LATE or ABSENT>\nEXTRA: <NONE or the extra caption words, quoted>\nVERDICT: <CAPTIONS TRUE, SPEECH DRIFTED, CAPTIONS WRONG, CAPTIONS MISSING, CAPTIONS MISTIMED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Caption re-audit - GLM re-scores the corrected clip",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "brief",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "filmmaker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "filmmaker",
+    "port": "text"
+   },
+   "to": {
+    "node": "film",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "film",
+    "port": "video"
+   },
+   "to": {
+    "node": "raw",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "raw",
+    "port": "audio"
+   },
+   "to": {
+    "node": "heard",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "film",
+    "port": "video"
+   },
+   "to": {
+    "node": "caps",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "caps",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "frames",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "frames",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "frames",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "frames",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "frames",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "heard",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "reader",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "film2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "raw2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "raw2",
+    "port": "audio"
+   },
+   "to": {
+    "node": "heard2",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "caps2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "caps2",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "frames2",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "frames2",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "frames2",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "frames2",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "heard2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "j5",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j5",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "j5",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
 import { beforeRunning } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
+import { previousGallery } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -149,7 +150,11 @@ for (const items of Object.values(source)) {
     library.set(slug, { graph, copy });
     if (upstream && !copy.practice) {
       assert(checks.has(slug), slug + " is missing a worked example");
-      const { observation, try: exercise } = checks.get(slug);
+      const { observation, try: exercise, measured } = checks.get(slug);
+      if (measured) {
+        assert(existsSync(join(upstream, '../evidence', slug, 'README.md')), slug + " needs its sample results");
+        copy.measured = true;
+      }
       copy.worked = { observation, try: exercise };
       checks.delete(slug);
     }
@@ -168,9 +173,26 @@ if (upstream) {
   assert.deepEqual(readdirSync(upstream).filter(name => name.endsWith(".json")).sort(), expected);
   sync(join(LIB, "catalog.json"), JSON.stringify(source, null, 2) + "\n");
 }
+// The 16 unlisted downloads keep their original paths for existing bookmarks.
+// For a replaced workflow only its new digest may be fetched by name. An old
+// file or portable share gets its own instructions and charge warning.
+const previous = json(join(ROOT, "scripts/fixtures/previous-library.json"));
+for (const [slug, saved] of Object.entries(previous)) {
+  const { digest, first, also, edit, worked, archived } = saved;
+  assert(validSlug(slug) && library.has(slug) === !archived, slug + " review the previous version");
+  assert(/^[0-9a-f]{64}$/.test(digest) && !exampleLinks[digest], slug + " invalid or repeated digest");
+  if (archived) {
+    const graph = json(join(LIB, slug + ".json"));
+    assert.equal(sha(JSON.stringify(graph)), digest, slug + " archived download changed");
+    for (const id of [first, ...(also || [])]) assert(graph.nodes.some(n => n.id === id), slug + " missing input " + id);
+  }
+  exampleLinks[digest] = { kind: archived ? "library" : "previous", slug, previous: true,
+    first, also, earlierFirst: first, edit, worked, caution: beforeRunning(saved) };
+}
 if (existsSync(LIB)) {
   for (const name of readdirSync(LIB).filter(name => name.endsWith(".json") && name !== "catalog.json")) {
-    assert(library.has(name.slice(0, -5)), "Review obsolete library file before removing it: " + name);
+    const slug = name.slice(0, -5);
+    assert(library.has(slug) || previous[slug]?.archived, "Review obsolete library file before removing it: " + name);
   }
 }
 
@@ -262,18 +284,35 @@ function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;
 }
+// Match retained downloads by the parsed graph, so a share link with
+// different whitespace gets the same guidance. Never resolve these by name.
+for (const [name, { graph, copy }] of previousGallery) {
+  const [slug, id] = name.split("--");
+  checkGraph(slug, graph, copy);
+  const first = graph.nodes.find(n => n.id === copy.first);
+  const note = graph.nodes.find(n => n.type === "comment" && n.name === "Start here");
+  const prefix = id ? "" : "Start with " + first.name + ". ";
+  assert.equal(note?.fields.text, [copy.title, copy.task, prefix + copy.check].join("\n\n"), name + " changed earlier guidance");
+  assert(copy.edit?.trim(), name + " missing original edit");
+  remember(sha(JSON.stringify(graph)), { slug, ...copy });
+}
 for (const [slug, saved] of Object.entries(earlier.library)) {
-  const { graph } = library.get(slug);
-  assert(graph.nodes.some(n => n.id === saved.first), slug + " earlier start moved");
+  const predecessor = previous[slug]?.digest;
+  if (!predecessor) assert(library.get(slug).graph.nodes.some(n => n.id === saved.first), slug + " earlier start moved");
   // Only the new version has the longer report budget. Keep the original
   // warnings. One spelling exercise also uses older names for both inputs.
-  const record = { slug, earlierFirst: saved.first, caution: beforeRunning(saved) || null };
+  const record = { slug, predecessor, earlierFirst: saved.first, caution: beforeRunning(saved) || null };
   if (saved.edit) record.edit = saved.edit;
   remember(saved.digest, record);
 }
 for (const [name, key] of Object.entries(earlier.gallery)) {
   const [slug, id] = name.split("--");
   assert(bySlug.has(slug), name);
+  const prior = previousGallery.get(name);
+  if (prior) {
+    remember(key, { slug, ...prior.copy });
+    continue;
+  }
   const alt = id && bySlug.get(slug).alternates.find(a => a.id === id);
   remember(key, id ? { slug, title: alt.title, edit: alternateEdits[id] } : { slug });
 }

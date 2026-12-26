@@ -1,0 +1,504 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Carve the painting into stone\n\nDescribe a scene. It is painted in full colour, then carved into a pale limestone bas-relief - colour and texture destroyed on purpose - and a blind surveyor must recover every element from the stone by silhouette and carved depth alone.\n\nStart with Scene brief. Read the final relief audit against the corrected panel: every carded element recovered by shape, the near-to-far order held as relief height, no colour anywhere, and the shadows all falling one way."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "scene",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A small fishing harbour in bright morning light, straight-on view, photorealistic, no people. In the immediate foreground, a red wooden fishing boat with a tall mast, tied at the stone quay across the lower foreground. Behind it at mid distance on the left, a white lighthouse with a red top on a rocky point. In the centre behind the harbour, a cluster of tall dark-green pine trees. On the right at mid distance, a row of small harbour houses with steep roofs along the water. Across the far background, a long snow-capped mountain ridge under a pale blue sky."
+   },
+   "w": 300,
+   "name": "Scene brief"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the relief survey for this picture."
+   },
+   "w": 300,
+   "name": "Ask for the survey"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the relief director. You receive a brief for one scene that will first be painted in full colour and then carved as a shallow stone bas-relief, a transformation that destroys all colour and texture: in the carving, an element can only be recognised by its silhouette and by how high it stands from the stone. Write the SCENE CARD the whole flow will be judged against:\n\n- SCENE: one short name for the scene.\n- ELEMENTS: exactly 5 elements, numbered in NEAR-TO-FAR order (1 nearest the viewer, 5 farthest). One line each: '<number>. <element> - <silhouette: its outline shape in plain words, never its colour>, <position>'. Every element's silhouette must be unmistakable without colour: a boat's hull and mast, a lighthouse's tapered tower, a pine's jagged triangle - never two elements with the same outline family.\n- LIGHT: exactly the line 'LIGHT: upper left' - the carving's single light direction, which its shadows must obey.\n- FIXED: one line naming what never changes - viewpoint, framing and the panel's rectangular stone border.\n\nOutput exactly in this shape, nothing else:\nSCENE: <name>\nELEMENTS:\n1. <element> - <silhouette>, <position>\n2. <element> - <silhouette>, <position>\n3. <element> - <silhouette>, <position>\n4. <element> - <silhouette>, <position>\n5. <element> - <silhouette>, <position>\nLIGHT: upper left\nFIXED: <viewpoint, framing and the stone panel border>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Scene card - GLM directs the carving",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "synth",
+   "type": "llm",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the painter's briefer. You receive a SCENE CARD: 5 elements numbered near to far, each with a silhouette and a position, a light direction and a fixed line. Write ONE prompt for an image model painting the scene in full, rich colour, photorealistic, straight-on:\n\n- Name every element on the card, in its position, with a bold distinct colour each (colour is welcome here - the painting is the colour original the carving will be made from), its silhouette exactly as the card describes it.\n- Keep the elements clearly separated in depth: element 1 largest and lowest in the foreground, each later element smaller and higher, none overlapping another's silhouette.\n- End with: no text, no letters, no frame inside the picture.\nOutput ONLY the prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Painter prompt - GLM briefs by the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1220,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the scene - Muse"
+  },
+  {
+   "id": "carver",
+   "type": "llm",
+   "x": 1600,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the carving director. You receive a SCENE CARD (5 elements numbered near to far, each with a silhouette and position, a light direction and a fixed line) for a colour painting. Write ONE instruction for an image editor model that receives the painting and must transform it into a photograph of a shallow bas-relief carved in pale limestone:\n\n- Demand the same scene, same viewpoint, same framing, every element in its carded position with its carded silhouette - but rendered entirely as carved stone: one monochrome pale limestone panel, no colour anywhere, no paint, no pigment.\n- Demand the depth be carved, not painted: element 1 raised highest from the stone, each later element carved shallower, element 5 barely raised, so the near-to-far order can be felt from the relief heights and their shadows alone.\n- Demand a single light from the card's LIGHT direction raking across the panel, so every raised edge throws a small shadow on the opposite side.\n- Demand the rectangular stone panel border from the card's FIXED line, and forbid: colour, painted shading, text, letters, people, and any element not on the card.\nOutput ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the carving.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Carve instruction - GLM directs by the card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "carve",
+   "type": "edit",
+   "x": 1980,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Carve it in stone - Muse Edit"
+  },
+  {
+   "id": "reader",
+   "type": "llm",
+   "x": 2360,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the relief surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the scene: a photograph of a stone bas-relief panel (if it is anything else, say so on the PANEL line). Your job is to write the RELIEF SURVEY: what a viewer can actually recover from the carving alone.\n\n- ELEMENTS: list every distinct thing you can identify in the carving, numbered in APPARENT NEAR-TO-FAR order - nearest first, where nearest means carved highest, standing proudest of the stone, with the strongest shadows. One line each: '<number>. <what it is> - <how sure: CERTAIN or GUESS>'. Name things by their shape only.\n- ORDER: the element names in that apparent near-to-far order, comma separated.\n- COLOUR: NONE when the panel is monochrome stone throughout; otherwise list every colour you can see and where.\n- LIGHT: the direction the light plainly comes from (upper left, upper right, lower left, lower right, frontal or unclear), judged by which side of the raised edges the shadows fall on.\n- PANEL: LEGIBLE when the picture is a stone relief whose elements you could list; ILLEGIBLE when it is not a relief, is blank, or is too muddled to read.\n\nOutput exactly in this shape, nothing else:\nELEMENTS:\n1. <element> - <CERTAIN or GUESS>\n<further elements, numbered, apparent near to far>\nORDER: <element names near to far, comma separated>\nCOLOUR: <NONE or the colours seen, with where>\nLIGHT: <direction or unclear>\nPANEL: <LEGIBLE or ILLEGIBLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Relief survey - Gemini reads the stone, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2740,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRELIEF SURVEY (a blind surveyor's report on the carved panel - it never saw the card or the painting):\n\n"
+   },
+   "w": 200,
+   "name": "Join Scene card + relief survey"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3120,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a relief auditor. You receive a SCENE CARD (a director's card for the original scene: 5 elements numbered near to far, each with a silhouette and position, a LIGHT line and a FIXED line) and a RELIEF SURVEY (a blind surveyor's report on the carved stone panel, in the same spirit: the elements it could identify by shape alone, in apparent near-to-far order, a COLOUR line, a LIGHT line and a PANEL line; the surveyor never saw the card or the painting). Judge the carving under this law, which is fixed: carving destroys colour and texture on purpose - an element survives only if its silhouette survives, the near-to-far order must survive as relief height, and the stone must stay monochrome under one light.\n\n- For each numbered element on the card, in order: RECOVERED when the survey lists the same element (near naming counts - 'sailing boat' for 'fishing boat' is the same element when the silhouette matches); LOST when it is absent.\n- ELEMENTS: the count of RECOVERED elements, out of 5.\n- ORDER: SAME when the survey's apparent near-to-far sequence of the recovered elements matches the card's order; CHANGED otherwise.\n- COLOUR LEAK: NONE when the survey's COLOUR is NONE; LEAKED otherwise (any colour at all is a leak - the panel must be bare stone).\n- LIGHT: MATCH when the survey's light direction is the card's LIGHT direction; MISMATCH otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - the survey's PANEL is ILLEGIBLE, or the card lists no elements; ELEMENTS LOST - any element is LOST; COLOUR LEAKED - COLOUR LEAK is LEAKED; DEPTH FLATTENED - ORDER is CHANGED or LIGHT is MISMATCH; CARVED LEGIBLY - none of those fire.\n\nOutput exactly in this shape, nothing else:\nELEMENT 1: <RECOVERED or LOST>\nELEMENT 2: <RECOVERED or LOST>\nELEMENT 3: <RECOVERED or LOST>\nELEMENT 4: <RECOVERED or LOST>\nELEMENT 5: <RECOVERED or LOST>\nELEMENTS: <a numeral> of 5 recovered\nORDER: <SAME or CHANGED>\nCOLOUR LEAK: <NONE or LEAKED>\nLIGHT: <MATCH or MISMATCH>\nVERDICT: <CARVED LEGIBLY, ELEMENTS LOST, COLOUR LEAKED, DEPTH FLATTENED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Relief audit - GLM scores what the stone kept",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3500,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRELIEF AUDIT (round 1 - each element scored against the blind survey):\n\n"
+   },
+   "w": 200,
+   "name": "Join Card + survey + audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3880,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a SCENE CARD for a scene (5 elements numbered near to far, each with a silhouette and position, a light direction and a fixed line), then a RELIEF SURVEY written by a blind surveyor for the stone bas-relief carved from that scene's painting (the elements it could identify by shape alone, in apparent near-to-far order, with colour, light and legibility lines), then a RELIEF AUDIT scoring each carded element RECOVERED or LOST against the survey, with ORDER, COLOUR LEAK, LIGHT and VERDICT lines. CARVED LEGIBLY when every element was recovered by silhouette, the order and light held and no colour leaked; ELEMENTS LOST when an element is absent from the survey; COLOUR LEAKED when any colour survives in the stone; DEPTH FLATTENED when the apparent order changed or the light mismatched; UNREADABLE when the survey was illegible. Choose the one label that best fits the round-1 carving.",
+    "options": "carved legibly\nelements lost\ncolour leaked\ndepth flattened\nunreadable"
+   },
+   "w": 280,
+   "name": "Carved legibly - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3880,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a relief repair editor. You receive a SCENE CARD (the original scene's 5 elements with silhouettes and positions, its LIGHT and FIXED lines), a RELIEF SURVEY (a blind surveyor's report on the carved panel) and a RELIEF AUDIT of the carving. Write ONE instruction for an image editor model that re-carves the panel it receives:\n\n- If the audit's VERDICT is CARVED LEGIBLY, write a polish instruction that changes nothing: restate the panel exactly as it is - the same stone, the same elements at the same relief heights, the same light, no colour, no new items, no text.\n- For any other VERDICT, name every failure from the audit and demand it fixed in the stone: a LOST element is carved back exactly as the card describes its silhouette, position and depth rank (its relief height between its neighbours'); a CHANGED order is fixed by raising or lowering the named elements to their carded ranks; LEAKED colour is removed - bare monochrome limestone everywhere; a MISMATCHED light is re-raked from the card's direction. Keep every RECOVERED element and everything the audit passed untouched.\nOutput ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the carving.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what the stone lost",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 4260,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Re-carve the panel - Muse Edit repairs the relief"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 4640,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the relief surveyor. You receive ONE picture and nothing else - no brief, no card, no other version of the scene: a photograph of a stone bas-relief panel (if it is anything else, say so on the PANEL line). Your job is to write the RELIEF SURVEY: what a viewer can actually recover from the carving alone.\n\n- ELEMENTS: list every distinct thing you can identify in the carving, numbered in APPARENT NEAR-TO-FAR order - nearest first, where nearest means carved highest, standing proudest of the stone, with the strongest shadows. One line each: '<number>. <what it is> - <how sure: CERTAIN or GUESS>'. Name things by their shape only.\n- ORDER: the element names in that apparent near-to-far order, comma separated.\n- COLOUR: NONE when the panel is monochrome stone throughout; otherwise list every colour you can see and where.\n- LIGHT: the direction the light plainly comes from (upper left, upper right, lower left, lower right, frontal or unclear), judged by which side of the raised edges the shadows fall on.\n- PANEL: LEGIBLE when the picture is a stone relief whose elements you could list; ILLEGIBLE when it is not a relief, is blank, or is too muddled to read.\n\nOutput exactly in this shape, nothing else:\nELEMENTS:\n1. <element> - <CERTAIN or GUESS>\n<further elements, numbered, apparent near to far>\nORDER: <element names near to far, comma separated>\nCOLOUR: <NONE or the colours seen, with where>\nLIGHT: <direction or unclear>\nPANEL: <LEGIBLE or ILLEGIBLE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected survey - Gemini reads the repaired stone, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 5020,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRELIEF SURVEY (a blind surveyor's report on the corrected panel - it never saw the card or the painting):\n\n"
+   },
+   "w": 200,
+   "name": "Join Scene card + corrected survey"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5400,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a relief auditor. You receive a SCENE CARD (a director's card for the original scene: 5 elements numbered near to far, each with a silhouette and position, a LIGHT line and a FIXED line) and a RELIEF SURVEY (a blind surveyor's report on the carved stone panel, in the same spirit: the elements it could identify by shape alone, in apparent near-to-far order, a COLOUR line, a LIGHT line and a PANEL line; the surveyor never saw the card or the painting). Judge the carving under this law, which is fixed: carving destroys colour and texture on purpose - an element survives only if its silhouette survives, the near-to-far order must survive as relief height, and the stone must stay monochrome under one light.\n\n- For each numbered element on the card, in order: RECOVERED when the survey lists the same element (near naming counts - 'sailing boat' for 'fishing boat' is the same element when the silhouette matches); LOST when it is absent.\n- ELEMENTS: the count of RECOVERED elements, out of 5.\n- ORDER: SAME when the survey's apparent near-to-far sequence of the recovered elements matches the card's order; CHANGED otherwise.\n- COLOUR LEAK: NONE when the survey's COLOUR is NONE; LEAKED otherwise (any colour at all is a leak - the panel must be bare stone).\n- LIGHT: MATCH when the survey's light direction is the card's LIGHT direction; MISMATCH otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - the survey's PANEL is ILLEGIBLE, or the card lists no elements; ELEMENTS LOST - any element is LOST; COLOUR LEAKED - COLOUR LEAK is LEAKED; DEPTH FLATTENED - ORDER is CHANGED or LIGHT is MISMATCH; CARVED LEGIBLY - none of those fire.\n\nOutput exactly in this shape, nothing else:\nELEMENT 1: <RECOVERED or LOST>\nELEMENT 2: <RECOVERED or LOST>\nELEMENT 3: <RECOVERED or LOST>\nELEMENT 4: <RECOVERED or LOST>\nELEMENT 5: <RECOVERED or LOST>\nELEMENTS: <a numeral> of 5 recovered\nORDER: <SAME or CHANGED>\nCOLOUR LEAK: <NONE or LEAKED>\nLIGHT: <MATCH or MISMATCH>\nVERDICT: <CARVED LEGIBLY, ELEMENTS LOST, COLOUR LEAKED, DEPTH FLATTENED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Relief re-audit - GLM re-scores the corrected carving",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "synth",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "synth",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "carver",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "carver",
+    "port": "text"
+   },
+   "to": {
+    "node": "carve",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "carve",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "carve",
+    "port": "image"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "reader",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "carve",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

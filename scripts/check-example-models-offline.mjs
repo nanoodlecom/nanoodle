@@ -26,7 +26,13 @@ function run(mode) {
           m.supported_parameters.gif.frame_sheet.max_edge = 3600;
         }
       }
-      if (mode === 'bad-size' && kind === 'image') data.find(m => m.id === 'meta/muse-image/text-to-image').supported_parameters.resolutions = ['2mp'];
+      if (mode === 'bad-size' && kind === 'image') data.find(m => m.id === 'meta/muse-image-2').supported_parameters.resolutions = ['1:1', '3:4'];
+      if (mode === 'bad-duration' && kind === 'video') {
+        const { duration } = data.find(m => m.id === 'tbc/mischief-1').supported_parameters.parameters;
+        duration.options = duration.options.filter(o => String(o.value) !== '3');
+      }
+      if (mode === 'missing-edit' && kind === 'image') data.find(m => m.id === 'meta/muse-image-2').capabilities.image_to_image = false;
+      if (mode === 'missing-contender' && kind === 'image') data = data.filter(m => m.id !== 'kwaivgi/kling-image-o3');
       if (mode === 'bad-avatar' && kind === 'video') data.find(m => m.id === 'longcat-avatar-1.5').capabilities.audio_input = false;
       if (mode === 'bad-vision' && kind === 'chat') data.find(m => m.id === 'google/gemini-3.8-flash').capabilities.vision = false;
       if (mode === 'missing-mcp-song' && kind === 'audio') data = data.filter(m => m.id !== 'mureka-ai/mureka-v9.5/generate-song');
@@ -60,6 +66,9 @@ for (const [mode, reason] of [
   ['missing-mcp-song', /MCP sing\.json: music node n4 .*gone from the audio catalog/],
   ['missing-background', /fox-beach:.*background/],
   ['bad-size', /photo-to-video:.*unsupported size/],
+  ['bad-duration', /photo-to-video: ivideo node n3.*unsupported duration/],
+  ['missing-edit', /same-shot-three-looks: edit node n4.*does not support edit/],
+  ['missing-contender', /image-model-arena: image node n5.*gone from the image catalog/],
   ['bad-avatar', /talking-avatar:.*does not support lipsync/],
   ['bad-vision', /storyboard-relay:.*does not support llm \(vision\)/],
   ['shrunk-gif-sheet', /one-prompt-looping-gif:.*unsupported GIF frame sheet/],

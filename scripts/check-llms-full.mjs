@@ -56,8 +56,12 @@ function registeredTypes() {
   return new Set(keys);
 }
 
-// "upload (image/audio/video)" -> "upload"; "inpaint*" -> "inpaint"; "model3d‡" / "cleanvoice§" -> bare keys
-const bareKey = (cell) => cell.replace(/\([^)]*\)/g, "").replace(/[*†‡§¶\\`]/g, "").trim();
+// Descriptions include commas and "and". Strip them before separating
+// literal types such as "tvideo and ivideo", then remove footnote marks.
+function nodeKeys(cell) {
+  return cell.replace(/\([^)]*\)/g, "").replace(/[*†‡§¶‖\\`]/g, "")
+    .split(/,|\s+and\s+/).map(key => key.trim());
+}
 
 const known = registeredTypes();
 // aliases the tables use that are not literal NODE_TYPES keys
@@ -75,8 +79,7 @@ if (tables.length !== 2 || tables[0].length !== 5 || tables[1].length !== 3) {
     "  Check the supported-node tables and scripts/check-llms-full.mjs.");
 } else {
   for (const [, runs, cell] of rows) {
-    for (const raw of cell.split(",")) {
-      const key = bareKey(raw);
+    for (const key of nodeKeys(cell)) {
       if (!key || ALIASES.has(key)) continue;
       if (!known.has(key)) {
         fails.push(

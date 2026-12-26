@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
+import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
-import { replayRunners } from './lib/replay-runners.mjs';
+import { replayRunners, replayUploads } from './lib/replay-runners.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
 
@@ -28,6 +29,7 @@ globalThis.fetch = async () => {
 const js = resolve(process.env.NANOODLE_JS || resolve(root, '../../nanoodle-js'));
 const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 const catalog = json('../scripts/fixtures/example-catalogs.json');
+const catalogPaths = new Map(Object.entries(ENDPOINTS).map(([kind, url]) => [url.split('?')[0], kind]));
 const api = 'https://models.invalid';
 const media = 'https://assets.invalid';
 const samples = {
@@ -44,6 +46,7 @@ const bytes = file => readFileSync(resolve(root, file));
 const type = file => mime[file.split('.').at(-1)];
 const inline = Object.fromEntries(Object.entries(samples).map(([kind, file]) =>
   [kind, 'data:' + type(file) + ';base64,' + bytes(file).toString('base64')]));
+const voice = '../guide/train-sentence.wav';
 
 function asset(file, knight) {
   const data = bytes(file);
@@ -92,6 +95,7 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
     if (method === 'GET' && origin === media && Object.hasOwn(samples, pathname.slice(1))) {
       return asset(samples[pathname.slice(1)], knight);
     }
+    if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/' + samples.model3d) {
       return asset(samples.model3d);
     }
@@ -104,6 +108,11 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
       return Response.json({ json: JSON.parse(options.body), data: options.body });
     }
     assert.equal(origin, api);
+    // Recipe commands supply only the video catalog. Let a runner check
+    // other limits, such as the transcription upload size, against fixtures.
+    if (method === 'GET' && catalogPaths.has(pathname)) {
+      return Response.json({ data: catalog[catalogPaths.get(pathname)] });
+    }
     if (method === 'GET' && pathname === '/api/video/status') {
       const model = jobs.get(searchParams.get('requestId'));
       assert(model, 'unknown job');
@@ -127,8 +136,13 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
             const { format, data } = part.input_audio;
             // Recipe runs can send the result of an extraction. Compare it
             // with the CLI's saved WAV once that command finishes.
-            if (wav && format === 'wav') wav.push({ model: body.model, data });
-            else {
+            if (slug === 'library/foley-the-clip' || (wav && format === 'wav')) {
+              assert.equal(format, 'wav');
+              const clip = Buffer.from(data, 'base64');
+              assert(clip.length > 44 && clip.toString('ascii', 0, 4) === 'RIFF' && clip.toString('ascii', 8, 12) === 'WAVE',
+                'listener did not receive the extracted audio');
+              wav?.push({ model: body.model, data });
+            } else {
               assert.equal(format, 'mp3');
               assert(data === inline.audio.split(',')[1], 'model received a different recording');
             }
@@ -164,9 +178,20 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
         return ok({ runId });
       }
       case '/api/v1/audio/speech':
+        if (body.model === 'veed/clean-audio') {
+          assert.equal(body.audio, files + '/voice.wav', 'missing source for voice isolation');
+        }
         return ok({ url: files + '/audio' });
       case '/api/v1/audio/transcriptions':
-        assert(body.file?.size > 0);
+        // HTTPS sources travel as JSON. Trimmed or extracted files and HTTP
+        // loopback fixtures travel as bytes in a multipart upload.
+        if (options.body instanceof FormData) {
+          assert(body.file?.size > 0 && !Object.hasOwn(body, 'file_url'), 'missing transcription upload');
+        } else {
+          assert.equal(files, media);
+          assert.equal(body.file_url, files + (slug === 'library/clean-voice-rescue' ? '/voice.wav' : '/audio'));
+          assert(!Object.hasOwn(body, 'file'));
+        }
         return ok({ transcription: 'A voice in the room.' });
       default:
         throw new Error('unexpected endpoint ' + pathname);
@@ -240,7 +265,7 @@ async function replay({ slug, graph }) {
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
   });
   assert.deepEqual(workflow.warnings, []);
-  const inputs = { ...mediaInputs(workflow, pictures?.uploads), ...edit.inputs };
+  const inputs = { ...mediaInputs(workflow, replayUploads(graph, media, pictures?.uploads)), ...edit.inputs };
   const result = await workflow.run(inputs, { timeoutMs: 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);

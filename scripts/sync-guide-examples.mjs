@@ -15,7 +15,7 @@ import { editorial, alternateEditorial, alternateEdits, mediaLabels, sampleType 
 import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
-import { cards, libraryWorkflows, samples as SAMPLES } from "./lib/workflow-catalog.mjs";
+import { cards, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -63,7 +63,7 @@ const HOWTO = {
     costHow: "Five seconds of audio-driven video cost $0.70. Speech added about $0.025. The displayed total is a lower bound because some calls lacked a price.",
   },
   "mesh-diet": {
-    tip: "Keep the first model when you compare two face budgets. Count the triangles in the delivered file. A target of 4,000 can produce a slightly different count.",
+    tip: "Keep the first model when you compare two face budgets. Count the triangles in the delivered file. The guide mentions an earlier trial with 3,876 triangles. The downloadable file has 3,929.",
     costHow: "Building the textured model cost $0.20 and simplifying it cost another $0.20. The survey cost about $0.0034.",
   },
   "photo-to-game-ready-mesh": {
@@ -99,12 +99,12 @@ const HOWTO = {
     costHow: "The reference and the parts sheet cost $0.01 each. The resize was local. There was also a text step to write the prompt.",
   },
   "image-model-arena": {
-    tip: "Keep the same shared test brief for all four pictures. Write down the exact words and count the objects before deciding which picture looks best.",
-    costHow: "Muse, Krea, Grok and Recraft accounted for $0.01, $0.01, $0.06 and $0.038. The editor now uses Flare for the second picture.",
+    tip: "Cover the captions and score each parade before you check the models. Give one point each for five ducks, four yellow and one pink, pink in second place, pink facing left and all four yellow ducks facing right.",
+    costHow: "Four image calls cost $0.075 together. You can run a single contender to try another position for the pink duck.",
   },
   "photo-to-video": {
-    tip: "The first step draws a still from text. To use an existing picture, connect an Image input to the video step in its place. Keep the camera direction in the motion brief.",
-    costHow: "This run covered a still and roughly five seconds of animation at 480p. Supplying your own image lets you skip the first call.",
+    tip: "Watch the front wheel and one stone arch together. If the arch slides past the edge of the screen, the camera moved too. To use your own picture, replace First frame with an Image input.",
+    costHow: "The first frame cost $0.01. Three seconds of motion at 480p cost $0.015.",
   },
   "sing": {
     tip: "The first text model writes the lyrics. Read them before you generate the song. Try changing only the musical references and compare the rhythm and vocal delivery.",
@@ -143,8 +143,8 @@ const HOWTO = {
     costHow: "The five-second orbit cost $0.25 at 480p. The still cost about $0.01 and the prompt cost a fraction of a cent.",
   },
   "same-shot-three-looks": {
-    tip: "The second edit inherits changes from the first. Compare each still against the original composition. If you only want stills, run the last image edit on its own with its upstream steps.",
-    costHow: "The three pictures cost $0.033 together. The original animation added $0.13.",
+    tip: "Open the full print. Trace a finger from the moon in the first panel across the other two. Try the same with the tower and the boat. Look for details that changed along the way.",
+    costHow: "Each of the three images cost $0.01. Joining them into a single print runs locally.",
   },
   "mix-the-references": {
     tip: "Keep the list in the same order as the four pictures. If you change the place, also update the setting and lighting in the final mixing instruction.",
@@ -451,10 +451,9 @@ function visibleOutputs(s) {
   });
 }
 
-function renderMedia(s) {
+function renderMedia(s, aria = cards[s.slug]?.title || s.title) {
   const shown = visibleOutputs(s);
-  const multi = s.layout === "sequence" ? " sequence" : shown.length > 1 ? " comparison" : "";
-  const aria = cards[s.slug]?.title || s.title;
+  const multi = shown.length < 2 ? "" : s.layout === "sequence" ? " sequence" : " comparison";
   const figures = shown.map((o) => {
     const src = "/examples/gallery/" + local(o.src);
     if (o.kind === "text") {
@@ -511,6 +510,17 @@ function renderAlternates(s) {
       <details><summary>Inputs for this version</summary>${a.inputs.map(i => `<h3>${esc(i.label)}</h3><p>${esc(i.text)}</p>`).join('')}<p class="howto-note">Sampled models: ${a.models.map(esc).join(', ')}.</p></details>
       <p class="cta"><a class="secondary" href="${esc(shareLink(graph))}">Open this version →</a><a href="/examples/gallery/${esc(local(a.workflow))}" download>Download this version</a><a href="/examples/gallery/${esc(local(a.graph))}">Original graph</a><a href="/examples/gallery/${esc(local(a.sourceRun))}">Run record</a></p></div></details>`;
   }).join('\n');
+}
+
+function earlierRun(old) {
+  if (!old) return "";
+  return `<details class="run-note" id="previous">
+        <summary>Earlier run · ${esc(old.title)} · ${esc(old.date)} · ${esc(formatCost(old.costUsd, old.costExact))}</summary>
+        ${renderMedia(old, old.title)}
+        ${old.inputs.map(i => `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n")}
+        <p class="meta-row">${old.models.map(m => `<code>${esc(m)}</code>`).join(" · ")}</p>
+        <blockquote class="sample">${textHtml(old.note)}</blockquote>
+      </details>`;
 }
 
 function samplePage(s, prev, next) {
@@ -582,7 +592,10 @@ function samplePage(s, prev, next) {
       ${current}
       <h2 id="result">Saved result</h2>
       <p>${esc(copy.review)}</p>
-      ${renderMedia(s)}
+      ${renderMedia(s)}${s.answer ? `
+      <details class="run-note"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ""}${s.evidence ? `
+      <p><a href="${esc(s.evidence)}">Compare trials and scores</a></p>
+      ${earlierRun(s.original)}` : ""}
       ${inputImgs ? `<h3>Source ${s.inputs.filter(i => i.src).length > 1 ? "photos" : "photo"}</h3>
         <div class="media input-refs${s.inputs.filter(i => i.src).length > 1 ? " comparison" : ""}">
           ${inputImgs}

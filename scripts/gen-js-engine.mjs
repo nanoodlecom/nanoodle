@@ -149,6 +149,8 @@ function collect(root, entry) {
 /** One classic script that runs the modules and hands the entry's exports to `finish`. */
 function classicScript(found, entry, title, finish) {
   const defs = [...found].map(([name, m]) => `  __def(${JSON.stringify(name)}, function (__x, __req) {\n${m.body}\n});`.trimStart()).join("\n");
+  // An HTML comment opener followed by a script tag can hide the closing tag
+  // from the browser even when both occur inside JavaScript strings or regexes.
   return `/* ${title} */
 (function () {
   "use strict";
@@ -162,7 +164,7 @@ function classicScript(found, entry, title, finish) {
   }
 ${defs}
 ${finish(`__req(${JSON.stringify(entry)})`)}
-})();`.replace(/<\/script/gi, "<\\/script"); // a literal </script> would end the tag. The escape means the same in a JS string
+})();`.replace(/<!--/g, "\\x3c!--").replace(/<\/script/gi, "<\\/script"); // a literal </script> would end the tag. The escape means the same in a JS string
 }
 
 const modules = collect(SRC, ENTRY);
@@ -195,7 +197,8 @@ const re = new RegExp(BEGIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\\s\\S]*?
 
 let next;
 if (re.test(html)) {
-  next = html.replace(re, block);
+  // Insert verbatim. The bundle itself can contain replacement patterns such as "$&".
+  next = html.replace(re, () => block);
 } else {
   // first insertion: a classic script parsed before the (deferred) builder module runs
   const anchor = '<script type="module">';

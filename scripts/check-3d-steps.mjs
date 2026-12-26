@@ -18,6 +18,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ 3d-steps: " + m); } };
 
+const unreadLink = "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.";
 for (const line of ["back view", "left view", "right view", "top view", "bottom view", "left front view", "right front view", "texture picture", "style picture", "mask picture",
   "Connect the {side} too. This model takes the views in a fixed order.", "This model takes a 3D file or several pictures, not both. Remove one of them.",
   "one per line, or a JSON list", "There is a mistake in the JSON of “{setting}”.",
@@ -26,7 +27,7 @@ for (const line of ["back view", "left view", "right view", "top view", "bottom 
   "This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.", "The link to the 3D file must start with https://",
   "This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.",
   "Quads make this an FBX file, which {node} can’t open. Turn quads off.", "This model makes a {format} file, which {node} can’t open. Pick another model.", "Meshy N1 paints from a picture. Connect one, or pick another texture model.",
-  "This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.", "The colors of this OBJ are in another file, so they get lost.",
+  unreadLink, "The colors of this OBJ are in another file, so they get lost.",
   "This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.", "Choose a GLB, glTF, PLY, FBX, OBJ or STL file",
   "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire.",
   "Connect the front view to “image” too. The other views can’t be sent without it.", "{node} can’t open the file this step made. Run this step again to export GLB.",
@@ -367,7 +368,10 @@ async function browser() {
     await load({ show: ["render3d", {}, { model: "mesh" }], cut: ["slice-3d", {}, { model: "mesh" }] });
     for (const id of ["show_model", "cut_model"]) await link(id, "https://files.example.test/big.glb");
     got = await run(`playSteps(["show", "cut"], "0")`);
-    for (const id of ["show", "cut"]) ok(/can’t read the 3D file behind this link/.test(got.cards[id].error), `a link the page can't read is said to be the problem (${id}): ` + got.cards[id].error);
+    for (const id of ["show", "cut"]) {
+      ok(!got.posts.length && got.cards[id].error.includes(unreadLink),
+        `an unreadable mesh link gives the upload instructions without a paid request (${id}): ` + got.cards[id].error);
+    }
 
     // Files from the computer that have no preview here: they are named, sent as they are, and refused where they can't be opened.
     const makeFiles = `(() => {
@@ -471,7 +475,11 @@ async function browser() {
     ok((await app({ model: "", url: far })).model === far, "an app uses the link of a 3D input");
     ok((await app({ model: "data:model/gltf-binary;base64,AAAA", url: far })).model.startsWith("data:"), "a file picked in an app wins over the link");
     ok(/no 3D file/.test((await app({ model: "" })).said), "an app still asks for a file when there is no link either");
-    for (const type of ["render3d", "slice-3d"]) { got = await app({ model: "", url: far }, type); ok(/can’t read the 3D file behind this link/.test(got.said), `an app that can't read a link says so (${type}): ` + got.said); }
+    for (const type of ["render3d", "slice-3d"]) {
+      got = await app({ model: "", url: far }, type);
+      ok(!await run("posts.length") && got.said.includes(unreadLink),
+        `the app gives the same upload instructions without a paid request (${type}): ` + got.said);
+    }
     // The form of an app takes the same files.
     for (const [type, name, about] of [["render3d", "robot.fbx", ["FBX · 2 KB", no("FBX", "Render 3D", "GLB, glTF")]], ["slice-3d", "cup.obj", ["OBJ · 1 KB", COLORS, no("OBJ", "Slice 3D", "GLB, glTF, PLY")]], ["render3d", "long.obj", ["OBJ · 1 KB", COLORS, no("OBJ", "Render 3D", "GLB, glTF")]], ["slice-3d", "cloud.ply", ["PLY · 1 KB"]], ["render3d", "cup.glb", []]]) {
       await send("Page.navigate", { url: origin + "/play.html?" + name }); await until(`location.search === "?${name}" && document.readyState === "complete" && !!window.NoodleApp`); await run(makeFiles);
