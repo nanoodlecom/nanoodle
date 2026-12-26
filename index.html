@@ -20915,13 +20915,17 @@ function transcriptLines(j, bySpeaker){
   }
   return lines;
 }
-// The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
-function transcriptText(n, j, output){
-  // Speakers are told apart in each part on its own, so every part has a heading.
-  if(j.parts?.length>1 && output==="speakers") return j.parts.map((p, i)=>{
-    const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
-    return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output);
-  }).join("\n\n");
+// The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so. none: the text of
+// a reply that has none, which is an error otherwise.
+function transcriptText(n, j, output, none){
+  // Speakers are told apart in each part on its own, so every part has a heading. A part in which nobody speaks costs the others nothing.
+  if(j.parts?.length>1 && output==="speakers"){
+    const heard = j.parts.some(p=> transcriptWords(p.reply)!=null || transcriptLines(p.reply, true).length);
+    return j.parts.map((p, i)=>{
+      const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
+      return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output, heard ? "" : null);
+    }).join("\n\n");
+  }
   const txt = !j.parts ? transcriptWords(j) : j.parts.some(p=> transcriptWords(p.reply)!=null) ? j.parts.map(p=> String(transcriptWords(p.reply) ?? "").trim()).filter(Boolean).reduce((all, s)=> all + (!all || /[\u3040-\u30ff\u3400-\u9fff。！？]$/.test(all) ? "" : " ") + s, "") : null;
   if(output && output!=="text"){
     const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
@@ -20942,8 +20946,8 @@ function transcriptText(n, j, output){
     }
     if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
   }
-  if(txt==null) throw new Error("no transcription in response");
-  return txt;
+  if((txt ?? none)==null) throw new Error("no transcription in response");
+  return txt ?? none;
 }
 // The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
 // providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)

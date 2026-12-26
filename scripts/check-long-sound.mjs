@@ -44,7 +44,8 @@ function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const model = (id, category, params, pricing) => ({ id, name: id, object: "model", category, capabilities: category === "audio_stt" ? { speech_to_text: true } : { text_to_speech: true }, architecture: { modality: category === "audio_stt" ? "audio->text" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: params });
   const hears = (id, params = {}) => model(id, "audio_stt", params, { per_minute: 0.6 });
-  const audio = [hears("t/wav"), hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
+  const talkers = hears("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }); talkers.capabilities.diarization = true;
+  const audio = [hears("t/wav"), talkers, hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
     hears("nvidia/parakeet-tdt-0.6b-v3"), hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] }),
     ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => model("say/" + id, "audio_tts", { max_chars: 40, voices: ["amy", "bob"] }, { per_generation: 1, per_thousand_chars: 100 }))];
   const real = window.real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -75,6 +76,8 @@ function stub() {
     if (window.hold) await window.hold;
     if (broken[body.language] === nth) { broken[body.language] = 0; note.failed = true; return json({ error: { message: "part refused" } }, 503); }
     if (body.model === "t/job") { const run_id = "j" + ++jobs; if (nth === 2) broken[run_id] = 1; return json({ status: "pending", run_id }, 202); }
+    if (body.model === "t/talkers" && nth === 2) return json({ duration: sound.duration });   // nobody speaks in the second part
+    if (body.model === "t/talkers") return json({ text: "Hi.", duration: sound.duration, segments: [{ start: 0, end: 1, text: "Hi.", speaker: "a" }] });
     return json({ text: `text ${nth}.`, duration: sound.duration, ...(body.response_format ? { segments: [{ start: 0.5, end: 1, text: ` begins ${nth}` }, { start: sound.duration - 1, end: sound.duration, text: ` ends ${nth}` }] } : {}) });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
@@ -104,7 +107,7 @@ async function browser({ run, open, until }) {
   const TEXT = "This is the first sentence. This is the second one. And here is the third, the last.", PARTS = ["This is the first sentence.", "This is the second one.", "And here is the third, the last."];
   const hear = (id, model, from = "talk", more = {}) => [id, "transcribe", { model, language: id, ...more }, from];
   const CASES = [
-    hear("wav", "t/wav"), hear("ogg", "qwen/qwen3-asr-0.6b"), hear("srt", "t/timed", "talk", { output: "srt" }), hear("broken", "t/wav"), hear("jobs", "t/job"),
+    hear("wav", "t/wav"), hear("ogg", "qwen/qwen3-asr-0.6b"), hear("srt", "t/timed", "talk", { output: "srt" }), hear("broken", "t/wav"), hear("jobs", "t/job"), hear("silent", "t/talkers", "talk", { output: "speakers" }),
     hear("short", "t/short"), hear("small", "t/wav", "brief"), hear("kind", "meta/muse-voice-transcribe-1.0", "mp3"),
     ["cut", "trim", { start: 1000, length: 20 }, "hour"], hear("late", "t/wav", "cut"), ["most", "trim", { start: 0, length: 120 }, "hour"], hear("cutlong", "t/wav", "most"),
     ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => ["say" + id, "tts", { model: "say/" + id, voice: "bob", prompt: TEXT }]),
@@ -122,6 +125,7 @@ async function browser({ run, open, until }) {
     const odd = round % 2 === 1;
     ok(odd ? of("broken").length === 2 && /Part 2 of 2 failed/.test(view.broken.error) : of("broken").length === 1 && of("broken")[0].seconds < 70 && /^text \d\. text \d\.$/.test(view.broken.text), "a paid part is not sent again" + say("broken"));
     ok(odd ? of("jobs").length === 2 && /won’t pay twice/.test(view.jobs.error) : of("jobs").length === 0 && /^job j\d+ job j\d+$/.test(view.jobs.text), "an accepted job of a part is asked for again, not sent again" + say("jobs"));
+    ok(of("silent").length === 2 && /^\[Part 1, from 0:00\]\nSpeaker 1: Hi\.\n\n\[Part 2, from 1:0\d\]\n$/.test(view.silent.text), "a part without any words costs the others nothing" + say("silent"));
     ok(!of("short").length && /too long for this model: 3 minutes, and at most 1 /.test(view.short.error), "too many parts: nothing is sent" + say("short"));
     ok(of("small").length === 1 && of("small")[0].bytes === 160044 && view.small.text === "text 1.", "a short clip goes as it is" + say("small"));
     ok(of("kind").length === 1 && of("kind")[0].type === "audio/wav" && of("kind")[0].name === "audio.wav" && view.kind.text === "text 1.", "a model that takes only WAV gets WAV" + say("kind"));
