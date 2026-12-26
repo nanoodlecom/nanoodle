@@ -238,6 +238,9 @@ for (const [status, body, want, why] of [
   [401, "insufficient balance",    false, "even a balance-sounding body on a 401 stays auth's territory"],
   [400, "model not found",         false, "no balance keywords → not a funds error"],
   [500, "internal server error",   false, "no balance keywords → not a funds error"],
+  [502, "load balancer error",     false, "a server fault says nothing about credit"],
+  [400, '{"error":"Something broke","remainingBalance":1.5}', false, "the field that states the balance is no refusal"],
+  [400, '{"error":"Insufficient balance","remainingBalance":0}', true, "the words beside that field still count"],
 ]) {
   const got = api.isLowFundsError(status, body);
   if (!!got !== want)
