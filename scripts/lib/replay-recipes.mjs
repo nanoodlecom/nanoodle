@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { root } from './workflow-catalog.mjs';
 import { withReplayServer } from './replay-runners.mjs';
@@ -29,14 +29,29 @@ export function recipeCommands(page, file, graph, first, also = []) {
   assert.deepEqual(jsRun.slice(-2), ['--out', './out']);
 
   assert.equal(jsRun.length % 2, 0, 'Expected a value after each flag');
-  const selected = [], inputs = [], uploads = new Set();
+  const selected = [], inputs = [], hosted = [], uploads = new Set();
   for (let i = 4; i < jsRun.length - 2; i += 2) {
     const [flag, value] = jsRun.slice(i, i + 2);
     if (flag === '--input') {
-      const input = value.match(/^[\w-]+\.(image|audio|video)=@([\w-]+\.(jpg|mp3|mp4))$/);
+      // Voice isolation requires a hosted source. Only accept the repository's
+      // pinned sample and replace it with the replay server before running.
+      const remote = value.match(/^([\w-]+)\.audio=https:\/\/raw\.githubusercontent\.com\/nanoodlecom\/awesome-noodles\/[0-9a-f]{40}\/evidence\/clean-voice-rescue\/[\w-]+\.wav$/);
+      if (remote) {
+        const id = remote[1];
+        assert.equal(file, 'graphs/clean-voice-rescue.noodle-graph.json', 'Voice sample belongs to a different recipe');
+        assert.equal(graph.nodes.find(n => n.id === id)?.type, 'aupload', 'Incorrect media input ' + id);
+        assert(graph.links.some(({ from, to }) => from.node === id && from.port === 'audio' && to.port === 'audio' &&
+          graph.nodes.some(n => n.id === to.node && n.type === 'cleanvoice')), 'Expected a hosted voice input');
+        assert(!uploads.has(id), 'Repeated media input ' + id);
+        uploads.add(id);
+        hosted.push(value);
+        continue;
+      }
+      const input = value.match(/^[\w-]+\.(image|audio|video)=@((?:evidence\/([a-z0-9-]+)\/)?[\w-]+\.(jpg|png|mp3|mp4))$/);
       assert(input, 'Expected a local sample filename for ' + flag);
-      const [, kind, name, ext] = input;
-      assert.equal(ext, { image: 'jpg', audio: 'mp3', video: 'mp4' }[kind]);
+      const [, kind, name, owner, ext] = input;
+      if (owner) assert.equal(file, 'graphs/' + owner + '.noodle-graph.json', 'Sample belongs to a different recipe');
+      assert.equal(ext, { image: owner ? 'png' : 'jpg', audio: 'mp3', video: 'mp4' }[kind]);
       assert(!inputs.includes(name), 'Repeated sample ' + name);
       const id = value.split('.')[0];
       const type = { image: 'upload', audio: 'aupload', video: 'vupload' }[kind];
@@ -79,7 +94,7 @@ export function recipeCommands(page, file, graph, first, also = []) {
   if (replacements.length) {
     assert(terminal.includes('`--out ./second`'), 'Missing instructions to keep the original files');
   }
-  return { inspect: jsCheck.slice(2), args: jsRun.slice(2), inputs, selected, replacements };
+  return { inspect: jsCheck.slice(2), args: jsRun.slice(2), inputs, hosted, selected, replacements };
 }
 
 function checkFiles(dir, target, out, recipe, workflow) {
@@ -109,9 +124,11 @@ function checkFiles(dir, target, out, recipe, workflow) {
       assert(names.some(prefix => file === prefix || file.startsWith(prefix + '.') || file.startsWith(prefix + '_frame')),
         'No table entry for ' + file);
     }
-    for (const { key, ports } of workflow.outputs) {
+    for (const { key, ports, nodeId } of workflow.outputs) {
       if (ports[0].type === 'text') {
-        assert(rows.some(row => row.endsWith('. ' + key.replaceAll('|', '\\|') + ' | Read in the terminal |')),
+        const label = '. ' + key.replaceAll('|', '\\|') + ' | Read in the terminal';
+        const suffix = recipe.selected.includes(nodeId) ? ' · `step-' + nodeId + '.txt`' : '';
+        assert(rows.some(row => row.endsWith(label + suffix + ' |')),
           'Missing terminal result ' + key);
       }
     }
@@ -149,6 +166,14 @@ async function check(runner, recipe, workflow, options) {
     writeFileSync(resolve(dir, file), JSON.stringify(graph));
     writeFileSync(resolve(dir, 'video-models.json'), JSON.stringify({ data: catalog.video }));
     for (const name of inputs) {
+      if (name.startsWith('evidence/')) {
+        const path = resolve(realpathSync(source), name);
+        assert.equal(realpathSync(path), path, 'Sample cannot use a symbolic link');
+        assert(statSync(path).isFile(), 'Expected a sample file');
+        mkdirSync(dirname(resolve(dir, name)), { recursive: true });
+        copyFileSync(path, resolve(dir, name));
+        continue;
+      }
       const sample = practice ? 'practice/' + name : name.endsWith('.jpg') ? '../guide/lighthouse-0.jpg' : 'practice/video.mp4';
       copyFileSync(resolve(root, sample), resolve(dir, name));
     }
@@ -211,7 +236,9 @@ async function check(runner, recipe, workflow, options) {
       checkRecordings(graph, calls, resolve(dir, target));
       return checkFiles(dir, target, out, recipe, workflow);
     };
-    const files = await generate(args, 'out');
+    const localArgs = args.map(flag => recipe.hosted.includes(flag)
+      ? flag.split('=')[0] + '=' + origin + '/audio' : flag);
+    const files = await generate(localArgs, 'out');
     if (markers.size) {
       for (const [file, record] of markers) {
         assert.equal(record.received, 0, 'The replacement must be distinct from the example');
@@ -222,7 +249,7 @@ async function check(runner, recipe, workflow, options) {
       ]);
       const before = originals();
       const flags = recipe.replacements.flatMap(value => ['--input', value]);
-      const again = [...args.slice(0, -2), ...flags, '--out', './second'];
+      const again = [...localArgs.slice(0, -2), ...flags, '--out', './second'];
       assert.deepEqual(await generate(again, 'second'), files, 'Edited run saved different filenames');
       for (const [file, record] of markers) {
         assert(record.received >= record.expected, runner + ' sent ' + file + ' in only ' + record.received +
@@ -256,7 +283,7 @@ export async function replayRecipes(options) {
       assert.deepEqual(py, js, 'The CLIs saved different files');
       const runs = recipe.replacements.length ? 4 : 2;
       if (recipe.replacements.length) edits += 2;
-      if (recipe.replacements.length && recipe.replacements.length + recipe.inputs.length > 1) multi += 2;
+      if (recipe.replacements.length && recipe.replacements.length + recipe.inputs.length + recipe.hosted.length > 1) multi += 2;
       files += runs * js.length;
       requests += runs * models.length;
       if (++count % 25 === 0) console.log('Checked', count, 'of', cases.length, 'recipes');
