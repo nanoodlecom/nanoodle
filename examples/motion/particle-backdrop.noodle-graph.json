@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "nodes": [
+    {"id":"note","type":"comment","name":"Start here","x":490,"y":35,"w":365,"fields":{"text":"Light after dark\n\nPick a scene and press Run. Leave the picture empty for the full landscape or add one to keep just the moving lights.\n\nTry a second loop for faster motion. Everything runs on your device."}},
+    {"id":"scene","type":"choice","name":"Scene","x":45,"y":420,"w":320,"fields":{"options":"Fireflies\nSilk current\nStar trails","selected":"Fireflies"}},
+    {"id":"photo","type":"upload","name":"Your picture","x":45,"y":40,"w":320,"fields":{"optional":true}},
+    {"id":"film","type":"particles","name":"Light after dark","x":490,"y":275,"w":365,"fields":{"duration":"6","aspect":"16:9","density":"medium","seed":"1","cycles":"1"}}
+  ],
+  "links": [
+    {"id":"base","from":{"node":"photo","port":"image"},"to":{"node":"film","port":"background"}},
+    {"id":"style","from":{"node":"scene","port":"text"},"to":{"node":"film","port":"effect"}}
+  ]
+}

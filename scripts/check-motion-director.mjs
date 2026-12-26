@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Exercise the real site and saved-app Patchling implementations offline.
+// Only the host chat response is a fixture. No model or key is needed.
+import assert from "node:assert/strict";
+import * as site from "../vendor/patchling/index.js";
+import { readPlan } from "../vendor/motion/plan.mjs";
+import { directMotion } from "../vendor/motion/director.mjs";
+
+let requests = 0;
+globalThis.fetch = async () => { requests++; throw new Error("Unexpected network request"); };
+globalThis.window = {};
+await import("../vendor/patchling-app.js");
+const packed = window.NoodlePatchling;
+delete globalThis.window;
+
+const headers = "--- a/motion.json\n+++ b/motion.json\n";
+const block = diff => "```diff\n" + diff + "\n```";
+const pathEdit = (path, from = "drift") =>
+  headers + '@@ -2 +2 @@\n-  "path": "' + from + '",\n+  "path": "' + path + '",';
+const orbit = pathEdit("orbit");
+const custom = pathEdit("custom") + '\n@@ -11 +11 @@\n-  "points": []\n+  "points": [[0,20,30],[65,80,70]]';
+const meadow = '@@ -10 +10 @@\n-  "effect": "none",\n+  "effect": "fireflies",';
+const canonical = plan => JSON.stringify(readPlan(plan), null, 2);
+
+for (const patchling of [site, packed]) {
+  const prompt = "Move in a circle.", model = "fixture/any-chat";
+  const settings = { patchling, prompt, model };
+  const plan = { size: 21, x: 44, y: 17, tilt: -33, cycles: 3, travel: 16, trail: 2 };
+  const controller = new AbortController(), { signal } = controller;
+  let calls = 0;
+  const result = await directMotion({
+    ...settings, signal, plan: JSON.stringify(plan),
+    chat: async (messages, selected, options) => {
+      calls++;
+      assert.equal(selected, model);
+      assert.equal(options.signal, signal);
+      assert.equal(options.temperature, 0);
+      assert.deepEqual(messages.map(m => m.role), ["system", "user"]);
+      assert.match(messages[0].content, /motion\.json/);
+      assert.match(messages[0].content, /figure8/);
+      assert.match(messages[0].content, /fireflies.*current.*stars/);
+      assert.equal(messages[1].content, prompt + "\nFile: motion.json\nContent:\n" + canonical(plan));
+      return block("diff --git a/motion.json b/motion.json\nindex 123abc..abcdef 100644\n" + orbit);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(result, canonical({ ...plan, path: "orbit" }));
+  assert.equal(await directMotion({ ...settings, chat: async () => orbit }), canonical("orbit"));
+  let edits = 0;
+  const together = await directMotion({ ...settings, prompt:"Orbit through fireflies.", chat:async()=>{
+    edits++;
+    return block(orbit + "\n" + meadow);
+  } });
+  assert.equal(edits, 1);
+  assert.equal(together, canonical({ path:"orbit", effect:"fireflies" }));
+  assert.equal(await directMotion({ ...settings, chat:async()=>headers + meadow }), canonical({effect:"fireflies"}));
+
+  // A new request starts from the given plan. Hand-drawn paths survive unrelated edits.
+  const shape = await directMotion({ ...settings, plan: "", chat: async () => block(custom) });
+  const path = { path: "custom", points: [[0, 20, 30], [65, 80, 70]] };
+  assert.equal(shape, canonical(path));
+  const tilt = headers + '@@ -7 +7 @@\n-  "tilt": 0,\n+  "tilt": -45,';
+  const tilted = await directMotion({ ...settings, plan: path, chat: async () => block(tilt) });
+  assert.equal(tilted, canonical({ ...path, tilt: -45 }));
+  assert.equal(canonical(path), shape, "The caller's plan is unchanged");
+
+  async function reject(response, error, overrides = {}, expectedCalls = 1) {
+    let attempts = 0;
+    await assert.rejects(directMotion({
+      ...settings, ...overrides,
+      chat: async () => {
+        attempts++;
+        return typeof response === "function" ? response() : response;
+      },
+    }), error);
+    assert.equal(attempts, expectedCalls, "No extra chat, even if a diff cannot be applied");
+    assert.equal(requests, 0, "Patchling must never fall back to a network client");
+  }
+
+  await reject("", /Describe how/, { prompt: " " }, 0);
+  await reject("", /chat model/, { model: "" }, 0);
+  await reject("", /takes text/, { prompt: "Make this orbit data:image/png;base64,AAAA" }, 0);
+  await reject("", /takes text/, { prompt: "Movedata:image/png;base64,AAAA" }, 0);
+  await reject("", /takes text/, { prompt: "Moveblob:https://test.invalid/local-file" }, 0);
+  await reject("", /takes text/, { model: "blob:https://test.invalid/local-file" }, 0);
+  await reject("", /load Motion director/, { patchling: {} }, 0);
+  await reject("", /cycles/, { plan: '{"cycles":0}' }, 0);
+  await reject("", /valid JSON/, { plan: "{" }, 0);
+  await reject("", /Abort/, { signal: AbortSignal.abort() }, 0);
+  await reject(() => { controller.abort(); return block(orbit); }, /Abort/, { signal });
+  await reject(() => { throw new Error("Host quota exceeded"); }, /Host quota exceeded/);
+  await reject("Nothing to change.", /no diff/);
+  await reject(block(pathEdit("drift").replace('+  "path"', '+ "path"')), /did not change/);
+  await reject(block(pathEdit("orbit", "bounce")), /could not apply/);
+  await reject("x".repeat(16385), /16,384/);
+  await reject(null, /text reply/);
+  await reject(block(orbit.replaceAll("motion.json", "other.json")), /motion\.json alone/);
+  await reject(block(orbit.replace("+++ b/motion.json", "+++ /dev/null")), /motion\.json alone/);
+  await reject(block(orbit) + "\n" + block("--- /dev/null\n+++ b/other\n@@ -0,0 +1 @@\n+new"), /motion\.json alone/);
+  await reject(block(orbit + "\n--- a/other\n+++ /dev/null\n@@ -1 +0,0 @@\n-old"), /motion\.json alone/);
+  await reject(block(orbit + '\n@@ -3 +2,0 @@\n-  "x": 50,'), /removed a setting/);
+  await reject(block(orbit + '\n@@ -10,2 +10 @@\n-  "effect": "none",\n-  "points": []\n+  "effect": "none"'), /removed a setting/);
+  await reject(block(headers + meadow.replace("fireflies", "script")), /motion plan effect/);
+  await reject(block(orbit + '\n@@ -3 +3,2 @@\n-  "x": 50,\n+  "x": 50,\n+  "x": 1,'), /repeated a setting/);
+  await reject(block(orbit.replace('"orbit",', '"orbit"')), /invalid JSON/);
+  await reject(block(pathEdit("script")), /Choose drift/);
+  await reject(block(custom.replace("65,80", "100,80")), /2 to 16/);
+  await reject(block(tilt.replace("-45", "-361")), /tilt/);
+  await reject(block(orbit.replace('"orbit",', '"orbit",\n+  "code": "run()",')), /Use a motion plan/);
+}
+console.log("✓ Motion director applies validated single-chat edits in the site and saved app without network access.");

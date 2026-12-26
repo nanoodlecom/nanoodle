@@ -24066,6 +24066,7 @@ const PLAY_I18N_B = {
   "Command":{es:"Comando",fr:"Commande",de:"Befehl",pt:"Comando",ja:"コマンド"},
   "Inspect inputs and outputs":{es:"Ver entradas y salidas",fr:"Examiner les entrées et sorties",de:"Ein- und Ausgaben prüfen",pt:"Ver entradas e saídas",ja:"入出力を確認"},
   "Run workflow":{es:"Ejecutar el flujo",fr:"Exécuter le workflow",de:"Workflow ausführen",pt:"Executar fluxo",ja:"ワークフローを実行"},
+  "Run these animation steps in the browser.":{es:"Ejecuta estos pasos de animación en el navegador.",fr:"Exécutez ces étapes d’animation dans le navigateur.",de:"Führe diese Animationsschritte im Browser aus.",pt:"Execute essas etapas de animação no navegador.",ja:"このアニメーションのステップはブラウザーで実行してください。"},
   "Inspect reads the workflow without running it.":{es:"Inspect lee el flujo sin ejecutarlo.",fr:"Inspect lit le workflow sans l’exécuter.",de:"Inspect liest den Workflow, ohne ihn auszuführen.",pt:"Inspect lê o fluxo sem executá-lo.",ja:"inspect は実行せずにワークフローを読み取ります。"},
   "Runs locally without an API key.":{es:"Se ejecuta en tu dispositivo sin clave de API.",fr:"Exécution locale sans clé API.",de:"Läuft lokal ohne API-Schlüssel.",pt:"Executa no seu dispositivo sem chave de API.",ja:"API キーなしでローカル実行できます。"},
   "Set NANOGPT_API_KEY in your terminal. Model calls use your balance.":{es:"Configura NANOGPT_API_KEY en tu terminal. Las llamadas a modelos consumen saldo.",fr:"Définissez NANOGPT_API_KEY dans votre terminal. Les appels aux modèles utilisent votre solde.",de:"Setze NANOGPT_API_KEY im Terminal. Modellaufrufe verbrauchen Guthaben.",pt:"Defina NANOGPT_API_KEY no terminal. As chamadas de modelos usam seu saldo.",ja:"ターミナルで NANOGPT_API_KEY を設定してください。モデルの呼び出しには残高が使われます。"},
@@ -24471,6 +24472,62 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "From plan":{es:"Según el plan",fr:"Selon le plan",de:"Aus dem Plan",pt:"Conforme o plano",ja:"プランに従う"},
+  "Set the motion plan effect to none, fireflies, current or stars.":{es:"Elige none, fireflies, current o stars como efecto del plan de movimiento.",fr:"Choisissez none, fireflies, current ou stars comme effet du plan de mouvement.",de:"Wähle im Bewegungsplan none, fireflies, current oder stars als Effekt.",pt:"Escolha none, fireflies, current ou stars como efeito do plano de movimento.",ja:"モーションプランの effect には none、fireflies、current、stars のいずれかを指定してください。"},
+  "Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.":{es:"Usa un plan de movimiento con path, x, y, size, travel, tilt, cycles, trail, effect o points.",fr:"Utilisez un plan de mouvement avec path, x, y, size, travel, tilt, cycles, trail, effect ou points.",de:"Nutze einen Bewegungsplan mit path, x, y, size, travel, tilt, cycles, trail, effect oder points.",pt:"Use um plano de movimento com path, x, y, size, travel, tilt, cycles, trail, effect ou points.",ja:"モーションプランには path、x、y、size、travel、tilt、cycles、trail、effect、points が使えます。"},
+  "Particle backdrop":{es:"Fondo de partículas",fr:"Fond de particules",de:"Partikelhintergrund",pt:"Fundo de partículas",ja:"パーティクル背景"},
+  "Particles":{es:"Partículas",fr:"Particules",de:"Partikel",pt:"Partículas",ja:"パーティクル"},
+  "Silk current":{es:"Corriente de seda",fr:"Courant de soie",de:"Seidenstrom",pt:"Corrente de seda",ja:"絹の流れ"},
+  "Star trails":{es:"Estelas de estrellas",fr:"Traînées d’étoiles",de:"Sternspuren",pt:"Rastros de estrelas",ja:"星の軌跡"},
+  "Density":{es:"Densidad",fr:"Densité",de:"Dichte",pt:"Densidade",ja:"密度"},
+  "Sparse":{es:"Baja",fr:"Faible",de:"Gering",pt:"Baixa",ja:"少なめ"},
+  "Medium":{es:"Media",fr:"Moyenne",de:"Mittel",pt:"Média",ja:"標準"},
+  "Dense":{es:"Alta",fr:"Forte",de:"Hoch",pt:"Alta",ja:"多め"},
+  "None":{es:"Ninguno",fr:"Aucun",de:"Keine",pt:"Nenhum",ja:"なし"},
+  "Particle loops":{es:"Ciclos de partículas",fr:"Boucles des particules",de:"Partikelschleifen",pt:"Ciclos de partículas",ja:"パーティクルのループ回数"},
+  "Pattern seed":{es:"Semilla del patrón",fr:"Graine du motif",de:"Startwert des Musters",pt:"Semente do padrão",ja:"パターンのシード値"},
+  "Choose fireflies, current or stars for the particles.":{es:"Elige fireflies, current o stars para las partículas.",fr:"Choisissez fireflies, current ou stars pour les particules.",de:"Wähle für die Partikel fireflies, current oder stars.",pt:"Escolha fireflies, current ou stars para as partículas.",ja:"パーティクルには fireflies、current、stars のいずれかを選んでください。"},
+  "Choose light, medium or dense for the particles.":{es:"Elige light, medium o dense para la densidad de las partículas.",fr:"Choisissez light, medium ou dense pour la densité des particules.",de:"Wähle für die Partikeldichte light, medium oder dense.",pt:"Escolha light, medium ou dense para a densidade das partículas.",ja:"パーティクルの密度には light、medium、dense のいずれかを選んでください。"},
+  "Choose 1 to 4 whole particle loops.":{es:"Elige un número entero de ciclos de partículas del 1 al 4.",fr:"Choisissez un nombre entier de boucles de particules entre 1 et 4.",de:"Wähle für die Partikelschleifen eine ganze Zahl von 1 bis 4.",pt:"Escolha um número inteiro de ciclos de partículas de 1 a 4.",ja:"パーティクルのループ回数は 1〜4 の整数で指定してください。"},
+  "Set the pattern seed to a whole number from 0 to 9999.":{es:"Usa un número entero del 0 al 9999 como semilla del patrón.",fr:"Donnez à la graine du motif un nombre entier entre 0 et 9999.",de:"Gib für den Startwert des Musters eine ganze Zahl von 0 bis 9999 ein.",pt:"Use um número inteiro de 0 a 9999 como semente do padrão.",ja:"パターンのシード値は 0〜9999 の整数で指定してください。"},
+  "Connect a picture to this animation input.":{es:"Conecta una imagen a esta entrada de animación.",fr:"Reliez une image à cette entrée de l’animation.",de:"Verbinde ein Bild mit diesem Animationseingang.",pt:"Conecte uma imagem a esta entrada de animação.",ja:"このアニメーションの入力に画像を接続してください。"},
+  "Rendering this animation needs an H.264 video encoder. Open this workflow in a recent version of Chrome, Edge or Safari.":{es:"Para generar esta animación hace falta un codificador de vídeo H.264. Abre este flujo en una versión reciente de Chrome, Edge o Safari.",fr:"Le rendu de cette animation nécessite un encodeur vidéo H.264. Ouvrez ce flux dans une version récente de Chrome, Edge ou Safari.",de:"Für diese Animation brauchst du einen H.264-Videoencoder. Öffne den Ablauf in einer aktuellen Version von Chrome, Edge oder Safari.",pt:"Esta animação precisa de um codificador de vídeo H.264. Abra este fluxo em uma versão recente do Chrome, Edge ou Safari.",ja:"このアニメーションの作成には H.264 動画エンコーダーが必要です。新しいバージョンの Chrome、Edge、Safari でこのワークフローを開いてください。"},
+  "makes a loop of moving lights on this device":{es:"crea un bucle de luces en movimiento en este dispositivo",fr:"crée une boucle de lumières animées sur cet appareil",de:"erstellt auf diesem Gerät eine Schleife mit bewegten Lichtern",pt:"cria um loop de luzes em movimento neste dispositivo",ja:"この端末で動く光のループ動画を作ります"},
+  "Connect the sprite sheet output of Draw 2D to the cutout or sheet input.":{es:"Conecta la salida de hoja de sprites de Dibujar 2D a la entrada de recorte u hoja de sprites.",fr:"Reliez la planche de sprites de Dessiner en 2D à l’entrée découpe ou planche de sprites.",de:"Verbinde den Spritebogen von „2D zeichnen“ mit dem Eingang für Freisteller oder Spritebogen.",pt:"Conecte a saída de folha de sprites de Desenhar 2D à entrada de recorte ou folha de sprites.",ja:"「2Dを描く」のスプライトシート出力を、切り抜きまたはシートの入力に接続してください。"},
+  "The video encoder stopped responding. Try a shorter animation.":{es:"El codificador de vídeo ha dejado de responder. Prueba con una animación más corta.",fr:"L’encodeur vidéo ne répond plus. Essayez une animation plus courte.",de:"Der Video-Encoder reagiert nicht mehr. Versuche eine kürzere Animation.",pt:"O codificador de vídeo parou de responder. Tente uma animação mais curta.",ja:"動画エンコーダーが応答しなくなりました。アニメーションを短くしてみてください。"},
+  "Connect a text output to this motion setting.":{es:"Conecta una salida de texto a este ajuste de movimiento.",fr:"Reliez une sortie texte à ce réglage de mouvement.",de:"Verbinde einen Textausgang mit dieser Bewegungseinstellung.",pt:"Conecte uma saída de texto a este ajuste de movimento.",ja:"このモーション設定にはテキスト出力を接続してください。"},
+  "Choose a chat model for Motion director.":{es:"Elige un modelo de chat para Dirección de movimiento.",fr:"Choisissez un modèle de chat pour Direction du mouvement.",de:"Wähle ein Chatmodell für die Bewegungsregie.",pt:"Escolha um modelo de chat para Direção de movimento.",ja:"モーション演出用のチャットモデルを選んでください。"},
+  "Motion director takes text. Connect the picture to Animate 2D.":{es:"Dirección de movimiento necesita texto. Conecta la imagen a Animar en 2D.",fr:"Direction du mouvement attend du texte. Reliez l’image à Animer en 2D.",de:"Die Bewegungsregie erwartet Text. Verbinde das Bild mit „2D animieren“.",pt:"Direção de movimento aceita texto. Conecte a imagem a Animar em 2D.",ja:"モーション演出にはテキストを入力し、画像は「2Dアニメーション」に接続してください。"},
+  "Motion director returned no diff. Ask for a specific change.":{es:"Dirección de movimiento no devolvió ningún cambio. Pide un cambio concreto.",fr:"Direction du mouvement n’a proposé aucune modification. Demandez une modification précise.",de:"Die Bewegungsregie hat keine Änderung geliefert. Bitte um eine konkrete Änderung.",pt:"Direção de movimento não retornou alterações. Peça uma mudança específica.",ja:"モーション演出から差分が返されませんでした。変更内容を具体的に指定してください。"},
+  "Motion director could not apply this edit. Try a smaller change.":{es:"Dirección de movimiento no pudo aplicar la edición. Pide un cambio menor.",fr:"Direction du mouvement n’a pas pu appliquer cette modification. Essayez un changement plus limité.",de:"Die Bewegungsregie konnte die Änderung nicht anwenden. Versuche eine kleinere Änderung.",pt:"Direção de movimento não conseguiu aplicar esta edição. Tente uma mudança menor.",ja:"モーション演出で編集を適用できませんでした。変更を小さくしてみてください。"},
+  "The motion plan did not change. Ask for a specific change.":{es:"El plan de movimiento no ha cambiado. Pide un cambio concreto.",fr:"Le plan de mouvement est resté identique. Demandez une modification précise.",de:"Der Bewegungsplan ist unverändert. Bitte um eine konkrete Änderung.",pt:"O plano de movimento não mudou. Peça uma mudança específica.",ja:"モーションプランは変わりませんでした。変更内容を具体的に指定してください。"},
+  "Choose drift, orbit, figure8, bounce, still or custom.":{es:"Elige drift, orbit, figure8, bounce, still o custom.",fr:"Choisissez drift, orbit, figure8, bounce, still ou custom.",de:"Wähle drift, orbit, figure8, bounce, still oder custom.",pt:"Escolha drift, orbit, figure8, bounce, still ou custom.",ja:"drift、orbit、figure8、bounce、still、custom のいずれかを選んでください。"},
+  "Couldn’t load the animation tools. Check your connection and run it again.":{es:"No se pudieron cargar las herramientas de animación. Comprueba la conexión y vuelve a intentarlo.",fr:"Impossible de charger les outils d’animation. Vérifiez votre connexion et réessayez.",de:"Die Animationswerkzeuge konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",pt:"Não foi possível carregar as ferramentas de animação. Confira a conexão e tente novamente.",ja:"アニメーションツールを読み込めませんでした。接続を確認し、もう一度実行してください。"},
+  "Clip not found. Use a clip name from the layout or leave it blank for the first row.":{es:"No se encontró el clip. Usa un nombre de la distribución o déjalo en blanco para elegir la primera fila.",fr:"Clip introuvable. Reprenez le nom dans l’agencement ou laissez le champ vide pour choisir la première ligne.",de:"Clip nicht gefunden. Gib einen Clipnamen aus dem Layout ein oder lass das Feld für die erste Zeile leer.",pt:"Clipe não encontrado. Use um nome do layout ou deixe em branco para escolher a primeira linha.",ja:"クリップが見つかりません。レイアウトのクリップ名を入力するか、空欄で最初の行を選んでください。"},
+  "Connect the Draw 2D layout to choose a clip.":{es:"Conecta la distribución de Dibujar 2D para elegir un clip.",fr:"Reliez l’agencement de Dessiner en 2D pour choisir un clip.",de:"Verbinde das Layout von „2D zeichnen“, um einen Clip zu wählen.",pt:"Conecte o layout de Desenhar 2D para escolher um clipe.",ja:"クリップを選ぶには「2Dを描く」のレイアウトを接続してください。"},
+  "The layout doesn’t fit the picture. Connect the sprite sheet and layout from the same Draw 2D step.":{es:"La distribución no coincide con la imagen. Usa la hoja y la distribución del mismo paso Dibujar 2D.",fr:"L’agencement ne correspond pas à l’image. Reliez la planche et l’agencement de la même étape Dessiner en 2D.",de:"Das Layout passt nicht zum Bild. Verwende Spritebogen und Layout aus demselben „2D zeichnen“-Schritt.",pt:"O layout não corresponde à imagem. Conecte a folha e o layout da mesma etapa Desenhar 2D.",ja:"画像とレイアウトが合いません。同じ「2Dを描く」からシートとレイアウトを接続してください。"},
+  "The motion plan needs valid JSON.":{es:"El plan de movimiento necesita JSON válido.",fr:"Le plan de mouvement doit être au format JSON valide.",de:"Der Bewegungsplan braucht gültiges JSON.",pt:"O plano de movimento precisa de JSON válido.",ja:"モーションプランを正しいJSON形式で入力してください。"},
+  "The sprite layout needs valid JSON.":{es:"La distribución de sprites necesita JSON válido.",fr:"L’agencement des sprites doit être au format JSON valide.",de:"Das Sprite-Layout braucht gültiges JSON.",pt:"O layout de sprites precisa de JSON válido.",ja:"スプライトレイアウトを正しいJSON形式で入力してください。"},
+  "Motion director":{es:"Dirección de movimiento",fr:"Direction du mouvement",de:"Bewegungsregie",pt:"Direção de movimento",ja:"モーション演出"},
+  "Animate 2D":{es:"Animar en 2D",fr:"Animer en 2D",de:"2D animieren",pt:"Animar em 2D",ja:"2Dアニメーション"},
+  "Motion plan":{es:"Plan de movimiento",fr:"Plan de mouvement",de:"Bewegungsplan",pt:"Plano de movimento",ja:"モーションプラン"},
+  "How should it move?":{es:"¿Cómo debe moverse?",fr:"Comment doit-il bouger ?",de:"Wie soll sich das Motiv bewegen?",pt:"Como deve se mover?",ja:"どのように動かしますか？"},
+  "Path":{es:"Trayectoria",fr:"Trajectoire",de:"Pfad",pt:"Trajetória",ja:"軌道"},
+  "Drift":{es:"Flotar",fr:"Dérive",de:"Schweben",pt:"Flutuar",ja:"漂う"},
+  "Orbit":{es:"Órbita",fr:"Orbite",de:"Umlauf",pt:"Órbita",ja:"周回"},
+  "Figure eight":{es:"En forma de ocho",fr:"En huit",de:"Acht",pt:"Em oito",ja:"8の字"},
+  "Bounce":{es:"Rebotar",fr:"Rebond",de:"Hüpfen",pt:"Quicar",ja:"バウンド"},
+  "Stay in place":{es:"Sin desplazamiento",fr:"Sur place",de:"Am Ort bleiben",pt:"Ficar no lugar",ja:"その場で再生"},
+  "Sea":{es:"Mar",fr:"Mer",de:"Meer",pt:"Mar",ja:"海"},
+  "Solid":{es:"Color liso",fr:"Couleur unie",de:"Einfarbig",pt:"Cor sólida",ja:"単色"},
+  "motion plan":{es:"plan de movimiento",fr:"plan de mouvement",de:"Bewegungsplan",pt:"plano de movimento",ja:"モーションプラン"},
+  "cutout or sheet":{es:"recorte u hoja de sprites",fr:"découpe ou planche de sprites",de:"Freisteller oder Spritebogen",pt:"recorte ou folha de sprites",ja:"切り抜きまたはスプライトシート"},
+  "Describe how the subject should move.":{es:"Describe cómo debe moverse el sujeto.",fr:"Décrivez le mouvement du sujet.",de:"Beschreibe die Bewegung des Motivs.",pt:"Descreva como o objeto deve se mover.",ja:"被写体の動きを説明してください。"},
+  "Connect a sprite sheet with its layout.":{es:"Conecta la hoja de sprites y su distribución.",fr:"Reliez la planche de sprites et son agencement.",de:"Verbinde den Spritebogen und sein Layout.",pt:"Conecte a folha de sprites e o layout correspondente.",ja:"スプライトシートとそのレイアウトを接続してください。"},
+  "Connect the layout output from Draw 2D as well as the sprite sheet.":{es:"Conecta también la salida de distribución de Dibujar 2D.",fr:"Reliez aussi la sortie d’agencement de Dessiner en 2D.",de:"Verbinde auch den Layout-Ausgang von „2D zeichnen“.",pt:"Conecte também a saída de layout de Desenhar 2D.",ja:"スプライトシートに加えて「2Dを描く」のレイアウト出力も接続してください。"},
+  "Set the animation length from 1 to 30 seconds.":{es:"Elige una duración de 1 a 30 segundos.",fr:"Choisissez une durée de 1 à 30 secondes.",de:"Wähle eine Dauer von 1 bis 30 Sekunden.",pt:"Escolha uma duração de 1 a 30 segundos.",ja:"アニメーションの長さは1〜30秒にしてください。"},
+  "edits a motion plan with one chat request":{es:"edita un plan de movimiento con una petición al chat",fr:"modifie un plan de mouvement en un appel au modèle",de:"bearbeitet einen Bewegungsplan mit einer Chat-Anfrage",pt:"edita um plano de movimento com uma chamada ao chat",ja:"1回のチャットでモーションプランを編集します"},
+  "moves a cutout or sprite sheet along a path on this device":{es:"mueve un recorte o una hoja de sprites por una trayectoria en este dispositivo",fr:"anime une découpe ou une planche de sprites sur cet appareil",de:"bewegt einen Freisteller oder Spritebogen auf diesem Gerät",pt:"move um recorte ou folha de sprites por uma trajetória neste dispositivo",ja:"この端末で切り抜きやスプライトを軌道に沿って動かします"},
   "making the sound…":{es:"creando el sonido…",fr:"création du son…",de:"Ton wird erzeugt …",pt:"criando o som…",ja:"音を作っています…"},
   "This video is {secs} s long. Sound for video takes up to {max} s.":{es:"Este vídeo dura {secs} s. Sonido para vídeo admite hasta {max} s.",fr:"Cette vidéo dure {secs} s. Son pour vidéo accepte {max} s au maximum.",de:"Dieses Video ist {secs} s lang. Ton für Video nimmt höchstens {max} s.",pt:"Este vídeo tem {secs} s. Som para vídeo aceita até {max} s.",ja:"この動画は {secs} 秒です。「動画に音を付ける」で扱えるのは {max} 秒までです。"},
   "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":{es:"No se puede leer la duración de este vídeo. Comprueba que el enlace se abre en una pestaña nueva o usa un enlace a un archivo MP4.",fr:"Impossible de lire la durée de cette vidéo. Vérifiez que son lien s’ouvre dans un nouvel onglet, ou utilisez un lien vers un fichier MP4.",de:"Die Länge dieses Videos lässt sich nicht lesen. Prüfe, ob sich der Link in einem neuen Tab öffnet, oder nimm einen Link zu einer MP4-Datei.",pt:"Não é possível ler a duração deste vídeo. Veja se o link abre em uma nova aba ou use um link para um arquivo MP4.",ja:"この動画の長さを読み取れません。リンクが新しいタブで開けるか確認するか、MP4 ファイルのリンクを使ってください。"},
@@ -26272,7 +26329,7 @@ window.NoodleApp = (function () {
     }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
   }
   // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
   // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -26489,6 +26546,70 @@ window.NoodleApp = (function () {
   // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
   const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
   function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
+
+  // The editor and the app check wire names and types before starting a run.
+  function invalidWireMessage(links, byId, ids){
+    if(!links?.length) return null;
+    const routed = new Set(links.filter(l=>l.to.port==="mode" || l.to.port==="url").map(l=>l.to.node));
+    for(const {from,to} of links){
+      const source = from.node!=null && byId(from.node);
+      const target = to.node!=null && byId(to.node);
+      // A dangling incoming wire belongs to its consumer. With no consumer,
+      // the source identifies its scope; a whole-workflow run checks all wires.
+      if(ids && !(target ? ids.has(to.node) : source && ids.has(from.node))) continue;
+      const src = from.node ?? "(missing)", dst = to.node ?? "(missing)";
+      if(!source) return 'Wire to node "' + dst + '" references missing source node "' + src + '". Reconnect or remove the wire.';
+      if(!target) return 'Wire from node "' + src + '" references missing target node "' + dst + '". Reconnect or remove the wire.';
+      if(Object.hasOwn(NODE_TYPES, source.type) && !declaresWireOutput(source, from.port, routed.has(source.id))){
+        const port = typeof from.port==="string" && from.port ? from.port : "(missing)";
+        return 'Node "' + src + '" has no output port "' + port + '". Reconnect its wire to node "' + dst + '".';
+      }
+      if(Object.hasOwn(NODE_TYPES, target.type) && !declaresWireInput(target, to.port)){
+        const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
+        return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
+      }
+      // Imported graphs can bypass the colored sockets. A director must never send
+      // a file as chat text, or use it as a model name. Picture wires stay local.
+      if((target.type==="motiondirector" || target.type==="animate2d" || target.type==="particles") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+        const wanted = to.port==="image" || to.port==="background" ? "image" : "text";
+        const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
+        const kind = (ports || []).find(p=>p.name===from.port)?.type ||
+          (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
+            : /^(decision|yes|no)$/.test(from.port) ? "text"
+            : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+        if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
+      }
+      // A file is no prompt: sent as text it would be paid for as thousands of words.
+      if(source.type==="dupload" && from.port==="document" && to.port!=="document")
+        return 'Node "' + src + '" gives a document, and "' + to.port + '" of node "' + dst + '" takes none. Use its text output, or a "document" port.';
+    }
+    return null;
+  }
+
+  // Runs a second check on the active branch. A layout from a model might arrive blank.
+  function usesDrawSheet(id, links, byId){
+    return links.some(l=> l.to.node===id && l.to.port==="image" && l.from.port==="sheet" && byId(l.from.node)?.type==="draw2d");
+  }
+  // A generated plan is not yet known. Keep the knobs available in that case.
+  // The renderer checks all values before making a movie.
+  function motionParticlesActive(effect, plan){
+    const choice = String(effect || "plan").trim().toLowerCase();
+    if(choice!=="plan") return choice!=="none";
+    if(typeof plan==="string"){
+      if(plan==="<wired plan>") return true;
+      if(!plan.includes("{") || plan.length>16384) return false;
+      try{ plan = JSON.parse(plan.trim().replace(/^\x60\x60\x60(?:json)?([\s\S]*)\x60\x60\x60$/i,"$1")); }
+      catch{ return false; }
+    }
+    return !!plan?.effect && plan.effect!=="none";
+  }
+  function motionTokens(n, fields, wired){
+    const length = (name)=>{
+      const v = wired(n, name) ?? fields?.[name] ?? "";
+      return (typeof v==="string" ? v : JSON.stringify(v)).length;
+    };
+    return 950 + Math.round((length("prompt") + length("plan"))/4);
+  }
   // ---------- a text wire into a setting ----------
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
   // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
@@ -27602,6 +27723,7 @@ window.NoodleApp = (function () {
     if(n.type==="draw2d" || n.type==="build3d"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the editor's estimate.
       const change = !!(STATE && STATE.graph && STATE.graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh"))), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
       return chatUnitUsd(pricing, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
+    if(n.type==="motiondirector") return chatUnitUsd(pricing, motionTokens(n, f, wiredFieldValuePlay), EST.llmOutTokens);
     if(kind==="chat"){ const inTok = Math.max(200, Math.round(((f.system||"").length+(f.prompt||"").length)/4)+200);
       const outTok = f.maxTokens && Number.isFinite(+f.maxTokens) ? Math.trunc(+f.maxTokens) : EST.llmOutTokens;
       return chatUnitUsd(pricing, inTok, outTok); }
@@ -27999,7 +28121,7 @@ function imgExtra(n){
       // withLocale injects "respond in <app language>" so prose output matches the app language.
       // Skip it for JSON/structured mode: the directive corrupts json_object output and localizes
       // tokens a downstream node may switch on (e.g. positive/negative → positivo/negativo).
-      const body = { model, messages: opts.response_format ? messages : withLocale(messages) };
+      const body = { model, messages: opts.response_format || opts.motionDiff ? messages : withLocale(messages) };
       if(model!=="google/gemini-4-carbon") body.temperature = (opts.temperature!=null && opts.temperature!=="") ? +opts.temperature : 0.8;
       if(opts.max_tokens != null) body.max_tokens = opts.max_tokens;
       if(opts.response_format) body.response_format = opts.response_format;   // {type:"json_object"} for JSON mode
@@ -30904,6 +31026,19 @@ return "image/png";
     return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
       : import("./vendor/lettering/lettering.mjs").catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
   }
+  async function runMotionNode(n, inp, ctx, onProgress){
+    const signal = ABORT?.signal, model = n.type==="motiondirector" ? mdl(n) : null;
+    return (await loadMotion()).runMotion(n, inp, { ctx, model, signal, loadMedia:motionMedia, loadPatchling:loadPatchlingPack,
+      toData:urlToDataUrl, progress:onProgress });
+  }
+  function loadMotion(){
+    return window.NoodleMotion ? Promise.resolve(window.NoodleMotion)
+      : import("./vendor/motion/card.mjs").catch(()=>{ throw new Error("Couldn’t load the animation tools. Check your connection and run it again."); });
+  }
+  async function motionMedia(){
+    if(!window.NanoodleEngine?.MP4CAT) throw new Error("Couldn’t load the media tools. Check your connection and run it again.");
+    return { media:await loadMediaTools(), mp4:window.NanoodleEngine.MP4CAT };
+  }
   function loadVideoLettering(){
     return window.NoodleFilm ? Promise.resolve(window.NoodleFilm)
       : Promise.all(["film", "card"].map(file=> import("./vendor/lettering/"+file+".mjs"))).then(([film, card])=>({ ...film, ...card })).catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
@@ -31001,6 +31136,9 @@ const STEP_SYMBOLS = {
   "overlayvideo":["video","M3 5H21V19H3ZM12 11H18V16H12Z"],
   "compare":["text","M6 3L18 9L6 15M6 20H18"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
+  "particles":["video","M10 5Q11 12 18 13Q11 14 10 21Q9 14 2 13Q9 12 10 5ZM18 2V8M15 5H21M19 17V21M17 19H21"],
+  "animate2d":["video","M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15"],
+  "motiondirector":["text","M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
 };
@@ -31433,6 +31571,22 @@ const STEP_SYMBOLS = {
         const M = await loadMediaTools();
         return { video: await M.overlayVideo(inp.video, inp.top, n.fields, { mp4:window.NanoodleEngine.MP4CAT, load:fetchFile, signal:ABORT?.signal, progress:tell }) };
       }
+    },
+    motiondirector: {
+      em:"🎬", title:"Motion director",
+      inputs:[], outputs:[{name:"text",type:"text",label:"motion plan"}],
+      run:(n, inp, ctx, onProgress)=> runMotionNode(n, inp, ctx, onProgress)
+    },
+    particles: {
+      em:"✨", title:"Particle backdrop",
+      inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}],
+      run:(n, inp, ctx, onProgress)=> runMotionNode(n, inp, ctx, onProgress)
+    },
+    animate2d: {
+      em:"🪼", title:"Animate 2D",
+      inputs:[{name:"image",type:"image"},{name:"background",type:"image"}],
+      outputs:[{name:"video",type:"video"}],
+      run:(n, inp, ctx, onProgress)=> runMotionNode(n, inp, ctx, onProgress)
     },
     vlettering: {
       em:"🎬", title:"Video lettering",
@@ -32128,6 +32282,9 @@ const PROMPT_CAPS = {
     image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
     edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
     inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+    motiondirector:"model prompt plan",
+    particles:"effect",
+    animate2d:"plan layout clip effect",
     game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
     model3d:"model prompt modelOpts",
     tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
@@ -32164,32 +32321,6 @@ const PROMPT_CAPS = {
     if(port==="runIf") return takesRunIf(n.type);
     if(typeof isSettingPort==="function" && isSettingPort(n.type, port)) return true;
     return Object.hasOwn(WIRE_INPUT_FIELDS, n.type) && WIRE_INPUT_FIELDS[n.type].split(" ").includes(port);
-  }
-  function invalidWireMessage(links, byId, ids){
-    if(!links?.length) return null;
-    const routed = new Set(links.filter(l=>l.to.port==="mode" || l.to.port==="url").map(l=>l.to.node));
-    for(const {from,to} of links){
-      const source = from.node!=null && byId(from.node);
-      const target = to.node!=null && byId(to.node);
-      // A dangling incoming wire belongs to its consumer. With no consumer,
-      // the source identifies its scope; a whole-workflow run checks all wires.
-      if(ids && !(target ? ids.has(to.node) : source && ids.has(from.node))) continue;
-      const src = from.node ?? "(missing)", dst = to.node ?? "(missing)";
-      if(!source) return 'Wire to node "' + dst + '" references missing source node "' + src + '". Reconnect or remove the wire.';
-      if(!target) return 'Wire from node "' + src + '" references missing target node "' + dst + '". Reconnect or remove the wire.';
-      if(Object.hasOwn(NODE_TYPES, source.type) && !declaresWireOutput(source, from.port, routed.has(source.id))){
-        const port = typeof from.port==="string" && from.port ? from.port : "(missing)";
-        return 'Node "' + src + '" has no output port "' + port + '". Reconnect its wire to node "' + dst + '".';
-      }
-      if(Object.hasOwn(NODE_TYPES, target.type) && !declaresWireInput(target, to.port)){
-        const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
-        return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
-      }
-      // A file is no prompt: sent as text it would be paid for as thousands of words.
-      if(source.type==="dupload" && from.port==="document" && to.port!=="document")
-        return 'Node "' + src + '" gives a document, and "' + to.port + '" of node "' + dst + '" takes none. Use its text output, or a "document" port.';
-    }
-    return null;
   }
   // Render 3D and Sprite stack render make a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
   // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
@@ -32281,7 +32412,7 @@ const PROMPT_CAPS = {
     return (/^(decide|compare)$/.test(n.type) && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
-    return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+    return /^(llm|game|draw2d|build3d|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
   }
   function graphNeedsNanoKey(graph){
     return ((graph && graph.nodes) || []).some(function(n){ return n && isPaidNanoType(n.type); });
@@ -32324,6 +32455,11 @@ const PROMPT_CAPS = {
     const byId = graph.byId;
     // What is wrong with a step that may not run is said when its turn comes: the run may do without it.
     const maybe = mayNotRun(graph.links, byId), sure = new Set([...ids].filter(id=> !maybe.has(id)));
+    if(graph.nodes.some(n=> (n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles") && sure.has(n.id))){
+      const stop = await (await loadMotion()).blocked(graph, sure, { loadMedia:motionMedia, loadPatchling:loadPatchlingPack, leftEmpty });
+      checkStopped();
+      if(stop) throw new Error(displayName(byId(stop.id)) + ": " + stop.message);
+    }
     if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
       const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
       const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
@@ -32503,6 +32639,7 @@ const PROMPT_CAPS = {
         // a wired field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode: path segments (/post) must ride inp for endpointResolveTarget
         // to join onto the typed host — twin of index.html runGroup (gallery $0 httpbingo echo).
+        if(n.type==="animate2d") inp.drawSheet = usesDrawSheet(id, activeLinks, byId);
         const fieldOverrides = Object.create(null), settings = {};
         for(const l of activeLinks){
           if(l.to.node!==id || t.inputs.some(p=>p.name===l.to.port)) continue;
@@ -32705,6 +32842,7 @@ const PROMPT_CAPS = {
     lettering: [{ f:"text", label:"Words", kind:"textarea" }],
     vlettering: [{ f:"text", label:"Words", kind:"textarea" }],
     game: [{ f:"prompt", label:"Game idea", kind:"textarea" }],
+    motiondirector: [{ f:"prompt", label:"How should it move?", kind:"textarea" }],
     draw2d: [{ f:"prompt", label:"Drawing", kind:"textarea" }],
     build3d: [{ f:"prompt", label:"3D model", kind:"textarea" }],
   };
@@ -32728,6 +32866,7 @@ const PROMPT_CAPS = {
     if(fed.type==="overlayvideo") return p==="top" ? "Video on top" : "Video below";
     if(n.type!=="upload") return null;
     if(p==="endframe") return "End frame";
+    if(p==="image" && fed.type==="animate2d") return "cutout or sheet";
     if(p==="background") return "Background";
     if(p==="keyframe") return "Keyframe";
     if(p==="material") return "Material";
@@ -32844,6 +32983,7 @@ const PROMPT_CAPS = {
     game:    [{ f:"model", label:"Model", kind:"model" },
               { f:"rounds", label:"Repairs at most", kind:"number", min:0, max:8, step:"1", def:"3" },
               { f:"reasoningEffort", label:"Reasoning effort", kind:"select", options:[["default","default"],["low","low"],["medium","medium"],["high","high"]], def:"default" }],
+    motiondirector: [{ f:"model", label:"Model", kind:"model" }],
     draw2d: [{ f:"model", label:"Model", kind:"model" },
               { f:"rounds", label:"Improvements at most", kind:"number", min:0, max:6, step:"1", def:"2" },
               { f:"reasoningEffort", label:"Reasoning effort", kind:"select", options:[["default","default"],["low","low"],["medium","medium"],["high","high"]], def:"low" }],
@@ -32965,6 +33105,23 @@ const PROMPT_CAPS = {
               { f:"duration", label:"Length (s)", kind:"number", min:1, max:180, step:"0.5", unless:"video" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material", cloth:true },
               { f:"backgroundColor", label:"Background color", kind:"color", def:"#101522", unless:"video background" }],
+    particles: [
+      { f:"effect", label:"Particles", kind:"select", options:[["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"]], def:"fireflies" },
+      { f:"density", label:"Density", kind:"select", options:[["light","Sparse"],["medium","Medium"],["dense","Dense"]], def:"medium" },
+      { f:"cycles", label:"Particle loops", kind:"number", min:1, max:4, step:"1", def:"1" },
+      { f:"seed", label:"Pattern seed", kind:"number", min:0, max:9999, step:"1", def:"1" },
+      { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
+      { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" }],
+    animate2d: [
+      { f:"path", label:"Path", kind:"select", options:[["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], def:"drift", unless:"plan", custom:f=>!String(f.plan||"").trim() },
+      { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" },
+      { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
+      { f:"backdrop", label:"Background", kind:"select", options:[["auto","Auto"],["sea","Sea"],["solid","Solid"]], def:"auto", unless:"background" },
+      { f:"color", label:"Background color", kind:"color", def:"#101522", unless:"background", when:["backdrop","solid"] },
+      { f:"effect", label:"Particles", kind:"select", options:[["plan","From plan"],["none","None"],["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"]], def:"plan" },
+      { f:"density", label:"Density", kind:"select", options:[["light","Sparse"],["medium","Medium"],["dense","Dense"]], def:"medium", when:["effect",true] },
+      { f:"cycles", label:"Particle loops", kind:"number", min:1, max:4, step:"1", def:"1", when:["effect",true] },
+      { f:"seed", label:"Pattern seed", kind:"number", min:0, max:9999, step:"1", def:"1", when:["effect",true] }],
     extractaudio:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" }],
     join:    [{ f:"sep", label:"Separator (use \\n for a line break)", kind:"text", def:" " }],
@@ -32996,7 +33153,7 @@ const PROMPT_CAPS = {
   };
   // node type -> NanoGPT catalog kind, used to populate the model-swap datalist
   const SETTING_MODEL_KIND = {
-    llm:"chat", game:"chat", draw2d:"chat", build3d:"chat", vision:"chat", decide:"decision", image:"image", edit:"image", inpaint:"image",
+    llm:"chat", game:"chat", motiondirector:"chat", draw2d:"chat", build3d:"chat", vision:"chat", decide:"decision", image:"image", edit:"image", inpaint:"image",
     tvideo:"video", ivideo:"video", vedit:"video", lipsync:"video",
     music:"audio", remix:"audio", tts:"audio", transcribe:"audio", cleanvoice:"audio", splitsong:"audio", videosound:"audio",
   };
@@ -34027,6 +34184,13 @@ const PROMPT_CAPS = {
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
       const row = document.getElementById("set_"+i).closest(".field");
+      if(it.node.type==="animate2d"){
+        const read = name=>wiredFieldValuePlay(it.node, name) ?? it.node.fields[name];
+        const active = motionParticlesActive(read("effect"), read("plan"));
+        if(field==="effect") return row.hidden = !active;
+        if(it.field==="color" && (!now || now==="auto"))
+          return row.hidden = active || !STATE.graph.links.some(l=>l.to.node===it.nodeId && l.to.port==="image");
+      }
       return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : (now ?? "")!==want);
     });
     const count = document.querySelector("#app-inputs .opt-count");
@@ -34141,6 +34305,9 @@ const PROMPT_CAPS = {
     composite: "puts pictures on top of each other or side by side",
     vlettering: "makes a video of moving words, alone or over a video or picture",
     game:   "builds a whole browser game from an idea, plays it and repairs it",
+    motiondirector: "edits a motion plan with one chat request",
+    particles: "makes a loop of moving lights on this device",
+    animate2d: "moves a cutout or sprite sheet along a path on this device",
     draw2d: "draws a picture or an animated sprite sheet as code",
     build3d:"builds an animated 3D model as code, or adds to one",
     ivideo: "animates a still image into a video",
@@ -37514,7 +37681,7 @@ function packLettering(source, fonts){
 }
 // vendor/media-tools goes into an app that uses it the same way.
 // The second line has the steps that only need it for a long sound (bytesToWavUrl).
-const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|overlayvideo|trim|extractaudio|transcribe|tts|"
+const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|overlayvideo|animate2d|particles|trim|extractaudio|transcribe|tts|"
   + "lipsync|remix|tvideo|ivideo|vedit|endpoint|videosound)$");
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
@@ -37551,6 +37718,13 @@ function packFilm(film, card, files){
   const inside = (source, end)=> "(()=>{\n" + source.replace(/^export \{[^}]*\};?\s*$/m, "").replace(/^export /gm, "").replace("import.meta.url", "document.baseURI") + "\n" + end + "\n})()";
   return "window.NoodleFilm = { ..." + inside(film, "Object.assign(packed, " + JSON.stringify(files) + ");\nreturn { film, ready, pagesFrom };") + ", ..." + inside(card, "return { run, blocked };") + " };";
 }
+// The app runs in a sandbox or from a file. Carry the same motion modules
+// as a plain script. The director's Patchling bundle only travels with a director.
+async function loadMotionPack(){
+  const parts = await Promise.all(["plan","director","sea","meadow","current","stars","particles","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
+  const plain = source=>source.replace(/^import .+;$/gm, "").replace(/^export \{.+;$/gm, "").replace(/^export /gm, "");
+  return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion };\n})();";
+}
 function packRotoscopePlayer(graph){
   const nodes = graph?.nodes || [];
   const render3d = nodes.some(n=>n?.type==="render3d");
@@ -37561,7 +37735,8 @@ function packRotoscopePlayer(graph){
   if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack());
   if(nodes.some(n=>n?.type==="vlettering")) parts.push(loadFilmPack(graph));
   if(nodes.some(n=>MEDIA_TOOL_STEPS.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/media-tools.mjs").then(packMediaTools));
-  if(nodes.some(n=>/^(game|draw2d|build3d)$/.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/patchling-app.js"));
+  if(nodes.some(n=>n?.type==="animate2d" || n?.type==="motiondirector" || n?.type==="particles")) parts.push(loadMotionPack());
+  if(nodes.some(n=>/^(game|draw2d|build3d|motiondirector)$/.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/patchling-app.js"));
   if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
@@ -40674,7 +40849,9 @@ async function renderAgentPop(initial=false){
   try{
     const graph = shareableGraph(APP_STATE.graph);
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(graph));
-    const inputs = needs.blocked ? null : agentInputFlags(graph);
+    // The CLI can inspect browser workflows but cannot yet run these steps.
+    const browserMotion = graph.nodes.some(n=>n.type==="animate2d" || n.type==="motiondirector" || n.type==="particles");
+    const inputs = needs.blocked || browserMotion ? null : agentInputFlags(graph);
     const video = graph.nodes.some(n=>["tvideo","ivideo","vedit","lipsync"].includes(n.type));
     const render = graph.nodes.some(n=>n.type==="render3d");
     // npm 0.15.2 can silently drop a sprite animation, later frames and
@@ -40716,7 +40893,8 @@ async function renderAgentPop(initial=false){
       if(inputs.files) notes.push(tB("Replace the names after @ with paths to your files."));
       if(inputs.text) notes.push(tB("Replace YOUR_TEXT with your input."));
     }
-    if(!inputs) notes.push(tB("Open the workflow in the editor to review these steps."));
+    if(browserMotion) notes.push(tB("Run these animation steps in the browser."));
+    else if(!inputs) notes.push(tB("Open the workflow in the editor to review these steps."));
     notes.push(tB("Copy includes the full link with saved prompts and settings. Review them before sharing."));
     hint.textContent = notes.join("\n");
     $("agentmedia").hidden = !pinned;

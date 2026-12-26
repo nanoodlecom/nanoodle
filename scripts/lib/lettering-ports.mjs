@@ -27,6 +27,9 @@ export const letteringPorts = [
   { type: "composite", port: "image2", fields: { layout: "layer", scale: "60" }, also: { image: "image" }, pixels: true, free: true },
   { type: "mask", port: "image", fields: { from: "brightness" }, pixels: true, free: true },
   { type: "lettering", port: "background", fields: { text: "Hill" }, pixels: true, free: true },
+  { type: "particles", port: "background", fields: { duration: "1", aspect: "1:1" }, pixels: true, free: true },
+  { type: "animate2d", port: "image", fields: { duration: "1", aspect: "1:1" }, pixels: true, free: true },
+  { type: "animate2d", port: "background", fields: { duration: "1", aspect: "1:1" }, pixels: true, free: true },
   { type: "vlettering", port: "background", fields: { text: "Hill", duration: "1", aspect: "1:1" }, pixels: true, free: true },
   { type: "vlettering", port: "material", fields: { text: "Hill", duration: "1", aspect: "1:1" }, pixels: true, free: true },
 ];
