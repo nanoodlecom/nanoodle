@@ -16947,6 +16947,7 @@ window.NoodleApp = (function () {
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":{es:"NanoGPT no puede abrir {link}. Haz que tu servidor devuelva el archivo o permite que esta página lo lea (CORS).",fr:"NanoGPT ne peut pas ouvrir {link}. Faites renvoyer le fichier lui-même par votre serveur, ou autorisez cette page à le lire (CORS).",de:"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",pt:"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",ja:"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。"},
   "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":{es:"No se pudo descargar el archivo de {host} (error {status}). Puede que el enlace haya caducado: vuelve a ejecutar el paso que lo creó.",fr:"Impossible de télécharger le fichier depuis {host} (erreur {status}). Le lien a peut-être expiré : relancez l’étape qui l’a créé.",de:"Die Datei von {host} konnte nicht geladen werden (Fehler {status}). Vielleicht ist der Link abgelaufen: Führe den Schritt, der sie erstellt hat, noch einmal aus.",pt:"Não foi possível baixar o arquivo de {host} (erro {status}). O link pode ter expirado: execute de novo a etapa que o criou.",ja:"{host}からファイルをダウンロードできませんでした（エラー{status}）。リンクの期限が切れた可能性があります。ファイルを作ったステップをもう一度実行してください。"},
   "{model} can’t see pictures. Pick another model.":{es:"{model} no puede ver imágenes. Elige otro modelo.",fr:"{model} ne peut pas voir les images. Choisissez un autre modèle.",de:"{model} kann keine Bilder sehen. Wähle ein anderes Modell.",pt:"{model} não consegue ver imagens. Escolha outro modelo.",ja:"{model}は画像を見られません。別のモデルを選んでください。"},
+  "skipped — {name} can’t run":{es:"omitido: {name} no puede ejecutarse",fr:"ignoré : {name} ne peut pas s’exécuter",de:"übersprungen: {name} kann nicht laufen",pt:"ignorado: {name} não pode ser executado",ja:"スキップ：{name} を実行できません"},
   "skipped — upstream failed":{es:"omitido — falló el paso anterior",fr:"ignoré — l’étape précédente a échoué",de:"übersprungen — vorheriger Schritt fehlgeschlagen",pt:"ignorado — etapa anterior falhou",ja:"スキップ — 上流が失敗"},
   "included":{es:"incluido",fr:"inclus",de:"inbegriffen",pt:"incluído",ja:"含まれる"},
   "reused fixed-seed result — no charge":{es:"resultado con semilla fija reutilizado — sin coste",fr:"résultat à graine fixe réutilisé — sans frais",de:"wiederverwendetes Ergebnis mit fester Seed — kostenlos",pt:"resultado de seed fixa reutilizado — sem cobrança",ja:"固定シードの結果を再利用 — 課金なし"},
@@ -18179,21 +18180,19 @@ window.NoodleApp = (function () {
     lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
     decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
   };
-  // Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". Asked before anything is paid. A card
-  // with no wires at all is left to its own turn: no other step is paid for its sake. So is one whose only wire comes from an optional input that
-  // was left empty: the rest of the app can still be worth running.
+  // Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". For leftOut.
   function missingInput(n, links, byId){
-    if(!links.some(l=> l.to.node===n.id || l.from.node===n.id) || optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick") return "";
+    if(optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick" || n.type==="split" && n.fields.missing==="empty") return "";
     const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> String(n.fields[key] ?? "").trim())
-      && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+      && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
     if(lacks) return t(lacks[2]);
     // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
     const link = (text)=>{ if(/^(data|blob):/i.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
     const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
     return words ? t("Use a full link that starts with https://.") : "";
   }
-  // An Avatar whose model wants a portrait (needed), with its sound connected and no picture.
-  const noPortrait = (n, needed, links)=> n.type==="lipsync" && !!needed && links.some(l=> l.to.node===n.id) && !links.some(l=> l.to.node===n.id && l.to.port==="image");
+  // An Avatar without a picture, whose model wants a portrait (needed).
+  const noPortrait = (n, needed, links, byId)=> n.type==="lipsync" && !!needed && !links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node)));
   // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
   function overlayProblem(n, links, byId){
     const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
@@ -18664,6 +18663,28 @@ window.NoodleApp = (function () {
     }
     return maybe;
   }
+  // ---------- what a run leaves out ----------
+  // The steps that need not wait for their turn: each one that can't run (problems: id → why), and the paid steps whose result would go to
+  // such steps alone. The rest of the run goes on. sure: the steps that will certainly be reached. asked: those the user pressed Play on.
+  // paid(id): whether running it now costs money. Returns id → { problem } or, for a step that would be paid for nothing, { behind }.
+  function leftOut(ids, sure, asked, links, problems, paid){
+    const out = new Map([...problems].map(([id, problem])=> [id, { problem }])), dead = new Map([...problems.keys()].map(id=> [id, id])), idle = new Map();
+    for(let more = dead.size>0; more;){   // what comes after a step that can't run is passed over too
+      more = false;
+      for(const l of links) if(sure.has(l.to.node) && dead.has(l.from.node) && !dead.has(l.to.node)){ dead.set(l.to.node, dead.get(l.from.node)); more = true; }
+    }
+    for(let more = dead.size>0; more;){
+      more = false;
+      for(const id of ids) if(!dead.has(id) && !idle.has(id) && !asked.has(id)){
+        const next = links.filter(l=> l.from.node===id && ids.has(l.to.node)).map(l=> dead.get(l.to.node) || idle.get(l.to.node));
+        if(next.length && next.every(Boolean)){ idle.set(id, next[0]); more = true; }
+      }
+    }
+    for(const [id, behind] of idle) if(paid(id)) out.set(id, { behind });
+    return out;
+  }
+  const behindText = (name)=> t("skipped — {name} can’t run").replace("{name}", ()=> name);
+
   // ---------- Compare ----------
   // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
   // does from a Decide.
@@ -24155,8 +24176,8 @@ const PROMPT_CAPS = {
     }
     checkStopped();
     const fileProblem = (id)=>{
-      const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node)), lacks = missingInput(n, links, byId);
-      return lacks ? displayName(n) + ": " + lacks : documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshProblem(n, links, byId);
+      const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node));
+      return documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshProblem(n, links, byId);
     };
     for(const id of sure){
       const problem = fileProblem(id);
@@ -24179,11 +24200,18 @@ const PROMPT_CAPS = {
     const r = topoOrder(graph, ids);
     const credential = currentCredential();
     const {cache:RUN_CACHE, work:NODE_WORK} = accountRunState(credential);
-    for(const id of sure){   // a step that can only stop at a retired model must not have the steps before it paid. One that still has its result may use it again, and a card without wires holds up no other step.
-      const n = byId(id), model = n && !RUN_CACHE.has(id) && !outputOwners.has(n) && graph.links.some(l=> l.to.node===id || l.from.node===id) && await plannedModel(graph, n);
-      if(model) await assertModelAvailable({ ...n, fields:{ ...n.fields, model } });
+    // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
+    const asked = new Set(opts.seeds || []), kept = (id)=> RUN_CACHE.has(id) || opts.seeds?.length>0 && !asked.has(id) && outputOwners.has(byId(id)), problems = new Map();
+    for(const id of sure){
+      const n = byId(id); if(!n) continue;
+      let problem = missingInput(n, graph.links, byId);
+      const model = !problem && SETTING_MODEL_KIND[n.type] && await plannedModel(graph, n);
+      if(model && n.type==="lipsync"){ let m = null; try{ m = await rawCatItem("video", model); }catch(e){} if(noPortrait(n, m?.capabilities?.image_to_video, graph.links, byId)) problem = t(NO_PICTURE[2]); }
+      if(model && !problem && !kept(id)) try{ await assertModelAvailable({ ...n, fields:{ ...n.fields, model } }); }catch(e){ problem = e.message; }
+      if(problem) problems.set(id, problem);
     }
     checkStopped();
+    const left = problems.size ? leftOut(ids, sure, asked, graph.links, problems, id=> isPaidNanoType(byId(id).type) && !kept(id)) : new Map();
     const branches = planRoutes(graph.links, r.order, byId);
     if(opts.onStart) opts.onStart(r.order.slice(), r.cyclic.slice());
     r.cyclic.forEach(id=> onStatus && onStatus(id, "error", "cycle detected"));
@@ -24212,6 +24240,8 @@ const PROMPT_CAPS = {
     for(const id of r.order){                           // topo order → every dep's promise exists before we read it
       const deps = depsOf(id);
       done[id] = (async ()=>{
+        const why = left.get(id);
+        if(why){ failed.add(id); if(why.problem) nodeErrors++; onStatus && onStatus(id, why.problem ? "error" : "skip", why.problem || behindText(displayName(byId(why.behind)))); return; }
         await Promise.all(deps.map(d=> done[d]));        // wait on this node's inputs only, not the whole lane
         checkStopped();                                 // Stop pressed — don't start dependent steps
         const n = byId(id); if(!n) return;
@@ -25049,7 +25079,6 @@ const PROMPT_CAPS = {
     }
     const need = lackedInput({ needs:kind==="video" ? videoNeeds(m) : kind==="image" ? imageNeeds(m) : [] }, { image:"gen", edit:"edit", tvideo:"t2v", ivideo:"i2v", vedit:"v2v" }[n.type]);
     if(need && need!=="quote") return named(lackedText(need, NODE_TYPES[Object.keys(NODE_TYPES).find(type=> SETTING_MODEL_KIND[type]===kind && modelSuits(type, m))]?.title));
-    if(noPortrait(n, m.capabilities?.image_to_video, links)) return named(t(NO_PICTURE[2]));
     const roles = n.type==="edit" && IMG_INPUT_ROLES[m.id];
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));

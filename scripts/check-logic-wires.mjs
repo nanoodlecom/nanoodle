@@ -151,17 +151,21 @@ const CASES = [
   ["and stops where that Text stays blank",
     REWORD(""), "v", (_, n, got) => n === 0 && got.status === "error" && /no edit instruction/.test(got.note)],
   ...[["an Edit without a picture", graph([llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "w.text > v.prompt"), /Connect a picture/],
-    ["an empty Image input", graph([node("u", "upload"), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), /no image/],
+    ["an Edit behind an optional Image input that was left empty", graph([node("u", "upload", { optional: true }), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), /Connect a picture/],
+    ["an Avatar without a picture", graph([node("w", "tts", { model: "t/voice", prompt: "hello" }), node("v", "lipsync", { model: "t/video" })], "w.audio > v.audio"), /Connect a picture/],
+    ["an Edit behind an empty Image input", graph([node("u", "upload"), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), /upstream failed/],
     ["an Edit whose picture is a text that is no address", graph([node("t", "text", { text: "https://[bad" }), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "t.text > v.image", "w.text > v.prompt"), /Use a full link/],
     ["a Decide that has one picture to pick from", graph([pic, llm("w", { prompt: "first" }), node("v", "decide", { model: "t/decide", mode: "pick" })], "pic.image > v.img1", "w.text > v.text"), /at least two pictures/],
     ["a retired model", graph([llm("w", { prompt: "first" }), node("v", "image", { model: "t/gone" })], "w.text > v.prompt"), /no longer available/],
     ["Clean voice after a Speech that goes in parts", graph([node("t", "text", { text: "One sentence that is long enough. And one more that is long too." }), node("s", "tts", { model: "t/brief" }), node("v", "cleanvoice")], "t.text > s.text", "s.audio > v.audio"), /needs a hosted file/],
     ["the same with the text typed on the Speech step", graph([node("s", "tts", { model: "t/brief", prompt: "One sentence that is long enough. And one more that is long too." }), node("v", "cleanvoice")], "s.audio > v.audio"), /needs a hosted file/],
-  ].map(([what, g, says]) => ["nothing is paid for the steps before " + what, g, "v", (_, n, got) => n === 0 && got.status === "error" && says.test(got.note)]),
+  ].map(([what, g, says]) => ["nothing is paid for the steps before " + what, g, "v", (_, n, got) => n === 0 && /^(error|skip)$/.test(got.status) && says.test(got.note)]),
   ["a Speech in one piece can still have a link",
     graph([node("s", "tts", { model: "t/brief", prompt: "One sentence." }), node("v", "cleanvoice", { model: "elevenlabs/audio-isolation" })], "s.audio > v.audio"), "v", (p, n) => n === 2 && p[0].model === "t/brief"],
-  ["an optional Image input left empty stops the Edit behind it at its own turn only",
-    graph([node("u", "upload", { optional: true }), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), "v", (_, n, got) => n === 1 && got.status === "error" && /no image/.test(got.note)],
+  ["the rest of the run goes on beside a step that can't run",
+    graph([llm("w", { prompt: "first" }), node("x", "image", { model: "t/gone" }), node("e", "edit", { model: "t/edit" }), node("y", "image", { model: "t/image" }), node("v", "join")], "w.text > x.prompt", "w.text > y.prompt", "w.text > e.prompt", "w.text > v.a"), "", (p, n, got) => n === 2 && p[1].model === "t/image" && got.all.x[0] === "error" && got.all.e[0] === "error" && got.all.y[0] === "done" && got.all.v[0] === "done"],
+  ["and only what works for that step alone is passed over, and says why",
+    graph([llm("w", { prompt: "first" }), node("j", "join"), node("x", "image", { model: "t/gone" }), llm("v", { prompt: "second" })], "w.text > j.a", "j.text > x.prompt", "v.text > j.b"), "", (_, n, got) => n === 0 && got.all.x[0] === "error" && ["w", "v"].every((id) => got.all[id][0] === "skip" && /can’t run/.test(got.all[id][1])) && got.all.j[0] === "skip"],
   ["a wired model is sent only the options it has",
     graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
   ["an effort it doesn't list is left to the model",
@@ -241,14 +245,15 @@ function stub() {
   window.byLibrary = 0;
   window.useLibrary = () => { const R = window.NanoodleEngine.RUNNERS; for (const k of Object.keys(R)) { const f = R[k]; R[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } localStorage.removeItem("njs_engine"); };
   // Both return the requests and, for the step that was run, its status and its error text.
-  const taken = (status, note, out = {}) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), reads: window.reads.splice(0), asked: window.asked.splice(0), status, note, out });
+  const taken = window.taken = (status, note, out = {}, all) => JSON.stringify({ posts: window.posts.splice(0), own: window.own.splice(0), reads: window.reads.splice(0), asked: window.asked.splice(0), status, note, out, all });
   window.inEditor = async (g, id) => {
-    applyGraphData(structuredClone(g)); await runGroup([id]);
+    applyGraphData(structuredClone(g)); await runGroup(id ? [id] : g.nodes.map((n) => n.id).filter((n) => !g.links.some((l) => l.from.node === n)));   // "" runs it all, as the Run button does
+    if (!id) return taken("", "", {}, Object.fromEntries(graph.nodes.map((n) => [n.id, [n.el.dataset.status, n.el.querySelector(".result").textContent]])));
     const el = byId(id).el; return taken(el.dataset.status, el.querySelector(".result").textContent, byId(id).out);
   };
   window.inPlayer = async (g, id) => {
-    const seen = {}, live = NoodleApp.materialize(structuredClone(g)); await NoodleApp.runGraph(live, { seeds: [id], onStatus: (n, status, note) => { seen[n] = [status, note]; } }).catch((e) => { seen[id] = ["error", e.message]; });   // refused before anything ran
-    return taken(...seen[id], live.byId(id).out);
+    const seen = {}, live = NoodleApp.materialize(structuredClone(g)); await NoodleApp.runGraph(live, { ...(id ? { seeds: [id] } : {}), onStatus: (n, status, note) => { seen[n] = [status, note]; } }).catch((e) => { seen[id] = ["error", e.message]; });   // refused before anything ran
+    return id ? taken(...seen[id], live.byId(id).out) : taken("", "", {}, seen);
   };
 }
 
@@ -269,8 +274,9 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await everyRun("editor", "inEditor");
 
   // A result that is there is used again, so its step may keep a model that is gone.
-  ok(await run(`(() => { const n = { id: "x", type: "image", fields: { model: "t/gone" } }, wire = [{ from: { node: "x", port: "image" }, to: { node: "y", port: "image" } }];
-    return retiredModel(n, wire) && !retiredModel({ ...n, out: { image: "data:," } }, wire) && !retiredModel(n, []); })()`), "a retired model stops the run beforehand only where its step holds up another and has no result");
+  const again = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph([node("x", "image", { model: "t/image", prompt: "a set" }), node("v", "resize", { width: 4 })], "x.image > v.image"))}); await runGroup(["v"]);
+    const list = catalogs.image; catalogs.image = list.filter((m) => m.id !== "t/image"); await runGroup(["v"]); catalogs.image = list; return taken(byId("v").el.dataset.status, byId("x").el.dataset.status); })()`));
+  ok(again.posts.length === 1 && again.status === "done" && again.note === "done", "a step whose model is gone still hands on the result it has: " + JSON.stringify(again).slice(0, 300));
 
   // The card: a typed prompt stays in view while the wire only decides whether the step runs.
   const card = async (g, id) => { await run(`applyGraphData(${JSON.stringify(g)}), 0`); return JSON.parse(await run(`(() => { const w = byId("${id}").el.querySelector('textarea[data-f="prompt"]').parentElement, box = w.querySelector("textarea"), chip = w.querySelector(".wire-chip");

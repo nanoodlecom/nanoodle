@@ -29,14 +29,14 @@ for (const [type, port] of [["text","obsoletePort"], ["text","constructor"], ["c
 }
 
 app.NODE_TYPES.render3d.run = async () => ({image:"still-only"});
-const optional = app.materialize({nodes:[node("source","render3d",{mode:"image"}), target],
-  links:[wire("source","video","paid","video")]});
+const optional = app.materialize({nodes:[node("file","text",{text:"a file"}), node("source","render3d",{mode:"image"}), target],
+  links:[wire("file","text","source","model"), wire("source","video","paid","video")]});
 calls.length = 0;
 // A chat about a video that isn't there would be paid for nothing, so the step stops and says what to change.
 let why = "";
 assert.equal((await app.runGraph(optional, {onStatus:(id, _kind, message)=>{ if(id==="paid" && message) why = message; }})).nodeErrors, 1);
 assert.match(why, /Render 3D is set to Still image/);
-assert.deepEqual(calls, [], "nothing is sent without the wired video");
+assert.deepEqual(calls.filter((c)=> c.body), [], "nothing is sent without the wired video");   // the model list is only read
 
 app.NODE_TYPES.vframes.run = async n => {
   assert.equal(n.fields.frames, 48, "a valid wire still raises the authored frame count");
@@ -46,17 +46,21 @@ app.NODE_TYPES.endpoint.run = async () => ({video:"routed-video"});
 app.NODE_TYPES.inpaint.run = async () => ({layers:"layer-value", images:"variation-value"});
 app.NODE_TYPES.tts.run = async () => ({audio:"legacy-audio"});
 const tests = [
-  {source:node("source","vframes",{frames:1}), port:"frame48", out:"frame-value"},
+  {source:node("source","vframes",{frames:1}), needs:"video", port:"frame48", out:"frame-value"},
   {source:node("source","endpoint",{mode:"chat", url:"video: https://fixture.invalid/render"}), port:"video", out:"routed-video"},
   {source:node("source","endpoint",{mode:"chat"}), port:"video", out:"routed-video",
     route:wire("route","text","source","url")},
-  {source:node("source","inpaint"), port:"layers", out:"layer-value"},
-  {source:node("source","inpaint"), port:"images", out:"variation-value"},
+  {source:node("source","inpaint"), needs:"image", port:"layers", out:"layer-value"},
+  {source:node("source","inpaint"), needs:"image", port:"images", out:"variation-value"},
   {source:node("source","audio"), port:"audio", out:"legacy-audio"},
 ];
-for (const {source, port, out, route} of tests) {
+for (const {source, needs, port, out, route} of tests) {
   const nodes = [source, node("sink","join")];
   const links = [wire("source",port,"sink","a")];
+  if (needs) {
+    nodes.push(node("file","text",{text:"https://fixture.invalid/file"}));
+    links.push(wire("file","text","source",needs));
+  }
   if (route) {
     nodes.push(node("route","text",{text:"video: /render"}));
     links.push(route);

@@ -71,8 +71,8 @@ assert.equal(statuses.get("paid").kind, "skip", "a closed legacy gate wins over 
 assert.deepEqual(posts(), []);
 
 app.NODE_TYPES.render3d.run = async()=>({image:"only a still"});
-const fallback = await attempt([node("render","render3d"),text("a","present value"),node("join","join")],
-  [wire("render","video","join","a"),wire("a","text","join","a")]);
+const fallback = await attempt([text("file","a file"),node("render","render3d"),text("a","present value"),node("join","join")],
+  [wire("file","text","render","model"),wire("render","video","join","a"),wire("a","text","join","a")]);
 assert.equal(fallback.report.nodeErrors, 0);
 assert.equal(fallback.graph.byId("join").out.text, "present value");
 

@@ -76,6 +76,7 @@ I18N.ja = {
   "no":"いいえ",
   "skipped — “run only if” said no":"スキップ：実行の条件を満たしていません",
   "skipped — branch not selected":"スキップ：この分岐は選ばれませんでした",
+  "skipped — {name} can’t run":"スキップ：{name} を実行できません",
   "Split text":"テキストを分割",
   "Take fields from a JSON answer, or lines from a list":"JSON回答の項目やリストの行を取り出す",
   "json field pick extract parse key value list line item separate select":"json 項目 選ぶ 抽出 キー 値 リスト 行 分ける 選択",

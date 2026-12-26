@@ -238,7 +238,7 @@ async function browser() {
       ["stills", "vframes", { frames: 1 }, { video: "hidden" }], ["joined", "combine", {}, { vid1: "hidden", vid2: "clip" }], ["resized", "resize", { mode: "fit", width: 9, height: 9 }, { image: "picture" }],
       ["watched", "llm", { model: "t/eyes", prompt: "watched" }, { video: "big" }], ["silent", "extractaudio", { start: 0, length: "" }, { video: "big" }],
       ["heardfar", "llm", { model: "t/chat", prompt: "heardfar" }, { audio: "blocked" }],
-      ["render", "render3d", { mode: "image" }, {}], ["used", "llm", { model: "t/eyes", prompt: "used" }, { video: "render:video" }],
+      ["render", "render3d", { mode: "image" }, { model: "picture" }], ["used", "llm", { model: "t/eyes", prompt: "used" }, { video: "render:video" }],
       ["both", "llm", { model: "t/eyes", prompt: "both" }, { img1: "render:image", video: "render:video" }],
       // A voice to copy: sent whole, cut from a minute, recorded as WebM, trimmed, none, and by link for models that open it themselves.
       ...[["mine", "stereo"], ["minute1", "minute"], ["memo", "memo"], ["bit", "cut:audio"], ["preset", ""]].map(([id, audio]) => [id, "tts", { model: "voxtral-mini-tts-3-0", voice: "amy", prompt: id }, audio ? { audio } : {}]),

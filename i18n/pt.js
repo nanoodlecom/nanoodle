@@ -76,6 +76,7 @@ I18N.pt = {
   "no":"não",
   "skipped — “run only if” said no":"ignorado: “executar só se” não se cumpriu",
   "skipped — branch not selected":"ignorado: este ramo não foi escolhido",
+  "skipped — {name} can’t run":"ignorado: {name} não pode ser executado",
   "Split text":"Dividir texto",
   "Take fields from a JSON answer, or lines from a list":"Pega campos de uma resposta JSON ou linhas de uma lista",
   "json field pick extract parse key value list line item separate select":"json campo escolher extrair analisar chave valor lista linha item separar selecionar",

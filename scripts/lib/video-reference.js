@@ -627,21 +627,19 @@ const STEP_NEEDS = {
   lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
   decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
 };
-// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". Asked before anything is paid. A card
-// with no wires at all is left to its own turn: no other step is paid for its sake. So is one whose only wire comes from an optional input that
-// was left empty: the rest of the app can still be worth running.
+// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". For leftOut.
 function missingInput(n, links, byId){
-  if(!links.some(l=> l.to.node===n.id || l.from.node===n.id) || optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick") return "";
+  if(optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick" || n.type==="split" && n.fields.missing==="empty") return "";
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> String(n.fields[key] ?? "").trim())
-    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(lacks[2]);
   // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
   const link = (text)=>{ if(/^(data|blob):/i.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
   const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
   return words ? t("Use a full link that starts with https://.") : "";
 }
-// An Avatar whose model wants a portrait (needed), with its sound connected and no picture.
-const noPortrait = (n, needed, links)=> n.type==="lipsync" && !!needed && links.some(l=> l.to.node===n.id) && !links.some(l=> l.to.node===n.id && l.to.port==="image");
+// An Avatar without a picture, whose model wants a portrait (needed).
+const noPortrait = (n, needed, links, byId)=> n.type==="lipsync" && !!needed && !links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node)));
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
 function overlayProblem(n, links, byId){
   const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));

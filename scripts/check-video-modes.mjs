@@ -184,7 +184,7 @@ for (const library of [false, true]) {
   const hidden = (graph) => app.terminalCant(graph.nodes[0], graph), named = (model, options) => { const g = graphOf("lipsync", model, ["words > model"]); g.nodes[1].fields = { options }; return g; };
   same(await Promise.all([graphOf("lipsync", "happy-wan", []), graphOf("lipsync", "longcat", []), named("longcat", "longcat\nhappy-wan"), named("longcat", "longcat"), graphOf("tvideo", "kling-turbo", ["shots > multi_prompt"]), graphOf("tvideo", "kling-v30", ["shots > multi_prompt"])].map(hidden)),
     [true, false, true, false, true, false], "no command for the terminal where its runners would ask for another clip");
-  await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "no audio");
+  await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "Connect at least one sound.");
   await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
   await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");
   await sends("new lips for a clip", ["vedit", "p-video-2-pro", ["clip > video", "voice > audio"], { duration: "10", resolution: "480p", ...DUB }],

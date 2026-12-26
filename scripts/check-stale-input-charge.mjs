@@ -109,7 +109,7 @@ function bindWorld(world, opts = {}) {
   world.runLockCount = runLockCount;
   world.liveAborts = liveAborts;
   const ctx = {
-    ensureAuth: () => true,
+    ensureAuth: () => true, optNode: (n) => n.fields?.optional === true, modelDrifted: () => false,
     getKey: () => (opts.signedOut ? null : "k"),          // signed out → runGroup must fall back to DEMO_CTX
     DEMO_CTX: { demo: true },
     openDemoPop: (mode) => { world.demoPopOpened = true; world.demoPopMode = mode; },

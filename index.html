@@ -3694,10 +3694,6 @@ function imageDefaultOk(x){
 // A saved/shared graph's fields.model can name a model NanoGPT has since renamed or retired.
 // True only when the catalog for that kind is actually LOADED (non-empty) yet the id is absent —
 // so an offline / not-yet-fetched catalog (or an empty node) never false-flags a valid typed-in id.
-const RETIRED_MODEL = "this model is no longer available on NanoGPT — click the node’s model name to pick another";
-// Whether this step can only stop at such a model, so that the steps before it must not be paid. One that still has its result may use it
-// again, and a card without wires holds up no other step.
-const retiredModel = (n, links)=> modelDrifted(n) && !(n.out && Object.keys(n.out).length) && links.some(l=> l.to.node===n.id || l.from.node===n.id);
 function modelDrifted(n){
   const t = NODE_TYPES[n.type]; if(!t.modelKind || !n.fields.model) return false;
   const list = catalogs[t.modelKind];
@@ -7463,21 +7459,19 @@ const STEP_NEEDS = {
   lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
   decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
 };
-// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". Asked before anything is paid. A card
-// with no wires at all is left to its own turn: no other step is paid for its sake. So is one whose only wire comes from an optional input that
-// was left empty: the rest of the app can still be worth running.
+// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". For leftOut.
 function missingInput(n, links, byId){
-  if(!links.some(l=> l.to.node===n.id || l.from.node===n.id) || optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick") return "";
+  if(optNode(n) || n.type==="decide" && decideMode(n.fields)!=="pick" || n.type==="split" && n.fields.missing==="empty") return "";
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> String(n.fields[key] ?? "").trim())
-    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(lacks[2]);
   // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
   const link = (text)=>{ if(/^(data|blob):/i.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
   const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
   return words ? t("Use a full link that starts with https://.") : "";
 }
-// An Avatar whose model wants a portrait (needed), with its sound connected and no picture.
-const noPortrait = (n, needed, links)=> n.type==="lipsync" && !!needed && links.some(l=> l.to.node===n.id) && !links.some(l=> l.to.node===n.id && l.to.port==="image");
+// An Avatar without a picture, whose model wants a portrait (needed).
+const noPortrait = (n, needed, links, byId)=> n.type==="lipsync" && !!needed && !links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node)));
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
 function overlayProblem(n, links, byId){
   const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
@@ -7948,6 +7942,28 @@ function mayNotRun(links, find){
   }
   return maybe;
 }
+// ---------- what a run leaves out ----------
+// The steps that need not wait for their turn: each one that can't run (problems: id → why), and the paid steps whose result would go to
+// such steps alone. The rest of the run goes on. sure: the steps that will certainly be reached. asked: those the user pressed Play on.
+// paid(id): whether running it now costs money. Returns id → { problem } or, for a step that would be paid for nothing, { behind }.
+function leftOut(ids, sure, asked, links, problems, paid){
+  const out = new Map([...problems].map(([id, problem])=> [id, { problem }])), dead = new Map([...problems.keys()].map(id=> [id, id])), idle = new Map();
+  for(let more = dead.size>0; more;){   // what comes after a step that can't run is passed over too
+    more = false;
+    for(const l of links) if(sure.has(l.to.node) && dead.has(l.from.node) && !dead.has(l.to.node)){ dead.set(l.to.node, dead.get(l.from.node)); more = true; }
+  }
+  for(let more = dead.size>0; more;){
+    more = false;
+    for(const id of ids) if(!dead.has(id) && !idle.has(id) && !asked.has(id)){
+      const next = links.filter(l=> l.from.node===id && ids.has(l.to.node)).map(l=> dead.get(l.to.node) || idle.get(l.to.node));
+      if(next.length && next.every(Boolean)){ idle.set(id, next[0]); more = true; }
+    }
+  }
+  for(const [id, behind] of idle) if(paid(id)) out.set(id, { behind });
+  return out;
+}
+const behindText = (name)=> t("skipped — {name} can’t run").replace("{name}", ()=> name);
+
 // ---------- Compare ----------
 // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
 // does from a Decide.
@@ -9837,7 +9853,7 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
   if(ctx && typeof DEMO_CTX!=="undefined" && ctx===DEMO_CTX) return n.fields.model;
   // Run preflight: a drifted (renamed/retired) model id must never reach a paid sender —
   // block the node here, before any request, so there's no opaque 4xx and no charge on a dead id.
-  if(modelDrifted(n)) throw new Error(t(RETIRED_MODEL));
+  if(modelDrifted(n)) throw new Error(t("this model is no longer available on NanoGPT — click the node’s model name to pick another"));
   return n.fields.model; };
 /* Author-set required/optional on input nodes. Saved as fields.optional (rides the normal
    fields serialization → save files, share links, exported apps, nanoodle-js, MCP). An
@@ -12368,7 +12384,6 @@ function missingVideoInput(n, all = graph.links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
     if(src && src.type==="text" && !all.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
   }
-  if(noPortrait(n, it.i2v, all)) return liveNodeLabel(n).name + ": " + t(NO_PICTURE[2]);
   return videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(links.map(l=> [l.to.port, true])), liveNodeLabel(n).name, modelLabel(n), n.fields);
 }
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
@@ -18909,8 +18924,8 @@ async function runGroup(seedIds, ctx){
     return;
   }
   const fileProblem = (id)=>{
-    const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node)), lacks = typeof missingInput==="function" && missingInput(n, links, byId);
-    return lacks ? liveNodeLabel(n).name + ": " + lacks : typeof documentProblem!=="function" ? "" : documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshLinkProblem(n, links, byId) || meshProblem(n, links, byId);
+    const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node));
+    return typeof documentProblem!=="function" ? "" : documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshLinkProblem(n, links, byId) || meshProblem(n, links, byId);
   };
   for(const id of sure){
     const problem = fileProblem(id);
@@ -18919,7 +18934,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof stepProblem==="function" ? sure : []){
-    const n = byId(id), card = plannedModel(n), missing = stepProblem(n, card) || (!ctx.demo && card && retiredModel(card, graph.links) ? liveNodeLabel(n).name + ": " + t(RETIRED_MODEL) : "");
+    const missing = stepProblem(byId(id), plannedModel(byId(id)));
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;
@@ -18977,6 +18992,15 @@ async function runGroup(seedIds, ctx){
       const n = byId(id);
       if(order.includes(id) && n?.el){ n.el.dataset.status="idle"; delete n._runT0; delete n._runMsg; delete n._pollMeta; }
     });
+    // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
+    const kept = (n)=> !!n.out && Object.keys(n.out).length>0, problems = new Map();
+    for(const id of typeof leftOut==="function" ? sure : []){
+      const n = byId(id), card = plannedModel(n), it = card && n.type==="lipsync" && catItem("video", card.fields.model);
+      const problem = missingInput(n, graph.links, byId) || (it && noPortrait(n, it.i2v, graph.links, byId) ? t(NO_PICTURE[2]) : "")
+        || (!ctx.demo && card && modelDrifted(card) && !kept(n) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
+      if(problem) problems.set(id, problem);
+    }
+    const left = problems.size ? leftOut(ids, sure, seedSet, graph.links, problems, id=> isPaidNanoType(byId(id).type) && !kept(byId(id)) && !nodeWork.has(id)) : new Map();
     // Each node fires as soon as its OWN inputs resolve, so sibling branches
     // (a→b, a→c) run concurrently rather than serializing down the topo order.
     const done = Object.create(null);                  // id → promise, so dependents await just their inputs
@@ -18991,6 +19015,8 @@ async function runGroup(seedIds, ctx){
     for(const id of order){                            // topo order → every dep's promise exists before we read it
       const deps = depsOf(id);
       done[id] = (async ()=>{
+        const why = left.get(id);
+        if(why){ failed.add(id); if(why.problem) setStatus(byId(id), "error", why.problem); else setSkipped(byId(id), false, behindText(liveNodeLabel(byId(why.behind)).name)); return; }
         await Promise.all(deps.map(d=> done[d]));       // wait on this node's inputs only
         const n = byId(id); if(!n) return;
         const kept = typeof keptWait==="function" && keptWait(n);
