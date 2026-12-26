@@ -1,20 +1,16 @@
 [
   {
     "date": "2026-12-26",
-    "text": "Send the last train home through neon rain. Press Open workflow, then Run for a silent six-second MP4 loop. Drop a photo of your street into Image input to watch the rain fall there, or preview all seven scenes on Particle backdrop. No sign-in or credits needed.",
-    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA1WQy2rEMAxF_-WutZi0JbT6ldKFJ1amZhzL-NE2BP97cRNoZiUEV-dwteELPBCCWsng9w3OghE_tSgIZY0CRo1ejQXhB_xyIaz7-AY_P10IsxNvM3iDxuI0GA8uqUprdPBm55d_XDSpuMlLPojjI_L1AWlrMh0KxgiCyVGmAsYw8hsIVkJ2ZQVjEetqt2SR7hxAmNY_zb7IPO-nybiA1j4I3oX7qfbVZAFhTrp0dX_K6RlRU792i7kJGqHoKXQ0PDJXM91vSWuw3dN-AXR1Xq5mAQAA",
+    "text": "🎬 Let the graph cast the film — Nano Maxi gave one paper-lantern fish the same shared description in all three shots and let a Decide node pick which video model filmed each one. GLM 5.3 Flash plans the sequence and writes one prompt per shot; Cloudflare Clef picks P-Video 2 Pro for the escape from the stall (87%), Kandinsky 6 Lite for the weave between the lanterns (61%) and MiniMax H3 Max Turbo for the rise over the rooftops (94%) — three shots, three different models, $0.43 in all with a Mureka score. The fish starts as paper, grows eyes and scales in the middle shot, and turns back into paper above the roofs. One honest wrinkle: the middle clip came back 864 pixels wide against its neighbours' 832 and the first join froze solid — the published cut was rebuilt in FFmpeg, and the JavaScript and Python runners now join the saved shots cleanly, all 369 frames. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
     "media": {
-      "src": "updates-media/last-train-home.mp4",
-      "poster": "updates-media/last-train-home.webp",
-      "w": 768,
-      "h": 432
-    },
-    "i18n": {
-      "es": "Haz que el último tren cruce la ciudad bajo la lluvia de neón. Pulsa Abrir flujo y luego Ejecutar para crear un bucle de seis segundos en MP4 sin sonido. Arrastra una foto de tu calle a Entrada de imagen para ver llover allí o prueba las siete escenas en Fondo de partículas. Sin cuenta ni créditos.",
-      "fr": "Faites rouler le dernier train sous une pluie de néons. Cliquez sur Ouvrir le workflow puis sur Exécuter pour créer une boucle de six secondes en MP4 muet. Déposez une photo de votre rue dans Entrée image pour y voir tomber la pluie ou essayez les sept scènes de Fond de particules. Sans compte ni crédits.",
-      "de": "Schick den letzten Zug durch den Neonregen. Klicke auf „Workflow öffnen“ und dann auf „Ausführen“. Du erhältst einen sechssekündigen Loop als MP4 ohne Ton. Zieh ein Foto deiner Straße in die Bildeingabe und lass es dort regnen oder probiere alle sieben Szenen im Partikelhintergrund aus. Ohne Konto oder Guthaben.",
-      "pt": "Faça o último trem atravessar a cidade sob a chuva de neon. Clique em Abrir fluxo e depois em Executar para criar um loop de seis segundos em MP4 sem som. Arraste uma foto da sua rua para Entrada de imagem e veja a chuva cair ali ou experimente as sete cenas em Fundo de partículas. Sem conta nem créditos.",
-      "ja": "終電がネオンの雨の中を走るループ動画を作れます。「ワークフローを開く」を押し、「実行」を押すと、6秒間のループ動画が音声なしのMP4で完成します。「画像入力」に近所の通りの写真をドロップすると、その通りに雨が降ります。「パーティクル背景」では全7種類のシーンをプレビューできます。ログインもクレジットも不要です。"
+      "src": "updates-media/model-casting.mp4",
+      "poster": "updates-media/model-casting.webp",
+      "w": 960,
+      "h": 600,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/model-casting.en.vtt"
+      }
     }
   },
   {
@@ -52,6 +48,24 @@
       "de": "Welches Bildmodell hat eine Ente vergessen? Öffne „Spot the odd duck“ und zähle die Enten, bevor du die Ergebnisse aufdeckst. Oder lass eine Spielzeugeisenbahn über eine Brücke fahren und drucke einen Leuchtturm in drei Stilen. In allen drei Anleitungen kannst du die Versuche kostenlos vergleichen.",
       "pt": "Descubra qual modelo de imagem deixou um pato de fora. Abra “Spot the odd duck” e conte os patos antes de revelar as pontuações. Você também pode fazer um trem de brinquedo atravessar uma ponte ou imprimir um farol em três estilos. Os três guias incluem testes que você pode comparar de graça.",
       "ja": "アヒルを1羽描き忘れたのはどの画像モデルでしょう？「Spot the odd duck」を開いて、得点を見る前にアヒルを数えてみましょう。おもちゃの列車に橋を渡らせたり、灯台を3つの画風で並べて印刷したりすることもできます。どのガイドでも試作結果を無料で比較できます。"
+    }
+  },
+  {
+    "date": "2026-12-26",
+    "text": "Send the last train home through neon rain. Press Open workflow, then Run for a silent six-second MP4 loop. Drop a photo of your street into Image input to watch the rain fall there, or preview all seven scenes on Particle backdrop. No sign-in or credits needed.",
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA1WQy2rEMAxF_-WutZi0JbT6ldKFJ1amZhzL-NE2BP97cRNoZiUEV-dwteELPBCCWsng9w3OghE_tSgIZY0CRo1ejQXhB_xyIaz7-AY_P10IsxNvM3iDxuI0GA8uqUprdPBm55d_XDSpuMlLPojjI_L1AWlrMh0KxgiCyVGmAsYw8hsIVkJ2ZQVjEetqt2SR7hxAmNY_zb7IPO-nybiA1j4I3oX7qfbVZAFhTrp0dX_K6RlRU792i7kJGqHoKXQ0PDJXM91vSWuw3dN-AXR1Xq5mAQAA",
+    "media": {
+      "src": "updates-media/last-train-home.mp4",
+      "poster": "updates-media/last-train-home.webp",
+      "w": 768,
+      "h": 432
+    },
+    "i18n": {
+      "es": "Haz que el último tren cruce la ciudad bajo la lluvia de neón. Pulsa Abrir flujo y luego Ejecutar para crear un bucle de seis segundos en MP4 sin sonido. Arrastra una foto de tu calle a Entrada de imagen para ver llover allí o prueba las siete escenas en Fondo de partículas. Sin cuenta ni créditos.",
+      "fr": "Faites rouler le dernier train sous une pluie de néons. Cliquez sur Ouvrir le workflow puis sur Exécuter pour créer une boucle de six secondes en MP4 muet. Déposez une photo de votre rue dans Entrée image pour y voir tomber la pluie ou essayez les sept scènes de Fond de particules. Sans compte ni crédits.",
+      "de": "Schick den letzten Zug durch den Neonregen. Klicke auf „Workflow öffnen“ und dann auf „Ausführen“. Du erhältst einen sechssekündigen Loop als MP4 ohne Ton. Zieh ein Foto deiner Straße in die Bildeingabe und lass es dort regnen oder probiere alle sieben Szenen im Partikelhintergrund aus. Ohne Konto oder Guthaben.",
+      "pt": "Faça o último trem atravessar a cidade sob a chuva de neon. Clique em Abrir fluxo e depois em Executar para criar um loop de seis segundos em MP4 sem som. Arraste uma foto da sua rua para Entrada de imagem e veja a chuva cair ali ou experimente as sete cenas em Fundo de partículas. Sem conta nem créditos.",
+      "ja": "終電がネオンの雨の中を走るループ動画を作れます。「ワークフローを開く」を押し、「実行」を押すと、6秒間のループ動画が音声なしのMP4で完成します。「画像入力」に近所の通りの写真をドロップすると、その通りに雨が降ります。「パーティクル背景」では全7種類のシーンをプレビューできます。ログインもクレジットも不要です。"
     }
   },
   {
