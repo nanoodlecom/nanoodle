@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readPlan, poseAt, readLayout, frameAt } from "../vendor/motion/plan.mjs";
-import { animate, blocked, runMotion } from "../vendor/motion/card.mjs";
-import { readParticles } from "../vendor/motion/particles.mjs";
+import { animate, blocked, particlePreview, runMotion } from "../vendor/motion/card.mjs";
+import { particleScenes, readParticles } from "../vendor/motion/particles.mjs";
 import { animationReady, readPicture } from "../vendor/media-tools/media-tools.mjs";
 import { loadEngine } from "./play-engine.mjs";
 
@@ -19,8 +19,20 @@ assert.deepEqual(readParticles({seed:0,density:"dense",cycles:"4"}, " Stars ", f
 assert.equal(readParticles({effect:"plan"}, null, false, "current").effect, "current");
 assert.equal(readParticles({effect:"none",seed:99999}, null, false, "stars"), null);
 assert.equal(readParticles({effect:"current"}, "fireflies", false, "stars").effect, "fireflies");
-assert.equal(readParticles({}, "Silk current", true).effect,"current");
-assert.equal(readParticles({}, "Star trails", false).effect,"stars");
+for (const [aspect,width,height] of [["16:9",576,324],["9:16",180,320],["1:1",324,324]]) {
+  const { size } = particlePreview({aspect,duration:2.5}, "Cherry blossoms");
+  assert.deepEqual(size, { width, height, seconds:2.5, fps:24 });
+}
+assert.throws(()=>particlePreview({duration:0}), /length/);
+assert.throws(()=>particlePreview({aspect:"wide"}), /landscape/);
+const scenes = Object.entries(particleScenes).map(([id, scene]) => [id, scene.label]);
+for (const [id, label] of scenes) {
+  const plan = readPlan({path:"orbit", effect:id});
+  assert.equal(readParticles({}, null, false, plan.effect).effect, id);
+  assert.equal(readParticles({effect:id}, null, true).effect, id);
+  assert.equal(readParticles({effect:"none"}, " " + label.toUpperCase() + " ", false).effect, id);
+  assert.equal(readParticles({}, label, true).effect, id);
+}
 for(const effect of ["none", "plan", "toString", ["stars"], false, "https://test.invalid", '{"effect":"stars"}'])
   assert.throws(()=>readParticles({effect}, null, true), /fireflies/);
 for(const density of ["lots", ["dense"], false, "constructor"]) assert.throws(()=>readParticles({density},null,true),/light/);
@@ -167,6 +179,12 @@ stop.abort();
 await assert.rejects(hanging,/Abort/);
 
 const app = loadEngine();
+for (const type of ["particles", "animate2d"]) {
+  const single = app.materialize({v:1, nodes:[{id:"film", type, fields:{}}], links:[]});
+  const settings = app.deriveSettings(single).find(s=>s.field==="effect");
+  const options = Array.from(settings.options, pair=>[...pair]);
+  assert.deepEqual(options, type==="particles" ? scenes : [["plan","From plan"],["none","None"],...scenes]);
+}
 for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop"]) {
   const saved = JSON.parse(readFileSync(new URL("../examples/motion/"+name+".noodle-graph.json",import.meta.url)));
   const graph = app.materialize(saved);
@@ -175,6 +193,8 @@ for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop"]) {
   assert.equal(await blocked(saved,new Set(saved.nodes.map(n=>n.id)),services),null);
   assert.ok(!app.deriveSettings(graph).some(s=>s.field==="path"),"the plan wire replaces the path menu");
   if(name==="particle-backdrop"){
+    const choices = saved.nodes.find(n=>n.id==="scene").fields.options.split("\n");
+    assert.deepEqual(choices, scenes.map(([,label]) => label));
     assert.deepEqual([...app.deriveSettings(graph)].map(s=>s.field),["density","cycles","seed","aspect","duration"]);
     assert.equal(app.runRequirements(graph).local,true);
   }

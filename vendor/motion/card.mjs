@@ -119,6 +119,20 @@ function paint(ctx, phase, time, scene) {
   }
 }
 
+// Use the movie's timing, crop and painter at card resolution. Each play
+// gets a fresh painter so an idle preview needn't retain the scene buffers.
+export function particlePreview(fields, effect, background) {
+  const size = movie(fields);
+  const particles = readParticles(fields, effect, true);
+  const height = size.width < size.height ? 320 : 324;
+  size.width = Math.round(height * size.width / size.height);
+  size.height = height;
+  return { size, build() {
+    const scene = { size, particles, background, overlay: !!background, color: fields.color || "#101522" };
+    return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
+  } };
+}
+
 // Both hosts pass their own billing, file access and cancellation hooks.
 export async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPatchling, toData, progress }) {
   signal?.throwIfAborted();

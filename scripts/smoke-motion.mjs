@@ -127,10 +127,13 @@ async function inspect(video, sprite, particles) {
 // repeatable out of order, including the transparent layer over a photo.
 async function particleFrames(page) {
   const checks = await page.evaluate(async () => {
-    const { makeParticles } = await import("./vendor/motion/particles.mjs");
+    const { makeParticles, particleScenes } = await import("./vendor/motion/particles.mjs");
     const { animate } = await loadMotion();
     const results = [];
-    for(const effect of ["fireflies","current","stars"]){
+    const menu = particleOptions();
+    if (JSON.stringify(menu) !== JSON.stringify(Object.entries(particleScenes).map(([id,scene])=>[id,scene.label])))
+      throw new Error("Editor particle options and painters disagree");
+    for(const effect of Object.keys(particleScenes)){
       for(const [w,h,density] of [[320,180,"medium"],[180,320,"dense"],[240,240,"light"]]){
         const canvas = new OffscreenCanvas(w,h), ctx = canvas.getContext("2d",{willReadFrequently:true});
         const paint = (seed, overlay=false)=>makeParticles(w,h,{effect,seed,density,cycles:2},overlay);
@@ -233,6 +236,20 @@ async function journey(paid, particles = false) {
   };
   try {
     const page = await context.newPage(), art = await sheet(page);
+    if (particles) {
+      const named = {v:1,links:[],nodes:[
+        {id:"film",type:"particles",x:0,y:0,fields:{effect:" Spiral galaxy "}},
+        {id:"subject",type:"animate2d",x:480,y:0,fields:{effect:"NEON RAIN"}}
+      ]};
+      await page.goto(url("/?product=off&na=0", named));
+      for (const [id, expected] of [["film","galaxy"],["subject","rain"]])
+        assert.equal(await page.locator('.node[data-id="'+id+'"] select[data-f="effect"]').inputValue(), expected);
+      await page.goto(url("/play", named));
+      const app = page.frameLocator("#appframe");
+      await app.locator("#app-run").waitFor();
+      const picked = await app.locator('select:has(option[value="galaxy"])').evaluateAll(menus=>menus.map(s=>s.value));
+      assert.deepEqual(picked, ["galaxy","rain"], "player selects names supplied instead of IDs");
+    }
     const editor = async (graph, flash) => {
       await page.goto("about:blank");
       await page.goto(url("/?product=off&na=0", graph), { waitUntil:"domcontentloaded" });
@@ -281,10 +298,54 @@ async function journey(paid, particles = false) {
       const menu = page.locator('.node[data-id="scene"] [data-choicesel]');
       const still = () => card.locator("canvas[data-particle-preview]").evaluate(el=>el.toDataURL());
       const meadow = await still();
-      await menu.selectOption("Star trails");
-      assert.notEqual(await still(), meadow, "the preview follows the choice");
+      const preview = card.getByRole("button", {name:"Play preview"});
+      await preview.click();
+      await page.waitForFunction(first=>document.querySelector("[data-particle-preview]").toDataURL()!==first, meadow);
+      await card.getByRole("button", {name:"Stop preview"}).click();
+      assert.equal(await still(), meadow, "stopping restores the first frame");
+      await preview.click();
+      const previews = new Set([meadow]);
+      for(const label of (await menu.locator("option").evaluateAll(opts=>opts.map(o=>o.value))).slice(1)) {
+        await menu.selectOption(label);
+        await card.locator("[data-particle-preview]").waitFor({ state:"visible", timeout:5000 });
+        assert.ok(await preview.isVisible(), "changing scenes stops the previous preview");
+        const next = await still();
+        assert.ok(!previews.has(next), label+" has its own preview");
+        previews.add(next);
+      }
       await menu.selectOption("Fireflies");
       assert.equal(await still(), meadow, "the same seed recovers the preview");
+      await preview.click();
+      await preview.waitFor({state:"visible", timeout:6000});
+      assert.equal(await still(), meadow, "preview stops after one pass");
+      // Load a square image through the real input. Its green circle
+      // should sit inside the centered crop, under moving particles.
+      await page.locator('.node[data-id="photo"] [data-upfile]').setInputFiles(art);
+      await page.waitForFunction(()=>{
+        const c = document.querySelector("[data-particle-preview]");
+        const [r,g,b] = c.getContext("2d").getImageData(c.width/4,c.height*.14,1,1).data;
+        return g>210 && r<50 && b<50;
+      }, null, {timeout:5000});
+      const overlay = await still();
+      await preview.click();
+      await page.waitForFunction(first=>document.querySelector("[data-particle-preview]").toDataURL()!==first, overlay);
+      await card.getByRole("button", {name:"Stop preview"}).click();
+      assert.equal(await still(), overlay, "photo preview returns to the same composite");
+      await page.evaluate(()=>{
+        const photo = byId("photo");
+        delete photo.fields.image;
+        photo.fields.url = "https://unopened.invalid/photo.jpg";
+        rerenderNode(photo);
+      });
+      assert.ok(await card.locator("[data-play-particles]").isHidden(), "an unopened link waits for the user");
+      await page.evaluate(()=>{
+        const photo = byId("photo");
+        delete photo.fields.url;
+        rerenderNode(photo);
+      });
+      await preview.waitFor();
+      assert.equal(await still(), meadow, "clearing an optional photo restores the scene");
+      assert.equal(asked.length, 0, "preview makes no model request");
       await particleFrames(page);
     } else if (!paid) {
       const paired = await page.evaluate(() => {
@@ -341,6 +402,19 @@ async function journey(paid, particles = false) {
     await copy.goto(pathToFileURL(saved).href);
     assert.equal(await copy.evaluate(() => typeof window.NoodleMotion?.animate), "function");
     await runApp(copy);
+    if (particles) {
+      // The offline player packs the same modules as the editor. Run a new
+      // effect there too, with the original Fireflies result still on screen.
+      const output = copy.locator('.card.nd-latest[data-node="film"] video').first();
+      const before = await output.evaluate(v=>v.src);
+      await copy.locator('#app-inputs select[data-ns="in"]').first().selectOption("Neon rain");
+      await copy.locator("#app-run").click();
+      await copy.waitForFunction(old=>{
+        const result = document.querySelector('.card.nd-latest[data-node="film"] video');
+        return result?.src && result.src!==old && result.videoWidth>0;
+      }, before, {timeout:60000});
+      checkRequests();
+    }
     console.log(paid ? "✓ One mocked chat per orbit through fireflies, applied by Patchling in the editor, app and download"
       : particles ? "✓ Particle backdrop renders signed out in the editor, app and offline download"
       : "✓ Animate 2D runs signed out in the editor and app, and offline in one downloaded file");
