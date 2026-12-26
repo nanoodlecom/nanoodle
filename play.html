@@ -18264,7 +18264,7 @@ window.NoodleApp = (function () {
   function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
   // ---------- a text wire into a setting ----------
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
+  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
   // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
   // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
   // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -18415,14 +18415,15 @@ window.NoodleApp = (function () {
     const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
     return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
   }
-  // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+  // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire. A blank Text
+  // clears the setting. An optional one that is blank leaves it as it is, so it is not in the list.
   function sureSettings(type, id, links, find){
     const out = {};
     for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
       if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
       const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
       const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-      if(String(text ?? "").trim()) out[l.to.port] = text;
+      if(String(text ?? "").trim()) out[l.to.port] = text; else if(src?.type==="text" && !optNode(src)) out[l.to.port] = "";
     }
     return out;
   }
@@ -19246,8 +19247,8 @@ window.NoodleApp = (function () {
   // What the wires into a step's settings say before a run: the texts that are known, and the settings still waiting for one
   // (twin of the editor's wiredSettings).
   function wiredSettingsPlay(n){
-    const known = {}, waiting = [], links = (STATE && STATE.graph && STATE.graph.links) || [];
-    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+    const links = (STATE && STATE.graph && STATE.graph.links) || [], known = links.length ? sureSettings(n.type, n.id, links, STATE.graph.byId) : {}, waiting = [];
+    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port) && !(to.port in known)){
       const v = wiredFieldValuePlay(n, to.port);
       if(String(v).indexOf("<wired ")===0) waiting.push(to.port); else if(v!=null) known[to.port] = v;
     }
@@ -23907,6 +23908,7 @@ const PROMPT_CAPS = {
   }
   // A step that makes several pictures gives each one a port of its own, "picture1", "picture2" and so on (see picturePorts in index.html).
   const PICTURE_STEP = /^(image|edit|inpaint)$/, PICTURE_PORT = /^picture([1-9]\d?)$/;
+  const COUNT_SETTINGS = /^(variations|modelOpts\.(vector_operation|nano_banana_3_mode))$/;   // these decide how many pictures there will be
   const pictureNo = (port)=> +(PICTURE_PORT.exec(port)?.[1] || 0);
   const splitsLayers = (f)=> /layer/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition";
   // What a wire takes from a step's results: an output by its name, or one picture of the list a picture step made.
@@ -23917,13 +23919,13 @@ const PROMPT_CAPS = {
     return !m ? want : sp.fixed_image_count>1 ? sp.fixed_image_count : Math.min(f.modelOpts?.vector_operation==="convert" ? 1 : sp.max_output_images || 1, want);
   }
   // A wired picture that won't be made stops the run before anything is paid for. "" also when only the run can tell the number:
-  // layers, a set, a model that is not in the list, or a setting an earlier step brings.
+  // layers, a set, a model that is not in the list, or a setting an earlier step brings. A model with a fixed count makes that many whatever that step brings.
   async function pictureNotPlanned({ from }, graph){
     const n = graph.byId(from.node), k = n && PICTURE_STEP.test(n.type) ? pictureNo(from.port) : 0, model = k && await plannedModel(graph, n);
     const m = model && await rawCatItem("image", model).catch(()=> null); if(!m) return "";
-    const f = { ...n.fields, model }, wire = graph.links.find(l=> l.to.node===n.id && l.to.port==="variations"); if(wire) f.variations = sureSettings(n.type, n.id, graph.links, graph.byId).variations;
-    const asked = picturesAsked(f, m);
-    if(wire && f.variations==null || splitsLayers(f) || asked===1 && /sequential/i.test(model) || k<=asked) return "";
+    const f = { ...(await plannedStep(graph, n, model)).fields, model }, sure = sureSettings(n.type, n.id, graph.links, graph.byId), asked = picturesAsked(f, m);
+    const waits = !(m.supported_parameters?.fixed_image_count>1) && graph.links.some(l=> l.to.node===n.id && COUNT_SETTINGS.test(l.to.port) && !(l.to.port in sure) && !leftEmpty(graph.byId(l.from.node)));
+    if(waits || splitsLayers(f) || asked===1 && /sequential/i.test(model) || k<=asked) return "";
     return t("There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.").replace("{node}", ()=>displayName(n)).replace("{k}", k).replace("{n}", asked);
   }
   // One that a finished run did not bring stops the step it is wired to.
@@ -25549,7 +25551,7 @@ const PROMPT_CAPS = {
       if(!ports.length) continue;
       const f = effectiveModelFieldsPlay(n), kit = await settingKitPlay(n.type, f.model), defs = wiredSettingDefs(n.type, kit.base(f), kit.it, f);
       const { known, waiting } = wiredSettingsPlay(n), { set } = fillWiredSettings(n.type, { ...f }, known, kit);
-      const taken = ports.flatMap(port=> !waiting.includes(port) ? (set[port] || []).map(s=> s[0]) : listsShapes(defs.find(d=> d.port===port)?.options) ? [] : [shapeSetting(defs, port=> ports.includes(port))?.port]);
+      const taken = ports.flatMap(port=> !waiting.includes(port) && known[port]!=="" ? (set[port] || []).map(s=> s[0]) : listsShapes(defs.find(d=> d.port===port)?.options) ? [] : [shapeSetting(defs, port=> ports.includes(port))?.port]);
       STATE.settings.forEach((it, i)=>{ const row = it.node===n && /^(size|aspect|resolution)$/.test(it.field) && document.getElementById("set_"+i)?.closest(".field"); if(row) row.style.display = taken.includes(it.field) ? "none" : ""; });
     }
   }

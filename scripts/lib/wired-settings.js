@@ -1,6 +1,6 @@
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -151,14 +151,15 @@ function wiredSettingProblem(d, text){
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
 }
-// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire. A blank Text
+// clears the setting. An optional one that is blank leaves it as it is, so it is not in the list.
 function sureSettings(type, id, links, find){
   const out = {};
   for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
     if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
     const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
     const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-    if(String(text ?? "").trim()) out[l.to.port] = text;
+    if(String(text ?? "").trim()) out[l.to.port] = text; else if(src?.type==="text" && !optNode(src)) out[l.to.port] = "";
   }
   return out;
 }

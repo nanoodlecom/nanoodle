@@ -7539,7 +7539,7 @@ const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expan
 function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
+// The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
 // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
 // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
 // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -7690,14 +7690,15 @@ function wiredSettingProblem(d, text){
   const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
   return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
 }
-// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+// The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire. A blank Text
+// clears the setting. An optional one that is blank leaves it as it is, so it is not in the list.
 function sureSettings(type, id, links, find){
   const out = {};
   for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
     if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
     const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
     const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-    if(String(text ?? "").trim()) out[l.to.port] = text;
+    if(String(text ?? "").trim()) out[l.to.port] = text; else if(src?.type==="text" && !optNode(src)) out[l.to.port] = "";
   }
   return out;
 }
@@ -8520,8 +8521,8 @@ function settingKit(type, model){
 }
 // What the wires into a card's settings say before a run: the texts that are known, and the settings still waiting for one.
 function wiredSettings(n){
-  const known = {}, waiting = [];
-  for(const { to } of graph.links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+  const known = sureSettings(n.type, n.id, graph.links, byId), waiting = [];
+  for(const { to } of graph.links) if(to.node===n.id && isSettingPort(n.type, to.port) && !(to.port in known)){
     const v = wiredFieldValue(n, to.port);
     if(String(v)==="<wired "+to.port+">") waiting.push(to.port); else if(v!=null) known[to.port] = v;
   }
@@ -11526,6 +11527,7 @@ function outputsOf(n){
 // own, "picture1", "picture2" and so on. They are drawn when there can be more than one: several variations, a model that always
 // makes a set or splits a picture into layers, or a run that did.
 const PICTURE_STEP = /^(image|edit|inpaint)$/, PICTURE_PORT = /^picture([1-9]\d?)$/, PICTURES_SHOWN = 4;
+const COUNT_SETTINGS = /^(variations|modelOpts\.(vector_operation|nano_banana_3_mode))$/;   // these decide how many pictures there will be
 const pictureNo = (port)=> +(PICTURE_PORT.exec(port)?.[1] || 0);
 const splitsLayers = (f)=> /layer/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition";
 function makesSeveral(n){
@@ -11540,9 +11542,11 @@ function picturesAsked(f){
   return fixed>1 ? fixed : Math.min(maxOut, Math.max(1, parseInt(f.variations,10)||1));
 }
 // The same number, or 0 when only the run can tell: layers, a set, a model that is not in the list, or a setting an earlier step brings.
+// A model with a fixed count makes that many whatever that step brings.
 function picturesPlanned(n){
-  const f = effectiveModelFields(n), asked = picturesAsked(f);
-  return !catItem("image", f.model) || splitsLayers(f) || asked===1 && /sequential/i.test(f.model) || !plannedModel(n) || wiredSettings(n).waiting.includes("variations") ? 0 : asked;
+  const f = effectiveModelFields(n), it = catItem("image", f.model), asked = picturesAsked(f);
+  if(!it || splitsLayers(f) || asked===1 && /sequential/i.test(f.model) || !plannedModel(n)) return 0;
+  return it.fixedCount>1 || !wiredSettings(n).waiting.some(port=> COUNT_SETTINGS.test(port)) ? asked : 0;
 }
 // One port for each picture. When the number is not known, as many as the last run made, or one more than is wired. A wire keeps
 // its port when the number goes down: "over" says that its picture will not be made. "folded" ones wait behind a button.

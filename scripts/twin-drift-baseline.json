@@ -1,9 +1,9 @@
 {
   "_comment": "Baseline for scripts/check-twin-drift.mjs — the hand-maintained duplication between index.html and play.html. `count` is a RATCHET: extraction may lower it freely, new duplication may not raise it silently. Each `lines` entry is `<hash> <n in index.html> <n in play.html> <look-alikes in index.html> <look-alikes in play.html> <the line>`, where the hash is a 16-hex sha256 of the stripped line and the guard re-hashes the text to prove the two agree. The per-surface counts matter: a line that appears twice in one file can be edited in one place and still be present. The text matters: without it the guard cannot tell a real extraction from a line that both surfaces replaced with DIFFERENT text. The look-alike sets matter: they are the hashes of the lines that ALREADY resembled this one when the baseline was written, and without them the guard reads one of those as a `replacement` and fails a plain mirrored deletion. `-` means none. Do not hand edit this file. Refresh deliberately with: TWIN_DRIFT_UPDATE=1 node scripts/check-twin-drift.mjs Ranked extraction plan: docs/twin-drift.md",
-  "count": 2488,
-  "occurrencesIndexHtml": 2582,
-  "occurrencesPlayHtml": 2632,
-  "digest": "1a608a33155cb940f425ebe9a173f87f",
+  "count": 2489,
+  "occurrencesIndexHtml": 2583,
+  "occurrencesPlayHtml": 2633,
+  "digest": "f8851b7cba60de23a4b83b22a565d58e",
   "lines": [
     "002720750bb5da1d 1 1 - - Emphasized (bright accent ring + ✓) but still clearly a button in the row, not a filled tag. */",
     "0032d4132e67eee1 1 1 - - if(mode===\"image\") return { data:[{ b64_json:\"<png-or-jpeg-base64>\" }] };",
@@ -1892,6 +1892,7 @@
     "c50f08cfa9d213c4 1 1 - - const { file, start } = await M.speechPart(sound, plan, i, o.signal);",
     "c514a39aa0d318dc 1 1 - - const spec = voiceSampleSpec(n.fields.model, it && (it.params || it.supported_parameters)), name = (it && it.name) || n.fields.model;",
     "c51fa13d6695ea35 1 1 - - // ~$0.17 / ~$0.41 for every 4-15s clip. 402 quotes 2026-10-29 (same method), linear in seconds:",
+    "c537fde8bfd34369 1 1 - - const COUNT_SETTINGS = /^(variations|modelOpts\\.(vector_operation|nano_banana_3_mode))$/;   // these decide how many pictures there will be",
     "c53f31350e29e800 1 2 5859851e8366c15f 5859851e8366c15f if(bal == null || !isFinite(Number(bal))) return \"\";",
     "c549c6deccaaa6bd 1 1 776c2c044b76a18f,c10a7742c653914c 776c2c044b76a18f const st = String(s?.status===\"completed\" ? s.status : s?.data?.status || s?.status || \"\").toLowerCase();",
     "c5521b76b218c14a 2 17 65d35cc6f5cd7704,8a61b799060b3516,e1893250b982420d 65d35cc6f5cd7704,8a61b799060b3516,e1893250b982420d /* =====================================================================",

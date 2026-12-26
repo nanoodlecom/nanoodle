@@ -29,7 +29,7 @@ function stub(lists) {
     if ((opt.method || "GET") === "GET") { const kind = (u.pathname.match(/\/api\/v1\/(image|video|3d)-models/) || [])[1]; return json({ object: "list", data: lists[kind === "3d" ? "model3d" : kind] || [] }); }
     if (!/generate-video|images\//.test(u.pathname)) { asked.push(opt.body || ""); return json({}); }
     const body = JSON.parse(opt.body); window.posts.push(body);
-    return /video/.test(u.pathname) ? json({ runId: (/moge/.test(body.model) ? "mesh" : "r") + posts.length, status: "pending", cost: 0 }) : json({ data: Array.from({ length: window.gives || body.n || 1 }, (_, i) => body.prompt === "linked" ? { url: "https://slow.test/a.png" } : { b64_json: P[["dot", "dot2", "dot3"][i]].split(",")[1] }), cost: 0 });
+    return /video/.test(u.pathname) ? json({ runId: (/moge/.test(body.model) ? "mesh" : "r") + posts.length, status: "pending", cost: 0 }) : json({ data: Array.from({ length: window.gives || body.n || 1 }, (_, i) => body.prompt === "linked" ? { url: "https://slow.test/a.png" } : { b64_json: P[["dot", "dot2", "dot3", "wide"][i]].split(",")[1] }), cost: 0 });
   };
   window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms === 10000 ? 200 : ms, ...a);   // no waiting between polls, and little for a slow picture
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
@@ -283,6 +283,11 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   // A wired picture that won't be made stops the run before anything is sent, and a wire stays when the number goes down. One that a run did not bring stops the next step.
   const FEW = { v: 1, nodes: [{ id: "make", type: "image", name: "Foxes", x: 0, y: 0, fields: { model: "nano-banana-2", size: "1k", variations: "3", prompt: "make" } }, { id: "use", type: "edit", name: "Snow", x: 400, y: 0, fields: { model: "nano-banana-3", prompt: "use" } }], links: [{ id: "l", from: { node: "make", port: "picture3" }, to: { node: "use", port: "image" } }] };
   const NEVER = "There will be no picture 3: Foxes is set to make 2. Change that or remove the wire.", MISSED = "There is no picture 3: Foxes made 1. Wire another picture or remove the wire.";
+  const counted = (k, number, fields = {}, later) => ({ v: 1, nodes: [{ ...FEW.nodes[0], fields: { ...FEW.nodes[0].fields, ...fields } }, FEW.nodes[1], { id: "number", type: "text", x: 0, y: 400, fields: number }, { id: "later", type: "join", x: 0, y: 800, fields: {} }],
+    links: [{ ...FEW.links[0], from: { node: "make", port: "picture" + k } }, { id: "n", from: { node: "number", port: "text" }, to: later ? { node: "later", port: "a" } : { node: "make", port: "variations" } }, ...(later ? [{ id: "m", from: { node: "later", port: "text" }, to: { node: "make", port: "variations" } }] : [])] });
+  const none = (k, n) => `There will be no picture ${k}: Foxes is set to make ${n}. Change that or remove the wire.`;
+  const COUNTED = [["a blank number", counted(3, { text: " " }), none(3, 1)], ["a number left empty", counted(3, { text: "", optional: true })], ["a number", counted(2, { text: "2" }), ""], ["a number that is too small", counted(3, { text: "2" }), none(3, 2)],
+    ["a set of four", counted(8, { text: "9" }, { model: "midjourney/text-to-image" }, true), none(8, 4)], ["the last of a set of four", counted(4, { text: "1" }, { model: "midjourney/text-to-image" }, true)], ["a number that comes later", counted(3, { text: "3" }, { variations: "1" }, true)]];
   for (const lib of [false, true]) {
     await run(`useLibrary(${lib}), posts.length = 0, applyGraphData(${JSON.stringify(FEW)}), 0`);
     await run(`{ const v = byId("make").el.querySelector('[data-df="variations"]'); v.value = "2"; v.dispatchEvent(new Event("change")); runGroup(["make", "use"]).then(() => 0); }`);
@@ -291,6 +296,12 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     await run(`window.gives = 1, applyGraphData(${JSON.stringify(FEW)}), runGroup(["make", "use"]).then(() => (delete window.gives, 0))`);
     const missed = JSON.parse(await run(`JSON.stringify([posts.length, byId("make").el.dataset.status, byId("use").el.querySelector(".err")?.textContent])`));
     ok(missed[0] === 1 && missed[1] === "done" && missed[2]?.includes(MISSED), `editor: a picture that was not made (library ${lib}): ${JSON.stringify(missed)}`);
+  }
+  // The number comes over a wire: a blank Text step asks for one picture, an optional blank one leaves the saved number, and some models make as many as they always do.
+  for (const [what, graph, refused] of COUNTED) for (const lib of [false, true]) {
+    const got = JSON.parse(await run(`useLibrary(${lib}), posts.length = 0, applyGraphData(${JSON.stringify(graph)}), runGroup(["use"]).then(() => JSON.stringify([posts.map((p) => p.prompt).join(), byId("use").el.querySelector(".err")?.textContent || "", workflowCost([byId("make")]).usd.toFixed(3)]))`));
+    ok(refused ? got[0] === "" && got[1].includes(refused) : got[0] === "make,use" && !got[1], `editor: ${what} (library ${lib}): ${JSON.stringify(got)}`);
+    ok(what !== "a blank number" || got[2] === "0.080", `editor: ${what} is priced as one picture: ${got[2]}`);
   }
   // A run that starts before the model list is there waits for it, or it would ask and pay for one picture. Without the list it stops first.
   const UNKNOWN = "The model of Foxes is not in the model list, so picture 3 may not be made. Check your connection or pick another model.";
@@ -365,6 +376,12 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     await run(`pictures(); window.gives = ${gives}; document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...FEW, nodes: [{ ...FEW.nodes[0], fields: { ...FEW.nodes[0].fields, variations } }, FEW.nodes[1]] })}; NoodleApp.mount(), 0`);
     await run(pressRun); const got = await run("document.body.innerText");
     ok(await run("posts.length") === sends && got.includes(says), `player: "${says}" after ${await run("posts.length")} requests, not ${got}`);
+  }
+  for (const [what, graph, refused] of COUNTED) {
+    await open("/play.html", "!!window.NoodleApp?.mount");
+    await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify(graph)}; NoodleApp.mount(), 0`);
+    await run(pressRun); const got = await run("document.body.innerText"), sent = await run("posts.map((p) => p.prompt).join()");
+    ok(refused ? sent === "" && got.includes(refused) : sent === "make,use", `player: ${what}: ${sent} ${got}`);
   }
   await open("/play.html", "!!window.NoodleApp?.mount");
   await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...photoGraph, nodes: photoGraph.nodes.filter((n) => n.id !== "depth"), links: photoGraph.links.filter((l) => l.to.node !== "depth") })}; NoodleApp.mount(), 0`);   // 3D models run in the editor only
