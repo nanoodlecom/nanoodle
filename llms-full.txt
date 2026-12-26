@@ -32,6 +32,7 @@ and viewing saved results are free. To run models, sign in with
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
 | Make a looping background | [Download Particle backdrop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-backdrop.noodle-graph.json), load it and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
+| Turn one picture into another | Load [Particle morph](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-morph.noodle-graph.json) and change “Luna” in **Lettering**. Or load [Ink transition](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/ink-transition.noodle-graph.json) and add your own photos. | Both make a video locally. Choose **One way** for a cut between shots or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
 | Animate a drawing locally | [Download a motion workflow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
@@ -303,7 +304,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 53 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 55 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -359,8 +360,10 @@ The editor registers 53 node types. Titles and one-line descriptions below are t
 - `soundtrack` — 🎚 Soundtrack: Video + audio → video (add music / narration)
 - `trimvideo` — 🎞️ Trim video: Cut a video to a start + length, or make it small enough to send
 - `overlayvideo` — 🪟 Overlay video: Lay one video over another: a cutout, or a small one in a corner
-- `motiondirector` — 🎬 Motion director: A chat model edits a motion plan for Animate 2D
+- `motiondirector` — 🎬 Motion director: Edit an animation or transition plan with a chat model
 - `particles` — ✨ Particle backdrop: Make a looping scene or add animated effects to a picture
+- `particlemorph` — 🦋 Particle morph: Turn a picture into sparks that form a word or another picture
+- `inktransition` — 💧 Ink transition: Reveal one picture through another with a spreading ink edge
 - `animate2d` — 🪼 Animate 2D: Move a cutout or a sprite sheet along a path and save a video
 - `vlettering` — 🎬 Video lettering: Words that move, alone or over a video
 - `lipsync` — 🎭 Avatar / lipsync: Image + audio → talking video

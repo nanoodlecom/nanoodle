@@ -584,6 +584,7 @@ vm.runInContext([
   "var SIZES = [['1024x1024','1024x1024']];",
   "var TRANSCRIPT_OUTPUTS = [['text','Text']];",
   frameCapDeclaration,
+  block(PLAY, "function transitionSettings("),
   builderSpecs(PLAY),
   "globalThis.__specs = SETTING_SPECS;",
 ].join("\n"), __specsCtx);

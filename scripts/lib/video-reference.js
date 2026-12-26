@@ -588,7 +588,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|particlemorph|inktransition|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -829,8 +829,8 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if((target.type==="motiondirector" || target.type==="animate2d" || target.type==="particles") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = to.port==="image" || to.port==="background" ? "image" : "text";
+    if(/^(motiondirector|animate2d|particles|particlemorph|inktransition)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
         (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
@@ -861,6 +861,21 @@ function motionParticlesActive(effect, plan){
     catch{ return false; }
   }
   return !!plan?.effect && plan.effect!=="none";
+}
+// A director always supplies a complete plan. Text and Choice can supply
+// just a few keys. Keep the other controls (and all saved values) intact.
+function transitionPlanControls(n, links, find, wired){
+  const keys = n.type==="particlemorph" ? ["scatter"] : ["direction","detail"];
+  keys.push("hold","playback","duration","seed");
+  const plans = links.filter(l=> l.to.node===n.id && l.to.port==="plan");
+  if(plans.length && plans.every(l=> find(l.from.node)?.type==="motiondirector")) return new Set(keys);
+  let plan = wired(n,"plan") ?? n.fields.plan;
+  if(typeof plan==="string"){
+    if(!plan.includes("{") || plan.length>16384) return new Set();
+    try{ plan = JSON.parse(plan.trim().replace(/^\x60\x60\x60(?:json)?([\s\S]*)\x60\x60\x60$/i,"$1")); }
+    catch{ return new Set(); }
+  }
+  return new Set(keys.filter(key=> plan && Object.hasOwn(plan,key)));
 }
 function motionTokens(n, fields, wired){
   const length = (name)=>{

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "nodes": [
+    {"id":"note","type":"comment","name":"Start here","x":-360,"y":492,"w":362,"fields":{"text":"Particle morph\n\nPress Run to watch a butterfly scatter into gold threads spelling Luna.\n\nTry your own name in Lettering. Keep the background see-through so the particles follow the letters."}},
+    {"id":"mark","type":"lettering","x":88,"y":50,"w":382,"fields":{"text":"Luna","font":"script","finish":"thread","color":"#ffce64","backing":"transparent"}},
+    {"id":"film","type":"particlemorph","name":"Particle morph","x":610,"y":50,"w":365,"fields":{"duration":"8","aspect":"16:9","playback":"loop","scatter":"83","seed":"1","mode":"morph","hold":"10"}}
+  ],
+  "links": [
+    {"id":"letters","from":{"node":"mark","port":"image"},"to":{"node":"film","port":"image2"}}
+  ]
+}
