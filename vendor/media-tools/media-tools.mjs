@@ -417,12 +417,12 @@ async function encodePictures(feed, plan, turn, { start, end, signal }, { box, f
 }
 const encoding = ({ width, height, fps, bitrate }) => ({ codec: "avc1.42E034", width, height, framerate: fps, bitrate, avc: { format: "avc" }, latencyMode: "quality" });
 
-// Animate 2D draws frames directly into the same encoder and muxer as Overlay video.
+// Animate 2D and Particle backdrop draw frames directly into the same encoder and muxer as Overlay video.
 // Probe this before starting a paid step that would feed the renderer.
 export async function animationReady(size) {
   if (typeof OffscreenCanvas === "undefined" || typeof VideoFrame === "undefined" || !globalThis.VideoEncoder?.isConfigSupported ||
       !(await VideoEncoder.isConfigSupported(encoding(trimPlan({ ...size, size: "keep" })))).supported)
-    throw new Error("Animate 2D needs an H.264 video encoder. Open this workflow in a recent version of Chrome, Edge or Safari.");
+    throw new Error("Rendering this animation needs an H.264 video encoder. Open this workflow in a recent version of Chrome, Edge or Safari.");
 }
 
 // An unchanged animation should give a downstream paid step the same bytes

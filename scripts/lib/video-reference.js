@@ -572,7 +572,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -801,14 +801,14 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if((target.type==="motiondirector" || target.type==="animate2d") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = target.type==="animate2d" && (to.port==="image" || to.port==="background") ? "image" : "text";
+    if((target.type==="motiondirector" || target.type==="animate2d" || target.type==="particles") && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = to.port==="image" || to.port==="background" ? "image" : "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
         (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
-      if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this input on Animate 2D.";
+      if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }
     // A file is no prompt: sent as text it would be paid for as thousands of words.
     if(source.type==="dupload" && from.port==="document" && to.port!=="document")
@@ -821,10 +821,23 @@ function invalidWireMessage(links, byId, ids){
 function usesDrawSheet(id, links, byId){
   return links.some(l=> l.to.node===id && l.to.port==="image" && l.from.port==="sheet" && byId(l.from.node)?.type==="draw2d");
 }
+// A generated plan is not yet known. Keep the knobs available in that case.
+// The renderer checks all values before making a movie.
+function motionParticlesActive(effect, plan){
+  const choice = String(effect || "plan").trim().toLowerCase();
+  if(choice!=="plan") return choice!=="none";
+  if(typeof plan==="string"){
+    if(plan==="<wired plan>") return true;
+    if(!plan.includes("{") || plan.length>16384) return false;
+    try{ plan = JSON.parse(plan.trim().replace(/^\x60\x60\x60(?:json)?([\s\S]*)\x60\x60\x60$/i,"$1")); }
+    catch{ return false; }
+  }
+  return !!plan?.effect && plan.effect!=="none";
+}
 function motionTokens(n, fields, wired){
   const length = (name)=>{
     const v = wired(n, name) ?? fields?.[name] ?? "";
     return (typeof v==="string" ? v : JSON.stringify(v)).length;
   };
-  return 900 + Math.round((length("prompt") + length("plan"))/4);
+  return 950 + Math.round((length("prompt") + length("plan"))/4);
 }

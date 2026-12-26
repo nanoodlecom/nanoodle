@@ -15,23 +15,30 @@ const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javasc
 const rules = (await readFile(join(root, "_headers"), "utf8")).split("\n");
 const policy = path => rules.slice(rules.indexOf(path) + 1).find(line => line.includes("Content-Security-Policy:")).split("Policy: ")[1];
 const reply = ["```diff", "--- a/motion.json", "+++ b/motion.json", "@@ -2,1 +2,1 @@",
-  '-  "path": "drift",', '+  "path": "orbit",', "```"].join("\n");
+  '-  "path": "drift",', '+  "path": "orbit",', "@@ -10 +10 @@", '-  "effect": "none",', '+  "effect": "fireflies",', "```"].join("\n");
 
 const film = { id:"film", type:"animate2d", x:480, y:40, fields:{ duration:"2", aspect:"16:9" } };
 const jelly = { v:1, nodes:[film], links:[] };
+const backdrop = JSON.parse(await readFile(join(root,"examples/motion/particle-backdrop.noodle-graph.json"),"utf8"));
+backdrop.nodes.find(n=>n.id==="film").fields.duration = "2";
 const into = (node, port, input) => ({ id:input, from:{ node, port }, to:{ node:"film", port:input } });
 const layout = JSON.stringify({ cell:[48,48], clips:{ idle:{ row:0, frames:2, seconds:1 }, blink:{ row:1, frames:2, seconds:1 } } });
 const invalid = [[{ plan:"{" }, /motion plan needs valid JSON/i], [{ rows:"{" }, /sprite layout needs valid JSON/i],
+  [{ badEffect:true }, /choose fireflies/i],
   [{ wrongWire:true }, /connect a text output/i], [{ joined:true }, /Motion director takes text/i]];
-function directed({ plan, rows = layout, wrongWire, joined } = {}) {
+function directed({ plan, rows = layout, wrongWire, joined, badEffect } = {}) {
   const nodes = [
-    { id:"director", type:"motiondirector", x:20, y:20, fields:{ model, prompt:"Use an orbit", plan } },
+    { id:"director", type:"motiondirector", x:20, y:20, fields:{ model, prompt:"Use an orbit through fireflies", plan } },
     { id:"sprite", type:"upload", x:20, y:440, fields:{} },
     { id:"rows", type:"text", x:20, y:850, fields:{ text:rows } },
     { ...film, fields:{ ...film.fields, clip:"blink" } },
   ];
   const links = [into("director","text","plan"), into("sprite","image","image"), into("rows","text","layout")];
   const prompt = { node:"director", port:"prompt" };
+  if (badEffect) {
+    nodes.push({id:"bad",type:"text",x:450,y:1000,fields:{text:"unknown scene"}});
+    links.push(into("bad","text","effect"));
+  }
   if (wrongWire) links.push({id:"wrong",from:{node:"sprite",port:"image"},to:prompt});
   if (joined) {
     // A malformed import can pass an image through an ordinary text output.
@@ -59,10 +66,11 @@ async function sheet(page) {
 
 // Use the same MP4 sample tables as Video → frames. Decode every picture
 // in presentation order, without seeking a player or relying on wall time.
-async function inspect(video, sprite) {
+async function inspect(video, sprite, particles) {
   const result = await video.evaluate(async el => {
     const bytes = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
-    const [track] = window.NanoodleEngine.MP4CAT.parseMp4(bytes, true).tracks;
+    const tracks = window.NanoodleEngine.MP4CAT.parseMp4(bytes, true).tracks;
+    const [track] = tracks;
     const { width, height, samples, timescale } = track, description = track.codecCfg.subarray(8);
     const codec = "avc1." + [...description.slice(1, 4)].map(n => n.toString(16).padStart(2, "0")).join("");
     const ctx = new OffscreenCanvas(160, 90).getContext("2d", { willReadFrequently:true });
@@ -72,18 +80,19 @@ async function inspect(video, sprite) {
       ctx.drawImage(frame, 0, 0, 160, 90); frame.close();
       const pixels = ctx.getImageData(0, 0, 160, 90).data;
       first ??= pixels;
-      let red = 0, blue = 0, green = 0, bright = 0, x = 0, y = 0, moved = 0;
+      let red = 0, blue = 0, green = 0, bright = 0, warm = 0, x = 0, y = 0, moved = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
         if (Math.abs(r-first[i]) + Math.abs(g-first[i+1]) + Math.abs(b-first[i+2]) > 40) moved++;
         if (r > 140 && g > 170 && b > 170) bright++;
+        if (r > 195 && g > 110 && r > b+45) warm++;
         if (g > 170 && r < 70 && b < 70) green++;
         if (r > 170 && b < 70 && g < 70) red++;
         else if (b > 170 && r < 70 && g < 70) blue++;
         else continue;
         x += i / 4 % 160; y += Math.floor(i / 640);
       }
-      rows.push({ red, blue, green, bright, x:x/(red+blue || 1), y:y/(red+blue || 1), moved });
+      rows.push({ red, blue, green, bright, warm, x:x/(red+blue || 1), y:y/(red+blue || 1), moved });
     } });
     decoder.configure({ codec, description });
     for (const s of samples) {
@@ -94,12 +103,15 @@ async function inspect(video, sprite) {
     await decoder.flush();
     if (failure) throw failure;
     decoder.close();
-    return { width, height, seconds:ticks / timescale, rows };
+    return { width, height, seconds:ticks / timescale, rows, tracks:tracks.length };
   });
   const { width, height, seconds, rows } = result;
+  assert.equal(result.tracks,1,"only the silent movie");
   assert.ok(Math.abs(width / height - 16 / 9) < .01 && Math.abs(seconds - 2) < .01, JSON.stringify({ width, height, seconds }));
   assert.equal(rows.length, 48, "two seconds at 24 fps");
   assert.ok(rows.some(r => r.moved > 80), "there is visible movement");
+  if (sprite || particles) assert.ok(rows.every(r => r.warm > 100), "the meadow behind the lights is visible");
+  if (particles) return;
   if (!sprite) {
     assert.ok(rows.some(r => r.bright > 20), "the moon jelly is visible against the water");
     return;
@@ -111,9 +123,67 @@ async function inspect(video, sprite) {
     "the sprite orbited right, down, left, up");
 }
 
+// Sample the real painters before video compression. Each loop must be
+// repeatable out of order, including the transparent layer over a photo.
+async function particleFrames(page) {
+  const checks = await page.evaluate(async () => {
+    const { makeParticles } = await import("./vendor/motion/particles.mjs");
+    const { animate } = await loadMotion();
+    const results = [];
+    for(const effect of ["fireflies","current","stars"]){
+      for(const [w,h,density] of [[320,180,"medium"],[180,320,"dense"],[240,240,"light"]]){
+        const canvas = new OffscreenCanvas(w,h), ctx = canvas.getContext("2d",{willReadFrequently:true});
+        const paint = (seed, overlay=false)=>makeParticles(w,h,{effect,seed,density,cycles:2},overlay);
+        const frame = (draw, t)=>{
+          ctx.clearRect(0,0,w,h);
+          draw(ctx,t);
+          return new Uint32Array(ctx.getImageData(0,0,w,h).data.buffer);
+        };
+        const same = (a,b)=>a.every((x,i)=>x===b[i]);
+        const draw = paint(0), first = frame(draw,0), middle = frame(draw,.25);
+        const lights = paint(0,true), overlay = frame(lights,0), clear = overlay.filter(x=>x===0).length;
+        const paper = t=>{
+          ctx.fillStyle = "white";
+          ctx.fillRect(0,0,w,h);
+          lights(ctx,t);
+          return new Uint32Array(ctx.getImageData(0,0,w,h).data.buffer);
+        };
+        results.push([effect,density,!same(first,middle),same(first,frame(draw,.5)),same(first,frame(draw,1)),
+          same(first,frame(paint(0),0)),!same(first,frame(paint(1),0)),first.every(x=>(x>>>24)===255),
+          clear > w*h*.2 && clear < w*h, !same(paper(0),paper(.25)),
+          ctx.globalAlpha===1 && ctx.globalCompositeOperation==="source-over"]);
+      }
+      // Green covers the whole picture. A red square marks the cutout.
+      const picture = color=>{
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 32;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = color; ctx.fillRect(0,0,32,32);
+        return Object.assign(canvas,{naturalWidth:32,naturalHeight:32});
+      };
+      const media = { animationReady:async()=>{}, readPicture:async src=>picture(src),
+        animateFrames:async({width,height}, draw)=>{
+          const ctx = new OffscreenCanvas(width,height).getContext("2d",{willReadFrequently:true});
+          draw(ctx,.35,.7);
+          const pixels = new Uint32Array(ctx.getImageData(0,0,width,height).data.buffer);
+          const green = pixels.filter(px=>px===0xff00ff00).length;
+          const center = ctx.getImageData(width/2,height/2,1,1).data;
+          results.push([effect,"layering",green>pixels.length*.3 && green<pixels.length*.98,
+            center[0]===255 && center[1]===0 && center[2]===0]);
+          return "movie";
+        }
+      };
+      await animate({type:"animate2d",fields:{effect,path:"still",duration:2}},
+        {image:"red",background:"lime"},{media});
+    }
+    return results;
+  });
+  for(const [effect,kind,...ok] of checks) assert.ok(ok.every(Boolean), JSON.stringify({effect,kind,ok}));
+}
+
 const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined });
 const temp = await mkdtemp(join(tmpdir(), "nanoodle-motion-"));
-async function journey(paid) {
+async function journey(paid, particles = false) {
   const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
   const errors = [], asked = [];
   let file = false;
@@ -149,7 +219,7 @@ async function journey(paid) {
     errors.push(req.method() + " " + url.origin + path);
     return route.abort();
   });
-  const expected = paid ? directed() : jelly;
+  const expected = paid ? directed() : particles ? backdrop : jelly;
   const url = (path, graph) => origin + path + "#g=" + gzipSync(JSON.stringify(graph)).toString("base64url");
   const checkRequests = () => {
     assert.equal(asked.length, paid ? 1 : 0, "one chat for direction, none for rendering");
@@ -167,7 +237,7 @@ async function journey(paid) {
       await page.goto("about:blank");
       await page.goto(url("/?product=off&na=0", graph), { waitUntil:"domcontentloaded" });
       await page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
-      assert.equal(await page.evaluate(() => byId("film")?.type), "animate2d");
+      assert.equal(await page.evaluate(() => byId("film")?.type), particles ? "particles" : "animate2d");
       if (paid) {
         await page.locator('.node[data-id="sprite"] [data-upfile]').setInputFiles(art);
         await page.waitForFunction(() => byId("sprite").fields.image);
@@ -190,8 +260,12 @@ async function journey(paid) {
     await editor(expected);
     const card = page.locator('.node[data-id="film"]');
     assert.equal(await card.getAttribute("data-status"), "done", await card.innerText());
-    if (paid) assert.equal(JSON.parse(await page.evaluate(() => byId("director").out.text)).path, "orbit");
-    await inspect(card.locator(".result video").first(), paid);
+    if (paid) {
+      const plan = JSON.parse(await page.evaluate(() => byId("director").out.text));
+      assert.equal(plan.path, "orbit");
+      assert.equal(plan.effect, "fireflies");
+    }
+    await inspect(card.locator(".result video").first(), paid, particles);
     checkRequests();
     // Retrying the same output reuses its video and never repeats the chat.
     const reused = await page.evaluate(async () => {
@@ -201,7 +275,18 @@ async function journey(paid) {
     });
     assert.ok(reused, "the same inputs gave the same file");
     assert.equal(asked.length, 0);
-    if (!paid) {
+    if (particles) {
+      await card.locator("[data-particle-preview]").waitFor({ state:"visible", timeout:5000 });
+      assert.ok(await card.locator('[data-f="effect"]').isDisabled());
+      const menu = page.locator('.node[data-id="scene"] [data-choicesel]');
+      const still = () => card.locator("canvas[data-particle-preview]").evaluate(el=>el.toDataURL());
+      const meadow = await still();
+      await menu.selectOption("Star trails");
+      assert.notEqual(await still(), meadow, "the preview follows the choice");
+      await menu.selectOption("Fireflies");
+      assert.equal(await still(), meadow, "the same seed recovers the preview");
+      await particleFrames(page);
+    } else if (!paid) {
       const paired = await page.evaluate(() => {
         const art = addNode("draw2d", 0, 0, {});
         const port = art.el.querySelector('.port[data-dir="out"][data-port="layout"]');
@@ -235,7 +320,7 @@ async function journey(paid) {
       }
       const video = app.locator('.card.nd-latest[data-node="film"] video').first();
       await video.waitFor({ timeout:60000 }).catch(async () => { throw Error((await app.locator("body").innerText()).slice(0, 900)); });
-      await inspect(video, paid);
+      await inspect(video, paid, particles);
       checkRequests();
     };
     const player = async (graph, reason) => {
@@ -256,7 +341,8 @@ async function journey(paid) {
     await copy.goto(pathToFileURL(saved).href);
     assert.equal(await copy.evaluate(() => typeof window.NoodleMotion?.animate), "function");
     await runApp(copy);
-    console.log(paid ? "✓ One mocked chat per orbit, applied by Patchling in the editor, app and download"
+    console.log(paid ? "✓ One mocked chat per orbit through fireflies, applied by Patchling in the editor, app and download"
+      : particles ? "✓ Particle backdrop renders signed out in the editor, app and offline download"
       : "✓ Animate 2D runs signed out in the editor and app, and offline in one downloaded file");
   } finally {
     await context.close();
@@ -264,6 +350,7 @@ async function journey(paid) {
 }
 try {
   await journey(false);
+  await journey(false,true);
   await journey(true);
 } finally {
   await browser.close();

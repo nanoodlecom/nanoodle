@@ -5,10 +5,27 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readPlan, poseAt, readLayout, frameAt } from "../vendor/motion/plan.mjs";
 import { animate, blocked, runMotion } from "../vendor/motion/card.mjs";
+import { readParticles } from "../vendor/motion/particles.mjs";
 import { animationReady, readPicture } from "../vendor/media-tools/media-tools.mjs";
 import { loadEngine } from "./play-engine.mjs";
 
 const preset = readPlan("");
+assert.equal(preset.effect, "none");
+assert.equal(readPlan('{"path":"orbit","effect":"stars"}').effect, "stars");
+for (const effect of ["plan", "constructor", "script", ["stars"], 1, null]) assert.throws(()=>readPlan({effect}), /motion plan effect/);
+assert.deepEqual(readParticles({}, null, true), {effect:"fireflies",density:"medium",cycles:1,seed:1});
+assert.equal(readParticles({}, null, false), null, "existing movies keep their background");
+assert.deepEqual(readParticles({seed:0,density:"dense",cycles:"4"}, " Stars ", false), {effect:"stars",density:"dense",seed:0,cycles:4});
+assert.equal(readParticles({effect:"plan"}, null, false, "current").effect, "current");
+assert.equal(readParticles({effect:"none",seed:99999}, null, false, "stars"), null);
+assert.equal(readParticles({effect:"current"}, "fireflies", false, "stars").effect, "fireflies");
+assert.equal(readParticles({}, "Silk current", true).effect,"current");
+assert.equal(readParticles({}, "Star trails", false).effect,"stars");
+for(const effect of ["none", "plan", "toString", ["stars"], false, "https://test.invalid", '{"effect":"stars"}'])
+  assert.throws(()=>readParticles({effect}, null, true), /fireflies/);
+for(const density of ["lots", ["dense"], false, "constructor"]) assert.throws(()=>readParticles({density},null,true),/light/);
+for(const seed of [-1, " ", .2, false, {}, Infinity, "10000"]) assert.throws(()=>readParticles({seed},null,true),/seed/);
+for(const cycles of ["0", 1.1, true, [3], 5]) assert.throws(()=>readParticles({cycles},null,true),/loops/);
 assert.equal(preset.path, "drift");
 assert.deepEqual(readPlan(" Orbit "), readPlan({ path:"orbit" }));
 assert.deepEqual(readPlan("\x60\x60\x60json\n{\"trail\":4}\n\x60\x60\x60"), { ...preset, trail:4 });
@@ -75,6 +92,20 @@ assert.equal(await guard([film,art],[sheet,rows]),null);
 assert.equal(await guard([node("animate2d",{plan:"{"})],[],[]),null,"a conditional branch can be skipped");
 assert.equal(checked,2);
 assert.equal(await guard([node("animate2d",{plan:{path:"orbit"}})]),null);
+const particles = node("particles",{effect:"invalid"}), choice = node("choice",{options:"current\nstars",selected:"stars"});
+const style = wire("choice","text","particles","effect");
+assert.equal(await guard([particles, choice],[style]),null,"a choice replaces a stale value");
+const blank = node("text",{text:""});
+assert.equal(await guard([particles, blank],[wire("text","text","particles","effect")]),null,"a required blank wire resets the effect");
+const disabled = node("animate2d",{effect:"none",seed:-1});
+const reset = [wire("text","text",film.id,"effect"),wire(step.id,"text",film.id,"plan")];
+assert.match((await guard([disabled,blank,step],reset)).message,/seed/,"check a reset before paying for the plan");
+assert.equal(await guard([disabled,blank,step],reset,[film.id],{...services,leftEmpty:n=>n===blank}),null,"optional blank keeps None");
+assert.match((await guard([particles])).message,/fireflies/);
+assert.match((await guard([node("particles",{seed:"-1"}),step],[wire(step.id,"text","particles","effect")])).message,/seed/);
+assert.match((await guard([node("animate2d",{cycles:"1.5"}),step],[wire(step.id,"text",film.id,"plan")])).message,/loops/);
+assert.match((await guard([node("animate2d",{plan:{effect:"stars"},density:"bad"})])).message,/light/);
+assert.equal(await guard([node("animate2d",{plan:{effect:"stars"},effect:"none",density:"bad"})]),null);
 assert.match((await guard([step,film],[],[step.id,film.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
 
 const media = {
@@ -96,6 +127,38 @@ const render = node("animate2d",{ aspect:"9:16",duration:"2" });
 const inp = {image:"art",layout,clip:"land",plan:'{"trail":2}'};
 assert.deepEqual(await runMotion(render,inp,{loadMedia:async()=>({media}),progress:s=>{status=s;}}),{video:"blob:local"});
 assert.equal(status,"100%");
+// The movie cache must distinguish a picture overlay from the complete
+// landscape. The foreground never goes into a standalone background movie.
+async function recipe(type, fields = {}, inputs = {}) {
+  let key;
+  const mock = {...media, animateFrames: async (size, draw, {recipe, pictures})=>{
+    key = { ...recipe, pictures:pictures.length };
+    return "blob:backdrop";
+  }};
+  const out = await runMotion(node(type,fields), inputs, {loadMedia:async()=>({media:mock})});
+  assert.deepEqual(out,{video:"blob:backdrop"});
+  return key;
+}
+const dusk = await recipe("particles");
+assert.equal(dusk.plan,null);
+assert.equal(dusk.sea,false);
+assert.equal(dusk.overlay,false);
+assert.equal(dusk.particles.effect,"fireflies");
+const over = await recipe("particles",{effect:"fireflies"}, {effect:"stars",background:"picture"});
+assert.equal(over.overlay,true);
+assert.equal(over.pictures,1);
+assert.equal(over.particles.effect,"stars");
+const orbit = {plan:'{"path":"orbit","effect":"stars"}'};
+assert.equal((await recipe("animate2d",{},orbit)).particles.effect,"stars");
+assert.equal((await recipe("animate2d",{effect:"none"},orbit)).sea,true);
+assert.equal((await recipe("animate2d",{effect:"current"},orbit)).particles.effect,"current");
+assert.equal((await recipe("animate2d",{effect:"none"},{...orbit,effect:"fireflies"})).particles.effect,"fireflies");
+for(const backdrop of ["sea","solid","auto"]){
+  const clip = await recipe("animate2d",{backdrop},{...orbit,image:"cutout"});
+  assert.equal(clip.overlay,backdrop!=="auto");
+  assert.equal(clip.sea,backdrop==="sea");
+  assert.equal(clip.plan.path,"orbit");
+}
 await assert.rejects(animate(render,inp,{media,signal:AbortSignal.abort()}), /Abort/);
 await assert.rejects(animate(render,{image:"art",drawSheet:true},{media}), /layout output/);
 const stop = new AbortController();
@@ -104,12 +167,16 @@ stop.abort();
 await assert.rejects(hanging,/Abort/);
 
 const app = loadEngine();
-for (const name of ["moon-jelly","direct-a-sprite"]) {
+for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop"]) {
   const saved = JSON.parse(readFileSync(new URL("../examples/motion/"+name+".noodle-graph.json",import.meta.url)));
   const graph = app.materialize(saved);
   assert.ok(graph.nodes.every(n=>!n.unknown));
   assert.equal(app.runRequirements(graph).models,name==="direct-a-sprite");
   assert.equal(await blocked(saved,new Set(saved.nodes.map(n=>n.id)),services),null);
   assert.ok(!app.deriveSettings(graph).some(s=>s.field==="path"),"the plan wire replaces the path menu");
+  if(name==="particle-backdrop"){
+    assert.deepEqual([...app.deriveSettings(graph)].map(s=>s.field),["density","cycles","seed","aspect","duration"]);
+    assert.equal(app.runRequirements(graph).local,true);
+  }
 }
-console.log("✓ Motion paths, sprite timing, preflight, cancellation and sample wiring");
+console.log("✓ Motion paths, sprite timing, particle settings, preflight, cancellation and sample wiring");

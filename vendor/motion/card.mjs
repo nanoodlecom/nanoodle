@@ -1,6 +1,7 @@
-// Animate 2D and Motion director share this preflight in the editor, player and saved app.
+// The motion steps share this preflight in the editor, player and saved app.
 import { readPlan, readLayout, poseAt, frameAt } from "./plan.mjs";
 import { drawSea, drawJelly } from "./sea.mjs";
+import { readParticles, makeParticles } from "./particles.mjs";
 import { checkDirection, directMotion } from "./director.mjs";
 export { directMotion };
 
@@ -44,37 +45,45 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
     graph = { ...graph, links: (graph.links || []).filter(l => fed.has(l.from.node) || !leftEmpty(node.get(l.from.node))) };
   }
   for (const n of graph.nodes) {
-    if (!ids.has(n.id) || !["motiondirector", "animate2d"].includes(n.type)) continue;
+    if (!ids.has(n.id) || !["motiondirector", "animate2d", "particles"].includes(n.type)) continue;
     try {
-      const value = (port) => known(graph, n, port), plan = value("plan");
-      if (plan !== unknown) planFor(plan, n.type === "animate2d" ? n.fields?.path : "");
+      const value = (port) => known(graph, n, port), raw = value("plan");
+      const plan = n.type === "particles" || raw === unknown ? null : planFor(raw, n.type === "animate2d" ? n.fields?.path : "");
       if (n.type === "motiondirector") {
         const prompt = value("prompt"), model = value("model");
         checkDirection(prompt === unknown ? undefined : prompt, model === unknown ? undefined : model);
         await loadPatchling();
         continue;
       }
-      const image = incoming(graph, n.id, "image"), layout = value("layout"), clip = value("clip");
-      const rows = incoming(graph, n.id, "layout");
-      if (rows && image?.node === rows.node && image.port === "image" && node.get(image.node)?.type === "draw2d")
-        throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
-      if (layout !== unknown) {
-        if (readLayout(layout, clip === unknown ? "" : clip) && !image)
-          throw new Error("Connect a sprite sheet with its layout.");
-        if (!String(layout).trim() && image?.port === "sheet" && node.get(image.node)?.type === "draw2d")
-          throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
-      } else if (!image) throw new Error("Connect a sprite sheet with its layout.");
-      const size = movie(n.fields || {}), { media } = await loadMedia();
+      const effect = value("effect");
+      // A generated choice may replace even a broken saved effect. Validate the
+      // numeric settings now and check the actual choice again at render time.
+      readParticles(n.fields || {}, effect === unknown ? "fireflies" : effect, n.type === "particles", plan?.effect ?? "fireflies");
+      const size = movie(n.fields || {});
+      if (n.type === "animate2d") {
+        const image = incoming(graph, n.id, "image"), layout = value("layout"), clip = value("clip");
+        const rows = incoming(graph, n.id, "layout");
+        if (rows && image?.node === rows.node && image.port === "image" && node.get(image.node)?.type === "draw2d")
+          throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
+        if (layout !== unknown) {
+          if (readLayout(layout, clip === unknown ? "" : clip) && !image)
+            throw new Error("Connect a sprite sheet with its layout.");
+          if (!String(layout).trim() && image?.port === "sheet" && node.get(image.node)?.type === "draw2d")
+            throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+        } else if (!image) throw new Error("Connect a sprite sheet with its layout.");
+      }
+      const { media } = await loadMedia();
       await media.animationReady(size);
     } catch (e) { return { id: n.id, message: e.message }; }
   }
   return null;
 }
 
-function paint(ctx, phase, time, { plan, size, image, background, clip, sea, color }) {
-  const { width, height, seconds } = size, extent = Math.min(width, height) * plan.size / 100;
+function paint(ctx, phase, time, scene) {
+  const { plan, size, image, background, clip, sea, color, particles, overlay } = scene;
+  const { width, height, seconds } = size;
   if (sea) drawSea(ctx, width, height, phase);
-  else {
+  else if (!particles || overlay) {
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, width, height);
     if (background) {
@@ -83,6 +92,13 @@ function paint(ctx, phase, time, { plan, size, image, background, clip, sea, col
       ctx.drawImage(background, (width - w) / 2, (height - h) / 2, w, h);
     }
   }
+  if (particles) {
+    // Build the scene only on the first frame of a cache miss.
+    scene.draw ??= makeParticles(width, height, particles, overlay);
+    scene.draw(ctx, phase);
+  }
+  if (!plan) return;
+  const extent = Math.min(width, height) * plan.size / 100;
   for (let i = plan.trail; i >= 0; i--) {
     const age = i / 24, at = phase - age / seconds, { x, y, tilt } = poseAt(plan, at);
     if (clip && !clip.loop && age > time) continue;
@@ -116,19 +132,22 @@ export async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPat
 }
 
 export async function animate(n, inp, { media, mp4, toData, signal, progress }) {
-  const fields = n.fields || {}, size = movie(fields);
-  const plan = planFor(inp.plan ?? fields.plan, fields.path);
-  const layout = inp.layout ?? fields.layout, name = inp.clip ?? fields.clip;
+  const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
+  const plan = standalone ? null : planFor(inp.plan ?? fields.plan, fields.path);
+  const particles = readParticles(fields, inp.effect, standalone, plan?.effect);
+  const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
   const atlas = readLayout(layout, name);
   if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
-  if (inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
   signal?.throwIfAborted();
   await media.animationReady(size);
   const open = (src) => src ? media.readPicture(src, toData, signal) : null;
-  const [image, background] = await Promise.all([open(inp.image), open(inp.background)]);
+  const [image, background] = await Promise.all([standalone ? null : open(inp.image), open(inp.background)]);
   const clip = readLayout(layout, name, image);
-  const sea = !background && (fields.backdrop === "sea" || (!image && (!fields.backdrop || fields.backdrop === "auto")));
-  const recipe = { plan, clip, sea, color: fields.color || "#101522", image: !!image, background: !!background };
+  const base = standalone ? "auto" : fields.backdrop || "auto";
+  const sea = !background && (base === "sea" || (!image && !particles && base === "auto"));
+  const overlay = !!background || base !== "auto";
+  const recipe = { plan, clip, sea, particles, overlay, color: fields.color || "#101522", image: !!image, background: !!background };
   const scene = { ...recipe, size, image, background };
   const video = await media.animateFrames(size, (ctx, phase, time) => paint(ctx, phase, time, scene),
     { mp4, signal, recipe, pictures: [image, background].filter(Boolean), progress: (fraction) => progress?.(Math.round(fraction * 100) + "%") });

@@ -1,5 +1,5 @@
 // The director and the renderer use the same small data format. Nothing from a plan runs as code.
-const defaults = { path: "drift", x: 50, y: 50, size: 42, travel: 18, tilt: 0, cycles: 1, trail: 0, points: [] };
+const defaults = { path: "drift", x: 50, y: 50, size: 42, travel: 18, tilt: 0, cycles: 1, trail: 0, effect: "none", points: [] };
 const paths = ["drift", "orbit", "figure8", "bounce", "still", "custom"];
 const inRange = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
 const record = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -17,9 +17,11 @@ export function readPlan(value) {
   if (value != null && typeof value !== "string" && !record(value)) throw new Error("Use a motion plan or a path name.");
   const input = record(value) ? value : !raw ? {} : paths.includes(key) ? { path: key } : json(raw, "The motion plan");
   if (!record(input) || Object.keys(input).some((k) => !Object.hasOwn(defaults, k)))
-    throw new Error("Use a motion plan with path, x, y, size, travel, tilt, cycles, trail or points.");
+    throw new Error("Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.");
   const plan = { ...defaults, points: [], ...input };
   if (!paths.includes(plan.path)) throw new Error("Choose drift, orbit, figure8, bounce, still or custom.");
+  if (!["none", "fireflies", "current", "stars"].includes(plan.effect))
+    throw new Error("Set the motion plan effect to none, fireflies, current or stars.");
   for (const [name, min, max, whole] of [["x", 0, 100], ["y", 0, 100], ["size", 1, 100], ["travel", 0, 45],
     ["tilt", -360, 360], ["cycles", 1, 6, true], ["trail", 0, 8, true]]) {
     if (!inRange(plan[name], min, max) || (whole && !Number.isInteger(plan[name])))

@@ -6,6 +6,7 @@ const motionBrief = `Edit only motion.json, the plan for one 2D animation. Retur
 path is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.
 x and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.
 travel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.
+effect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light) or stars (star trails). Change it only when asked.
 For custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].`;
 
 // Check the envelope before applying. A deleted extra file would be absent

@@ -18,7 +18,8 @@ const block = diff => "```diff\n" + diff + "\n```";
 const pathEdit = (path, from = "drift") =>
   headers + '@@ -2 +2 @@\n-  "path": "' + from + '",\n+  "path": "' + path + '",';
 const orbit = pathEdit("orbit");
-const custom = pathEdit("custom") + '\n@@ -10 +10 @@\n-  "points": []\n+  "points": [[0,20,30],[65,80,70]]';
+const custom = pathEdit("custom") + '\n@@ -11 +11 @@\n-  "points": []\n+  "points": [[0,20,30],[65,80,70]]';
+const meadow = '@@ -10 +10 @@\n-  "effect": "none",\n+  "effect": "fireflies",';
 const canonical = plan => JSON.stringify(readPlan(plan), null, 2);
 
 for (const patchling of [site, packed]) {
@@ -37,6 +38,7 @@ for (const patchling of [site, packed]) {
       assert.deepEqual(messages.map(m => m.role), ["system", "user"]);
       assert.match(messages[0].content, /motion\.json/);
       assert.match(messages[0].content, /figure8/);
+      assert.match(messages[0].content, /fireflies.*current.*stars/);
       assert.equal(messages[1].content, prompt + "\nFile: motion.json\nContent:\n" + canonical(plan));
       return block("diff --git a/motion.json b/motion.json\nindex 123abc..abcdef 100644\n" + orbit);
     },
@@ -44,6 +46,14 @@ for (const patchling of [site, packed]) {
   assert.equal(calls, 1);
   assert.equal(result, canonical({ ...plan, path: "orbit" }));
   assert.equal(await directMotion({ ...settings, chat: async () => orbit }), canonical("orbit"));
+  let edits = 0;
+  const together = await directMotion({ ...settings, prompt:"Orbit through fireflies.", chat:async()=>{
+    edits++;
+    return block(orbit + "\n" + meadow);
+  } });
+  assert.equal(edits, 1);
+  assert.equal(together, canonical({ path:"orbit", effect:"fireflies" }));
+  assert.equal(await directMotion({ ...settings, chat:async()=>headers + meadow }), canonical({effect:"fireflies"}));
 
   // A new request starts from the given plan. Hand-drawn paths survive unrelated edits.
   const shape = await directMotion({ ...settings, plan: "", chat: async () => block(custom) });
@@ -89,7 +99,8 @@ for (const patchling of [site, packed]) {
   await reject(block(orbit) + "\n" + block("--- /dev/null\n+++ b/other\n@@ -0,0 +1 @@\n+new"), /motion\.json alone/);
   await reject(block(orbit + "\n--- a/other\n+++ /dev/null\n@@ -1 +0,0 @@\n-old"), /motion\.json alone/);
   await reject(block(orbit + '\n@@ -3 +2,0 @@\n-  "x": 50,'), /removed a setting/);
-  await reject(block(orbit + '\n@@ -9,2 +9 @@\n-  "trail": 0,\n-  "points": []\n+  "trail": 0'), /removed a setting/);
+  await reject(block(orbit + '\n@@ -10,2 +10 @@\n-  "effect": "none",\n-  "points": []\n+  "effect": "none"'), /removed a setting/);
+  await reject(block(headers + meadow.replace("fireflies", "script")), /motion plan effect/);
   await reject(block(orbit + '\n@@ -3 +3,2 @@\n-  "x": 50,\n+  "x": 50,\n+  "x": 1,'), /repeated a setting/);
   await reject(block(orbit.replace('"orbit",', '"orbit"')), /invalid JSON/);
   await reject(block(pathEdit("script")), /Choose drift/);
