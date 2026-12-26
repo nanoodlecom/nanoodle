@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-26",
+    "text": "🎬 Let the graph cast the film — Nano Maxi gave one paper-lantern fish the same shared description in all three shots and let a Decide node pick which video model filmed each one. GLM 5.3 Flash plans the sequence and writes one prompt per shot; Cloudflare Clef picks P-Video 2 Pro for the escape from the stall (87%), Kandinsky 6 Lite for the weave between the lanterns (61%) and MiniMax H3 Max Turbo for the rise over the rooftops (94%) — three shots, three different models, $0.43 in all with a Mureka score. The fish starts as paper, grows eyes and scales in the middle shot, and turns back into paper above the roofs. One honest wrinkle: the middle clip came back 864 pixels wide against its neighbours' 832 and the first join froze solid — the published cut was rebuilt in FFmpeg, and the JavaScript and Python runners now join the saved shots cleanly, all 369 frames. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+    "media": {
+      "src": "updates-media/model-casting.mp4",
+      "poster": "updates-media/model-casting.webp",
+      "w": 960,
+      "h": 600,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/model-casting.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-26",
     "text": "New chat model: Kimi K3.2 Flash — Moonshot's fast K3.2 tier with a 1M-token context window, native text, image and video input, and reasoning effort you can dial from low to max. Tool calling and structured outputs are built in; $0.30 per million input tokens, $1.20 per million output.",
     "i18n": {
       "es": "Nuevo modelo de chat: Kimi K3.2 Flash — la variante rápida de K3.2 de Moonshot, con una ventana de contexto de 1 millón de tokens, entrada nativa de texto, imagen y vídeo, y un nivel de razonamiento que puedes ajustar de bajo a máximo. Incluye llamadas a herramientas y salidas estructuradas; $0.30 por millón de tokens de entrada y $1.20 por millón de tokens de salida.",
