@@ -24273,7 +24273,7 @@ const PROMPT_CAPS = {
             if(wrong) throw new Error(wrong);
           }
           const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
-            && await stepProblem(rn, rn.fields.model, activeLinks, byId);
+            && await stepProblem(rn, rn.fields.model, graph.links.filter(l=> l.to.node!==id).concat(activeLinks), byId);
           if(late) throw new Error(late);
           if(VIDEO_EXTRA_PORTS[n.type]){
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp, "", "", rn.fields);

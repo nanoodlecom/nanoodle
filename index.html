@@ -3589,24 +3589,24 @@ function misplacedModel(n, model = effectiveModelFields(n).model){
   return lackedText(need, Object.values(NODE_TYPES).find(x=> x.modelKind===ty.modelKind && passesFilter(m, x.modelFilter))?.title);
 }
 // What this card can't run with, as far as its model and its wires can tell before any step has run, or "". The card shows it, and Run
-// stops with it before anything is paid for. n: the card with the model it will use (plannedModel).
-function cardProblem(n){
+// stops with it before anything is paid for. n: the card with the model it will use (plannedModel). links: during a run, the wires that bring something.
+function cardProblem(n, links = graph.links){
   const kind = NODE_TYPES[n.type]?.modelKind, it = kind ? catItem(kind, n.fields.model) : null;
-  if(n.waits?.length) return sureProblem(n, it, cardProblem);
+  if(n.waits?.length) return sureProblem(n, it, n=> cardProblem(n, links));
   if(it){
     const misplaced = misplacedModel(n, n.fields.model); if(misplaced) return misplaced;
     // A role-ordered model (vto) 400s upstream unless EVERY slot is filled.
     const s = imgSpec(n), roles = s?.roles;
-    if(roles?.some((_,i)=> !graph.links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
+    if(roles?.some((_,i)=> !links.some(l=> l.to.node===n.id && l.to.port===s.name(i+1) && !leftEmpty(byId(l.from.node)))))
       return t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", "));
     const lost = VIDEO_EXTRA_PORTS[n.type] && videoLostMode(n.type, it, n.fields.modelOpts); if(lost) return lostModeText(lost);
     if(it.params?.texture_model && n.type==="model3d"){
-      const o = n.fields.modelOpts || {}, pictured = graph.links.some(l=> l.to.node===n.id && (EDIT_IMG_RE.test(l.to.port) || l.to.port==="reference") && !leftEmpty(byId(l.from.node)));
+      const o = n.fields.modelOpts || {}, pictured = links.some(l=> l.to.node===n.id && (EDIT_IMG_RE.test(l.to.port) || l.to.port==="reference") && !leftEmpty(byId(l.from.node)));
       if(o.texture_model==="meshy-n1" && String(o.should_texture)!=="false" && !pictured)
         return t("Meshy N1 paints from a picture. Connect one, or pick another texture model.");
     }
   }
-  return linkProblem(n, it, graph.links, byId);
+  return linkProblem(n, it, links, byId);
 }
 function passesFilter(m, filter){
   if(filter==="decision-vision") return !!m.decision && m.vision;
@@ -12299,23 +12299,23 @@ function refusedWire(n, port, links = graph.links){
   return wireRefusal(ok ? cap : 0, place, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
-function missingVideoInput(n){
+function missingVideoInput(n, all = graph.links){
   const it = n && NODE_TYPES[n.type]?.modelKind==="video" && catItem("video", n.fields.model);
   if(!it) return "";
-  const links = graph.links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node)));
+  const links = all.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node)));
   // A list typed in a Text step can be checked now; one an LLM writes is checked when it arrives.
   for(const l of links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
-    if(src && src.type==="text" && !graph.links.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
+    if(src && src.type==="text" && !all.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
   }
   return videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(links.map(l=> [l.to.port, true])), liveNodeLabel(n).name, modelLabel(n), n.fields);
 }
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
-// an earlier step still has to name it.
-function stepProblem(n, card){
-  if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card));
-  const problem = card ? cardProblem(card) : linkProblem(n, null, graph.links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
-  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId) || editWordsProblem(card, takesNoPrompt(card.fields.model), graph.links, byId)) : "";
+// an earlier step still has to name it. links: see cardProblem.
+function stepProblem(n, card, links = graph.links){
+  if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card, links));
+  const problem = card ? cardProblem(card, links) : linkProblem(n, null, links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
+  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card, links) || voiceSampleProblem(card, catItem("audio", card.fields.model), links, byId) || named(lyricsProblem(card, links, byId) || editWordsProblem(card, takesNoPrompt(card.fields.model), links, byId)) : "";
 }
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
@@ -18975,7 +18975,7 @@ async function runGroup(seedIds, ctx){
           unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
         }
         const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port, activeLinks)).find(Boolean);
-        const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
+        const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked, graph.links.filter(l=> l.to.node!==id).concat(activeLinks)) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
         if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};
         for(const port of t.inputs){
