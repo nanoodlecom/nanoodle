@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-26:changelog/2026-12-26-ab67bc21becd</id>
+    <title type="text">New chat model: Kimi K3.2 Flash — Moonshot&#39;s fast K3.2 tier with a 1M-token context window, native text, image and video input, and reasoning effort you can dial from low to max. Tool calling and structured outputs are built in; $0.30 per million input tokens, $1.20 per million output.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-26-ab67bc21becd"/>
+    <updated>2026-12-26T00:00:00Z</updated>
+    <content type="text">New chat model: Kimi K3.2 Flash — Moonshot&#39;s fast K3.2 tier with a 1M-token context window, native text, image and video input, and reasoning effort you can dial from low to max. Tool calling and structured outputs are built in; $0.30 per million input tokens, $1.20 per million output.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-26:changelog/2026-12-26-eb61367bc1e1</id>
     <title type="text">See which image model lost a duck. Open Spot the odd duck and count the birds before you reveal the scores. Or send a toy train across a bridge and print one lighthouse three ways. All three guides include saved trials you can compare for free.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-26-eb61367bc1e1"/>
