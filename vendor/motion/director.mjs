@@ -24,7 +24,8 @@ function motionPatch(diff) {
 export function checkDirection(prompt, model) {
   if (prompt !== undefined && (typeof prompt !== "string" || !prompt.trim())) throw new Error("Describe how the subject should move.");
   if (model !== undefined && (typeof model !== "string" || !model.trim())) throw new Error("Choose a chat model for Motion director.");
-  if ([prompt, model].some((v) => typeof v === "string" && /\b(?:data:[^,\s]*,|blob:)/i.test(v)))
+  // Join can concatenate a file directly to a word, with no intervening space.
+  if ([prompt, model].some((v) => typeof v === "string" && /data:[^:,\s]*,|blob:/i.test(v)))
     throw new Error("Motion director takes text. Connect the picture to Animate 2D.");
 }
 

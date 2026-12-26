@@ -431,7 +431,10 @@ export async function animateFrames(size, draw, { mp4, signal, progress, recipe,
   const files = [];
   for (const picture of pictures) {
     signal?.throwIfAborted();
-    files.push(await bytesOf(picture.src, signal, "Couldn’t read one of the pictures."));
+    // A data URL may hold SVG with literal percentages or Unicode text.
+    // Preserve its serialized form, including the MIME type and charset.
+    files.push(/^data:/i.test(picture.src) ? new TextEncoder().encode(picture.src)
+      : await bytesOf(picture.src, signal, "Couldn’t read one of the pictures."));
   }
   return madeOnce(files, { animate2d: recipe, size }, signal, () => encodeAnimation(size, draw, mp4, signal, progress));
 }

@@ -38,7 +38,11 @@ function planFor(value, path) {
 export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
   // An optional source left blank doesn't replace the receiving card's own setting.
   const node = new Map(graph.nodes.map((n) => [n.id, n]));
-  if (leftEmpty) graph = { ...graph, links: graph.links.filter((l) => !leftEmpty(node.get(l.from.node))) };
+  if (leftEmpty) {
+    // An imported graph may fill the blank Text card itself from another wire.
+    const fed = new Set((graph.links || []).filter(l => l.to.port !== "runIf").map(l => l.to.node));
+    graph = { ...graph, links: (graph.links || []).filter(l => fed.has(l.from.node) || !leftEmpty(node.get(l.from.node))) };
+  }
   for (const n of graph.nodes) {
     if (!ids.has(n.id) || !["motiondirector", "animate2d"].includes(n.type)) continue;
     try {

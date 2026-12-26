@@ -64,6 +64,10 @@ assert.match((await guard([step,node("text",{text:"blob:private"})],[wire("text"
 assert.equal(await guard([step,node("text")],[wire("text","text",step.id,"prompt")],[step.id],{
   ...services,leftEmpty:n=>n.type==="text"
 }),null,"blank optional input keeps the prompt on the card");
+const bridge = { id:"optional", type:"text", fields:{ text:"", optional:true } };
+assert.equal(await guard([{...step,fields:{model:"mock"}},bridge,node("text",{text:"Move"})],[
+  wire("text","text",bridge.id,"text"),wire(bridge.id,"text",step.id,"prompt")
+],[step.id],{...services,leftEmpty:n=>n===bridge}),null,"a wire can fill the optional text before the director runs");
 assert.match((await guard([film,node("choice",{options:"drift\nbad",selected:"bad"})],[path])).message,/JSON/);
 assert.equal(checked,0);
 assert.equal(await guard([node("animate2d",{plan:"{"}),step],[wire(step.id,"text",film.id,"plan")]),null);

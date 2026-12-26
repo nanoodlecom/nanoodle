@@ -70,6 +70,8 @@ for (const patchling of [site, packed]) {
   await reject("", /Describe how/, { prompt: " " }, 0);
   await reject("", /chat model/, { model: "" }, 0);
   await reject("", /takes text/, { prompt: "Make this orbit data:image/png;base64,AAAA" }, 0);
+  await reject("", /takes text/, { prompt: "Movedata:image/png;base64,AAAA" }, 0);
+  await reject("", /takes text/, { prompt: "Moveblob:https://test.invalid/local-file" }, 0);
   await reject("", /takes text/, { model: "blob:https://test.invalid/local-file" }, 0);
   await reject("", /load Motion director/, { patchling: {} }, 0);
   await reject("", /cycles/, { plan: '{"cycles":0}' }, 0);

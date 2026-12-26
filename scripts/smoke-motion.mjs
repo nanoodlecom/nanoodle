@@ -22,14 +22,26 @@ const jelly = { v:1, nodes:[film], links:[] };
 const into = (node, port, input) => ({ id:input, from:{ node, port }, to:{ node:"film", port:input } });
 const layout = JSON.stringify({ cell:[48,48], clips:{ idle:{ row:0, frames:2, seconds:1 }, blink:{ row:1, frames:2, seconds:1 } } });
 const invalid = [[{ plan:"{" }, /motion plan needs valid JSON/i], [{ rows:"{" }, /sprite layout needs valid JSON/i],
-  [{ wrongWire:true }, /connect a text output/i]];
-const directed = ({ plan, rows = layout, wrongWire } = {}) => ({ v:1, nodes:[
-  { id:"director", type:"motiondirector", x:20, y:20, fields:{ model, prompt:"Use an orbit", plan } },
-  { id:"sprite", type:"upload", x:20, y:440, fields:{} },
-  { id:"rows", type:"text", x:20, y:850, fields:{ text:rows } },
-  { ...film, fields:{ ...film.fields, clip:"blink" } },
-], links:[into("director","text","plan"), into("sprite","image","image"), into("rows","text","layout"),
-  ...wrongWire ? [{id:"wrong",from:{node:"sprite",port:"image"},to:{node:"director",port:"prompt"}}] : []] });
+  [{ wrongWire:true }, /connect a text output/i], [{ joined:true }, /Motion director takes text/i]];
+function directed({ plan, rows = layout, wrongWire, joined } = {}) {
+  const nodes = [
+    { id:"director", type:"motiondirector", x:20, y:20, fields:{ model, prompt:"Use an orbit", plan } },
+    { id:"sprite", type:"upload", x:20, y:440, fields:{} },
+    { id:"rows", type:"text", x:20, y:850, fields:{ text:rows } },
+    { ...film, fields:{ ...film.fields, clip:"blink" } },
+  ];
+  const links = [into("director","text","plan"), into("sprite","image","image"), into("rows","text","layout")];
+  const prompt = { node:"director", port:"prompt" };
+  if (wrongWire) links.push({id:"wrong",from:{node:"sprite",port:"image"},to:prompt});
+  if (joined) {
+    // A malformed import can pass an image through an ordinary text output.
+    nodes.push({id:"prefix",type:"text",x:0,y:1250,fields:{text:"Move"}}, {id:"join",type:"join",x:430,y:1250,fields:{sep:""}});
+    links.push({id:"a",from:{node:"prefix",port:"text"},to:{node:"join",port:"a"}},
+      {id:"b",from:{node:"sprite",port:"image"},to:{node:"join",port:"b"}},
+      {id:"joined",from:{node:"join",port:"text"},to:prompt});
+  }
+  return { v:1, nodes, links };
+}
 
 // The chosen clip alternates red and blue. The other row must never appear.
 async function sheet(page) {
@@ -199,6 +211,18 @@ async function journey(paid) {
         return { wires, left:graph.links.length, types:graph.nodes.map(n=>n.type).sort() };
       });
       assert.deepEqual(paired, { wires:[["sheet","image"],["layout","layout"]], left:0, types:["animate2d","draw2d"] });
+      const sources = await page.evaluate(async () => {
+        const tools = await motionMedia(), { animate } = await loadMotion();
+        const film = { fields:{ duration:1, path:"still" } };
+        const render = async (label, width = "16") => {
+          const src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="'
+            + width + '" height="16" fill="white"/><text y="14">' + label + '</text></svg>';
+          return (await animate(film, { image:src }, tools)).video;
+        };
+        return [await render("A"), await render("A"), await render("Ł"), await render("A", "100%")];
+      });
+      assert.equal(sources[0], sources[1]);
+      assert.equal(new Set(sources).size, 3, "SVG text and literal percentages survive the cache key");
     }
 
     const runApp = async (app, reason) => {
