@@ -333,6 +333,15 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
     c = JSON.parse(await run(`inEditor(${JSON.stringify(g)}, "v")`));
     ok(!c.posts.length && !c.asked.length && c.status === "error" && /competing wires for input "prompt"/.test(c.note), what + " stop before paying: " + JSON.stringify(c));
   }
+  // Other steps can wait for many more answers than can be tried one by one. steps(i): what each of them switches, and where that goes.
+  const many = (steps, ...rest) => { const all = Array.from({ length: 9 }, (_, i) => steps(i)); return graph([...compared("hell"), ...PAIR, ...all.flatMap(([on]) => on)], "t.text > c.text", ...JOINED, ...all.flatMap(([, to]) => to), ...rest); };
+  const aside = (i) => [[node("j" + i, "join"), llm("q" + i, { prompt: "aside" })], [`t.text > j${i}.a`, `j${i}.text > q${i}.runIf`]];
+  const seen = (i) => [[node("j" + i, "join"), node("q" + i, "image", { model: "t/image", prompt: "seen" })], [`t.text > j${i}.a`, `j${i}.text > q${i}.runIf`, `q${i}.image > v.img${i + 1}`]];
+  for (const [what, g, paid] of [["beside the shared input", many(aside, "c.yes > v.runIf"), 0], ["above it", many(seen, "c.yes > v.runIf"), 0], ["and one that can work still runs", many(aside, "c.yes > a.runIf", "c.no > b.runIf"), 11]]) {
+    c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(g)}); await runGroup(graph.nodes.map((n) => n.id)); return JSON.stringify([window.posts.splice(0).length, byId("v").el.dataset.status, byId("v").el.querySelector(".result").textContent]); })()`));
+    ok(c[0] === paid && (paid ? c[1] === "done" : /competing wires for input "prompt"/.test(c[2])), "nine more answers " + what + ": " + JSON.stringify(c));
+  }
+
   // The card was drawn before the wire was: the picture saved in the options is still there, and stays out of the request.
   c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph(FACE(node("p", "upload", { image: PIC })), "m.video > v.video"))}); connect("p", "image", "v", "image"); await runGroup(["v"]); return JSON.stringify(window.posts.splice(0)); })()`));
   ok(c.length === 1 && c[0].imageDataUrl === PIC && !("image" in c[0]), "a character wired by hand is the only one sent: " + JSON.stringify(c));

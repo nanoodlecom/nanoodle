@@ -18707,32 +18707,34 @@ function unconditionalInputConflict(links, byId, ids){
 }
 // Two wires can share an input when a Decide runs only one of them (splitBetween). Without the wire that put one on its
 // side, both can bring a value whenever the step runs. It would stop there, with the steps before it already paid for.
-// Tries every set of answers the way a run reads them (plan() is a fresh planRoutes) and returns what the step would say.
+// Tries every set of the answers above such a step the way a run reads them (plan(steps) is a fresh planRoutes) and returns what the step would say.
 function neverOneWire(plan, order){
-  const shared = order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id)), stuck = new Map(), fine = new Set();
-  if(!shared.length) return null;
-  const doors = new Map();   // every yes or no, and every other wire into "run only if", with what is sure of it before the run
-  for(const l of graph.links){
-    if(!order.includes(l.from.node)) continue;
-    if(isAnswer(l, byId)) doors.set(l.from.node+"\n", undefined);
-    else if(l.to.port==="runIf") doors.set(l.from.node+"\n"+l.from.port, opensRunIf(l, graph.links, byId));
-  }
-  const asked = [...doors.keys()].filter(door=> doors.get(door)===undefined);
-  if(asked.length>8) return null;
-  for(let set=0; set < 1<<asked.length; set++){
-    const yes = (door)=> doors.get(door) ?? !!(set>>asked.indexOf(door) & 1), branches = plan();
-    const answer = (id)=>{
-      const texts = [...doors.keys()].filter(door=> door.startsWith(id+"\n")).map(door=> [door.slice(id.length+1), yes(door) ? "yes" : ""]);
-      return { ...Object.fromEntries(texts), decision:{ branch: yes(id+"\n") ? "yes" : "no" } };
-    };
-    for(const id of order){
-      const active = branches?.activeLinks(id, answer);
-      if(!active || !shared.includes(id)) continue;
-      const both = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
-      if(both) stuck.set(id, both); else fine.add(id);
+  const maybe = mayNotRun(graph.links, byId);
+  for(const id of order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id))){
+    const above = ancestors([id]), steps = order.filter(id=> above.has(id));
+    const doors = new Map();   // every yes or no, and every other wire into "run only if", with what is sure of it before the run
+    for(const l of graph.links){
+      if(!above.has(l.to.node) || !order.includes(l.from.node)) continue;
+      if(isAnswer(l, byId)) doors.set(l.from.node+"\n", undefined);
+      else if(l.to.port==="runIf") doors.set(l.from.node+"\n"+l.from.port, opensRunIf(l, graph.links, byId));
     }
+    const asked = [...doors.keys()].filter(door=> doors.get(door)===undefined);
+    // Too many to try them all: only two wires that always arrive are sure to meet.
+    let stuck = asked.length>8 && competingInputMessage(graph.links, l=> l.to.node===id && !maybe.has(l.from.node) && guaranteedWireOutput(l, byId));
+    for(let set=0; asked.length<=8 && set < 1<<asked.length; set++){
+      const yes = (door)=> doors.get(door) ?? !!(set>>asked.indexOf(door) & 1), branches = plan(steps);
+      const answer = (id)=>{
+        const texts = [...doors.keys()].filter(door=> door.startsWith(id+"\n")).map(door=> [door.slice(id.length+1), yes(door) ? "yes" : ""]);
+        return { ...Object.fromEntries(texts), decision:{ branch: yes(id+"\n") ? "yes" : "no" } };
+      };
+      const active = steps.map(step=> branches?.activeLinks(step, answer)).pop();   // the shared step is the last of them
+      if(!active) continue;
+      stuck = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
+      if(!stuck) break;
+    }
+    if(stuck) return stuck;
   }
-  return stuck.get([...stuck.keys()].find(id=> !fine.has(id))) || null;
+  return null;
 }
 // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step or Document input
 // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
@@ -18906,7 +18908,7 @@ async function runGroup(seedIds, ctx){
     }
     const { order, cyclic } = topoOrder(ids);
     const branches = planRoutes(graph.links, order, byId);
-    const stuck = branches && typeof neverOneWire==="function" && neverOneWire(()=> planRoutes(graph.links, order, byId), order);
+    const stuck = branches && typeof neverOneWire==="function" && neverOneWire(steps=> planRoutes(graph.links, steps, byId), order);
     if(stuck){ seedSet.forEach(id=> setStatus(byId(id), "error", stuck)); return; }
     cyclic.forEach(id=> setStatus(byId(id), "error", "cycle detected"));
     ids.forEach(id=>{
