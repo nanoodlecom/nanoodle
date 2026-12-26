@@ -47,7 +47,7 @@ const VIDEO = {
     "videoExtraPorts", "withVideoJob", "missingVideoInput", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
     "dimDefs", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "videoOptDefs", "videoFreetextSkip", "modelHasImageRole", "videoRefSpec",
     "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground"], {
-    graph, byId, catalogs, NODE_TYPES, t: (s) => s, esc: String, refreshPortFills() {},
+    graph, byId, catalogs, optNode: (n) => n.fields.optional === true, NODE_TYPES, t: (s) => s, esc: String, refreshPortFills() {},
     catItem: (kind, id) => (catalogs[kind] || []).find((m) => m.id === id) || null,
     modelLabel: (n) => catalogs[NODE_TYPES[n.type].modelKind].find((m) => m.id === n.fields.model)?.name || n.fields.model,
     liveNodeLabel: (n) => ({ name: n.id }), meshSource: () => false, imageAspectSpec: () => null, SIZE_FALLBACK: [["1k", "1k"]],
@@ -65,7 +65,12 @@ const VIDEO = {
   assert.equal(E.refusedWire(v, "prompt"), "", "ordinary ports are never refused");
   v.fields.model = "long";
   assert.equal(E.refusedWire(v, "ref2"), "");
+  v = build([pic, { id: "none", type: "upload", fields: { optional: true } }, { id: "clip", type: "tvideo", fields: { model: "long" } }], [["pic", "image", "clip", "ref1"], ["pic", "image", "clip", "ref2"], ["pic", "image", "clip", "ref3"]]);
   assert.match(E.refusedWire(v, "ref3"), /nanoodle’s picture limit for LONG is 2\. Remove the wire to “ref 3”/);
+  graph.links[0].from.node = "none";
+  assert.equal(E.refusedWire(v, "ref3"), "", "an empty optional input takes no place");
+  graph.links.shift();
+  assert.equal(E.refusedWire(v, "ref3"), "", "and neither does a gap");
   v.fields.model = "not-listed";
   assert.equal(E.refusedWire(v, "ref1"), "", "a model missing from the catalog is reported by the model check instead");
   v = build([pic, { id: "clip", type: "ivideo", fields: { model: "short" } }], [["pic", "image", "clip", "endframe"]]);

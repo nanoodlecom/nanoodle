@@ -35,7 +35,7 @@ function extractFn(src, name) {
   }
   throw new Error(`could not brace-match ${name}()`);
 }
-const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "cardProblem", "stepProblem", "misplacedModel", "passesFilter", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
+const runGroupSrc = ["quietWire", "modelVideoPort", "pendingVideoPort", "videoExtraPorts", "withVideoJob", "missingVideoInput", "voiceSampleProblem", "refusedWire", "cardProblem", "stepProblem", "takesNoPrompt", "misplacedModel", "passesFilter", "missingModel3dFile", "plannedModel", "wiredFieldValue", "effectiveModelFields", "withEffectiveModel"]
   .map(name => extractFn(SRC, name)).join("\n") + "\n" + videoRules + runRules + "\n" + extractAsyncFn(SRC, "runGroup");
 const malformedNodeRecordErrorSrc = extractFn(SRC, "malformedNodeRecordError");
 const declaresWireOutputSrc = extractFn(SRC, "declaresWireOutput");
@@ -79,7 +79,7 @@ function makeWorld(len, failFirst) {
   const nodes = {}, ids = [];
   for (let i = 0; i < len; i++) {
     const id = "n" + i; ids.push(id);
-    nodes[id] = { id, type: i === 0 ? "img" : "edit", fields: {}, out: i === 0 ? { image: "STALE_PRIOR_RUN" } : {}, el: elStub() };
+    nodes[id] = { id, type: i === 0 ? "img" : "edit", fields: { prompt: "brighter" }, out: i === 0 ? { image: "STALE_PRIOR_RUN" } : {}, el: elStub() };
   }
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -109,7 +109,7 @@ function bindWorld(world, opts = {}) {
   world.runLockCount = runLockCount;
   world.liveAborts = liveAborts;
   const ctx = {
-    ensureAuth: () => true,
+    ensureAuth: () => true, optNode: (n) => n.fields?.optional === true, modelDrifted: () => false,
     getKey: () => (opts.signedOut ? null : "k"),          // signed out → runGroup must fall back to DEMO_CTX
     DEMO_CTX: { demo: true },
     openDemoPop: (mode) => { world.demoPopOpened = true; world.demoPopMode = mode; },
@@ -261,16 +261,18 @@ for(const held of [true, false]){
 // step names the model, only the card that can't use the wire is left unpaid.
 {
   const MODELS = { moving: { caps: {}, params: {}, needs: ["video"], v2v: true }, plain: { caps: {}, params: {} }, pictures: { caps: {}, params: { reference_images: { max: 3 } } }, reader: { caps: {} }, watcher: { caps: { video: true } } };
-  const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1" }) => {
+  const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1", own }) => {   // own: the picture in an optional Image input on the port "image"
     const w = makeWorld(1, false), paid = w.paid;
     w.nodes = Object.fromEntries([
       ["pic", "image"], ["other", "note"], ...(source ? [["pick", source]] : []), ["clip", kind],
     ].map(([id, type]) => [id, { id, type, fields: {}, out: {}, el: elStub() }]));
     w.nodes.clip.fields = { model: typed, duration: "20" };
+    if (own != null) Object.assign(w.nodes.other, { type: "upload", fields: { image: own, optional: true } });
     if (source === "choice") w.nodes.pick.fields = { options: named, selected: named };
     const sent = [];
     w.NODE_TYPES = {
       note: { inputs: [], async run() { return {}; } },
+      upload: { inputs: [], outputs: [{ name: "image", type: "image" }], async run(n) { return { image: n.fields.image }; } },
       image: { inputs: [], modelKind: "image", async run() { paid.push("pic"); return { image: "PICTURE" }; } },
       choice: { inputs: [], outputs: [{ name: "text", type: "text" }], async run(n) { return { text: n.fields.selected }; } },
       llm: { inputs: [], outputs: [{ name: "text", type: "text" }], modelKind: "chat", async run() { paid.push("pick"); return { text: named }; } },
@@ -280,11 +282,12 @@ for(const held of [true, false]){
       reader: { inputs: [], videoInput: true, modelKind: "chat", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "TEXT" }; } },
     };
     w.links = [{ id: "a", from: { node: "pic", port: "image" }, to: { node: "clip", port } },
+      ...(own != null ? [{ id: "o", from: { node: "other", port: "image" }, to: { node: "clip", port: "image" } }] : []),
       ...(source ? [{ id: "b", from: { node: "pick", port: "text" }, to: { node: "clip", port: "model" } }] : [])];
     const ctx = bindWorld(w);
     Object.assign(ctx, {
       catalogs: { video: [{ id: "listed" }] }, catItem: (k, id) => MODELS[id] || null, REF_PORT_RE: /^ref\d*$/, IMG_PORT_RE: /^img\d*$/,
-      portIdx: (p) => +(p.match(/\d+$/) || [1])[0], liveNodeLabel: (n) => ({ name: n.id }), modelLabel: (n) => n.fields.model,
+      optNode: (n) => n.fields.optional === true, portIdx: (p) => +(p.match(/\d+$/) || [1])[0], liveNodeLabel: (n) => ({ name: n.id }), modelLabel: (n) => n.fields.model,
       modelSupportsVideo: (n) => !!MODELS[n.fields.model]?.caps.video, declaresWireInput: () => true,
       fitModelFields: (n, model) => ({ ...n.fields, model, duration: "5" }), refreshPickedModel() {},
     });
@@ -313,8 +316,10 @@ for(const held of [true, false]){
   ok(steps(r) === "" && r.status === "error" && /can’t send “video” to reader/.test(r.message), "a clip wired to a model that can't watch video is not sent as text only");
   r = await wiredRun({ typed: "watcher", kind: "reader", port: "video" });
   ok(steps(r) === "pic,clip" && r.sent[0].video === "PICTURE", "a model that watches video gets the clip");
-  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2" });
+  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2", own: "OWN" });
   ok(steps(r) === "" && /picture limit for plain is 1\. Remove the wire to “image 2”/.test(r.message), "an Edit picture over the model's limit stops before anything is paid: " + r.message);
+  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2", own: "" });
+  ok(steps(r) === "pic,clip" && r.sent[0].image2 === "PICTURE", "an empty optional input takes no place of that limit: " + r.message);
   r = await wiredRun({ typed: "plain", kind: "touchup", port: "image" });
   ok(steps(r) === "pic,clip" && r.sent[0].image === "PICTURE", "an Edit picture within the limit is sent");
 }
@@ -465,8 +470,8 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -547,8 +552,8 @@ for (const [endpoint, edit, expected] of [
   const cHold = new Promise((r) => { releaseC = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: { image: "PRIOR_A" }, el: elStub(), _sig: 0 },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -590,8 +595,8 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {
@@ -641,7 +646,7 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {};
   const NODE_TYPES = {
@@ -683,8 +688,8 @@ for (const [endpoint, edit, expected] of [
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
     nA: { id: "nA", type: "img", fields: {}, out: { image: "STALE_PRIOR" }, el: elStub() },
-    nB: { id: "nB", type: "edit", fields: {}, out: {}, el: elStub() },
-    nC: { id: "nC", type: "edit", fields: {}, out: {}, el: elStub() },
+    nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
+    nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
   const runs = {}, paid = [];
   const NODE_TYPES = {

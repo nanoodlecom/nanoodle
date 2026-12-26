@@ -27,6 +27,9 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ long
   const slow = (signal) => tools.inParts({ kept, key: "s", count: 2, signal, send: async (i) => { log.push(i); if (!i) await wait; return i; }, finish: (all) => all.join("") }).catch((e) => e.name);
   const first = slow(stop.signal); stop.abort(); const second = slow(); answer();
   ok(await first === "AbortError" && await second === "01" && log.join("") === "01", `Stop keeps the answer that is on its way (${log})`);
+  // An MP3 that says how much silence its encoder added is as long as its sound, and one that doesn't is as long as its frames.
+  const said110 = tools.longSound(taggedMp3(110).buffer), bare = tools.longSound(taggedMp3(110).slice(1044).buffer), frame = 1152 / 44100, late = (said110.part(60, 1).offset - bare.part(60, 1).offset + frame) % frame;
+  ok(said110.seconds === 110 && Math.abs(bare.seconds - 4212 * 1152 / 44100) < 1e-6 && Math.abs(late - 1105 / 44100) < 1e-6, `the silence of an encoder is left out where the file tells it (${said110.seconds}, ${bare.seconds}, ${late})`);
 }
 
 if (!chrome) console.log("⊘ long-sound: no Chrome, so only the arithmetic was checked");
@@ -34,6 +37,14 @@ else await withPage(stub, browser, { "https://media.example.test/long.wav": { bo
 console.log(failed ? `✗ check-long-sound: ${failed} failed` : `✓ check-long-sound: ${passed} checks`);
 process.exit(failed ? 1 : 0);
 
+// An MP3 of silence at 320 kbps that plays exactly so many seconds. Its first frame tells what the encoder added around them.
+function taggedMp3(seconds) {
+  const sound = seconds * 44100, count = Math.ceil((sound + 1105) / 1152), out = new Uint8Array((count + 1) * 1044), after = count * 1152 - sound - 576;
+  for (let i = 0; i <= count; i++) out.set([0xff, 0xfb, 0xe0, 0xc4], i * 1044);
+  out.set([73, 110, 102, 111, 0, 0, 0, 1, 0, 0, count >> 8, count & 255, 76, 65, 77, 69], 21);   // "Info", the number of frames, "LAME"
+  out.set([576 >> 4, (576 & 15) << 4 | after >> 8, after & 255], 21 + 12 + 21);
+  return out;
+}
 // 130 seconds of 16 kHz mono WAV: over the 3.5 MB of one upload.
 function longFile() {
   const b = Buffer.alloc(44 + 130 * 32000); b.write("RIFF"); b.writeUInt32LE(b.length - 8, 4); b.write("WAVEfmt ", 8); [[16, 16], [32000, 28], [16000, 24]].forEach(([v, at]) => b.writeUInt32LE(v, at)); [[1, 20], [1, 22], [2, 32], [16, 34]].forEach(([v, at]) => b.writeUInt16LE(v, at)); b.write("data", 36); b.writeUInt32LE(b.length - 44, 40);
@@ -44,7 +55,8 @@ function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const model = (id, category, params, pricing) => ({ id, name: id, object: "model", category, capabilities: category === "audio_stt" ? { speech_to_text: true } : { text_to_speech: true }, architecture: { modality: category === "audio_stt" ? "audio->text" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: params });
   const hears = (id, params = {}) => model(id, "audio_stt", params, { per_minute: 0.6 });
-  const audio = [hears("t/wav"), hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
+  const talkers = hears("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }); talkers.capabilities.diarization = true;
+  const audio = [hears("t/wav"), talkers, hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
     hears("nvidia/parakeet-tdt-0.6b-v3"), hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] }),
     ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => model("say/" + id, "audio_tts", { max_chars: 40, voices: ["amy", "bob"] }, { per_generation: 1, per_thousand_chars: 100 }))];
   const real = window.real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -75,6 +87,8 @@ function stub() {
     if (window.hold) await window.hold;
     if (broken[body.language] === nth) { broken[body.language] = 0; note.failed = true; return json({ error: { message: "part refused" } }, 503); }
     if (body.model === "t/job") { const run_id = "j" + ++jobs; if (nth === 2) broken[run_id] = 1; return json({ status: "pending", run_id }, 202); }
+    if (body.model === "t/talkers" && nth === 2) return json({ duration: sound.duration });   // nobody speaks in the second part
+    if (body.model === "t/talkers") return json({ text: "Hi.", duration: sound.duration, segments: [{ start: 0, end: 1, text: "Hi.", speaker: "a" }] });
     return json({ text: `text ${nth}.`, duration: sound.duration, ...(body.response_format ? { segments: [{ start: 0.5, end: 1, text: ` begins ${nth}` }, { start: sound.duration - 1, end: sound.duration, text: ` ends ${nth}` }] } : {}) });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
@@ -104,7 +118,7 @@ async function browser({ run, open, until }) {
   const TEXT = "This is the first sentence. This is the second one. And here is the third, the last.", PARTS = ["This is the first sentence.", "This is the second one.", "And here is the third, the last."];
   const hear = (id, model, from = "talk", more = {}) => [id, "transcribe", { model, language: id, ...more }, from];
   const CASES = [
-    hear("wav", "t/wav"), hear("ogg", "qwen/qwen3-asr-0.6b"), hear("srt", "t/timed", "talk", { output: "srt" }), hear("broken", "t/wav"), hear("jobs", "t/job"),
+    hear("wav", "t/wav"), hear("ogg", "qwen/qwen3-asr-0.6b"), hear("srt", "t/timed", "talk", { output: "srt" }), hear("broken", "t/wav"), hear("jobs", "t/job"), hear("silent", "t/talkers", "talk", { output: "speakers" }),
     hear("short", "t/short"), hear("small", "t/wav", "brief"), hear("kind", "meta/muse-voice-transcribe-1.0", "mp3"),
     ["cut", "trim", { start: 1000, length: 20 }, "hour"], hear("late", "t/wav", "cut"), ["most", "trim", { start: 0, length: 120 }, "hour"], hear("cutlong", "t/wav", "most"),
     ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => ["say" + id, "tts", { model: "say/" + id, voice: "bob", prompt: TEXT }]),
@@ -122,6 +136,7 @@ async function browser({ run, open, until }) {
     const odd = round % 2 === 1;
     ok(odd ? of("broken").length === 2 && /Part 2 of 2 failed/.test(view.broken.error) : of("broken").length === 1 && of("broken")[0].seconds < 70 && /^text \d\. text \d\.$/.test(view.broken.text), "a paid part is not sent again" + say("broken"));
     ok(odd ? of("jobs").length === 2 && /won’t pay twice/.test(view.jobs.error) : of("jobs").length === 0 && /^job j\d+ job j\d+$/.test(view.jobs.text), "an accepted job of a part is asked for again, not sent again" + say("jobs"));
+    ok(of("silent").length === 2 && /^\[Part 1, from 0:00\]\nSpeaker 1: Hi\.\n\n\[Part 2, from 1:0\d\]\n$/.test(view.silent.text), "a part without any words costs the others nothing" + say("silent"));
     ok(!of("short").length && /too long for this model: 3 minutes, and at most 1 /.test(view.short.error), "too many parts: nothing is sent" + say("short"));
     ok(of("small").length === 1 && of("small")[0].bytes === 160044 && view.small.text === "text 1.", "a short clip goes as it is" + say("small"));
     ok(of("kind").length === 1 && of("kind")[0].type === "audio/wav" && of("kind")[0].name === "audio.wav" && view.kind.text === "text 1.", "a model that takes only WAV gets WAV" + say("kind"));
@@ -156,7 +171,8 @@ async function browser({ run, open, until }) {
       const bytes = await (await fetch(file)).arrayBuffer(), long = M.longSound(bytes.slice(0), mp4), whole = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(bytes.slice(0)));
       const mono = whole.numberOfChannels === 1 ? whole.getChannelData(0) : whole.getChannelData(0).map((v, i) => (v + whole.getChannelData(1)[i]) / 2);
       const cut = new Int16Array(await (await M.cutLongSound(long, at, 2, 16000, 1)).arrayBuffer(), 44); let best = 0;
-      for (let lag = -800; lag <= 800; lag++) { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < 32000; i += 4) { const a = cut[i] / 32768, b = mono[Math.round(at * 16000) + i + lag] || 0; ab += a * b; aa += a * a; bb += b * b; } best = Math.max(best, ab / Math.sqrt(aa * bb)); }
+      for (let lag = -16; lag <= 16; lag++) {   // a thousandth of a second: an encoder's own silence would be 25 of them
+         let ab = 0, aa = 0, bb = 0; for (let i = 0; i < 32000; i += 4) { const a = cut[i] / 32768, b = mono[Math.round(at * 16000) + i + lag] || 0; ab += a * b; aa += a * a; bb += b * b; } best = Math.max(best, ab / Math.sqrt(aa * bb)); }
       out.push([Math.abs(long.seconds - whole.duration) < .1, cut.length, +best.toFixed(3)]);
     }
     const open = (u8) => { try { return M.longSound(u8.buffer, mp4); } catch (e) { return e.message; } };
@@ -213,6 +229,27 @@ async function browser({ run, open, until }) {
   await run(`sends.length = 0, runGroup(["linked"]).then(() => 0)`);
   const tried = JSON.parse(await run(`JSON.stringify(sends.map((s) => s.file_url || Math.round(s.seconds)))`));
   ok(tried.length === 3 && tried[0] === "https://media.example.test/long.wav" && tried[1] + tried[2] === 130, `and then that happens (${tried})`);
+  // A cut is priced for the seconds the run makes: 130 seconds in all, a length or start below zero, and one that comes over a wire.
+  const CUTS = [["minus", { length: -1 }, 30], ["early", { start: -3, length: 200 }, 130], ["fifty", { length: "50" }, 50], ["wired", { length: 30, say: "50" }, 50], ["tail", { start: 0, length: 200, say: "120", at: "start" }, 10]];
+  const cuts = CUTS.map(([id, { say, at = "length", ...fields }]) => [[step(id, "trim", { start: 0, ...fields }), step("hear_" + id, "transcribe", { model: "t/wav" }), ...(say ? [step("say_" + id, "text", { text: say })] : [])],
+    [wire("long", "audio", id, "audio"), wire(id, "audio", "hear_" + id, "audio"), ...(say ? [wire("say_" + id, "text", id, at)] : [])]]);
+  const LONG = [step("long", "aupload", { audio: "" })], all = (i) => cuts.flatMap((c) => c[i]), names = JSON.stringify(CUTS.map(([id]) => id));
+  await fresh([...LONG, ...all(0)], all(1));
+  await run(`byId("long").fields.audio = talk(130, 16000), refreshRunEstimate(), 0`); await until(`soundFacts(byId("long").fields.audio, () => {})`, 20000);
+  const priced = JSON.parse(await run(`JSON.stringify(${names}.map((id) => +(nodeUnitUsd(byId("hear_" + id)) * 100).toFixed(1)))`)), made = JSON.parse(await run(`runGroup(${names}).then(() => Promise.all(${names}.map((id) => soundSeconds(byId(id).out.audio)))).then(JSON.stringify)`));
+  ok(CUTS.every(([, , seconds], i) => priced[i] === seconds && Math.abs(made[i] - seconds) < .01), `the price goes by the seconds that are cut: ${priced} priced, ${made} made`);
+  for (const [i, [id, , seconds]] of CUTS.entries()) {
+    await open("/play.html", "!!window.NoodleApp?.mount");
+    await run(`{ document.body.innerHTML = '<div class="run-row"><button id="app-run">Run</button></div><div id="app-inputs"></div><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = ${JSON.stringify({ v: 1, nodes: [...LONG, ...cuts[i][0]], links: cuts[i][1] })}; NOODLE_GRAPH.nodes[0].fields.audio = talk(130, 16000); NoodleApp.mount(); }`);
+    await until(`document.querySelector("#app-runcost")?.textContent.includes("$${(seconds / 100).toFixed(2)}")`, 5000).catch(async () => ok(false, `an app prices ${id} for ${seconds} seconds, not ${await run(`document.querySelector("#app-runcost")?.textContent`)}`));
+  }
+  // An MP3 of exactly the length that goes in one request goes in one, as the card says, however long its last frame is.
+  const EXACT = { v: 1, nodes: [step("long", "aupload", { audio: "" }), step("exact", "transcribe", { model: "t/wav" })], links: [wire("long", "audio", "exact", "audio")] };
+  const mp3 = `(${taggedMp3}), url = await dataUrl(new Blob([make(110)], { type: "audio/mpeg" }))`;
+  const inApp = await run(`(async () => { const make = ${mp3}, app = NoodleApp.materialize(${JSON.stringify(EXACT)}); app.byId("long").fields.audio = url; sends.length = 0; await NoodleApp.runGraph(app, {}); return sends.map((s) => +s.seconds.toFixed(3)).join(); })()`);
+  await fresh(EXACT.nodes, EXACT.links);
+  const onCard = await run(`(async () => { const make = ${mp3}; byId("long").fields.audio = url; while (!soundFacts(url, () => {})) await new Promise((r) => setTimeout(r, 60)); const told = sendsInParts(byId("exact")); await runGroup(["exact"]); return [told.count, sends.map((s) => +s.seconds.toFixed(3)).join()].join(" "); })()`);
+  ok(inApp === "110" && onCard === "1 110", `110 seconds are one request, on the card and in the run (${onCard}, app: ${inApp})`);
   // A file of ten minutes or less is read without the media tools.
   const plain = await run(`(async () => { const was = loadMediaTools, rate = 48000, b = new Uint8Array(44 + 70 * rate * 2), v = new DataView(b.buffer); loadMediaTools = () => Promise.reject(new Error("no tools"));
     [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([at, word]) => v.setUint32(at, word)); [[4, b.length - 8], [16, 16], [24, rate], [28, rate * 2], [40, b.length - 44]].forEach(([at, n]) => v.setUint32(at, n, true)); [[20, 1], [22, 1], [32, 2], [34, 16]].forEach(([at, n]) => v.setUint16(at, n, true));

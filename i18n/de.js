@@ -76,6 +76,7 @@ I18N.de = {
   "no":"nein",
   "skipped — “run only if” said no":"übersprungen: „nur ausführen, wenn“ trifft nicht zu",
   "skipped — branch not selected":"übersprungen: dieser Zweig wurde nicht gewählt",
+  "skipped — {name} can’t run":"übersprungen: {name} kann nicht laufen",
   "Split text":"Text aufteilen",
   "Take fields from a JSON answer, or lines from a list":"Nimmt Felder aus einer JSON-Antwort oder Zeilen aus einer Liste",
   "json field pick extract parse key value list line item separate select":"json feld auswählen herausholen schlüssel wert liste zeile eintrag trennen",

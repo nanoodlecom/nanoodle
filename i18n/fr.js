@@ -76,6 +76,7 @@ I18N.fr = {
   "no":"non",
   "skipped — “run only if” said no":"ignoré : « exécuter seulement si » n’est pas rempli",
   "skipped — branch not selected":"ignoré : cette branche n’a pas été choisie",
+  "skipped — {name} can’t run":"ignoré : {name} ne peut pas s’exécuter",
   "Split text":"Découper un texte",
   "Take fields from a JSON answer, or lines from a list":"Extrait des champs d’une réponse JSON ou des lignes d’une liste",
   "json field pick extract parse key value list line item separate select":"json champ choisir extraire analyser clé valeur liste ligne élément séparer sélectionner",

@@ -72,7 +72,7 @@ const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo:
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
 const globals = {
   graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
-  withEffectiveModel: (n) => n, save() {}, plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
+  withEffectiveModel: (n) => n, optNode: (n) => n.fields.optional === true, save() {}, plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 };
 const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
   "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots",
@@ -184,7 +184,7 @@ for (const library of [false, true]) {
   const hidden = (graph) => app.terminalCant(graph.nodes[0], graph), named = (model, options) => { const g = graphOf("lipsync", model, ["words > model"]); g.nodes[1].fields = { options }; return g; };
   same(await Promise.all([graphOf("lipsync", "happy-wan", []), graphOf("lipsync", "longcat", []), named("longcat", "longcat\nhappy-wan"), named("longcat", "longcat"), graphOf("tvideo", "kling-turbo", ["shots > multi_prompt"]), graphOf("tvideo", "kling-v30", ["shots > multi_prompt"])].map(hidden)),
     [true, false, true, false, true, false], "no command for the terminal where its runners would ask for another clip");
-  await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "no audio");
+  await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "Connect at least one sound.");
   await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
   await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");
   await sends("new lips for a clip", ["vedit", "p-video-2-pro", ["clip > video", "voice > audio"], { duration: "10", resolution: "480p", ...DUB }],
@@ -210,7 +210,8 @@ for (const library of [false, true]) {
   await stops("a keyframe without a time", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2"]], "“keyframe 2” has no time. Type the second of the clip it belongs to.");
   await stops("two at one time", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2"], { keyframeTime2: 0 }], "“keyframe 2” and “keyframe” have the same time. Give each its own.");
   await stops("no keyframe", ["vedit", "shot-edit", ["clip > video"]], "shot-edit needs “keyframe”.");
-  await stops("a keyframe too many", ["vedit", "shot-edit", ["clip > video", "face > keyframe4"], { keyframeTime4: 1 }], "picture limit for shot-edit is 3. Remove the wire to “keyframe 4”");
+  await sends("a gap between them", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe4"], { keyframeTime4: 1 }], { model: "shot-edit", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 0, image_url: PNG }, { time: 1, image_url: PNG2 }] });
+  await stops("a keyframe too many", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2", "face > keyframe3", "pic > keyframe4"], { keyframeTime2: 1, keyframeTime3: 2, keyframeTime4: 3 }], "picture limit for shot-edit is 3. Remove the wire to “keyframe 4”");
   await stops("a keyframe where pictures have no time", ["vedit", "kling-4", ["clip > video", "face > keyframe"]], "can’t send “keyframe” to kling-4.");
   await sends("pictures on the way", ["ivideo", "kling-4", ["face > image", "pic > middle1", "face > middle2", "pic > endframe"]], { model: "kling-4", prompt: "walk", imageDataUrl: PNG, keyframes: [PNG2, PNG], lastImageUrl: PNG2 });
   await stops("pictures on the way and references", ["ivideo", "kling-4", ["face > image", "pic > middle1", "face > ref1"]], "This model doesn’t take “middle picture 1” and “ref 1” together. Remove one of them.");

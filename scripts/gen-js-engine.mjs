@@ -175,9 +175,10 @@ const version = "src-" + srcHash.digest("hex").slice(0, 12);
 
 const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — generated from nanoodle-js@${version} (${modules.size} modules)`,
   (entry) => `  window.NanoodleEngine = ${entry};\n  window.NanoodleEngine.version = ${JSON.stringify(version)};`);
-// Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it.
+// Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it. A downloaded app has no
+// other file of ours, so the licence comes along.
 const patchling = collect(join(SRC, "patchling"), "index.js");
-const patchlingFile = classicScript(patchling, "index.js", `Patchling for apps with a Game step — generated from nanoodle-js/src/patchling (${patchling.size} modules), MIT, see vendor/patchling/LICENSE`,
+const patchlingFile = classicScript(patchling, "index.js", `Patchling for apps with a Game step — generated from nanoodle-js/src/patchling (${patchling.size} modules)\n\n${readFileSync(join(HERE, "..", "vendor", "patchling", "LICENSE"), "utf8").trim()}\n`,
   (entry) => `  window.NoodlePatchling = ${entry};`) + "\n";
 new Function("window", patchlingFile);
 

@@ -16792,6 +16792,7 @@ window.NoodleApp = (function () {
   "product":{es:"producto",fr:"produit",de:"Produkt",pt:"produto",ja:"商品"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This model needs “{port}”. Connect it or pick another model.":{es:"Este modelo necesita «{port}». Conéctalo o elige otro modelo.",fr:"Ce modèle a besoin de « {port} ». Connectez-le ou choisissez un autre modèle.",de:"Dieses Modell braucht „{port}“. Verbinde es oder wähle ein anderes Modell.",pt:"Este modelo precisa de “{port}”. Conecte-o ou escolha outro modelo.",ja:"このモデルには「{port}」が必要です。接続するか、別のモデルを選んでください。"},
+  "no edit instruction":{es:"sin instrucción de edición",fr:"aucune instruction de modification",de:"keine Bearbeitungsanweisung",pt:"sem instrução de edição",ja:"編集指示なし"},
   "Edit instruction":{es:"Instrucción de edición",fr:"Consigne de retouche",de:"Bearbeitungsanweisung",pt:"Instrução de edição",ja:"編集の指示"},
   "Edit instruction (optional)":{es:"Instrucción de edición (opcional)",fr:"Consigne de retouche (facultatif)",de:"Bearbeitungsanweisung (optional)",pt:"Instrução de edição (opcional)",ja:"編集の指示（任意）"},
   "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.":{es:"{node}: nanoodle no puede enviar «{port}» a {model}. Quita ese cable o elige otro modelo.",fr:"{node} : nanoodle ne peut pas envoyer « {port} » à {model}. Retirez ce fil ou choisissez un autre modèle.",de:"{node}: nanoodle kann „{port}“ nicht an {model} senden. Entferne die Verbindung oder wähle ein anderes Modell.",pt:"{node}: nanoodle não consegue enviar “{port}” para {model}. Remova esse fio ou escolha outro modelo.",ja:"{node}: nanoodle は「{port}」を {model} に送れません。ワイヤーを外すか、別のモデルを選んでください。"},
@@ -16946,6 +16947,7 @@ window.NoodleApp = (function () {
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":{es:"NanoGPT no puede abrir {link}. Haz que tu servidor devuelva el archivo o permite que esta página lo lea (CORS).",fr:"NanoGPT ne peut pas ouvrir {link}. Faites renvoyer le fichier lui-même par votre serveur, ou autorisez cette page à le lire (CORS).",de:"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",pt:"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",ja:"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。"},
   "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":{es:"No se pudo descargar el archivo de {host} (error {status}). Puede que el enlace haya caducado: vuelve a ejecutar el paso que lo creó.",fr:"Impossible de télécharger le fichier depuis {host} (erreur {status}). Le lien a peut-être expiré : relancez l’étape qui l’a créé.",de:"Die Datei von {host} konnte nicht geladen werden (Fehler {status}). Vielleicht ist der Link abgelaufen: Führe den Schritt, der sie erstellt hat, noch einmal aus.",pt:"Não foi possível baixar o arquivo de {host} (erro {status}). O link pode ter expirado: execute de novo a etapa que o criou.",ja:"{host}からファイルをダウンロードできませんでした（エラー{status}）。リンクの期限が切れた可能性があります。ファイルを作ったステップをもう一度実行してください。"},
   "{model} can’t see pictures. Pick another model.":{es:"{model} no puede ver imágenes. Elige otro modelo.",fr:"{model} ne peut pas voir les images. Choisissez un autre modèle.",de:"{model} kann keine Bilder sehen. Wähle ein anderes Modell.",pt:"{model} não consegue ver imagens. Escolha outro modelo.",ja:"{model}は画像を見られません。別のモデルを選んでください。"},
+  "skipped — {name} can’t run":{es:"omitido: {name} no puede ejecutarse",fr:"ignoré : {name} ne peut pas s’exécuter",de:"übersprungen: {name} kann nicht laufen",pt:"ignorado: {name} não pode ser executado",ja:"スキップ：{name} を実行できません"},
   "skipped — upstream failed":{es:"omitido — falló el paso anterior",fr:"ignoré — l’étape précédente a échoué",de:"übersprungen — vorheriger Schritt fehlgeschlagen",pt:"ignorado — etapa anterior falhou",ja:"スキップ — 上流が失敗"},
   "included":{es:"incluido",fr:"inclus",de:"inbegriffen",pt:"incluído",ja:"含まれる"},
   "reused fixed-seed result — no charge":{es:"resultado con semilla fija reutilizado — sin coste",fr:"résultat à graine fixe réutilisé — sans frais",de:"wiederverwendetes Ergebnis mit fester Seed — kostenlos",pt:"resultado de seed fixa reutilizado — sem cobrança",ja:"固定シードの結果を再利用 — 課金なし"},
@@ -17124,7 +17126,8 @@ window.NoodleApp = (function () {
   function isLowFundsError(status, body){
     // 401/403 are auth's territory (flagAuth already owns them) — don't let a body that happens to say
     // "insufficient permissions" masquerade as a funds problem and hand out conflicting guidance.
-    return status===402 || (status!==401 && status!==403 && /insufficient|balance|funds|not enough|payment required/i.test(String(body||"")));
+    // Words count only in a refusal: a 502 from a "load balancer" says nothing about credit. Nor does the field that states the balance.
+    return status===402 || (status>=400 && status<500 && status!==401 && status!==403 && /insufficient|balance|funds|not enough|payment required/i.test(String(body||"").replaceAll('"remainingBalance"', "")));
   }
   function httpRunError(status, body){
     if(isLowFundsError(status, body))
@@ -17547,6 +17550,7 @@ window.NoodleApp = (function () {
     }
     return f;
   }
+  const NO_OPTIONS = "no options — this Choice has no options to pick from";   // an empty Choice
   /* === VIDEO-REFERENCE-BEGIN === */
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
   // The surrounding runtime supplies esc(), t() and _num().
@@ -17935,7 +17939,7 @@ window.NoodleApp = (function () {
         else if(/\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;
       }
       if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
-      out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
+      if(cap>0) out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };   // the start image or the clip can be the only one
     }
     // Pictures for moments of the clip: { time, image_url } on Video edit, or plain pictures between the first and the last one.
     if((p.keyframes || {}).type==="array" && shown("keyframes")){
@@ -17978,17 +17982,25 @@ window.NoodleApp = (function () {
   // Video edit's picture of whoever takes over the clip: for models that read a picture and a clip but no text. They can't do without it,
   // except OpenJutsu when it changes an object, and models that take their references as they come.
   const videoTakesPicture = (it)=> it.mods.includes("image") && it.mods.includes("video") && !it.mods.includes("text");
+  // One saved in the options will do.
+  const SAVED_PICTURE_KEYS = ["image", "images", "imageUrl", "image_url", "imageDataUrl"];
   const videoNeedsPicture = (it, opts)=> videoTakesPicture(it) && !/reference-to-video/i.test(it.id || "") && String((opts && opts.swap_type) || "")!=="object"
-    && !["image", "images", "imageUrl", "image_url", "imageDataUrl"].some(k=> opts && opts[k]);
+    && !SAVED_PICTURE_KEYS.some(k=> opts && opts[k]);
   // How many wires the model takes at a port that comes and goes with it. 0: it has no such input.
   function videoPortCap(type, it, opts, port){
     if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;
     if(type==="vedit" && port==="background") return it.params.background_image ? 1 : 0;
     const spec = videoPorts(type, it, opts)[videoPortWord(port)];
-    return spec ? spec.cap || Infinity : 0;
+    return spec ? spec.cap ?? Infinity : 0;
   }
-  // The sentence for a wire over that number, or "". name: what the card calls the port.
-  const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
+  // Which one of its kind a wire is. An empty optional input brings nothing and takes no place, and neither does a gap in the numbers.
+  function wirePlace(n, port, links, find){
+    const kind = (port)=> port.replace(/\d+$/, "");
+    const ports = new Set(links.filter(l=> l.to.node===n.id && kind(l.to.port)===kind(port) && portIdx(l.to.port)<portIdx(port) && !leftEmpty(find(l.from.node))).map(l=> l.to.port));
+    return ports.size + 1;
+  }
+  // The sentence for a wire over that number, or "". place: see wirePlace. name: what the card calls the port.
+  const wireRefusal = (cap, place, node, model, name, kind)=> place<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
     : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
     : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
   // The second of the clip a keyframe belongs to, or null where none was typed. The first one starts at 0.
@@ -18016,6 +18028,8 @@ window.NoodleApp = (function () {
   // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
   // { port:true } for each wire on a card that isn't running.
   function videoJobOpts(type, it, opts, inp){
+    if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
+      for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
     if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
     for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
       if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
@@ -18096,9 +18110,10 @@ window.NoodleApp = (function () {
   /* ---------- inputs that need a public link ----------
      NanoGPT opens some files itself, so those inputs take a link and no file. */
   // An optional input that was left empty brings nothing, so its wires don't count.
-  const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
+  const leftEmpty = (src)=> !!src && /^([avdm]?upload|text)$/.test(src.type) && optNode(src) && (src.type==="text" ? !String(src.fields.text ?? "").trim()
+    : !["image", "audio", "video", "document", "model", "modelFile", "texture", "url"].some(k=> src.fields[k]));
   // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-  // made(step), if given: true for one whose result counts as a file too.
+  // made(step, links, byId), if given: true for one whose result counts as a file too.
   function givesFile(src, links, byId, made){
     const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
     const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
@@ -18111,7 +18126,26 @@ window.NoodleApp = (function () {
     }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+  }
+  // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
+  // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
+  function spokenInParts(src, links, byId){
+    const known = (port, typed)=>{ const wire = links.find(l=> l.to.node===src.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node))); return wire ? sureText(wire, links, byId) : typed; };
+    const text = known(/^(text|prompt)$/, src.fields.prompt), as = { ...src, fields:{ ...src.fields, model:known(/^model$/, src.fields.model) } };
+    return !!text && !!as.fields.model && speaksInParts(as) && speechTexts(String(text), speechCap(as)).length>1;
+  }
+  // What stops a step because such a Speech is wired to it, or "". it: as for linkProblem. The rest of the run goes on without it (leftOut).
+  function spokenLinkProblem(n, it, links, byId){
+    const joined = (id)=>{ const src = byId(id); return src?.type==="tts" && spokenInParts(src, links, byId) ? { ...src, type:"mixaudio" } : src; };   // a sound made here
+    return links.some(l=> joined(l.from.node)!==byId(l.from.node)) ? linkProblem(n, it, links, joined) || voiceSampleProblem(n, it, links, joined) : "";
+  }
+  // The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
+  // under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
+  function picturesMade(src, links, byId){
+    if(!/^(image|edit|inpaint)$/.test(src.type) || /^https:/i.test(src.out?.image || "")) return false;
+    const wire = links.find(l=> l.to.node===src.id && l.to.port==="model"), model = wire ? sureText(wire, links, byId) : src.fields.model || "-";
+    return !!model && !/^\s*recraft-ai\//i.test(model);
   }
   // What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
   // read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
@@ -18126,7 +18160,7 @@ window.NoodleApp = (function () {
   // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
   function linkProblem(n, it, links, byId){
     const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-    const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
+    const isFile = (port, made)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId, made)); };
     if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
     if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
     if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
@@ -18136,11 +18170,38 @@ window.NoodleApp = (function () {
     if(!VIDEO_EXTRA_PORTS[n.type]) return "";
     if(n.type==="vedit" && it.params.background_image && from("background").length){
       if((n.fields.modelOpts?.output_format || "mp4")!=="mp4") return t("Choose MP4 to use a background image.");
-      if(isFile("background")) return t("Use the sample background or connect an image with a public HTTPS URL.");
+      if(isFile("background", picturesMade)) return t("Use the sample background or connect an image with a public HTTPS URL.");
     }
-    const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
+    const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
     return file ? linkOnlyText(n.type, file) : "";
   }
+  // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
+  const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
+  const STEP_NEEDS = {
+    dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
+    upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
+    edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
+    vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d*$/, 2, "wire at least two clips to combine"]],
+    trim:[NO_SOUND], remix:[NO_SOUND], lipsync:[NO_SOUND], mixaudio:[[/^audio\d*$/, 1, NO_SOUND[2]]], splitsong:[[/^audio$/, 1, "Connect a song to split."]],
+    transcribe:[[/^audio$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]], cleanvoice:[[/^(audio|video)$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]],
+    lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
+    decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
+  };
+  // Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". For leftOut.
+  function missingInput(n, links, byId){
+    const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));   // a wire can fill a field too
+    if(optNode(n) || n.type==="decide" && (wired("mode") || decideMode(n.fields)!=="pick") || n.type==="split" && (wired("missing") || n.fields.missing==="empty")) return "";
+    const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
+      && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+    if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+    // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
+    // A step that works here opens a file next to this page as well.
+    const link = (text)=>{ if(/^(data|blob):/i.test(text) || !isPaidNanoType(n.type) && /^\S+\.\w{2,5}([?#]\S*)?$/.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
+    const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
+    return words ? t("Use a full link that starts with https://.") : "";
+  }
+  // An Avatar without a picture, whose model wants a portrait (needed).
+  const noPortrait = (n, needed, links, byId)=> n.type==="lipsync" && !!needed && !links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node)));
   // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
   function overlayProblem(n, links, byId){
     const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
@@ -18192,8 +18253,16 @@ window.NoodleApp = (function () {
   // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
   const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
   function lyricsProblem(n, links, byId){
-    if(!/^(music|remix)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
-    try{ assertGenerateSongLyrics(n.fields.model, n.fields.lyrics); return ""; }catch(e){ return e.message; }
+    if(!/^(music|remix|tts)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
+    try{ assertGenerateSongLyrics(n.fields.model, n.type==="tts" ? "" : n.fields.lyrics); return ""; }catch(e){ return e.message; }   // Speech has no box for them
+  }
+  // An Edit without words, on a model that needs them, or "". takesNone: its model works from the picture alone. A wire counts as words,
+  // unless it comes from a Text that is blank and stays so.
+  function editWordsProblem(n, takesNone, links, byId){
+    if(n.type!=="edit" || takesNone || promptOptional(n.fields)) return "";
+    const from = links.filter(l=> l.to.node===n.id && l.to.port==="prompt").map(l=> byId(l.from.node)).filter(src=> !leftEmpty(src));
+    const blank = (src)=> src?.type==="text" && !String(src.fields.text ?? "").trim() && !links.some(l=> l.to.node===src.id);
+    return (from.length ? from.every(blank) : !String(n.fields.prompt ?? "").trim()) ? t("no edit instruction") : "";
   }
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
   // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.
@@ -18264,7 +18333,7 @@ window.NoodleApp = (function () {
   function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
   // ---------- a text wire into a setting ----------
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
-  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode() and leftEmpty().
+  // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
   // A Choice, a Text, a Decide or an LLM can fill a setting of a step: its length, shape, seed, voice or a model option.
   // The text is read when it arrives, as a value the control itself could hold. A text that fits nothing stops the step
   // before its request goes out. The settings a wire can fill, by step; an option of the model is modelOpts.<its name>.
@@ -18285,16 +18354,17 @@ window.NoodleApp = (function () {
   // The one number in a text: "8", "8 seconds", "about 8s", ".5". With time, minutes count too ("1:30", "2 min"). A minus can be
   // the one of the keyboard, the real one or a short dash, right before the number.
   // null when there is none, more than one, or one of something else ("3 shots" is no length). "30%" only counts for a percentage.
+  // A row of spaces is read as one: patterns that allow any number of them take minutes on a long row.
   function wiredNumber(text, time, percent){
-    const s = String(text).toLowerCase(), clock = time && /^\s*(\d{1,2})(?::([0-5]\d)|\s*m(?:in[a-z]*)?\.?\s*(\d+)\s*s?(?:ec[a-z]*)?\.?)\s*$/.exec(s);
+    const s = String(text).toLowerCase().replace(/\s+/g, " "), clock = time && /^ ?(\d{1,2})(?::([0-5]\d)| ?m(?:in[a-z]*)?\.? ?(\d+) ?s?(?:ec[a-z]*)?\.?) ?$/.exec(s);
     if(clock) return clock[1]*60 + +(clock[2] ?? clock[3]);
     const all = [...s.matchAll(/\d+(?:[.,]\d+)*/g)];
     if(all.length!==1) return null;
-    const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(0, at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+    const raw = all[0][0], at = all[0].index, rest = s.slice(at+raw.length), before = s.slice(Math.max(0, at-3), at), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
     const x = +(head!==before ? "."+raw : /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw.replace(",", ".")) * (/(^|[^\w.])[-−–]$/.test(head) ? -1 : 1);
     if(!isFinite(x)) return null;
-    if(/^\s*%/.test(rest)) return percent ? x : null;
-    const unit = time ? (/^\s*-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
+    if(/^ ?%/.test(rest)) return percent ? x : null;
+    const unit = time ? (/^ ?-?([a-zà-ÿ秒分]+)/.exec(rest) || [])[1] || "s" : "s";
     return /^(s|se[ckg].*|秒.*)$/.test(unit) ? x : /^(m|min.*|分.*)$/.test(unit) ? x*60 : /^(ms|milli.*)$/.test(unit) ? x/1000 : null;
   }
   // What a text says about a switch, or null.
@@ -18407,6 +18477,8 @@ window.NoodleApp = (function () {
     return out;
   }
   const unreadSetting = ()=> t("This model’s settings are not known, so the value from the wire can’t be used. Check your connection or pick another model.");
+  // The start of a long text, for a message. Never half of a sign that takes two places, such as an emoji.
+  const shortText = (text, most)=> text.length>most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, "")+"…" : text;
   // What stops the step when the text on a wire fits nothing.
   function wiredSettingProblem(d, text){
     const got = String(text).trim().replace(/\s+/g, " "), list = (d.options || []).map(o=> o[0]).filter(Boolean), all = list.map(Number);
@@ -18414,17 +18486,28 @@ window.NoodleApp = (function () {
     const lo = row ? all[0] : d.min, hi = row ? all[all.length-1] : d.max;
     const says = d.onoff ? t("{setting} got “{value}” from its wire. Use yes or no.") : list.length && !row ? t("{setting} got “{value}” from its wire. Use one of these: {options}.")
       : lo!=null && hi!=null ? t("{setting} got “{value}” from its wire. Use one number from {min} to {max}.") : t("{setting} got “{value}” from its wire. Use one number.");
-    const put = { setting:name, value:got.length>60 ? got.slice(0, 60)+"…" : got, options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
+    const put = { setting:name, value:shortText(got, 60), options:list.slice(0, 24).join(", ")+(list.length>24 ? " …" : ""), min:lo, max:hi };
     return says.replace(/\{(\w+)\}/g, (all, key)=> put[key] ?? all);
   }
-  // The settings of a step whose text is sure before the run: from a Choice or Text that no other step fills, on the only wire.
+  // The text of a Choice or Text that no other step fills.
+  function writtenText(src){
+    const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
+    return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
+  }
+  // The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+  // "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
+  function sureText(wire, links, find){
+    if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
+    const src = find(wire.from.node), text = writtenText(src);
+    return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
+  }
+  // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
+  // is, so it is not in the list.
   function sureSettings(type, id, links, find){
     const out = {};
     for(const l of links) if(l.to.node===id && isSettingPort(type, l.to.port)){
-      if(links.some(x=> x.to.node===l.from.node || x!==l && x.to.node===id && x.to.port===l.to.port)) continue;
-      const src = find(l.from.node), f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
-      const text = src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0];
-      if(String(text ?? "").trim()) out[l.to.port] = text;
+      const text = sureText(l, links, find);
+      if(text!=null) out[l.to.port] = text;
     }
     return out;
   }
@@ -18441,8 +18524,8 @@ window.NoodleApp = (function () {
   function sureProblem(n, it, test){
     let all = [n.fields.modelOpts];
     for(const key of it ? n.waits : []){
-      const list = wiredOption(n.type, it, key, n.fields.modelOpts)?.options || [];   // nothing here depends on a number
-      if(list.length) all = all.flatMap(opts=> [opts, ...list.map(([value])=> ({ ...opts, [key]:value }))]);
+      const takes = wiredOption(n.type, it, key, n.fields.modelOpts), list = takes?.onoff ? [true, false] : (takes?.options || []).map(o=> o[0]);   // nothing here depends on a number
+      if(list.length) all = all.flatMap(opts=> [opts, ...list.map(value=> ({ ...opts, [key]:value }))]);
       if(all.length>500) return "";   // too many to try: the step is asked again when its turn comes
     }
     const said = all.map(modelOpts=> test({ ...n, waits:null, fields:{ ...n.fields, modelOpts } }));
@@ -18456,10 +18539,10 @@ window.NoodleApp = (function () {
   // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
   // setting the model doesn't have is left out of both.
   // The text without the quotes and marks around it. By hand, because a pattern takes minutes on a long row of them.
-  function bareWord(s){
+  function bareWord(s, marks = "\"'*_\x60"){
     let from = 0, to = s.length;
-    while(from<to && "\"'*_\x60".includes(s[from])) from++;
-    while(to>from && "\"'*_\x60.,;!".includes(s[to-1])) to--;
+    while(from<to && marks.includes(s[from])) from++;
+    while(to>from && (marks+".,;!").includes(s[to-1])) to--;
     return s.slice(from, to).trim();
   }
   function fillWiredSettings(type, fields, wired, kit){
@@ -18517,7 +18600,7 @@ window.NoodleApp = (function () {
     return { bad, set };
   }
   // ---------- run only if ----------
-  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t().
+  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t() and wireOutput().
   // A wire into the port "runIf" of a step says whether the step runs, and nothing else: it brings no value and changes no
   // setting. It is open when something comes through it, and of several such wires one open wire is enough. The other wires
   // of the step keep their own rule beside it.
@@ -18552,7 +18635,7 @@ window.NoodleApp = (function () {
     const closed = (l, outOf)=>{
       if(skipped.has(l.from.node)) return true;
       const out = outOf(l.from.node), side = answers.has(l) && out?.decision?.branch;
-      return answers.has(l) ? /^(yes|no)$/.test(side) && side!==l.from.port : l.to.port==="runIf" && !!out && !String(out[l.from.port] ?? "").trim();
+      return answers.has(l) ? /^(yes|no)$/.test(side) && side!==l.from.port : l.to.port==="runIf" && !!out && !String(wireOutput(out, l.from.port) ?? "").trim();
     };
     return {
       // The wires that bring something, or null when the step is passed over.
@@ -18565,13 +18648,62 @@ window.NoodleApp = (function () {
       why:(id)=> skipped.get(id),   // what the card of such a step says
     };
   }
+  // Does this wire open "run only if"? true or false when that is sure before the run, undefined when only the run can tell. A file is
+  // there once its step has finished; a text can be blank, and some steps can finish without a file.
+  function opensRunIf(l, links, find){
+    const src = find(l.from.node), file = (NODE_TYPES[src?.type]?.outputs || []).some?.(p=> p.name===l.from.port && p.type!=="text");
+    if(!src || links.some(x=> x.to.node===src.id) && !takesRunIf(src.type)) return undefined;
+    if(takesRunIf(src.type)) return file && guaranteedWireOutput(l, find) && !/^(model3d|splitsong|videosound)$/.test(src.type) || undefined;
+    return file ? !leftEmpty(src) : /^(text|choice)$/.test(src.type) ? !!writtenText(src).trim() : undefined;
+  }
+  // The steps that may turn out not to run: an answer, a gate, or a blank wire into "run only if" can switch each of them off, and all that
+  // follows. What is wrong with one is said when its turn comes, because the run may not need it.
+  function mayNotRun(links, find){
+    const opens = new Map(), after = new Map(), pending = [], maybe = new Set();
+    for(const l of links){
+      const {from, to} = l, src = find(from.node), f = src?.fields || {}, wired = port=> links.some(x=> x.to.node===from.node && x.to.port===port);
+      if(!after.has(from.node)) after.set(from.node, []);
+      after.get(from.node).push(to.node);
+      if(to.port==="runIf") opens.set(to.node, opens.get(to.node) || !isAnswer(l, find) && opensRunIf(l, links, find)===true);
+      else if(isAnswer(l, find) || src?.type==="decide" && f.branch!==true && (f.gate===true || f.gate==="true" || wired("gate")) && (f.mode==="yesno" || wired("mode"))) pending.push(to.node);
+    }
+    for(const [id, sure] of opens) if(!sure) pending.push(id);
+    while(pending.length){
+      const id = pending.pop();
+      if(!maybe.has(id)){ maybe.add(id); pending.push(...after.get(id) || []); }
+    }
+    return maybe;
+  }
+  // ---------- what a run leaves out ----------
+  // The steps that need not wait for their turn: each one that can't run (problems: id → why), and the paid steps whose result would go to
+  // such steps alone. The rest of the run goes on. sure: the steps that will certainly be reached. asked: those the user pressed Play on.
+  // paid(id): whether it is a paid step. Returns id → { problem } or, for a step that would be paid for nothing, { behind }: that one may
+  // still show a result it has, but sends nothing. A result that only lets a step run is one to show, so its step is not left out.
+  function leftOut(ids, sure, asked, links, problems, paid, find){
+    const out = new Map([...problems].map(([id, problem])=> [id, { problem }])), dead = new Map([...problems.keys()].map(id=> [id, id])), idle = new Map();
+    const shown = (id)=> !links.some(l=> l.from.node===id && (l.to.port!=="runIf" || isAnswer(l, find)));
+    for(let more = dead.size>0; more;){   // what comes after a step that can't run is passed over too
+      more = false;
+      for(const l of links) if(sure.has(l.to.node) && dead.has(l.from.node) && !dead.has(l.to.node)){ dead.set(l.to.node, dead.get(l.from.node)); more = true; }
+    }
+    for(let more = dead.size>0; more;){
+      more = false;
+      for(const id of ids) if(!dead.has(id) && !idle.has(id) && !asked.has(id) && !shown(id)){
+        const next = links.filter(l=> l.from.node===id && ids.has(l.to.node)).map(l=> dead.get(l.to.node) || idle.get(l.to.node));
+        if(next.length && next.every(Boolean)){ idle.set(id, next[0]); more = true; }
+      }
+    }
+    for(const [id, behind] of idle) if(paid(id)) out.set(id, { behind });
+    return out;
+  }
+  const behindText = (name)=> t("skipped — {name} can’t run").replace("{name}", ()=> name);
+
   // ---------- Compare ----------
   // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
   // does from a Decide.
   const COMPARE_WAYS = [["at least", "is at least"], ["at most", "is at most"], ["equals", "equals"], ["contains", "contains"]];
   const compareWay = (f)=> COMPARE_WAYS.some(w=> w[0]===f.op) ? f.op : "at least";
   const comparedNumber = (text)=> wiredNumber(String(text).replace(/%/g, ""));   // read as a setting reads one. 85% counts as 85
-  const shortText = (text, most)=> text.length>most ? text.slice(0, most)+"…" : text;
   // Why a Compare can't answer whatever text arrives, or "". Asked before anything is paid.
   function compareProblem(n, links){
     const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port);
@@ -18585,7 +18717,7 @@ window.NoodleApp = (function () {
   function runCompare(f, input){
     const want = String(f.value ?? "").trim(), way = compareWay(f), text = String(input ?? "").trim(), wrong = input==null ? t("There is no text to compare.") : compareValueProblem(f);
     if(wrong) throw new Error(wrong);
-    const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> flat(s).replace(/^["'*_\x60 ]+|["'*_\x60.,;! ]+$/g, "") || flat(s);   // "Yes." is yes
+    const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> bareWord(flat(s), "\"'*_\x60 ") || flat(s);   // "Yes." is yes
     const got = way==="contains" || way==="equals" && !/^[-−–]?[\d.,]+ ?%?$/.test(want) ? null : comparedNumber(text), limit = got==null ? null : comparedNumber(want);
     if(got==null && /^at /.test(way)) throw new Error(t(text ? "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only." : "There is no text to compare.").replace("{text}", ()=> shortText(text, 60)));
     const yes = way==="at least" ? got>=limit : way==="at most" ? got<=limit : way==="contains" ? flat(text).includes(flat(want)) : got!=null && got===limit || bare(text)===bare(want);
@@ -19192,8 +19324,8 @@ window.NoodleApp = (function () {
         if(typeof src.fields.selected==="string" && src.fields.selected.trim()) return src.fields.selected;
         if(typeof src.fields.text==="string" && src.fields.text.trim()) return src.fields.text;
       }
-      if(src.out && src.out[l.from.port]!=null && src.out[l.from.port]!=="") return src.out[l.from.port];
-      return "<wired "+port+">";
+      const v = src.out && wireOutput(src.out, l.from.port);
+      return v!=null && v!=="" ? v : "<wired "+port+">";
     }
     return null;
   }
@@ -19248,8 +19380,8 @@ window.NoodleApp = (function () {
   // What the wires into a step's settings say before a run: the texts that are known, and the settings still waiting for one
   // (twin of the editor's wiredSettings).
   function wiredSettingsPlay(n){
-    const known = {}, waiting = [], links = (STATE && STATE.graph && STATE.graph.links) || [];
-    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port)){
+    const links = (STATE && STATE.graph && STATE.graph.links) || [], known = links.length ? sureSettings(n.type, n.id, links, STATE.graph.byId) : {}, waiting = [];
+    for(const { to } of links) if(to.node===n.id && isSettingPort(n.type, to.port) && !(to.port in known)){
       const v = wiredFieldValuePlay(n, to.port);
       if(String(v).indexOf("<wired ")===0) waiting.push(to.port); else if(v!=null) known[to.port] = v;
     }
@@ -19877,7 +20009,9 @@ function imgExtra(n){
         return await deliverResolvedMedia(PENDING_AUDIO, runKey, kept, url, undefined, credential);
       }
       if(pend && runKey) PENDING_AUDIO.delete(runKey);
-      const r = await send(NANOGPT + "/api/v1/audio/speech", {method:"POST", headers:authHeaders(), body:JSON.stringify(body)});
+      const payload = JSON.stringify(body);
+      if(payload.length*3 > MEDIA_INLINE_MAX && new Blob([payload]).size > MEDIA_INLINE_MAX) throw new Error("request body is too large");   // a sound that fits alone may not fit beside a long text
+      const r = await send(NANOGPT + "/api/v1/audio/speech", {method:"POST", headers:authHeaders(), body:payload});
       if(!r.ok){
         const t = (await r.text()).slice(0,220);
         const apiMsg = audioApiMessage(t);
@@ -20266,7 +20400,7 @@ function imgExtra(n){
   // listen to 16 kHz mono, so a cut of many minutes that only they use is written like that at once ("speech"): an hour of
   // full sound takes 700 MB. A game carries its sound inside it, so there it has to be small too ("fit").
   function withSoundUse(n, links, byId){
-    const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+    const uses = links.filter(l=> l.from.node===n.id && l.to.port!=="runIf").map(l=> byId(l.to.node)?.type);   // runIf only asks whether there is a sound
     const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
     return { ...n, fields:{ ...n.fields, sound } };
   }
@@ -20706,9 +20840,11 @@ function imgExtra(n){
       return { seconds:facts?.seconds, parts:facts && !link ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null,
         perhaps:facts?.seconds && link ? transcriptParts(model, params, facts.type, facts.bytes || Infinity, facts.seconds)?.count : 0 };
     }
-    // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
-    const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
-    const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
+    // A cut: as long as it is set to, by hand or by a wire, but not longer than what is left of its source. It goes out as 16 kHz mono.
+    const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, cut = { ...src.fields };
+    fillWiredSettings(src.type, cut, (typeof wiredSettings==="function" ? wiredSettings : wiredSettingsPlay)(src).known, { base:()=> [], known:true });
+    const asked = parseFloat(cut.length), length = asked>0 ? asked : src.type==="trim" ? 30 : 0;
+    const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - Math.max(0, parseFloat(cut.start) || 0)) : Infinity) : facts?.seconds;
     return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
   }
   function tooManyParts(seconds, plan){
@@ -20761,19 +20897,23 @@ function imgExtra(n){
     for(const w of words){
       const last = lines.at(-1);
       if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
-        last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+        last.text += (/^[,.!?;:%)、，。！？]/.test(w.text) || /[、，\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
         last.end = w.end;
       }else lines.push({ ...w });
     }
     return lines;
   }
-  // The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
-  function transcriptText(n, j, output){
-    // Speakers are told apart in each part on its own, so every part has a heading.
-    if(j.parts?.length>1 && output==="speakers") return j.parts.map((p, i)=>{
-      const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
-      return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output);
-    }).join("\n\n");
+  // The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so. none: the text of
+  // a reply that has none, which is an error otherwise.
+  function transcriptText(n, j, output, none){
+    // Speakers are told apart in each part on its own, so every part has a heading. A part in which nobody speaks costs the others nothing.
+    if(j.parts?.length>1 && output==="speakers"){
+      const heard = j.parts.some(p=> transcriptWords(p.reply)!=null || transcriptLines(p.reply, true).length);
+      return j.parts.map((p, i)=>{
+        const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
+        return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output, heard ? "" : null);
+      }).join("\n\n");
+    }
     const txt = !j.parts ? transcriptWords(j) : j.parts.some(p=> transcriptWords(p.reply)!=null) ? j.parts.map(p=> String(transcriptWords(p.reply) ?? "").trim()).filter(Boolean).reduce((all, s)=> all + (!all || /[\u3040-\u30ff\u3400-\u9fff。！？]$/.test(all) ? "" : " ") + s, "") : null;
     if(output && output!=="text"){
       const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
@@ -20794,8 +20934,8 @@ function imgExtra(n){
       }
       if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
     }
-    if(txt==null) throw new Error("no transcription in response");
-    return txt;
+    if((txt ?? none)==null) throw new Error("no transcription in response");
+    return txt ?? none;
   }
   // The endpoint returns {text, language, duration} with no cost → estimate from duration × catalog per_minute.
   async function transcriptCost(j, model){
@@ -21016,7 +21156,7 @@ function imgExtra(n){
         continue;
       }
       if(f.type==="boolean"){ if(v===true||v==="true") body[key]=true; continue; }
-      if(v==null || v==="") continue;
+      if(v==null || String(v).trim()==="") continue;   // words made of spaces are none
       if(f.applies==="cat:language" && sp && sp.language && Array.isArray(sp.language.values) && sp.language.values.length && (v===sp.language.default || sp.language.values.indexOf(v)<0)) continue; // the default, or a leftover ISO/label not in this model's catalog enum (Qwen wants English, not en)
       // Yue2 catalogs the file type as output_format. response_format is ignored, so wav/flac came back mp3.
       if(f.id==="response_format" && sp && sp.upload_audio_format && Array.isArray(sp.upload_audio_format.options)){   // Mirelo SFX 2.0: wav/mp3/aac/flac, default wav
@@ -21186,11 +21326,10 @@ function imgExtra(n){
   const musicFileKey = (params, port)=> /^(image|video)$/.test(port) && params?.[port+"_url"] && typeof params[port+"_url"]==="object" ? port+"_url" : "";
   // What is wrong with the files of a Music step as far as the wires can tell, or "". A wire the model has no use for is refused elsewhere.
   function musicFileProblem(n, params, links, byId){
-    const drawn = (src)=> /^(image|edit|inpaint)$/.test(src.type) && !/^https:/i.test(src.out?.image || "");   // these get their picture inside the reply
     for(const port of ["image","video"]){
       const key = musicFileKey(params, port); if(!key) continue;
       const from = links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-      if(from.length && from.every(src=> givesFile(src, links, byId, drawn))) return t(MUSIC_LINK_ONLY[port]);
+      if(from.length && from.every(src=> givesFile(src, links, byId, picturesMade))) return t(MUSIC_LINK_ONLY[port]);
       if(!from.length && params[key].required===true && !String(n.fields.extraJson||"").includes('"'+key+'"')) return t(MUSIC_NEEDS).replace("{port}", t(port));
     }
     return "";
@@ -21202,7 +21341,7 @@ function imgExtra(n){
     for(const port of ["image","video"]){
       const key = musicFileKey(params, port);
       if(inp[port]){
-        if(!key) throw new Error(it ? wireRefusal(0, port, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
+        if(!key) throw new Error(it ? wireRefusal(0, 1, t("Music"), it.name || it.id, t(port), port) : t("model unavailable — pick another"));
         const link = await resolveContentMedia(inp[port]);
         if(!/^https:/i.test(link)) throw new Error(t(MUSIC_LINK_ONLY[port]));
         out[key] = link;
@@ -22764,7 +22903,7 @@ const STEP_SYMBOLS = {
         const opts = String(n.fields.options||"").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
         const sel = n.fields.selected;
         const val = (sel!=null && opts.indexOf(sel)>=0) ? sel : (opts[0]||"");
-        if(!val) throw new Error("no options — this Choice has no options to pick from");
+        if(!val) throw new Error(NO_OPTIONS);
         return { text: val };
       }
     },
@@ -23450,6 +23589,7 @@ const PROMPT_CAPS = {
   // async because audio's caps are catalog metadata (supported_parameters.max_chars), not table
   // data — the raw catalog is already fetched-and-cached here for the model-swap dropdown, and a
   // catalog that can't be read just means "no cap", never a blocked run.
+  const speechCaps = new Map(), speechCap = (n)=> speechCaps.get(n.fields.model);   // for the checks before a run, which can't wait for a list
   async function promptCapFor(n){
     const kind = SETTING_MODEL_KIND[n && n.type], id = n && n.fields && n.fields.model;
     if(!kind || !id) return null;
@@ -23468,7 +23608,7 @@ const PROMPT_CAPS = {
     while(cap && rest.length>cap){
       const head = rest.slice(0, cap+1), least = cap*0.4;
       const ends = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g].map(re=> [...head.matchAll(re)].map(m=> m.index + m[0].length).filter(at=> at<=cap).pop() || 0);
-      const at = ends.find(at=> at>=least) || cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0);
+      const at = ends.find(at=> at>=least) || Math.max(1, cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0));
       parts.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim();
     }
     if(rest) parts.push(rest);
@@ -23905,23 +24045,28 @@ const PROMPT_CAPS = {
   }
   // A step that makes several pictures gives each one a port of its own, "picture1", "picture2" and so on (see picturePorts in index.html).
   const PICTURE_STEP = /^(image|edit|inpaint)$/, PICTURE_PORT = /^picture([1-9]\d?)$/;
+  const COUNT_SETTINGS = /^(variations|modelOpts\.(vector_operation|nano_banana_3_mode))$/;   // these decide how many pictures there will be
   const pictureNo = (port)=> +(PICTURE_PORT.exec(port)?.[1] || 0);
   const splitsLayers = (f)=> /layer/i.test(f.model || "") || f.modelOpts?.nano_banana_3_mode==="layer-decomposition";
   // What a wire takes from a step's results: an output by its name, or one picture of the list a picture step made.
-  const wireOutput = (out, port)=> out && Object.hasOwn(out, port) ? out[port] : PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined;
+  // The details of a Decide ("decision") go on as JSON: every input they can reach takes a text.
+  function wireOutput(out, port){
+    const v = out && Object.hasOwn(out, port) ? out[port] : PICTURE_PORT.test(port) ? (out?.images || [out?.image])[pictureNo(port)-1] : undefined;
+    return port==="decision" && v && typeof v==="object" ? JSON.stringify(v) : v;
+  }
   // How many pictures one request asks for and is billed. A model with a fixed count makes that many whatever it is asked for. m = its catalog item, or null.
   function picturesAsked(f, m){
     const sp = m?.supported_parameters || {}, want = Math.max(1, parseInt(f.variations,10)||1);
     return !m ? want : sp.fixed_image_count>1 ? sp.fixed_image_count : Math.min(f.modelOpts?.vector_operation==="convert" ? 1 : sp.max_output_images || 1, want);
   }
   // A wired picture that won't be made stops the run before anything is paid for. "" also when only the run can tell the number:
-  // layers, a set, a model that is not in the list, or a setting an earlier step brings.
+  // layers, a set, a model that is not in the list, or a setting an earlier step brings. A model with a fixed count makes that many whatever that step brings.
   async function pictureNotPlanned({ from }, graph){
     const n = graph.byId(from.node), k = n && PICTURE_STEP.test(n.type) ? pictureNo(from.port) : 0, model = k && await plannedModel(graph, n);
     const m = model && await rawCatItem("image", model).catch(()=> null); if(!m) return "";
-    const f = { ...n.fields, model }, wire = graph.links.find(l=> l.to.node===n.id && l.to.port==="variations"); if(wire) f.variations = sureSettings(n.type, n.id, graph.links, graph.byId).variations;
-    const asked = picturesAsked(f, m);
-    if(wire && f.variations==null || splitsLayers(f) || asked===1 && /sequential/i.test(model) || k<=asked) return "";
+    const f = { ...(await plannedStep(graph, n, model)).fields, model }, sure = sureSettings(n.type, n.id, graph.links, graph.byId), asked = picturesAsked(f, m);
+    const waits = !(m.supported_parameters?.fixed_image_count>1) && graph.links.some(l=> l.to.node===n.id && COUNT_SETTINGS.test(l.to.port) && !(l.to.port in sure) && !leftEmpty(graph.byId(l.from.node)));
+    if(waits || splitsLayers(f) || asked===1 && /sequential/i.test(model) || k<=asked) return "";
     return t("There will be no picture {k}: {node} is set to make {n}. Change that or remove the wire.").replace("{node}", ()=>displayName(n)).replace("{k}", k).replace("{n}", asked);
   }
   // One that a finished run did not bring stops the step it is wired to.
@@ -23964,32 +24109,8 @@ const PROMPT_CAPS = {
     const conflict = competingInputMessage(links, inScope);
     if(!conflict) return null;
     // A routed or gated consumer may not run, even with ordinary inbound wires.
-    const wiredModes = new Set(), wiredGates = new Set(), outgoing = new Map();
-    for(const {from,to} of links){
-      if(to.port==="mode") wiredModes.add(to.node);
-      if(to.port==="gate") wiredGates.add(to.node);
-      if(!outgoing.has(from.node)) outgoing.set(from.node, []);
-      outgoing.get(from.node).push(to.node);
-    }
-    const pending = [];
-    for(const {from,to} of links){
-      const node = byId(from.node);
-      if(to.port==="runIf" || node?.type==="compare"){ pending.push(to.node); continue; }
-      if(node?.type!=="decide") continue;
-      const f = node.fields || {};
-      const controls = f.branch===true ? (from.port==="yes" || from.port==="no")
-        : (f.gate===true || f.gate==="true" || wiredGates.has(node.id)) && (f.mode==="yesno" || wiredModes.has(node.id));
-      if(controls) pending.push(to.node);
-    }
-    if(!pending.length) return conflict;
-    const conditional = new Set();
-    while(pending.length){
-      const id = pending.pop();
-      if(conditional.has(id)) continue;
-      conditional.add(id);
-      for(const target of outgoing.get(id) || []) pending.push(target);
-    }
-    return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
+    const maybe = mayNotRun(links, byId);
+    return maybe.size ? competingInputMessage(links, l=> !maybe.has(l.to.node) && inScope(l)) : conflict;
   }
   // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step or Document input
   // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
@@ -24044,6 +24165,8 @@ const PROMPT_CAPS = {
     if(invalidWire) throw new Error(invalidWire);
     if(!hasAuth() && graphNeedsNanoKey(graph)) throw new Error("sign in or paste an API key first");
     const byId = graph.byId;
+    // What is wrong with a step that may not run is said when its turn comes: the run may do without it.
+    const maybe = mayNotRun(graph.links, byId), sure = new Set([...ids].filter(id=> !maybe.has(id)));
     if(typeof settingKitPlay==="function") for(const id of ids){   // a wire that can't fill its setting, or a text that is known now and fits nothing: stop before any step is paid for
       const n = byId(id), wires = graph.links.filter(l=> l.to.node===id && isSettingPort(n.type, l.to.port)); if(!wires.length) continue;
       const wire = graph.links.find(l=> l.to.node===id && l.to.port==="model"), src = wire && byId(wire.from.node);
@@ -24051,27 +24174,35 @@ const PROMPT_CAPS = {
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
       if(wire && !later) await fitWiredModel(rn, n.fields.model);
       const kit = await settingKitPlay(n.type, rn.fields.model);
-      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
-        || Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
+      const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (!maybe.has(id) && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
+        || !maybe.has(id) && Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
-    for(const id of ids){
+    for(const id of sure){
+      const n = byId(id), model = n && await plannedModel(graph, n);
+      if(n?.type==="tts" && model) speechCaps.set(model, await promptCapFor({ ...n, fields:{ ...n.fields, model } }));   // for speechCap: whether its text goes in parts
+    }
+    for(const id of sure){
       const n = byId(id), model = n && await plannedModel(graph, n);
       const problem = n && await stepProblem(await plannedStep(graph, n, model), model, graph.links, byId);
       if(problem) throw new Error(problem);
     }
     checkStopped();
-    for(const id of ids){
-      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
+    const fileProblem = (id)=>{
+      const n = byId(id), links = graph.links.filter(l=> ids.has(l.to.node));
+      return documentProblem(n, links, byId) || compareProblem(n, links) || overlayProblem(n, links, byId) || meshProblem(n, links, byId);
+    };
+    for(const id of sure){
+      const problem = fileProblem(id);
       if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){
-      const model = to.port==="document" && ids.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
+      const model = to.port==="document" && sure.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
       if(model) await assertReadsDocuments(model);
       checkStopped();
     }
     for(const l of typeof pictureNotPlanned==="function" ? graph.links : []){
-      const problem = ids.has(l.to.node) && await pictureNotPlanned(l, graph);
+      const problem = (sure.has(l.to.node) || l.to.port==="runIf" && ids.has(l.to.node)) && await pictureNotPlanned(l, graph);   // such a wire can never open "run only if"
       if(problem) throw new Error(problem);
     }
     const runOutputs = new Map();
@@ -24082,6 +24213,23 @@ const PROMPT_CAPS = {
     const r = topoOrder(graph, ids);
     const credential = currentCredential();
     const {cache:RUN_CACHE, work:NODE_WORK} = accountRunState(credential);
+    // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
+    const asked = new Set(opts.seeds || []), kept = (id)=> RUN_CACHE.has(id) || opts.seeds?.length>0 && !asked.has(id) && outputOwners.has(byId(id)), problems = new Map();
+    for(const id of sure){
+      const n = byId(id); if(!n) continue;
+      let problem = missingInput(n, graph.links, byId);
+      const model = !problem && SETTING_MODEL_KIND[n.type] && await plannedModel(graph, n);
+      if(model && n.type==="lipsync"){ let m = null; try{ m = await rawCatItem("video", model); }catch(e){} if(noPortrait(n, m?.capabilities?.image_to_video, graph.links, byId)) problem = t(NO_PICTURE[2]); }
+      if(!problem && /^(audio|video)$/.test(SETTING_MODEL_KIND[n.type])){
+        const m = model && await rawCatItem(SETTING_MODEL_KIND[n.type], model).catch(()=> null), it = m && (VIDEO_EXTRA_PORTS[n.type] ? videoEntry(m) : { id:m.id, name:m.name, params:m.supported_parameters || {} });
+        problem = spokenLinkProblem({ ...n, fields:{ ...n.fields, model } }, it, graph.links, byId);
+      }
+      if(model && !problem && !kept(id)) try{ await assertModelAvailable({ ...n, fields:{ ...n.fields, model } }); }catch(e){ problem = e.message; }
+      if(problem) problems.set(id, problem);
+    }
+    checkStopped();
+    const left = problems.size ? leftOut(ids, sure, asked, graph.links, problems, id=> isPaidNanoType(byId(id).type), byId) : new Map();
+    const behind = (id)=>{ failed.add(id); onStatus && onStatus(id, "skip", behindText(displayName(byId(left.get(id).behind)))); };
     const branches = planRoutes(graph.links, r.order, byId);
     if(opts.onStart) opts.onStart(r.order.slice(), r.cyclic.slice());
     r.cyclic.forEach(id=> onStatus && onStatus(id, "error", "cycle detected"));
@@ -24110,6 +24258,8 @@ const PROMPT_CAPS = {
     for(const id of r.order){                           // topo order → every dep's promise exists before we read it
       const deps = depsOf(id);
       done[id] = (async ()=>{
+        const why = left.get(id);
+        if(why?.problem){ failed.add(id); nodeErrors++; onStatus && onStatus(id, "error", why.problem); return; }
         await Promise.all(deps.map(d=> done[d]));        // wait on this node's inputs only, not the whole lane
         checkStopped();                                 // Stop pressed — don't start dependent steps
         const n = byId(id); if(!n) return;
@@ -24122,6 +24272,7 @@ const PROMPT_CAPS = {
         }
         const activeDeps = branches ? activeLinks.map(l=> l.from.node) : deps;
         // Poison-propagate (editor runGroup twin): failed/cyclic upstream → leftover typed fields would still reach a paid call. Skip.
+        if(why && activeDeps.some(d=> failed.has(d))){ behind(id); return; }
         if(activeDeps.some(d=> failed.has(d))){
           const byGate = activeDeps.some(d=> gated.has(d)) && activeDeps.every(d=> !failed.has(d) || gated.has(d));
           failed.add(id); if(byGate) gated.add(id);
@@ -24189,6 +24340,9 @@ const PROMPT_CAPS = {
         if(t.backgroundInput) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="background") inp.background = wiredLink(l, graph.links, byId, wireValue);
         }
+        // Of a list of pictures, most inputs get the first (twin of index.html, which says who gets them all).
+        const picked = { fields:{ model:String(wired("model") ?? n.fields.model ?? "").trim() } };
+        for(const {from, to} of activeLinks) if(from.port==="images" && Array.isArray(inp[to.port]) && n.type!=="endpoint" && !isVideoExtraPort(n.type, to.port) && (!imgRe?.test(to.port) || IMG_INPUT_ROLES[picked.fields.model])) inp[to.port] = inp[to.port][0];
         // a wired field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode: path segments (/post) must ride inp for endpointResolveTarget
         // to join onto the typed host — twin of index.html runGroup (gallery $0 httpbingo echo).
@@ -24238,8 +24392,8 @@ const PROMPT_CAPS = {
             const wrong = Object.values(fillWiredSettings(n.type, rn.fields, settings, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
             if(wrong) throw new Error(wrong);
           }
-          const late = (Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings
-            && await stepProblem(rn, rn.fields.model, activeLinks, byId);
+          const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
+            && await stepProblem(rn, rn.fields.model, graph.links.filter(l=> l.to.node!==id).concat(activeLinks), byId);
           if(late) throw new Error(late);
           if(VIDEO_EXTRA_PORTS[n.type]){
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp, "", "", rn.fields);
@@ -24295,6 +24449,7 @@ const PROMPT_CAPS = {
             resultForWaiters = out;
             return;
           }
+          if(why){ behind(id); return; }
           onStatus && onStatus(id, "run", "running…");
           checkStopped();
           // Accepted media jobs retain both their lane and their request identity.
@@ -24779,10 +24934,11 @@ const PROMPT_CAPS = {
   // The step with that model and the texts that are sure to reach its settings. Its waits are the options that an earlier step still
   // has to write (twin of what the editor's plannedModel returns).
   async function plannedStep(graph, n, model){
-    if(!model || typeof isSettingPort!=="function" || !graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return n;
+    const settings = typeof isSettingPort==="function" && graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port));
+    if(!model || !settings && model===n.fields.model) return n;
     const rn = { ...n, fields:{ ...n.fields, model } };
     if(model!==n.fields.model) await fitWiredModel(rn, n.fields.model);
-    return settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model));
+    return settings ? settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model)) : rn;
   }
   async function assertReadsDocuments(id){
     if(await chatModelCan(id, "pdf_upload")) return;
@@ -24936,10 +25092,10 @@ const PROMPT_CAPS = {
     const it = video ? videoEntry(m) : { id:m.id, name:m.name, params:m.supported_parameters || {} };
     const wired = links.filter(l=> l.to.node===n.id && !leftEmpty(byId(l.from.node))).map(l=> l.to.port);
     const refusedWire = (n, port)=> (isVideoExtraPort(n.type, port) || n.type==="vedit" && /^(image|background)$/.test(port))
-      && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), port, name, label, modelPortName(port), videoPortType(port)) || "";
+      && wireRefusal(videoPortCap(n.type, it, n.fields.modelOpts, port), wirePlace(n, port, links, byId), name, label, modelPortName(port), videoPortType(port)) || "";
     const either = (test)=> n.waits?.length ? sureProblem(n, it, test) : test(n);
     const useless = wired.find(port=> NODE_TYPES[n.type].fileInputs?.includes(port) && !musicFileKey(it.params, port));
-    if(useless) return wireRefusal(0, useless, name, label, t(useless), useless);
+    if(useless) return wireRefusal(0, 1, name, label, t(useless), useless);
     if(video) for(const port of wired){ const refused = either(n=> refusedWire(n, port)); if(refused) return refused; }
     for(const l of video ? links : []){   // a list typed in a Text step can be checked now; one an LLM writes is checked when it arrives
       const src = l.to.node===n.id && VIDEO_JSON_PORT_RE.test(l.to.port) && videoPorts(n.type, it, n.fields.modelOpts)[l.to.port] && byId(l.from.node);
@@ -24951,7 +25107,7 @@ const PROMPT_CAPS = {
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));
     return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label, n.fields) : "")
-      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId)));
+      || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId) || editWordsProblem(n, takesNoPrompt(m), links, byId)));
   }
   const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note, n.fields);
   async function modelAllowsBackground(model){
@@ -25549,7 +25705,7 @@ const PROMPT_CAPS = {
       if(!ports.length) continue;
       const f = effectiveModelFieldsPlay(n), kit = await settingKitPlay(n.type, f.model), defs = wiredSettingDefs(n.type, kit.base(f), kit.it, f);
       const { known, waiting } = wiredSettingsPlay(n), { set } = fillWiredSettings(n.type, { ...f }, known, kit);
-      const taken = ports.flatMap(port=> !waiting.includes(port) ? (set[port] || []).map(s=> s[0]) : listsShapes(defs.find(d=> d.port===port)?.options) ? [] : [shapeSetting(defs, port=> ports.includes(port))?.port]);
+      const taken = ports.flatMap(port=> !waiting.includes(port) && known[port]!=="" ? (set[port] || []).map(s=> s[0]) : listsShapes(defs.find(d=> d.port===port)?.options) ? [] : [shapeSetting(defs, port=> ports.includes(port))?.port]);
       STATE.settings.forEach((it, i)=>{ const row = it.node===n && /^(size|aspect|resolution)$/.test(it.field) && document.getElementById("set_"+i)?.closest(".field"); if(row) row.style.display = taken.includes(it.field) ? "none" : ""; });
     }
   }
@@ -28029,7 +28185,8 @@ const PROMPT_CAPS = {
       const graph = STATE.graph; let stop;
       running = true;   // a second press waits for this one
       statusLine("__device__", "run", t("running…"));   // the check may fetch a finish
-      try{ stop = await (await loadVideoLettering()).blocked(graph, new Set(graph.nodes.map(n=>n.id)), loadFilmTools); }
+      const maybe = mayNotRun(graph.links, graph.byId);
+      try{ stop = await (await loadVideoLettering()).blocked(graph, new Set(graph.nodes.map(n=>n.id).filter(id=> !maybe.has(id))), loadFilmTools); }
       catch(err){ stop = err; }
       running = false;
       $("app-msg")?.querySelector('[data-st="__device__"]')?.remove();

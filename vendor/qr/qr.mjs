@@ -279,13 +279,14 @@ export function finish(drawn, W, squares, cell, x0, y0, sides) {
 }
 const rgb = hex => /^#[0-9a-f]{6}$/i.test(hex ?? "") ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : null;
 // One side of a code: 1 for the code itself, 0 for the background. It is the look's, unless its own texture or color is
-// given. A texture is a key of MATERIALS, "plain", or a Texture maker recipe. A picture takes the place of both.
+// given. A texture is a key of MATERIALS, "plain", or a Texture maker recipe; another name counts as none. A picture takes the place of both.
+const lookOf = look => Object.hasOwn(LOOKS, look) ? LOOKS[look] : LOOKS.snow;   // an unknown look is snow
 export function sideOf(i, { look, codeTexture, codeColor, backTexture, backColor }, pixels) {
   if (pixels) return { pixels };
-  const v = (i ? codeTexture : backTexture) || (look === "plain" ? "plain" : null), color = rgb(i ? codeColor : backColor);
+  const own = i ? codeTexture : backTexture, v = own && (typeof own === "object" || own === "plain" || Object.hasOwn(MATERIALS, own)) ? own : look === "plain" ? "plain" : null, color = rgb(i ? codeColor : backColor);
   if (v === "plain") return { color: color || (i ? [0, 0, 0] : [255, 255, 255]) };
   if (v && typeof v === "object") return { end: { a: v.a, b: v.b, pattern: v.pattern ?? v.mix, surface: v.surface ?? v.mix, wear: v.wear }, color };
-  return { end: MATERIALS[v]?.[0] ?? (LOOKS[look] || LOOKS.snow)[i ? "dark" : "light"], color };
+  return { end: v ? MATERIALS[v][0] : lookOf(look)[i ? "dark" : "light"], color };
 }
 
 // ---------------------------------------------------------------- drawing (needs a page)
@@ -369,7 +370,7 @@ export async function code({ text, look = "snow", codeTexture, codeColor, backTe
   if (codeTexture || codeColor || backTexture || backColor || material || background) {
     const pics = await Promise.all([background, material].map(async u => u ? filling(await open(u, toData, signal)) : null));
     ({ c, squares } = await drawSides(squares, pics.map((p, i) => sideOf(i, { look, codeTexture, codeColor, backTexture, backColor }, p)), how));
-  } else c = await drawCode(squares, look in LOOKS ? LOOKS[look] : LOOKS.snow, how);
+  } else c = await drawCode(squares, lookOf(look), how);
   if (signal?.aborted) throw stopped();
   if (im) {
     const o = setOn(im, c, n, PLACES.includes(place) ? place : PLACES[0]); c = o.c;

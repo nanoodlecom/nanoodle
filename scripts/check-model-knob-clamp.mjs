@@ -711,7 +711,7 @@ vm.runInContext([
   if (!/refreshDims\(n\)/.test(pick)) fail("editor: the model picker no longer rebuilds dims");
   else ok("editor: the model picker rebuilds dims on pick");
 
-  const optsBody = block(IDX, "function pruneModelOpts(cur, type, model){");
+  const optsBody = block(IDX, "function pruneModelOpts(cur, type, model, keep = []){");
   if (!/pruneModelOpts\(cur/.test(block(IDX, "function refreshModelOpts(n){")) || !/nearestDimOption\(/.test(optsBody)) fail("editor: refreshModelOpts no longer clamps quality/mode selects");
   else ok("editor: refreshModelOpts clamps catalog selects (quality/mode)");
 }

@@ -385,7 +385,7 @@ function videoPorts(type, it, opts){
       else if(/\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(videoSays(it, key))) cap--;
     }
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
-    out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };
+    if(cap>0) out[word] = { key:key, cap:cap, ...(p[key] && p[key].required ? { required:true } : {}) };   // the start image or the clip can be the only one
   }
   // Pictures for moments of the clip: { time, image_url } on Video edit, or plain pictures between the first and the last one.
   if((p.keyframes || {}).type==="array" && shown("keyframes")){
@@ -428,17 +428,25 @@ const videoFilled = (inp)=> Object.keys(inp).filter(k=> inp[k]!=null && inp[k]!=
 // Video edit's picture of whoever takes over the clip: for models that read a picture and a clip but no text. They can't do without it,
 // except OpenJutsu when it changes an object, and models that take their references as they come.
 const videoTakesPicture = (it)=> it.mods.includes("image") && it.mods.includes("video") && !it.mods.includes("text");
+// One saved in the options will do.
+const SAVED_PICTURE_KEYS = ["image", "images", "imageUrl", "image_url", "imageDataUrl"];
 const videoNeedsPicture = (it, opts)=> videoTakesPicture(it) && !/reference-to-video/i.test(it.id || "") && String((opts && opts.swap_type) || "")!=="object"
-  && !["image", "images", "imageUrl", "image_url", "imageDataUrl"].some(k=> opts && opts[k]);
+  && !SAVED_PICTURE_KEYS.some(k=> opts && opts[k]);
 // How many wires the model takes at a port that comes and goes with it. 0: it has no such input.
 function videoPortCap(type, it, opts, port){
   if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;
   if(type==="vedit" && port==="background") return it.params.background_image ? 1 : 0;
   const spec = videoPorts(type, it, opts)[videoPortWord(port)];
-  return spec ? spec.cap || Infinity : 0;
+  return spec ? spec.cap ?? Infinity : 0;
 }
-// The sentence for a wire over that number, or "". name: what the card calls the port.
-const wireRefusal = (cap, port, node, model, name, kind)=> portIdx(port)<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
+// Which one of its kind a wire is. An empty optional input brings nothing and takes no place, and neither does a gap in the numbers.
+function wirePlace(n, port, links, find){
+  const kind = (port)=> port.replace(/\d+$/, "");
+  const ports = new Set(links.filter(l=> l.to.node===n.id && kind(l.to.port)===kind(port) && portIdx(l.to.port)<portIdx(port) && !leftEmpty(find(l.from.node))).map(l=> l.to.port));
+  return ports.size + 1;
+}
+// The sentence for a wire over that number, or "". place: see wirePlace. name: what the card calls the port.
+const wireRefusal = (cap, place, node, model, name, kind)=> place<=cap ? "" : t(!cap ? "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model."
   : kind==="image" ? "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model."
   : "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.").replace("{node}", ()=>node).replace("{model}", ()=>model).replace("{port}", ()=>name).replace("{max}", cap);
 // The second of the clip a keyframe belongs to, or null where none was typed. The first one starts at 0.
@@ -466,6 +474,8 @@ function videoWireProblem(type, it, opts, wired, fields){
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
+    for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
   if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
   for(const key of it && it.params && opts ? ["generation_mode", "mode"] : [])   // saved for another model
     if(opts[key]==="talking-avatar" && key!==talkKey(it)){ opts = Object.assign({}, opts); delete opts[key]; }
@@ -546,9 +556,10 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 /* ---------- inputs that need a public link ----------
    NanoGPT opens some files itself, so those inputs take a link and no file. */
 // An optional input that was left empty brings nothing, so its wires don't count.
-const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
+const leftEmpty = (src)=> !!src && /^([avdm]?upload|text)$/.test(src.type) && optNode(src) && (src.type==="text" ? !String(src.fields.text ?? "").trim()
+  : !["image", "audio", "video", "document", "model", "modelFile", "texture", "url"].some(k=> src.fields[k]));
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
-// made(step), if given: true for one whose result counts as a file too.
+// made(step, links, byId), if given: true for one whose result counts as a file too.
 function givesFile(src, links, byId, made){
   const into = (test)=> links.filter(l=> l.to.node===src.id && test(l.to.port) && !leftEmpty(byId(l.from.node))), above = links.filter(l=> l.to.node!==src.id);
   const all = (wires)=> wires.length>0 && wires.every(l=> byId(l.from.node) && givesFile(byId(l.from.node), above, byId, made));
@@ -561,7 +572,26 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+}
+// Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
+// and a model that are known before the run. speechCap(step): the most characters its model takes at once.
+function spokenInParts(src, links, byId){
+  const known = (port, typed)=>{ const wire = links.find(l=> l.to.node===src.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node))); return wire ? sureText(wire, links, byId) : typed; };
+  const text = known(/^(text|prompt)$/, src.fields.prompt), as = { ...src, fields:{ ...src.fields, model:known(/^model$/, src.fields.model) } };
+  return !!text && !!as.fields.model && speaksInParts(as) && speechTexts(String(text), speechCap(as)).length>1;
+}
+// What stops a step because such a Speech is wired to it, or "". it: as for linkProblem. The rest of the run goes on without it (leftOut).
+function spokenLinkProblem(n, it, links, byId){
+  const joined = (id)=>{ const src = byId(id); return src?.type==="tts" && spokenInParts(src, links, byId) ? { ...src, type:"mixaudio" } : src; };   // a sound made here
+  return links.some(l=> joined(l.from.node)!==byId(l.from.node)) ? linkProblem(n, it, links, joined) || voiceSampleProblem(n, it, links, joined) : "";
+}
+// The steps whose picture NanoGPT puts inside its reply, for givesFile. recraft-crisp-upscale answers with a link, whatever is asked for. The others
+// under recraft-ai/ were not tried, so theirs shows only when they have run, like that of a model which an earlier step still has to name.
+function picturesMade(src, links, byId){
+  if(!/^(image|edit|inpaint)$/.test(src.type) || /^https:/i.test(src.out?.image || "")) return false;
+  const wire = links.find(l=> l.to.node===src.id && l.to.port==="model"), model = wire ? sureText(wire, links, byId) : src.fields.model || "-";
+  return !!model && !/^\s*recraft-ai\//i.test(model);
 }
 // What a wire brings to an input that takes a picture by its link. An Image input opens its link and gives the file, so the link is
 // read from the step itself, also where a Decide hands that file on. value(wire): what a wire brings.
@@ -576,7 +606,7 @@ const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).tr
 // What stops a step because a file on its wires has no public link, or "". it: the catalog entry of its model { id, params }, or null.
 function linkProblem(n, it, links, byId){
   const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
-  const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
+  const isFile = (port, made)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId, made)); };
   if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
   if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
   if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
@@ -586,11 +616,38 @@ function linkProblem(n, it, links, byId){
   if(!VIDEO_EXTRA_PORTS[n.type]) return "";
   if(n.type==="vedit" && it.params.background_image && from("background").length){
     if((n.fields.modelOpts?.output_format || "mp4")!=="mp4") return t("Choose MP4 to use a background image.");
-    if(isFile("background")) return t("Use the sample background or connect an image with a public HTTPS URL.");
+    if(isFile("background", picturesMade)) return t("Use the sample background or connect an image with a public HTTPS URL.");
   }
-  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(isFile);
+  const ports = [...new Set(links.filter(l=> l.to.node===n.id).map(l=> l.to.port))], file = videoLinkOnlyPorts(n.type, it, n.fields.modelOpts, ports).find(port=> isFile(port));
   return file ? linkOnlyText(n.type, file) : "";
 }
+// What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
+const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
+const STEP_NEEDS = {
+  dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
+  upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
+  edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
+  vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d*$/, 2, "wire at least two clips to combine"]],
+  trim:[NO_SOUND], remix:[NO_SOUND], lipsync:[NO_SOUND], mixaudio:[[/^audio\d*$/, 1, NO_SOUND[2]]], splitsong:[[/^audio$/, 1, "Connect a song to split."]],
+  transcribe:[[/^audio$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]], cleanvoice:[[/^(audio|video)$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]],
+  lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
+  decide:[[/^img\d*$/, 2, "Connect at least two pictures."]], "slice-3d":[[/^model$/, 1, "Wire a 3D model into Slice 3D."]], render3d:[[/^model$/, 1, "Connect a 3D model first"]], "sprite-stack-render":[[/^sheet$/, 1, "Wire the Slice 3D sheet into Sprite stack render."]],
+};
+// Why this step can't run whatever arrives, because nothing is there to bring what it works on, or "". For leftOut.
+function missingInput(n, links, byId){
+  const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));   // a wire can fill a field too
+  if(optNode(n) || n.type==="decide" && (wired("mode") || decideMode(n.fields)!=="pick") || n.type==="split" && (wired("missing") || n.fields.missing==="empty")) return "";
+  const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
+    && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
+  if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
+  // A step that works here opens a file next to this page as well.
+  const link = (text)=>{ if(/^(data|blob):/i.test(text) || !isPaidNanoType(n.type) && /^\S+\.\w{2,5}([?#]\S*)?$/.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
+  const words = links.some(l=>{ const src = l.to.node===n.id && n.type!=="endpoint" && /^(image|img|mask|video|vid|audio)\d*$/.test(l.to.port) && byId(l.from.node), text = src?.type==="text" && sureText(l, links, byId); return text && !link(text.trim()); });
+  return words ? t("Use a full link that starts with https://.") : "";
+}
+// An Avatar without a picture, whose model wants a portrait (needed).
+const noPortrait = (n, needed, links, byId)=> n.type==="lipsync" && !!needed && !links.some(l=> l.to.node===n.id && l.to.port==="image" && !leftEmpty(byId(l.from.node)));
 // Why an Overlay video can't run whatever arrives, or "". Asked before anything is paid.
 function overlayProblem(n, links, byId){
   const empty = (port)=> !links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
@@ -642,8 +699,16 @@ function meshProblem(n, links, byId){
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
 function lyricsProblem(n, links, byId){
-  if(!/^(music|remix)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
-  try{ assertGenerateSongLyrics(n.fields.model, n.fields.lyrics); return ""; }catch(e){ return e.message; }
+  if(!/^(music|remix|tts)$/.test(n.type) || /"lyrics"/.test(n.fields.extraJson||"") || links.some(l=> l.to.node===n.id && l.to.port==="lyrics" && !leftEmpty(byId(l.from.node)))) return "";
+  try{ assertGenerateSongLyrics(n.fields.model, n.type==="tts" ? "" : n.fields.lyrics); return ""; }catch(e){ return e.message; }   // Speech has no box for them
+}
+// An Edit without words, on a model that needs them, or "". takesNone: its model works from the picture alone. A wire counts as words,
+// unless it comes from a Text that is blank and stays so.
+function editWordsProblem(n, takesNone, links, byId){
+  if(n.type!=="edit" || takesNone || promptOptional(n.fields)) return "";
+  const from = links.filter(l=> l.to.node===n.id && l.to.port==="prompt").map(l=> byId(l.from.node)).filter(src=> !leftEmpty(src));
+  const blank = (src)=> src?.type==="text" && !String(src.fields.text ?? "").trim() && !links.some(l=> l.to.node===src.id);
+  return (from.length ? from.every(blank) : !String(n.fields.prompt ?? "").trim()) ? t("no edit instruction") : "";
 }
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
 // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.

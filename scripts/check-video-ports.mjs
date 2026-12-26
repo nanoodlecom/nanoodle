@@ -26,6 +26,7 @@ const LISTED = {
   "speaks": ["text+video+audio", { audio: { type: "text", aliases: ["audioUrl"], description: "Optional sound." } }],
   "pixverse-v7": ["text+image+video+audio", { reference_images: text("Up to 30 reference images.") }],
   "vidu-q4": ["image+audio", { reference_images: text("Up to 12 images. The start image counts as one of them.") }, { t2v: false }],
+  "one image": ["text+image", { reference_images: { ...list(1), description: "The start image counts as one of them." } }],
   "voiced": ["image+audio", { reference_audios: text("Reference mode only. Enable generate_audio."), generate_audio: { type: "switch", default: false } }, { t2v: false }],
   "happy-wan": ["text+image+video+audio", { reference_audios: { ...list(5), description: "Public HTTPS audio links." } }],
   "couple": ["image+audio", { people: mode("single", "two"), left_audio: text("Left voice.", { showWhen: { people: "two" } }), right_audio: text("Right voice.", { showWhen: { people: "two" } }) }, { avatar: true }],
@@ -44,7 +45,7 @@ const entry = (id) => ({ id, params: LISTED[id][1], defaults: {}, pricing: LISTE
 /* ---- the shared rules ---- */
 const R = new Function("t", "esc", "_num", videoRules + `
 const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];
-return { videoPorts, videoMode, videoModeOK, videoJobOpts, withVideoWires };`)((s) => s, String, Number);
+return { videoPorts, videoPortCap, videoMode, videoModeOK, videoJobOpts, withVideoWires };`)((s) => s, String, Number);
 const names = (type, id, opts) => Object.fromEntries(Object.entries(R.videoPorts(type, entry(id), opts)).map(([k, p]) => [k, (p.key || "sound") + (p.cap ? " " + p.cap : "") + (p.required ? " !" : "")]));
 
 same(names("tvideo", "kling-4.0"), { ref: "reference_images 10", refvideo: "reference_videos 3", refaudio: "reference_audios 5" }, "references of all three kinds");
@@ -56,6 +57,7 @@ same(names("vedit", "latentsync"), { audio: "sound !" }, "a lip-sync model needs
 same(names("vedit", "speaks"), { audio: "sound" }, "an optional sound is not demanded");
 same(names("tvideo", "pixverse-v7"), { ref: "reference_images 30" }, "a limit given in words counts");
 same(names("ivideo", "vidu-q4"), { ref: "reference_images 11" }, "the start picture takes one of the places");
+same([names("ivideo", "one image"), R.videoPortCap("ivideo", entry("one image"), {}, "ref1"), names("tvideo", "one image")], [{}, 0, { ref: "reference_images 1" }], "or the only one, which leaves no port, not one without a limit");
 same(names("lipsync", "couple"), {}, "one person needs one voice");
 same(names("lipsync", "couple", { people: "two" }), { audio2: "right_audio !" });
 same(names("tvideo", "interview"), { guest_image: "guest_image", guest_audio: "guest_audio" });
@@ -107,7 +109,12 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   assert.match(E.refusedWire(step("vedit", "plain", ["audio"]), "audio"), /can’t send “audio” to plain/);
   assert.match(E.refusedWire(step("tvideo", "plain", ["refaudio1"]), "refaudio1"), /can’t send “ref audio 1” to plain/);
   assert.equal(E.refusedWire(step("tvideo", "kling-4.0", ["refvideo3"]), "refvideo3"), "");
-  assert.match(E.refusedWire(step("tvideo", "kling-4.0", ["refvideo4"]), "refvideo4"), /takes up to 3 of these\. Remove the wire to “ref video 4”/);
+  const four = step("tvideo", "kling-4.0", ["refvideo1", "refvideo2", "refvideo3", "refvideo4"]);
+  assert.equal(E.refusedWire(four, "refvideo3"), "");
+  assert.match(E.refusedWire(four, "refvideo4"), /takes up to 3 of these\. Remove the wire to “ref video 4”/);
+  graph.nodes.push({ id: "s1", type: "vupload", fields: { optional: true } });
+  assert.equal(E.refusedWire(four, "refvideo4"), "", "an empty optional input takes no place");
+  assert.equal(E.refusedWire(step("tvideo", "kling-4.0", ["refvideo1", "refvideo4"]), "refvideo4"), "", "and neither does a gap");
   assert.equal(E.missingVideoInput(step("vedit", "priced", ["video"])), "Step: This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.");
   assert.equal(E.missingVideoInput(step("vedit", "priced", ["video"], { quote_token: "saved" })), "", "a saved step that has its quote still runs");
   const shots = (words) => { const n = step("tvideo", "kling-v3", ["multi_prompt"]); graph.nodes.push({ id: "s0", type: "text", fields: { text: words } }); return E.missingVideoInput(n); };

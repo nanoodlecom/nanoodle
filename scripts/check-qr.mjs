@@ -77,6 +77,10 @@ ok(!readBack(paint((i, on) => on ? 120 : 160), W, squares, cell, 0, 0).ok, "too 
   for (const [name, sides] of [["behind the code", [{ pixels: photo }, { color: rgb("#0b2545") }]], ["as the code", [{ color: rgb("#ffffff") }, { pixels: photo }]], ["on both sides", [{ pixels: photo }, { pixels: photo }]]]) ok(finish(null, W, squares, cell, 0, 0, sides).read.ok, "a picture " + name + " reads back");
 }
 assert.deepEqual(sideOf(1, { look: "snow" }), { end: LOOKS.snow.dark, color: null }); assert.deepEqual(sideOf(0, { look: "plain" }), { color: [255, 255, 255] }); assert.deepEqual(sideOf(0, { look: "snow", backTexture: "brick", backColor: "#0a0b0c" }), { end: MATERIALS.brick[0], color: [10, 11, 12] });
+for (const look of ["constructor", "nosuch"]) assert.deepEqual([sideOf(1, { look }).end, sideOf(0, { look }).end], [LOOKS.snow.dark, LOOKS.snow.light], look + ": an unknown look is snow");
+{ let asked; await code({ text: "hello", look: "constructor", texture: () => ({ render: ({ grow }) => { asked = [grow.dark, grow.light]; throw new Error("enough"); } }) }).catch(() => {}); assert.deepEqual(asked, [LOOKS.snow.dark, LOOKS.snow.light]); n += 5; }
+for (const name of ["constructor", "nosuch"]) assert.deepEqual([sideOf(0, { look: "plain", backTexture: name }), sideOf(1, { look: "plain", codeTexture: name, codeColor: "#102080" }), sideOf(0, { look: "marble", backTexture: name }).end],
+  [{ color: [255, 255, 255] }, { color: [16, 32, 128] }, LOOKS.marble.light], name + ": an unknown texture leaves the look as it is");
 assert.deepEqual(sideOf(1, { codeTexture: { v: 1, a: 5, b: 9, mix: .4, seed: 1, size: 512 }, codeColor: "red" }), { end: { a: 5, b: 9, pattern: .4, surface: .4, wear: undefined }, color: null }); assert.deepEqual(sideOf(1, { codeTexture: "nope" }).end, LOOKS.snow.dark); n += 5;
 
 // ---- the network draws both materials ---------------------------------------------------------
