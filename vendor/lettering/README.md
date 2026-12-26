@@ -12,6 +12,9 @@ const picture = await letter({ text: "Maya", font: "script", finish: "patch", ma
 - `text` is split into the lines that fill the square best, unless it has its own.
 - `font` is `rounded`, `varsity`, `slab`, `serif`, `script`, `western`, `blackletter` or `retro`. Each looks the same on
   every device. Letters that a font lacks, such as Greek or Japanese, come from the device. `varsity` has capitals only.
+- `x` and `y` say where the middle of the words goes, in percent of the picture: 0 is the left or top edge, 100 the right or
+  bottom one. The words stay inside the margin, and beside an edge they get smaller or break into other lines. Without
+  them the words stand in the middle, as large as fits. With `backing: "transparent"` they do nothing.
 - `material` and `background` are pictures. One that wraps round, such as a Texture maker picture, repeats at its own
   size. Any other is cropped to fill. Without one, felt is drawn in `color` or `backgroundColor`.
 - `shape: "background"` gives the picture the shape of a connected background, 1024 to 2048 px on its longer side and at most

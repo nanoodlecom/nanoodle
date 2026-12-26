@@ -18276,6 +18276,7 @@ window.NoodleApp = (function () {
     tts:"voice language speed response_format", transcribe:"language",
     trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
     llm:"temperature showThinking", resize:"width height",
+    lettering:"x y", vlettering:"x y",
   };
   const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
   function isSettingPort(type, port){
@@ -18394,6 +18395,7 @@ window.NoodleApp = (function () {
     if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
     if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
     if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
+    if(/^v?lettering$/.test(type)) return [["x", "Left to right (%)"], ["y", "Top to bottom (%)"]].map(([port, label])=> ({ port, label, min:0, max:100, percent:true }));
     const out = base.filter(d=> isSettingPort(type, d.port)), image = /^(image|edit|inpaint)$/.test(type), opts = fields.modelOpts || {};
     if(image) out.push({ port:"seed", label:"Seed", int:true });
     if(!OPTION_WIRES.test(type) || !it) return out;
@@ -23839,7 +23841,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
-    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
     combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale x y start ending sound", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -24632,6 +24634,8 @@ const PROMPT_CAPS = {
               { f:"background", label:"Empty parts", kind:"select", options:[["transparent","See-through"],["dark","Dark"],["light","Light"]], def:"transparent" }],
     lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
               { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
+              { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", def:"50", when:["backing","color"], always:"background" },
+              { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", def:"50", when:["backing","color"], always:"background" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
               { f:"backing", label:"Background", kind:"select", options:[["color","Color"],["transparent","See-through"]], def:"color", unless:"background" },
               { f:"backgroundColor", label:"Background color", kind:"color", def:"#27456b", unless:"background", when:["backing","color"] },
@@ -24639,10 +24643,12 @@ const PROMPT_CAPS = {
     // A finish travels as a file of its own, so an app offers the three that need none.
     vlettering:[{ f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch", cloth:true },
               { f:"font", label:"Font", kind:"select", options:[["","Auto"],["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"" },
-              { f:"place", label:"Place", kind:"select", options:[["top","Top"],["middle","Middle"],["bottom","Bottom"]], def:"middle" },
+              { f:"place", label:"Place", kind:"select", options:[["top","Top"],["middle","Middle"],["bottom","Bottom"]], def:"middle", unless:"y", when:["y",""] },
               { f:"ending", label:"At the end", kind:"select", options:[["leave","Leave"],["stay","Stay"],["loop","Loop"]], def:"leave" },
               { f:"size", label:"Letter size", kind:"select", options:[["large","Large"],["medium","Normal"],["small","Small"]], def:"medium" },
               { f:"start", label:"Start", kind:"select", options:[["arrive","Arrive"],["there","Already there"]], def:"arrive" },
+              { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", def:"50" },
+              { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any" },
               { f:"aspect", label:"Shape", kind:"select", options:[["","Auto"],"16:9","9:16","1:1","4:5"], def:"" },
               { f:"duration", label:"Length (s)", kind:"number", min:1, max:180, step:"0.5", unless:"video" },
               { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material", cloth:true },
@@ -24703,7 +24709,7 @@ const PROMPT_CAPS = {
         const min = (n.type==="vframes" && s.f==="frames")
           ? Math.max(s.min||1, wiredFramesFloor(graph, n.id)) : s.min;
         out.push({ nodeId:n.id, field:s.f, label:s.label, kind:s.kind,
-                   options:s.options, def:preset[s.f] ?? s.def, min:min, max:s.max, step:s.step, when:s.when,
+                   options:s.options, def:preset[s.f] ?? s.def, min:min, max:s.max, step:s.step, when:s.always && graph.links.some(l=> l.to.node===n.id && l.to.port===s.always) ? null : s.when,
                    modelKind:(s.kind==="model" ? SETTING_MODEL_KIND[n.type] : null),
                    node:n, title:displayName(n), em:NODE_TYPES[n.type].em });
       }
@@ -25708,7 +25714,7 @@ const PROMPT_CAPS = {
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
       const row = document.getElementById("set_"+i).closest(".field");
-      return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : now!==want);
+      return row.hidden = !wired && (want===true ? !mediaToggle(now, false) : (now ?? "")!==want);
     });
     const count = document.querySelector("#app-inputs .opt-count");
     if(count) count.textContent = +count.dataset.all - unused.length;

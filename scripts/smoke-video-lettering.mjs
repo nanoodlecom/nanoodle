@@ -29,9 +29,19 @@ const look = (video, moments)=> video.evaluate(async (el, moments)=>{
   return { width:el.videoWidth, height:el.videoHeight, seconds:el.duration, light, kind:String.fromCharCode(...head), poster:!!el.poster };
 }, moments);
 
-// Three journeys that need nothing from each other, side by side
+// The middle of the light letters, in % of the picture, and whether all of them are in it
+const middle = (what, at = .5)=> what.evaluate(async (el, at)=>{
+  if(el.tagName==="VIDEO"){ if(el.readyState < 2) await new Promise(r=>{ el.addEventListener("loadeddata", r, { once:true }); el.load(); }); el.pause(); el.currentTime = at*el.duration; await new Promise(r=> el.addEventListener("seeked", r, { once:true })); await new Promise(r=> requestAnimationFrame(()=>requestAnimationFrame(r))); }
+  else await el.decode();
+  const c = Object.assign(document.createElement("canvas"), { width:200, height:200 }), g = c.getContext("2d", { willReadFrequently:true }), b = [200, 200, -1, -1]; g.drawImage(el, 0, 0, 200, 200);
+  const d = g.getImageData(0, 0, 200, 200).data; for(let i=0; i<40000; i++) if(d[4*i] + d[4*i+1] + d[4*i+2] > 480){ const x = i%200, y = i/200|0; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x+1); b[3] = Math.max(b[3], y+1); }
+  return { x:(b[0]+b[2])/4, y:(b[1]+b[3])/4, whole:b[0]>3 && b[1]>3 && b[2]<197 && b[3]<197 };
+}, at);
+const near = (got, x, y, what)=> assert.ok(got.whole && Math.abs(got.x-x)<4 && Math.abs(got.y-y)<4, `${what}: expected ${x}, ${y}, got ${JSON.stringify(got)}`);
+
+// Four journeys that need nothing from each other, side by side
 export async function verifyVideoLettering(browser, { origin, webgl }){
-  await Promise.all((webgl ? ["living"] : ["card", "refused", "app"]).map(part=> journey(browser, { origin, webgl, part })));
+  await Promise.all((webgl ? ["living"] : ["card", "refused", "app", "spot"]).map(part=> journey(browser, { origin, webgl, part })));
   console.log(webgl ? "✓ Video lettering: Neon drawn in the editor and in a download without a connection, and fetched only when it ran"
     : "✓ Video lettering: words over a clip and alone in the editor, the app and a download; a film that can't be made is refused before a paid step");
 }
@@ -108,7 +118,7 @@ async function journey(browser, { origin, webgl, part }){
     await page.locator('#addlist button[data-type="vlettering"]').click();
     const id = await page.evaluate(()=> graph.nodes.find(n=>n.type==="vlettering").id), card = page.locator(`.node[data-id="${id}"]`), fold = card.locator("summary");
     await page.evaluate(id=> Object.assign(byId(id), { x:420, y:0 }), id); await page.evaluate(id=> rerenderNode(byId(id)), id); await hold(id, 760, 60);
-    const REST = "Words,Finish,Font,Place,At the end,Video settings", MORE = REST + ",Letter size,Start,Shape,Length (s),Letter color,Background color";
+    const REST = "Words,Finish,Font,Place,At the end,Video settings", MORE = REST + ",Letter size,Start,Left to right (%),Top to bottom (%),Shape,Length (s),Letter color,Background color";
     assert.deepEqual(await seen(id), ["video,background", REST]);
     await shot(card, "at-rest");
     await fold.click(); assert.deepEqual(await seen(id), ["video,background,audio,material", MORE]);
@@ -153,7 +163,7 @@ async function journey(browser, { origin, webgl, part }){
     await card.getByLabel("Start", { exact:true }).selectOption({ label:"Arrive" }); await fold.click();
     // ---- over a clip: its shape and length count, and the controls that would do nothing go away
     await page.evaluate(([id, clip])=>{ byId("clip").fields.video = "data:video/mp4;base64," + clip; connect("clip", "video", id, "video"); }, [id, clip]);
-    assert.deepEqual(await seen(id), ["video", REST]); await fold.click(); assert.equal((await seen(id))[1], REST + ",Letter size,Start,Shape,Letter color");
+    assert.deepEqual(await seen(id), ["video", REST]); await fold.click(); assert.equal((await seen(id))[1], REST + ",Letter size,Start,Left to right (%),Top to bottom (%),Shape,Letter color");
     const own = await shapeAndLength(page);
     await run();
     const over = await look(card.locator(".result video"), [.5]);
@@ -202,6 +212,40 @@ async function journey(browser, { origin, webgl, part }){
     await page.evaluate(()=>{ graph.nodes.find(n=>n.type==="choice").fields.selected = "Patch"; });
     await page.locator("#run").click(); await page.waitForFunction(()=> byId("title").out?.video); assert.deepEqual(sent.splice(0), ["/v1/images/generations"]);
 
+    }
+    if(part==="spot"){
+    // ---- X and Y: typed on the card, or brought by a wire. Y takes over from Place.
+    const at = (x, y)=>({ v:1, nodes:[node("x", "text", 0, { text:x }), node("y", "text", 0, { text:y }), node("title", "vlettering", 420, { text:"Open late", duration:"1", start:"there", ending:"stay" }), node("sign", "lettering", 900, { text:"Open late" })], links:["title", "sign"].map(to=> wire("x", "text", to, "x")) });
+    await load(at("30%", "70")); await hold("title", 200, 40);
+    const card = page.locator('.node[data-id="title"]'), sign = page.locator('.node[data-id="sign"]'), film = card.locator(".result video"), place = card.getByLabel("Place", { exact:true }), high = card.getByLabel("Top to bottom (%)", { exact:true });
+    const make = async id=>{ const before = await page.evaluate(id=> Object.values(byId(id).out || {})[0] ?? null, id); await page.evaluate(id=>{ runGroup([id]); }, id); await page.waitForFunction(([id, before])=>{ const n = byId(id), now = Object.values(n.out || {})[0]; return n.el.dataset.status==="error" || (n.el.dataset.status==="done" && now && now!==before); }, [id, before]); };
+    assert.ok(await card.locator("details").evaluate(d=>d.open), "a wired setting is in sight"); assert.match(await card.locator(".wire-chip:visible").innerText(), /30%/);
+    await place.selectOption({ label:"Bottom" }); await make("title"); const low = await middle(film); assert.ok(low.whole && low.y > 80 && Math.abs(low.x-30) < 4, "a wired X, and Place for the height: " + JSON.stringify(low));
+    await high.fill("25"); await high.press("Tab"); assert.equal(await place.isVisible(), false, "a height of its own takes the place of Place");
+    await make("title"); near(await middle(film), 30, 25, "the film"); await shot(card, "spot");
+    await high.fill(""); await high.press("Tab"); assert.equal(await place.isVisible(), true);
+    await page.evaluate(()=> ["title", "sign"].forEach(id=> connect("y", "text", id, "y"))); assert.equal(await place.isVisible(), false, "so does a wired one");
+    await page.evaluate(()=>{ byId("title").fields.size = "small"; }); await make("title"); near(await middle(film), 30, 70, "both wired");
+    await make("sign"); near(await middle(sign.locator(".result img").first()), 30, 70, "the picture"); await shot(sign, "spot-picture");
+    // A text that is no place stops the step and says what is
+    await page.evaluate(()=>{ byId("y").fields.text = "near the door"; }); await page.evaluate(()=>{ runGroup(["title"]); });
+    await card.getByText("Top to bottom (%) got “near the door” from its wire. Use one number from 0 to 100.").first().waitFor();
+    // A see-through picture is no larger than its words: X and Y have nothing to say until a background is there.
+    await page.goto("about:blank"); await load({ v:1, nodes:[node("photo", "upload", 0), node("sign", "lettering", 420, { text:"Open late", x:"20" })], links:[] });
+    const across = sign.getByLabel("Left to right (%)", { exact:true }), ground = sign.getByLabel("Background", { exact:true }); assert.ok(await across.isVisible());
+    await ground.selectOption({ label:"See-through" }); assert.equal(await across.isVisible(), false, "a cutout has no place"); await page.evaluate(()=> connect("photo", "image", "sign", "background")); assert.ok(await across.isVisible(), "a background brings them back");
+    await page.goto("about:blank"); await page.goto(open(origin + "/play", { v:1, nodes:[node("sign", "lettering", 0, { text:"Open late" })], links:[] }), { waitUntil:"domcontentloaded" });
+    { const app = page.frameLocator("#appframe"), across = app.getByLabel("Left to right (%)", { exact:true }); await app.locator("#app-run").waitFor(); await app.locator("details:not([open]) > summary").evaluateAll(all=> all.forEach(s=> s.click())); assert.ok(await across.isVisible());
+      await app.getByLabel("Background", { exact:true }).selectOption({ label:"See-through" }); assert.equal(await across.isVisible(), false, "nor in the app"); }
+    // The app reads the wires the same way. Without them it offers both, and Place while the height is open.
+    await page.goto("about:blank"); await page.goto(open(origin + "/play", { ...at("30%", "70"), links:["title", "sign"].flatMap(to=> ["x", "y"].map(port=> wire(port, "text", to, port))) }), { waitUntil:"domcontentloaded" });
+    const app = page.frameLocator("#appframe"), result = (id, tag)=> app.locator(`.card.nd-latest[data-node="${id}"] ${tag}`).first(); await app.locator("#app-run").click();
+    near(await middle(result("sign", "img")), 30, 70, "the app's picture"); near(await middle(result("title", "video")), 30, 70, "the app's film");
+    await page.goto("about:blank"); await page.goto(open(origin + "/play", { v:1, nodes:[node("title", "vlettering", 0, { text:"Open late", duration:"1", start:"there", ending:"stay", x:"70" })], links:[] }), { waitUntil:"domcontentloaded" });
+    await app.locator("#app-run").waitFor(); await app.locator("details:not([open]) > summary").evaluateAll(all=> all.forEach(s=> s.click()));
+    const own = app.getByLabel("Top to bottom (%)", { exact:true }), spot = app.getByLabel("Place", { exact:true }); assert.ok(await spot.isVisible() && await own.isVisible(), "the app offers both");
+    await own.fill("30"); await own.press("Tab"); assert.equal(await spot.isVisible(), false); await app.locator("#app-run").click(); near(await middle(result("title", "video")), 70, 30, "set in the app");
+    await shot(page, "spot-app");
     }
     if(part==="app"){
     // ---- the app says the same, and draws a cloth finish in the preview and offline
