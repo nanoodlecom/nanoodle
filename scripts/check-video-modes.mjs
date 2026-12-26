@@ -41,7 +41,7 @@ const LISTED = {
   "kling-turbo": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }),
     multi_prompt: { type: "text", description: "Optional JSON array for multi-shot storyboards. Use either prompt or multi_prompt.", placeholder: '[{"prompt":"Shot 1","duration":"5"},{"prompt":"Shot 2","duration":"5"}]', default: "" } }, { per_second: 0.112 }],
   "kling-v30": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }), multi_prompt: { type: "text", description: "Optional JSON array for the multi_prompt field, useful for multi-shot or complex compositions.", default: "" } }, { per_second: 0.112 }],
-  "shot-edit": ["video", { text_to_video: false }, { keyframes: { type: "array", required: true, max_items: 3, description: "Provide 1–3 objects with time in seconds and an image_url. Each time must map to a distinct source frame." } }, { per_second: 0.12 }],
+  "shot-edit": ["video", { text_to_video: false }, { keyframes: { type: "array", required: true, max_items: 3, description: "Provide 1–3 objects with time in seconds and an image_url. Each time must map to a distinct source frame." } }, { unit: "input_video_second", per_second_by_input_short_side: { up_to_720: 0.12, up_to_1080: 0.17 }, minimum_billable_seconds: 1 }],
   "upscale": ["video", { text_to_video: false }, { mode: pick(["upscale", "reframe", "layout-to-render"]), resolution: pick(["720p", "1080p", "4k"], { default: "1080p", showWhen: { mode: ["upscale", "reframe"] } }),
     aspect_ratio: pick(["16:9", "9:16"], { showWhen: { mode: ["reframe"] } }), reference_image_url: { type: "string", required_when: { mode: "layout-to-render" }, description: "Layout to Render look reference. Use an HTTPS URL or a PNG, JPEG or WebP data URL." }, keyframes: { type: "array", max_items: 3, description: "Optional Layout to Render stills with image_url, time in seconds and optional strength from 0 to 1." } }, { unit: "input_video_second", per_second_by_output_resolution: { "1080p": 0.08, "4k": 0.3 },
     modes: { upscale: { unit: "input_video_second", per_second_by_output_resolution: { "1080p": 0.08, "4k": 0.3 } }, reframe: { unit: "input_video_second", per_second_by_output_resolution: { "720p": 0.1, "1080p": 0.2 }, maximum_seconds: 60 }, "layout-to-render": { unit: "output_video_second", per_second_by_output_short_side: { up_to_720: 0.15, up_to_1080: 0.2, up_to_1920: 0.3 }, minimum_billable_seconds: 1 } } }],
@@ -68,15 +68,15 @@ const graphOf = (type, model, wires, fields = {}) => ({
 /* ---- the editor's card ---- */
 const line = (name) => { const m = editorSource.match(new RegExp("^const " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m")); if (!m) throw new Error("Missing editor constant " + name); return m[0]; };
 const graph = { nodes: [], links: [] }, catalogs = {};
-const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v" }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {}, text: {} };
+const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v", keyframeInput: true }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {}, text: {} };
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
 const globals = {
   graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
-  plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
+  withEffectiveModel: (n) => n, save() {}, plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 };
 const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
   "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots",
-  "saveTalkMode", "unlistedKinds"], globals, ["VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt", "asksListedJob"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError, videoJsonList, shotsLength };");
+  "saveTalkMode", "unlistedKinds", "videoExtraPorts", "refreshKeyframeInput"], globals, ["esc", "VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt", "asksListedJob"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError, videoJsonList, shotsLength };");
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
 const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, { modelOpts: opts }).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
@@ -133,9 +133,14 @@ same(ports("vedit", "shot-edit"), ["keyframe 3 !"], "as many keyframes as the en
 same([ports("vedit", "upscale"), ports("vedit", "upscale", { mode: "layout-to-render" })], [["keyframe 1"], ["keyframe 3", "look !"]], "more than one only in the mode that uses them");
 same([ports("vedit", "kling-4").includes("keyframe 9"), ports("ivideo", "kling-4").filter((p) => /middle|end/.test(p)), ports("ivideo", "kling-4", { mode: "reference-to-video" }).filter((p) => /middle/.test(p)), ports("tvideo", "kling-4").filter((p) => /middle/.test(p))],
   [false, ["endframe", "middle 8"], [], []], "ordered pictures have no time: they go between a first and a last one, which take two of the ten places");
+near(E.nodeUnitUsd(on("vedit", "shot-edit", ["made > video", "pic > keyframe"])), 7 * 0.17, "a price by the size of the clip counts on 1080p, for every started second");
 const moved = on("vedit", "shot-edit", ["clip > video", "pic > keyframe2", "face > keyframe3"], { keyframeTime: 1, keyframeTime2: 2, keyframeTime3: 3 });
 E.recompactRefLinks(moved);
 same([graph.links.map((l) => l.to.port), Object.entries(moved.fields).filter(([k]) => /^key/.test(k))], [["video", "keyframe", "keyframe2"], [["keyframeTime", 2], ["keyframeTime2", 3]]], "a keyframe that moves up takes its time along");
+const times = { innerHTML: "", querySelectorAll: () => [] };
+moved.el = { querySelector: () => times };
+E.refreshKeyframeInput(moved);
+same([...times.innerHTML.matchAll(/<input [^>]*aria-label="([^"]*)"[^>]* value="([^"]*)"/g)].map((m) => m.slice(1)), [["keyframe at (seconds)", "2"], ["keyframe 2 at (seconds)", "3"]], "a time box for each, with a name that a screen reader can say");
 same([ports("tvideo", "podcast"), ports("vedit", "clone"), ports("tvideo", "kling-turbo").includes("background_music")], [["background_music"], ["background_music"], false], "music for the models that list it, and never a must");
 // A 3D layout in the look of a picture.
 const LAYOUT = { modelOpts: { mode: "layout-to-render" } };

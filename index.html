@@ -7130,12 +7130,12 @@ function videoJobEntry(type, it, opts){
 }
 // LTX-2.5 can render the video of a 3D layout in the look of a picture.
 const isLayoutJob = (opts)=> (opts || {}).mode==="layout-to-render";
-// The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some go by the size of the clip. That shows only
+// The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some, and Shot Edit, go by the size of the clip. That shows only
 // when it runs, so those count on 1080p, whatever size was left from another mode.
 function modePricing(it, opts){
-  const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default]; if(!p) return it.pricing;
+  const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default] || (all.per_second_by_input_short_side ? all : null); if(!p) return it.pricing;
   const rate = (p.per_second_by_output_short_side || p.per_second_by_input_short_side || {}).up_to_1080 ?? (p.per_second_by_input_pixel_count || {}).up_to_2073600;
-  return rate==null ? p : { ...p, unit:"input_video_second", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
+  return rate==null ? p : { ...p, unit:"input_video_second", default_resolution:p.default_resolution || "1080p", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
 }
 // The most seconds of sound such a mode takes, or null.
 const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maximum_billable_duration || null;
@@ -12139,7 +12139,7 @@ function refreshKeyframeInput(n){
   const box = n.el && NODE_TYPES[n.type].keyframeInput && n.el.querySelector("[data-keyframetime]"); if(!box) return;
   const spec = videoExtraPorts(withEffectiveModel(n)).keyframe;
   const more = spec ? [...new Set(graph.links.filter(l=> l.to.node===n.id && videoPortWord(l.to.port)==="keyframe").map(l=> portIdx(l.to.port)))].filter(i=> i>1 && i<=spec.cap).sort((a,b)=> a-b) : [];
-  const timeBox = (i)=>{ const field = "keyframeTime" + (i>1 ? i : ""); return `<div><label>${esc(i>1 ? t("keyframe {n} at (seconds)").replace("{n}", i) : t("keyframe at (seconds)"))}</label><input data-keyframetime-in="${field}" type="number" min="0" step="0.1" value="${esc(n.fields[field] ?? (i>1 ? "" : 0))}"></div>`; };
+  const timeBox = (i)=>{ const field = "keyframeTime" + (i>1 ? i : ""), says = esc(i>1 ? t("keyframe {n} at (seconds)").replace("{n}", i) : t("keyframe at (seconds)")); return `<div><label>${says}</label><input data-keyframetime-in="${field}" aria-label="${says}" type="number" min="0" step="0.1" value="${esc(n.fields[field] ?? (i>1 ? "" : 0))}"></div>`; };
   box.innerHTML = spec ? [1, ...more].map(timeBox).join("") : "";
   box.querySelectorAll("input").forEach(el=> el.addEventListener("change", ()=>{
     const field = el.dataset.keyframetimeIn, secs = parseFloat(el.value), first = field==="keyframeTime";
