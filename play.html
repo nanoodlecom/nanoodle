@@ -17979,8 +17979,10 @@ window.NoodleApp = (function () {
   // Video edit's picture of whoever takes over the clip: for models that read a picture and a clip but no text. They can't do without it,
   // except OpenJutsu when it changes an object, and models that take their references as they come.
   const videoTakesPicture = (it)=> it.mods.includes("image") && it.mods.includes("video") && !it.mods.includes("text");
+  // One saved in the options will do.
+  const SAVED_PICTURE_KEYS = ["image", "images", "imageUrl", "image_url", "imageDataUrl"];
   const videoNeedsPicture = (it, opts)=> videoTakesPicture(it) && !/reference-to-video/i.test(it.id || "") && String((opts && opts.swap_type) || "")!=="object"
-    && !["image", "images", "imageUrl", "image_url", "imageDataUrl"].some(k=> opts && opts[k]);
+    && !SAVED_PICTURE_KEYS.some(k=> opts && opts[k]);
   // How many wires the model takes at a port that comes and goes with it. 0: it has no such input.
   function videoPortCap(type, it, opts, port){
     if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;

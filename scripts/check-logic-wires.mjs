@@ -142,6 +142,8 @@ const CASES = [
     graph([pic, node("m", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /send “image” to t\/plain|t\/plain can’t see pictures/.test(got.note)],
   ["also when another step names the model",
     graph([pic, node("m", "join", {}), node("w", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "w.text > m.a", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
+  ["a character that is saved in the options is not asked for, and is sent",
+    graph([node("m", "vupload", { url: "https://media.test/a.mp4" }), node("v", "vedit", { model: "t/face", modelOpts: { image: "https://media.test/who.png" } })], "m.video > v.video"), "v", ([p], n) => n === 1 && p.image === "https://media.test/who.png"],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -158,6 +160,7 @@ function stub() {
       chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
     "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
+      { id: "t/face", name: "face", object: "model", capabilities: { video_generation: true, video_to_video: true }, architecture: { modality: "image+video->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
       { id: "t/jobs", name: "jobs", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, architecture: { modality: "text+image+audio->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {
         mode: { type: "select", default: "auto", options: ["auto", "talking-avatar"].map((value) => ({ value, label: value })) }, multi_prompt: { type: "text", description: "Use either prompt or multi_prompt." } } } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } },

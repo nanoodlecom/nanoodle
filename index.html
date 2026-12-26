@@ -5831,14 +5831,20 @@ function videoOptDefs(model, nodeType, saved){
   }
   return defs;
 }
+// The options that can hold the character of a Video edit while no wire brings one. They go out with the run (videoNeedsPicture).
+function savedCharacter(n, model){
+  const it = n.type==="vedit" && catItem("video", model);
+  return it && videoTakesPicture(it) && !graph.links.some(l=> l.to.node===n.id && l.to.port==="image") ? SAVED_PICTURE_KEYS : [];
+}
 // Drop the options `model` doesn't have and move the rest onto a value it offers. Changes `cur` in place.
-// An id the catalog doesn't have keeps them all: we don't know its list.
-function pruneModelOpts(cur, type, model){
+// An id the catalog doesn't have keeps them all: we don't know its list. keep: options that stay although the model doesn't list them.
+function pruneModelOpts(cur, type, model, keep = []){
   const allDefs = videoOptDefs(model, type, cur);
   const item = catItem((NODE_TYPES[type] && NODE_TYPES[type].modelKind) || "video", model);
   if(!item) return;
   const declared = item.params || {};
   for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
+    if(keep.includes(k)) continue;
     if(cur[k]==="talking-avatar" ? k===talkKey(item) : allDefs.some(d=>d.key===k)) continue;   // that mode never stands for another model's setting of the same name
     const dp = declared[k];
     if(dp && (dp.type==="array" || dp.type==="object")) continue;
@@ -5911,8 +5917,9 @@ function refreshModelOpts(n){
   // aren't reflected yet" shown to a visitor who edited nothing).
   const cur = fields.modelOpts || {};
   if(!image){   // a saved image graph may carry settings the catalog doesn't name: they stay
-    pruneModelOpts(cur, n.type, fields.model);
-    if(n.fields.modelOpts && n.fields.modelOpts!==cur && n.fields.model===fields.model) pruneModelOpts(n.fields.modelOpts, n.type, fields.model);   // cur names another job than the saved one (withVideoJob)
+    const keep = typeof savedCharacter==="function" ? savedCharacter(n, fields.model) : [];
+    pruneModelOpts(cur, n.type, fields.model, keep);
+    if(n.fields.modelOpts && n.fields.modelOpts!==cur && n.fields.model===fields.model) pruneModelOpts(n.fields.modelOpts, n.type, fields.model, keep);   // cur names another job than the saved one (withVideoJob)
   }
   // showWhen: render only the knobs that apply to the current controller values.
   const swItem = allDefs.some(d=> d.sw)
@@ -7253,8 +7260,10 @@ const videoFilled = (inp)=> Object.keys(inp).filter(k=> inp[k]!=null && inp[k]!=
 // Video edit's picture of whoever takes over the clip: for models that read a picture and a clip but no text. They can't do without it,
 // except OpenJutsu when it changes an object, and models that take their references as they come.
 const videoTakesPicture = (it)=> it.mods.includes("image") && it.mods.includes("video") && !it.mods.includes("text");
+// One saved in the options will do.
+const SAVED_PICTURE_KEYS = ["image", "images", "imageUrl", "image_url", "imageDataUrl"];
 const videoNeedsPicture = (it, opts)=> videoTakesPicture(it) && !/reference-to-video/i.test(it.id || "") && String((opts && opts.swap_type) || "")!=="object"
-  && !["image", "images", "imageUrl", "image_url", "imageDataUrl"].some(k=> opts && opts[k]);
+  && !SAVED_PICTURE_KEYS.some(k=> opts && opts[k]);
 // How many wires the model takes at a port that comes and goes with it. 0: it has no such input.
 function videoPortCap(type, it, opts, port){
   if(type==="vedit" && port==="image") return videoTakesPicture(it) ? 1 : 0;
