@@ -130,6 +130,9 @@ meter::-moz-meter-bar{background:var(--accent)}
 }
 
 /* Gallery rows use the same scores and controls with a still from each saved run. */
+.gallery-ranking .archived-result:not(:target){display:none}
+.gallery-ranking .archived-result:target{display:block;margin-bottom:1rem;scroll-margin-top:.6rem;padding:.85rem;background:var(--panel2);border-radius:.55rem}
+.gallery-ranking .sample-title{display:block;margin-top:.15rem;font-size:.85rem;font-weight:500;letter-spacing:0;color:var(--dim)}
 .gallery-ranking .preview{grid-area:1/2/4/3;display:block;width:5rem;height:5rem;object-fit:cover;border-radius:.55rem;background:var(--panel2)}
 .gallery-ranking li :is(h2,p,.links){margin-inline-start:6rem}
 .gallery-ranking .links a:first-child{color:var(--cyan);font-weight:800}
@@ -141,6 +144,6 @@ meter::-moz-meter-bar{background:var(--accent)}
 }
 @media(max-width:47rem){
   .gallery-ranking li :is(h2,p,.links){margin-inline-start:0}
-  .gallery-ranking li :is(h2,p){padding-inline-end:4.75rem}
-  .gallery-ranking .preview{grid-area:1/3/3/4;justify-self:end}
+  .gallery-ranking li h2{padding-inline-end:4.75rem}
+  .gallery-ranking .preview{grid-area:1/3/2/4;justify-self:end}
 }

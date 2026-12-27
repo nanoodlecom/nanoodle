@@ -1,0 +1,85 @@
+{
+  "reason": "The test rewards a pink duck in second place even after the suggested edit moves it to fourth. The score cannot tell someone whether their revised layout passed.",
+  "tryNext": {
+    "slug": "bilingual-tea-poster",
+    "label": "Make a poster with your event details"
+  },
+  "card": {
+    "em": "🦆",
+    "title": "Spot the odd duck",
+    "task": "Give four image models the same duck parade. Which one gets the count, order and direction right?",
+    "first": "n2",
+    "edit": "Put three yellow ducks before the pink one and one after it. Make the third and fourth ducks face each other.",
+    "check": "Look for five ducks in one row. Is the pink duck in the right spot and facing left? The four yellow ducks should face right.",
+    "thumb": "examples/gallery/image-model-arena/2026-12-26/thumb.webp"
+  },
+  "sample": {
+    "slug": "image-model-arena",
+    "title": "Compare four image models",
+    "date": "2026-09-05",
+    "review": "Visual review",
+    "note": "Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. Krea made the second poster. A later version of the poster workflow used Flare in that slot. No Flare result appears here.",
+    "costUsd": 0.118,
+    "costExact": true,
+    "models": [
+      "meta/muse-image/text-to-image",
+      "wavespeed-ai/krea-v2/turbo",
+      "xai/grok-imagine-image/v2.0/text-to-image",
+      "recraft-v4"
+    ],
+    "graphSha256": "c8fdf11de0be317582587047cdf0c07e56fb0e53ecd475cff033aa72af1c660c",
+    "inputs": [
+      {
+        "label": "Shared test brief",
+        "text": "Create a square poster for a bicycle repair workshop. Exact heading: FIX A FLAT. Exact footer: SATURDAY 10 AM. A single red bicycle wheel rests beside two tire levers on a cream background. Flat editorial illustration, navy and red palette, clear hierarchy, large readable type. No extra words or objects."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "image-model-arena/Contender_1.webp",
+        "kind": "image",
+        "label": "Muse Image · reported $0.01",
+        "costUsd": 0.01
+      },
+      {
+        "src": "image-model-arena/Contender_2.jpg",
+        "kind": "image",
+        "label": "Krea 2 Turbo · reported $0.01",
+        "costUsd": 0.01
+      },
+      {
+        "src": "image-model-arena/Contender_3.jpg",
+        "kind": "image",
+        "label": "Grok Imagine Image 2.0 · reported $0.06",
+        "costUsd": 0.06
+      },
+      {
+        "src": "image-model-arena/Contender_4.webp",
+        "kind": "image",
+        "label": "Recraft V4 · reported $0.038",
+        "costUsd": 0.038
+      }
+    ],
+    "preview": "image-model-arena/preview.webp",
+    "workflow": "image-model-arena/2026-12-26/workflow.json",
+    "workflowSha256": "e3fd7cb55768dd0f70572fb846ba409bdc86f2cf6201c07b91c20571f4eee058",
+    "workflowNote": "The original bicycle posters tested lettering. The duck game tests count, position and direction on four new models."
+  },
+  "editorial": {
+    "type": "image",
+    "compare": true,
+    "summary": "Can four image models put one pink duck in a line of four yellow ones and turn it the other way?",
+    "workflow": "All four models get the same parade instructions. Read from left to right. The second duck should be pink and face the first one. The yellow ducks should all look right.",
+    "review": "Find the picture that lost a duck. Count the birds before you check which way their beaks point."
+  },
+  "how": {
+    "tip": "Cover the captions and score each parade before you check the models. Give one point each for five ducks, four yellow and one pink, pink in second place, pink facing left and all four yellow ducks facing right.",
+    "costHow": "Four image calls cost $0.075 together. You can run a single contender to try another position for the pink duck."
+  },
+  "originalOutputSha256": {
+    "image-model-arena/Contender_1.webp": "f92190825469efb690adff1fad7f57bc624b05185bc8b733715afd5b5de66f10",
+    "image-model-arena/Contender_2.jpg": "a5c21c3d540b217df8713a48a9c3d6ba3b9de38093392abdde70a325d9e51494",
+    "image-model-arena/Contender_3.jpg": "33bc2c1bc172d7f41070b5f1c917ff20af80d240d6bead9c4ce7b253d7e788a0",
+    "image-model-arena/Contender_4.webp": "33d1c97cb79f04c163fba115fd5c46f9318fa39a2ca13cdd424c45bac588422e"
+  }
+}

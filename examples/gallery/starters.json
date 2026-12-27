@@ -1,0 +1,95 @@
+{
+  "add-snow-to-a-clip": {
+    "title": "Add falling snow to a clip",
+    "task": "Turn a short outdoor video into a snowy version of the same shot.",
+    "first": "plain",
+    "also": [
+      "p-fx"
+    ],
+    "edit": "Use your own three-second MP4 under 3 MB. In Weather edit, adjust flake size and speed.",
+    "check": "Follow the flakes against a dark area. Check for new snow on surfaces and changes to the original action."
+  },
+  "bilingual-tea-poster": {
+    "title": "Design a bilingual poster",
+    "task": "Use approved Chinese and English wording for the event name, date, time and venue.",
+    "first": "event",
+    "also": [
+      "when",
+      "venue"
+    ],
+    "edit": "Replace Event name, Date and time, and Venue. Use two lines in each, Chinese first and English second. Keep a copy for proofreading.",
+    "check": "Compare all six lines with your approved copy before printing. Check every character, number and punctuation mark."
+  },
+  "creator-ad": {
+    "title": "Make a product video from one photo",
+    "task": "Animate a portrait of a consenting speaker holding your product. Use a synthetic voice to read your approved script.",
+    "first": "photo",
+    "also": [
+      "script"
+    ],
+    "edit": "Upload a photo the adult speaker has approved for animation. Keep the product and their mouth in view. Paste one short line in Approved script.",
+    "check": "Check every word, the product and the hand holding it. Label the clip as AI-generated when sharing."
+  },
+  "day-to-night": {
+    "title": "Animate a change in light",
+    "task": "Make a five-second transition between two photos of the same scene taken from one viewpoint.",
+    "first": "day",
+    "also": [
+      "night",
+      "p-move"
+    ],
+    "edit": "Upload two wide photos you took with matching framing. Set their order in Start photo and End photo, then edit Transition.",
+    "check": "Compare the first and last frames with your photos. Watch for objects shifting as the light changes."
+  },
+  "mesh-diet": {
+    "title": "Simplify an existing GLB",
+    "task": "Reduce the face count of a GLB you own.",
+    "first": "src",
+    "edit": "Upload your own GLB under 3 MB or paste its public link. In Simplify the mesh, set Target faces below the current count.",
+    "check": "Compare the triangle counts in a 3D editor and the file sizes on disk. Fewer triangles can still mean a larger file."
+  },
+  "photo-to-game-ready-mesh": {
+    "title": "Turn an object photo into a GLB",
+    "task": "Make a textured 3D prop from one photo.",
+    "first": "src",
+    "edit": "Upload your own well-lit photo. Show the whole object against a plain background.",
+    "check": "Rotate the prop and inspect the back, underside and thin edges. The model guesses details outside the photo."
+  },
+  "photo-to-video": {
+    "title": "Animate one detail in a photo",
+    "task": "Turn a landscape photo and a short motion brief into a three-second clip.",
+    "first": "photo",
+    "also": [
+      "n8"
+    ],
+    "edit": "Upload your own wide photo. In Motion brief, replace the leaf movement with one small action that fits the scene.",
+    "check": "Compare the edges with your photo for cropping. Check that only the chosen detail moves."
+  },
+  "radio-play": {
+    "title": "Record a two-person scene",
+    "task": "Record your own short dialogue with a different voice for each of two speakers.",
+    "first": "dialogue",
+    "also": [
+      "cast"
+    ],
+    "edit": "Use one line per turn, starting with the speaker’s name and a colon. In Cast, describe the voices in order of first appearance.",
+    "check": "Listen for two distinct voices. Check each turn against the script and make sure the speaker labels stay silent."
+  },
+  "sketch-to-svg": {
+    "title": "Trace a drawing as an SVG",
+    "task": "Convert a PNG of a drawing or flat logo into editable vector shapes.",
+    "first": "src",
+    "edit": "Upload your own artwork as a PNG with clean edges and solid colors.",
+    "check": "Open the SVG in a vector editor. Recolor one shape and zoom in to check small gaps and thin lines."
+  },
+  "tiny-world-film": {
+    "title": "Add sound effects to a silent clip",
+    "task": "Use a five-second silent video to time sound effects to the action.",
+    "first": "silent",
+    "also": [
+      "cues"
+    ],
+    "edit": "Upload your own silent MP4 under 3 MB. In Sound cues, describe what should be audible.",
+    "check": "Watch one movement and listen for its sound. Check for a delay, unwanted music or an abrupt ending."
+  }
+}

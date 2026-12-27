@@ -1,0 +1,78 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Add falling snow to a clip\n\nTurn a short outdoor video into a snowy version of the same shot.\n\nFollow the flakes against a dark area. Check for new snow on surfaces and changes to the original action.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "plain",
+      "type": "vupload",
+      "name": "Your clip",
+      "x": 405,
+      "y": 40,
+      "w": 270,
+      "fields": {
+        "video": ""
+      }
+    },
+    {
+      "id": "p-fx",
+      "type": "text",
+      "name": "Weather edit",
+      "x": 40,
+      "y": 495,
+      "w": 320,
+      "fields": {
+        "text": "Add steady heavy snowfall from the first frame. Large soft flakes drift down close to the camera and smaller flakes fall in the distance. Keep the original motion, lighting and surfaces unchanged."
+      },
+      "sizes": {
+        "text": 124
+      }
+    },
+    {
+      "id": "fx",
+      "type": "vedit",
+      "name": "Snowy clip",
+      "x": 775,
+      "y": 360,
+      "w": 320,
+      "fields": {
+        "model": "blackforestlabs/flux-3/edit-video",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "plain",
+        "port": "video"
+      },
+      "to": {
+        "node": "fx",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "p-fx",
+        "port": "text"
+      },
+      "to": {
+        "node": "fx",
+        "port": "prompt"
+      }
+    }
+  ]
+}

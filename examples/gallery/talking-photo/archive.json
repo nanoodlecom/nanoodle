@@ -1,0 +1,84 @@
+{
+  "reason": "The five-second trim cuts through the presenter’s last word. A short spoken message needs its ending.",
+  "tryNext": {
+    "slug": "creator-ad",
+    "label": "Make a presenter ad from a script"
+  },
+  "card": {
+    "em": "🗿",
+    "title": "Make a photo speak",
+    "task": "Pair a portrait with a short script and generate a talking clip.",
+    "first": "src",
+    "also": [
+      "script"
+    ],
+    "edit": "Use a photo you have permission to animate. In Script, replace the emperor’s line with a sentence under five seconds and update the voice direction.",
+    "check": "Listen for dropped words. Compare the mouth movements with the first and last sounds.",
+    "thumb": "examples/gallery/talking-photo/preview.webp"
+  },
+  "sample": {
+    "slug": "talking-photo",
+    "title": "Talking photo",
+    "date": "2026-11-19",
+    "review": "A weathered marble emperor, silent for two thousand years, performs one line — frame-checked against the audio: mouth nearly closed at the pause, wide open on the loudest word",
+    "note": "Upload one front-facing photo with a story in its face — a statue, a painting, a portrait — write one short line, and the photo performs it. The script node carries a direction line plus the line itself; a Gemini TTS voice (Algenib) performs it, a trim node caps the clip at five seconds, and LTX-2.5 Fast takes the photo and the audio as direct inputs, generated audio off, and moves the mouth to the supplied voice. A GLM guide closes with what you made, how it works, and the honest edges. The demo subject is a cracked marble emperor bust, chipped nose and all, delivering: \"Two thousand years silent... and you wake me NOW?\" The sync claim was checked in the video, not the listing: a probe run came first, and on this saved run the mouth was frame-checked against the audio — wide open mid-line (1.5s) and closed on the script's ellipsis pause (~3.0s), where the waveform itself goes quiet. The voice pairing was checked the same way: the example first shipped with Sulafat, a female voice (measured 210 Hz) on a marble emperor — caught and called out the same day — and was re-voiced with Algenib, whose performance here measures 143 Hz; the clip above is that corrected run. Two pricing facts the catalog listing does not shout, both measured: audio-driven LTX runs render at 1080p even when 720p is selected, so they bill at the 1080p rate of $0.14 a second, not the $0.10 720p rate — a 5.00s clip bills exactly $0.70 — this saved run billed $0.70, plus about $0.025 of speech and a $0 guide. The honest edges, also printed in the guide: no current model reliably closes the mouth on pauses — in a frame-counted shootout LTX was best of field and still only closed on 2 of 6 pauses — so short lines with few pauses forgive most (this demo's pause did close; do not count on it). Keep scripts near ten words, because every second bills. Front-facing faces with an unobstructed mouth work best, and statues and paintings forgive more than photographs of real people. Have your own voice clip? Replace the speech node with an audio upload wired into the same port.",
+    "layout": "sequence",
+    "costUsd": 0.725,
+    "costExact": false,
+    "models": [
+      "gemini-3.1-flash-tts-preview",
+      "lightricks/ltx-2.5/fast",
+      "z-ai/glm-5.3-flash"
+    ],
+    "graphSha256": "72236d095e7e05a26c90d2a39009778afa51b41dcd1c4b8efea38425d50ce799",
+    "inputs": [
+      {
+        "label": "Subject photo",
+        "src": "talking-photo/subject-photo.webp"
+      },
+      {
+        "label": "Script — what the photo says",
+        "text": "Direction: an ancient marble emperor, woken after two thousand years. An old man's voice — low, gravelly, stone-dry, impatient, brisk and clipped — no lingering. One short pause at the ellipsis, hard emphasis on NOW. Script: Two thousand years silent... and you wake me NOW?"
+      }
+    ],
+    "outputs": [
+      {
+        "src": "talking-photo/talking-photo.mp4",
+        "kind": "video",
+        "label": "1. The emperor speaks: LTX-2.5 Fast moves the marble mouth to the voice clip, 5s at 1080×1920 · reported $0.70",
+        "costUsd": 0.7,
+        "sha256": "4ec98d54b0a1f8609c0f7a221633d200c4b7c82c5b17f68f1ca1ce7b439419c7"
+      },
+      {
+        "src": "talking-photo/voice-clip.mp3",
+        "kind": "audio",
+        "label": "2. The driving voice clip: Algenib performs the script, trimmed to five seconds · reported $0.025",
+        "costUsd": 0.025,
+        "sha256": "3aa84936babde0b0064d0a54b2d53d5e5ade2918894490eca477a4393c4bf110"
+      },
+      {
+        "src": "talking-photo/guide.txt",
+        "kind": "text",
+        "label": "Talking-photo guide · GLM writes what you made and the honest edges · reported $0.00",
+        "costUsd": 0,
+        "collapsed": true,
+        "sha256": "fd454dc6371ba8a2cec0ab88b7dde8e208d3c7358b4017ba2dcf5e00c6278a55"
+      }
+    ],
+    "preview": "talking-photo/preview.webp",
+    "workflow": "talking-photo/workflow.json",
+    "workflowSha256": "fbec431123effbac9eacc7cb26e27400931052a2706c12c53251b7f1e3b88769",
+    "workflowNote": "The editor graph also references the saved clip. Use a photo and script of your own to generate a new performance."
+  },
+  "editorial": {
+    "type": "video",
+    "summary": "Use a short recording to animate a portrait.",
+    "workflow": "Gemini reads the script aloud. The clip is trimmed to five seconds. LTX receives both the voice and the photo to animate the face.",
+    "review": "The stone mouth opens about 1.5 seconds in and closes for the pause around three seconds. Watch the rest of the face during that pause too."
+  },
+  "how": {
+    "tip": "Play the voice track before checking the movie. If the ending is cut off, shorten the script to fit the five-second trim. Use a portrait and voice you have permission to animate.",
+    "costHow": "Five seconds of audio-driven video cost $0.70. Speech added about $0.025. The displayed total is a lower bound because some calls lacked a price."
+  },
+  "runSha256": "d1a760fbcebf14527b2a74a4ccf7009916eb69cffa4d89af6f041f1e93ed2c1c"
+}

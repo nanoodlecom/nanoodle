@@ -10,6 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import vm from 'node:vm';
 import { nodeKinds, parseExamples } from './check-example-models.mjs';
+import { editorLookup } from './check-example-alternates.mjs';
+import { previousGallery } from './lib/earlier-guides.mjs';
 import { loadEngine, recordingFetch } from './play-engine.mjs';
 import { allSamples, archivedGallery, samples } from './lib/workflow-catalog.mjs';
 
@@ -39,12 +41,11 @@ assert.equal(slugs.size, examples.length, 'duplicate example card');
 const curated = examples.filter(e => !LOCAL_ONLY.has(e.slug));
 const curatedSlugs = new Set(curated.map(e => e.slug));
 assert.deepEqual([...curatedSlugs].sort(), [
-  'character-sprites', 'storyboard-relay', 'tiny-world-film', 'image-model-arena', 'grok-heygen-minimax-video-arena',
-  'carve-a-pumpkin', 'composer-watches-your-film', 'sketch-to-svg', 'creator-ad', 'one-prompt-looping-gif',
-  'swap-the-character', 'radio-play', 'add-snow-to-a-clip', 'bilingual-tea-poster', 'stitched-holiday-cards',
-  'build-a-3d-game', 'idea-to-playable-game', 'day-to-night', 'mix-the-references', 'same-shot-three-looks',
-  'blockout-to-shot', 'idea-to-3d-model', 'photo-to-video', 'subject-anywhere', 'edit-with-references',
-  'one-photo-whole-campaign', 'photo-to-game-ready-mesh', 'mesh-diet', 'talking-photo', 'photo-to-editable-layers',
+  'character-sprites', 'storyboard-relay', 'tiny-world-film', 'sketch-to-svg', 'creator-ad', 'one-prompt-looping-gif',
+  'radio-play', 'add-snow-to-a-clip', 'bilingual-tea-poster', 'stitched-holiday-cards',
+  'build-a-3d-game', 'idea-to-playable-game', 'day-to-night', 'same-shot-three-looks',
+  'blockout-to-shot', 'idea-to-3d-model', 'photo-to-video', 'edit-with-references',
+  'one-photo-whole-campaign', 'photo-to-game-ready-mesh', 'mesh-diet', 'photo-to-editable-layers',
   'slice-3d', 'restore-the-photo',
 ].sort(),
   'curated shelf changed: review the workflow and its saved evidence before featuring it');
@@ -52,6 +53,8 @@ assert.deepEqual(archivedGallery.map(row => row.sample.slug).sort(), [
   'story-to-shot', 'neon-shrine-duel', 'sing', 'logo-pile', 'talking-avatar', 'product-photo-to-hero-ad',
   'flux3-seedream-ideogram-arena', 'three-references-one-clip', 'color-to-manga', 'song-to-music-video',
   'orbit-the-character', 'photo-to-3d-splat', 'seamless-loop',
+  'image-model-arena', 'carve-a-pumpkin', 'swap-the-character', 'talking-photo', 'mix-the-references',
+  'composer-watches-your-film', 'subject-anywhere', 'grok-heygen-minimax-video-arena',
 ].sort(), 'review the saved runs before changing the archive');
 assert.deepEqual(samples.map(s => s.slug).sort(), [...curatedSlugs].sort());
 assert.deepEqual([...gallery.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]).sort(), [...curatedSlugs].sort());
@@ -75,6 +78,24 @@ const semanticGraph = graph => ({
   nodes: graph.nodes.filter(n => n.type !== 'comment').map(n => ({id:n.id, type:n.type, fields:n.fields})),
   links: graph.links,
 });
+
+// Check the editor's digest lookup separately for each generation. A bicycle
+// poster and a duck parade can share a slug and even the same first node.
+const editorCopy = editorLookup(idx);
+const earlier = JSON.parse(file('scripts/fixtures/earlier-guides.json')).gallery;
+function checkArchiveCopy(slug, graphOrKey, expected, path) {
+  // Only the digest remains here for files from the earliest release.
+  const graph = typeof graphOrKey === 'string' ? undefined : graphOrKey;
+  const key = graph ? createHash('sha256').update(JSON.stringify(graph)).digest('hex') : graphOrKey;
+  const copy = editorCopy(key, graph);
+  assert.equal(copy?.slug, slug, slug + ' missing archived editor guide');
+  assert.equal(copy.unlisted, path, slug + ' incorrect named download');
+  assert.equal(copy.title, expected.title, slug + ' incorrect guide title');
+  assert.equal(copy.edit, expected.edit, slug + ' incorrect edit instructions');
+  const controls = [copy.first, ...(copy.also || [])];
+  assert.deepEqual(controls, [expected.first, ...(expected.also || [])], slug + ' incorrect controls');
+  if (graph) for (const id of controls) assert(graph.nodes.some(n => n.id === id), slug + ' missing control ' + id);
+}
 
 // Unlisted workflows still open from their guides. Exercise the actual published
 // link so comparing it with the download below catches a stale or swapped preset.
@@ -214,7 +235,14 @@ for (const ex of [...examples, ...archivedExamples]) {
   if (JSON.stringify(semanticGraph(originalGraph)) !== JSON.stringify(semanticGraph(currentGraph))) {
     assert.ok(sample.workflowNote, `${ex.slug}: changed workflow must explain how it differs from the saved run`);
   }
-  if (!listed) continue;
+  if (!listed) {
+    const prior = previousGallery.get(ex.slug);
+    checkArchiveCopy(ex.slug, currentGraph, ex, sample.workflow);
+    checkArchiveCopy(ex.slug, originalGraph, prior?.copy || ex);
+    if (prior) checkArchiveCopy(ex.slug, prior.graph, prior.copy);
+    if (earlier[ex.slug]) checkArchiveCopy(ex.slug, earlier[ex.slug], prior?.copy || ex);
+    continue;
+  }
   if (ex.slug === 'character-sprites') {
     assert.equal(result, 'examples/iron-verdict/');
     file(result + 'index.html');

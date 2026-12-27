@@ -91,7 +91,7 @@ function checkSongCut(graph, label) {
 
 // Archived variations cannot inherit their controls from a card on the shelf.
 // Use the editor's own lookup for both the original graph and the Open link.
-function editorLookup(index) {
+export function editorLookup(index) {
   const catalog = index.match(/const EXAMPLES = \[[\s\S]*?\n\];\nconst EXAMPLE_LINKS = \{[\s\S]*?\n\};/);
   const lookup = index.match(/function exampleCopy\([\s\S]*?\n\}/);
   assert(catalog && lookup, 'missing example guide lookup');
@@ -169,7 +169,7 @@ export function checkAlternates({
   const editorCopy = editorLookup(index);
   const ids = rows => rows.map(({ primary, a }) => primary.slug + '--' + a.id);
   sameSet(ids(variants), [...APPROVED].map(([slug, id]) => slug + '--' + id), 'approved alternate set');
-  sameSet(ids(unlisted), ['song-to-music-video--owl-lighthouse-lullaby'], 'archived alternate set');
+  sameSet(ids(unlisted), ['song-to-music-video--owl-lighthouse-lullaby', 'composer-watches-your-film--domino-chain-bell'], 'archived alternate set');
   sameSet(alternateBlocks(gallery).map(blockId), ids(listed), 'gallery alternate set');
   for (const [slug, id] of APPROVED) {
     const blocks = alternateBlocks(guides.get(slug));
@@ -256,6 +256,7 @@ export function checkAlternates({
       const controls = [copy.first, ...(copy.also || [])];
       for (const id of controls) assert(graph.nodes.some(n => n.id === id), a.id + ': missing edit control ' + id);
       if (slug === 'song-to-music-video') assert.deepEqual(controls, ['idea', 'performer'], a.id + ': edit both inputs');
+      if (slug === 'composer-watches-your-film') assert.deepEqual(controls, ['shot', 'blind-text'], a.id + ': edit both score briefs');
     }
     for (const n of textNodes) current.nodes.find(m => m.id === n.id).fields.text = overrides[n.name];
     for (const f of fieldOverrides) current.nodes.find(m => m.id === f.node).fields[f.field] = overrides[f.label];

@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Trace a drawing as an SVG\n\nConvert a PNG of a drawing or flat logo into editable vector shapes.\n\nOpen the SVG in a vector editor. Recolor one shape and zoom in to check small gaps and thin lines.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "src",
+      "type": "upload",
+      "name": "Drawing or logo",
+      "x": 40,
+      "y": 410,
+      "w": 320,
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "id": "vec",
+      "type": "edit",
+      "x": 460,
+      "y": 40,
+      "w": 380,
+      "name": "Vectorize (SVG)",
+      "fields": {
+        "model": "ideogram/vector",
+        "size": "auto",
+        "prompt": "",
+        "modelOpts": {
+          "vector_operation": "convert",
+          "mode": "default"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "src",
+        "port": "image"
+      },
+      "to": {
+        "node": "vec",
+        "port": "image"
+      }
+    }
+  ],
+  "nid": 4,
+  "lid": 2
+}

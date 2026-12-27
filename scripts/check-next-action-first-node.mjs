@@ -131,6 +131,12 @@ function toy(name, ok, detail) {
   );
 }
 
+// Keep the strong opening case independent of changes to the live examples.
+const strongOpening = { firstTrio: [
+  { actions: ["add:text", "add:text", "add:image"], count: 15 },
+  { actions: ["add:text", "add:image", "add:edit"], count: 12 },
+  { actions: ["add:text", "add:llm", "add:image"], count: 7 },
+] };
 {
   const base = recommendFrequency(
     tables,
@@ -138,7 +144,12 @@ function toy(name, ok, detail) {
     { numNodes: 1 },
     ACTION_VOCAB.length
   );
-  const merged = mergeFirstNodeRows(base, tables, ["add:text"], { numNodes: 1 });
+  // Image and LLM currently split the complementary openings 11 to 9.
+  // This is below the 1.35 lead required to replace the ordinary choices.
+  const live = mergeFirstNodeRows(base, tables, ["add:text"], { numNodes: 1 });
+  toy("close-gallery-opening-keeps-frequency-order", live === base && live[0]?.action === "add:text" &&
+    live[1]?.action === "add:image", live.map(row => row.action).join(","));
+  const merged = mergeFirstNodeRows(base, strongOpening, ["add:text"], { numNodes: 1 });
   const hints = chooseHints({
     frequencyRows: merged,
     nodeTypes: known,
@@ -155,7 +166,7 @@ function toy(name, ok, detail) {
     "after-first-opening-reason",
     hints.confident &&
       hints.adds.length >= 1 &&
-      reasons.some((r) => r === "common opening" || r === "often added next"),
+      reasons[0] === "common opening",
     `adds=${hints.adds.map((a) => a.type + ":" + a.reason).join("|")}`
   );
 }
@@ -168,7 +179,7 @@ function toy(name, ok, detail) {
     { action: "add:join", score: 500, source: "frequency" },
     { action: "add:llm", score: 400, source: "frequency" },
   ];
-  const merged = mergeFirstNodeRows(generic, tables, ["add:text"], { numNodes: 1 });
+  const merged = mergeFirstNodeRows(generic, strongOpening, ["add:text"], { numNodes: 1 });
   const hints = chooseHints({ frequencyRows: merged, nodeTypes: known, sketch: { numNodes: 1 } });
   toy(
     "opening-beats-generic-seed",
