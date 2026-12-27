@@ -595,6 +595,19 @@
     }
   },
   "Story and motion": {
+    "porcelain-koi": {
+      "title": "One still, one leap, in 1080p",
+      "task": "Paint the start frame with Muse Image 2, then let one Kling 4.5 Preview node film the koi's leap in 1080p with native splash sound. $1.24 in all.",
+      "edit": "Change Start frame prompt to stage another scene, and Leap motion prompt to change the action. Set the Kling node's resolution to 480p in Draft Mode for a $0.34 test before a $1.24 1080p run.",
+      "check": "Watch the splash and the landing: the koi clears the teacup rim, arcs in one move and glides past the pebbles in the bowl.",
+      "change": "The library copy adds a Start here note and writes the version key as v. It writes the Muse Image 2 size 1344x768 as 16:9 and the Kling duration 5 as \"5\", the editor's stored forms.",
+      "date": "2026-12-26",
+      "articleTitle": "Porcelain koi leaps from teacup to fishbowl on 1080p Kling 4.5 Preview",
+      "url": "https://subnano.ai/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+      "first": "frame_prompt",
+      "sha256": "7e293ffd0c5c7b0f571427c14b8745bab7a4185640f88a1c4fa9e7ad66f91092",
+      "thumb": "articles-media/porcelain-koi.webp"
+    },
     "storyboard-penguin": {
       "title": "Draw the storyboard, get the film",
       "task": "Sketch a four-panel pencil storyboard — or let Nano Banana 3 draw it — and one HappyWan node films all four panels as a single 10-second clip with its own sound.",
