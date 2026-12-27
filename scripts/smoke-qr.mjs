@@ -82,6 +82,8 @@ export async function verifyQr(browser, { origin }){
     // All the textures: the Texture maker opens for this side and hands back a recipe.
     await code.selectOption({ label:"More textures…" }); await page.locator("#texstudio[open]").waitFor(); await page.locator('#texstudio [data-tx="use"]:not([disabled])').click();
     await page.locator("#texstudio[open]").waitFor({ state:"hidden" }); await page.waitForFunction(id=> byId(id).fields.codeTexture?.a>=0, id); assert.equal(await code.inputValue(), "own");
+    const own = (await fields()).codeTexture; assert.equal(own.v, 3, "a new texture"); await next(await result.getAttribute("src")); await holds(result, LINK);   // beside the look's own material, which an older network draws
+    await shot(card, "editor-own-texture");
     await look.selectOption({ label:"Marble inlay" });
     // On a picture, in the place that was chosen.
     const photo = await page.evaluate((id)=>{

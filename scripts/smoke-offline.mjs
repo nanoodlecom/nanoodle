@@ -92,7 +92,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     [notes, changes], {timeout:15000, polling:100}).catch(diagnose);
   const layout = () => page.evaluate(() => graph.nodes.map(n => [n.id, n.x, n.y, n.fields.model]));
   // The texture maker downloads about 900 kB, and only for someone who opens it.
-  const textures = ['/vendor/texture/texture.mjs', '/vendor/texture/texture-net.json', '/vendor/texture/shelf.webp'];
+  const textures = ['/vendor/texture/texture.mjs', '/vendor/texture/texture-net-2.json', '/vendor/texture/shelf-2.webp'];
   const openStudio = () => page.evaluate(() => { const n = addNode('upload', 0, 0); n.el.querySelector('[data-up=tex]').click(); });
   const drawTexture = async (open = true) => {
     if (open) await openStudio();

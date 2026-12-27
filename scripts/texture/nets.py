@@ -57,17 +57,38 @@ def lattice_waves(shift, h, w):
     return torch.stack(out, 1)
 
 
-class Generator(nn.Module):
-    """Particle (32 numbers) + noise + lattice waves -> RGB in [-1, 1], 16 px per grid cell."""
+# Network 2 is also given finer waves, at the start of these blocks: block -> cycles per 128 px. Each has at least 2.6
+# pixels of that block's grid per cycle. Network 1 has only the 1 to 4 cycles of lattice_waves().
+FINE = {2: (3, 4, 5, 6), 4: (5, 6, 7, 8, 9, 10, 11, 12), 6: (10, 12, 14, 16, 18, 20, 22, 24)}
 
-    def __init__(self):
+
+def fine_waves(shift, h, w, rows, columns, cycles):
+    """lattice_waves() for a finer h x w grid over the same rows x columns cells, moved by the same shift."""
+    out = []
+    for axis, n, cells in ((0, w, columns), (1, h, rows)):
+        p = torch.arange(n, device=shift.device) / n
+        for k in cycles:
+            a = 2 * math.pi * (max(1, math.floor(k * cells / 8 + .5)) * p[None] + k * shift[:, axis:axis + 1])
+            a = a[:, None, :].expand(-1, h, -1) if axis == 0 else a[:, :, None].expand(-1, -1, w)
+            out += [a.sin(), a.cos()]
+    return torch.stack(out, 1)
+
+
+class Generator(nn.Module):
+    """Particle (32 numbers) + noise + lattice waves -> RGB in [-1, 1], 16 px per grid cell.
+
+    net=2 is the network new textures use. net=1 is the one before it, which still draws the textures saved with it.
+    """
+
+    def __init__(self, net=2):
         super().__init__()
+        self.fine = FINE if net == 2 else {}
         c = (112, 104, 80, 56, 32)
         self.inp = nn.Linear(CODE, c[0])
         self.mix = WrapConv(c[0] + 16 + 4 * WAVES, c[0])
         blocks = []
         for k in range(4):
-            blocks += [Block(c[max(k - 1, 0)], c[k]), Block(c[k], c[k])]
+            blocks += [Block(c[max(k - 1, 0)] + 4 * len(self.fine.get(2 * k, ())), c[k]), Block(c[k], c[k])]
         self.b = nn.ModuleList(blocks + [Block(c[3], c[4])])
         self.rgb = nn.Conv2d(c[4], 3, 1)
         self.col = nn.Linear(CODE, 3)  # the material's overall colour
@@ -92,6 +113,8 @@ class Generator(nn.Module):
         for i, block in enumerate(self.b):
             if i in (2, 4, 6, 8):
                 x = F.interpolate(x, scale_factor=2, mode="nearest")
+            if i in self.fine:
+                x = torch.cat([x, fine_waves(noise[0], *x.shape[2:], h, w, self.fine[i]).to(x.dtype)], 1)
             x = block(x, z, noise[2 + i].to(x.dtype))
         return self.rgb(x) + self.col(z)[:, :, None, None]
 

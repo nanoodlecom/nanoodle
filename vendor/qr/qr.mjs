@@ -11,22 +11,23 @@
 
 const { min, max, abs, floor, ceil } = Math;
 export const SIZE = 1024, QUIET = 4;
-// Rows of the network's table. If the weights are ever trained again, these need choosing again (see README.md).
+// Rows of network 1, which draws every look. Its rows and those of another network are not the same materials (see README.md).
 export const LOOKS = Object.freeze({
   snow: { dark: 361, light: 273 }, lawn: { dark: 300, light: 893 }, marble: { dark: 887, light: 793 },
   walnut: { dark: 985, light: 1015 }, velvet: { dark: 594, light: 990 }, cotton: { dark: 1023, light: 990 }, plain: null,
 });
-// Materials by name for codeTexture and backTexture, each a row and its usual color. "plain" is a color with no texture.
+// Materials by name for codeTexture and backTexture: the row, its usual color, and the row of network 2 that looks most like
+// it, which stands in beside a texture made with that network. "plain" is a color with no texture.
 export const MATERIALS = Object.freeze({
-  hedge: [361, "#384d22"], grass: [300, "#5a7431"], moss: [465, "#5f592b"], snow: [273, "#d4e3f2"], ice: [406, "#ccdbea"], sand: [733, "#9b876d"],
-  slate: [94, "#444b52"], blackMarble: [887, "#33393f"], whiteMarble: [793, "#dbd1c2"], paving: [893, "#dcd8d0"], concrete: [921, "#7e7e81"],
-  brick: [709, "#893f2e"], terracotta: [730, "#935532"], plaster: [837, "#dfdede"], walnut: [985, "#412919"], oak: [953, "#98551b"], paleWood: [1015, "#d3ae84"],
-  cork: [386, "#b8894f"], velvet: [594, "#411e1a"], linen: [990, "#ccb59b"], cotton: [1023, "#40465a"], denim: [583, "#465a7f"], wool: [1012, "#336434"],
-  leather: [110, "#5d595e"], rust: [753, "#5b3c31"],
+  hedge: [361, "#384d22", 178], grass: [300, "#5a7431", 284], moss: [465, "#5f592b", 243], snow: [273, "#d4e3f2", 1017], ice: [406, "#ccdbea", 1009], sand: [733, "#9b876d", 667],
+  slate: [94, "#444b52", 205], blackMarble: [887, "#33393f", 172], whiteMarble: [793, "#dbd1c2", 1011], paving: [893, "#dcd8d0", 997], concrete: [921, "#7e7e81", 544],
+  brick: [709, "#893f2e", 491], terracotta: [730, "#935532", 414], plaster: [837, "#dfdede", 1006], walnut: [985, "#412919", 26], oak: [953, "#98551b", 371], paleWood: [1015, "#d3ae84", 900],
+  cork: [386, "#b8894f", 323], velvet: [594, "#411e1a", 35], linen: [990, "#ccb59b", 962], cotton: [1023, "#40465a", 225], denim: [583, "#465a7f", 430], wool: [1012, "#336434", 136],
+  leather: [110, "#5d595e", 337], rust: [753, "#5b3c31", 143],
 });
 // Stands in for a side without a material, so that the other one still throws its shadows. [light, dark]
-const SMOOTH = [878, 911];
-export const standIn = end => SMOOTH[+(Object.values(MATERIALS).some(([row, c]) => row === end && parseInt(c.slice(3, 5), 16) > 150))];
+const SMOOTH = [878, 911], SMOOTH_2 = [1014, 28];
+export const standIn = (end, net = 1) => (net === 2 ? SMOOTH_2 : SMOOTH)[+(Object.values(MATERIALS).some(([one, c, two]) => (net === 2 ? two : one) === end && parseInt(c.slice(3, 5), 16) > 150))];
 export const PLACES = Object.freeze(["bottom right", "bottom left", "top right", "top left", "center"]);
 export const NOTES = Object.freeze({
   moved: "The colors were too close to scan, so they were moved apart.",
@@ -285,9 +286,12 @@ export function sideOf(i, { look, codeTexture, codeColor, backTexture, backColor
   if (pixels) return { pixels };
   const own = i ? codeTexture : backTexture, v = own && (typeof own === "object" || own === "plain" || Object.hasOwn(MATERIALS, own)) ? own : look === "plain" ? "plain" : null, color = rgb(i ? codeColor : backColor);
   if (v === "plain") return { color: color || (i ? [0, 0, 0] : [255, 255, 255]) };
-  if (v && typeof v === "object") return { end: { a: v.a, b: v.b, pattern: v.pattern ?? v.mix, surface: v.surface ?? v.mix, wear: v.wear }, color };
+  if (v && typeof v === "object") return { end: { a: v.a, b: v.b, pattern: v.pattern ?? v.mix, surface: v.surface ?? v.mix, wear: v.wear }, ...(v.v === 3 && { net: 2 }), color };
   return { end: v ? MATERIALS[v][0] : lookOf(look)[i ? "dark" : "light"], color };
 }
+
+// The network that draws these settings: 2 when a texture made with it is one of them, else 1. For a page that fetches it ahead.
+export const networkOf = ({ codeTexture, backTexture } = {}) => [codeTexture, backTexture].some(v => v?.v === 3) ? 2 : 1;
 
 // ---------------------------------------------------------------- drawing (needs a page)
 const canvas = (w, h) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); return [c, c.getContext("2d", { willReadFrequently: true })]; };
@@ -314,13 +318,25 @@ async function drawCode(squares, look, { texture, seed, signal, onProgress }) {
   return c;
 }
 
+// One network draws both sides, so beside a material of network 2 a named one gives way to the row most like it there.
+// A texture that someone made with network 1 cannot: it is drawn first, and goes in as a picture.
+async function inNetwork2(s, T, { seed, signal }) {
+  if (s.end === undefined || s.net === 2) return s;
+  if (typeof s.end === "number") return { ...s, end: Object.values(MATERIALS).find(([row]) => row === s.end)[2] };
+  const { a, b = -1, pattern, surface, wear = 1 } = s.end, c = await T.render({ mix: { a, b, pattern, surface }, wear, seed, size: SIZE, signal });
+  const pixels = c.getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
+  if (s.color) for (let i = 0; i < 3; i++) { let sum = 0; for (let p = i; p < pixels.length; p += 4) sum += pixels[p]; const by = s.color[i] - sum / SIZE ** 2; for (let p = i; p < pixels.length; p += 4) pixels[p] += by; }
+  return { pixels };
+}
+
 // Any two sides, see sideOf. The network draws both when at least one is a material.
 async function drawSides(squares, sides, { texture, seed, signal, onProgress, onNote }) {
-  const n = Math.sqrt(squares.length), cell = floor(SIZE / n), at = (SIZE - n * cell) >> 1, [back, front] = sides; let drawn = null;
-  if (front.end !== undefined || back.end !== undefined) {
-    const T = await texture(), ask = Float32Array.from(squares), grow = { dark: front.end ?? standIn(back.end), light: back.end ?? standIn(front.end), cell };
+  const n = Math.sqrt(squares.length), cell = floor(SIZE / n), at = (SIZE - n * cell) >> 1; let drawn = null;
+  if (sides.some(s => s.end !== undefined)) {
+    const T = await texture(), net = sides.some(s => s.net === 2) ? 2 : 1; if (net === 2) sides = await Promise.all(sides.map(s => inNetwork2(s, T, { seed, signal })));
+    const [back, front] = sides, ask = Float32Array.from(squares), grow = { dark: front.end ?? standIn(back.end, net), light: back.end ?? standIn(front.end, net), cell };
     for (let round = 0; round < 2; round++) {
-      const c = await T.render({ grow: { ...grow, squares: ask }, seed, size: SIZE, signal, onProgress: v => onProgress?.((round + v) / 2) });
+      const c = await T.render({ net, grow: { ...grow, squares: ask }, seed, size: SIZE, signal, onProgress: v => onProgress?.((round + v) / 2) });
       drawn = c.getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
       const L = tones(drawn, SIZE, n, cell, at, at), way = lean(L, squares), short = way ? shortfall(way > 0 ? L : L.map(v => 1 - v), squares) : [];
       if (round || !short.some(v => v > .1)) break;

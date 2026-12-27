@@ -866,8 +866,10 @@ async function exercise(browser, width) {
         await fresh(x.href, null, null, catalogsFor(x));
       } else if (x.kind !== 'file') assert.equal(await open(x.href), true, label);
       if (x.kind === 'file') {
+        // Two files in a row can have one title, so wait for a guide that was not there before.
+        const before = await page.evaluateHandle(() => exampleGuide);
         await page.locator('#loadfile').setInputFiles(resolve(root, x.file));
-        await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
+        await page.waitForFunction(([before, title]) => exampleGuide !== before && !$('exampleguide').hidden && $('egtitle').textContent === title, [before, x.copy.title]);
       }
       await inspect(x);
       if (x.earlier || x.kind === 'mcp' || archiveBySlug.has(x.slug) || x.file?.endsWith('/starter.json')) {

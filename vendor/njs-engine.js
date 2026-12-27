@@ -1,5 +1,5 @@
-/* data-hash=e9ce9cdb05069a1b */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-cd4d9cd21aeb (147 modules) */
+/* data-hash=cf998fc4591a3363 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-b9bf8d3d0026 (147 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -10793,7 +10793,7 @@ function textureMix({ a, b = -1, mix, pattern, surface, wear }) {
 /** The same check as in page-assets/texture/recipe.mjs, which can't be asked before a browser runs. */
 function textureRecipe(r) {
   const first = r?.v === 1, known = first ? row : end;
-  if (!first && r?.v !== 2) return null;
+  if (!first && r?.v !== 2 && r?.v !== 3) return null;
   if (!known(r.a) || !(r.b === -1 || known(r.b))) return null;
   if (!(first ? part(r.mix) : part(r.pattern) && part(r.surface) && part(r.wear, 3))) return null;
   if (!Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff || ![256, 512, 1024].includes(r.size)) return null;
@@ -12980,7 +12980,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.24.0";
+const VERSION = "0.25.0";
 
 __x.VERSION = VERSION;
 });
@@ -26080,5 +26080,5 @@ function makeRain(width, height, { density, random, overlay }) {
 __x.makeRain = makeRain;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-cd4d9cd21aeb";
+  window.NanoodleEngine.version = "src-b9bf8d3d0026";
 })();

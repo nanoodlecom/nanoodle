@@ -3,7 +3,7 @@
 //   import { recipePicture } from "./vendor/texture/recipe.mjs";
 //   const url = await recipePicture(node.fields.texture);      // a data URL, or null for a recipe that is no good
 //
-// An Image input card in the editor keeps a recipe (v:1 or v:2) as fields.texture, and a share link carries that
+// An Image input card in the editor keeps a recipe (v:1, v:2 or v:3) as fields.texture, and a share link carries that
 // instead of the picture. The first three functions are index.html's own, word for word, so both pages draw the same
 // picture: scripts/check-texture-player.mjs compares them. When you change one there, copy it here with what it calls.
 
@@ -11,10 +11,10 @@ const textureCanvas = (s)=> Object.assign(document.createElement("canvas"), { wi
 function textureRecipe(r){
   const row = (i)=> Number.isInteger(i) && i>=0 && i<1024, end = (e)=> row(e) || typeof e==="string" && /^(?:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]){1,2}$/.test(e);
   const part = (v, max=1)=> typeof v==="number" && v>=0 && v<=max, old = r?.v===1;
-  if(!r || !(old ? row(r.a) && (r.b===-1 || row(r.b)) && part(r.mix) : r.v===2 && end(r.a) && (r.b===-1 || end(r.b)) && part(r.pattern) && part(r.surface) && part(r.wear, 3))
+  if(!r || !(old ? row(r.a) && (r.b===-1 || row(r.b)) && part(r.mix) : (r.v===2 || r.v===3) && end(r.a) && (r.b===-1 || end(r.b)) && part(r.pattern) && part(r.surface) && part(r.wear, 3))
     || !(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0xFFFFFFFF) || ![256,512,1024].includes(r.size)) return null;
   const b = r.b===r.a ? -1 : r.b;                          // never blended with itself
-  return old ? { v:1, a:r.a, b, mix:r.mix, seed:r.seed, size:r.size } : { v:2, a:r.a, b, pattern:r.pattern, surface:r.surface, wear:r.wear, seed:r.seed, size:r.size };
+  return old ? { v:1, a:r.a, b, mix:r.mix, seed:r.seed, size:r.size } : { v:r.v, a:r.a, b, pattern:r.pattern, surface:r.surface, wear:r.wear, seed:r.seed, size:r.size };
 }
 function textureEnlarge(c){
   const s = c.width, p = 8, wrapped = textureCanvas(s+2*p), big = textureCanvas(2*s);
@@ -24,7 +24,8 @@ function textureEnlarge(c){
   g.drawImage(wrapped, -2*p, -2*p, 2*wrapped.width, 2*wrapped.height);
   return big;
 }
-const textureJob = (r)=> r.v===2 ? { mix:{ a:r.a, b:r.b, pattern:r.pattern, surface:r.surface }, wear:r.wear }
+const textureNet = (r)=> r.v===3 ? 2 : 1;
+const textureJob = (r)=> r.v!==1 ? { net:textureNet(r), mix:{ a:r.a, b:r.b, pattern:r.pattern, surface:r.surface }, wear:r.wear }
   : r.b<0 ? { particle:r.a } : { blend:[r.a, r.b, r.mix] };
 async function drawTexture(T, r, options){
   const c = await T.render({ ...textureJob(r), seed:r.seed, size:r.size, ...options });
