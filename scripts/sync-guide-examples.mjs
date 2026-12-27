@@ -15,7 +15,7 @@ import { editorial, alternateEditorial, alternateEdits, mediaLabels, sampleType 
 import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
-import { cards, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
+import { archivedGallery, cards, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -133,10 +133,6 @@ const HOWTO = {
   "blockout-to-shot": {
     tip: "Keep the starting pose in the gray layout and save the jump for Motion brief. Leave space above the head as well as room on the right to land.",
     costHow: "The gray layout and the painted edit cost $0.01 each. Three requested seconds at 480p cost $0.015.",
-  },
-  "story-to-shot": {
-    tip: "Keep the story short. Let the action establish the order of events. Change one object and see whether it survives the rewrite and the final film.",
-    costHow: "Nearly all of the cost came from five seconds of video. Turning the story into a prompt cost a fraction of a cent.",
   },
   "orbit-the-character": {
     tip: "A camera orbit invents what was hidden in the first picture. Follow an asymmetric detail from the first frame to the last. A video alone cannot give you a 3D asset.",
@@ -256,7 +252,7 @@ const GROUPS = [
   ["first", "Try one first", ["slice-3d", "restore-the-photo", "photo-to-video"]],
   ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "subject-anywhere", "edit-with-references", "mix-the-references", "color-to-manga", "bilingual-tea-poster", "stitched-holiday-cards", "logo-pile", "sketch-to-svg"]],
   ["compare", "Compare models", ["image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena"]],
-  ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "story-to-shot", "blockout-to-shot", "same-shot-three-looks", "orbit-the-character", "three-references-one-clip", "neon-shrine-duel"]],
+  ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "blockout-to-shot", "same-shot-three-looks", "orbit-the-character", "three-references-one-clip", "neon-shrine-duel"]],
   ["motion", "Motion and effects", ["one-prompt-looping-gif", "seamless-loop", "day-to-night", "add-snow-to-a-clip", "swap-the-character", "carve-a-pumpkin", "product-photo-to-hero-ad"]],
   ["sound", "Voices and music", ["talking-photo", "talking-avatar", "creator-ad", "radio-play", "sing", "song-to-music-video", "composer-watches-your-film"]],
   ["3d", "3D and games", ["build-a-3d-game", "idea-to-playable-game", "idea-to-3d-model", "photo-to-3d-splat", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
@@ -324,7 +320,7 @@ for (const slug of Object.keys(HOWTO)) {
   if (!SAMPLES.some((sample) => sample.slug === slug)) throw new Error("Missing saved sample: " + slug);
 }
 
-function chrome({ title, description, path, crumbs, wide, body, next, share }) {
+function chrome({ title, description, path, crumbs, wide, body, next, share, archived }) {
   const url = "https://nanoodle.com" + path;
   const card = share || DEFAULT_SHARE;
   return `<!doctype html>
@@ -333,7 +329,7 @@ function chrome({ title, description, path, crumbs, wide, body, next, share }) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}" />
+<meta name="description" content="${esc(description)}" />${archived ? '\n<meta name="robots" content="noindex" />' : ""}
 
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="nanoodle" />
@@ -529,8 +525,8 @@ function earlierRun(old) {
       </details>`;
 }
 
-function samplePage(s, prev, next) {
-  const how = HOWTO[s.slug];
+function samplePage(s, prev, next, archive) {
+  const how = archive?.how ?? HOWTO[s.slug];
   const graph = readFileSync(join(GALLERY, local(s.slug + "/graph.json")));
   if (createHash("sha256").update(graph).digest("hex") !== s.graphSha256) {
     throw new Error("Sample graph changed: " + s.slug);
@@ -542,8 +538,8 @@ function samplePage(s, prev, next) {
   const open = shareLink(workflow);
   const gallery = `/examples/gallery/#${s.slug}`;
   const cost = formatCost(s.costUsd, s.costExact);
-  const card = cards[s.slug];
-  const copy = editorial[s.slug];
+  const card = archive?.card ?? cards[s.slug];
+  const copy = archive?.editorial ?? editorial[s.slug];
   const { title } = card;
   const start = JSON.parse(workflow).nodes.find(n => n.id === card.first);
   // Match the full name in Outline, including distinctions such as
@@ -558,7 +554,7 @@ function samplePage(s, prev, next) {
     `<a href="/guide/examples/">← All examples</a>`,
     prev ? `<a href="/guide/examples/${esc(prev.slug)}">${esc(prev.title)}</a>` : "",
     next ? `<a href="/guide/examples/${esc(next.slug)}">${esc(next.title)} →</a>` : "",
-    `<a href="${esc(gallery)}">Reviewed run</a>`,
+    !archive && `<a href="${esc(gallery)}">Reviewed run</a>`,
   ].filter(Boolean).map((a) => "        " + a).join("\n");
 
   const inputImgs = s.inputs.filter((i) => i.src).map(inputPhoto).join("\n          ");
@@ -576,7 +572,7 @@ function samplePage(s, prev, next) {
     ? `Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. ${s.slug === "one-prompt-looping-gif" ? "GIF costs can be unknown until the call finishes." : "Prices and results can change."}`
     : "Choose <strong>Run</strong> to render in this browser. You don’t need a NanoGPT key.";
   const body = `    ${mediaLabel(sampleType(s))}
-    <h1>${esc(title)}</h1>
+    <h1>${esc(title)}</h1>${archive ? '\n    <p class="howto-note">Archived example. ' + esc(archive.reason) + '</p>' : ""}
     <p class="lede compact">${esc(card.task)}</p>
     <div class="cta">
       <a class="primary" href="${esc(open)}">Open workflow →</a>
@@ -595,7 +591,7 @@ function samplePage(s, prev, next) {
       ${current}
       <h2 id="result">Saved result</h2>
       <p>${esc(copy.review)}</p>
-      ${renderMedia(s)}${s.answer ? `
+      ${renderMedia(s, title)}${s.answer ? `
       <details class="run-note"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ""}${s.evidence ? `
       <p><a href="${esc(s.evidence)}">Compare trials and scores</a></p>
       ${earlierRun(s.original)}` : ""}
@@ -627,6 +623,7 @@ function samplePage(s, prev, next) {
     title: `${title} — nanoodle`,
     description: `${card.task} Reported saved run: ${cost}.`,
     path: `/guide/examples/${s.slug}`,
+    archived: !!archive,
     crumbs,
     body,
     next: nextLinks,
@@ -752,6 +749,11 @@ function build() {
     if (slug === "iron-verdict") pages["iron-verdict.html"] = ironPage(prev, next);
     else pages[slug + ".html"] = samplePage(sampleBySlug(slug), prev, next);
   });
+  for (const archive of archivedGallery) {
+    const { sample } = archive;
+    if (order.includes(sample.slug)) throw new Error("Archived guide still listed: " + sample.slug);
+    pages[sample.slug + ".html"] = samplePage(sample, null, null, archive);
+  }
   return pages;
 }
 
@@ -822,7 +824,7 @@ if (process.argv.includes("--check")) {
     if (extra.length) bits.push("extra " + extra.join(", "));
     throw new Error("Guide example pages out of date (" + bits.join("; ") + "). Run: node scripts/sync-guide-examples.mjs");
   }
-  console.log(`✓ guide/examples: ${expected.size} pages match samples.json`);
+  console.log(`✓ guide/examples: ${expected.size} pages checked, including ${archivedGallery.length} unlisted`);
 } else {
   for (const [name, html] of Object.entries(pages)) writeFileSync(join(OUT, name), html);
   for (const name of readdirSync(OUT).filter((f) => f.endsWith(".html"))) {

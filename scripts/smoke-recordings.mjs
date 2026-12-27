@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkPlayback } from './lib/recording-check.mjs';
-import { samples } from './lib/workflow-catalog.mjs';
+import { archivedGallery, samples } from './lib/workflow-catalog.mjs';
 import { recordings, localPreviews, readCues } from './lib/recording-notes.mjs';
 import { site, serveExamples } from './lib/static-example-page.mjs';
 
@@ -242,11 +242,17 @@ try {
   for (const width of [390, 1440]) await checkEdits(width, true);
   const originals = await checkPages(390, [gallery], false);
   assert(originals.length > 0);
-  assert.deepEqual([...originals, ...localPreviews.map(p => gallery + p.src)].sort(),
+  // Unlisted films still have a player and notes on their original guide.
+  const unlisted = archivedGallery.map(({sample}) => '/guide/examples/' + sample.slug);
+  const archived = await checkPages(390, unlisted, false);
+  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) => sample.outputs)
+    .filter(o => ['audio', 'video'].includes(o.kind)).map(o => gallery + o.src).sort());
+  assert.deepEqual([...originals, ...archived, ...localPreviews.map(p => gallery + p.src)].sort(),
     Object.keys(recordings).map(src => gallery + src).sort());
   assert.deepEqual(await checkPages(390, [gallery], true), originals);
-  assert.deepEqual(await checkPages(1440, guides, true), originals);
-  console.log(`✓ ${engine}: ${originals.length} recordings start, seek and replay with matching notes and captions in the gallery and guides`);
+  assert.deepEqual(await checkPages(390, unlisted, true), archived);
+  assert.deepEqual(await checkPages(1440, [...guides, ...unlisted], true), [...originals, ...archived].sort());
+  console.log(`✓ ${engine}: ${originals.length} gallery and ${archived.length} archived recordings start, seek and replay with matching notes and captions`);
 } finally {
   await browser.close();
 }

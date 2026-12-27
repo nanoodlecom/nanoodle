@@ -3,6 +3,7 @@
   const byId = id => document.getElementById(id);
   const search = byId('wf-search'), kind = byId('wf-kind'), count = byId('wf-count');
   const noun = kind ? 'workflow' : 'field note';
+  const archive = byId('wf-archive');
   const normalize = text => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const groups = [...document.querySelectorAll('.wf-page section')].map(section => ({
@@ -60,6 +61,7 @@
     if (kind) kind.value = '';
   }
   function edit() {
+    if (archive) archive.hidden = true;
     // A previous search or card link no longer describes this selection.
     if (location.hash && /^https?:$/.test(location.protocol)) {
       history.replaceState(history.state, '', location.pathname + location.search);
@@ -67,6 +69,16 @@
     filter();
   }
   function followLink() {
+    // Keep saved card links usable without listing retired items in search.
+    if (archive) {
+      const slug = location.hash.slice(1);
+      archive.hidden = !archive.dataset.retired.split(' ').includes(slug);
+      if (!archive.hidden) {
+        archive.querySelector('a').href = '/#library=' + slug;
+        archive.scrollIntoView({ block: 'center' });
+        return;
+      }
+    }
     // The editor passes search words in the fragment, local to this tab.
     if (location.hash.startsWith('#find=')) {
       clear();

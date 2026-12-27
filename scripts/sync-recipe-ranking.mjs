@@ -91,7 +91,7 @@ function page(ranked, current) {
   const site = 'https://nanoodle.com' + base + (current ? 'current/' : '');
   const edition = current ? 'Current' : 'Original';
   const intro = current
-    ? `We carried over ${ranked.length - rechecks.length} scores. Two model-assisted reviewers rechecked <a href="${evidence}${reviewed}/second-pass/current.md">all ${rechecks.length} updates</a>.`
+    ? `We carried over ${ranked.length - rechecks.length} scores. Two model-assisted reviewers rechecked <a href="${evidence}${reviewed}/second-pass/current.md">all ${rechecks.length} updates</a>. See <a href="${repo}/blob/main/experiments/model-checks/README.md">why we retired ${retired.length} of the original ${originals.length}</a>.`
     : `Two model-assisted reviews scored all ${ranked.length} recipes before we updated ${updated.length} and retired ${retired.length}.`;
   return `<!doctype html>
 <html lang="en">
@@ -154,7 +154,7 @@ function page(ranked, current) {
   <span>Rank</span><span>${edition} recipe</span>
   <div>${columns.map(c => `<span>${c}</span>`).join('')}</div><span>Score</span>
 </div>
-<ol id="recipes" role="list">
+<ol id="recipes" role="list"${current ? ` data-retired="${retired.join(' ')}"` : ''}>
 ${ranked.map(recipe).join('\n')}
 </ol>
 <p id="empty" hidden>Try a different name or reset the filters to see every recipe.</p>

@@ -254,6 +254,8 @@ const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1
 // A named library link must still identify a single verified file. Never
 // accept a replaced graph for the current slug, even when its guide survives.
 const prior = json('../scripts/fixtures/previous-library.json');
+assert.deepEqual(libraryPage.match(/id="wf-archive"[^>]+data-retired="([^"]+)"/)[1].split(' '),
+  Object.keys(prior).filter(slug => prior[slug].archived), 'preserve every retired card bookmark');
 for (const [slug, row] of Object.entries(prior)) {
   const named = Object.entries(links).filter(([, r]) => r.kind === 'library' && r.slug === slug);
   assert.equal(named.length, 1, slug + ' ambiguous named download');

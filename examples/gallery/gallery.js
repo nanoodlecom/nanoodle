@@ -6,6 +6,11 @@ function revealFragment() {
   } catch {
     return;
   }
+  // The original bookmark now opens the unlisted guide at its saved film.
+  if (id === 'story-to-shot') {
+    location.replace('/guide/examples/story-to-shot#result');
+    return;
+  }
   const target = document.getElementById(id);
   if (!target) return;
   for (let element = target; element; element = element.parentElement) {

@@ -305,16 +305,21 @@ async function journey(paid, particles = false) {
       assert.equal(await still(), meadow, "stopping restores the first frame");
       await preview.click();
       const previews = new Set([meadow]);
-      for(const label of (await menu.locator("option").evaluateAll(opts=>opts.map(o=>o.value))).slice(1)) {
+      const selectScene = async label => {
         await menu.selectOption(label);
-        await card.locator("[data-particle-preview]").waitFor({ state:"visible", timeout:5000 });
+        // The old canvas stays visible while previewParticles loads the scene.
+        // Its Play handler is reattached only after the new first frame is drawn.
+        await page.waitForFunction(() => typeof document.querySelector("[data-play-particles]")?.onclick === "function",
+          null, {timeout:5000});
         assert.ok(await preview.isVisible(), "changing scenes stops the previous preview");
-        const next = await still();
+        return still();
+      };
+      for(const label of (await menu.locator("option").evaluateAll(opts=>opts.map(o=>o.value))).slice(1)) {
+        const next = await selectScene(label);
         assert.ok(!previews.has(next), label+" has its own preview");
         previews.add(next);
       }
-      await menu.selectOption("Fireflies");
-      assert.equal(await still(), meadow, "the same seed recovers the preview");
+      assert.equal(await selectScene("Fireflies"), meadow, "the same seed recovers the preview");
       await preview.click();
       await preview.waitFor({state:"visible", timeout:6000});
       assert.equal(await still(), meadow, "preview stops after one pass");

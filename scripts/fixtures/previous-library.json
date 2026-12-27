@@ -873,5 +873,466 @@
     },
     "revision": "edit",
     "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "punch-check": {
+    "digest": "5925b268d1e740c66e2973c3d7aab734e033c21d47f5d050f968949738c82740",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read the open sheet row by row and include the holes closest to the creases.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "After the edit, the folded paper had the right hole. The open sheet showed all four expected holes plus an extra one in row 2, column 2.",
+      "try": "Mark the expected holes on a separate grid. Cross them off one by one, then look for any extra holes still visible on the sheet."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "lissajous-check": {
+    "digest": "d7e052ed450051b6d9eb0485738869680520218a29207742819124c8a2598115",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Trace the line to check for open ends before counting peaks and side contacts.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The editor asked for a closed curve with three peaks and two touches on the right. The new drawing had all three peaks, one touch on the right and a loose end.",
+      "try": "Follow the curve with a pencil on tracing paper. Mark each contact with the top and right edges in different colors. Can you reach your starting point without lifting the pencil?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "phyllotaxis-check": {
+    "digest": "0dd924e3c6e256c1d49b3b165f6858987c304011953129b2baee3813f8e0e958",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Mark a count as unclear when two neighboring spirals become hard to separate.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "After the edit, the florets were small in the center and grew larger toward the edge. Spirals were visible both times, but neither reading could count the two sets reliably.",
+      "try": "Follow one spiral from the outside inward. Switch direction and try again. If neighboring spirals merge, note where you lost the path and leave the count open."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "diffusion-check": {
+    "digest": "3456a2e17e7b977fe5a7e0ce07b1a5ef599b9c840c83039206ea120d7a640914",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check the size and the color at the center of each spot separately.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "GREEN RETURN put the oldest drop on the left. The drops grew paler in the right order, but each colored area was one size larger than the card specified.",
+      "try": "Start at time 1 on the right. The three radii should cover one fifth, two fifths and three fifths of a dish radius as you move left. Mark those distances on a strip of paper."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "jug-check": {
+    "digest": "c9033ae1f4a4a92ba7716da58b66e7234f07f6e7da6e450f11631ae85cec47bf",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read the digits under the jugs. Keep the left and right amounts in that order.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The printed amounts earned full marks. In panel three, the label said three liters in a seven-liter jug, but the drawing showed it more than half full.",
+      "try": "Cover the drawings. Add the two numbers in successive panels that show a transfer between jugs. The total should stay the same. Then compare each picture with its labels."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "hanoi-check": {
+    "digest": "b117c5c9b2aa9bfc54a756e6e1964506f95cfdbd7821ca9c2203e6397af91b57",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read each group of A, B and C pegs separately, even where a border is missing.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "In the tenth attempt, the first drawing still duplicated disks. The redraw matched all eight arrangements. It dropped the panel borders, so the repeated A, B, C labels matter.",
+      "try": "Use three coins of different sizes and three places on a table. Recreate the first arrangement. Move just one top coin to match each next picture. Can you reach the last one in seven moves?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "spectrum-check": {
+    "digest": "d242b8ff3642ec3844da4f0d0f707dc11034861e8f1a3f2751f4f33b9c6b9cef",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read the bands in order on the screen and inspect the separate spot for any color.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The screen showed six bands, with red at the top and violet at the bottom. The separate white spot touched the violet band, and the glass looked more like a pyramid than a prism.",
+      "try": "Start at the top of the screen and name each band. Then check whether the white spot is clear of the colors. Inspect the glass separately from the result on the screen."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "molecule-check": {
+    "digest": "05657af1606450b047e9259c686c12a3e65b03cf7f9673f334c58865b58de17b",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "setting",
+    "edit": "Change the studio backdrop. Keep the color key fixed and leave gaps between the spheres so you can count the connections.",
+    "worked": {
+      "observation": "The editor was asked to copy the picture exactly. It kept all six spheres and five rods but turned three white spheres gold and a red one blue.",
+      "try": "Compare the colors with the key twice, once for each picture. Then trace the rods to see whether the same pairs are still joined."
+    },
+    "revision": "edit",
+    "wiring": "78b247e44c5a8e436fa0a506af1635853e33e9f20011d10983d4b8cfd1b43251"
+  },
+  "minesweeper-check": {
+    "digest": "6776d481022cd2e4aa5441d0d1067c664c85c01fc01d1b2f52f06fe835f07c07",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Record a blank square separately from a digit you can’t read.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The Orchard board showed five symbols, 19 numbers and one blank. The reader counted the blank as a zero, which explains how 20 clues could match.",
+      "try": "Find a blank cell and check every square touching it, including the diagonals. A blank should have no neighboring symbols."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "tile-check": {
+    "digest": "f80acf3a1c433795a72c79d71f9afd0b20162eaa7b6220a3536e1be2d64cbc1c",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Trace the center seams and the outer edges separately, including all four corners.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "The revised gold star crossed both center lines. At the edges, half stars disappeared and a border grew down the right side, so neighboring copies no longer joined cleanly.",
+      "try": "Slide a copy against the right edge and another below. Check whether cut shapes continue across both joins, especially where four corners would meet."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "bistable-check": {
+    "digest": "9bce575d391104d9d9287ca4d7c7bf4ef417a43c2336fab3b36b7cf5ca219d18",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Record the first face you see before looking for clues in the lines.” Make the same change in Revised image prompt.",
+    "worked": {
+      "observation": "Readers could see the original cube with either corner in front. A reader called an edge broken on the copy, even though the contributor could trace all twelve lines.",
+      "try": "Draw two overlapping squares and connect their matching corners with four straight lines. Try bringing the lower left square forward, then the upper right. Compare this with each version of the drawing."
+    },
+    "revision": "edit",
+    "wiring": "4aabdbaf0539ee9b68f6e7936f036ab9d742c688f534ede41350acda8e96259a"
+  },
+  "rhyme-check": {
+    "digest": "ab58db6899f209b9df6165fcfbadbfee8c9b8807760fd7241195ac4a9a31665e",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "setting",
+    "edit": "Replace the lighthouse keeper’s cat with a small train climbing to a hill town at dawn. Keep four lines of eight syllables.",
+    "worked": {
+      "observation": "The cat poem paired light with night and sea with free. All four lines had eight syllables, but the first report counted 25 words where there were 28.",
+      "try": "Write down the four end words as you hear them. Join the rhyming pairs, then tap out the syllables in each line and compare with the written plan."
+    },
+    "revision": "tts",
+    "wiring": "84b2ab98f5d2fac0255ccfcd0413c2a9e854ed820b5bed14ab96eb1ee6b41201"
+  },
+  "venn-check": {
+    "digest": "4d9f80044b39f3b355ebf15be8fa6c8a18dcde9d94b0801944339b4677d738bf",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check the entire outline of each object, including small parts that cross a circle.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "The buoy was in the correct overlap. The reader kept rejecting it as round because of a small fitting at the top, even after the edit.",
+      "try": "Name each object’s color and shape before you assign it to a region. Check whether a small attachment changes your answer or crosses a circle."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "negative-space-check": {
+    "digest": "286dd631aa1106aa75db3d6ecde5066f65730fbc142ac771889b8c5d8be69311",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "setting",
+    "edit": "Change the sky behind the silhouettes. Keep it evenly lit so the gaps read as clearly as the solid shapes.",
+    "worked": {
+      "observation": "All five objects were present, but a pale heart was painted behind them. The straight sides of the spire and lighthouse never formed the curves of a heart.",
+      "try": "Trace the boundary of the gap. Where does it follow the silhouettes? Where does it depend on a change of color in the sky?"
+    },
+    "wiring": "2747dd390f7d4ee3788e036da5a74f1f294997e3326a51034d1aa1b1ed4ecc26"
+  },
+  "strobe-check": {
+    "digest": "071c44283102c9feea03625cfcea7baa3cbab597c92c628e5e5a8715ea25ddf5",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Compare the first pair of positions separately before judging the whole path.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "After the edit the ball dropped farther with each interval, but the start of the path still rose. The score improved from three of five to four of five.",
+      "try": "Dot the center of each ball. Check the direction between the first two dots before comparing the later gaps."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "settle-check": {
+    "digest": "5225bf78700a8d6dee53f71a5affd56f9f93557ceb2f91a508a78dff9106f8ff",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Start with the top band and work down, counting a new layer at each boundary.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "The edit swapped the navy and teal layers and left the other three in place. The reader called navy dark blue and gold yellow. All five colors matched once the names were compared.",
+      "try": "List the colors from top to bottom. Put the planned liquids in order from least dense to most dense and compare the lists one boundary at a time."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "balance-check": {
+    "digest": "d5b02639dd2d9947873532359f7c32cac8905bb25d3fc4e3527fce9c57ff215e",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Use the center of each object to judge how far it sits from the pivot.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "The lighter watering can tilted the beam down because it sat farther from the pivot. The edit moved the stone closer to the pivot but left it halfway inside the beam.",
+      "try": "Use the card’s distance steps. The stone gives 9 × 1 and the can gives 4 × 3. Check which side should drop, then look under each object to see whether it rests on the beam."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "checkers-check": {
+    "digest": "083a2e6fd58afef2c692b939791ef4c270283ec48075b459d3da67a5fcf8c0c3",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Check for a crown on each piece before recording its square.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The red king on COPPER ZIGZAG finished at F3 in both pictures. The two jumped pieces were gone. The other pieces remained at A6 and A2.",
+      "try": "On a six by six grid, move a counter from B3 to D5 to F3. Cross out C4 and E4 as you pass over them. The start and both captured squares should be empty, as should D5."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "dijkstra-check": {
+    "digest": "21b8144aaeef64e7a97c6a58938d78935be00327a654da06e50780fca502caf3",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "setting",
+    "edit": "Change the frame color. Keep the station letters and prices easy to read where lines cross.",
+    "worked": {
+      "observation": "Both COPPER LINE maps marked the route that costs 6. The price 3 for the missing line from D to E appeared beside the direct line from A to F, which already had a 9.",
+      "try": "On COPPER LINE, compare three trips. A to F costs 9. Taking the cheapest next line each time costs 1 + 2 + 1 + 2 + 1. Going through C and E costs 3 + 2 + 1. Which trip costs least?"
+    },
+    "revision": "edit",
+    "caution": "Both COPPER LINE maps showed the cheapest route. Both left out the line from D to E. The first rating accepted the route, but the written checks could not verify either map.",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "gear-check": {
+    "digest": "ec9c584ebc747f17eca172bfba139bda37cc1a8ddb469f20561182e8d130fe15",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read each marker as a clock position before choosing the closest direction.” Make the same change in Revised start panel prompt.",
+    "worked": {
+      "observation": "The final positions earned three out of three. In both starting panels the left marker sat near eleven o’clock, one tooth away from the planned twelve.",
+      "try": "Draw a clock face over each gear. Mark the start and end separately. Check for a second faint mark on the large gear before deciding how far it turned."
+    },
+    "revision": "edit",
+    "wiring": "edc4954ccfea9ab7134b8df92ba0b6cc1cedde55c2c67d35175e11187223ed23"
+  },
+  "lights-out-check": {
+    "digest": "3be16e612792e5a0acf941117eb8418ccdabf60a9c829d9e3e4fce4960d13143",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Read the three panels in order. Check the corner lights on each one.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The Copper panel had all nine final lights right. The separate rating called the ending wrong. B1 and A2 both changed twice, so they stayed dark.",
+      "try": "Draw a three-by-three grid. Mark A1 and its side neighbors, then B2 and its side neighbors. Cross out any pair of marks on the same square. Which lights change?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "domino-check": {
+    "digest": "03bc5ce268daa1d8323bc5a09935e6dea7c9b9a32cb18c857d946067f0c12cc1",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Look for the divider on each tile before counting dots on either side.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The HARBOUR chain began with a star and ended with the sun. All four joins matched.",
+      "try": "Sketch five dominoes in a line. At the four joins, look for matching pairs of moons, fish, keys and leaves, in that order. A missing tile can leave the first and last symbols unchanged."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "word-square-check": {
+    "digest": "ade3f04b17b90a5ae7e2b3bbc606f475e3559d718bc4ba75834de500f3417876",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Keep an odd spelling if that is what the letters show, even in a familiar word.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "The four clues led to FISH, IDEA, SEAL and HALL. Each word also appeared down the column with the same number, and the edit kept all 16 letters.",
+      "try": "Write the four rows on paper. Read the second column from the top and check it against the second row, then repeat for the other three pairs."
+    },
+    "revision": "edit",
+    "wiring": "3197889e3c1a0f84b074a199fe47f656718124aa2b6c90568b33da8f34e3f2fc"
+  },
+  "cycloid-check": {
+    "digest": "76d1772996b3b84c6c6e6949419d50b8302298f7cc6745463d642bc25b35d52b",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Look closely at the lowest points of the trail. Do they touch the ground?” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The reader called the red trail three arches touching the cobbles, then a floating wave on the copy. The contributor saw nearly identical curves with rounded tips.",
+      "try": "Follow the red line from one low point to the next and count three arches. Zoom in on each low point. Can you see daylight between the line and the ground? Trace the blue line separately."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "red-reveal-check": {
+    "digest": "902ee2efe10ef22b73a55c12fef1629005dce58fc08e9b7074d6c1a51358abee",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "setting",
+    "edit": "Ask for a pattern of red stars and ribbons around the words. Keep both ink colors and the Red filter instructions unchanged.",
+    "worked": {
+      "observation": "The simulated filter made MAGIC easy to read both times. The edit faded SPELL so much that the reader saw MAGIC first even without the filter.",
+      "try": "Take a quick look at the original poster and write down the first word you see. Then check the filtered version. A clear reveal can still fail as a hiding place."
+    },
+    "revision": "edit",
+    "wiring": "af97fad4c5b2a52c597fe31a42b3fa1c6b51800e361459b804d22a95520e2b1f"
+  },
+  "level-check": {
+    "digest": "b265a6c0176b63a69511e60457bc763925f129cf23dc097a62d212bfe37a2679",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Measure every surface from the same picture edge, including the separate vessel.” Make the same change in Second review instructions.",
+    "worked": {
+      "observation": "The gap between the highest and lowest connected surfaces fell from 35 points to 11. The plan allowed eight. The separate jug on the right was meant to sit outside that comparison.",
+      "try": "Trace the tube along the bottom with your finger. Mark only the four connected vessels. Measure each waterline from the top of the picture using the same ruler."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "stereo-check": {
+    "digest": "98e75e04bb76c7aba1661229bf25037e5c040fef9a44767cc30a688ac40f91c4",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "setting",
+    "edit": "Change the painted scenery behind the five pieces. Keep the sun on the backdrop and the pieces on the board.",
+    "worked": {
+      "observation": "The painted sun stayed put and all five pieces appeared twice. The nearby rowboat shifted by only two units, while the distant lighthouse shifted by four. The depth order failed.",
+      "try": "Measure from the left edge of each panel to the same point on a near object and a far one. Which shifts more between the two views?"
+    },
+    "wiring": "2747dd390f7d4ee3788e036da5a74f1f294997e3326a51034d1aa1b1ed4ecc26"
+  },
+  "mastermind-check": {
+    "digest": "9543643ea16c59ef3b5768682f77a2fab488d725fc44cf8c33361b6a0f9cd916",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Copy both rows of pegs before inspecting the small feedback pegs.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The top row had orange, red, blue and purple. The guess was orange, blue, red and red. The feedback showed one exact match, two misplaced colors and one empty hole.",
+      "try": "Cross out the matching oranges first. Pair each blue and then each red across the two rows. Why does one red get no credit?"
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
+  },
+  "blend-check": {
+    "digest": "f833a0148a238a9d32888e7ea5ba196cd1995bef89a50d6281761c4e4f2be87c",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Scan the edges as carefully as the center. Flag any uncertain sighting.” Make the same change in Second search instructions.",
+    "worked": {
+      "observation": "The edit made the cuttlefish paler and softened its bright outline. The reader still spotted it immediately. The eye and folded arms stood out.",
+      "try": "Show only the revised picture to someone who hasn’t seen the answer. Ask what they notice first. Once you point out the cuttlefish, can they find the five marks in the brief?"
+    },
+    "revision": "edit",
+    "wiring": "58c96db7f0f52633755329e7ed92137d445f6dbaf27aa811c255fa5c37c1a72b"
+  },
+  "flow-check": {
+    "digest": "487e8ff8217a9d0d3fdb44c189d973c4cec9fbff9e4133266befa51ac1f3346e",
+    "recipeRef": "e73ce98c117c35d652573e73276ebc6b01e70530",
+    "archived": true,
+    "first": "ask",
+    "also": [
+      "ask2"
+    ],
+    "edit": "Add “Record the two endpoint dots of each color separately from the path cells.” Make the same change in Second reading instructions.",
+    "worked": {
+      "observation": "The four paths covered all 16 cells. Every path joined its own two dots, and the second picture matched the first.",
+      "try": "Number the squares along each path. Add the four counts and check you touched each square just once. Each dot needs one neighbor of its color. Each other square needs two."
+    },
+    "revision": "edit",
+    "wiring": "8764fccf0faff501506394222dfc047bec197817e7eb5eb6dfa0f0910e3f72c3"
   }
 }

@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
-import { beforeRunning, displayedSamples as samples } from "./lib/workflow-catalog.mjs";
+import { archivedGallery, beforeRunning, displayedSamples as samples } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
@@ -281,6 +281,23 @@ const earlier = json(join(ROOT, "scripts/fixtures/earlier-guides.json"));
 function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;
+}
+// Pasted graphs and downloaded JSON keep their original instructions. Only
+// the public workflow download can also be opened by its old #example name.
+for (const { sample, card } of archivedGallery) {
+  const { slug, workflow, workflowSha256, graphSha256 } = sample;
+  assert(validSlug(slug) && !cards[slug] && !bySlug.has(slug), slug + " still listed");
+  assert.equal(workflow, slug + "/workflow.json");
+  const { title, task, first, also, edit, check } = card;
+  for (const [path, hash] of [[workflow, workflowSha256], [slug + "/graph.json", graphSha256]]) {
+    const bytes = read(join(EX, "gallery", path));
+    assert.equal(sha(bytes), hash, path + " archived graph changed");
+    const graph = JSON.parse(bytes);
+    checkGraph(slug, graph, card);
+    if (path === workflow) checkStartNote(slug, graph, card);
+    remember(sha(JSON.stringify(graph)), { slug, title, task, first, also, edit, check,
+      unlisted: path === workflow || undefined });
+  }
 }
 assert.equal(previousGallery.size, 10, 'Keep all earlier gallery downloads and their instructions');
 // Match retained downloads by the parsed graph, so a share link with

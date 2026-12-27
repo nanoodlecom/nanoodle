@@ -1,0 +1,60 @@
+{
+  "reason": "The writer repeated the story word for word, and the film skipped the fox’s trip down the stairs.",
+  "card": {
+    "em": "📖",
+    "title": "Film a short story",
+    "task": "Turn a few sentences into a video with a story prompt.",
+    "first": "n1",
+    "edit": "Give the paper boat a red sail. Ask for it to stay on the boat as the fox carries it outside and sets it afloat.",
+    "check": "Watch for the change in the clip. Check which details came from your story.",
+    "thumb": "examples/gallery/story-to-shot/preview.webp"
+  },
+  "sample": {
+    "slug": "story-to-shot",
+    "title": "Write a story, get a shot",
+    "date": "2026-10-13",
+    "review": "One coherent beat with invented framing",
+    "note": "A cream paper fox folds a yellow boat on a rainy windowsill, launches it into a curb puddle, and watches under a leaf umbrella as it drifts past a red bicycle. GLM 5.3 Flash keeps the prose free of shot-list jargon; MiniMax H3 invents the framing. Flaws: the umbrella is a green leaf, and the blue mailbox reads as a blue door/box. Checked frames are SFW.",
+    "layout": "sequence",
+    "costUsd": 0.36334024161764705,
+    "costExact": true,
+    "models": [
+      "z-ai/glm-5.3-flash",
+      "minimax-h3"
+    ],
+    "graphSha256": "f5bb481ef336ec8eaab63c9ecbcf18cbfb4c8091ac7d578f81345f0545be56f3",
+    "inputs": [
+      {
+        "label": "Story",
+        "text": "A small cream-colored paper fox with ink-dot eyes folds a yellow paper boat on a rainy windowsill. When the rain softens, the fox carries the boat downstairs, sets it in a puddle by the curb, and gives it one gentle push. The boat drifts past a red bicycle and a blue mailbox as the fox watches from under a leaf umbrella."
+      },
+      {
+        "label": "Story-mode rules",
+        "text": "SFW family-friendly short film. Treat the following as a short story to film. Invent your own camera angles, pacing, and staging. Do not add on-screen text, logos, or watermarks.\n\nStory:"
+      }
+    ],
+    "outputs": [
+      {
+        "src": "story-to-shot/shot.mp4",
+        "kind": "video",
+        "label": "MiniMax H3: the filmed story",
+        "sha256": "b369d13f23699e604fa5e8497c21bf28f8e90e49158393d67efd0afc1996da0d"
+      }
+    ],
+    "preview": "story-to-shot/preview.webp",
+    "workflow": "story-to-shot/workflow.json",
+    "workflowSha256": "e96ad4f196d2d2072e0f5c606d4ec4c8636f84444883c9ab0c91761d068d83ed",
+    "workflowNote": "Inspired by ComfyUI users who feed MiniMax H3 a plain story instead of camera angles (https://x.com/EndFolding79421/status/2109791105671700721). Original media not copied."
+  },
+  "editorial": {
+    "type": "video",
+    "summary": "Write a short scene and let the video model choose where to put the camera. Here, a paper fox launches a yellow boat into a curbside puddle.",
+    "workflow": "Write the story in prose. GLM keeps it in story form, then MiniMax H3 interprets it as a shot.",
+    "review": "The leaf umbrella matches the story. The fox launches the boat, but the trip down the steps is missing. Try a separate shot for the stairs."
+  },
+  "how": {
+    "tip": "Keep the story short. Let the action establish the order of events. Change one object and see whether it survives the rewrite and the final film.",
+    "costHow": "Nearly all of the cost came from five seconds of video. Turning the story into a prompt cost a fraction of a cent."
+  },
+  "runSha256": "eb75397aeba05c865e1a20d4bf05d53f7dd420d17b62098cae23d839299dc23b"
+}

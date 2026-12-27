@@ -1352,43 +1352,6 @@
   "workflowNote": "The earlier robot started in midair. This version stages a crouch, paints the same pose and animates it with Mischief 1."
  },
  {
-  "slug": "story-to-shot",
-  "title": "Write a story, get a shot",
-  "date": "2026-10-13",
-  "review": "One coherent beat with invented framing",
-  "note": "A cream paper fox folds a yellow boat on a rainy windowsill, launches it into a curb puddle, and watches under a leaf umbrella as it drifts past a red bicycle. GLM 5.3 Flash keeps the prose free of shot-list jargon; MiniMax H3 invents the framing. Flaws: the umbrella is a green leaf, and the blue mailbox reads as a blue door/box. Checked frames are SFW.",
-  "layout": "sequence",
-  "costUsd": 0.36334024161764705,
-  "costExact": true,
-  "models": [
-   "z-ai/glm-5.3-flash",
-   "minimax-h3"
-  ],
-  "graphSha256": "f5bb481ef336ec8eaab63c9ecbcf18cbfb4c8091ac7d578f81345f0545be56f3",
-  "inputs": [
-   {
-    "label": "Story",
-    "text": "A small cream-colored paper fox with ink-dot eyes folds a yellow paper boat on a rainy windowsill. When the rain softens, the fox carries the boat downstairs, sets it in a puddle by the curb, and gives it one gentle push. The boat drifts past a red bicycle and a blue mailbox as the fox watches from under a leaf umbrella."
-   },
-   {
-    "label": "Story-mode rules",
-    "text": "SFW family-friendly short film. Treat the following as a short story to film. Invent your own camera angles, pacing, and staging. Do not add on-screen text, logos, or watermarks.\n\nStory:"
-   }
-  ],
-  "outputs": [
-   {
-    "src": "story-to-shot/shot.mp4",
-    "kind": "video",
-    "label": "MiniMax H3: the filmed story",
-    "sha256": "b369d13f23699e604fa5e8497c21bf28f8e90e49158393d67efd0afc1996da0d"
-   }
-  ],
-  "preview": "story-to-shot/preview.webp",
-  "workflow": "story-to-shot/workflow.json",
-  "workflowSha256": "e96ad4f196d2d2072e0f5c606d4ec4c8636f84444883c9ab0c91761d068d83ed",
-  "workflowNote": "Inspired by ComfyUI users who feed MiniMax H3 a plain story instead of camera angles (https://x.com/EndFolding79421/status/2109791105671700721). Original media not copied."
- },
- {
   "slug": "orbit-the-character",
   "title": "Orbit the character",
   "date": "2026-10-14",

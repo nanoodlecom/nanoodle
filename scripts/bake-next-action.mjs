@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from "n
 import { join, resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildFrequencyTables } from "../vendor/next-action/frequency.mjs";
+import { buildPortSuggestTables } from "../vendor/next-action/port-suggest.mjs";
 import { sketchFromGraph, ACTION_VOCAB, NODE_TYPES } from "../vendor/next-action/encode.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -216,7 +217,11 @@ function bakeGraph(path, seeds) {
 
 function main() {
   mkdirSync(OUT_DIR, { recursive: true });
-  const graphs = walkGraphs(GALLERY).filter((p) => !p.includes(`${join("gallery", "samples")}`));
+  // Retired downloads remain on disk to support old links. Only learn
+  // build sequences from current samples and their saved variations.
+  const samples = JSON.parse(readFileSync(join(GALLERY, "samples.json"), "utf8"));
+  const active = samples.map(s => join(GALLERY, s.slug)).sort();
+  const graphs = active.flatMap(dir => walkGraphs(dir));
   // Prefer primary graphs + one alternate each; keep all for volume
   const seeds = [1, 2, 3, 5, 8, 13];
   let examples = [];
@@ -238,8 +243,10 @@ function main() {
   };
 
   const tables = buildFrequencyTables(examples);
+  const ports = buildPortSuggestTables(active.map(dir => JSON.parse(readFileSync(join(dir, "graph.json"), "utf8"))));
   writeFileSync(join(OUT_DIR, "gallery-synth.json"), JSON.stringify(corpus, null, 2));
   writeFileSync(join(OUT_DIR, "frequency-tables.json"), JSON.stringify(tables, null, 2));
+  writeFileSync(join(OUT_DIR, "port-suggest.json"), JSON.stringify(ports, null, 2) + "\n");
 
   console.log(
     `✓ bake-next-action: ${examples.length} examples from ${graphs.length} graphs → vendor/next-action/corpus/`

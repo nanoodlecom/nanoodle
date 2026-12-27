@@ -53,7 +53,6 @@ function recipe({ slug, copy: c, graph, href, file }) {
   const models = modelNames(graph.nodes);
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
   const practice = c.practice;
-  const diagram = slug === 'dijkstra-check' ? 'map' : null;
   const directions = c.edit;
   const example = c.worked && `  <details class="wf-example"><summary>Check an earlier run</summary>
     <p>${esc(c.worked.observation)}</p>
@@ -83,7 +82,6 @@ ${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and sour
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
     (playerSlugs.includes(slug) ? ' ' + out('/examples/library/play/' + slug + '/', 'Try without a key') : '') +
     (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') +
-    (diagram ? ' ' + out('/guide/check-a-drawing#' + diagram, 'Try the diagram') : '') +
     (c.measured ? ' ' + out(repo + '/blob/main/evidence/' + slug + '/README.md', 'Samples and scores') : '') +
     (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
 </article>`;
@@ -141,6 +139,8 @@ ${file ? `    <a href="/examples/${file}" download="${slug}.noodle-graph.json">D
 
 function directory(isLibrary) {
   const items = isLibrary ? libraryWorkflows : latest;
+  const retired = Object.entries(json('../scripts/fixtures/previous-library.json'))
+    .filter(([, entry]) => entry.archived).map(([slug]) => slug);
   const groups = Object.groupBy(items, x => x.group);
   const title = isLibrary ? 'Workflow library' : 'Field notes';
   const socialImage = "https://nanoodle.com/brand/nanoodle-v1.2.0/" + (isLibrary ? "gallery" : "guide") + "-social.jpg";
@@ -196,7 +196,8 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <h1>${title}</h1>
 <img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/${isLibrary ? 'weave' : 'five-ports'}.svg">
 <p class="lede">${esc(description)}</p>
-</div>
+</div>${isLibrary ? `
+<p id="wf-archive" class="callout" data-retired="${esc(retired.join(' '))}" hidden>This workflow has been retired. <a>Open the archived workflow</a></p>` : ''}
 <aside class="callout">
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. ${start}</p>
 <details><summary>${isLibrary ? 'How to use a recipe' : 'How to read a field note'}</summary>
@@ -215,7 +216,7 @@ ${entries.map(isLibrary ? recipe : article).join('\n')}
 </section>`).join('\n')}
 </main>
 <footer>${out('/guide/', 'Nanoodle guide')} · ${out('/guide/run-headless', 'Run a graph from the terminal')} · ${out('/guide/share-links', 'Share a workflow')}${isLibrary
-  ? `<span>Archived search tree · ${out('/guide/check-a-drawing#tree', 'Try the diagram')}</span>` : ''}</footer>
+  ? `<span>Check a drawing · ${out('/guide/check-a-drawing#tree', 'Search tree')} · ${out('/guide/check-a-drawing#map', 'Route map')}</span>` : ''}</footer>
 </div>
 </body>
 </html>
