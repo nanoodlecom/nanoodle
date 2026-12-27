@@ -1,7 +1,7 @@
 Nanoodle Image studio
 Sources, adaptations and reuse
 
-This local editor integrates eight trained models from the ParticleGAN
+This local editor integrates nine trained models from the ParticleGAN
 studies. Use the credits and notices here with any copies of the models
 or adapted material. The source terms below apply separately. This credit
 list grants no new rights over the source data, study bundle, your pictures
@@ -109,6 +109,22 @@ The study split by writer, segmented contacts, screened measurements,
 normalized clocks and fit pressure and tilt to pen movement. The editor
 applies the model to your pointer path. It discards raw timing samples
 after drawing. It does not identify writers or reproduce handwriting.
+
+Draw-on timing
+
+The Quick, Draw! Dataset, Google, Inc., CC BY 4.0.
+https://github.com/googlecreativelab/quickdraw-dataset
+https://creativecommons.org/licenses/by/4.0/
+
+The study screened raw timestamped drawings, compared geometry to remove
+near duplicates and split by dates and symbol families. It resampled the
+paths by distance and trained on relative timing and gaps. The editor
+uses the portable timing reader and model. It adds a drawing surface,
+shorter default pauses, an adjustable duration and editable JSON, SVG
+and video outputs. No raw Quick, Draw! sketches or IDs are included.
+The example drawings and Daybreak sample were made for this editor.
+The data credit refers to the timing study. It does not assign a license
+to artwork you provide.
 
 Camera pace
 

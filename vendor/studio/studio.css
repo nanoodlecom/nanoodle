@@ -80,11 +80,14 @@
 #image-studio .is-strip input[type="range"] { width: auto; flex: 1; min-width: 4rem; }
 #image-studio .is-panel {
   display: flex; flex-direction: column; overflow: auto; gap: .75rem; min-width: 0;
-  min-height: 0; overscroll-behavior: contain; padding: .15rem .35rem .2rem .2rem;
+  min-height: 0; overscroll-behavior: contain; padding: .15rem .35rem .2rem .2rem; container-type:inline-size;
 }
 #image-studio .is-row { align-items: flex-end; flex-wrap: nowrap; gap: .7rem; }
 #image-studio .is-row > * { flex: 1 1 0; min-width: 0; }
-#image-studio .is-row button { padding: .35rem .48rem; font-size: .82rem; min-height: 2.25rem; }
+#image-studio .is-row button { padding: .35rem .48rem; font-size: .82rem; min-height: 2.25rem; overflow-wrap:anywhere; }
+@container (max-width: 22rem) {
+  #image-studio .is-edit-toolbar { display:grid; grid-template-columns: 1fr 1fr; gap:.4rem; }
+}
 #image-studio .is-row .is-wide { flex: 2 1 0; }
 #image-studio .is-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .28rem; }
 #image-studio .is-label { display: flex; align-items: baseline; justify-content: space-between; gap: .2rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -104,6 +107,12 @@
 #image-studio .is-note a { color: inherit; text-underline-offset: .13em; }
 #image-studio .is-room-source { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 #image-studio .is-room-colors { flex: 1 0 3rem; width: 4rem; height: .6rem; border-radius: 1rem; }
+#image-studio .is-stroke-clock { position: relative; margin: 0 .12rem -.4rem; flex: none; }
+#image-studio .is-stroke-clock canvas { display:block; height: .52rem; width:100%; background:var(--bg); border-radius:.2rem; }
+#image-studio .is-stroke-clock span { position:absolute; top:-.14rem; height:.8rem; width:2px; background:var(--ink); box-shadow:0 0 2px var(--bg); transform:translateX(-50%); }
+#image-studio .is-clock-legend { display:flex; gap:.25rem; align-items:baseline; justify-content:space-between; }
+#image-studio .is-clock-reset { background:none; border:none; padding:0; min-height:1.1rem; font-size:.79rem; color:var(--ink); text-decoration: underline; text-underline-offset:.15rem; }
+#image-studio .is-label output { white-space: nowrap; }
 #image-studio .is-info { flex: 1; min-width: 10rem; }
 #image-studio .is-status { font-size: .84rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 #image-studio .is-error { color: var(--bad, #ff8c99); }
@@ -129,9 +138,13 @@
   #image-studio footer .is-actions button { padding: .35rem .4rem; flex: 1; }
 }
 @media (max-width: 430px) {
-  #image-studio .is-tabs { order: 2; flex: 1 0 100%; }
   #image-studio .is-strip [data-map] { flex: 1; }
   #image-studio .is-strip [data-original] { padding-inline: .35rem; }
+}
+@media (max-width: 530px) {
+  #image-studio .is-tabs { order: 2; flex: 1 0 100%; }
+  #image-studio .is-tabs button { min-width: 0; padding: .24rem .12rem; font-size:.76rem; overflow-wrap:anywhere; }
+  #image-studio .is-row button { overflow-wrap:anywhere; padding-inline:.27rem; }
 }
 @media (max-width: 375px) {
   #image-studio .is-strip canvas { display:none; }

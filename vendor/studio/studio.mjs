@@ -5,12 +5,13 @@ import { element, panelTools, image, getStyle } from "./ui.mjs";
 const tools = {
   light:  ["Lighting",  () => import("./light.mjs")],
   poster: ["Poster", () => import("./poster.mjs")],
+  drawon: ["Draw-on", () => import("./draw-on.mjs")],
   camera: ["Camera", () => import("./camera.mjs")],
 };
 
-export async function openStudio({ t, source, texture, start, editing, close, apply, download, media, signal }) {
+export async function openStudio({ t, source, texture, start, editing, fillCard, close, apply, download, media, signal }) {
   const el = element;
-  const [picture] = await Promise.all([image(source, signal), getStyle()]);
+  const [picture] = await Promise.all([source ? image(source, signal) : null, getStyle()]);
   signal.throwIfAborted();
   const dialog = el("dialog", "image-studio");
   dialog.id = "image-studio";
@@ -20,9 +21,10 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
   dialog.addEventListener("cancel", e => { e.preventDefault(); close(); });
   dialog.addEventListener("close", close);
   const header = el("header");
-  const title = el("h2", "", t("Image studio"));
+  const title = el("h2", "", t(picture ? "Image studio" : "Draw-on"));
   title.id = "studio-title";
   const tabs = el("div", "is-tabs");
+  tabs.hidden = !picture;
   const x = el("button", "is-close", "×");
   x.setAttribute("aria-label", t("Close"));
   x.onclick = close;
@@ -40,7 +42,8 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
   const status = el("div", "is-status");
   status.setAttribute("role", "status");
   const actions = el("div", "is-actions");
-  const save = el("button"), add = el("button"), update = el("button", "primary", t("Update card"));
+  const save = el("button"), add = el("button"), update = el("button", "primary", t(fillCard ? "Use video" : "Update card"));
+  add.hidden = !!fillCard;
   const credits = el("a", "", t("Credits"));
   credits.href = new URL("./credits.txt", import.meta.url).href;
   credits.target = "_blank";
@@ -53,10 +56,11 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
   dialog.append(header, main, footer);
 
   let mode, task, result, busy = false;
+  const videoMode = () => mode === "camera" || mode === "drawon";
   const drafts = new Map();
   if (start && Object.hasOwn(tools, start.mode)) drafts.set(start.mode, start.settings);
   function buttons() {
-    const video = mode === "camera";
+    const video = videoMode();
     save.textContent = t(video ? "Save MP4" : "Save PNG");
     add.textContent = t(video ? "Add video card" : "Add image card");
     update.hidden = !editing || editing !== (video ? "video" : "image");
@@ -102,11 +106,20 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
     try {
       const module = await tools[key][1]();
       if (current.aborted) return;
+      const page = drafts.get("poster");
+      if (key === "drawon" && !drafts.has(key) && page &&
+          (page.strokes?.length || (page.format !== "picture" && page.underline !== "off" && page.title?.trim())))
+        drafts.set(key, {marks:page});
       await module.mount({
         picture, texture, canvas, stage, strip, hint, panel, media, download,
         t, signal: current, previous: drafts.get(key), ...panelTools(panel, t),
         addMaps(items) {
           if (!current.aborted && !busy) { apply(items, false); close(); }
+        },
+        animateMarks() {
+          if (current.aborted || busy) return;
+          drafts.set("drawon", {marks:drafts.get("poster")});
+          activate("drawon");
         },
         remember(value) { drafts.set(key, value); },
         show(value, ready = null, bad = false) {
@@ -123,6 +136,7 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
     }
   }
   for (const [key, [label]] of Object.entries(tools)) {
+    if (!picture && key !== "drawon") continue;
     const b = el("button", "", t(label));
     b.dataset.mode = key;
     b.onclick = () => activate(key);
@@ -135,7 +149,7 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
     buttons();
     const controller = task.signal;
     try {
-      const url = mode === "camera"
+      const url = videoMode()
         ? await selected.movie(p => {
           if (!controller.aborted) message(t("Making video…") + " " + Math.round(p * 100) + "%");
         })
@@ -152,7 +166,7 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
     } catch (e) {
       if (controller.aborted) return;
       console.warn("Image studio export", e);
-      message(t(mode === "camera"
+      message(t(videoMode()
         ? "Couldn’t save the video. Try a browser with H.264 support."
         : "Couldn’t save this picture. Reopen the source and try again."), true);
     } finally {
@@ -172,5 +186,5 @@ export async function openStudio({ t, source, texture, start, editing, close, ap
   const first = start && Object.hasOwn(tools, start.mode) ? start.mode : "light";
   activate(first);
   dialog.showModal();
-  tabs.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  (picture ? tabs.querySelector('[aria-pressed="true"]') : x).focus({preventScroll:true});
 }

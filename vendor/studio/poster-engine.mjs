@@ -3,7 +3,8 @@
 // measurements are editorial constraints applied after drawing each proposal.
 import { clamp, color, numeric, oneOf } from "./ui.mjs";
 import { readable, rectInPixels } from "./layout/typeset.mjs";
-import { sampleMark, placeMark } from "./gestures/marks/index.mjs";
+import * as markTools from "./gestures/marks/index.mjs";
+import { drawInk, measuredStroke } from "./ink.mjs";
 import { pressure } from "./gestures/pressure.mjs";
 
 export const sizes = { square: [1080, 1080], portrait: [1080, 1350], story: [810, 1440], wide: [1440, 810] };
@@ -94,7 +95,7 @@ function drawPicture(ctx, image, rect, crop) {
 }
 const overlap = (a,b) => a.x < b.x+b.width && b.x < a.x+a.width && a.y < b.y+b.height && b.y < a.y+a.height;
 
-export function paintPage(ctx, picture, plan, inks, p, marks) {
+export function paintPage(ctx, picture, plan, inks, p, marks, record) {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
   if (!plan) {
@@ -135,40 +136,15 @@ export function paintPage(ctx, picture, plan, inks, p, marks) {
     ctx.fillText(text, x, baseline);
     if (role === "title" && p.underline !== "off") {
       const y = textBox.y + textBox.height + fontSize * .105;
-      drawPencil(ctx, marks, {
+      const underline = { kind:"line",
         seed: p.seed, tone: p.underline, width: Math.min(15, fontSize * .09), color: p.mark,
         points: [[textBox.x / width, y / height], [(textBox.x + textBox.width) / width, y / height]]
-      });
+      };
+      if (record) record(underline);
+      else drawStroke(ctx, marks, underline);
     }
   }
   return boxes;
-}
-
-function segment(ctx, a, b, width, opacity) {
-  ctx.lineWidth = Math.max(.2, width);
-  ctx.globalAlpha = clamp(opacity, .08, 1);
-  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-}
-
-export function drawPencil(ctx, marks, {seed, tone, width, color, points}) {
-  const { width:w, height:h } = ctx.canvas;
-  const [[u, v], [s, t]] = points;
-  const x1 = u*w, y1 = v*h, x2 = s*w, y2 = t*h, distance = Math.hypot(x2-x1, y2-y1);
-  if (distance < 1) return;
-  const span = clamp(distance / w * 1811, 269, 1497);
-  const mark = sampleMark(marks, { span, tone, seed });
-  const path = placeMark(mark, {x1, y1, x2, y2});
-  ctx.save(); ctx.strokeStyle = color; ctx.lineCap = "round";
-  // Preserve the measured centerline, relative spread and visible pigment.
-  const mean = path.reduce((s, p) => s + p.spread, 0) / path.length;
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i-1], b = path[i];
-    const weight = width * (a.spread + b.spread) / (2 * mean);
-    const response = (a.response + b.response) / 440;
-    segment(ctx, a, b, weight * 1.46, response * .23);
-    segment(ctx, a, b, weight, response);
-  }
-  ctx.restore();
 }
 
 // User records coordinates with an ordinary mouse, finger or pen. Pressure
@@ -182,15 +158,10 @@ export function penShape(model, samples, seed, width, height) {
   ]);
 }
 
+export function inkFor(marks, shape, width, height) {
+  return measuredStroke(marks, shape, width, height, markTools);
+}
+
 export function drawStroke(ctx, marks, shape) {
-  if (shape.kind === "line") return drawPencil(ctx, marks, shape);
-  const { width, height } = ctx.canvas;
-  ctx.save(); ctx.strokeStyle = shape.color; ctx.lineCap = "round";
-  let prev;
-  for (const [x,y,p,tilt] of shape.points) {
-    const point = { x: x * width, y: y * height };
-    if (prev) segment(ctx, prev, point, shape.width * (.2 + p * 1.6 + tilt * .28), .68 + p * .45);
-    prev = point;
-  }
-  ctx.restore();
+  drawInk(ctx, inkFor(marks, shape, ctx.canvas.width, ctx.canvas.height));
 }

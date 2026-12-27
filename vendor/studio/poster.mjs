@@ -3,7 +3,7 @@ import { Dense } from "./core/reader.mjs";
 import { createLayouts } from "./layout/index.mjs";
 import { createPosterInks, ratio } from "./layout/inks/index.mjs";
 import {
-  drawStroke, formatSize, limits, paintPage, penShape, planFor, settings, textMeasure
+  drawStroke, formatSize, inkFor, limits, paintPage, penShape, planFor, settings, textMeasure
 } from "./poster-engine.mjs";
 
 let printed, graphite, pressureModel;
@@ -18,8 +18,30 @@ async function printTools() {
   return printed;
 }
 
+// Rebuild the clean backing independently of the ink. The studio can then
+// reveal each mark once, using exactly the same glyph layout and pressure.
+export async function posterLayers(picture, previous, t) {
+  const p = settings(previous, t);
+  const print = p.format !== "picture";
+  if (print && !p.title.trim()) throw new Error("Empty poster headline");
+  if (print) await printTools();
+  if (!graphite) graphite = new Dense(await resource("./gestures/marks/marks.json"));
+  const [w,h] = formatSize(p,picture);
+  const base = element("canvas");
+  const ctx = fitCanvas(base,w,h);
+  const plan = print ? planFor(printed.layouts, p, textMeasure(ctx)) : null;
+  const inks = print ? printed.inks.suggest({background:p.paper,seed:p.inkSeed}) : null;
+  const shapes = [];
+  paintPage(ctx, picture, plan, inks, p, graphite, underline => shapes.push(underline));
+  const strokes = shapes.concat(p.strokes).map(shape => inkFor(graphite, shape, w, h)).filter(Boolean);
+  return {
+    base, strokes,
+    poster:print ? {...p, underline:"off",strokes:[]} : null
+  };
+}
+
 export async function mount({ t, picture, previous, canvas, strip, hint, panel, field, row,
-  note, button, signal, show, remember }) {
+  note, button, signal, show, remember, animateMarks }) {
   const p = settings(previous, t);
   let mode = p.format === "picture" ? "line" : "move";
   let dragState, boxes, plan, planKey, generation = 0, frame, loaded = false;
@@ -71,7 +93,9 @@ export async function mount({ t, picture, previous, canvas, strip, hint, panel, 
   row(width.label);
   const info = note("");
   const clear = button("Clear strokes", () => { p.strokes = []; render(); });
-  row(clear);
+  const animate = button("Animate marks", animateMarks);
+  animate.disabled = true;
+  row(clear,animate);
   const layer = p => p.format !== "picture";
   const measure = textMeasure(ctx);
   function paint() {
@@ -108,6 +132,7 @@ export async function mount({ t, picture, previous, canvas, strip, hint, panel, 
     const print = layer(p);
     loaded = true;
     undo.disabled = clear.disabled = !p.strokes.length;
+    animate.disabled = !p.strokes.length && (!print || p.underline === "off");
     center.disabled = !Object.keys(p.offsets).length;
     info.textContent = t(mode === "pen" ? "Stroke width follows your hand’s speed and path."
       : "Pencil lines vary in color and shape.");
@@ -128,6 +153,7 @@ export async function mount({ t, picture, previous, canvas, strip, hint, panel, 
     const id = ++generation, print = layer(p);
     const pending = (print && !printed) || !graphite || (mode === "pen" && !pressureModel);
     loaded = false;
+    animate.disabled = true;
     for (const item of printRows) item.hidden = !print;
     next.hidden = !print;
     supportInk.control.disabled = !p.support.trim();

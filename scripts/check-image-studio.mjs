@@ -25,6 +25,7 @@ const asset = name => source("vendor/studio/" + name + ".json");
 const load = name => JSON.parse(asset(name));
 const hash = data => createHash("sha256").update(data).digest("hex");
 const pinned = {
+  "drawon/model":"0e0e794924824bedc20ea591e0a3332589a9f2ce282dc05680e093e15e3cd8a6",
   "lightrooms/rooms":"794b4ebee87a624583d20f32c2fa93c5ecb0877b0773b2f281e8b2c3d193fa3e",
   "gestures/marks/marks":"bdec9579133bd4683be39f0fe544c8406ded4ba8d37f6dd7d7426fdd4e064e89",
   "gestures/pressure":"277d4fcbe894a5c5b12ac8c7312a77d5d455c9ff864bab9b8d745b7d9f24468c",
@@ -161,4 +162,4 @@ for (const text of ["Image studio","Edit poster","Edit lighting","Edit camera","
   "Environment","Single light","Opposite fill","Room mix","Room rotation","Exposure","Studio light",
   "Save PNG","Add image card","Add video card","Studio","Lighting","Poster","Camera","Normal","Roughness","Pencil line"])
   assert.ok(inAllLanguages(text),text);
-console.log("Image studio passed · 8 pinned readers, 18 measured environments, both CPU paths, maps, print, pen, camera, localization and private handoff");
+console.log("Image studio passed · 9 pinned readers, 18 measured environments, both CPU paths, maps, print, pen, camera, localization and private handoff");

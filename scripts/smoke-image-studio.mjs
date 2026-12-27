@@ -27,7 +27,7 @@ try {
   await context.route("**/*", route => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() !== "GET") problems.push("unexpected method " + request.method());
-    if (url.href === pathToFileURL(join(out,"app.html")).href) return route.continue();
+    if (["app.html","app-motion.html","poster-paths.svg"].some(file => url.href === pathToFileURL(join(out,file)).href)) return route.continue();
     if (url.origin === origin && request.method() === "GET") {
       if (url.pathname.startsWith("/vendor/studio/")) assets.push(url.pathname);
       return route.continue();
@@ -234,6 +234,198 @@ try {
   await shot("video-card");
   console.log("✓ Poster → Camera → playable H.264 MP4 and ordinary Video input");
 
+  // Animate the pressure, two measured pencil profiles and the poster backing.
+  // Reconstruct from the original source so no fully drawn ink sits underneath.
+  const posterCard = await page.evaluate(id=>serializeGraph().nodes.find(n=>n.id===id),item.id);
+  await clickCard(item.id,"data-studio-motion"); await ready();
+  assert.equal(await field("design").inputValue(),"marks");
+  const finalPoster = await still();
+  const difference = await page.evaluate(async original=>{
+    const image = new Image();
+    image.src = original; await image.decode();
+    const canvas = document.querySelector("#image-studio .is-stage canvas");
+    const copy = Object.assign(document.createElement("canvas"),{width:image.width,height:image.height});
+    copy.getContext("2d").drawImage(image,0,0);
+    const read = c => c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+    const a = read(canvas), b = read(copy);
+    if (a.length!==b.length) return Infinity;
+    return a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0) / a.length;
+  },posterCard.fields.image);
+  assert.ok(difference<.08,"mean poster channel difference "+difference);
+  const savePaths = async file=>JSON.parse(await capture(()=>button("Save paths").click(),file));
+  const pressure = await savePaths("poster-paths.json");
+  assert.equal(pressure.paths.length,3);
+  assert.deepEqual(pressure.styles.map(s=>s.kind),["line","line","pen"]);
+  assert.ok(pressure.styles[2].profile.length > 2);
+  const inkSVG = await capture(()=>button("Save SVG").click(),"poster-paths.svg");
+  assert.ok(!inkSVG.includes(Buffer.from("Updated locally")) && !inkSVG.includes(Buffer.from("data:image")));
+  const standalone = await context.newPage();
+  await standalone.goto(pathToFileURL(join(out,"poster-paths.svg")).href);
+  const [empty,complete] = await standalone.evaluate(()=>{
+    const svg = document.documentElement;
+    svg.pauseAnimations();
+    const paths = [...svg.querySelectorAll("path")];
+    return [0,5].map(t=>{
+      svg.setCurrentTime(t);
+      return [parseFloat(getComputedStyle(paths[0]).strokeDashoffset),getComputedStyle(paths.at(-1)).visibility];
+    });
+  });
+  assert.deepEqual(empty,[1,"hidden"]);
+  assert.deepEqual(complete,[0,"visible"]);
+  await standalone.close();
+  const scrub = value => modal.locator(".is-strip input").fill(String(value));
+  await scrub(0);
+  assert.notEqual(await still(),finalPoster);
+  await scrub(1000);
+  assert.equal(await still(),finalPoster);
+  await field("duration").fill("1.25");
+  await button("Model timing").click();
+  await scrub(450);
+  await shot("draw-on-poster");
+  const learnedPoster = await still();
+  await button("Even speed").click();
+  assert.notEqual(await still(),learnedPoster);
+  const uniform = await savePaths("even-paths.json");
+  assert.equal(uniform.timing.duration,1.25);
+  assert.equal(uniform.timing.strength,0);
+  assert.deepEqual(uniform.paths,pressure.paths);
+  assert.deepEqual(uniform.styles,pressure.styles);
+  assert.ok(uniform.strokes.every((s,i)=>!i || s.start===uniform.strokes[i-1].end));
+  await button("Learned timing").click();
+  assert.equal(await still(),learnedPoster);
+  await button("Next take").click();
+  const changedPoster = await savePaths("clock-paths.json");
+  assert.notDeepEqual(changedPoster.strokes,uniform.strokes);
+  assert.equal(changedPoster.strokes.at(-1).end,1.25);
+  assert.deepEqual(changedPoster.paths,pressure.paths);
+  await scrub(1000);
+  assert.equal(await still(),finalPoster);
+
+  // Save a real movie, add an editable card and recover it through Load.
+  const drawVideo = await capture(()=>button("Save MP4").click(),"draw-on.mp4");
+  assert.equal(drawVideo.subarray(4,8).toString(),"ftyp");
+  await ready(); await button("Add video card").click();
+  await modal.waitFor({state:"detached"});
+  const drawing = await page.evaluate(()=>serializeGraph().nodes.at(-1));
+  assert.equal(drawing.type,"vupload");
+  assert.equal(drawing.studio.mode,"drawon");
+  assert.equal(drawing.studio.source,item.studio.source);
+  assert.equal(drawing.fields.video,"data:video/mp4;base64,"+drawVideo.toString("base64"));
+  assert.deepEqual(drawing.studio.settings.paths,pressure.paths);
+  assert.ok(await page.evaluate(()=>!JSON.stringify(shareableGraph()).includes("Updated locally")));
+  await capture(()=>page.locator("#save").click(),"drawing-workflow.json");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(id=>!byId(id),drawing.id);
+  await page.locator("#loadfile").setInputFiles(join(out,"drawing-workflow.json"));
+  await page.waitForFunction(id=>byId(id)?.studio?.mode==="drawon",drawing.id);
+  await edit(drawing.id); await ready();
+  assert.equal(await field("duration").inputValue(),"1.25");
+  assert.equal(await still(),finalPoster);
+
+  // Exercise original examples, editable stroke order and imported JSON / SVG.
+  for (const name of ["sun","cloud","flower","star","arrow"]) {
+    await field("design").selectOption(name);
+    await scrub(450); const middle = await still(); await scrub(1000);
+    assert.notEqual(await still(),middle,name);
+    if (name==="star") await shot("draw-on");
+  }
+  await field("design").selectOption("empty");
+  assert.ok(await button("Save MP4").isDisabled());
+  await stroke([[.1,.25],[.3,.2],[.45,.47],[.58,.2]]);
+  await stroke([[.7,.25]]);
+  const beforeMove = await savePaths("ink.json");
+  assert.ok(beforeMove.strokes[1].dot);
+  await button("Move").click(); await button("Earlier").click();
+  assert.equal(await field("path").inputValue(),"0");
+  await field("ink").fill("#a12344");
+  const reordered = await savePaths("reorder.json");
+  assert.deepEqual(reordered.paths[0],beforeMove.paths[1]);
+  assert.equal(reordered.styles[0].color,"#a12344");
+  await stroke([[.7,.25],[.76,.37]]);
+  const moved = await savePaths("move.json");
+  assert.notDeepEqual(moved.paths[0],beforeMove.paths[1]);
+  await button("Remove").click(); await button("Undo").click();
+  await button("Redo").click();
+  assert.equal(await field("path").locator("option").count(),1);
+  const uploadPaths = modal.locator('input[accept*=".json"]');
+  await uploadPaths.setInputFiles(join(out,"poster-paths.svg"));
+  await page.waitForFunction(()=>document.querySelector('[data-setting="path"]').options.length===3);
+  const imported = await savePaths("imported.json");
+  assert.deepEqual(imported.paths,pressure.paths);
+  assert.deepEqual(imported.styles,pressure.styles);
+  await uploadPaths.setInputFiles(join(out,"ink.json"));
+  await page.waitForFunction(()=>document.querySelector('[data-setting="path"]').options.length===2);
+  const shapes = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><g transform="translate(20 40)"><polyline points="0,0 50,20 100,0" stroke="#c12345"/><path d="M30 70 Q 70 110 150 70"/><circle cx="200" cy="80" r="20"/></g></svg>';
+  await uploadPaths.setInputFiles({name:"motion.svg",mimeType:"image/svg+xml",buffer:Buffer.from(shapes)});
+  await page.waitForFunction(()=>document.querySelector('[data-setting="path"]').options.length===3);
+  const converted = await savePaths("shape-import.json");
+  assert.deepEqual(converted.paths[0],[[20,40],[70,60],[120,40]]);
+  assert.equal(converted.styles[0].color,"#c12345");
+  await uploadPaths.setInputFiles({name:"broken.json",mimeType:"application/json",buffer:Buffer.from("[[]]")});
+  await modal.getByText("Use up to 64 ordered strokes",{exact:false}).waitFor();
+  assert.equal(await field("path").locator("option").count(),3);
+  await field("design").selectOption("cloud");
+  await field("duration").fill("1.5");
+  await button("Update card").click();
+  await modal.waitFor({state:"detached"});
+  assert.equal(await page.evaluate(id=>byId(id).studio.settings.design,drawing.id),"cloud");
+  console.log("✓ Poster ink → draw-on, comparison, JSON/SVG, duration, stroke edits, MP4, privacy and reopening");
+
+  // A blank Video input can become a drawing without a picture or upload.
+  await page.goto(origin+"/draw");
+  await clickCard("n1","data-studio-paper"); await ready();
+  assert.equal(await field("design").inputValue(),"sun");
+  await field("seed").fill("2147483647");
+  await field("seed").press("Tab");
+  await field("strength").fill("42");
+  await field("variation").fill("59");
+  await field("pauseScale").fill("94");
+  await field("duration").fill("1.75");
+  const fractional = await savePaths("fractional.json");
+  assert.match(await modal.locator(".is-strip output").innerText(),/1\.75 s/);
+  assert.deepEqual(fractional.timing,{seed:2147483647,duration:1.75,variation:.59,pauseScale:.94,strength:.42});
+  await button("Even speed").click();
+  await button("Learned timing").click();
+  assert.equal(await field("strength").inputValue(),"42");
+  await shot("paper");
+  const directory = process.env.NANOODLE_DRAWON_IMPORT_DIR;
+  const imports = directory ? ["draw-on.svg","draw-on.json"] : ["poster-paths.svg","fractional.json"];
+  let importedData;
+  for(const file of imports) {
+    const fromSvg = file.endsWith(".svg");
+    const bytes = await readFile(join(directory || out,file));
+    const input = JSON.parse(fromSvg ? bytes.toString().match(/<metadata id="nanoodle-paths">([^<]+)<\/metadata>/)[1] : bytes.toString());
+    await uploadPaths.setInputFiles({name:file,mimeType:fromSvg ? "image/svg+xml" : "application/json",buffer:bytes});
+    await page.waitForFunction(({count,seed})=>document.querySelector('[data-setting="path"]').options.length===count &&
+      document.querySelector('[data-setting="seed"]').value===String(seed),{count:input.paths.length,seed:input.timing.seed},{timeout:10000});
+    if (input.timing.strength) {
+      await button("Even speed").click();
+      await button("Learned timing").click();
+    }
+    const copy = await savePaths(file + "-imported.json");
+    for (const key of ["paths","styles","strokes","timing","viewBox"]) assert.deepEqual(copy[key],input[key],file+" "+key);
+    importedData = copy;
+  }
+  await button("Use video").click();
+  await modal.waitFor({state:"detached"});
+  const sheet = await page.evaluate(()=>serializeGraph());
+  assert.equal(sheet.nodes.length,1);
+  assert.equal(sheet.nodes[0].studio.paper,true);
+  assert.equal(sheet.nodes[0].studio.mode,"drawon");
+  assert.deepEqual(sheet.nodes[0].studio.settings.recording,importedData.strokes);
+  assert.ok(sheet.nodes[0].fields.video.startsWith("data:video/mp4;base64,"));
+  assert.ok(await page.evaluate(()=>!JSON.stringify(shareableGraph()).includes("studio")));
+  await capture(()=>page.locator("#save").click(),"paper-workflow.json");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(()=>!byId("n1").fields.video);
+  await page.locator("#loadfile").setInputFiles(join(out,"paper-workflow.json"));
+  await page.waitForFunction(()=>byId("n1")?.studio?.paper===true);
+  await edit("n1"); await ready();
+  const reopened = await savePaths("reopened.json");
+  assert.deepEqual(reopened,importedData);
+  await exit();
+  console.log("✓ Blank Video input, precise fractional timing, standalone SVG, JSON and SVG round-trip and editable reload");
+
   // Send the ordinary generated card through the production app packer. Local
   // pixels and studio notes must stay private. The downloaded file must accept
   // a replacement PNG and run the connected Lettering step offline.
@@ -253,6 +445,30 @@ try {
   await page.locator('.card.nd-latest[data-node="letters"] img').first().waitFor();
   console.log("✓ App export strips private settings and inputs, accepts the PNG and runs offline");
 
+  // A video carrying an editable drawing must receive the same treatment.
+  // Load the exported MP4 as a new user of the app and extract its last frame.
+  await context.setOffline(false);
+  const motionGraph = {v:1,nodes:[
+    {...drawing,id:"animation",name:"Drawing"},
+    {id:"frames",type:"vframes",x:600,y:100,fields:{frames:1,dir:"end"}}
+  ],links:[{id:"edge",from:{node:"animation",port:"video"},to:{node:"frames",port:"video"}}]};
+  await page.goto(origin+"/play#g="+gzipSync(JSON.stringify(motionGraph)).toString("base64url"));
+  await page.frameLocator("#appframe").locator("#app-run").waitFor();
+  const videoApp = await capture(()=>page.locator("#export").click(),"app-motion.html");
+  for (const privateValue of ["Updated locally", drawing.fields.video.slice(80,280),
+    JSON.stringify(drawing.studio.settings.paths[0]).slice(0,100)])
+    assert.ok(!videoApp.includes(Buffer.from(privateValue)));
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(join(out,"app-motion.html")).href);
+  await page.locator('input[type="file"][accept*="video"]').first().setInputFiles(join(out,"draw-on.mp4"));
+  await page.locator(".file-prev video").first().waitFor({timeout:15000});
+  await page.locator("#app-run").click();
+  const extracted = page.locator(".card.nd-latest img").first();
+  await extracted.waitFor({timeout:15000});
+  await extracted.evaluate(image=>image.decode());
+  assert.deepEqual(await extracted.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[810,1440]);
+  console.log("✓ Offline Video → frames app strips the drawing and extracts a native MP4 frame");
+
   // A narrow screen with longer translated labels must keep the controls
   // usable. Use a small crop of the same generated tile for this layout check.
   const png = await page.evaluate(({rgb,width,height})=>{
@@ -269,7 +485,7 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.goto(origin+"/editor#g="+gzipSync(JSON.stringify(small)).toString("base64url"));
   await runStudio("s");
-  for(const mode of ["light","poster","camera"]){
+  for(const mode of ["light","poster","drawon","camera"]){
     if (mode!=="light") await tab(mode).click();
     await ready();
     if (mode==="light" || mode==="camera") await field("room").selectOption("industrial_wooden_attic");
@@ -286,7 +502,16 @@ try {
   }
   await exit();
   assert.deepEqual(problems,[]);
-  console.log("✓ All three tools fit German phone and landscape layouts");
+  console.log("✓ All four tools fit German phone and landscape layouts");
+  await page.setViewportSize({width:1240,height:860});
+  await page.goto(origin+"/draw-on");
+  await clickCard("n2","data-studio-motion"); await ready();
+  assert.equal(await field("design").inputValue(),"marks");
+  assert.equal(await field("path").locator("option").count(),14);
+  await shot("daybreak");
+  await exit();
+  console.log("✓ Daybreak opens 14 editable strokes from the native draw-on sample");
+  await page.goto(origin+"/editor#g="+gzipSync(JSON.stringify(small)).toString("base64url"));
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.setViewportSize({width:390,height:844});
@@ -294,6 +519,10 @@ try {
   assert.match(await status(),/64 × 48/);
   await field("room").selectOption("de_balie"); await painted();
   assert.equal(await modal.locator(".is-room-source a").count(),1);
+  await tab("drawon").click(); await ready();
+  await field("design").selectOption("flower");
+  await modal.locator(".is-strip input").fill("550");
+  assert.equal(await field("design").inputValue(),"flower");
   await exit();
   assert.deepEqual(problems,[]);
   console.log("✓ A new map worker renders from the service worker cache while offline");

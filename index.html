@@ -1556,8 +1556,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .ubtn{ padding:.4rem .4rem; font-size:.78rem; background:var(--panel2); border:1px solid var(--line);
                border-radius:.45rem; cursor:pointer; color:var(--ink) }
   .body .ubtn:hover{ border-color:var(--accent) }
-  .body [data-studio][hidden],.body [data-studio-edit][hidden]{ display:none }
-  .body [data-studio],.body [data-studio-edit]{ color:var(--nano-color-accent-ink,#a9b6ff) }
+  .body :is([data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper])[hidden]{ display:none }
+  .body :is([data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper]){ color:var(--nano-color-accent-ink,#a9b6ff) }
   /* three ways to fill the card: icons above their words, and a long language wraps to a second row */
   .body .upways{ flex-wrap:wrap; gap:.3rem } .body .upways > .ubtn{ flex:1 1 auto; padding:.35rem .25rem; line-height:1.3 } .body .upways span{ display:block }
   .body .cambox video{ width:100%; border-radius:.45rem; background:#000; display:block; margin-bottom:.4rem }
@@ -10505,9 +10505,10 @@ const NODE_TYPES = {
         <button class="ubtn" data-up="file">⬆ <span>Upload</span></button>
         <button class="ubtn" data-up="cam">📷 <span>Webcam</span></button>
         <button class="ubtn" data-up="tex" aria-haspopup="dialog">🧱 <span>Texture</span></button>
-        <button class="ubtn" data-studio aria-haspopup="dialog" hidden title="Relight, make a poster or film a product shot">◐ <span>Studio</span></button>
+        <button class="ubtn" data-studio aria-haspopup="dialog" hidden title="Relight a picture, make a poster, animate strokes or film a product">◐ <span>Studio</span></button>
       </div>
       <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
+      <button class="ubtn" data-studio-motion aria-haspopup="dialog" hidden></button>
       <input type="file" accept="image/*" hidden data-upfile/>
       <div class="cambox" data-cambox hidden>
         <video data-upvid autoplay playsinline muted></video>
@@ -10529,11 +10530,12 @@ const NODE_TYPES = {
   },
 
   vupload: {
-    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url",
+    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url draw-on drawing animate paths pen strokes svg",
     inputs:[], outputs:[{name:"video", type:"video"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.video ? filePreview(n,"video") : n.fields.url ? linkPreview(n,"video") : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload video</button></div>
+      <button class="ubtn" data-studio-paper aria-haspopup="dialog" hidden></button>
       <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
       <input type="file" accept="video/*" hidden data-upfile/>${linkFieldHTML(n,"video")}
       <div class="fhint">Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.</div>${optFlagHtml(n)}`,
@@ -13776,17 +13778,34 @@ function refreshStudioButtons(n){
   }
   if(start){
     start.hidden = !studioPicture(n);
-    start.title = t("Relight, make a poster or film a product shot");
+    start.title = t("Relight a picture, make a poster, animate strokes or film a product");
     start.querySelector("span").textContent = t("Studio");
     wire(start, false);
   }
   if(edit){
     const mode = n.studio?.mode;
-    edit.hidden = !(n.studio?.v===1 && typeof n.studio.source==="string" && n.studio.source!==n.id &&
-      (n.type==="vupload" ? mode==="camera" && n.fields.video : (mode==="poster" || mode==="light") && n.fields.image));
+    const paper = n.el.querySelector("[data-studio-paper]");
+    if(paper){
+      paper.hidden = !!(n.fields.video || n.fields.url);
+      paper.textContent = t("Draw-on");
+      wire(paper, "paper");
+    }
+    const editable = (mode==="drawon" && n.studio?.paper===true) ||
+      (typeof n.studio?.source==="string" && n.studio.source!==n.id);
+    edit.hidden = !(n.studio?.v===1 && editable &&
+      (n.type==="vupload" ? (mode==="camera" || mode==="drawon") && n.fields.video : (mode==="poster" || mode==="light") && n.fields.image));
     if(!edit.hidden){
-      edit.textContent = t(mode==="camera" ? "Edit camera" : mode==="poster" ? "Edit poster" : "Edit lighting");
+      edit.textContent = t(mode==="camera" ? "Edit camera" : mode==="drawon" ? "Edit draw-on" : mode==="poster" ? "Edit poster" : "Edit lighting");
       wire(edit, true);
+    }
+    const animate = n.el.querySelector("[data-studio-motion]"), draft = n.studio?.settings;
+    if(animate){
+      animate.hidden = edit.hidden || mode!=="poster" ||
+        !(draft?.strokes?.length || (draft?.format!=="picture" && draft?.underline!=="off" && draft?.title));
+      if(!animate.hidden){
+        animate.textContent = t("Animate marks");
+        wire(animate, "animate");
+      }
     }
   }
 }
@@ -13795,30 +13814,35 @@ function studioResultButton(n, root){
   if(!bar?.append || !n.out?.image) return;
   const studio = document.createElement("button");
   studio.textContent = "◐ "+t("Studio");
-  studio.title = t("Relight, make a poster or film a product shot");
+  studio.title = t("Relight a picture, make a poster, animate strokes or film a product");
   studio.setAttribute("aria-haspopup","dialog"); studio.dataset.studio = "";
   studio.onpointerdown = e=>e.stopPropagation();
   studio.onclick = e=>{ e.stopPropagation(); openImageStudio(n, studio, false); };
   bar.append(studio);
 }
 async function openImageStudio(n, toggle, editing){
-  const source = editing ? byId(n.studio.source) : n;
-  const picture = studioPicture(source);
-  if(!picture) return flash(t("Open the original picture on its card first."));
+  const paper = n.type==="vupload" && (editing==="paper" || (n.studio?.mode==="drawon" && n.studio?.paper===true));
+  const source = editing && !paper ? byId(n.studio.source) : n;
+  const picture = paper ? null : studioPicture(source);
+  const original = n.fields.video;
+  if(!paper && !picture) return flash(t("Open the original picture on its card first."));
   closeImageStudio();
   const controller = imageStudio = new AbortController(), signal = controller.signal;
   const close = ()=>{ if(imageStudio===controller) closeImageStudio(); };
-  const current = ()=> !signal.aborted && byId(n.id)===n && byId(source.id)===source && studioPicture(source)===picture;
+  const current = ()=> !signal.aborted && byId(n.id)===n && byId(source.id)===source &&
+    (paper ? n.fields.video===original && !n.fields.url : studioPicture(source)===picture);
   toggle.disabled = true;
   toggle.setAttribute("aria-busy","true");
   try{
-    const [tool, src] = await Promise.all([import("./vendor/studio/studio.mjs"), fullPicture(picture)]);
+    const [tool, src] = await Promise.all([import("./vendor/studio/studio.mjs"), paper ? null : fullPicture(picture)]);
     if(!current()) return close();
     await tool.openStudio({
       t, source:src, media:motionMedia, download:downloadUrl, signal, close,
       texture:source.type==="upload" && textureRecipe(source.fields.texture),
-      start:editing ? n.studio : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
-      editing:editing && (n.type==="vupload" ? "video" : "image"),
+      start:editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:n.studio.settings}} :
+        editing ? n.studio : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
+      editing:paper ? "video" : editing===true && (n.type==="vupload" ? "video" : "image"),
+      fillCard:editing==="paper",
       apply(items, replace){
         if(!current()){ close(); return flash(t("The picture changed. Open the studio again.")); }
         if(replace && runningNodes.has(n.id)) return flash(t("Stop the run before editing this card."));
@@ -13828,7 +13852,7 @@ async function openImageStudio(n, toggle, editing){
         pushUndo(); undoMuted = true;
         try{
           for(const {url, label, recipe} of items){
-            const video = recipe.mode==="camera", type = video ? "vupload" : "upload";
+            const video = recipe.mode==="camera" || recipe.mode==="drawon", type = video ? "vupload" : "upload";
             const fields = video ? {video:url} : {image:url};
             const update = replace && editing && n.type===type;
             const anchor = cards.at(-1) || n;
@@ -13841,7 +13865,7 @@ async function openImageStudio(n, toggle, editing){
               card.w = 320;
               card.name = label;
             }
-            card.studio = {...recipe, source:source.id};
+            card.studio = paper ? {...recipe, paper:true} : {...recipe, source:source.id};
             rerenderNode(card);
             if(!update) geoSettleNew(card, {anchor, wire:()=>false});
             else if(!video) refreshPicturePreviews(card);

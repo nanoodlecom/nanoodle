@@ -6,7 +6,11 @@ Each tool works locally. Opening a studio tool requests its code and weights fro
 
 ## Try it
 
-From the repository root run `node scripts/studio-preview.mjs 8463`. Open [the local example](http://localhost:8463/studio). The preview host redirects to a normal editor workflow with a Red brick recipe wired to Lettering. **Run** makes the lettering on this device. It is also fine to work directly from the brick.
+From the repository root run `node scripts/studio-preview.mjs 8463`. These links open ordinary editor workflows on the local preview host.
+
+- [Brick and lettering](http://localhost:8463/studio) connects Red brick to Lettering. Select **Run** to make the lettering or open **Studio** on the brick.
+- [Daybreak](http://localhost:8463/draw-on) opens a stationery design with 14 pen and pencil marks. Select **Animate marks** on the right card, then **Play preview**.
+- [Draw from scratch](http://localhost:8463/draw) opens a blank Video input. Choose **Draw-on** and try **Sunrise** or **Blank page**.
 
 ### Lighting
 
@@ -38,6 +42,33 @@ Type a headline and an optional caption. **Next layout** samples new placements.
 - **Pen** uses a pressure model with the actual speed and shape of your stroke. Lift to see the finished width. The local backup keeps the resulting shape and width information and discards the original timing samples. Up to 48 freehand strokes can be edited as a group or undone from the end.
 - **Picture only** lets you annotate the original without typesetting. It retains the input shape up to 1440 pixels on the longer side.
 
+### Draw-on
+
+1. Select **Draw-on** on an empty Video input, or open **Studio → Draw-on** on a picture. Use **Animate marks** from Poster or on a poster card to carry the original pen widths, pencil texture and underline into the animation. The editor rebuilds the backing without the strokes so each mark appears only once. A flattened image alone has no editable stroke order.
+2. Pick an example, draw with **Pen** or choose **Load paths**. The five examples are original centerlines made for the editor. Choose **Move**, then drag a stroke or select its number. Adjust its width or ink, move it **Earlier** or **Later**, or remove it. **Undo** and **Redo** keep up to 20 drawing changes.
+3. Press **Play preview** or scrub through the reveal. Colored bars show the strokes in order. Gaps are time spent with the pen up. Compare **Even speed** with **Learned timing** at the same duration. **Next take** resamples the timing while preserving the vertices. **Duration** runs from 0.5 to 12 seconds in quarter seconds.
+4. The editor starts with full timing strength, 80% variation and 65% pen lifts. The shorter gaps keep dense marks moving. At four seconds the opening take, 53, gives even the shortest stroke of every example at least one frame. **Model timing** restores full strength, variation and lifts. A zero lift setting removes the pauses. The clock divides the selected duration among the strokes and gaps.
+5. **Save MP4** includes the backdrop. The silent H.264 movie runs at 24 fps, with the long edge between 768 and 1440 pixels. **Use video** fills an empty Video input. **Add video card** keeps the source and creates a separate snapshot. Use **Edit draw-on** to reopen a saved clip in the original workflow.
+
+The model learned how quickly people advanced along strokes and how long they paused between them from 324,232 timestamped [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) sketches comprising 885,969 training strokes. It sees the ordered geometry. It does not infer a person's identity, recover original drawing times from a photograph or generate drawings. A dot receives a short dwell. Single-point marks and long, detailed illustrations are editing conveniences outside the main evaluation. Detailed diagrams can acquire long pauses. Try decreasing **Pen lifts** or extending **Duration** when short strokes pass in a single frame.
+
+#### Exchanging strokes
+
+**Save paths** exports JSON. **Save SVG** exports a script-free animated drawing with the same JSON inside `<metadata id="nanoodle-paths">`. Both exports carry only the strokes and timing, excluding poster text, photos and paper color. Use a viewer that supports SVG animation or reopen either file with **Load paths**. A local workflow backup also keeps the backdrop and the editable card settings.
+
+For plain JSON, provide an ordered array of polylines. A stroke contains one to 1,024 pairs of x and y coordinates. The editor accepts one to 64 strokes. The following example draws a check and a dot.
+
+```json
+[
+  [[12, 46], [31, 67], [82, 18]],
+  [[86, 62]]
+]
+```
+
+The full `nanoodle-draw-on-v1` sheet stores `paths`, `viewBox`, `styles`, `timing` and `strokes`. A style has a six-digit hex color and a width in drawing units. An optional pen or pencil profile stores a width multiplier and opacity per segment. Each stroke clock has `start`, `end`, `dot` and ordered `keys` of absolute seconds paired with local distance fractions. Recorded keys survive a save and reload, including a comparison with even timing. Changing timing or geometry creates a new clock. Changing only the ink or backdrop preserves the original.
+
+Plain SVG imports support groups, transforms, lines, polylines, polygons, plain rectangles, circles, ellipses and single-contour paths in document order. Split compound paths first. Curves are sampled into straight segments once during import. Use stroke attributes directly. Stylesheets, inline CSS, external references, embedded pictures and scripts are unsupported. A fill becomes an outline. The loader reads coordinates from an inert document and never attaches imported elements to the editor.
+
 ### Camera
 
 Open **Studio → Camera** on an image or a new poster card. Choose a box, book or framed print, adjust the backdrop and edge, and set the turn, camera height, starting side and final distance. **Next take** or a take number selects a different learned pace and duration. Use the preview controls to play or scrub. **Save MP4** and **Add video card** use Nanoodle’s existing local H.264 encoder. The movie is silent, at 24 frames per second. Encoding needs a browser with H.264 WebCodecs support.
@@ -46,7 +77,7 @@ The clock was fit to camera pose timestamps, independently of the renderer. The 
 
 ## Workflows, editing and sharing
 
-Each result is a snapshot on an ordinary input card. Adding one leaves the original picture and wires alone. Connect the new card to any compatible input. Use **Edit lighting**, **Edit poster** or **Edit camera** on that card to change its settings against the current source. Choose **Update card** to keep its wires or add another variant. The earlier image must still be available on its source card. If it was a generated result, you may need to reopen that result first. Changing the source does not automatically rerender a snapshot.
+Each result is a snapshot on an ordinary input card. Adding one leaves the original picture and wires alone. Connect the new card to any compatible input. Use **Edit lighting**, **Edit poster**, **Edit draw-on** or **Edit camera** on that card to change its settings against the current source. Choose **Update card** to keep its wires or add another variant. Drawings started on a blank Video input are self-contained. For a picture-based project, keep the earlier image available on its source card. If it was a generated result, you may need to reopen that result first. Changing the source does not automatically rerender a snapshot.
 
 The editor’s local backup includes the PNG or MP4 and a small versioned `studio` object on the result node. This holds a source node ID, mode and settings. Replacing the media resets the settings. Sharing a workflow and exporting an app use Nanoodle’s existing input privacy rules. The private media, poster text, drawing and editing settings are omitted. A recipient supplies their own input. Standalone apps run the ordinary connected steps, without the studio or its weights. Always keep a local Save file for a project with large inputs.
 
@@ -54,8 +85,8 @@ The editor’s local backup includes the PNG or MP4 and a small versioned `studi
 
 The editor loads `studio.mjs` on demand. A module worker computes the full paired-map model with eight orientations. A small SIMD WebAssembly kernel can be rebuilt from `materials/conv.c` using `materials/build-kernel.sh`. A portable JavaScript implementation is available where SIMD is unavailable. The two kernels give identical map bytes on the test crop. Rendering a different material cancels unfinished work. The worker holds its parameter readers, one scratch space and a bounded result cache for the open tool. Closing it releases the worker.
 
-The study files keep the original float32 values. Material payloads and the optional kernel use base64 inside text files. The other six model packs are the original portable JSON files. The layout, ink, gesture and material readers come from their corresponding ParticleGAN studies. The adapters add browser controls and validation, expose convolution progress, isolate the timing reader for the new camera path and retain only the self-contained pen utilities. The editor uses its existing Righteous and Manrope fonts. [Sources, adaptations and reuse](credits.txt) and the [training library notice](ParticleGAN-MIT.txt) accompany the assets. Review permissions before publishing the research-derived packs.
+The study files keep the original float32 values. Material payloads and the optional kernel use base64 inside text files. The other seven model packs use the original portable JSON files. The adapters add browser controls and validation, expose convolution progress, isolate the timing reader for the new camera path and retain only the self-contained pen utilities. The drawing clock runs from the three unmodified study files in `drawon/`. The editor uses its existing Righteous and Manrope fonts. [Sources, adaptations and reuse](credits.txt) and the [training library notice](ParticleGAN-MIT.txt) accompany the assets. Review permissions before publishing the research-derived packs.
 
-Use Node for `node scripts/check-image-studio.mjs`. It verifies the eight pinned study outputs and the small transfer fixture from Nanoodle’s generated Red brick tile, both CPU paths, layout bounds, color and stroke variation, camera timing and share privacy. Other useful checks are `node scripts/check-texture-card.mjs`, `node scripts/check-i18n-coverage.mjs` and `node scripts/check-graph-persistence.mjs`.
+Run `node scripts/check-image-studio.mjs` to verify the nine pinned study outputs, the small transfer fixture from Nanoodle’s generated Red brick tile, both CPU paths, layout bounds, color and stroke variation, camera timing and share privacy. Run `node scripts/check-draw-on.mjs` for the drawn examples, Daybreak profiles, seeded timelines, fractional controls, exact imported clocks and invalid data checks. Other useful checks are `node scripts/check-texture-card.mjs`, `node scripts/check-i18n-coverage.mjs` and `node scripts/check-graph-persistence.mjs`.
 
-Run `node scripts/smoke-image-studio.mjs` with Playwright Core and Chromium available as external development tools. `PLAYWRIGHT_MODULE` may point to Playwright Core’s `index.mjs` and `NANOODLE_CHROMIUM` to an H.264-capable Chromium binary. Set `NANOODLE_SMOKE_ARTIFACTS` to keep screenshots, PNG, ZIP, local workflow backup, MP4 and downloaded standalone app. The smoke test blocks external requests.
+Run `node scripts/smoke-image-studio.mjs` with Playwright Core and Chromium available as external development tools. `PLAYWRIGHT_MODULE` may point to Playwright Core’s `index.mjs` and `NANOODLE_CHROMIUM` to an H.264-capable Chromium binary. Set `NANOODLE_SMOKE_ARTIFACTS` to keep screenshots, PNG, ZIP, local workflow backups, MP4s and downloaded standalone apps. Set `NANOODLE_DRAWON_IMPORT_DIR` to a directory with external `draw-on.json` and `draw-on.svg` exports for a two-way compatibility check. Without this setting the smoke test uses its own exports. The test blocks external requests.
