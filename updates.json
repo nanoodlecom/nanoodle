@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-27",
+    "kind": "feature",
+    "text": "The Texture maker draws straighter tiles and more lifelike brick, stone and wood. Press Texture on an Image input to choose from 24 new materials, or press Surprise me to explore about 1,000 more. Textures you saved before stay exactly as they were.",
+    "i18n": {
+      "es": "El Creador de texturas dibuja baldosas más rectas y ladrillo, piedra y madera más realistas. Pulsa Textura en una Entrada de imagen para elegir entre 24 materiales nuevos, o pulsa Sorpréndeme para explorar unos 1000 más. Las texturas que ya guardaste no cambian.",
+      "fr": "Le Créateur de textures dessine des carrelages plus droits et des briques, pierres et bois plus réalistes. Appuyez sur Texture dans une Entrée image pour choisir parmi 24 nouveaux matériaux, ou sur Surprenez-moi pour en explorer environ 1 000 autres. Vos textures déjà enregistrées ne changent pas.",
+      "de": "Die Textur-Werkstatt zeichnet geradere Fliesen und echter wirkende Ziegel, Steine und Hölzer. Tippe in einer Bildeingabe auf Textur, um eines von 24 neuen Materialien zu wählen, oder auf Überrasch mich, um rund 1.000 weitere zu entdecken. Deine gespeicherten Texturen bleiben genau, wie sie waren.",
+      "pt": "O Criador de texturas desenha azulejos mais retos e tijolo, pedra e madeira mais realistas. Toque em Textura em uma Entrada de imagem para escolher entre 24 materiais novos, ou em Me surpreenda para explorar cerca de 1.000 outros. As texturas que você já salvou continuam iguais.",
+      "ja": "「テクスチャ作成」のタイルがよりまっすぐに、れんが・石・木がより本物らしくなりました。画像入力で「テクスチャ」を押すと24種類の新しい素材から選べます。「おまかせ」を押すと、さらに約1,000種類を試せます。保存済みのテクスチャはそのまま変わりません。"
+    }
+  },
+  {
     "date": "2026-12-26",
     "text": "Which balloon gets away? Compare three videos, make it snow at a tram stop or play peekaboo with a fox. Five new gallery runs include the first attempts and fresh tests. You can also try eleven saved puzzles and tools without a key.",
     "examples": [
