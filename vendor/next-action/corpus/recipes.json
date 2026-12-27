@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "examples-gallery",
-  "exampleCount": 32,
+  "exampleCount": 24,
   "recipes": [
     {
       "id": "add-snow-to-a-clip",
@@ -71,27 +71,6 @@
       }
     },
     {
-      "id": "carve-a-pumpkin",
-      "slug": "carve-a-pumpkin",
-      "title": "Animate a pumpkin carving",
-      "sequence": [
-        "text",
-        "image",
-        "text",
-        "edit",
-        "text",
-        "edit",
-        "text",
-        "ivideo"
-      ],
-      "multiset": {
-        "text": 4,
-        "image": 1,
-        "edit": 2,
-        "ivideo": 1
-      }
-    },
-    {
       "id": "character-sprites",
       "slug": "character-sprites",
       "title": "Make a character parts sheet",
@@ -108,31 +87,6 @@
         "image": 1,
         "resize": 1,
         "edit": 1
-      }
-    },
-    {
-      "id": "composer-watches-your-film",
-      "slug": "composer-watches-your-film",
-      "title": "Score a scene two ways",
-      "sequence": [
-        "text",
-        "tvideo",
-        "vframes",
-        "text",
-        "llm",
-        "music",
-        "soundtrack",
-        "text",
-        "music",
-        "soundtrack"
-      ],
-      "multiset": {
-        "text": 3,
-        "tvideo": 1,
-        "vframes": 1,
-        "llm": 1,
-        "music": 2,
-        "soundtrack": 2
       }
     },
     {
@@ -207,21 +161,6 @@
       }
     },
     {
-      "id": "grok-heygen-minimax-video-arena",
-      "slug": "grok-heygen-minimax-video-arena",
-      "title": "Which balloon gets away?",
-      "sequence": [
-        "text",
-        "tvideo",
-        "tvideo",
-        "tvideo"
-      ],
-      "multiset": {
-        "text": 1,
-        "tvideo": 3
-      }
-    },
-    {
       "id": "idea-to-3d-model",
       "slug": "idea-to-3d-model",
       "title": "Turn an idea into a 3D model",
@@ -259,22 +198,6 @@
       }
     },
     {
-      "id": "image-model-arena",
-      "slug": "image-model-arena",
-      "title": "Spot the odd duck",
-      "sequence": [
-        "text",
-        "image",
-        "image",
-        "image",
-        "image"
-      ],
-      "multiset": {
-        "text": 1,
-        "image": 4
-      }
-    },
-    {
       "id": "mesh-diet",
       "slug": "mesh-diet",
       "title": "Simplify a 3D mesh",
@@ -290,28 +213,6 @@
         "vision": 1,
         "model3d": 2,
         "llm": 1
-      }
-    },
-    {
-      "id": "mix-the-references",
-      "slug": "mix-the-references",
-      "title": "Combine four visual references",
-      "sequence": [
-        "text",
-        "image",
-        "text",
-        "image",
-        "text",
-        "image",
-        "text",
-        "image",
-        "text",
-        "edit"
-      ],
-      "multiset": {
-        "text": 5,
-        "image": 4,
-        "edit": 1
       }
     },
     {
@@ -540,72 +441,6 @@
         "edit": 2,
         "llm": 2,
         "resize": 3
-      }
-    },
-    {
-      "id": "subject-anywhere",
-      "slug": "subject-anywhere",
-      "title": "Move a product to a new scene",
-      "sequence": [
-        "upload",
-        "text",
-        "text",
-        "vision",
-        "edit",
-        "join",
-        "edit",
-        "vision",
-        "join",
-        "llm"
-      ],
-      "multiset": {
-        "upload": 1,
-        "text": 2,
-        "vision": 2,
-        "edit": 2,
-        "join": 2,
-        "llm": 1
-      }
-    },
-    {
-      "id": "swap-the-character",
-      "slug": "swap-the-character",
-      "title": "Change the performer",
-      "sequence": [
-        "text",
-        "image",
-        "text",
-        "ivideo",
-        "text",
-        "image",
-        "vedit"
-      ],
-      "multiset": {
-        "text": 3,
-        "image": 2,
-        "ivideo": 1,
-        "vedit": 1
-      }
-    },
-    {
-      "id": "talking-photo",
-      "slug": "talking-photo",
-      "title": "Make a photo speak",
-      "sequence": [
-        "upload",
-        "text",
-        "tts",
-        "trim",
-        "lipsync",
-        "llm"
-      ],
-      "multiset": {
-        "upload": 1,
-        "text": 1,
-        "tts": 1,
-        "trim": 1,
-        "lipsync": 1,
-        "llm": 1
       }
     },
     {

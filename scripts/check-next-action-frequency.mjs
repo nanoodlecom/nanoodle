@@ -89,8 +89,9 @@ function toy(name, ok, detail) {
 {
   const history = Array(3).fill("add:text");
   const sketch = { numNodes: 3, nodeTypeCounts: { text: 3 } };
-  const [first, second] = recommendFrequency(tables, history, sketch);
-  assert(first.action === "add:image" && second.action === "add:text", "offer an image after three prompts");
+  const [first, second, third] = recommendFrequency(tables, history, sketch);
+  assert(first.action === "add:image" && second.action === "add:join" && third.action === "add:text",
+    "offer an image, joining the prompts, then another text input after three prompts");
   const fallback = recommendFrequency({ ...tables, repeatedStarts: undefined }, history, sketch);
   assert(fallback[0].action === "add:text", "old tables still use the last action");
   for (const other of [{ numNodes: 2, nodeTypeCounts: { text: 2 } }, { numNodes: 3, nodeTypeCounts: { text: 2, image: 1 } }]) {

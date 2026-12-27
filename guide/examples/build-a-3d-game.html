@@ -92,7 +92,7 @@ ok    play &quot;win&quot; (autopilot, 19 s, ended in scene won)
 
       <h2>How it works</h2>
       <p>Two Build 3D steps write the knight and the windmill as code, look at them from several sides and improve them. The Game step gets both models with their clips, builds the island around them and plays the game in the browser.</p>
-      <div class="callout"><p>Name the clips you want in the Build 3D text, such as idle, walk and attack. The Game step reads their names from the file and plays them. You can also connect a GLB of your own, animated or not. To change one model later, wire it into another Build 3D step and write only what should change.</p></div>
+      <div class="callout"><p>The saved knight has four animation clips called idle, walk, attack and cheer. The windmill has one called turn. Name the clips you want in the Build 3D text so the Game step can play them. To change one model later, wire it into another Build 3D step and write only what should change.</p></div>
 
 
       <details class="run-note"><summary>Starting text</summary><p><em>Knight</em></p><blockquote class="sample">A small, stout knight for an adventure game: round helmet with a red plume, blue cloak, round shield, short sword. Friendly, toy-like proportions. Clips: idle, walk, attack (plays once), cheer.</blockquote>
@@ -112,10 +112,10 @@ Five sacks win the game: the mill lights up and the knight cheers. Three hearts,
         </details>
       </details>
       <h2>Files and links</h2>
-      <p><a href="/examples/gallery/build-a-3d-game/workflow.json" download>Download workflow</a> · <a href="/examples/gallery/build-a-3d-game/graph.json" download>Original sampled graph</a> · <a href="/examples/gallery/build-a-3d-game/knight.glb" download>Download saved GLB</a></p>
+      <p><a href="/examples/gallery/build-a-3d-game/workflow.json" download>Download workflow</a> · <a href="/examples/gallery/build-a-3d-game/graph.json" download>Original sampled graph</a> · <a href="/examples/gallery/build-a-3d-game/knight.glb" download>Download knight GLB</a> · <a href="/examples/gallery/build-a-3d-game/windmill.glb" download>Download windmill GLB</a></p>
       <nav class="next" aria-label="Related guides">
         <a href="/guide/examples/">← All examples</a>
-        <a href="/guide/examples/composer-watches-your-film">Score a scene two ways</a>
+        <a href="/guide/examples/radio-play">Write a two-voice radio play</a>
         <a href="/guide/examples/idea-to-playable-game">Turn an idea into a game you can play →</a>
         <a href="/examples/gallery/#build-a-3d-game">Reviewed run</a>
       </nav>

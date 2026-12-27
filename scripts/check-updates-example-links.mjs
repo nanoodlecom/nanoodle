@@ -29,18 +29,27 @@ for (const s of samples) {
 for (const {sample, card} of archivedGallery) {
   const {slug} = sample;
   targets.set(slug, { title: card.title, kind: 'archive', slug });
+  if (reruns[slug]) targets.set(slug + '--previous', {
+    title: previous[slug].card.title, kind: 'archive', slug, fragment: 'previous',
+  });
   for (const a of sample.alternates || []) targets.set(slug + '--' + a.id, { title: a.title, kind: 'archive', slug });
 }
 // Exercise the actual hash handler for all saved bookmarks, including
 // variations that never appeared in Updates. Unknown hashes must stay put.
 const location = {};
+const redirects = [...gallery.matchAll(/<a class="archive-link" id="([^"]+)" href="([^"]+)"/g)]
+  .map(([, id, href]) => ({ id, getAttribute: name => name === 'href' ? href : null }));
 const { archived, revealFragment } = runInNewContext(
   galleryScript.slice(0, galleryScript.indexOf("addEventListener('hashchange'")) +
     '\n({ archived, revealFragment })',
-  { location, document: { getElementById: () => null } },
+  { location, document: {
+    getElementById: () => null,
+    querySelectorAll: selector => selector === 'a.archive-link' ? redirects : [],
+  } },
 );
 const retired = [...targets].filter(([, t]) => t.kind === 'archive').map(([id]) => id);
-assert.deepEqual([...archived].sort(), retired.sort(), 'gallery archive redirects changed');
+assert.equal(redirects.length, retired.length);
+assert.deepEqual([...archived.keys()].sort(), retired.sort(), 'gallery archive redirects changed');
 for (const id of [...targets.keys(), '%', 'missing', 'sing--missing', '']) {
   const redirects = [];
   location.hash = '#' + id;
@@ -48,7 +57,7 @@ for (const id of [...targets.keys(), '%', 'missing', 'sing--missing', '']) {
   revealFragment();
   const t = targets.get(id);
   const expected = t?.kind === 'archive'
-    ? ['/guide/examples/' + t.slug + '#' + (t.slug === id ? 'result' : id)] : [];
+    ? ['/guide/examples/' + t.slug + '#' + (t.fragment || (t.slug === id ? 'result' : id))] : [];
   assert.deepEqual(redirects, expected, 'unexpected redirect for #' + id);
 }
 const decode = v => v.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -69,9 +78,10 @@ updates.forEach((e, i) => {
     if (x.title !== t.title) errs.push(`${where}: ${x.id} title "${x.title}" ≠ gallery title "${t.title}"`);
     if (t.kind === 'archive') {
       const guide = read('guide/examples/' + t.slug + '.html');
-      const target = t.slug === x.id ? 'result' : x.id;
+      const target = t.fragment || (t.slug === x.id ? 'result' : x.id);
       if (!guide.includes('id="' + target + '"') ||
-          !decode(guide).includes(t.title) || gallery.includes('id="' + x.id + '"'))
+          !decode(guide).includes(t.title) || gallery.includes('<section id="' + x.id + '"') ||
+          gallery.includes('href="#' + x.id + '"'))
         errs.push(where + ': archived result ' + x.id + ' missing or still listed');
       continue;
     }

@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkPlayback } from './lib/recording-check.mjs';
-import { archivedGallery, samples } from './lib/workflow-catalog.mjs';
+import { archivedGallery, reruns, samples } from './lib/workflow-catalog.mjs';
 import { recordings, localPreviews, readCues } from './lib/recording-notes.mjs';
 import { site, serveExamples } from './lib/static-example-page.mjs';
 
@@ -245,7 +245,8 @@ try {
   // Unlisted recordings and variations keep the player and notes on the original guide.
   const unlisted = archivedGallery.map(({sample}) => '/guide/examples/' + sample.slug);
   const archived = await checkPages(390, unlisted, false);
-  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) => [sample, ...(sample.alternates || [])])
+  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) =>
+    [sample, ...(sample.alternates || []), ...(reruns[sample.slug] ? [reruns[sample.slug]] : [])])
     .flatMap(take => take.outputs)
     .filter(o => ['audio', 'video'].includes(o.kind)).map(o => gallery + o.src).sort());
   assert.deepEqual([...originals, ...archived, ...localPreviews.map(p => gallery + p.src)].sort(),

@@ -1,0 +1,98 @@
+{
+  "restore-the-photo": [
+    "remove print scratches",
+    "Can you clean the creases off my grandparents’ wedding picture?"
+  ],
+  "slice-3d": [
+    "pixelate GLB motion",
+    "Render my animated model as a retro walking sprite."
+  ],
+  "photo-to-editable-layers": [
+    "split image elements",
+    "Separate the foreground and scenery so I can reposition them."
+  ],
+  "mesh-diet": [
+    "reduce polygon count",
+    "I need a lighter low poly version of this photographed vase."
+  ],
+  "photo-to-game-ready-mesh": [
+    "reconstruct object GLB",
+    "Turn this single sneaker snapshot into a textured asset."
+  ],
+  "one-photo-whole-campaign": [
+    "multiple ad sizes",
+    "Use my shampoo packshot for social posts and a website banner."
+  ],
+  "edit-with-references": [
+    "virtual outfit preview",
+    "Show me wearing these clothes and glasses beside my dog."
+  ],
+  "storyboard-relay": [
+    "check panel continuity",
+    "Keep the props consistent between two consecutive comic panels."
+  ],
+  "tiny-world-film": [
+    "miniature animation foley",
+    "Animate a tabletop diorama with sounds matching the action."
+  ],
+  "character-sprites": [
+    "puppet body parts",
+    "Design a mascot with separate limbs for cutout animation."
+  ],
+  "photo-to-video": [
+    "fixed camera motion",
+    "Animate just the moving subject in a still landscape."
+  ],
+  "idea-to-3d-model": [
+    "text to GLB",
+    "I need a downloadable sculpt of a lamp I imagined."
+  ],
+  "blockout-to-shot": [
+    "animate rough geometry",
+    "Stage a leap with simple shapes before adding scenery and motion."
+  ],
+  "same-shot-three-looks": [
+    "illustration style comparison",
+    "Show my composition in three different art techniques side by side."
+  ],
+  "day-to-night": [
+    "lighting time lapse",
+    "Show the shadows changing as evening falls over a plaza."
+  ],
+  "bilingual-tea-poster": [
+    "Chinese English flyer",
+    "Announce our community fair in both English and Mandarin."
+  ],
+  "build-a-3d-game": [
+    "playable 3D prototype",
+    "Build and test a small game with animated 3D objects."
+  ],
+  "idea-to-playable-game": [
+    "automatic game playtesting",
+    "Turn my arcade concept into something I can play and debug."
+  ],
+  "stitched-holiday-cards": [
+    "winter fabric collage",
+    "Show a snowy town a week apart in patterned textiles."
+  ],
+  "add-snow-to-a-clip": [
+    "falling flakes effect",
+    "Give me matching versions of a scene with and without snowfall."
+  ],
+  "radio-play": [
+    "dramatic voice acting",
+    "Perform my mystery scene aloud with different voices for each role."
+  ],
+  "sketch-to-svg": [
+    "recolorable vector art",
+    "Make a decal I can resize and recolor by shape."
+  ],
+  "creator-ad": [
+    "spokesperson sales pitch",
+    "Film a virtual host promoting a new kitchen gadget."
+  ],
+  "one-prompt-looping-gif": [
+    "animated reaction sticker",
+    "Give me two repeating animations to compare the comic timing."
+  ]
+}

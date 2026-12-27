@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
-import { otherWorkflows } from './lib/workflow-catalog.mjs';
+import { galleryStarters, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
@@ -110,10 +110,12 @@ export function galleryRegressions(pins) {
     { slug: 'same-shot-three-looks', node: 'n2', type: 'image', model: 'meta/muse-image-2', size: '3:4' },
     { slug: 'same-shot-three-looks', node: 'n3', type: 'edit', model: 'meta/muse-image-2', size: '3:4' },
     { slug: 'same-shot-three-looks', node: 'n4', type: 'edit', model: 'meta/muse-image-2', size: '3:4' },
-    { slug: 'image-model-arena', node: 'n3', type: 'image', model: 'meta/muse-image-2', size: '1:1' },
-    { slug: 'image-model-arena', node: 'n4', type: 'image', model: 'blackforestlabs/flux-3.1/image', size: '1k' },
-    { slug: 'image-model-arena', node: 'n5', type: 'image', model: 'kwaivgi/kling-image-o3', size: '1k' },
-    { slug: 'image-model-arena', node: 'n6', type: 'image', model: 'recraft/v4.1/flash/v2/text-to-image', size: '1024x1024' },
+    // MCP still serves the workshop posters. The archived duck comparison
+    // has a different lineup checked offline in check-gallery-spend-edges.
+    { slug: 'MCP image-model-arena.json', node: 'n3', type: 'image', model: 'meta/muse-image/text-to-image', size: '1:1' },
+    { slug: 'MCP image-model-arena.json', node: 'n4', type: 'image', model: 'openai/gpt-image-2.5/flare/text-to-image', size: '1k' },
+    { slug: 'MCP image-model-arena.json', node: 'n5', type: 'image', model: 'xai/grok-imagine-image/v2.0/text-to-image', size: '1:1' },
+    { slug: 'MCP image-model-arena.json', node: 'n6', type: 'image', model: 'recraft-v4', size: '1024x1024' },
     { slug: 'MCP sing.json', type: 'music', model: 'mureka-ai/mureka-v9.5/generate-song', instrumental: false },
     { slug: 'MCP talking-avatar.json', type: 'tts', model: 'Minimax-Speech-2.8-HD', voice: 'Deep_Voice_Man' },
     { slug: 'MCP talking-avatar.json', type: 'lipsync', model: 'longcat-avatar-1.5', resolution: '480p' },
@@ -340,8 +342,11 @@ export async function main() {
   const starterPins = starterModels(JSON.parse(readFileSync(join(ROOT, 'noodle-graph.json'), 'utf8')), kinds);
   if (!starterPins.length) throw new Error('Homepage starter has no model pins; refusing to report success');
   const reviewedPins = [...galleryPins, ...pinnedModels(hosted, kinds)];
+  // A starter accepts a visitor's files. Audit its own calls and incoming
+  // media even when the recorded demo with the same slug uses other steps.
+  const starters = galleryStarters.map(({ slug, graph }) => ({ slug: 'Starter ' + slug, graph }));
   const more = [...otherWorkflows, ...tutorialWorkflows()];
-  const pins = [...starterPins, ...reviewedPins, ...pinnedModels(more, kinds)];
+  const pins = [...starterPins, ...reviewedPins, ...pinnedModels([...starters, ...more], kinds)];
   const catalogs = {};
   for (const kind of new Set(pins.map(p => p.kind))) {
     try {
@@ -353,7 +358,7 @@ export async function main() {
   }
   const issues = [...galleryRegressions(reviewedPins), ...auditPins(pins, catalogs, appRules(src))];
   for (const p of issues) console.error(`✗ ${p.slug}: ${p.type} node ${p.node} (${p.id || 'no model'}) — ${p.reason}`);
-  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${hosted.length + more.length} other workflows)`);
+  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${starters.length} gallery starters + ${hosted.length + more.length} other workflows)`);
   return issues.length ? 1 : 0;
 }
 

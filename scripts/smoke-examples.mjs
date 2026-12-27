@@ -9,11 +9,12 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
+import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery,
+  archiveBySlug, reruns, galleryStarters, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { alternateEdits } from './lib/gallery-editorial.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
-import { earlierGuides, earlierNotice, previousLibraryGuides } from './lib/earlier-guides.mjs';
+import { earlierGuides, earlierNotice, previousGallery, previousLibraryGuides } from './lib/earlier-guides.mjs';
 import { greetingTutorial, foxTutorial, writerTutorial, tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
@@ -31,21 +32,26 @@ const cards = parseExamples(read('../index.html')).map(copy => ({
 // Keep the full edit and preview checks on the old downloads as well.
 const unlisted = archivedGallery.map(({ sample, card }) => ({
   slug: sample.slug, file: 'gallery/' + sample.workflow, graph: json('gallery/' + sample.workflow),
-  href: '/#example=' + sample.slug, copy: card, sample,
+  href: '/#example=' + sample.slug, sample,
+  copy: { ...card, worked: libraryWorkflows.find(x => x.slug === sample.slug)?.copy.worked },
 }));
 const savedFiles = unlisted.flatMap(({ slug, file, copy, sample }) => {
-  const rows = [[file, copy], ['gallery/' + slug + '/graph.json', copy]];
+  const original = previousGallery.get(slug)?.copy || archiveBySlug.get(slug).card;
+  const rows = [[file, copy], ['gallery/' + slug + '/graph.json', original]];
   for (const alt of sample.alternates || []) {
-    const version = { ...copy, title: alt.title, edit: alternateEdits[alt.id] };
-    rows.push(['gallery/' + alt.workflow, version], ['gallery/' + alt.graph, version]);
+    const version = { ...archiveBySlug.get(slug).card, title: alt.title, edit: alternateEdits[alt.id],
+      thumb: 'examples/gallery/' + alt.preview };
+    const earlier = previousGallery.get(slug + '--' + alt.id)?.copy;
+    rows.push(['gallery/' + alt.workflow, version], ['gallery/' + alt.graph, earlier || version]);
   }
   return rows.map(([file, guide]) => {
     const graph = json(file);
     // A published MCP example can be the exact original gallery capture.
     const hosted = mcpWorkflows.find(x => x.slug === slug && JSON.stringify(graph) === JSON.stringify(x.graph));
-    // These two original captures use retired model IDs. Their public
+    // These original captures use retired model IDs. Their public
     // workflow downloads use replacements and must pass normal preflight.
     const retired = {
+      'gallery/image-model-arena/graph.json': ['n4', 'wavespeed-ai/krea-v2/turbo'],
       'gallery/product-photo-to-hero-ad/graph.json': ['clip', 'bytedance-seedance-v1.5-pro'],
       'gallery/talking-avatar/graph.json': ['n4', 'wavespeed-ai/longcat-avatar-1.5'],
     }[file];
@@ -106,15 +112,15 @@ const previousCatalogs = previousRoot
 const catalogsFor = x => x?.earlier ? previousCatalogs : catalogs;
 const released = previousRoot ? previousLibraryGuides(resolve(previousRoot)) : [];
 const previous = [...(oldRoot ? earlierGuides(resolve(oldRoot), cards) : []), ...released];
-const previousLinks = previous.filter(x => [
+const previousLinks = previous.filter(x => archiveBySlug.has(x.slug.split('--')[0]) || [
   'rewrite-check', 'luhn-check', 'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
   'braille-check', 'reframe-the-clip', 'one-photo-whole-campaign',
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...savedFiles, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
+const files = [...savedFiles, ...galleryStarters, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
-const links = [...savedFiles, ...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
+const links = [...savedFiles, ...galleryStarters, ...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
@@ -169,11 +175,14 @@ async function exercise(browser, width) {
       return route.fulfill({ path: file });
     });
     page = await context.newPage();
-    if (savedTab) await page.addInitScript(({ slug, graph }) => {
+    if (savedTab) await page.addInitScript(saved => {
       if (window !== top || location.pathname !== '/' || localStorage.noodle_workspaces) return;
-      const tab = { id: 'w1', name: 'My fox', example: slug };
-      localStorage.noodle_workspaces = JSON.stringify({ v: 1, active: tab.id, seq: 1, tabs: [tab] });
-      localStorage.noodle_graph = JSON.stringify(graph);
+      const tabs = saved.map(({ slug, graph }, i) => {
+        const id = 'w' + (i + 1);
+        localStorage.setItem(i ? 'noodle_ws_' + id : 'noodle_graph', JSON.stringify(graph));
+        return { id, name: 'My project ' + i, example: slug };
+      });
+      localStorage.noodle_workspaces = JSON.stringify({ v: 1, active: tabs[0].id, seq: tabs.length, tabs });
     }, savedTab);
     if (label === 'late-starter') await page.addInitScript(() => {
       // Reproduce the delayed font/ghost fit immediately after a file load.
@@ -280,6 +289,27 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const retired = unlisted.find(e => e.slug === x.slug);
+    const starter = x.file?.endsWith('/starter.json');
+    // Field notes and some older MCP files share a slug with a gallery
+    // example but have their own inputs and evidence.
+    const archived = retired && (x.earlier || /^(gallery|library)\//.test(x.file));
+    if (starter || archived) {
+      const identity = await page.evaluate(async ({ graph, slug, starter }) => {
+        const copy = exampleGuide?.copy;
+        const hash = await exampleDigest(JSON.stringify(graph));
+        const full = starter && await namedExample('#example=' + slug);
+        return {
+          exact: copy?.sourceKey === hash && currentExampleSource().source === hash,
+          slug: copy?.slug,
+          thumb: copy?.thumb,
+          portable: starter && copy?.kind === 'starter' && !copy.unlisted &&
+            full.copy?.slug === slug && await exampleDigest(full.json) !== hash,
+        };
+      }, { graph: x.graph, slug: x.slug, starter });
+      assert(identity.exact && identity.slug === x.slug, x.slug + ' wrong import identity');
+      if (starter) assert(identity.portable, x.slug + ' starter replaced the named example');
+      else assert.equal(identity.thumb, x.copy.thumb || retired.copy.thumb, x.slug + ' wrong archived preview');
+    }
     const related = x.copy.guide ? (retired || cards.find(c => c.slug === x.slug)).copy : x.copy;
     const issues = await page.evaluate(async ({ g, expired, title, first, also, worked, slug, previous, recipeRef, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
       const mistakes = [];
@@ -522,6 +552,20 @@ async function exercise(browser, width) {
       console.error(failures.at(-1));
       if (failures.length < 5) await capture();
     }
+    // These buttons belong to the recorded photo, including for library
+    // links whose former gallery card is no longer in the editor.
+    const photos = archived ? retired.sample.inputs.filter(i => i.src) : [];
+    if (photos.length) {
+      await page.locator('#egsample').click();
+      for (const { label, src } of photos) {
+        const input = x.graph.nodes.find(n => n.type === 'upload' && n.name === label);
+        const path = 'examples/gallery/' + src;
+        assert.equal(await page.evaluate(id => byId(id).fields.image, input.id), path);
+        const preview = page.locator('[data-id="' + input.id + '"] [data-uprev] img');
+        assert.equal(await preview.evaluate(async img => { await img.decode(); return img.src; }), origin + '/' + path);
+      }
+      assert.equal(await page.locator('#egready').innerText(), 'Sample ready');
+    }
   }
 
   async function checkUpdates() {
@@ -760,18 +804,25 @@ async function exercise(browser, width) {
     // contain the visitor's edits. Restore its outline without fetching a preset.
     if (group !== 'files') {
       label = 'reopen-unlisted-tab';
-      const { slug, copy, graph } = unlisted.find(x => x.slug === 'orbit-the-character');
-      const edited = structuredClone(graph);
-      const name = 'My ink fox';
-      edited.nodes.find(n => n.id === copy.first).name = name;
+      const tabs = unlisted.map(({ slug, graph, copy }, i) => {
+        const edited = structuredClone(graph);
+        edited.nodes.find(n => n.id === copy.first).name = 'My edited input ' + i;
+        return { slug, graph: edited };
+      });
       const before = requests.length;
-      await fresh('/', null, null, catalogs, { slug, graph: edited });
-      assert.equal(await page.locator('#egtitle').textContent(), copy.title);
-      assert.equal(await page.evaluate(id => byId(id).name, copy.first), name);
-      assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), 1);
+      await fresh('/', null, null, catalogs, tabs);
+      assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), tabs.length);
+      for (const [i, { slug, copy, sample }] of unlisted.entries()) {
+        label = 'reopen-' + slug;
+        if (i) await page.evaluate(id => switchWorkspace(id), 'w' + (i + 1));
+        assert.equal(await page.locator('#egtitle').textContent(), copy.title);
+        assert.equal(await page.evaluate(id => byId(id).name, copy.first), 'My edited input ' + i);
+        assert.equal(await page.evaluate(() => currentExampleSource().source), slug);
+        assert.equal(await page.locator('#egsample').isVisible(), sample.inputs.some(input => input.src));
+        const input = await inspectNode(page, copy.first);
+        assert((await input.innerText()).includes(copy.edit), slug + ' archived tab lost its edit hint');
+      }
       assert(!requests.slice(before).some(path => path.endsWith('.json')), 'restoring a tab fetched another graph');
-      const input = await inspectNode(page, copy.first);
-      assert((await input.innerText()).includes(copy.edit), 'archived tab lost its original edit hint');
     }
     // Older bookmarks, portable links and local files still open with the
     // archived walkthrough. They should never reappear on the example shelf.
@@ -783,6 +834,11 @@ async function exercise(browser, width) {
       assert.equal(await page.evaluate(id => EXAMPLES.some(e => e.slug === id), slug), false);
       const guide = origin + '/guide/examples/' + slug;
       await page.route(guide, route => route.fulfill({ path: resolve(base, 'guide/examples/' + slug + '.html') }));
+      if (reruns[slug]) {
+        await page.goto(origin + '/examples/gallery/#' + slug + '--previous', { waitUntil: 'commit' });
+        await page.waitForURL(guide + '#previous');
+        assert(await page.locator('details#previous').evaluate(d => d.open), slug + ' earlier result stayed hidden');
+      }
       for (const alt of sample.alternates || []) {
         const id = slug + '--' + alt.id;
         await page.goto(origin + '/examples/gallery/#' + id, { waitUntil: 'commit' });
@@ -792,7 +848,7 @@ async function exercise(browser, width) {
       await page.goto(origin + '/examples/gallery/#' + slug, { waitUntil: 'commit' });
       await page.waitForURL(guide + '#result');
       assert(await page.locator('#result').isVisible());
-      for (const output of sample.outputs) {
+      for (const output of [...sample.outputs, ...(reruns[slug]?.outputs || [])]) {
         assert(await page.locator('a[download][href="/examples/gallery/' + output.src + '"]').count(), output.src);
       }
       await page.locator('a.primary').click();
@@ -814,7 +870,7 @@ async function exercise(browser, width) {
         await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
       }
       await inspect(x);
-      if (x.earlier || x.kind === 'mcp' || x.kind === 'unlisted') {
+      if (x.earlier || x.kind === 'mcp' || archiveBySlug.has(x.slug) || x.file?.endsWith('/starter.json')) {
         // Wording alone must never let someone's edited file borrow a guide.
         const changed = x.kind === 'mcp' ? json(x.file) : structuredClone(x.graph);
         changed.nodes[0].x = (changed.nodes[0].x ?? 0) + 1;

@@ -2,10 +2,10 @@
 // Browse the generated examples under the production content policies.
 // Local fixture requests only. Test the optional search and the static fallback.
 import assert from 'node:assert/strict';
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { samples, articles, posts, libraryWorkflows, beforeRunning, json } from './lib/workflow-catalog.mjs';
+import { samples, articles, posts, libraryWorkflows, galleryStarters, beforeRunning, json } from './lib/workflow-catalog.mjs';
 
 import { base, site, serveExamples } from './lib/static-example-page.mjs';
 import { PAGES } from './gen-lang-pages.mjs';
@@ -17,6 +17,26 @@ const guides = readdirSync(resolve(base, 'guide')).filter(f => f.endsWith('.html
   .map(f => '/guide/' + (f === 'index.html' ? '' : f.slice(0, -5)));
 const projects = [...samples.map(s => s.slug), 'iron-verdict'];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
+
+async function checkLayerDownload(page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#download-layers').click(),
+  ]);
+  assert.equal(download.suggestedFilename(), 'statue-layers.svg');
+  const svg = readFileSync(await download.path(), 'utf8');
+  assert(svg.includes('viewBox="0 0 720 1440"'));
+  const matches = [...svg.matchAll(/<g id="([^"]+)" inkscape:groupmode="layer"[^>]*><image x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"[^>]* xlink:href="data:image\/png;base64,([^"]+)"\/><\/g>/g)];
+  assert.deepEqual(matches.map(m => m[1]), ['base-plate', 'layer-background', 'layer-bust', 'layer-pedestal']);
+  assert.deepEqual(matches.map(m => m.slice(2, 6).map(Number)), [
+    [0, 0, 720, 1440], [0, 0, 720, 1359], [0, 85, 720, 1269], [77, 1310, 568, 130],
+  ]);
+  for (const m of matches) {
+    const png = readFileSync(resolve(base, 'examples/gallery/photo-to-editable-layers', m[1] + '.png'));
+    assert(png.equals(Buffer.from(m[6], 'base64')), 'Changed PNG for ' + m[1]);
+  }
+  await download.delete();
+}
 
 async function browse(width, scripts) {
   const failures = [];
@@ -624,13 +644,47 @@ async function browse(width, scripts) {
       assert(await moved(), 'ArrowRight should scroll the focused table');
     }
     await visit('/examples/gallery/');
-    await page.locator('summary').first().click();
+    assert.equal(await visible('.archive-link'), 0);
+    if (!scripts) {
+      await visit('/examples/gallery/#image-model-arena--previous');
+      assert.equal(await visible('.archive-link'), 1);
+      await page.locator('a.archive-link:visible').click();
+      await page.waitForURL(site + '/guide/examples/image-model-arena#previous');
+      await visit('/examples/gallery/');
+    }
+    await page.locator('.hero a[href="#workflow-index"]').click();
     assert.equal(await visible('.directory-list li'), samples.length);
+    assert.equal(await visible('.task-starter .starter-open'), galleryStarters.length);
+    assert.equal(await page.locator('.directory-tools').isVisible(), scripts);
+    assert.equal(await page.locator('#download-layers').isVisible(), scripts);
+    assert.equal(await page.locator('#photo-to-editable-layers a[download][href$="/layers.json"]').count(), 1);
     if (scripts) {
+      await page.locator('#workflow-input').selectOption('video');
+      assert.equal(await visible('section.sample'), 2);
+      await page.locator('#workflow-search').fill('sound effects');
+      assert.equal(await visible('.directory-list li'), 1);
+      const filtered = new URL(page.url());
+      assert.deepEqual(Object.fromEntries(filtered.searchParams), { q: 'sound effects', from: 'video' });
+      assert.equal(filtered.hash, '#workflow-index');
+      await page.reload({ waitUntil: 'load' });
+      assert.equal(await page.locator('#workflow-input').inputValue(), 'video');
+      assert.equal(await page.locator('#workflow-search').inputValue(), 'sound effects');
+      assert.equal(await page.locator('section.sample:visible').getAttribute('id'), 'tiny-world-film');
+      await page.locator('.directory-list li:visible a').press('Enter');
+      await page.waitForFunction(() => document.activeElement.id === 'tiny-world-film');
+      await page.locator('#tiny-world-film .back-link').click();
+      await page.locator('#workflow-clear').click();
+      assert.equal(await visible('section.sample'), samples.length);
+      assert.equal(await page.locator('#workflow-input').inputValue(), '');
+      assert.equal(await page.locator('#workflow-search').inputValue(), '');
+      assert.equal(new URL(page.url()).search, '');
+      if (width === 1440) await checkLayerDownload(page);
       await page.locator('#workflow-search').fill('mesh diet');
       assert.equal(await visible('.directory-list li'), 1);
       await page.locator('#workflow-type').selectOption('audio');
       assert.equal(await visible('.directory-list li'), 0);
+      assert.equal(await visible('section.sample'), 0);
+      assert.match(await page.locator('.directory-status').textContent(), /No matching workflows/);
       await page.locator('#workflow-type').selectOption('model3d');
       await page.locator('.directory-list a[href="#mesh-diet"]').click();
       await page.waitForFunction(() => document.activeElement.id === 'mesh-diet');
@@ -642,23 +696,29 @@ async function browse(width, scripts) {
         images.length > 0 && images.every(img => img.getAttribute('src') === img.dataset.stillSrc)), true);
       await fit();
     }
-    // A visitor coming from the gallery should be able to start with a
-    // high-scoring example. The static page still lists every saved result.
-    await page.locator('a[href="/examples/gallery/ranking/?order=desc"]').click();
-    await page.waitForURL(site + '/examples/gallery/ranking/?order=desc');
+    // The gallery opens with the most useful tasks first. Static pages retain every active result.
+    const rankings = '/examples/gallery/ranking/?sort=utility&order=desc';
+    await page.locator('a[href="' + rankings + '"]').click();
+    await page.waitForURL(site + rankings);
     const ranked = page.locator('#examples > li');
     assert.equal(await ranked.count(), samples.length);
     assert.equal(await page.locator('#tools').isVisible(), scripts);
     await fit();
     if (scripts) {
-      const scores = await ranked.evaluateAll(rows => rows.map(r => Number(r.dataset.score)));
-      assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+      assert.equal(await page.locator('#metric').inputValue(), 'utility');
+      const scores = await ranked.evaluateAll(rows => rows.map(r => [r.querySelectorAll('meter')[1].value, +r.dataset.rank]));
+      assert.deepEqual(scores, [...scores].sort((a, b) => b[0] - a[0] || b[1] - a[1]));
+      assert(await ranked.first().locator('.sample-title').isVisible());
       await page.locator('#query').fill('wind-up robot');
       assert.equal(await ranked.count(), 1);
       await page.locator('#blockout-to-shot a[href="/examples/gallery/#blockout-to-shot"]').click();
       await page.waitForFunction(() => document.activeElement.id === 'blockout-to-shot');
       await fit();
     }
+    await page.goto(site + rankings + '#image-model-arena', { waitUntil: 'commit' });
+    if (!scripts) await page.locator('#image-model-arena.archived-result').click();
+    await page.waitForURL(site + '/guide/examples/image-model-arena#result');
+    assert(await page.locator('#result').isVisible());
     console.log(`${width}px: ${scripts ? guides.length + projects.length + ' guides, both searches and saved alternatives' : 'directories, gallery, first project and table without JavaScript'} passed`);
   } catch (e) {
     if (artifacts) {

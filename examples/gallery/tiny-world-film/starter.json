@@ -1,0 +1,79 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Add sound effects to a silent clip\n\nUse a five-second silent video to time sound effects to the action.\n\nWatch one movement and listen for its sound. Check for a delay, unwanted music or an abrupt ending.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "silent",
+      "type": "vupload",
+      "name": "Silent clip",
+      "x": 405,
+      "y": 40,
+      "w": 270,
+      "fields": {
+        "video": ""
+      }
+    },
+    {
+      "id": "cues",
+      "type": "text",
+      "name": "Sound cues",
+      "x": 40,
+      "y": 495,
+      "w": 320,
+      "fields": {
+        "text": "Match natural sound effects to the visible movements. Let each sound fade as the action stops. No voices or music."
+      },
+      "sizes": {
+        "text": 124
+      }
+    },
+    {
+      "id": "n5",
+      "type": "vedit",
+      "name": "Clip with sound effects",
+      "x": 775,
+      "y": 360,
+      "w": 320,
+      "fields": {
+        "model": "mirelo-ai/sfx1.6/video-to-video",
+        "prompt": "",
+        "duration": "5"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "silent",
+        "port": "video"
+      },
+      "to": {
+        "node": "n5",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "cues",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    }
+  ]
+}
