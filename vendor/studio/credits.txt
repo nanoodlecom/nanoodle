@@ -22,6 +22,52 @@ are estimates. The original sources, contributors and asset URLs are
 listed in Nanoodle's Texture maker inventory.
 https://github.com/nanoodlecom/nanoodle/blob/e44b95d4ea23914708325c53e79208098e1eb1cc/vendor/texture/SOURCES.json
 
+Measured lighting environments
+
+Poly Haven HDRIs, CC0 1.0. The studio includes derived directional
+lighting tables for 18 panoramas. It normalizes diffuse illumination
+and filters reflections by roughness. The runtime uses a local copy.
+https://polyhaven.com/license
+https://polyhaven.com/our-api
+https://github.com/Poly-Haven/Public-API/blob/master/ToS.md
+
+Mutianyu · Greg Zaal
+https://polyhaven.com/a/mutianyu
+Rostock Arches · Greg Zaal
+https://polyhaven.com/a/rostock_arches
+Interior Construction · Sergej Majboroda
+https://polyhaven.com/a/interior_construction
+De Balie · Greg Zaal
+https://polyhaven.com/a/de_balie
+Mirrored Hall · Grzegorz Wronkowski
+https://polyhaven.com/a/mirrored_hall
+Warm Restaurant · Greg Zaal, Jarod Guest
+https://polyhaven.com/a/warm_restaurant
+Thatch Chapel · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/thatch_chapel
+TV Studio · Sergej Majboroda
+https://polyhaven.com/a/tv_studio
+Industrial Wooden Attic · Grzegorz Wronkowski
+https://polyhaven.com/a/industrial_wooden_attic
+Leibstadt · Adrian Kubasa
+https://polyhaven.com/a/leibstadt
+Forest Grove · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/forest_grove
+Citrus Orchard · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/citrus_orchard
+Zwartkops Pit · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/zwartkops_pit
+Hamburg Canal · Greg Zaal
+https://polyhaven.com/a/hamburg_canal
+Freight Station · Sergej Majboroda
+https://polyhaven.com/a/freight_station
+Rooftop Day · Greg Zaal
+https://polyhaven.com/a/rooftop_day
+Hilltop Construction · Greg Zaal
+https://polyhaven.com/a/hilltop_construction
+Hochsal Field · Adrian Kubasa
+https://polyhaven.com/a/hochsal_field
+
 Poster composition, reformatting and colors
 
 Kota Yamaguchi, CyberAgent, CanvasVAE: Learning to Generate Vector Graphic

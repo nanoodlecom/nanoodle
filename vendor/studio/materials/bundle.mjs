@@ -47,12 +47,12 @@ async function encoded(canvas, image) {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-export async function mapZip({ maps, source, settings }) {
+export async function mapZip({ maps, source, settings, rooms }) {
   const { width, height, finish } = maps;
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   const files = [["base-color.png", await encoded(canvas, source)]];
   for (const [view, file] of [["normal", "normal-gl.png"], ["roughness", "roughness.png"], ["lit", "lit.png"]]) {
-    const image = new ImageData(pixels(maps, view, settings), width, height);
+    const image = new ImageData(pixels(maps, view, settings, rooms), width, height);
     files.push([file, await encoded(canvas, image)]);
   }
   const manifest = {
@@ -65,6 +65,14 @@ export async function mapZip({ maps, source, settings }) {
     notes:"These maps are estimates from color. The preview uses the edited maps under a single light.",
     training:"Paired CC0 surfaces from Poly Haven (https://polyhaven.com/) and ambientCG (https://ambientcg.com/)."
   };
+  const room = rooms?.presets.find(r => r.id === settings.room);
+  if (room) {
+    const { id, name, author, url, sha256, fill } = room;
+    manifest.room = { id, name, author, url, sourceSHA256:sha256, provider:"Poly Haven", license:"CC0-1.0",
+      responseVersion:1, horizontalOppositeFill:fill };
+    manifest.notes = "Maps estimated from color. The lit preview blends a measured environment with the single light. " +
+      "Azimuth, elevation and roll use degrees. Mix ranges from zero to one. Exposure uses stops.";
+  }
   files.push(["maps.json", utf8(JSON.stringify(manifest, null, 2) + "\n")]);
   return pack(files);
 }

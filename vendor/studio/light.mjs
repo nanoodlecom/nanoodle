@@ -1,5 +1,6 @@
 import { clamp, drag, element, fitCanvas, numeric, oneOf, position, resource, size } from "./ui.mjs";
 import { adjusted, cropMaps, inputFor, pixels } from "./materials/maps.mjs";
+import { environments, roomControls, roomSettings } from "./rooms.mjs";
 
 const families = ["asphalt", "bark", "brick", "concrete", "fabric", "foliage", "gravel", "ground",
   "leather", "marble", "metal", "paving", "plaster", "plastic", "rock", "roofing", "snow", "tiles", "wood"];
@@ -19,7 +20,7 @@ export function shelfFamily(recipe) {
   })[recipe.a] || "";
 }
 
-export function settings(data, references) {
+export function settings(data, references, rooms) {
   const p = data || {};
   const family = oneOf(p.family, ["", ...families]);
   const names = references.filter(item => !family || family === item.family).map(item => item.name);
@@ -27,16 +28,16 @@ export function settings(data, references) {
     model: oneOf(p.model, ["model", "relief"]),
     family, style: oneOf(p.style, ["default", "nearest", "family", ...names]),
     size: oneOf(p.size, [256, 512]), view: oneOf(p.view, Object.keys(views)),
-    azimuth: numeric(p.azimuth, 0, 360, 140), elevation: numeric(p.elevation, 5, 90, 36),
+    ...roomSettings(p, rooms),
     depth: numeric(p.depth, 0, 300, 100), matte: numeric(p.matte, -80, 80, 0),
   };
 }
 
 export async function mount({ t, picture, texture, previous, canvas, stage, strip, hint, download, addMaps, field, row,
   note, button, signal, show, remember }) {
-  const { references } = await resource("./materials/model/finishes.json");
+  const [{ references }, rooms] = await Promise.all([resource("./materials/model/finishes.json"), environments()]);
   signal.throwIfAborted();
-  const p = settings(previous || { family:shelfFamily(texture) }, references);
+  const p = settings(previous || { family:shelfFamily(texture) }, references, rooms);
   let source, raw, maps, worker, key, lastFrame, timer, busy = false;
   const cache = new Map();
   const dots = new Map();
@@ -96,22 +97,23 @@ export async function mount({ t, picture, texture, previous, canvas, stage, stri
   choices();
   row(family.label, finish.label);
   const reference = note("");
-  const slider = (key, name, min, max, unit, remap = false) => {
-    const control = field(key, name, { type: "range", value: p[key], min, max, unit }, value => {
+  const setup = roomControls({ p, library:rooms, t, field, row, note, changed() {
+    p.view = "lit";
+    update();
+  } });
+  const {direction, height} = setup;
+  const slider = (key, name, min, max) =>
+    field(key, name, { type: "range", value: p[key], min, max, unit:"%" }, value => {
       p[key] = value;
-      if (!remap) p.view = "lit";
-      update(remap);
+      update(true);
     });
-    row(control.label);
-    return control;
-  };
-  const direction = slider("azimuth", "Light direction", 0, 360, "°");
-  const height = slider("elevation", "Light height", 5, 90, "°");
-  const depth = slider("depth", "Depth", 0, 300, "%", true);
-  const matte = slider("matte", "Roughness shift", -80, 80, "%", true);
+  const depth = slider("depth", "Depth", 0, 300);
+  const matte = slider("matte", "Roughness shift", -80, 80);
+  row(depth.label, matte.label);
   const reset = button("Reset sliders", () => {
     const defaults = settings(null, references);
-    for (const [name, input] of Object.entries({ azimuth: direction, elevation: height, depth, matte }))
+    setup.reset();
+    for (const [name, input] of Object.entries({ depth, matte }))
       input.set(p[name] = defaults[name]);
     update(true);
   });
@@ -127,7 +129,7 @@ export async function mount({ t, picture, texture, previous, canvas, stage, stri
   const bundle = button("Save map set (.zip)", async () => {
     if (!maps) return;
     bundle.disabled = true;
-    const snapshot = { maps, settings:{...p}, source };
+    const snapshot = { maps, settings:{...p}, source, rooms };
     try {
       const { mapZip } = await import("./materials/bundle.mjs");
       const data = await mapZip(snapshot);
@@ -182,7 +184,7 @@ export async function mount({ t, picture, texture, previous, canvas, stage, stri
     const sample = element("canvas");
     const sampleCtx = fitCanvas(sample, width, height);
     for (const [name, { thumb }] of dots) {
-      const data = new ImageData(pixels(maps, name, p), width, height);
+      const data = new ImageData(pixels(maps, name, p, rooms), width, height);
       if (name === p.view && !original) ctx.putImageData(data, 0, 0);
       sampleCtx.putImageData(data, 0, 0);
       const g = thumb.getContext("2d");

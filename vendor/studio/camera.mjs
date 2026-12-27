@@ -1,6 +1,7 @@
 import { Dense } from "./core/reader.mjs";
 import { element, fitCanvas, resource, size } from "./ui.mjs";
 import { settings, setup, makePainter } from "./shot.mjs";
+import { environments, roomControls } from "./rooms.mjs";
 
 let timing;
 async function localVideo(url, signal) {
@@ -20,9 +21,10 @@ async function localVideo(url, signal) {
 
 export async function mount({ t, picture, previous, canvas, strip, hint, field, row, media, note,
   button, signal, show, remember }) {
-  timing ??= new Dense(await resource("./timing/model.json"));
+  const [model, rooms] = await Promise.all([resource("./timing/model.json"), environments()]);
+  timing ??= new Dense(model);
   signal.throwIfAborted();
-  const p = settings(previous);
+  const p = settings(previous, rooms);
   let started, playing = false, frame, hold = 0, shot, draw;
   const tick = element("input");
   tick.type = "range";
@@ -66,6 +68,7 @@ export async function mount({ t, picture, previous, canvas, strip, hint, field, 
     field(key, name, { type:"color", value:p[key] }, v => { p[key] = v; refresh(); }).label;
   row(select("object","Product",[["box","Box"],["book","Book"],["frame","Framed print"]]),
     select("format","Format",[["square","Square"],["wide","Wide · 16:9"],["tall","Story · 9:16"]]));
+  roomControls({ p, library:rooms, camera:true, t, field, row, note, changed:refresh });
   row(select("role","Pace",[["settle","Ease out"],["glide","Steady glide"],["pickup","Pick up speed"]]),
     select("from","Start from",[["left","Left"],["right","Right"]]));
   const take = field("row","Take",{ type:"number", value:p.row + 1, min:1, max:512 }, v => {
@@ -78,8 +81,7 @@ export async function mount({ t, picture, previous, canvas, strip, hint, field, 
     refresh();
   });
   row(take.label, next);
-  row(range("turn", "Turn", 12, 55));
-  row(range("pitch", "Camera height", 5, 24));
+  row(range("turn", "Turn", 12, 55), range("pitch", "Camera height", 5, 24));
   row(range("dolly", "Final distance", 80, 120, "%"));
   row(tint("paper", "Backdrop"), tint("edge", "Edge color"));
   note("Each take sets the pace and duration of the same camera move.");
@@ -96,7 +98,7 @@ export async function mount({ t, picture, previous, canvas, strip, hint, field, 
     play.disabled = tick.disabled = false;
     // Render each preview from the same 3D camera as the movie, at half size.
     fitCanvas(canvas, shot.width / 2, shot.height / 2);
-    draw = makePainter(shot, picture, canvas);
+    draw = makePainter(shot, picture, canvas, rooms);
     seek(hold);
     remember({ ...p });
     const label = t("Product shot");
@@ -113,12 +115,12 @@ export async function mount({ t, picture, previous, canvas, strip, hint, field, 
       const dimensions = { width, height, seconds, fps };
       await engine.animationReady(dimensions);
       signal.throwIfAborted();
-      const paint = makePainter(selected, picture);
+      const paint = makePainter(selected, picture, selected, rooms);
       const count = Math.round(seconds * fps);
       const video = await engine.animateFrames(dimensions, (ctx, phase) =>
         paint(ctx, Math.min(1, phase * count / (count-1))), {
           mp4, signal, progress, pictures:[picture],
-          recipe:{ studio:"shot-v1", settings:selected.p, timing:selected.timing }
+          recipe:{ studio:"shot-v2", settings:selected.p, timing:selected.timing }
         });
       return localVideo(video, signal);
     } });

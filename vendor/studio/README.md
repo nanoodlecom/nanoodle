@@ -19,6 +19,16 @@ Use OpenGL tangent normals with green pointing up. Read both normal and roughnes
 
 Both models learned from published, co-registered material maps on 570 training surfaces. The 271 named finishes have usable training information for both maps. Color alone cannot determine a physical surface. The default favors lower directional error. On 54 independently reserved surfaces, **Stronger relief** brought mean tilt closer to the reference (7.37° compared with 7.54°, versus 2.12° for Subtle). Its mean normal error increased from 7.80° to 10.50°. A strong gain adjustment also performed competitively. Use stronger relief as an artistic option, particularly on an evenly lit repeating tile.
 
+### Measured environments
+
+The **Environment** menu in Lighting and Camera offers 18 measured [Poly Haven](https://polyhaven.com/) panoramas in addition to the original light. Try **De Balie** for an amber interior, **Hamburg Canal** for cool skylight, **Hochsal Field** for direct sun or **Rostock Arches** for soft fill. The percentage compares the two sides of a rotating vertical patch. The small strip shows its measured color and brightness around the horizon, centered on its brightest heading.
+
+The preview uses the whole sphere of light. Light direction and height aim the strongest measured diffuse direction. **Room rotation** turns the rest of the environment around it. **Room mix** blends with the previous single light or product studio. **Exposure** adjusts the displayed intensity in stops. Select a different room without recomputing the maps or changing the camera path. **Save map set (.zip)** records the settings, source URL and HDR digest. Edits to lighting leave the normal and roughness files intact.
+
+Each small table in `lightrooms/rooms.json` encodes diffuse light and three filtered reflections from one 1K linear HDR panorama. The directional response uses a 4% dielectric share and approximate gamma of two. In the product shot the print, sides and top sample the room in fixed world directions. The reflection follows the camera. Contact shadows and background gradients are still drawn by the scene. The preview cannot restore clipped illumination or remove light already in the source.
+
+The 193,235-byte lighting pack works entirely from local measurements. There is no learned lighting model. Compared with direct 1K integration on six scenes reserved for an accuracy check, the compact sampler averaged 0.00447 absolute error in peak-normalized linear diffuse RGB over 128 sphere directions. This measures compression accuracy. The presets represent those specific places. [Lighting credits](lightrooms/CREDITS.md) lists every source and author.
+
 ### Poster
 
 Type a headline and an optional caption. **Next layout** samples new placements. The square comes from the composition model. Portrait, story and wide formats use a second model that reformats the square proposal. The editor checks glyph widths and spacing, then offers editable paper, title and caption colors. **Try new inks** samples a pair with a contrast check and a high-contrast fallback. Review the final placement and colors, especially after manual adjustments.

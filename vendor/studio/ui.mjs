@@ -81,7 +81,7 @@ export function panelTools(panel, t) {
     panel.append(text);
     return text;
   };
-  const field = (key, name, { type = "text", options, value, min = 0, max = 100, unit = "", length, rows }, change) => {
+  const field = (key, name, { type = "text", options, value, min = 0, max = 100, step = 1, unit = "", length, rows }, change) => {
     const label = el("label", "is-field");
     const text = el("span", "is-label", t(name));
     const control = el(options ? "select" : rows ? "textarea" : "input");
@@ -97,6 +97,7 @@ export function panelTools(panel, t) {
     if (number) {
       control.min = min;
       control.max = max;
+      control.step = step;
       if (type === "range") text.append(display);
     }
     const set = v => {
@@ -107,7 +108,8 @@ export function panelTools(panel, t) {
     control.addEventListener(options || type === "number" ? "change" : "input", () => {
       let v = control.value;
       if (number) {
-        v = numeric(control.valueAsNumber, min, max, value);
+        const q = control.valueAsNumber;
+        v = Number.isFinite(q) ? clamp(Number((Math.round(q / step) * step).toFixed(5)), min, max) : value;
         set(v);
       }
       change(v);

@@ -2,7 +2,7 @@
    geometry as Texture maker. The output canvas itself is the export preview. */
 #image-studio {
   width: min(61rem, calc(100% - 2rem));
-  height: min(40rem, calc(100dvh - 2rem));
+  height: min(47rem, calc(100dvh - 2rem));
   max-width: 100%; max-height: 100%; padding: 0; overflow: hidden;
   color: var(--ink); background: var(--panel); border: 1px solid var(--line);
   border-radius: .85rem; box-shadow: 0 30px 90px #000a;
@@ -102,6 +102,8 @@
 #image-studio .is-note:empty { display: none; }
 #image-studio .is-hint { text-align: center; min-height: 1.1em; }
 #image-studio .is-note a { color: inherit; text-underline-offset: .13em; }
+#image-studio .is-room-source { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+#image-studio .is-room-colors { flex: 1 0 3rem; width: 4rem; height: .6rem; border-radius: 1rem; }
 #image-studio .is-info { flex: 1; min-width: 10rem; }
 #image-studio .is-status { font-size: .84rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 #image-studio .is-error { color: var(--bad, #ff8c99); }

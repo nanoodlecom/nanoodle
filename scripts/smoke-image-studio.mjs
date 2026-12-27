@@ -44,6 +44,7 @@ try {
   const field = key => modal.locator('[data-setting="'+key+'"]');
   const ready = () => modal.locator(".is-actions button:first-child:not([disabled])").waitFor();
   const still = () => modal.locator(".is-stage canvas").evaluate(c => c.toDataURL());
+  const painted = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   const status = () => modal.locator(".is-status").innerText();
   async function clickCard(id, action) {
     // Panning to the new card can put its older source offscreen.
@@ -109,10 +110,27 @@ try {
   await stroke([[.35,.35],[.1,.72]]);
   await page.waitForFunction(()=>document.querySelector('[data-setting="azimuth"]').value!=="140");
   assert.notEqual(await still(),earlier);
+  const fixed = await still();
+  const thumbnails = () => modal.locator("[data-map=normal] canvas,[data-map=roughness] canvas").evaluateAll(all=>all.map(c=>c.toDataURL()));
+  const both = await thumbnails();
+  assert.equal(await field("room").locator("option").count(),19);
+  await field("room").selectOption("hamburg_canal"); await painted();
+  const cool = await still();
+  assert.notEqual(cool,fixed);
+  await field("mix").fill("0"); await painted();
+  assert.equal(await still(),fixed);
+  await field("mix").fill("100");
+  await field("room").selectOption("de_balie"); await painted();
+  assert.notEqual(cool,await still());
+  await field("roll").fill("76");
+  await field("exposure").fill("0.3"); await painted();
+  assert.deepEqual(await thumbnails(),both);
+  assert.equal(await modal.locator(".is-room-source a").getAttribute("href"),"https://polyhaven.com/a/de_balie");
   await shot("lighting");
   const zip = await capture(()=>modal.locator("[data-map-set]").click(),"maps.zip");
   assert.equal(zip.readUInt32LE(0),0x04034b50);
   assert.ok(zip.includes(Buffer.from("normal-gl.png")) && zip.includes(Buffer.from("Bricks037")));
+  assert.ok(zip.includes(Buffer.from("https://polyhaven.com/a/de_balie")) && zip.includes(Buffer.from("sourceSHA256")));
   await modal.locator("[data-map=normal]").click();
   await page.waitForFunction(()=>document.querySelector(".is-status").textContent.includes("OpenGL"));
   const normal = await capture(()=>button("Save PNG").click(),"normal.png");
@@ -126,12 +144,18 @@ try {
   assert.notEqual(rough.fields.image,fresh.fields.image);
   assert.equal(fresh.fields.image,"data:image/png;base64,"+normal.toString("base64"));
   assert.equal(fresh.studio.settings.style,"Bricks037");
+  assert.equal(fresh.studio.settings.room,"de_balie");
+  assert.equal(fresh.studio.settings.exposure,.3);
   assert.equal(await page.evaluate(()=>byId("n1").fields.image),originalCard);
   assert.equal(await page.evaluate(()=>graph.links.length),1);
   await page.keyboard.press("Control+z");
   await page.waitForFunction(()=>graph.nodes.length===2);
   await page.keyboard.press("Control+Shift+z");
   await page.waitForFunction(()=>graph.nodes.length===4);
+  await edit(fresh.id); await ready();
+  assert.equal(await field("room").inputValue(),"de_balie");
+  assert.equal(await field("roll").inputValue(),"76");
+  await exit();
   console.log("✓ Texture maker → Lighting → aligned ZIP, PNG, editable map");
 
   // Print formats, timed pen and pencil strokes, backup and re-edit.
@@ -181,7 +205,15 @@ try {
   // Use that new card as the camera subject, play and scrub, then encode for real.
   await runStudio(item.id); await tab("camera").click(); await ready();
   await field("object").selectOption("book");
+  const house = await still();
+  await field("room").selectOption("hamburg_canal");
+  assert.notEqual(await still(), house);
+  await field("mix").fill("0");
+  assert.equal(await still(), house);
+  await field("room").selectOption("thatch_chapel");
+  await field("mix").fill("80");
   const first = await still();
+  assert.notEqual(first,house);
   await button("Play preview").click();
   await page.waitForFunction(()=>Number(document.querySelector(".is-strip input").value)>60);
   await modal.locator(".is-strip input").press("End");
@@ -195,6 +227,7 @@ try {
   assert.equal(movieCard.type,"vupload");
   assert.equal(movieCard.fields.video,"data:video/mp4;base64,"+movie.toString("base64"));
   assert.equal(movieCard.studio.source,item.id);
+  assert.equal(movieCard.studio.settings.room,"thatch_chapel");
   const video = page.locator('[data-id="'+movieCard.id+'"] video');
   await page.waitForFunction(v=>v.readyState>=1,await video.elementHandle());
   assert.deepEqual(await video.evaluate(v=>[v.videoWidth,v.videoHeight]),[768,768]);
@@ -239,6 +272,7 @@ try {
   for(const mode of ["light","poster","camera"]){
     if (mode!=="light") await tab(mode).click();
     await ready();
+    if (mode==="light" || mode==="camera") await field("room").selectOption("industrial_wooden_attic");
     assert.equal(await modal.locator("h2").innerText(),"Bildstudio");
     for(const [width,height] of [[390,844],[320,600],[667,375]]){
       await page.setViewportSize({width,height});
@@ -258,6 +292,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   await runStudio("s"); await ready();
   assert.match(await status(),/64 × 48/);
+  await field("room").selectOption("de_balie"); await painted();
+  assert.equal(await modal.locator(".is-room-source a").count(),1);
   await exit();
   assert.deepEqual(problems,[]);
   console.log("✓ A new map worker renders from the service worker cache while offline");

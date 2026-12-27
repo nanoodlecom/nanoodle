@@ -51,9 +51,10 @@ export function adjusted(raw, depth, matte) {
   return { ...raw, normalGL, roughness };
 }
 
-export function pixels(maps, view, light) {
+export function pixels(maps, view, light, rooms) {
   const { width, height, alpha, normalGL, roughness } = maps;
   if (view === "lit") {
+    if (rooms) return rooms.relight(maps, light);
     const result = relight(maps, light);
     for (let i = 0; i < alpha.length; i++) result[i * 4 + 3] = alpha[i];
     return result;

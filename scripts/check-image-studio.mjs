@@ -15,7 +15,8 @@ import { createLayouts } from "../vendor/studio/layout/index.mjs";
 import { createPosterInks, ratio } from "../vendor/studio/layout/inks/index.mjs";
 import { sampleMark, placeMark } from "../vendor/studio/gestures/marks/index.mjs";
 import { settings as poster, penShape, planFor, limits } from "../vendor/studio/poster-engine.mjs";
-import { settings as camera, setup, at } from "../vendor/studio/shot.mjs";
+import { settings as camera, setup, at, productLight } from "../vendor/studio/shot.mjs";
+import { createRooms } from "../vendor/studio/lightrooms/index.mjs";
 import { positionFraction } from "../vendor/studio/timing/clock.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -24,6 +25,7 @@ const asset = name => source("vendor/studio/" + name + ".json");
 const load = name => JSON.parse(asset(name));
 const hash = data => createHash("sha256").update(data).digest("hex");
 const pinned = {
+  "lightrooms/rooms":"794b4ebee87a624583d20f32c2fa93c5ecb0877b0773b2f281e8b2c3d193fa3e",
   "gestures/marks/marks":"bdec9579133bd4683be39f0fe544c8406ded4ba8d37f6dd7d7426fdd4e064e89",
   "gestures/pressure":"277d4fcbe894a5c5b12ac8c7312a77d5d455c9ff864bab9b8d745b7d9f24468c",
   "layout/ink":"8b4daedc95e52b83f640f850abe5fb444649ddd9e8c44e6e0504192ee2becd68",
@@ -73,6 +75,26 @@ assert.deepEqual(Array.from(maps.normalGL.slice(0,3)),[128,128,255]);
 assert.deepEqual(adjusted(maps,100,0), maps);
 assert.equal(pixels(maps,"lit",{})[3],0);
 assert.equal(pixels(maps,"normal",{})[3],255);
+const rooms = createRooms(load("lightrooms/rooms"));
+assert.equal(rooms.presets.length,18);
+assert.equal(light({room:"unknown"},references,rooms).room,"single");
+assert.equal(camera({room:"unknown"},rooms).room,"single");
+assert.equal(productLight(camera({},rooms),rooms),null);
+const roomImages = new Set();
+for(const {id} of rooms.presets) {
+  const rotated = light({room:id,roll:73,azimuth:15,elevation:10},references,rooms);
+  assert.equal(rotated.room,id);
+  const rendered = pixels(maps,"lit",rotated,rooms);
+  assert.equal(rendered[3],0);
+  roomImages.add(hash(rendered));
+  for (const view of ["normal","roughness"])
+    assert.deepEqual(pixels(maps,view,rotated,rooms),pixels(maps,view,{}));
+  assert.deepEqual(pixels(maps,"lit",{...rotated,mix:0},rooms),pixels(maps,"lit",rotated));
+  const stage = productLight(camera(rotated,rooms),rooms);
+  assert.ok(stage.front.every(Number.isFinite) && stage.top.every(Number.isFinite));
+  assert.notDeepEqual(stage.gloss({X:.8,Y:0,Z:.6}),stage.gloss({X:0,Y:0,Z:1}));
+}
+assert.ok(roomImages.size >= 16);
 assert.equal(adjusted(maps,200,20).roughness[1],171);
 assert.equal(adjusted(maps,200,20).roughness[0],255);
 const zip = new DataView(await pack([["test.txt", new TextEncoder().encode("123456789")]]).arrayBuffer());
@@ -136,6 +158,7 @@ for (const path of ["index.html","play.html"]) {
   assert.doesNotMatch(JSON.stringify(shared(structuredClone(original))),/private|studio/);
 }
 for (const text of ["Image studio","Edit poster","Edit lighting","Edit camera","Save MP4","Save map set (.zip)",
+  "Environment","Single light","Opposite fill","Room mix","Room rotation","Exposure","Studio light",
   "Save PNG","Add image card","Add video card","Studio","Lighting","Poster","Camera","Normal","Roughness","Pencil line"])
   assert.ok(inAllLanguages(text),text);
-console.log("Image studio passed · 8 pinned readers, both CPU paths, maps, print, pen, camera, localization and private handoff");
+console.log("Image studio passed · 8 pinned readers, 18 measured environments, both CPU paths, maps, print, pen, camera, localization and private handoff");
