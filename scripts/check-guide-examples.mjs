@@ -229,7 +229,12 @@ for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
   check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
   check(page.includes(`href="/examples/gallery/${sample.slug}/graph.json"`), sample.slug + " must retain its original sampled graph");
   if (archive) {
-    check(!galleryPage.includes(`id="${sample.slug}"`) && !hub.includes(`href="${route}"`), sample.slug + " must stay unlisted");
+    // Old links can expose a single fallback anchor with scripting disabled.
+    // They must not turn into a sample, a directory result or a guide card.
+    const fallback = `<a class="archive-link" id="${sample.slug}" href="${route}#result">`;
+    check(galleryPage.includes(fallback) && !galleryPage.replace(fallback, "").includes(`id="${sample.slug}"`) &&
+      !galleryPage.includes(`href="#${sample.slug}"`) && !hub.includes(`href="${route}"`),
+      sample.slug + " must only appear at its archived bookmark");
     check(page.includes('<meta name="robots" content="noindex"') && page.includes('id="result"') &&
       page.includes("Archived example") && page.includes(esc(archive.reason)) && !page.includes('/examples/gallery/#' + sample.slug),
       sample.slug + " must show the saved result without linking back to the redirect");

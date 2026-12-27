@@ -1093,7 +1093,9 @@ async function exercise(browser, width) {
     await fresh(train.href);
     try {
       for (const slug of ['gingerbread-train', 'second-angle', 'harvest-depth', 'goldfish-loop', 'fox-beach', 'swap-the-character']) {
-        const x = [...fieldWorkflows, ...cards].find(x => x.slug === slug);
+        // Old bookmarks still need the pending video port on first paint.
+        const x = [...fieldWorkflows, ...cards, ...unlisted].find(x => x.slug === slug);
+        assert(x, 'Missing slow-catalog fixture for ' + slug);
         if (x !== train) assert.equal(await open(x.href), true, slug);
         await inspect(x);
         const pending = await page.locator('.port[data-pending-video]').count();
