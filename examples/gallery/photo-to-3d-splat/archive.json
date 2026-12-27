@@ -1,5 +1,9 @@
 {
   "reason": "A third spin around the same dragon adds little to the mesh comparison. The download contains 245,428 colored points. Getting the full splat requires a separate API request.",
+  "tryNext": {
+    "slug": "photo-to-game-ready-mesh",
+    "label": "Inspect the same dragon from behind and download its textured mesh"
+  },
   "card": {
     "em": "🧊",
     "title": "View a photo as 3D points",

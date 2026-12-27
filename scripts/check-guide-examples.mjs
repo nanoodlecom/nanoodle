@@ -191,6 +191,10 @@ for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
     check(page.includes('<meta name="robots" content="noindex"') && page.includes('id="result"') &&
       page.includes("Archived example") && page.includes(esc(archive.reason)) && !page.includes('/examples/gallery/#' + sample.slug),
       sample.slug + " must show the saved result without linking back to the redirect");
+    const { slug, label } = archive.tryNext;
+    const suggestion = `<a href="/examples/gallery/#${esc(slug)}">${esc(label)}</a>`;
+    check(savedSlugs.includes(slug) && page.slice(page.indexOf('id="result"')).includes(suggestion),
+      sample.slug + " needs a link from the saved result to a listed example");
     // The two earliest clips predate run.json. Their prompts, graphs and
     // recording hashes are checked here like every other archived sample.
     const run = sample.slug + "/run.json";

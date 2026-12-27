@@ -642,6 +642,23 @@ async function browse(width, scripts) {
         images.length > 0 && images.every(img => img.getAttribute('src') === img.dataset.stillSrc)), true);
       await fit();
     }
+    // A visitor coming from the gallery should be able to start with a
+    // high-scoring example. The static page still lists every saved result.
+    await page.locator('a[href="/examples/gallery/ranking/?order=desc"]').click();
+    await page.waitForURL(site + '/examples/gallery/ranking/?order=desc');
+    const ranked = page.locator('#examples > li');
+    assert.equal(await ranked.count(), samples.length);
+    assert.equal(await page.locator('#tools').isVisible(), scripts);
+    await fit();
+    if (scripts) {
+      const scores = await ranked.evaluateAll(rows => rows.map(r => Number(r.dataset.score)));
+      assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+      await page.locator('#query').fill('wind-up robot');
+      assert.equal(await ranked.count(), 1);
+      await page.locator('#blockout-to-shot a[href="/examples/gallery/#blockout-to-shot"]').click();
+      await page.waitForFunction(() => document.activeElement.id === 'blockout-to-shot');
+      await fit();
+    }
     console.log(`${width}px: ${scripts ? guides.length + projects.length + ' guides, both searches and saved alternatives' : 'directories, gallery, first project and table without JavaScript'} passed`);
   } catch (e) {
     if (artifacts) {

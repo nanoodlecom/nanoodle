@@ -1,5 +1,9 @@
 {
   "reason": "The camera stops at a side view. The boat slides partly out of frame and a room appears behind the fox, making it hard to judge the camera move against a fixed scene.",
+  "tryNext": {
+    "slug": "slice-3d",
+    "label": "Animate a pixel fox with a fixed camera and compare its walk and run cycles"
+  },
   "card": {
     "em": "🔄",
     "title": "Orbit a character",

@@ -1,5 +1,9 @@
 {
   "reason": "The writer repeated the story word for word, and the film skipped the fox’s trip down the stairs.",
+  "tryNext": {
+    "slug": "storyboard-relay",
+    "label": "Compare a greenhouse storyboard with the edited version that gets the seedling into the soil"
+  },
   "card": {
     "em": "📖",
     "title": "Film a short story",

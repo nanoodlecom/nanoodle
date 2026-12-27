@@ -41,7 +41,7 @@ for (const [i, row] of full.entries()) {
   history.push([i + 1, title, score, ...values, reason, result, guide, slug, retired ? 'Archived' : 'Kept']);
 }
 assert.equal(read('scripts/evidence/2026-12-27/ranking.csv'), csvText(history));
-assert(gallery.includes('href="/examples/gallery/ranking/"'));
+assert(gallery.includes('href="/examples/gallery/ranking/?order=desc"'));
 assert(read('sitemap.xml').includes('<loc>https://nanoodle.com/examples/gallery/ranking/</loc>'));
 
 // Recompute each rating independently and verify the full static fallback, including tie order.

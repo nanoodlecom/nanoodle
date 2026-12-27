@@ -479,6 +479,10 @@ function earlierRun(old) {
 
 function samplePage(s, prev, next, archive) {
   const how = archive?.how ?? HOWTO[s.slug];
+  const suggestion = archive?.tryNext;
+  if (archive && (!suggestion?.label?.trim() || !sampleBySlug(suggestion.slug))) {
+    throw new Error("Archived guide needs a related gallery example: " + s.slug);
+  }
   const graph = readFileSync(join(GALLERY, local(s.slug + "/graph.json")));
   if (createHash("sha256").update(graph).digest("hex") !== s.graphSha256) {
     throw new Error("Sample graph changed: " + s.slug);
@@ -543,7 +547,8 @@ function samplePage(s, prev, next, archive) {
       ${current}
       <h2 id="result">Saved result</h2>
       <p>${esc(copy.review)}</p>
-      ${renderMedia(s, title)}${s.answer ? `
+      ${renderMedia(s, title)}${suggestion ? `
+      <p class="howto-note"><strong>Try next</strong> · <a href="/examples/gallery/#${esc(suggestion.slug)}">${esc(suggestion.label)}</a></p>` : ""}${s.answer ? `
       <details class="run-note"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ""}${s.evidence ? `
       <p><a href="${esc(s.evidence)}">Compare trials and scores</a></p>
       ${earlierRun(s.original)}` : ""}

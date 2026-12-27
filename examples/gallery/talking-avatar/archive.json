@@ -1,5 +1,9 @@
 {
   "reason": "The guide reads the workshop greeting accurately. The camera stays on his face while he describes a blue tray the viewer never sees. The planter ad shows the object in use.",
+  "tryNext": {
+    "slug": "talking-photo",
+    "label": "Watch a stone emperor pause before the punchline"
+  },
   "card": {
     "em": "🗣️",
     "title": "Give a presenter a script",

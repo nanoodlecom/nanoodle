@@ -1,5 +1,9 @@
 {
   "reason": "The saved listening review describes lo-fi pop after a detailed trip-hop brief. There is no recording of the revised settings to show whether they helped.",
+  "tryNext": {
+    "slug": "composer-watches-your-film",
+    "label": "Hear how a scene changes when the composer gets the footage or a written brief"
+  },
   "card": {
     "em": "🎵",
     "title": "Write and sing a trip-hop track",

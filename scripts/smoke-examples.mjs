@@ -127,7 +127,7 @@ async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
   let context, page, label = 'start', tamper = false, delay, videoGate, audioGate;
-  async function fresh(href, chatGate, lesson, fixtures = catalogs) {
+  async function fresh(href, chatGate, lesson, fixtures = catalogs, savedTab) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
       ...(engine === 'firefox' ? {} : { isMobile: phone }), hasTouch: phone, locale: 'en-US' });
@@ -169,6 +169,12 @@ async function exercise(browser, width) {
       return route.fulfill({ path: file });
     });
     page = await context.newPage();
+    if (savedTab) await page.addInitScript(({ slug, graph }) => {
+      if (window !== top || location.pathname !== '/' || localStorage.noodle_workspaces) return;
+      const tab = { id: 'w1', name: 'My fox', example: slug };
+      localStorage.noodle_workspaces = JSON.stringify({ v: 1, active: tab.id, seq: 1, tabs: [tab] });
+      localStorage.noodle_graph = JSON.stringify(graph);
+    }, savedTab);
     if (label === 'late-starter') await page.addInitScript(() => {
       // Reproduce the delayed font/ghost fit immediately after a file load.
       const later = window.setTimeout;
@@ -749,6 +755,23 @@ async function exercise(browser, width) {
       assert.deepEqual(errors, []);
       console.log(`${width}px: ${companion.graphs.length} companion graphs and ${companion.apps.length} apps opened`);
       return;
+    }
+    // A pre-curation tab stored the slug, not the download digest. It may
+    // contain the visitor's edits. Restore its outline without fetching a preset.
+    if (group !== 'files') {
+      label = 'reopen-unlisted-tab';
+      const { slug, copy, graph } = unlisted.find(x => x.slug === 'orbit-the-character');
+      const edited = structuredClone(graph);
+      const name = 'My ink fox';
+      edited.nodes.find(n => n.id === copy.first).name = name;
+      const before = requests.length;
+      await fresh('/', null, null, catalogs, { slug, graph: edited });
+      assert.equal(await page.locator('#egtitle').textContent(), copy.title);
+      assert.equal(await page.evaluate(id => byId(id).name, copy.first), name);
+      assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), 1);
+      assert(!requests.slice(before).some(path => path.endsWith('.json')), 'restoring a tab fetched another graph');
+      const input = await inspectNode(page, copy.first);
+      assert((await input.innerText()).includes(copy.edit), 'archived tab lost its original edit hint');
     }
     // Older bookmarks, portable links and local files still open with the
     // archived walkthrough. They should never reappear on the example shelf.

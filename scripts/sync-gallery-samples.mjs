@@ -181,7 +181,7 @@ const hero = `<div class="hero">
 <p class="eyebrow">Workflow gallery</p>
 <h1>See what<br>each <span>step makes.</span></h1>
 <p class="lead">Turn a dragon around, score a duck parade or land a robot on the next roof. Open any workflow to try your own idea.</p>
-<div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all ${samples.length}</a><a class="button quiet" href="/examples/gallery/ranking/">See rankings</a></div>
+<div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all ${samples.length}</a><a class="button quiet" href="/examples/gallery/ranking/?order=desc">See rankings</a></div>
 <p class="billing">Viewing and opening samples is free. Generation uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
 <figure class="hero-feature">
