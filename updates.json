@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-27",
+    "text": "🎬 A porcelain koi leaps from a teacup into a fishbowl — Nano Maxi locked the scene in one $0.01 Muse Image 2 macro still (a celadon teacup on the left, a glass bowl over dark river pebbles on the right, golden caustics across walnut), then let one Kling 4.5 Preview node film it in 1080p: the koi flicks its tail, knocks water over the rim, arcs through the light trailing droplets and lands headfirst in a tall crown splash, with native stereo splash sound from the node itself. Four nodes in all — two prompts, one image, one video — $1.24 in all ($0.01 + $1.23 at $0.246 a second), or $0.34 if you draft it at 480p first. One honest note: the hosted paid run_noodle does not have Kling 4.5 Preview switched on yet, so for now this graph runs in the web editor or with nanoodle-js. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+    "media": {
+      "src": "updates-media/porcelain-koi.mp4",
+      "poster": "updates-media/porcelain-koi.webp",
+      "w": 720,
+      "h": 412,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/porcelain-koi.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-27",
     "kind": "feature",
     "text": "The Texture maker draws straighter tiles and more lifelike brick, stone and wood. Press Texture on an Image input to choose from 24 new materials, or press Surprise me to explore about 1,000 more. Textures you saved before stay exactly as they were.",
     "i18n": {
