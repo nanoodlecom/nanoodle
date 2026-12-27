@@ -1,5 +1,9 @@
 {
   "reason": "The extra saucer disappears, but the repair mask covers just 4.38% of this particular frame. A new composition can miss it, and the replacement video model has no saved result.",
+  "tryNext": {
+    "slug": "one-photo-whole-campaign",
+    "label": "Check one product label across three ad layouts"
+  },
   "card": {
     "em": "🛍️",
     "title": "Make a product video ad",

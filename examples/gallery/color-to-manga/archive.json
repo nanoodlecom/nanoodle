@@ -1,5 +1,9 @@
 {
   "reason": "The yellow coat and orange fur both fade to near white. The panel shrinks from 1,344 to 896 pixels wide, and using your own drawing requires replacing a step.",
+  "tryNext": {
+    "slug": "same-shot-three-looks",
+    "label": "Compare the same sailboat in paper, watercolor and woodcut"
+  },
   "card": {
     "em": "✒️",
     "title": "Turn color art into a manga panel",

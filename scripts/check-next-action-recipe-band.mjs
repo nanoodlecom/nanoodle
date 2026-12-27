@@ -104,6 +104,20 @@ const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
 }
 
 {
+  const only = [{
+    id: "demo", slug: "demo", title: "Demo", sequence: ["text", "llm", "image", "edit"],
+    multiset: { text: 1, llm: 1, image: 1, edit: 1 },
+  }];
+  assert(confidentRecipe(only, sketch) === null, "a single half-finished recipe can't introduce an image");
+  assert(confidentRecipe(only, sketch, { suggested: [{ type: "music" }] }) === null,
+    "unrelated suggestions do not support the match");
+  const supported = confidentRecipe(only, sketch, { suggested: [{ type: "image" }] });
+  assert(supported?.type === "image", "a second signal supports the image step");
+  const nearEnd = confidentRecipe(only, ["text", "llm", "image"]);
+  assert(nearEnd?.type === "edit", "one remaining step is a useful completion");
+}
+
+{
   const surface = readFileSync(join(NA, "editor-surface.mjs"), "utf8");
   const anti = surface.indexOf("rerankShallowAdds");
   const rec = surface.indexOf("mergeRecipeHint");

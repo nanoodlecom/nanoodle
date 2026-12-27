@@ -1,5 +1,9 @@
 {
   "reason": "The windmill almost stops before the island ticks back into place. The guide recommends muting the audio to make the repeat less obvious.",
+  "tryNext": {
+    "slug": "one-prompt-looping-gif",
+    "label": "Watch two foxes pop out of a mug and disappear again in seven frames"
+  },
   "card": {
     "em": "🔁",
     "title": "Loop a still image",

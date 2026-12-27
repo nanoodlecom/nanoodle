@@ -1,5 +1,9 @@
 {
   "reason": "The transparent cutout has clean edges, but the paper airplane changes shape from badge to badge. Even swapping the emblem means editing two prompts.",
+  "tryNext": {
+    "slug": "sketch-to-svg",
+    "label": "Turn a dragon sketch into a sticker with 122 editable paths"
+  },
   "card": {
     "em": "🧱",
     "title": "Make a cutout of a logo pile",

@@ -1,5 +1,9 @@
 {
   "reason": "One flash gives way to roughly three seconds of crossed blades. The requested dodge and counterstrike are hard to pick out.",
+  "tryNext": {
+    "slug": "blockout-to-shot",
+    "label": "Watch a wind-up robot crouch, clear a gap and land on both boots"
+  },
   "card": {
     "em": "⚔️",
     "title": "Animate a neon fantasy scene",
