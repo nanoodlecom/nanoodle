@@ -11017,7 +11017,7 @@ const NODE_TYPES = {
       const hint = (text)=>{ const el = byId(n.id)?.el?.querySelector("[data-qr-hint]"); if(el) el.textContent = text; };
       hint(t("Scan it with your phone before you print it."));
       let T; textureRedraws++;   // keeps the Texture maker's worker while this draws. See drawSharedTexture.
-      const texture = async ()=> T ||= await loadTextureModule().catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      const texture = async ()=> T ||= await loadTextureModule(Q.networkOf(n.fields)).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
       try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, material:inp.material, background:inp.background, toData:urlToDataUrl, texture, signal:runSignal(n.id),
         onNote:note=>{ hint(t(note)); },
         onProgress:v=>setNodeProgress(n, `${t("running…")} ${Math.round(v*100)}%`) }) }; }
@@ -13832,7 +13832,7 @@ let textureMaker = null;                                   // { n, close } while
 let textureChoice = null;                                  // last choice made, so another card continues from it
 let textureRedraws = 0;                                    // recipes being drawn for cards, which share the worker
 const textureDrawings = new Map();                         // by recipe: cards with the same one share a drawing
-const textureThumbs = [];                                  // small pictures of materials off the shelf, by row or code
+const textureThumbs = {};                                  // small pictures of materials off the shelf, by network and row or code
 const textureOrigins = new Map();                          // a bred material's code -> the row it descends from, for its name
 const TEXTURE_SCALES = [[256,"Close-up"], [512,"Medium"], [1024,"Wide"]];
 const TEXTURE_FINDS = "noodle_texture_finds", TEXTURE_FIND_CAP = 60;
@@ -13843,23 +13843,28 @@ function closeTextureMaker(){ textureMaker?.close(); }
 function textureRecipe(r){
   const row = (i)=> Number.isInteger(i) && i>=0 && i<1024, end = (e)=> row(e) || typeof e==="string" && /^(?:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]){1,2}$/.test(e);
   const part = (v, max=1)=> typeof v==="number" && v>=0 && v<=max, old = r?.v===1;
-  if(!r || !(old ? row(r.a) && (r.b===-1 || row(r.b)) && part(r.mix) : r.v===2 && end(r.a) && (r.b===-1 || end(r.b)) && part(r.pattern) && part(r.surface) && part(r.wear, 3))
+  if(!r || !(old ? row(r.a) && (r.b===-1 || row(r.b)) && part(r.mix) : (r.v===2 || r.v===3) && end(r.a) && (r.b===-1 || end(r.b)) && part(r.pattern) && part(r.surface) && part(r.wear, 3))
     || !(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0xFFFFFFFF) || ![256,512,1024].includes(r.size)) return null;
   const b = r.b===r.a ? -1 : r.b;                          // never blended with itself
-  return old ? { v:1, a:r.a, b, mix:r.mix, seed:r.seed, size:r.size } : { v:2, a:r.a, b, pattern:r.pattern, surface:r.surface, wear:r.wear, seed:r.seed, size:r.size };
+  return old ? { v:1, a:r.a, b, mix:r.mix, seed:r.seed, size:r.size } : { v:r.v, a:r.a, b, pattern:r.pattern, surface:r.surface, wear:r.wear, seed:r.seed, size:r.size };
 }
-// The studio works with one shape. What it saves is v:1 whenever nothing newer is used, so older pages can draw it.
+// The studio works with one shape. A texture of network 1 is still saved as v:1 whenever nothing newer is used, as it was.
 function textureChosen(r){
   const old = r.v===1;
-  return { a:r.a, b:r.b, pattern:old ? r.mix : r.pattern, surface:old ? r.mix : r.surface, wear:old ? 1 : r.wear, seed:r.seed, size:r.size, round:0 };
+  return { net:textureNet(r), a:r.a, b:r.b, pattern:old ? r.mix : r.pattern, surface:old ? r.mix : r.surface, wear:old ? 1 : r.wear, seed:r.seed, size:r.size, round:0 };
 }
-function textureRecipeOf({ a, b, pattern, surface, wear, seed, size }){
+function textureRecipeOf({ net, a, b, pattern, surface, wear, seed, size }){
+  if(net===2) return { v:3, a, b, pattern, surface, wear, seed, size };
   return typeof a==="number" && typeof b==="number" && (b<0 || pattern===surface) && wear===1
     ? { v:1, a, b, mix:pattern, seed, size } : { v:2, a, b, pattern, surface, wear, seed, size };
 }
+// v:3 is drawn by network 2. Rows and codes of the older ones mean other materials there, so they stay with network 1.
+const textureNet = (r)=> r.v===3 ? 2 : 1;
 // The part of a recipe the network is asked for, apart from seed and size.
-const textureJob = (r)=> r.v===2 ? { mix:{ a:r.a, b:r.b, pattern:r.pattern, surface:r.surface }, wear:r.wear }
+const textureJob = (r)=> r.v!==1 ? { net:textureNet(r), mix:{ a:r.a, b:r.b, pattern:r.pattern, surface:r.surface }, wear:r.wear }
   : r.b<0 ? { particle:r.a } : { blend:[r.a, r.b, r.mix] };
+// Does it use more than the shelf, a plain blend and the scale? Then the whole studio shows from the start.
+const textureDeep = (w)=> typeof w.a==="string" || typeof w.b==="string" || w.b!==-1 && w.pattern!==w.surface || w.wear!==1;
 // Two recipes of the same texture, whatever the scale.
 function textureSame(r){
   const k = { ...r, size:0 };
@@ -13909,21 +13914,22 @@ function loadMediaTools(){
   const url = "./vendor/media-tools/media-tools.mjs";
   return import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
 }
-async function loadTextureModule(shelf){
-  const url = "./vendor/texture/texture.mjs";
+const TEXTURE_FILES = { 1:["texture-net.json","shelf.webp"], 2:["texture-net-2.json","shelf-2.webp"] };   // by network
+async function loadTextureModule(net, shelf){
+  const url = "./vendor/texture/texture.mjs", [weights, sprite] = TEXTURE_FILES[net];
   // The first time, ask for the weights beside the module instead of after it, and hand them over.
   if(textureWeights===undefined && window.DecompressionStream){
     const stop = new AbortController();
-    if(shelf) new Image().src = "./vendor/texture/shelf.webp";   // the studio shows it first, so it is asked for first
-    textureWeights = { stop, bytes:fetch("./vendor/texture/texture-net.json", { signal:stop.signal, priority:"low" }).then(r=> r.ok ? r.arrayBuffer() : null).catch(()=> null) };
+    if(shelf) new Image().src = "./vendor/texture/"+sprite;   // the studio shows it first, so it is asked for first
+    textureWeights = { net, stop, bytes:fetch("./vendor/texture/"+weights, { signal:stop.signal, priority:"low" }).then(r=> r.ok ? r.arrayBuffer() : null).catch(()=> null) };
   }
   // Some browsers remember a failed module download until the page reloads. A new address asks again.
   const sw = navigator.serviceWorker, early = sw && !sw.controller;
   const T = await import(url).catch(()=> import(url+"?retry="+Date.now()));
   // Whichever caller gets here first, before any of them calls load(). An older module, still in a cache, has no expect().
-  if(textureWeights){ T.expect?.(textureWeights.bytes, textureWeights.stop); textureWeights = null; }
+  if(textureWeights){ T.expect?.(textureWeights.bytes, textureWeights.stop, textureWeights.net); textureWeights = null; }
   // Opened before the first visit's service worker was ready: pass the files through it once, for offline use.
-  if(early) editorPreload.then(()=>{ if(sw.controller) for(const f of ["texture.mjs","texture-net.json","shelf.webp"]) fetch("./vendor/texture/"+f).then(r=>r.blob()).catch(()=>{}); });   // unread, the request never ends
+  if(early) editorPreload.then(()=>{ if(sw.controller) for(const f of ["texture.mjs",weights,sprite]) fetch("./vendor/texture/"+f).then(r=>r.blob()).catch(()=>{}); });   // unread, the request never ends
   return T;
 }
 // Close-up is drawn at 256 and kept at 512. A border copied from the far edges goes round it while it is
@@ -13967,7 +13973,8 @@ async function drawSharedTexture(recipe, signal){
   try{
     await new Promise(r=> setTimeout(r));                  // the rest of the workflow loads first
     if(signal.aborted) return null;
-    T = await loadTextureModule(); await T.load();
+    const net = textureNet(recipe);
+    T = await loadTextureModule(net); await T.load({ net });
     const c = await drawTexture(T, recipe, { later:true, signal });   // the studio's pictures go first
     return scaledDataURL(c, c.width, c.height);
   }catch(e){ if(!signal.aborted) console.warn("Shared texture:", e); return null; }
@@ -13984,13 +13991,15 @@ function openTextureMaker(n, toggle, useImage){
   closeTextureMaker();
   const dialog = $("texstudio"), life = new AbortController(), listen = { signal:life.signal }, past = [];
   const own = textureRecipe(n.fields.texture);
-  let want = own ? textureChosen(own) : {...(textureChoice || textureChosen({v:1, a:50, b:-1, mix:.5, seed:1, size:256}))};
+  let want = own ? textureChosen(own) : {...(textureChoice || textureChosen({v:3, a:831, b:-1, pattern:.5, surface:.5, wear:1, seed:1, size:256}))};
   if(n.card) want.size = 512;                              // a QR code draws the material at its own scale, so there is none to choose
   // `shown` is the finished picture and the history that led to it. `slot` is the end of a blend that the shelf changes,
   // the second one on a blend, as it was when the partner was picked. `early` marks a close-up standing in for a larger picture.
   let T = null, shown = null, job = null, slot = want.b===-1 ? "a" : "b", picking = false, tiled = false, full = false, early = false, walking = "", noted = 0;
   // `box` is what stands in the materials' place. `drag` lasts while a hand is on the pad or a slider.
   let box = "shelf", aimed = false, drag = null, finds = textureFinds(), famKey = "", mapKey = "", tiles = null, held = null, kids = [];
+  // New textures come from network 2. A blend stays with the network it began in, so an older one gets the older materials.
+  const around = ()=> picking || want.b!==-1 ? want.net : 2;
   const live = ()=> !life.signal.aborted && byId(n.id)===(n.card || n);   // this opening of the studio, its card still there
   const range = (k, label)=> `<input type="range" class="vh" min="0" max="100" data-tx="${k}" aria-label="${esc(t(label))}"/>`;
   dialog.innerHTML = `
@@ -14048,11 +14057,11 @@ function openTextureMaker(n, toggle, useImage){
     clearTimeout(noted); noted = setTimeout(()=>{ note.hidden = true; }, 4000);
   };
   const originOf = (e)=> typeof e==="number" ? e : textureOrigins.get(e);
-  const nameOf = (end)=>{
-    if(typeof end==="string"){ const row = textureOrigins.get(end); return row===undefined ? t("Own material") : "≈ "+nameOf(row); }   // bred from it
-    const s = T.shelf.find(s=> s.particle===end); return s ? t(s.name) : t("Surprise #{n}").replace("{n}", end);
+  const nameOf = (end, net=want.net)=>{
+    if(typeof end==="string"){ const row = textureOrigins.get(end); return row===undefined ? t("Own material") : "≈ "+nameOf(row, net); }   // bred from it
+    const s = T.shelves[net].materials.find(s=> s.particle===end); return s ? t(s.name) : t("Surprise #{n}").replace("{n}", end);
   };
-  const caption = (w)=> [...new Set((w.b===-1 ? [w.a] : [w.a, w.b]).map(nameOf))].join(" + ");   // two relatives of one are named once
+  const caption = (w)=> [...new Set((w.b===-1 ? [w.a] : [w.a, w.b]).map(e=> nameOf(e, w.net)))].join(" + ");   // two relatives of one are named once
   const percent = (v)=> Math.round(v*100);
   const split = (w)=> w.b!==-1 && w.pattern!==w.surface;
   const amounts = (w)=> t("Pattern {p}% · Surface {s}%").replace("{p}", percent(w.pattern)).replace("{s}", percent(w.surface));
@@ -14066,12 +14075,12 @@ function openTextureMaker(n, toggle, useImage){
     use.disabled = png.disabled = !on; keep.setAttribute("aria-disabled", !on);
   };
   // A shelf material is a cell of the shelf sprite. Another one gets a small picture of its own, drawn when first shown.
-  function picture(el, end){
-    const i = T.shelf.findIndex(s=> s.particle===end), src = i<0 ? textureThumbs[end] : T.shelfPicture;
+  function picture(el, end, net=want.net){
+    const i = T.shelves[net].materials.findIndex(s=> s.particle===end), key = net+":"+end, src = i<0 ? textureThumbs[key] : T.shelves[net].picture;
     if(i<0 && end!==-1 && src===undefined){
-      textureThumbs[end] = "";
-      T.render({...(typeof end==="string" ? {mix:{a:end}} : {particle:end}), seed:1, size:96, later:true})
-        .then(c=>{ textureThumbs[end] = c.toDataURL(); if(live()) sync(); }, ()=>{ delete textureThumbs[end]; });
+      textureThumbs[key] = "";
+      T.render({net, ...(typeof end==="string" ? {mix:{a:end}} : {particle:end}), seed:1, size:net===2 ? 128 : 96, later:true})
+        .then(c=>{ textureThumbs[key] = c.toDataURL(); if(live()) sync(); }, ()=>{ delete textureThumbs[key]; });
     }
     el.style.backgroundImage = src ? `url("${src}")` : "";
     el.style.backgroundPosition = i<0 ? "" : `${i%6*20}% ${(i/6|0)*100/3}%`;
@@ -14092,18 +14101,20 @@ function openTextureMaker(n, toggle, useImage){
     one(".txcount").textContent = count;
     textureChoice = {...want, round:0, ...(n.card ? { size:textureChoice?.size || 256 } : {})};
     if(!T) return;
+    if(+shelfBox.dataset.net!==around()) return fillShelf();   // which comes back here
     at("rel").disabled = false;
     one(".txname").textContent = caption(want);
     const blending = picking || want.b!==-1;
     dialog.classList.toggle("txblending", blending);
     if(!blending) slot = "a";
     if(box==="pad" && want.b===-1) return show("shelf");
-    const on = slot==="b" ? want.b : want.a, taken = !blending ? null : slot==="b" ? want.a : want.b;
+    const here = want.net===around();                      // else the shelf offers new materials beside an older texture
+    const on = !here ? null : slot==="b" ? want.b : want.a, taken = !blending ? null : slot==="b" ? want.a : want.b;
     const radios = [...shelfBox.children];
     for(const b of radios){
       const row = +b.dataset.row;
       b.setAttribute("aria-checked", row===on); b.disabled = row===taken;
-      b.classList.toggle("txa", row===want.a); b.classList.toggle("txb", blending && row===want.b);
+      b.classList.toggle("txa", here && row===want.a); b.classList.toggle("txb", blending && row===want.b);
     }
     const first = radios.find(b=> +b.dataset.row===on) || radios.find(b=> !b.disabled);
     for(const b of radios) b.tabIndex = b===first ? 0 : -1;
@@ -14149,7 +14160,7 @@ function openTextureMaker(n, toggle, useImage){
   }
   // Small pictures for the family and the pad, one at a time, so that the big picture is never far behind.
   async function fill(els, recipes){
-    const { signal } = tiles, size = T.activePath()==="js" ? 96 : 128;
+    const { signal } = tiles, size = T.activePath()==="js" && recipes[0].v!==3 ? 96 : 128;   // network 2's fine lines need the whole 128
     for(const [i, el] of els.entries()){
       const r = recipes[i];
       const c = await T.render({...textureJob(r), seed:r.seed, size, later:true, signal});
@@ -14160,7 +14171,7 @@ function openTextureMaker(n, toggle, useImage){
   // Eight relatives round the material. In a blend both ends take the same step, so the children keep the mix.
   async function family(){
     if(drag || !T.activePath() && job) return;             // drawn once the hand is off, and the network is there
-    const w = {...want}, key = JSON.stringify([w.a, w.b, w.pattern, w.surface, w.wear, w.seed, w.round]);
+    const w = {...want}, key = JSON.stringify([w.net, w.a, w.b, w.pattern, w.surface, w.wear, w.seed, w.round]);
     if(key===famKey) return;
     famKey = key; tiles?.abort(); tiles = new AbortController(); const { signal } = tiles;
     kids = [];
@@ -14169,7 +14180,7 @@ function openTextureMaker(n, toggle, useImage){
     // The seed comes from the parents, so going back to one finds the same children.
     let seed = w.round; for(const c of String(w.a)+"|"+w.b) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
     try{
-      const [A, B] = await Promise.all([w.a, w.b].map(e=> e===-1 ? null : T.relatives(e, {seed, signal})));
+      const [A, B] = await Promise.all([w.a, w.b].map(e=> e===-1 ? null : T.relatives(e, {net:w.net, seed, signal})));
       kids = A.map((a, i)=>({ a, b:B ? B[i] : -1 }));
       for(const k of kids) for(const [e, parent] of [[k.a, w.a], [k.b, w.b]]) if(e!==-1 && originOf(parent)!==undefined) textureOrigins.set(e, originOf(parent));
       await fill([self, ...tileOf], [w, ...kids.map(k=>({...w, ...k}))].map(textureRecipeOf));
@@ -14181,7 +14192,7 @@ function openTextureMaker(n, toggle, useImage){
     for(const [side, v] of [["left", want.pattern], ["top", want.surface]]) dot.style[side] = `calc(.875rem + (100% - 1.75rem) * ${v})`;
     for(const k of ["pattern","surface"]){ at(k).value = percent(want[k]); at(k).setAttribute("aria-valuetext", percent(want[k])+"%"); }
     if(drag || !T.activePath() && job) return;
-    const w = {...want}, key = JSON.stringify([w.a, w.b, w.wear, w.seed]);
+    const w = {...want}, key = JSON.stringify([w.net, w.a, w.b, w.wear, w.seed]);
     if(key===mapKey) return;
     mapKey = key; tiles?.abort(); tiles = new AbortController();
     const cells = [...one(".txmap").children];
@@ -14206,7 +14217,7 @@ function openTextureMaker(n, toggle, useImage){
       const b = foundBox.children[i+1], w = textureChosen(f.r);
       // Ancestors are kept with a find, so its name is right after a reload too.
       b.title = [caption(w), split(w) && amounts(w), w.wear!==1 && `${t("Wear")} ${percent(w.wear)}%`].filter(Boolean).join(" · "); b.setAttribute("aria-label", b.title);
-      b.disabled = placing() && w.b===-1 && w.a===(slot==="b" ? want.a : want.b);   // the other end, as on the shelf
+      b.disabled = placing() && (w.net!==want.net || w.b===-1 && w.a===(slot==="b" ? want.a : want.b));   // the other end, as on the shelf, or of the other network
       b.classList.toggle("txgone", !!f.gone); b.setAttribute("aria-pressed", textureSame(f.r)===byKey);
     });
     if(had!=null) foundBox.querySelector(`[data-find="${had}"]`)?.focus({preventScroll:true});
@@ -14218,7 +14229,7 @@ function openTextureMaker(n, toggle, useImage){
     if(!T) return;
     const w = textureChosen(f.r);
     if(!placing()){ picking = false; slot = w.b===-1 ? "a" : "b"; return change(w); }
-    const end = slot, choice = await T.fuse(w).catch(()=> null);
+    const end = slot, choice = await T.fuse(w, {net:w.net}).catch(()=> null);
     if(choice===null || !live() || slot!==end || choice===(end==="b" ? want.a : want.b)) return;
     const origin = originOf(w.b!==-1 && w.pattern>=.5 ? w.b : w.a);
     if(typeof choice==="string" && !textureOrigins.has(choice) && origin!==undefined) textureOrigins.set(choice, origin);
@@ -14289,9 +14300,9 @@ function openTextureMaker(n, toggle, useImage){
     early = false;
     try{
       if(wait) await Promise.race([gone, new Promise(r=> setTimeout(r, wait))]);
-      if(!T?.activePath()) panel("Getting the texture maker…", "Stop", "load");
-      if(!T){ T = await Promise.race([gone, loadTextureModule(true)]); fillShelf(); }   // the pictures come first
-      await Promise.race([gone, T.load()]);
+      if(!T?.isReady(want.net)) panel("Getting the texture maker…", "Stop", "load");
+      if(!T){ T = await Promise.race([gone, loadTextureModule(want.net, true)]); fillShelf(); }   // the pictures come first
+      await Promise.race([gone, T.load({net:want.net})]);
       step = "draw";
       const js = T.activePath()==="js", w = {...want}, options = { signal, onProgress:v=>{ if(job===mine) bar.value = v; } };
       let text = js && w.size>256 ? "Drawing… Close-up is quicker on this device." : "Drawing…";
@@ -14299,7 +14310,7 @@ function openTextureMaker(n, toggle, useImage){
       if(shown) slow = setTimeout(progress, 250); else progress();   // quick pictures change without a flash
       const done = (canvas, w)=>{ shown = {canvas, want:w, past:past.slice()}; paint(); };
       // Without a graphics card a large picture takes a while. Show a close-up of a new choice first.
-      if(js && w.size>256 && !(shown && ["a","b","pattern","surface","wear","seed"].every(k=> shown.want[k]===w[k]))){
+      if(js && w.size>256 && !(shown && ["net","a","b","pattern","surface","wear","seed"].every(k=> shown.want[k]===w[k]))){
         const quick = await drawTexture(T, textureRecipeOf({...w, size:256}), options);
         if(job!==mine) return;
         done(quick, {...w, size:256});
@@ -14344,7 +14355,7 @@ function openTextureMaker(n, toggle, useImage){
     // One step back undoes a whole visit to a slider, or a walk along the shelf, not each step of it.
     if(!walk || walk!==walking){ past.push({...want}); if(past.length>100) past.shift(); }
     walking = walk;
-    const fresh = ("a" in patch && patch.a!==want.a) || ("b" in patch && patch.b!==want.b);
+    const fresh = ("net" in patch && patch.net!==want.net) || ("a" in patch && patch.a!==want.a) || ("b" in patch && patch.b!==want.b);
     want = {...want, ...patch, ...(fresh ? {round:0} : {})};
     if(JSON.stringify(past.at(-1))===JSON.stringify(want)){ past.pop(); walking = ""; }   // came back to where it began
     dialog.classList.add("txdeep");                        // the rest of the studio shows once something is tried
@@ -14378,7 +14389,7 @@ function openTextureMaker(n, toggle, useImage){
       if(first){ one(".tx-side").scrollTop = 0; at("mixrow").scrollIntoView({block:"nearest"}); }
     }
     // A new material starts unworn; in a blend the wear belongs to the pair and stays.
-    else if(row!==want.a && row!==want.b) change({a:row, seed:1, ...(want.b===-1 ? {wear:1} : {})}, wait, walk);
+    else if(around()!==want.net || row!==want.a && row!==want.b) change({net:around(), a:row, seed:1, ...(want.b===-1 ? {wear:1} : {})}, wait, walk);
   }
   function back(){
     if(!past.length) return;
@@ -14391,16 +14402,18 @@ function openTextureMaker(n, toggle, useImage){
     if(!past.length) at("surprise").focus({preventScroll:true});
   }
   function fillShelf(){
-    shelfBox.append(...T.shelf.map((s)=>{
+    const net = around();
+    shelfBox.dataset.net = net;
+    shelfBox.replaceChildren(...T.shelves[net].materials.map((s)=>{
       const b = document.createElement("button"), name = t(s.name);
       b.type = "button"; b.dataset.row = s.particle; b.title = name;
       b.setAttribute("role", "radio"); b.setAttribute("aria-label", name);
-      b.innerHTML = `<span class="txpic"></span>`; picture(b.firstElementChild, s.particle);
+      b.innerHTML = `<span class="txpic"></span>`; picture(b.firstElementChild, s.particle, net);
       b.onclick = ()=> choose(s.particle);
       return b;
     }));
     sync();
-    if(!ghost.style.backgroundImage && T.shelf.some(s=> s.particle===want.a)){   // a soft look while the first one is drawn
+    if(!ghost.style.backgroundImage && T.shelves[want.net].materials.some(s=> s.particle===want.a)){   // a soft look while the first one is drawn
       ghost.classList.add("soft"); picture(ghost, want.a); ghost.textContent = ""; ghost.hidden = !!shown;
     }
     if(document.activeElement===dialog) shelfBox.querySelector('[tabindex="0"]').focus({preventScroll:true});
@@ -14457,7 +14470,7 @@ function openTextureMaker(n, toggle, useImage){
   at("repeat").onclick = ()=>{ tiled = !tiled; at("repeat").setAttribute("aria-pressed", tiled); paint(); };
   at("surprise").onclick = ()=>{
     if(!T) return draw();
-    let row; do row = T.anotherParticle(); while(row===want.a || row===want.b);
+    let row; do row = T.anotherParticle(); while(around()===want.net && (row===want.a || row===want.b));
     choose(row);
   };
   at("vary").onclick = ()=> change({seed:1+Math.floor(Math.random()*1e9)});
@@ -14531,7 +14544,7 @@ function openTextureMaker(n, toggle, useImage){
   at("close").onclick = closeTextureMaker;
   png.onclick = ()=>{
     const w = shown.want, part = (end)=>{
-      const row = originOf(end), name = row===undefined ? "own material" : T.shelf.find(s=> s.particle===row)?.name || "surprise "+row;
+      const row = originOf(end), name = row===undefined ? "own material" : T.shelves[w.net].materials.find(s=> s.particle===row)?.name || "surprise "+row;
       return ((typeof end==="string" && row!==undefined ? "relative of " : "")+name).toLowerCase().replace(/[^a-z0-9]+/g, "-");
     };
     const stem = part(w.a) + (w.b===-1 ? "" : "-"+(split(w) ? "p"+percent(w.pattern)+"-s"+percent(w.surface) : percent(w.pattern))+"-"+part(w.b)) + (w.wear===1 ? "" : "-wear"+percent(w.wear));
@@ -14549,7 +14562,7 @@ function openTextureMaker(n, toggle, useImage){
     if(toggle.isConnected) toggle.focus({preventScroll:true});
   } };
   // Someone with finds, or on a texture that used them, has the whole studio from the start.
-  dialog.classList.toggle("txdeep", !!finds.length || textureRecipeOf(want).v===2);
+  dialog.classList.toggle("txdeep", !!finds.length || textureDeep(want));
   if(own && n.fields.image){ ghost.style.backgroundImage = `url("${n.fields.image}")`; ghost.hidden = false; }   // the card's own picture, at once
   one(".tx-scale").hidden = !!n.card;
   dialog.showModal(); dialog.focus({preventScroll:true});

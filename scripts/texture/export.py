@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Pack a checkpoint from train.py into texture-net.json, the weights the browser loads.
+"""Pack a checkpoint from train.py into texture-net-2.json, the weights the browser loads.
 
+    python scripts/texture/regular.py texture-runs/tex.pt                   # first, once
     python scripts/texture/export.py texture-runs/tex.pt                    # into texture-runs/export/
     python scripts/texture/export.py texture-runs/tex.pt --install          # and into the repo, with its checks
     python scripts/texture/export.py texture-runs/tex.pt --sheets DIR       # every particle, to choose the shelf from
 
 What ships is the live generator, as the recipe serves it, and the 1,024 particles listed in rows.json, chosen by eye
 from the 20,000 that were trained (choose-rows.py). Matrices become int8 with one float32 scale per row, 127 steps
-each way for the particle table and, for the generator, the most steps up to 53 that keep the text within 900,000
-bytes (50 for the shipped weights). Then deflate and base64. With --install, PyTorch also draws
+each way for the particle table. For the generator it tries every number of steps that keeps the text within 900,000
+bytes, and takes the one whose pictures move least. Then deflate and base64. With --install, PyTorch also draws
 two pictures from the packed weights, with the module's own random numbers, so that scripts/check-texture.mjs can
-tell whether the browser code still agrees with it. Needs torch and numpy (and Pillow for --sheets). Runs on a CPU.
+tell whether the browser code still agrees with it. Needs torch and numpy (and Pillow for --sheets). A minute on a GPU.
+
+The weights of network 1, texture-net.json, are never written again: they draw the textures people saved with it.
 """
 import argparse
 import base64
@@ -20,6 +23,7 @@ import math
 import re
 import sys
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -29,7 +33,10 @@ from nets import Generator
 
 ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 900_000
-JOBS = [{"particle": 50, "seed": 1}, {"blend": [50, 906, .4], "seed": 7}]  # the pictures check-texture.mjs holds
+FILE = "texture-net-2.json"
+GENERATOR = ("inp.", "mix.", "b.", "rgb.", "col.")  # the rest is the particle table and the helper from regular.py
+NET = 2  # in nets.py and texture.mjs. Rows mean other materials after a retrain, so new weights need a new number
+JOBS = [{"particle": 50, "seed": 1, "net": NET}, {"blend": [50, 906, .4], "seed": 7, "net": NET}]  # held by check-texture.mjs
 
 
 def pack(weights, levels):
@@ -37,7 +44,7 @@ def pack(weights, levels):
     head, body, layout, seen = [], [], [], {}
     for name, v in weights.items():
         if v.ndim > 1:
-            steps = 127 if name == "table" else levels
+            steps = levels if name.startswith(GENERATOR) else 127
             column = (-1,) + (1,) * (v.ndim - 1)
             scale = v.abs().flatten(1).max(1)[0].clamp(min=1e-8) / steps
             q = (v / scale.view(column)).round().clamp(-steps, steps)
@@ -54,31 +61,48 @@ def pack(weights, levels):
         c = zlib.compressobj(9, zlib.DEFLATED, -15, 9, strategy)
         return c.compress(raw) + c.flush()
 
-    packed = min((deflate(s) for s in (0, 1, 2)), key=len)
+    with ThreadPoolExecutor(3) as threads:
+        packed = min(threads.map(deflate, (0, 1, 2)), key=len)
     rows, code = weights["table"].shape
     digest = hashlib.sha256(raw).hexdigest()
     text = json.dumps({
         "format": "nanoodle-texture-net-v1",
-        "model": f"ParticleGAN: {rows} of 20,000 learned particles of {code} numbers, trained with ParticleGAN 0.19.1's "
-                 "published recipe, unified_v21, for 200,000 steps in batches of 64.",
+        "model": f"ParticleGAN: {rows} of 20,000 learned particles of {code} numbers, trained with ParticleGAN 0.20.0's "
+                 "published recipe, unified_v22, for 200,000 steps in batches of 256.",
         "licence": "Weights trained only on the CC0-1.0 images listed in SOURCES.json",
         "encoding": f"little-endian float32 scales and biases, then int8 weights (at most {levels} steps per row, 127 "
-                    "for the particle table), deflate-raw, base64",
+                    "for the particle table and the regular.* helper), deflate-raw, base64",
         "sha256": digest, "bytes": len(raw), "layout": layout, "data": base64.b64encode(packed).decode(),
     }, separators=(",", ":")) + "\n"
     return text, digest, seen
 
 
-def fit(weights):
-    """pack() with as many steps as the size limit allows: (levels, text, checksum, weights as seen).
+@torch.no_grad()
+def fit(weights, device, tries=range(32, 54), sample=512):
+    """The pack() whose pictures move least, of those within the size limit: (levels, text, checksum, weights as seen).
 
-    Each new checkpoint compresses differently. Under 32 steps it gives up, and the caller reports the size.
+    More steps are not always better: where the largest weight of a row lands between two of them is luck, and near the
+    limit that counts for more than one step. So this draws, rounded and not, and compares.
     """
-    for levels in range(53, 31, -1):
+    g, noise = Generator(NET).to(device), [n.to(device) for n in noise_for(1, 8)]
+    some = weights["table"][torch.linspace(0, len(weights["table"]) - 1, sample).round().long()].to(device)
+
+    def pictures(w):
+        g.load_state_dict({k: v for k, v in w.items() if k.startswith(GENERATOR)})
+        return torch.cat([g(z, 8, [n.expand(len(z), *n.shape[1:]) for n in noise]).clamp(-1, 1) for z in some.split(64)])
+
+    true, best = pictures(weights), None
+    for levels in tries:
         packed = pack(weights, levels)
-        if len(packed[0]) <= LIMIT:
+        if len(packed[0]) > LIMIT:
             break
-    return (levels, *packed)
+        moved = (pictures(packed[2]) - true).abs().mean().item() * 127.5
+        print(f"  {levels} steps per row: {len(packed[0]):,} bytes, pictures move {moved:.2f} of 255", flush=True)
+        if best is None or moved < best[0]:
+            best = (moved, levels, *packed)
+    if best is None:
+        sys.exit(f"nothing fits within {LIMIT:,} bytes")
+    return best[1:]
 
 
 def seeded(seed):
@@ -129,8 +153,9 @@ def code_for(table, job):
 @torch.no_grad()
 def draw(g, z, noise, cells):
     """RGB uint8 pictures, batch x side x side x 3."""
-    x = g(z, cells, [n.expand(len(z), *n.shape[1:]) for n in noise])
-    return ((x.permute(0, 2, 3, 1) + 1) * 127.5 + .5).floor().clamp(0, 255).byte().numpy()
+    device = next(g.parameters()).device
+    x = g(z.to(device), cells, [n.to(device).expand(len(z), *n.shape[1:]) for n in noise])
+    return ((x.permute(0, 2, 3, 1) + 1) * 127.5 + .5).floor().clamp(0, 255).byte().cpu().numpy()
 
 
 def replace_once(text, pattern, new):
@@ -145,27 +170,28 @@ def main():
     ap.add_argument("checkpoint", type=Path)
     ap.add_argument("--out", type=Path, help="folder (default: export/ beside the checkpoint)")
     ap.add_argument("--install", action="store_true",
-                    help="write vendor/texture/texture-net.json, its checksum in texture.mjs and the check's pictures")
+                    help=f"write vendor/texture/{FILE}, its checksum in texture.mjs and the check's pictures")
     ap.add_argument("--sheets", type=Path, metavar="DIR", help="also write contact sheets of every particle")
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
     saved = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     rows = json.loads(Path(__file__).with_name("rows.json").read_text())
-    levels, text, digest, seen = fit({**{k: v.float() for k, v in saved["g"].items()}, "table": saved["codes"][rows].float()})
+    helper = {f"regular.{k}": v for k, v in torch.load(args.checkpoint.with_suffix(".regular.pt"), weights_only=True).items()}
+    levels, text, digest, seen = fit({**{k: v.float() for k, v in saved["g"].items()}, "table": saved["codes"][rows].float(), **helper}, args.device)
     table = seen.pop("table")
-    g = Generator()
-    g.load_state_dict(seen)
+    g = Generator(NET)
+    g.load_state_dict({k: v for k, v in seen.items() if k.startswith(GENERATOR)})
 
     out = args.out or args.checkpoint.parent / "export"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "texture-net.json").write_text(text)
-    print(f"{out / 'texture-net.json'}: {len(text):,} bytes at {levels} steps per row, payload SHA-256 {digest}")
-    if len(text) > LIMIT:
-        print(f"over the limit of {LIMIT:,} bytes that check-texture.mjs enforces")
+    (out / FILE).write_text(text)
+    print(f"{out / FILE}: {len(text):,} bytes at {levels} steps per row, payload SHA-256 {digest}", flush=True)
 
     if args.sheets:
         from PIL import Image, ImageDraw
         args.sheets.mkdir(parents=True, exist_ok=True)
+        g.to(args.device)
         noise = noise_for(1, 8)  # 128 px with seed 1, as the shelf draws them
         for start in range(0, len(table), 256):
             sheet = Image.new("RGB", (16 * 130, 16 * 142))
@@ -179,16 +205,15 @@ def main():
         print(f"sheets of all {len(table)} particles are in {args.sheets}")
 
     if args.install:  # last, so that a refusal here still leaves the file and the sheets
-        if len(text) > LIMIT:
-            sys.exit("--install: nothing changed")
+        g.cpu()  # the reference, the same on every computer
         module, check = ROOT / "vendor/texture/texture.mjs", ROOT / "scripts/check-texture.mjs"
-        new_module = replace_once(module.read_text(), r'(WEIGHTS_SHA256 = ")[0-9a-f]{64}(")', digest)
+        new_module = replace_once(module.read_text(), r'(texture-net-2\.json", sha256: ")[0-9a-f]*(")', digest)
         new_check = check.read_text()
         for job in JOBS:
             rgb = draw(g, code_for(table, job)[None], noise_for(job["seed"], 2), 2)[0]
             new_check = replace_once(new_check, rf'(job: {re.escape(json.dumps(job))}, rgb: ")[A-Za-z0-9+/=]*(")',
                                      base64.b64encode(rgb.tobytes()).decode())
-        (ROOT / "vendor/texture/texture-net.json").write_text(text)
+        (ROOT / "vendor/texture" / FILE).write_text(text)
         module.write_text(new_module)
         check.write_text(new_check)
         print("installed. For new weights, choose the shelf again: see vendor/texture/README.md")

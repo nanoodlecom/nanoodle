@@ -14,7 +14,8 @@ import { extname, join, resolve, sep } from "node:path";
 import { editorSource as SRC, editorVM } from "./lib/editor-vm.mjs";
 import { CELL, COLUMNS, DRAWN, shelfCells } from "./draw-texture-shelf.mjs";
 import { drawRows, shrink } from "./texture-sheet.mjs";
-import { isEnd, shelf } from "../vendor/texture/texture.mjs";
+import { isEnd, shelves } from "../vendor/texture/texture.mjs";
+const SHELF = shelves[2].materials;
 import { inAllLanguages, langMaps } from "./lib/editor-i18n.mjs";
 
 let failed = 0, passed = 0;
@@ -27,7 +28,7 @@ ok(SRC.split("vendor/texture/texture.mjs").length === 2 && maker.includes("vendo
 const wording = [...maker.matchAll(/\bt\("([^"]+)"/g), ...maker.matchAll(/"([A-Z][^"]*(?:…|\.|again))"/g)].map((m) => m[1]);
 ok(wording.length > 20, "found the maker's wording");
 const [, desc, kw] = SRC.match(/title:"Image input", desc:"([^"]+)"[^\n]*\n\s*kw:"([^"]+)"/), upload = { title: "Image input", desc, kw };
-for (const s of new Set([...wording, ...shelf.map((x) => x.name), "Texture", "Texture maker", "Surprise me", "Close-up", "Medium", "Wide", "Drawing the shared texture…"]))
+for (const s of new Set([...wording, ...Object.values(shelves).flatMap((x) => x.materials.map((m) => m.name)), "Texture", "Texture maker", "Surprise me", "Close-up", "Medium", "Wide", "Drawing the shared texture…"]))
   ok(inAllLanguages(s), "not in all five languages: " + s);
 ok(/\.txshelf\{[^}]*grid-auto-rows:max-content/.test(SRC), "Firefox needs explicit row heights, or the materials overlap");
 {
@@ -41,26 +42,29 @@ ok(!/\bGAN\b|ParticleGAN|neural|network/i.test(wording.join(" ")), "plain words 
   const good = { v: 1, a: 50, b: -1, mix: 0.5, seed: 1, size: 256 };
   ok(JSON.stringify(textureRecipe({ ...good, extra: "x" })) === JSON.stringify(good), "a recipe keeps only its six values");
   ok(textureRecipe({ ...good, b: 1023, mix: 0, size: 1024, seed: 4294967295 }), "the ends of each range are accepted");
-  const bad = [null, "x", 7, {}, [], { ...good, v: 2 }, { ...good, v: 3 }, { ...good, a: -1 }, { ...good, a: 1024 }, { ...good, a: "50" }, { ...good, b: 1.5 }, { ...good, b: undefined },
+  const bad = [null, "x", 7, {}, [], { ...good, v: 2 }, { ...good, v: 3 }, { ...good, v: 4 }, { ...good, a: -1 }, { ...good, a: 1024 }, { ...good, a: "50" }, { ...good, b: 1.5 }, { ...good, b: undefined },
     { ...good, mix: 2 }, { ...good, mix: "0.5" }, { ...good, mix: NaN }, { ...good, seed: -1 }, { ...good, seed: 1.5 }, { ...good, seed: 2 ** 32 }, { ...good, size: 1040 }, { ...good, size: "256" }, { ...good, size: 1e9 }];
   ok(bad.every((r) => textureRecipe(r) === null), "anything else is refused: " + bad.filter((r) => textureRecipe(r) !== null).map((r) => JSON.stringify(r)).join(" "));
   ok(textureRecipe({ ...good, a: 50, b: 50 }).b === -1, "a material is never blended with itself, whatever a link says");
   const code = "EuD_7ATuBPrt-_H39eMTAu4M9fvxHvYc-R_8-iPl-PI", two = { v: 2, a: code, b: 906, pattern: 0.2, surface: 0.9, wear: 2, seed: 1, size: 512 };
   ok(JSON.stringify(textureRecipe({ ...two, extra: "x" })) === JSON.stringify(two), "a v:2 recipe keeps only its eight values");
   ok(textureRecipe({ ...two, a: 0, b: -1, pattern: 0, surface: 1, wear: 0 }) && textureRecipe({ ...two, b: code, wear: 3 }).b === -1, "v:2 ends are rows or codes");
+  ok(JSON.stringify(textureRecipe({ ...two, v: 3, extra: "x" })) === JSON.stringify({ ...two, v: 3 }) && textureRecipe({ ...two, v: 3, a: "x" }) === null, "a v:3 recipe, of the second network, holds the same");
   const worse = [{ ...two, a: -1 }, { ...two, a: code.slice(1) }, { ...two, a: code + "A" }, { ...two, a: code.slice(0, 42) + "B" }, { ...two, a: [code] }, { ...two, b: "x" }, { ...two, b: undefined },
-    { ...two, pattern: -0.1 }, { ...two, surface: 1.1 }, { ...two, surface: "1" }, { ...two, pattern: undefined }, { ...two, wear: 3.1 }, { ...two, wear: -1 }, { ...two, wear: null }, { ...two, seed: -1 }, { ...two, size: 300 }, { ...two, v: "2" }];
+    { ...two, pattern: -0.1 }, { ...two, surface: 1.1 }, { ...two, surface: "1" }, { ...two, pattern: undefined }, { ...two, wear: 3.1 }, { ...two, wear: -1 }, { ...two, wear: null }, { ...two, seed: -1 }, { ...two, size: 300 }, { ...two, v: "2" }, { ...two, v: 4 }];
   ok(worse.every((r) => textureRecipe(r) === null), "and anything else is refused: " + worse.filter((r) => textureRecipe(r) !== null).map((r) => JSON.stringify(r)).join(" "));
   const ends = [0, 50, 1023, 1024, -1, 1.5, "50", code, code.slice(0, 42) + "w", code.slice(0, 42) + "-", "=".repeat(43), null];
   ok(ends.every((e) => !!textureRecipe({ ...two, a: e, b: -1 }) === isEnd(e)), "the editor and vendor/texture agree on what a material is");
 }
-{ // the studio saves v:1 whenever nothing newer is used, and reads kept finds as strangers' data
+{ // the studio saves v:3, keeps an older texture as v:1 or v:2, and reads kept finds as strangers' data
   let stored = null;
   const { textureChosen, textureRecipeOf, textureFinds, storeTextureFinds } = editorVM(["textureRecipe", "textureChosen", "textureRecipeOf", "textureSame", "textureFinds", "storeTextureFinds"],
-    { localStorage: { getItem: () => stored, setItem: () => { throw new Error("full"); } }, textureOrigins: new Map() }, 'const TEXTURE_FINDS = "f", TEXTURE_FIND_CAP = 60;');
+    { localStorage: { getItem: () => stored, setItem: () => { throw new Error("full"); } }, textureOrigins: new Map() }, 'const TEXTURE_FINDS = "f", TEXTURE_FIND_CAP = 60;' + SRC.match(/\nconst textureNet = .*/)[0]);
   const old = { v: 1, a: 50, b: 906, mix: 0.3, seed: 4, size: 512 };
   ok(JSON.stringify(textureRecipeOf(textureChosen(old))) === JSON.stringify(old), "a v:1 recipe goes through the studio unchanged");
   ok([{ pattern: 0.3, surface: 0.4 }, { wear: 1.5 }, { a: "A".repeat(43) }].every((p) => textureRecipeOf({ ...textureChosen(old), ...p }).v === 2), "a split, wear or a bred material make it v:2");
+  const three = { v: 3, a: 491, b: -1, pattern: 0.5, surface: 0.5, wear: 1, seed: 4, size: 512 };
+  ok(JSON.stringify(textureRecipeOf(textureChosen(three))) === JSON.stringify(three) && textureRecipeOf({ ...textureChosen(three), b: 520, wear: 2 }).v === 3, "a texture of the second network stays v:3, whatever is used");
   const t = "data:image/jpeg;base64,AAAA";
   for (const junk of ["{{{", "7", "null", '"x"', "{}", "[1,null,{}]", JSON.stringify([{ r: old }, { r: old, t: "javascript:1" }, { r: old, t: t + '")' }, { r: { ...old, a: -1 }, t }, { r: old, t: t + "A".repeat(50000) }])]) {
     stored = junk; ok(textureFinds().length === 0, "rubbish in storage is ignored: " + junk.slice(0, 40));
@@ -92,9 +96,9 @@ async function browser() {
   const server = createServer(async (req, res) => {
     const { pathname: path, search } = new URL(req.url, "http://x"), file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     hits.push(path);
-    if (held && path.endsWith("/texture-net.json")) await held;
+    if (held && path.endsWith("/texture-net-2.json")) await held;
     if (broken.has(path) || !file.startsWith(root + sep) || path === "/sw.js") return res.writeHead(503).end();
-    if (path === "/vendor/texture/texture-net.json") await hold;
+    if (/^\/vendor\/texture\/texture-net(-2)?\.json$/.test(path)) await hold;
     try { const body = path === "/vendor/texture/texture.mjs" && changed[search] || readFileSync(file); res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "Content-Security-Policy": csp }); res.end(body); }
     catch { res.writeHead(404).end(); }
   });
@@ -137,13 +141,13 @@ async function browser() {
     // Mean difference between two pictures at 64 px, and the step across the wrap edge compared with the steps inside.
     const PIXELS = `const px = async (src, w, h) => { const i = typeof src === "string" ? await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; }) : src; const c = document.createElement("canvas"); c.width = w || i.width; c.height = h || i.height; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, c.width, c.height); return { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; };`;
     const apart = (a, b) => run(`(async () => { ${PIXELS} const A = (await px(${a}, 64, 64)).d, B = (await px(${b}, 64, 64)).d; let s = 0; for (let i = 0; i < A.length; i++) s += Math.abs(A[i] - B[i]); return s / A.length; })()`);
-    // In a picture enlarged 2 x, the wrap edge falls between two drawn pixels, so it is compared with the inner steps that do.
-    const edge = (src) => run(`(async () => { ${PIXELS} const { d, w, h } = await px(${src}); const step = (x0, y0, x1, y1) => { let s = 0; for (let c = 0; c < 3; c++) s += Math.abs(d[(y0 * w + x0) * 4 + c] - d[(y1 * w + x1) * 4 + c]); return s; };
-      let across = 0, inside = 0, down = 0, insideDown = 0, n = 0;
-      for (let x = 1; x < w - 1; x += 2) { n++; for (let y = 0; y < h; y++) inside += step(x, y, x + 1, y); }
-      for (let y = 1; y < h - 1; y += 2) for (let x = 0; x < w; x++) insideDown += step(x, y, x, y + 1);
-      for (let i = 0; i < w; i++) { across += step(w - 1, i, 0, i); down += step(i, h - 1, i, 0); }
-      return Math.max(across / (inside / n), down / (insideDown / n)); })()`);
+    // Shifted by half before it is enlarged, a picture has its wrap edge in the middle. Shifted back, both must be alike.
+    // Steps across the edge tell less: a joint between two bricks may well lie on it.
+    const edge = (src) => run(`(async () => { ${PIXELS} const T = await loadTextureModule(2), c = await T.render({ net:2, particle:831, seed:1, size:256 }), half = textureCanvas(256), g = half.getContext("2d");
+      for (const x of [-128, 128]) for (const y of [-128, 128]) g.drawImage(c, x, y);
+      const a = (await px(${src})).d, b = (await px(textureEnlarge(half))).d; let worst = 0;
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) for (let k = 0; k < 3; k++) worst = Math.max(worst, Math.abs(a[(y * 512 + x) * 4 + k] - b[((y + 256) % 512 * 512 + (x + 256) % 512) * 4 + k]));
+      return worst; })()`);
 
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `try{ localStorage.setItem("noodle_hint_dismissed","1"); localStorage.setItem("noodle_lang","en"); }catch(e){} window.__csp=[]; document.addEventListener("securitypolicyviolation",e=>__csp.push(e.violatedDirective+" "+e.blockedURI)); window.__files=[]; { const real = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function(){ if(this.download) __files.push([this.download, this.href]); else real.call(this); }; }` });
@@ -154,11 +158,11 @@ async function browser() {
     ok(!hits.some((h) => h.includes("/vendor/texture/")), "nothing is fetched before the maker is opened");
 
     // The studio opens at once with every material as a picture, even when the big download fails.
-    broken.add("/vendor/texture/texture-net.json");
+    broken.add("/vendor/texture/texture-net-2.json");
     await run(`document.querySelector(${JSON.stringify(tex)}).focus()`); await click(tex);
     ok((await state()).shown, "the Texture button opens a modal dialog");
     await until("document.querySelector('#texstudio [data-tx=halt]')?.textContent==='Try again' && document.querySelector('#texstudio [data-tx=halt]').offsetParent!==null");
-    ok(await run(`(()=>{ const s = [...document.querySelectorAll('#texstudio .txshelf button')]; return s.length === 24 && s.every((b,i)=>/shelf\\.webp/.test(getComputedStyle(b.firstElementChild).backgroundImage)) && new Set(s.map(b=>getComputedStyle(b.firstElementChild).backgroundPosition)).size === 24 && s[0].getAttribute('aria-checked')==='true'; })()`), "24 pictures from the sprite, the default one selected, before the network is there");
+    ok(await run(`(()=>{ const s = [...document.querySelectorAll('#texstudio .txshelf button')]; return s.length === 24 && s.every((b,i)=>/shelf-2\\.webp/.test(getComputedStyle(b.firstElementChild).backgroundImage)) && new Set(s.map(b=>getComputedStyle(b.firstElementChild).backgroundPosition)).size === 24 && s[0].getAttribute('aria-checked')==='true'; })()`), "24 pictures from the sprite, the default one selected, before the network is there");
     ok(await run(`(()=>{ const s = [...document.querySelectorAll('#texstudio .txshelf button')].map(b=>b.getBoundingClientRect()); return s.every((a,i)=>a.width>=44 && s.every((b,j)=>i===j || a.right<=b.left+1 || b.right<=a.left+1 || a.bottom<=b.top+1 || b.bottom<=a.top+1)); })()`), "no two materials cover each other");
     ok(await name() === "Red brick" && await run(`document.querySelector('${tx("use")}').disabled && document.querySelector('${tx("png")}').disabled && /connection/.test(document.querySelector('#texstudio .txbusy').textContent) && /connection/.test(document.querySelector('${tx("say")}').textContent)`), "a failed download is explained and announced, keeps the name, and nothing can be used");
     broken.clear();
@@ -174,7 +178,7 @@ async function browser() {
     const seen = await run(`document.querySelector('#texstudio .txview canvas').toDataURL()`);
     await press("png");
     const seam = await edge("__files.at(-1)[1]");
-    ok(await run(`__files.at(-1)[0] === "red-brick-seed1.png"`) && seam < 1.4, `the enlarged close-up still wraps: the edge step is ${seam.toFixed(2)} times an inner step`);
+    ok(await run(`__files.at(-1)[0] === "red-brick-seed1.png"`) && seam <= 2, `the enlarged close-up still wraps: ${seam} of 255 off at worst`);
 
     // Nothing changed means no step to go back over.
     await radio("Red brick");
@@ -196,7 +200,7 @@ async function browser() {
     await run("document.querySelector('#texstudio .txname').textContent = 'Roter Backstein + Moosiges Kopfsteinpflaster auf zwei Zeilen'");
     ok(await tall() === height, "a name that wraps does not move the dialog: " + height + " to " + await tall());
     await run(`document.querySelector('#texstudio .txname').textContent = ${JSON.stringify(shortName)}`);
-    ok(await name() === "Red brick + Blue tiles" && await run(`[...document.querySelectorAll('#texstudio [data-tx^=slot]')].every(b=>/shelf\\.webp/.test(getComputedStyle(b.firstElementChild).backgroundImage))`), "both materials stand at the ends of the slider");
+    ok(await name() === "Red brick + Blue tiles" && await run(`[...document.querySelectorAll('#texstudio [data-tx^=slot]')].every(b=>/shelf-2\\.webp/.test(getComputedStyle(b.firstElementChild).backgroundImage))`), "both materials stand at the ends of the slider");
     await press("png");
     ok(await run(`__files.at(-1)[0]==="red-brick-30-blue-tiles-seed1.png" && __files.at(-1)[1].startsWith("data:image/png")`), "Download PNG is named after the material and seed");
     await press("surprise"); await until(drawn);
@@ -269,16 +273,16 @@ async function browser() {
     const kept = now.image, recipe = now.recipe;
     ok(/^data:image\/jpeg;base64,/.test(kept) && kept.length < 250_000, `the texture is stored as a JPEG (${kept.length} characters)`);
     ok(await apart(JSON.stringify(preview), JSON.stringify(kept)) < 4, "what is stored is what the preview showed");
-    ok(/^\{"v":1,"a":50,"b":-1,"mix":0\.3,"seed":\d+,"size":256\}$/.test(recipe), "the card keeps the recipe: " + recipe);
+    ok(/^\{"v":3,"a":831,"b":-1,"pattern":0\.3,"surface":0\.3,"wear":1,"seed":\d+,"size":256\}$/.test(recipe), "the card keeps the recipe: " + recipe);
     ok(now.undo === start.undo + 1 && !now.open, "Use this is one undo step and closes the maker");
-    ok(await run(`JSON.stringify(shareableGraph())`) === await run(`(()=>{ const g=serializeGraph(); g.nodes[0]={...g.nodes[0],fields:{...g.nodes[0].fields,image:""}}; return JSON.stringify(g); })()`) && await run(`shareableGraph().nodes[0].fields.texture.a === 50`), "a share link leaves the picture out and keeps the recipe");
+    ok(await run(`JSON.stringify(shareableGraph())`) === await run(`(()=>{ const g=serializeGraph(); g.nodes[0]={...g.nodes[0],fields:{...g.nodes[0].fields,image:""}}; return JSON.stringify(g); })()`) && await run(`shareableGraph().nodes[0].fields.texture.a === 831`), "a share link leaves the picture out and keeps the recipe");
     await run("undo()"); now = await state(); ok(now.image === "" && now.recipe === "", "Undo empties the card again");
     await run("redo()"); ok((await state()).image === kept && (await state()).recipe === recipe, "Redo brings the picture and its recipe back");
     await idle();
 
     // A shared workflow arrives without the picture. The editor draws it again, and that is not an edit.
     await run(`window.__shared = JSON.parse(JSON.stringify(shareableGraph()))`);
-    await run(`applyGraphData(${GRAPH})`); broken.add("/vendor/texture/texture-net.json");
+    await run(`applyGraphData(${GRAPH})`); broken.add("/vendor/texture/texture-net-2.json");
     await run(`window.__saves = 0; { const real = save; save = (...a) => { __saves++; return real(...a); }; }`);
     await run(`window.__g = ${GRAPH}; __g.nodes[0].fields = { image:"", texture:${recipe} }; applyGraphData(__g)`);
     ok(await run(`document.querySelector('[data-id=n1] [data-uprev]').textContent.includes("Drawing the shared texture…")`), "the card says it is drawing the shared texture");
@@ -351,6 +355,16 @@ async function browser() {
     // Reopened on a blend, the shelf changes the partner, as it did when the partner was picked.
     await radio("Red brick"); await until(drawn);
     ok(await name() === "Blue tiles + Red brick", "the shelf still changes the second material: " + await name());
+    ok(await run(`JSON.stringify(textureRecipeOf(textureChoice)) === '{"v":1,"a":961,"b":50,"mix":0.3,"seed":7,"size":512}' && [...document.querySelectorAll('#texstudio .txshelf .txpic')].every(b=>/shelf\\.webp/.test(b.style.backgroundImage))`), "a blend of older materials gets its partners from the older shelf, and stays as it was saved");
+    // On its own an older texture opens as it is, beside the new materials. A new one takes its place, and Go back returns.
+    await press("unblend"); await until(drawn);
+    ok(await name() === "Blue tiles" && await run(`JSON.parse(JSON.stringify(textureRecipeOf(textureChoice))).v === 1 && document.querySelectorAll('#texstudio .txshelf [aria-checked=true]').length === 0 && document.querySelectorAll('#texstudio .txshelf [tabindex="0"]').length === 1 && [...document.querySelectorAll('#texstudio .txshelf .txpic')].every(b=>/shelf-2\\.webp/.test(b.style.backgroundImage))`), "an older texture keeps its name and recipe while the shelf offers the new ones");
+    const older = await run(`document.querySelector('#texstudio .txview canvas').toDataURL()`);
+    await radio("Blue tiles"); await until(drawn);
+    ok(await run(`{ const r = textureRecipeOf(textureChoice); r.v === 3 && r.a === 909 && r.b === -1 }`) && await run(`document.querySelector('#texstudio .txview canvas').toDataURL()`) !== older && await run(`document.querySelector('#texstudio .txshelf [aria-checked=true]').title === "Blue tiles"`), "a pick from the shelf is a new texture");
+    await press("back"); await until(drawn); ok(await run(`textureRecipeOf(textureChoice).v === 1`) && await run(`document.querySelector('#texstudio .txview canvas').toDataURL()`) === older, "and Go back brings the older one, to the pixel");
+    await press("blend"); await radio("Grass"); await until(drawn);
+    ok(await run(`{ const r = textureRecipeOf(textureChoice); r.v === 1 && r.a === 961 && r.b === 300 }`), "blending an older texture gives it an older partner");
 
     // A dropped picture replaces the card's, and takes the recipe with it.
     await run(`(async()=>{ const c = document.createElement("canvas"); c.width = c.height = 4; const f = new File([await new Promise(r=>c.toBlob(r))], "a.png", {type:"image/png"}), d = new DataTransfer(); d.items.add(f); document.querySelector("#texstudio .txview").dispatchEvent(new DragEvent("drop", {bubbles:true, cancelable:true, dataTransfer:d})); })()`);
@@ -401,9 +415,9 @@ async function browser() {
     await mouse("mouseReleased", 0.98, 0.02); await until(drawn);
     const splitShot = await shot();
     let r = await made();
-    ok(r.v === 2 && r.pattern === 1 && r.surface === 0, "a split is a v:2 recipe: " + JSON.stringify(r));
+    ok(r.v === 3 && r.pattern === 1 && r.surface === 0, "a split is kept in the recipe: " + JSON.stringify(r));
     await press("back"); await until(drawn);
-    ok(await shot() === even && (await made()).v === 1, "one Go back undoes a whole drag");
+    ok(await shot() === even && (await made()).pattern === (await made()).surface, "one Go back undoes a whole drag");
     await run(`document.querySelector('${tx("pattern")}').focus()`);
     await key("ArrowRight", "ArrowRight", 39); await key("ArrowUp", "ArrowUp", 38); await key("ArrowDown", "ArrowDown", 40);
     r = await made(); ok(r.pattern === 0.51 && r.surface === 0.5, "every arrow changes the slider that has the focus: " + r.pattern + " " + r.surface);
@@ -427,7 +441,7 @@ async function browser() {
     ok(new Set(first).size === 8, "eight different relatives");
     await click('#texstudio [data-kid="2"]'); await until(drawn);
     const bred = await made(), bredShot = await shot();
-    ok(bred.v === 2 && isEnd(bred.a) && await name() === "≈ Red brick", "a pick becomes the material: " + await name());
+    ok(bred.v === 3 && isEnd(bred.a) && await name() === "≈ Red brick", "a pick becomes the material: " + await name());
     ok((await family()).join() !== first.join(), "and has its own family");
     await press("more"); const more = await family(); await press("back");
     ok((await family()).join() !== more.join(), "More gives eight others, and Go back the ones before");
@@ -448,11 +462,11 @@ async function browser() {
     await until(drawn); await press("keep");
     const mixed = await made(), mixedShot = await shot();
     await press("use"); now = await state();
-    ok(now.recipe === JSON.stringify(mixed) && mixed.v === 2 && mixed.b === 906, "Use this keeps a v:2 recipe: " + now.recipe);
+    ok(now.recipe === JSON.stringify(mixed) && mixed.v === 3 && mixed.b === 129, "Use this keeps the whole recipe: " + now.recipe);
     const usedPicture = now.image;
     await run(`window.__two = JSON.parse(JSON.stringify(shareableGraph())); applyGraphData(__two)`);
     await until("!!byId('n1').fields.image");
-    ok(await apart(JSON.stringify(usedPicture), "byId('n1').fields.image") < 1 && (await state()).recipe === now.recipe, "a shared v:2 recipe draws the same picture");
+    ok(await apart(JSON.stringify(usedPicture), "byId('n1').fields.image") < 1 && (await state()).recipe === now.recipe, "a shared split recipe draws the same picture");
 
     await run("window.__old = true"); await send("Page.reload");
     await until("!window.__old && document.readyState==='complete' && typeof appWorkspaceReady!=='undefined' && appWorkspaceReady && !wsRestorePending");
@@ -466,10 +480,10 @@ async function browser() {
     await click('#texstudio [data-find="1"]'); await until(drawn);
     ok(JSON.stringify(await made()) === JSON.stringify(bred) && await shot() === bredShot, "browsing from a kept one loads the next, not mixes it");
     await press("shelf"); await radio("Grass"); await press("blend"); await press("finds"); await click('#texstudio [data-find="1"]'); await until(drawn);
-    r = await made(); ok(r.a === 300 && r.b === bred.a, "while blending, a find is the second material: " + JSON.stringify(r));
+    r = await made(); ok(r.a === 178 && r.b === bred.a, "while blending, a find is the second material: " + JSON.stringify(r));
     await press("slotB"); await click('#texstudio [data-find="0"]');
     await until(`JSON.stringify(textureRecipeOf(textureChoice)) !== ${JSON.stringify(JSON.stringify(r))}`); await until(drawn);
-    r = await made(); ok(r.a === 300 && isEnd(r.b) && r.b.length === 86 && r.wear === 1, "a kept split goes into another blend with both its halves: " + JSON.stringify(r));
+    r = await made(); ok(r.a === 178 && isEnd(r.b) && r.b.length === 86 && r.wear === 1, "a kept split goes into another blend with both its halves: " + JSON.stringify(r));
     await press("back"); await until(drawn); ok((await made()).b === bred.a, "Go back works across finds");
     await press("shelf"); await press("finds"); await click('#texstudio [data-find="0"]'); await until(drawn);
     ok(JSON.stringify(await made()) === JSON.stringify(mixed), "with a blend on and no end being chosen, a find comes back whole");
@@ -489,9 +503,14 @@ async function browser() {
     await run(`Storage.prototype.setItem = __set; { const f = JSON.parse(localStorage.getItem("noodle_texture_finds"))[0]; localStorage.setItem("noodle_texture_finds", JSON.stringify(Array.from({length:60}, (_, seed)=>({ ...f, r:{ v:1, a:50, b:-1, mix:.5, seed:seed+2, size:256 } })))); }`);
     await press("vary"); await until(drawn); await press("keep");
     ok(await q(".txnote") === "Finds are full. Remove one first.", "sixty finds are the most");
+    // These sixty are older ones. They come back whole, but cannot go into a blend of new materials.
+    await press("close"); await click(tex); await until(drawn); await press("blend"); await press("finds");
+    ok(await run(`[...document.querySelectorAll('#texstudio [data-find]')].every(b=>b.disabled && b.title === "Red brick")`), "an older find cannot join new materials");
+    await press("unblend"); await press("finds"); if (!await run(`!!document.querySelector('#texstudio [data-find]')`)) await press("finds"); await click('#texstudio [data-find="3"]'); await until(drawn);
+    ok(JSON.stringify(await made()) === '{"v":1,"a":50,"b":-1,"mix":0.5,"seed":5,"size":256}', "on its own it comes back as it was kept: " + JSON.stringify(await made())); await press("back"); await until(drawn); await press("shelf");
     await press("vary"); await run(`{ const s = document.querySelector('${tx("wear")}'); s.value = "100"; s.dispatchEvent(new Event("input", {bubbles:true})); s.dispatchEvent(new Event("change", {bubbles:true})); }`); await until(drawn);
     await radio("Grass"); await until(drawn);
-    ok((await made()).v === 1 && await name() === "Grass", "a material from the shelf starts unworn: " + JSON.stringify(await made()));
+    ok((await made()).wear === 1 && await name() === "Grass", "a material from the shelf starts unworn: " + JSON.stringify(await made()));
     await press("close");
     await run(`textureChoice = null; localStorage.setItem("noodle_texture_finds", "{not json"); applyGraphData(${GRAPH})`);
     await click(tex); await until(drawn);
@@ -500,7 +519,7 @@ async function browser() {
     await run(`textureChoice = null; localStorage.removeItem("noodle_texture_finds"); true`);
 
     // A browser that is too old says so, with the pictures still on show.
-    await run(`textureChoice = null; applyGraphData(${GRAPH}); { const real = loadTextureModule; loadTextureModule = async () => ({ ...await real(), activePath: () => null, load: () => Promise.reject(Object.assign(new Error("old"), { name: "UnsupportedError" })) }); }`);
+    await run(`textureChoice = null; applyGraphData(${GRAPH}); { const real = loadTextureModule; loadTextureModule = async (net) => ({ ...await real(net), activePath: () => null, isReady: () => false, load: () => Promise.reject(Object.assign(new Error("old"), { name: "UnsupportedError" })) }); }`);
     await click(tex);
     await until("/too old/.test(document.querySelector('#texstudio .txbusy')?.textContent)");
     ok(await run(`document.querySelectorAll('#texstudio .txshelf button').length === 24 && !document.querySelector('${tx("halt")}').offsetParent && document.querySelector('${tx("use")}').disabled`) && await name() === "Red brick", "too old is a state of its own, with no Try again");
@@ -540,7 +559,8 @@ async function browser() {
 
     // Both paths draw the same pictures: a material, a blend large enough to drift, and one that reports progress.
     const both = await page(async () => {
-      const T = await import("/vendor/texture/texture.mjs"), jobs = [{ particle: 50, size: 64 }, { blend: [50, 906, 0.4], seed: 7, size: 144 }, { particle: 961, size: 512 }];
+      const T = await import("/vendor/texture/texture.mjs"), jobs = [{ particle: 50, size: 64 }, { blend: [50, 906, 0.4], seed: 7, size: 144 }, { particle: 961, size: 512 },
+        { net: 2, particle: 491, size: 128 }, { net: 2, mix: { a: 921, b: 437, pattern: .3, surface: .8 }, wear: 2, seed: 3, size: 320 }, { net: 2, grow: { dark: 178, light: 1017, squares: [1, 0, 0, 1], cell: 100 }, size: 256 }, { net: 2, particle: 520, size: 512 }];
       const out = {}, pictures = {};
       for (const path of ["webgl", "js"]) {
         T.dispose(); const info = await T.load({ path });
@@ -627,7 +647,7 @@ async function browser() {
     });
     ok(old.join() === "UnsupportedError,UnsupportedError", "an old browser gets an UnsupportedError from load() and render(): " + old);
 
-    // shelf.webp shows the shelf as it is drawn now, each material with its own seed.
+    // shelf-2.webp shows the shelf as it is drawn now, each material with its own seed.
     // A cell is compared as 48 x 48 block averages, and its distance counted against the detail it has of its own.
     // Lossy WebP stays well under the limit (about .6 at worst); another seed or material is well over it (.9 and up).
     const LIMIT = .75, blocks = (rgb, width, left, top, channels) => {
@@ -640,21 +660,21 @@ async function browser() {
       return want.reduce((s, v, k) => s + Math.abs(v - got[k]), 0) / want.reduce((s, v, k) => s + Math.abs(v - mean[k % 3]), 0);
     };
     const sprite = await page(async () => {
-      const T = await import("/vendor/texture/texture.mjs"), img = new Image(); img.src = T.shelfPicture; await img.decode();
+      const T = await import("/vendor/texture/texture.mjs"), img = new Image(); img.src = T.shelves[2].picture; await img.decode();
       const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
       return { width: img.width, height: img.height, data: btoa(Array.from(g.getImageData(0, 0, c.width, c.height).data, (v) => String.fromCharCode(v)).join("")) };
     });
     const pixels = Buffer.from(sprite.data, "base64"), want = (await fresh).map((cell) => blocks(cell, CELL, 0, 0, 3));
-    ok(sprite.width === COLUMNS * CELL && sprite.height === Math.ceil(shelf.length / COLUMNS) * CELL && want.length === shelf.length, "shelf.webp has one cell for each material");
+    ok(sprite.width === COLUMNS * CELL && sprite.height === Math.ceil(SHELF.length / COLUMNS) * CELL && want.length === SHELF.length, "shelf-2.webp has one cell for each material");
     const wrong = want.flatMap((w, i) => {
       const d = off(blocks(pixels, sprite.width, i % COLUMNS * CELL, Math.floor(i / COLUMNS) * CELL, 4), w);
-      return d < LIMIT ? [] : [`${shelf[i].name} (${d.toFixed(2)})`];
+      return d < LIMIT ? [] : [`${SHELF[i].name} (${d.toFixed(2)})`];
     });
-    ok(!wrong.length, "shelf.webp does not match the shelf, run scripts/draw-texture-shelf.mjs: " + wrong.join(", "));
-    const [seven] = await shelfCells([{ particle: 50, seed: 7 }]), [[as7], [as1]] = await Promise.all([7, 1].map((seed) => drawRows([50], DRAWN, seed)));
+    ok(!wrong.length, "shelf-2.webp does not match the shelf, run scripts/draw-texture-shelf.mjs: " + wrong.join(", "));
+    const [seven] = await shelfCells(2, [{ particle: 491, seed: 7 }]), [[as7], [as1]] = await Promise.all([7, 1].map((seed) => drawRows([491], DRAWN[2], seed)));
     const cell = (rgb) => blocks(rgb, CELL, 0, 0, 3);
-    ok(off(cell(seven), cell(shrink(as7, DRAWN, CELL))) === 0, "a cell is drawn with its material's own seed");
-    ok(off(cell(seven), cell(shrink(as1, DRAWN, CELL))) > LIMIT, "the comparison tells one seed from another");
+    ok(off(cell(seven), cell(shrink(as7, DRAWN[2], CELL))) === 0, "a cell is drawn with its material's own seed");
+    ok(off(cell(seven), cell(shrink(as1, DRAWN[2], CELL))) > LIMIT, "the comparison tells one seed from another");
 
     ok(!problems.length, "page errors: " + problems.join(" | ").slice(0, 600));
     const refused = await run("window.__csp.filter(x=>!/nano-gpt/.test(x)).join(' | ')"); ok(!refused, "blocked by the security headers: " + refused);

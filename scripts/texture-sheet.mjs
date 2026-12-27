@@ -3,7 +3,7 @@
 //   node scripts/texture-sheet.mjs shelf.png                    the shelf
 //   node scripts/texture-sheet.mjs sheet.png 0-63               a range of rows
 //   node scripts/texture-sheet.mjs sheet.png 50,906,12 --cell 256 --cols 3
-// Each row is drawn at 256 px (--size) and carries its row number: the shelf with its own seeds, other rows with
+// Rows are those of network 2, or of the older one with --net 1. Each is drawn at 256 px (--size) and carries its row number: the shelf with its own seeds, other rows with
 // seed 1, as "Surprise me" shows them.
 // It uses the module's JavaScript path on every processor core: a few seconds of one core for each row.
 // draw-texture-shelf.mjs uses the same drawing and shrinking for the pictures the editor ships.
@@ -14,8 +14,8 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { crc32, deflateSync } from "node:zlib";
 import * as texture from "../vendor/texture/texture.mjs";
 
-async function drawHere({ jobs, size }) {
-  const file = JSON.parse(readFileSync(new URL("../vendor/texture/texture-net.json", import.meta.url)));
+async function drawHere({ jobs, size, net }) {
+  const file = JSON.parse(readFileSync(new URL("../vendor/texture/" + texture.NETS[net].file, import.meta.url)));
   const w = await texture.decodeWeights(file), n = size / 16;
   return jobs.map(({ particle, seed }) => {
     const work = texture.generateJS(w, texture.code(w, { particle }), seed, n, n);
@@ -26,13 +26,13 @@ async function drawHere({ jobs, size }) {
   });
 }
 
-// One RGB picture for each row, in order. seed is one number for them all, or a list with one for each.
-export async function drawRows(rows, size, seed = 1) {
+// One RGB picture for each row of a network, in order. seed is one number for them all, or a list with one for each.
+export async function drawRows(rows, size, seed = 1, net = 2) {
   const jobs = rows.map((particle, i) => ({ particle, seed: Array.isArray(seed) ? seed[i] : seed }));
   const threads = Math.min(rows.length, availableParallelism()), out = [];
   await Promise.all(Array.from({ length: threads }, (_, t) => new Promise((done, fail) => {
     const mine = jobs.filter((_, i) => i % threads === t);
-    const worker = new Worker(new URL(import.meta.url), { workerData: { textureRows: { jobs: mine, size } } });
+    const worker = new Worker(new URL(import.meta.url), { workerData: { textureRows: { jobs: mine, size, net } } });
     worker.once("message", pictures => { pictures.forEach((p, k) => { out[k * threads + t] = p; }); done(); });
     worker.once("error", fail);
     worker.once("exit", code => code && fail(new Error("A drawing thread stopped with code " + code)));
@@ -87,16 +87,16 @@ export function png({ width, height, rgb }) {
 if (!isMainThread && workerData?.textureRows) parentPort.postMessage(await drawHere(workerData.textureRows));
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = (name, fallback) => { const i = args.indexOf("--" + name); return i < 0 ? fallback : Number(args.splice(i, 2)[1]); };
-  const size = option("size", 256), cell = option("cell", 128), cols = option("cols", 8);
+  const size = option("size", 256), cell = option("cell", 128), cols = option("cols", 8), net = option("net", 2);
   const [out, list] = args;
-  const rows = !list ? texture.shelf.map(s => s.particle) : list.split(",").flatMap(part => {
+  const rows = !list ? texture.shelves[net].materials.map(s => s.particle) : list.split(",").flatMap(part => {
     const [a, b = a] = part.split("-").map(Number);
     return Array.from({ length: b - a + 1 }, (_, i) => a + i);
   });
   const good = out && rows.length && rows.every(r => Number.isInteger(r) && r >= 0 && r < texture.PARTICLES)
     && size % texture.SIZE_STEP === 0 && size >= texture.MIN_SIZE && size <= texture.MAX_SIZE && cell > 0 && cell <= size && cols > 0;
-  if (!good) { console.error("usage: node scripts/texture-sheet.mjs out.png [rows such as 0-63 or 50,906] [--size 256] [--cell 128] [--cols 8]"); process.exit(1); }
-  const pictures = (await drawRows(rows, size, list ? 1 : texture.shelf.map(s => s.seed))).map(p => shrink(p, size, cell));
+  if (!good) { console.error("usage: node scripts/texture-sheet.mjs out.png [rows such as 0-63 or 50,906] [--size 256] [--cell 128] [--cols 8] [--net 2]"); process.exit(1); }
+  const pictures = (await drawRows(rows, size, list ? 1 : texture.shelves[net].materials.map(s => s.seed), net)).map(p => shrink(p, size, cell));
   writeFileSync(out, png(grid(pictures, cell, Math.min(cols, rows.length), { gap: 4, labels: rows })));
   console.log(`${out}: ${rows.length} rows`);
 }
