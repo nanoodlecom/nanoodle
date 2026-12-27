@@ -63,7 +63,7 @@
   <p class="wf-hint"><b>Try</b> Change Start frame prompt to stage another scene, and Leap motion prompt to change the action. Set the Kling node's resolution to 480p in Draft Mode for a $0.34 test before a $1.24 1080p run.</p>
   <p class="wf-hint"><b>What to look for</b> Watch the splash and the landing: the koi clears the teacup rim, arcs in one move and glides past the pebbles in the bowl.</p>
 
-  <details><summary>About this version</summary><p>The library copy adds a Start here note and writes the version key as v. It writes the Muse Image 2 size 1344x768 as 16:9 and the Kling duration 5 as &quot;5&quot;, the editor's stored forms. Library copy also trims the Leap modelOpts to the mode alone — the editor does not preserve the provider and resolution keys it carries (resolution stays as the node field).</p>
+  <details><summary>About this version</summary><p>The library copy adds a Start here note and writes the version key as v. It writes the Muse Image 2 size 1344x768 as 16:9 and the Kling duration 5 as &quot;5&quot;. The editor drops the Kling node's modelOpts provider and resolution (fal is the model's default route and the resolution is stored on the node), leaving the image-to-video mode, and stores the aspect as 16:9.</p>
     <p><b>On Subnano</b> <cite>Porcelain koi leaps from teacup to fishbowl on 1080p Kling 4.5 Preview</cite></p>
     <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image-2</li>
 <li>kling/v4.5-preview</li></ul>
