@@ -79,7 +79,7 @@ The review covers the [gallery as it stood before the cuts](https://github.com/n
 The editor uses gallery workflows to suggest the next node. Removing examples changed how often it recommended another text node, and sometimes left just one recipe matching an unfinished canvas. We tested the old gallery, the smaller gallery by itself, and the smaller gallery with two adjustments.
 
 - After a repeated opening, the editor uses sequences found in at least three distinct gallery workflows. In the saved build orders, two text nodes led to another text node 53 times out of 78. After three, an image came next 28 times out of 53 and text came next eight times.
-- If only one recipe matches and at most half of its steps are present, it can promote a node already suggested by the editor. It needs more of the workflow before it can introduce a new suggestion on its own.
+- If only one recipe matches and at most half of its steps are present, it can promote a node already suggested by the editor. We also let it introduce a new suggestion when the canvas matches the [opening of the recipe](#recognizing-a-recipe-early).
 
 We rebuilt the suggestions while holding out each workflow and all its variations together. We used the same 32 current examples as inputs to all three comparisons. The simulator could represent sequences from 30 of them. The pixel fox and 3D game each had fewer than two steps in its vocabulary. We checked one set of build orders during tuning and a second set with different seeds. Both sets describe the same workflows and can share orders. No visitor activity was used.
 
@@ -105,8 +105,28 @@ The underlying frequency model also predicts actions such as connecting a wire a
 | Second | After cuts | 4,613 | 3,179 | 3,766 |
 | Second | After cuts and adjustments | 4,613 | 3,209 | 3,793 |
 
-To repeat this [offline comparison](editor-replay.mjs), use Node 24 and a checkout with the [earlier release](https://github.com/nanoodlecom/nanoodle/commit/c12ceb6dc1a45c995a0fa102b8e6018e832c6bc8) in the local Git history. The script reads the earlier engine into a temporary directory and compares it with the checked-out version. It makes no model requests.
+### Recognizing a recipe early
+
+The first adjustment missed a common path through [Continue a storyboard](https://nanoodle.com/examples/gallery/#storyboard-relay). Add three text nodes and an image, then resize the image. The editor stopped suggesting **Join** for the text. After both joins it also missed **Edit**. Hiding the storyboard recipe during testing had concealed this problem.
+
+The revised rule looks for at least three distinct node types on the canvas. With five nodes present, for example, the opening four steps of the recipe must all be present, including any repeated inputs. The fifth can come from a parallel branch. That lets you resize the image early. Several text nodes alone are still weak evidence.
+
+We tried the rule on 414 new build orders from 15 workflows, then checked it on **329 further orders** from 13 workflows. We excluded every node order used in an earlier set. Only workflows with unused orders contribute, so these sets favor examples with several ways to build them. Each comparison uses the same orders across versions.
+
+| Build orders | Editor | Add steps | Steps showing suggestions | Correct first | Correct in first three |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 414 | Before cuts | 4,386 | 3,253 | 1,850 | 2,097 |
+| 414 | First adjustment | 4,386 | 3,091 | 1,679 | 1,977 |
+| 414 | Revised | 4,386 | 3,263 | 1,843 | 2,141 |
+| 329 | Before cuts | 3,752 | 2,842 | 1,686 | 1,881 |
+| 329 | First adjustment | 3,752 | 2,668 | 1,534 | 1,793 |
+| 329 | Revised | 3,752 | 2,850 | 1,680 | 1,939 |
+
+These rows use the full recipe list for each version, as the editor does. In the final set, the revised menu put the right node in its first three **58 more times** than before the cuts. It put it first six fewer times. When we hid each workflow and its variants again, the revised menu got two fewer top-three matches than before the cuts on each set (1,210 vs. 1,212 and 1,029 vs. 1,031). These are simulated choices, so they cannot tell us how often visitors use the suggestions.
+
+To repeat this [offline comparison](editor-replay.mjs), use Node 24 and a checkout with the [earlier release](https://github.com/nanoodlecom/nanoodle/commit/c12ceb6dc1a45c995a0fa102b8e6018e832c6bc8) and the [first adjustment](https://github.com/nanoodlecom/nanoodle/pull/1235) in the local Git history. The script loads the earlier engines into temporary directories and makes no model requests. The second command runs both additional sets with and without the target workflow in the recipe list.
 
 ```sh
 node scripts/evidence/2026-12-27/editor-replay.mjs
+node scripts/evidence/2026-12-27/editor-replay.mjs --extra
 ```

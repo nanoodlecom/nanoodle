@@ -118,6 +118,33 @@ const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
 }
 
 {
+  const corpus = JSON.parse(readFileSync(join(NA, "corpus/recipes.json"), "utf8"));
+  const start = ["text", "text", "text", "image"];
+  const parallel = [...start, "resize"];
+  const next = confidentRecipe(corpus, parallel);
+  assert(next?.slug === "storyboard-relay" && next.type === "join",
+    "an early resize on the image branch still leaves the storyboard prompts to join");
+  assert(confidentRecipe(corpus, [...parallel, "join", "join"])?.type === "edit",
+    "a half-built storyboard can suggest the edit after both joins");
+  assert(confidentRecipe(corpus, ["text", "text", "text", "join", "join"]) === null,
+    "a string of joins on text alone is weak evidence for an image");
+}
+
+{
+  const only = [{
+    id: "parallel", slug: "parallel", title: "Parallel",
+    sequence: ["text", "text", "image", "edit", "llm", "join", "music", "resize"],
+    multiset: { text: 2, image: 1, edit: 1, llm: 1, join: 1, music: 1, resize: 1 },
+  }];
+  assert(confidentRecipe(only, ["image", "text", "llm", "text"])?.type === "edit",
+    "node order on the canvas does not change which opening steps are present");
+  assert(confidentRecipe(only, ["image", "text", "llm", "music"]) === null,
+    "later steps cannot substitute for a missing second text input");
+  assert(confidentRecipe(only, ["text", "text", "image", "comment"]) === null,
+    "repeats and comments do not establish a third distinct type");
+}
+
+{
   const surface = readFileSync(join(NA, "editor-surface.mjs"), "utf8");
   const anti = surface.indexOf("rerankShallowAdds");
   const rec = surface.indexOf("mergeRecipeHint");
