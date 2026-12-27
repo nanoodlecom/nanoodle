@@ -123,7 +123,7 @@
   </url>
   <url>
     <loc>https://nanoodle.com/guide/examples/</loc>
-    <lastmod>2026-10-05</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -142,12 +142,6 @@
   <url>
     <loc>https://nanoodle.com/guide/examples/image-model-arena</loc>
     <lastmod>2026-09-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://nanoodle.com/guide/examples/flux3-seedream-ideogram-arena</loc>
-    <lastmod>2026-10-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -176,10 +170,6 @@
     <lastmod>2026-10-12</lastmod>
   </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/orbit-the-character</loc>
-    <lastmod>2026-10-14</lastmod>
-  </url>
 
   <url>
     <loc>https://nanoodle.com/guide/examples/same-shot-three-looks</loc>
@@ -191,10 +181,6 @@
     <lastmod>2026-10-16</lastmod>
   </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/color-to-manga</loc>
-    <lastmod>2026-10-19</lastmod>
-  </url>
 
   <url>
     <loc>https://nanoodle.com/guide/examples/bilingual-tea-poster</loc>
@@ -250,40 +236,20 @@
     <lastmod>2026-11-18</lastmod>
   </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/photo-to-3d-splat</loc>
-    <lastmod>2026-11-17</lastmod>
-  </url>
 
   <url>
     <loc>https://nanoodle.com/guide/examples/subject-anywhere</loc>
     <lastmod>2026-11-17</lastmod>
   </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/product-photo-to-hero-ad</loc>
-    <lastmod>2026-10-20</lastmod>
-  </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/three-references-one-clip</loc>
-    <lastmod>2026-10-21</lastmod>
-  </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/seamless-loop</loc>
-    <lastmod>2026-10-22</lastmod>
-  </url>
 
   <url>
     <loc>https://nanoodle.com/guide/examples/add-snow-to-a-clip</loc>
     <lastmod>2026-10-22</lastmod>
   </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/logo-pile</loc>
-    <lastmod>2026-10-26</lastmod>
-  </url>
 
   <url>
     <loc>https://nanoodle.com/guide/examples/radio-play</loc>
@@ -300,10 +266,6 @@
     <lastmod>2026-10-29</lastmod>
   </url>
 
-  <url>
-    <loc>https://nanoodle.com/guide/examples/song-to-music-video</loc>
-    <lastmod>2026-10-30</lastmod>
-  </url>
 
 
   <url>
@@ -331,24 +293,6 @@
   <url>
     <loc>https://nanoodle.com/guide/examples/photo-to-video</loc>
     <lastmod>2026-09-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://nanoodle.com/guide/examples/sing</loc>
-    <lastmod>2026-09-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://nanoodle.com/guide/examples/talking-avatar</loc>
-    <lastmod>2026-09-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://nanoodle.com/guide/examples/neon-shrine-duel</loc>
-    <lastmod>2026-09-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -431,8 +375,14 @@
   </url>
   <url>
     <loc>https://nanoodle.com/examples/gallery/</loc>
-    <lastmod>2026-09-08</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nanoodle.com/examples/gallery/ranking/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

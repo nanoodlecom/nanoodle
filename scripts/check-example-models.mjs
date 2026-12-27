@@ -96,6 +96,9 @@ export function starterModels(graph, kinds) {
   return pinnedModels([{ slug: 'homepage starter (noodle-graph.json)', graph }], kinds);
 }
 
+// Hosted downloads are still runnable even when their gallery cards retire.
+export const hosted = mcpWorkflows.map(({ file, graph }) => ({ slug: 'MCP ' + file.split('/').at(-1), graph }));
+
 // Preserve the reviewed pipeline settings when model catalogs or defaults change.
 export function galleryRegressions(pins) {
   const expected = [
@@ -111,9 +114,9 @@ export function galleryRegressions(pins) {
     { slug: 'image-model-arena', node: 'n4', type: 'image', model: 'blackforestlabs/flux-3.1/image', size: '1k' },
     { slug: 'image-model-arena', node: 'n5', type: 'image', model: 'kwaivgi/kling-image-o3', size: '1k' },
     { slug: 'image-model-arena', node: 'n6', type: 'image', model: 'recraft/v4.1/flash/v2/text-to-image', size: '1024x1024' },
-    { slug: 'sing', type: 'music', model: 'minimax/music-3', instrumental: false },
-    { slug: 'talking-avatar', type: 'tts', model: 'Minimax-Speech-2.8-HD', voice: 'Deep_Voice_Man' },
-    { slug: 'talking-avatar', type: 'lipsync', model: 'longcat-avatar-1.5', resolution: '480p' },
+    { slug: 'MCP sing.json', type: 'music', model: 'mureka-ai/mureka-v9.5/generate-song', instrumental: false },
+    { slug: 'MCP talking-avatar.json', type: 'tts', model: 'Minimax-Speech-2.8-HD', voice: 'Deep_Voice_Man' },
+    { slug: 'MCP talking-avatar.json', type: 'lipsync', model: 'longcat-avatar-1.5', resolution: '480p' },
   ];
   // Multiple editors or renderers can share a type. Match each reviewed
   // position and reject extra model calls in the fully specified pipelines.
@@ -336,9 +339,9 @@ export async function main() {
   if (!galleryPins.length) throw new Error('Parsed 0 gallery model nodes; refusing to report success');
   const starterPins = starterModels(JSON.parse(readFileSync(join(ROOT, 'noodle-graph.json'), 'utf8')), kinds);
   if (!starterPins.length) throw new Error('Homepage starter has no model pins; refusing to report success');
-  const hosted = mcpWorkflows.map(({ file, graph }) => ({ slug: 'MCP ' + file.split('/').at(-1), graph }));
-  const more = [...otherWorkflows, ...hosted, ...tutorialWorkflows()];
-  const pins = [...starterPins, ...galleryPins, ...pinnedModels(more, kinds)];
+  const reviewedPins = [...galleryPins, ...pinnedModels(hosted, kinds)];
+  const more = [...otherWorkflows, ...tutorialWorkflows()];
+  const pins = [...starterPins, ...reviewedPins, ...pinnedModels(more, kinds)];
   const catalogs = {};
   for (const kind of new Set(pins.map(p => p.kind))) {
     try {
@@ -348,9 +351,9 @@ export async function main() {
       return 2;
     }
   }
-  const issues = [...galleryRegressions(galleryPins), ...auditPins(pins, catalogs, appRules(src))];
+  const issues = [...galleryRegressions(reviewedPins), ...auditPins(pins, catalogs, appRules(src))];
   for (const p of issues) console.error(`✗ ${p.slug}: ${p.type} node ${p.node} (${p.id || 'no model'}) — ${p.reason}`);
-  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${more.length} other workflows)`);
+  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${hosted.length + more.length} other workflows)`);
   return issues.length ? 1 : 0;
 }
 

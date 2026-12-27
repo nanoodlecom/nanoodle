@@ -33,24 +33,26 @@ function sameSet(actual, expected) {
 }
 
 {
-  const ex = example("flux3-seedream-ideogram-arena");
-  if (ex) {
-    const ids = modelNodes(ex).map((n) => n.fields.model);
-    const want = [
-      "black-forest-labs/flux-3/text-to-image",
-      "bytedance/seedream-v5.0-flash",
-      "ideogram/v4.5",
-      "recraft-ai/recraft-v4.1-flash/text-to-image",
-      "moss-image",
-    ];
-    if (!sameSet(ids, want))
-      fail("flux3 arena ids drifted: " + ids.join(", "));
-    else if (modelNodes(ex).some((n) => n.type !== "image"))
-      fail("flux3 arena must stay image-only");
-    else if (modelNodes(ex).some((n) => n.fields.size !== "1k" && n.fields.size !== "1024x1024"))
-      fail("flux3 arena must stay on the 1k / 1024 poster size");
-    else ok("flux3 arena keeps the five poster ids at 1k / 1024");
-  }
+  // Existing shares still open the reviewed five-way comparison.
+  const slug = "flux3-seedream-ideogram-arena";
+  const { sample } = JSON.parse(readFileSync(join(ROOT, "examples/gallery", slug, "archive.json"), "utf8"));
+  const ex = { graph: JSON.parse(readFileSync(join(ROOT, "examples/gallery", sample.workflow), "utf8")) };
+  if (examples.some(e => e.slug === slug)) fail("the archived poster arena is still on the shelf");
+  const ids = modelNodes(ex).map((n) => n.fields.model);
+  const want = [
+    "black-forest-labs/flux-3/text-to-image",
+    "bytedance/seedream-v5.0-flash",
+    "ideogram/v4.5",
+    "recraft-ai/recraft-v4.1-flash/text-to-image",
+    "moss-image",
+  ];
+  if (!sameSet(ids, want))
+    fail("flux3 arena ids drifted: " + ids.join(", "));
+  else if (modelNodes(ex).some((n) => n.type !== "image"))
+    fail("flux3 arena must stay image-only");
+  else if (modelNodes(ex).some((n) => n.fields.size !== "1k" && n.fields.size !== "1024x1024"))
+    fail("flux3 arena must stay on the 1k / 1024 poster size");
+  else ok("flux3 arena keeps the five poster ids at 1k / 1024");
 }
 
 function checkVideoArena(ex, earlier) {

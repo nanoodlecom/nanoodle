@@ -4,6 +4,7 @@
  * They never create a wire.
  */
 import { readFileSync, existsSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -28,10 +29,10 @@ function assert(cond, msg) {
 }
 
 const galleryRoot = join(ROOT, "examples", "gallery");
-const dirs = JSON.parse(readFileSync(join(galleryRoot, "samples.json"), "utf8")).map(s => s.slug).sort();
-assert(dirs.length >= 4, `need gallery graphs, got ${dirs.length}`);
-const graphs = dirs.map((d) =>
-  JSON.parse(readFileSync(join(galleryRoot, d, "graph.json"), "utf8"))
+const workflows = JSON.parse(readFileSync(join(galleryRoot, "samples.json"), "utf8")).map(s => s.workflow).sort();
+assert(workflows.length >= 4, `need gallery workflows, got ${workflows.length}`);
+const graphs = workflows.map((file) =>
+  JSON.parse(readFileSync(join(galleryRoot, file), "utf8"))
 );
 const rebuilt = buildPortSuggestTables(graphs);
 assert(rebuilt.edgeCount > 10, `too few edges: ${rebuilt.edgeCount}`);
@@ -49,10 +50,7 @@ assert(existsSync(CORPUS), "corpus/port-suggest.json missing");
 const tables = JSON.parse(readFileSync(CORPUS, "utf8"));
 assert(tables.edgeCount === rebuilt.edgeCount, `corpus edges ${tables.edgeCount} != rebuilt ${rebuilt.edgeCount}`);
 assert(tables.graphCount === rebuilt.graphCount, "corpus graphCount drifted");
-assert(
-  tables.portPair["text.text→image.prompt"] === rebuilt.portPair["text.text→image.prompt"],
-  "corpus text.text→image.prompt drifted"
-);
+assert(isDeepStrictEqual(tables, rebuilt), "port corpus drifted from the current gallery");
 assert(tables.portCatalog?.text?.outputs?.includes("text"), "catalog text.outputs");
 assert(tables.portCatalog?.llm?.inputs?.includes("prompt"), "catalog llm.inputs");
 assert(!tables.weightsUrl, "port corpus must not carry a weightsUrl");

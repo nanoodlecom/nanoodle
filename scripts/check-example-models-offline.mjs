@@ -34,8 +34,12 @@ function run(mode) {
       if (mode === 'missing-edit' && kind === 'image') data.find(m => m.id === 'meta/muse-image-2').capabilities.image_to_image = false;
       if (mode === 'missing-contender' && kind === 'image') data = data.filter(m => m.id !== 'kwaivgi/kling-image-o3');
       if (mode === 'bad-avatar' && kind === 'video') data.find(m => m.id === 'longcat-avatar-1.5').capabilities.audio_input = false;
+      if (mode === 'bad-voice' && kind === 'audio') data.find(m => m.id === 'Minimax-Speech-2.8-HD').supported_parameters.voices = ['Lively_Girl'];
       if (mode === 'bad-vision' && kind === 'chat') data.find(m => m.id === 'google/gemini-3.8-flash').capabilities.vision = false;
       if (mode === 'missing-mcp-song' && kind === 'audio') data = data.filter(m => m.id !== 'mureka-ai/mureka-v9.5/generate-song');
+      if (mode === 'missing-field-song' && kind === 'audio') data = data.filter(m => m.id !== 'minimax/music-3');
+      if (mode === 'missing-splat' && kind === 'model3d') data = data.filter(m => m.id !== 'speridlabs/idol');
+      if (mode === 'missing-archived' && kind === 'image') data = data.filter(m => m.id !== 'qwen-image-2.1/edit');
       if (mode === 'missing-writer' && kind === 'chat') data = data.filter(m => m.id !== 'openai/gpt-5-mini');
       if (mode === 'bad-judge' && kind === 'decision') data.forEach(m => m.decision_input = { available: false });
       if (mode === 'missing-frame' && kind === 'video') delete data.find(m => m.id === 'lightricks/ltx-2.3/fast').capabilities.start_end_frames;
@@ -56,6 +60,9 @@ const good = run('live');
 assert.equal(good.status, 0, good.output);
 assert.match(good.output, /homepage starter \d+ pins/, 'success must include the homepage audit');
 console.log('✓ starter, gallery, library, field notes and alternate audit succeeds with the current bounded GIF contract');
+const retired = run('missing-archived');
+assert.equal(retired.status, 0, retired.output);
+console.log('✓ retired gallery edits do not require current model listings');
 
 for (const [mode, reason] of [
   ['missing-starter', /homepage starter \(noodle-graph\.json\).*gone from the chat catalog/],
@@ -64,12 +71,15 @@ for (const [mode, reason] of [
   ['missing-writer', /choose-a-writer: llm node n6.*gone from the chat catalog/],
   ['missing-frame', /goldfish-loop:.*endframe/],
   ['missing-mcp-song', /MCP sing\.json: music node n4 .*gone from the audio catalog/],
+  ['missing-field-song', /✗ sing: music node n4 .*gone from the audio catalog/],
+  ['missing-splat', /✗ photo-to-3d-splat: model3d node splat .*gone from the model3d catalog/],
   ['missing-background', /fox-beach:.*background/],
   ['bad-size', /photo-to-video:.*unsupported size/],
   ['bad-duration', /photo-to-video: ivideo node n3.*unsupported duration/],
   ['missing-edit', /same-shot-three-looks: edit node n4.*does not support edit/],
   ['missing-contender', /image-model-arena: image node n5.*gone from the image catalog/],
-  ['bad-avatar', /talking-avatar:.*does not support lipsync/],
+  ['bad-avatar', /MCP talking-avatar\.json: lipsync node n4 .*does not support lipsync/],
+  ['bad-voice', /MCP talking-avatar\.json: tts node n3 .*unsupported voice/],
   ['bad-vision', /storyboard-relay:.*does not support llm \(vision\)/],
   ['shrunk-gif-sheet', /one-prompt-looping-gif:.*unsupported GIF frame sheet/],
 ]) {

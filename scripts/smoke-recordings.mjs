@@ -242,10 +242,11 @@ try {
   for (const width of [390, 1440]) await checkEdits(width, true);
   const originals = await checkPages(390, [gallery], false);
   assert(originals.length > 0);
-  // Unlisted films still have a player and notes on their original guide.
+  // Unlisted recordings and variations keep the player and notes on the original guide.
   const unlisted = archivedGallery.map(({sample}) => '/guide/examples/' + sample.slug);
   const archived = await checkPages(390, unlisted, false);
-  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) => sample.outputs)
+  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) => [sample, ...(sample.alternates || [])])
+    .flatMap(take => take.outputs)
     .filter(o => ['audio', 'video'].includes(o.kind)).map(o => gallery + o.src).sort());
   assert.deepEqual([...originals, ...archived, ...localPreviews.map(p => gallery + p.src)].sort(),
     Object.keys(recordings).map(src => gallery + src).sort());

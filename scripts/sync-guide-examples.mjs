@@ -78,10 +78,6 @@ const HOWTO = {
     tip: "Keep the main portrait in the first slot. The instruction refers to the other pictures by number. Update the numbers if you change their order or remove one.",
     costHow: "The edit cost $0.064 and the two image reviews added about $0.0065.",
   },
-  "photo-to-3d-splat": {
-    tip: "A Gaussian splat represents the object with many small colored points. Rotate the saved result and look for gaps between them. Use the mesh example if you need connected triangles.",
-    costHow: "The splat accounts for $0.10 of this total. The remaining amount covers the model’s supporting text work.",
-  },
   "subject-anywhere": {
     tip: "Read the label on the original and the final image at the same size. The text comparison can miss small letters and the placement step can redraw a logo.",
     costHow: "The cutout and placement cost $0.018 and $0.039. The two label readings added about $0.0336. Making the source bag image was a separate run.",
@@ -106,22 +102,6 @@ const HOWTO = {
     tip: "Watch the front wheel and one stone arch together. If the arch slides past the edge of the screen, the camera moved too. To use your own picture, replace First frame with an Image input.",
     costHow: "The first frame cost $0.01. Three seconds of motion at 480p cost $0.015.",
   },
-  "sing": {
-    tip: "The first text model writes the lyrics. Read them before you generate the song. Try changing only the musical references and compare the rhythm and vocal delivery.",
-    costHow: "The track followed three text calls for lyrics, arrangement and sounds to avoid.",
-  },
-  "talking-avatar": {
-    tip: "Play the speech track on its own. If a name is mispronounced, try a phonetic spelling in the script. Then check the first and last words against the mouth movements.",
-    costHow: "Some prices were missing, so the figure is a lower bound. A separate audio review reported $0.00164. A longer script can also lengthen the video.",
-  },
-  "neon-shrine-duel": {
-    tip: "Check the still before the motion step. Give each character a distinct outline and color so you can tell who is who through the camera change.",
-    costHow: "The five-second animation cost $0.25. The rest went toward the still and text prompts.",
-  },
-  "flux3-seedream-ideogram-arena": {
-    tip: "Keep punctuation and line breaks identical across all five models. Check the smaller line at full size. An extra slogan counts as a change to the brief.",
-    costHow: "The total includes five posters. The first four were made on October 5, 2026. MOSS Image joined the comparison on October 19.",
-  },
   "grok-heygen-minimax-video-arena": {
     tip: "Start with the balloons near the middle of the screen so there is room to see the rise. Compare the clips at the same timestamp. The models can return different frame counts and audio even with the same brief.",
     costHow: "Grok and HeyGen each cost $0.10. MiniMax H3 Max Turbo cost $0.125 for the same requested length and resolution.",
@@ -134,10 +114,6 @@ const HOWTO = {
     tip: "Keep the starting pose in the gray layout and save the jump for Motion brief. Leave space above the head as well as room on the right to land.",
     costHow: "The gray layout and the painted edit cost $0.01 each. Three requested seconds at 480p cost $0.015.",
   },
-  "orbit-the-character": {
-    tip: "A camera orbit invents what was hidden in the first picture. Follow an asymmetric detail from the first frame to the last. A video alone cannot give you a 3D asset.",
-    costHow: "The five-second orbit cost $0.25 at 480p. The still cost about $0.01 and the prompt cost a fraction of a cent.",
-  },
   "same-shot-three-looks": {
     tip: "Open the full print. Trace a finger from the moon in the first panel across the other two. Try the same with the tower and the boat. Look for details that changed along the way.",
     costHow: "Each of the three images cost $0.01. Joining them into a single print runs locally.",
@@ -145,10 +121,6 @@ const HOWTO = {
   "mix-the-references": {
     tip: "Keep the list in the same order as the four pictures. If you change the place, also update the setting and lighting in the final mixing instruction.",
     costHow: "Four reference pictures cost $0.011 each and combining them cost $0.009. Use your own four pictures to skip the drawing steps.",
-  },
-  "color-to-manga": {
-    tip: "To convert your own art, replace the drawing step with an Image input and connect it to the edit step. Zoom in on the dots and outlines before printing.",
-    costHow: "Drawing the color panel cost $0.011 and converting it cost $0.03.",
   },
   "day-to-night": {
     tip: "Check that both stills show the same buildings in the same places. Matching the composition at the two ends gives the video model less to move.",
@@ -170,25 +142,9 @@ const HOWTO = {
     tip: "Press Texture on either cloth to choose from 24 materials or blend two of them. A strong weave or stripe is easier to recognize on the card than a plain one. Two or three odd details about the person work better than a long description.",
     costHow: "Each card cost about $0.04. The two briefs cost less than $0.002 together. The Texture maker runs in the browser and uses no model credit.",
   },
-  "product-photo-to-hero-ad": {
-    tip: "The sample mask fits one composition. If the new placement moves an object, repaint the mask before running the repair. White covers the area to replace.",
-    costHow: "The two stills cost $0.011 each, the masked edit cost $0.039 and the original animation cost $0.13. Extracting the last frame was local.",
-  },
-  "three-references-one-clip": {
-    tip: "The three pictures anchor the subject, prop and place. Keep the action short. If a prop disappears, check whether the camera took it out of frame.",
-    costHow: "The three pictures cost $0.033 together. The five-second clip with those references cost $0.435.",
-  },
-  "seamless-loop": {
-    tip: "Use the same still at both ends and describe motion that can return to its starting position. Play three repeats. A nearly identical last frame can still produce a visible pause.",
-    costHow: "The still cost $0.011. Five seconds of motion at 768p cost $0.20.",
-  },
   "add-snow-to-a-clip": {
     tip: "Start with a dark wall and a fixed camera. Compare the clips at the same time, since their frame rates differ. To edit your own footage, wire a Video input directly to the edit step.",
     costHow: "The still cost $0.01 and the dry clip cost $0.015. The clip ran just over three seconds. The selected edit cost $0.204. We reused the same dry clip for both edits and counted one edit in the price above.",
-  },
-  "logo-pile": {
-    tip: "Inspect a badge near the edge as well as the largest one. Check both the symbol and the transparent outline against a dark and a light background.",
-    costHow: "The logo cost $0.009. Making the pile and cutting it out each cost $0.03.",
   },
   "radio-play": {
     tip: "Use distinct speaker names throughout the script and the cast description. Listen for a speaker reading a label aloud or continuing into the other person’s line.",
@@ -201,10 +157,6 @@ const HOWTO = {
   "carve-a-pumpkin": {
     tip: "Compare the starting pumpkin with the finished design before animating. Match the viewpoint and lighting so the transition can focus on the carving.",
     costHow: "The three images cost $0.061 in all. Animating the transition at 480p added $0.125.",
-  },
-  "song-to-music-video": {
-    tip: "Listen to the song and note where the first sung line begins. Set the trim to include that line. A long instrumental introduction can fill most of the video.",
-    costHow: "The track cost $0.15 and the performer image cost $0.011. The fifteen-second video added $0.45. Writing the lyrics cost less than a cent.",
   },
   "composer-watches-your-film": {
     tip: "One score follows sampled video frames and another follows a written brief. Play both against the same clip. Listen for the first change in the music at a visible event.",
@@ -250,12 +202,12 @@ const IRON = {
 
 const GROUPS = [
   ["first", "Try one first", ["slice-3d", "restore-the-photo", "photo-to-video"]],
-  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "subject-anywhere", "edit-with-references", "mix-the-references", "color-to-manga", "bilingual-tea-poster", "stitched-holiday-cards", "logo-pile", "sketch-to-svg"]],
-  ["compare", "Compare models", ["image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena"]],
-  ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "blockout-to-shot", "same-shot-three-looks", "orbit-the-character", "three-references-one-clip", "neon-shrine-duel"]],
-  ["motion", "Motion and effects", ["one-prompt-looping-gif", "seamless-loop", "day-to-night", "add-snow-to-a-clip", "swap-the-character", "carve-a-pumpkin", "product-photo-to-hero-ad"]],
-  ["sound", "Voices and music", ["talking-photo", "talking-avatar", "creator-ad", "radio-play", "sing", "song-to-music-video", "composer-watches-your-film"]],
-  ["3d", "3D and games", ["build-a-3d-game", "idea-to-playable-game", "idea-to-3d-model", "photo-to-3d-splat", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
+  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "subject-anywhere", "edit-with-references", "mix-the-references", "bilingual-tea-poster", "stitched-holiday-cards", "sketch-to-svg"]],
+  ["compare", "Compare models", ["image-model-arena", "grok-heygen-minimax-video-arena"]],
+  ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "blockout-to-shot", "same-shot-three-looks"]],
+  ["motion", "Motion and effects", ["one-prompt-looping-gif", "day-to-night", "add-snow-to-a-clip", "swap-the-character", "carve-a-pumpkin"]],
+  ["sound", "Voices and music", ["talking-photo", "creator-ad", "radio-play", "composer-watches-your-film"]],
+  ["3d", "3D and games", ["build-a-3d-game", "idea-to-playable-game", "idea-to-3d-model", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
 ];
 const ORDER = GROUPS.flatMap(([, , slugs]) => slugs);
 
@@ -489,7 +441,7 @@ function renderMedia(s, aria = cards[s.slug]?.title || s.title) {
         </div>`;
 }
 
-function renderAlternates(s) {
+function renderAlternates(s, archive) {
   return (s.alternates || []).map(a => {
     const original = readFileSync(join(GALLERY, local(a.graph)));
     const graph = readFileSync(join(GALLERY, local(a.workflow)));
@@ -497,7 +449,7 @@ function renderAlternates(s) {
         createHash('sha256').update(graph).digest('hex') !== a.workflowSha256) {
       throw new Error('Alternate graph changed: ' + a.graph);
     }
-    return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><span class="alternate-summary"><img src="/examples/gallery/${esc(local(a.preview))}" alt="" ${imageDimensions(join(GALLERY, a.preview))} loading="lazy"><span><b>Another run: ${esc(a.title)}</b><span>See what the same workflow made with different inputs ↓</span></span></span></summary>
+    return `<details class="alternate"${archive ? ' open' : ''} id="${esc(s.slug + '--' + a.id)}"><summary><span class="alternate-summary"><img src="/examples/gallery/${esc(local(a.preview))}" alt="" ${imageDimensions(join(GALLERY, a.preview))} loading="lazy"><span><b>Another run: ${esc(a.title)}</b><span>See what the same workflow made with different inputs ↓</span></span></span></summary>
       <div class="alternate-body"><p class="howto-note">${esc(a.review)} · ${esc(a.date)} · Reported saved run: ${esc(formatCost(a.costUsd, a.costExact))}.</p>
       <p>${esc(alternateEditorial[a.id] || a.note)}</p>
       <p><strong>First edit</strong> ${esc(alternateEdits[a.id])}</p>${renderMedia(a)}
@@ -571,7 +523,7 @@ function samplePage(s, prev, next, archive) {
   const run = s.models.length
     ? `Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. ${s.slug === "one-prompt-looping-gif" ? "GIF costs can be unknown until the call finishes." : "Prices and results can change."}`
     : "Choose <strong>Run</strong> to render in this browser. You don’t need a NanoGPT key.";
-  const body = `    ${mediaLabel(sampleType(s))}
+  const body = `    ${mediaLabel(copy.type || sampleType(s))}
     <h1>${esc(title)}</h1>${archive ? '\n    <p class="howto-note">Archived example. ' + esc(archive.reason) + '</p>' : ""}
     <p class="lede compact">${esc(card.task)}</p>
     <div class="cta">
@@ -599,7 +551,7 @@ function samplePage(s, prev, next, archive) {
         <div class="media input-refs${s.inputs.filter(i => i.src).length > 1 ? " comparison" : ""}">
           ${inputImgs}
         </div>` : ""}
-      ${renderAlternates(s)}
+      ${renderAlternates(s, archive)}
 
       <h2>How it works</h2>
       <p>${esc(copy.workflow)}</p>

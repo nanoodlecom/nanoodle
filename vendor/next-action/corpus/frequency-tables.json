@@ -1,105 +1,103 @@
 {
   "unigram": {
-    "add:text": 481,
-    "add:image": 223,
-    "set:model": 653,
-    "wire": 1173,
-    "add:ivideo": 55,
+    "add:text": 345,
+    "add:image": 139,
+    "set:model": 452,
+    "wire": 886,
+    "add:ivideo": 37,
     "add:vedit": 19,
-    "add:comment": 185,
-    "run": 179,
-    "add:llm": 125,
-    "add:join": 104,
-    "add:edit": 140,
+    "add:comment": 136,
+    "run": 128,
+    "add:llm": 81,
+    "add:edit": 119,
     "add:resize": 46,
-    "add:music": 37,
-    "add:tts": 23,
-    "add:lipsync": 31
+    "add:music": 25,
+    "add:tts": 17,
+    "add:lipsync": 15,
+    "add:join": 83
   },
   "bigram": {
     "add:text": {
-      "add:text": 226,
-      "add:image": 131,
-      "add:ivideo": 12,
-      "add:llm": 43,
-      "add:join": 29,
-      "add:edit": 18,
+      "add:text": 164,
+      "add:image": 93,
+      "add:ivideo": 5,
+      "add:llm": 29,
+      "add:edit": 16,
       "add:music": 10,
-      "add:tts": 9,
-      "add:comment": 1,
-      "add:lipsync": 2
+      "add:tts": 4,
+      "add:join": 23,
+      "add:comment": 1
     },
     "add:image": {
-      "set:model": 223
+      "set:model": 139
     },
     "set:model": {
-      "wire": 638,
-      "add:comment": 5,
+      "wire": 438,
+      "add:comment": 4,
       "add:text": 6,
       "add:edit": 1,
       "add:join": 3
     },
     "wire": {
-      "add:ivideo": 43,
-      "wire": 391,
+      "add:ivideo": 32,
+      "wire": 325,
       "add:vedit": 19,
-      "add:comment": 171,
-      "add:text": 77,
-      "add:image": 92,
-      "add:join": 70,
-      "add:llm": 75,
-      "add:edit": 119,
+      "add:comment": 123,
+      "add:text": 53,
+      "add:image": 46,
+      "add:edit": 100,
       "add:resize": 46,
-      "add:music": 27,
-      "add:lipsync": 27,
-      "add:tts": 14,
-      "run": 2
+      "add:music": 15,
+      "add:llm": 46,
+      "add:lipsync": 13,
+      "add:tts": 13,
+      "add:join": 55
     },
     "add:ivideo": {
-      "set:model": 55
+      "set:model": 37
     },
     "add:vedit": {
       "set:model": 19
     },
     "add:comment": {
-      "run": 177,
+      "run": 128,
       "add:comment": 8
     },
     "add:llm": {
-      "set:model": 125
-    },
-    "add:join": {
-      "wire": 98,
-      "add:llm": 3,
-      "add:text": 2,
-      "add:join": 1
+      "set:model": 81
     },
     "add:edit": {
-      "set:model": 140
+      "set:model": 119
     },
     "add:resize": {
       "wire": 46
     },
     "add:music": {
-      "set:model": 37
+      "set:model": 25
     },
     "add:tts": {
-      "set:model": 23
+      "set:model": 17
     },
     "add:lipsync": {
-      "set:model": 31
+      "set:model": 15
+    },
+    "add:join": {
+      "wire": 77,
+      "add:llm": 3,
+      "add:text": 2,
+      "add:join": 1
     }
   },
   "coldStart": {
-    "add:text": 170,
-    "add:llm": 4,
+    "add:text": 120,
+    "add:llm": 3,
     "add:edit": 2,
     "add:join": 1,
     "add:lipsync": 2
   },
   "firstNode": {
-    "add:text": 170,
-    "add:llm": 4,
+    "add:text": 120,
+    "add:llm": 3,
     "add:edit": 2,
     "add:join": 1,
     "add:lipsync": 2
@@ -111,7 +109,7 @@
         "add:text",
         "add:text"
       ],
-      "count": 68
+      "count": 51
     },
     {
       "actions": [
@@ -119,7 +117,7 @@
         "add:text",
         "add:image"
       ],
-      "count": 21
+      "count": 15
     },
     {
       "actions": [
@@ -127,7 +125,7 @@
         "add:image",
         "add:text"
       ],
-      "count": 15
+      "count": 11
     },
     {
       "actions": [
@@ -135,7 +133,7 @@
         "add:text",
         "add:llm"
       ],
-      "count": 12
+      "count": 8
     },
     {
       "actions": [
@@ -143,23 +141,7 @@
         "add:image",
         "add:image"
       ],
-      "count": 11
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:image"
-      ],
-      "count": 6
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:text"
-      ],
-      "count": 4
+      "count": 7
     },
     {
       "actions": [
@@ -172,24 +154,8 @@
     {
       "actions": [
         "add:text",
-        "add:text",
-        "add:join"
-      ],
-      "count": 4
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:text",
-        "add:edit"
-      ],
-      "count": 3
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:text",
-        "add:tts"
+        "add:llm",
+        "add:image"
       ],
       "count": 3
     },
@@ -212,16 +178,32 @@
     {
       "actions": [
         "add:text",
-        "add:image",
-        "add:lipsync"
+        "add:join",
+        "add:join"
       ],
       "count": 2
     },
     {
       "actions": [
         "add:text",
-        "add:join",
+        "add:llm",
         "add:join"
+      ],
+      "count": 2
+    },
+    {
+      "actions": [
+        "add:text",
+        "add:llm",
+        "add:text"
+      ],
+      "count": 2
+    },
+    {
+      "actions": [
+        "add:text",
+        "add:text",
+        "add:edit"
       ],
       "count": 2
     },
@@ -302,22 +284,6 @@
         "add:text",
         "add:llm",
         "add:edit"
-      ],
-      "count": 1
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:join"
-      ],
-      "count": 1
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:llm"
       ],
       "count": 1
     },
@@ -338,5 +304,5 @@
       "count": 1
     }
   ],
-  "total": 3474
+  "total": 2528
 }

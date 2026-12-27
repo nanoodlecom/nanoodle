@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-// Every Updates entry that links a gallery example (updates.json "examples") must point
-// at a real one: id is a gallery section (slug) or an alternate run (slug--alternate id)
-// that exists in examples/gallery/samples.json AND in the rendered gallery page, the
-// alternate belongs to that slug, and the link title is that example's (or alternate's)
-// gallery title. Also pins the announcements that must stay linked, so a dropped link
-// or a link to the wrong alternate fails CI. Offline; no network.
+// A link from Updates must resolve to its original titled result. Retired
+// results and variations move to their own guides at the same fragment.
+import { archivedGallery } from './lib/workflow-catalog.mjs';
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +26,31 @@ for (const s of samples) {
   if (reruns[s.slug]) targets.set(s.slug + '--previous', { title: previous[s.slug].card.title, kind: 'previous', slug: s.slug });
   for (const a of s.alternates || []) targets.set(s.slug + '--' + a.id, { title: a.title, kind: 'alternate', slug: s.slug });
 }
+for (const {sample, card} of archivedGallery) {
+  const {slug} = sample;
+  targets.set(slug, { title: card.title, kind: 'archive', slug });
+  for (const a of sample.alternates || []) targets.set(slug + '--' + a.id, { title: a.title, kind: 'archive', slug });
+}
+// Exercise the actual hash handler for all saved bookmarks, including
+// variations that never appeared in Updates. Unknown hashes must stay put.
+const location = {};
+const { archived, revealFragment } = runInNewContext(
+  galleryScript.slice(0, galleryScript.indexOf("addEventListener('hashchange'")) +
+    '\n({ archived, revealFragment })',
+  { location, document: { getElementById: () => null } },
+);
+const retired = [...targets].filter(([, t]) => t.kind === 'archive').map(([id]) => id);
+assert.deepEqual([...archived].sort(), retired.sort(), 'gallery archive redirects changed');
+for (const id of [...targets.keys(), '%', 'missing', 'sing--missing', '']) {
+  const redirects = [];
+  location.hash = '#' + id;
+  location.replace = path => redirects.push(path);
+  revealFragment();
+  const t = targets.get(id);
+  const expected = t?.kind === 'archive'
+    ? ['/guide/examples/' + t.slug + '#' + (t.slug === id ? 'result' : id)] : [];
+  assert.deepEqual(redirects, expected, 'unexpected redirect for #' + id);
+}
 const decode = v => v.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const sectionTag = id => `<section id="${id}"[^>]*>`;
 
@@ -44,6 +67,14 @@ updates.forEach((e, i) => {
     const t = targets.get(x.id);
     if (!t) { errs.push(`${where}: ${x.id} is not a gallery example or alternate`); continue; }
     if (x.title !== t.title) errs.push(`${where}: ${x.id} title "${x.title}" ≠ gallery title "${t.title}"`);
+    if (t.kind === 'archive') {
+      const guide = read('guide/examples/' + t.slug + '.html');
+      const target = t.slug === x.id ? 'result' : x.id;
+      if (!guide.includes('id="' + target + '"') ||
+          !decode(guide).includes(t.title) || gallery.includes('id="' + x.id + '"'))
+        errs.push(where + ': archived result ' + x.id + ' missing or still listed');
+      continue;
+    }
     const className = t.kind === 'previous' ? 'run-details' : 'alternate';
     const tag = t.kind === 'section' ? new RegExp(sectionTag(x.id))
       : new RegExp(`<details class="${className}" id="${x.id}">`);
@@ -102,4 +133,4 @@ if (!gallery.includes('<script src="gallery.js" defer></script>') ||
 }
 
 if (errs.length) { console.error('✗ Updates example links:\n  ' + errs.join('\n  ')); process.exit(1); }
-console.log(`✓ Updates example links: ${links} links across ${updates.filter(e => e.examples).length} entries resolve to their gallery examples`);
+console.log(`✓ Updates example links: ${links} links across ${updates.filter(e => e.examples).length} entries resolve to saved results`);

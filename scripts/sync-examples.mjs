@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
-import { archivedGallery, beforeRunning, displayedSamples as samples } from "./lib/workflow-catalog.mjs";
+import { allSamples, archivedGallery, archiveBySlug, beforeRunning, displayedSamples as samples } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
@@ -195,9 +195,22 @@ if (existsSync(LIB)) {
   }
 }
 
+function samplePhotos(slug, sample, graph) {
+  const photos = {};
+  for (const input of sample?.inputs || []) {
+    if (!input.src) continue;
+    const node = graph.nodes.find(n => n.type === "upload" && n.name === input.label);
+    assert(node && !photos[node.id], slug + " cannot match the saved photo " + input.label);
+    const path = "examples/gallery/" + input.src;
+    assert(!path.includes("..") && existsSync(join(ROOT, path)), path);
+    photos[node.id] = path;
+  }
+  return photos;
+}
+
 const bySlug = new Map(samples.map(s => [s.slug, s]));
 const cards = json(join(EX, "cards.json"));
-assert.deepEqual(Object.keys(alternateEdits).sort(), samples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
+assert.deepEqual(Object.keys(alternateEdits).sort(), allSamples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
   "Each saved variation needs its own edit");
 assert.deepEqual(Object.keys(cards).sort(), [...samples.map(s => s.slug), ...LOCAL_ONLY_EXAMPLE_SLUGS].sort());
 const built = [], recipes = [];
@@ -252,15 +265,7 @@ for (const [slug, copy] of Object.entries(cards)) {
       }
     }
   }
-  const photos = {};
-  for (const input of sample?.inputs || []) {
-    if (!input.src) continue;
-    const node = graph.nodes.find(n => n.type === "upload" && n.name === input.label);
-    assert(node && !photos[node.id], slug + " cannot match the saved photo " + input.label);
-    const path = "examples/gallery/" + input.src;
-    assert(!path.includes("..") && existsSync(join(ROOT, path)), path);
-    photos[node.id] = path;
-  }
+  const photos = samplePhotos(slug, sample, graph);
   // Do not allow a literal </script> in a user-editable prompt to close the
   // enclosing script. Keep one node per line to make prompt changes reviewable.
   const j = value => JSON.stringify(value).replaceAll("<", "\\u003c");
@@ -287,16 +292,34 @@ function remember(key, record) {
 for (const { sample, card } of archivedGallery) {
   const { slug, workflow, workflowSha256, graphSha256 } = sample;
   assert(validSlug(slug) && !cards[slug] && !bySlug.has(slug), slug + " still listed");
-  assert.equal(workflow, slug + "/workflow.json");
   const { title, task, first, also, edit, check } = card;
-  for (const [path, hash] of [[workflow, workflowSha256], [slug + "/graph.json", graphSha256]]) {
+  const guide = { slug, title, task, first, also, edit, check };
+  const save = (path, hash, copy, named = false) => {
     const bytes = read(join(EX, "gallery", path));
     assert.equal(sha(bytes), hash, path + " archived graph changed");
     const graph = JSON.parse(bytes);
-    checkGraph(slug, graph, card);
-    if (path === workflow) checkStartNote(slug, graph, card);
-    remember(sha(JSON.stringify(graph)), { slug, title, task, first, also, edit, check,
-      unlisted: path === workflow || undefined });
+    checkGraph(slug, graph, copy);
+    if (named) {
+      assert(path.startsWith(slug + "/") && /^(?:[a-z0-9-]+\/)+workflow\.json$/.test(path), path);
+      checkStartNote(slug, graph, copy);
+      const photos = samplePhotos(slug, sample, graph);
+      if (Object.keys(photos).length) {
+        copy.photos = photos;
+        const recipe = library.get(slug);
+        if (recipe) {
+          assert.deepEqual(behavior(graph), behavior(recipe.graph), slug + " changed shared input");
+          exampleLinks[sha(JSON.stringify(recipe.graph))].photos = photos;
+        }
+      }
+    }
+    remember(sha(JSON.stringify(graph)), { ...copy, unlisted: named ? path : undefined });
+  };
+  save(workflow, workflowSha256, guide, true);
+  save(slug + "/graph.json", graphSha256, guide);
+  for (const alt of sample.alternates || []) {
+    const variation = { ...guide, title: alt.title, edit: alternateEdits[alt.id] };
+    save(alt.workflow, alt.workflowSha256, variation);
+    save(alt.graph, alt.graphSha256, variation);
   }
 }
 assert.equal(previousGallery.size, 10, 'Keep all earlier gallery downloads and their instructions');
@@ -329,10 +352,17 @@ for (const [slug, saved] of Object.entries(earlier.library)) {
 }
 for (const [name, key] of Object.entries(earlier.gallery)) {
   const [slug, id] = name.split("--");
-  assert(bySlug.has(slug), name);
+  const archived = archiveBySlug.get(slug);
+  assert(bySlug.has(slug) || archived, name);
   const prior = previousGallery.get(name);
   if (prior) {
     remember(key, { slug, ...prior.copy });
+    continue;
+  }
+  if (archived) {
+    assert(!id, name);
+    const { title, task, first, also, edit, check } = archived.card;
+    remember(key, { slug, title, task, first, also, edit, check });
     continue;
   }
   const alt = id && bySlug.get(slug).alternates.find(a => a.id === id);
@@ -419,7 +449,17 @@ for (const { slug, graph, copy } of tutorialWorkflows()) {
 // The public MCP links and JSON downloads contain the same data. Recognize
 // only an exact file, outside the current named-download allowlist.
 for (const { slug, graph, copy } of mcpWorkflows) {
-  remember(sha(JSON.stringify(graph)), { slug, ...copy });
+  const key = sha(JSON.stringify(graph));
+  // The published MCP duel is also the exact original gallery capture.
+  // Keep its earlier-version notice for both ways of opening those bytes.
+  const existing = exampleLinks[key];
+  if (existing) {
+    assert(!existing.kind && !existing.unlisted && existing.slug === slug, "Ambiguous public download " + slug);
+    for (const field of ["title", "task", "first", "also", "edit", "check"]) {
+      assert.deepEqual(existing[field], copy[field], slug + " MCP instructions changed");
+    }
+    Object.assign(existing, copy);
+  } else remember(key, { slug, ...copy });
 }
 const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
 register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });

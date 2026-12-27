@@ -1,0 +1,83 @@
+{
+  "reason": "The transparent cutout has clean edges, but the paper airplane changes shape from badge to badge. Even swapping the emblem means editing two prompts.",
+  "card": {
+    "em": "🧱",
+    "title": "Make a cutout of a logo pile",
+    "task": "Design a simple logo, turn it into a pile of objects and remove the background.",
+    "first": "p-logo",
+    "also": [
+      "p-pile"
+    ],
+    "edit": "Replace the white paper airplane and its speed lines with a white star. In Pile, ask for the same star on every badge.",
+    "check": "Place the cutout over dark and light backgrounds. Look for fringes and filled gaps.",
+    "thumb": "examples/gallery/logo-pile/preview.webp"
+  },
+  "sample": {
+    "slug": "logo-pile",
+    "title": "Logo to a 3D pile, cut out",
+    "date": "2026-10-26",
+    "review": "A flat paper-airplane badge becomes a heap of 3D copies on a transparent background",
+    "note": "FLUX.3 Klein draws a flat two-color logo: a rounded square badge with a navy outline, a tangerine fill and a white paper airplane with two speed lines. Qwen Image 2.1 Edit gets that logo as image 1 and an instruction to make about twenty thick 3D copies, piled up messily, tilted and overlapping, isometric from a high angle, on a plain light grey background. It returns a heap of about two dozen glossy badges that all keep the navy rim, the orange face and the white airplane. Bria's guided background removal is told to keep \"the pile of 3D logo badges\" and returns a 1024×1024 PNG where the grey background is fully transparent and the pile edges are clean, so it can go straight onto a slide or a banner. Flaws: the Klein logo has slightly soft, uneven edges, the kind you get from a raster model, not true vector. In the pile, every badge lies flat or tilted; none stands on its edge as the instruction asked. The badges are thinner than \"thick\", and a few airplanes are simplified or mirrored copies of the original. The cutout drops the contact shadows, so the pile floats when placed on a new background. Swap the FLUX.3 Klein node for a 📷 Image input to pile up your own logo. Every image was checked and is SFW (an invented logo shape only; no people, no text, no real brands). Inspired by @Manz's ComfyUI + Qwen Image 2.1 logo-pile workflow (https://x.com/Manz/status/2114301636029882437). No media from that post is used.",
+    "layout": "sequence",
+    "costUsd": 0.069,
+    "costExact": true,
+    "models": [
+      "blackforestlabs/flux-3/klein/text-to-image",
+      "qwen-image-2.1/edit",
+      "bria/remove-background-guided"
+    ],
+    "graphSha256": "8cbfbdddb78f8978afb254f6cce7d43f77d05fe32eb17e937148bfbb7f2cab80",
+    "inputs": [
+      {
+        "label": "Logo · prompt",
+        "text": "A flat, modern vector logo mark on a plain white background: a rounded square badge with a thick deep-navy outline and a warm tangerine-orange fill, and inside it a simple bold white paper airplane pointing up and to the right, with two short white speed lines behind it. Two flat colors plus white, clean geometric shapes, even line weight, centered with generous margins. No text, no letters, no words, no gradients, no shadows."
+      },
+      {
+        "label": "Pile · instruction",
+        "text": "Turn the logo in image 1 into a physical 3D object and show many copies of it: about twenty thick, solid 3D logo badges with rounded bevelled edges, each one an exact copy of this logo with the same shape, the same colors and the same white paper airplane, piled up in a messy heap. The badges are stacked messily, tilted at different angles, overlapping and leaning on each other, some lying flat and some standing on edge. Isometric view from a high angle. Soft even studio light, gentle contact shadows between the pieces, glossy plastic material. The whole pile is isolated in the center on a plain flat light grey background with nothing else in the scene. No text, no letters, no extra objects."
+      },
+      {
+        "label": "Keep · what to cut out",
+        "text": "the pile of 3D logo badges"
+      }
+    ],
+    "outputs": [
+      {
+        "src": "logo-pile/logo.webp",
+        "kind": "image",
+        "label": "1. Flat logo: FLUX.3 Klein 1024² · reported $0.009",
+        "costUsd": 0.009,
+        "sha256": "869b45ab02cbd2ddc39fc880ea68531fafaee8af0f32ef627c1eeb0ab126e99d"
+      },
+      {
+        "src": "logo-pile/pile.webp",
+        "kind": "image",
+        "label": "2. 3D pile: Qwen Image 2.1 Edit 1k · reported $0.03",
+        "costUsd": 0.03,
+        "sha256": "dc46b6332a1a4f30ed8d2075f6fd68f68c14a5e3bbbf2fd26e6bf88588486dbe"
+      },
+      {
+        "src": "logo-pile/pile-cutout.webp",
+        "kind": "image",
+        "label": "3. Transparent cutout: Bria guided background removal · reported $0.03",
+        "costUsd": 0.03,
+        "sha256": "57470e1fb2b7352d83648a5d40dab529d82082d22054ffaf0ce099dc84211aa8"
+      }
+    ],
+    "preview": "logo-pile/preview.webp",
+    "workflow": "logo-pile/workflow.json",
+    "workflowSha256": "03b0ee75a0407dc7e3457fe8a7f6420aa88186a274cdd5b631639bfbb74dc24e"
+  },
+  "editorial": {
+    "type": "image",
+    "lead": 2,
+    "summary": "Turn a flat logo into a pile of glossy badges and cut it out for a slide or banner. The saved result is a transparent PNG.",
+    "workflow": "Start with a logo or make one with FLUX.3 Klein. Qwen makes the pile, then Bria’s guided background removal isolates it.",
+    "review": "The badges largely keep the original colours and symbol, though a few airplanes look simplified or mirrored. Add a new shadow if the cutout looks like it’s floating."
+  },
+  "how": {
+    "tip": "Inspect a badge near the edge as well as the largest one. Check both the symbol and the transparent outline against a dark and a light background.",
+    "costHow": "The logo cost $0.009. Making the pile and cutting it out each cost $0.03."
+  },
+  "runSha256": "250765d6d024259cad8c88d94acc5c2721f8fcbee0a74dbd5033060e04e3c745"
+}

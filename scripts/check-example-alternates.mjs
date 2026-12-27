@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Alternate examples are saved executions with different inputs, not relabeled
-// covers. Check their provenance and both rendered surfaces without network access.
+// covers. Check provenance for every guide, including runs retired from the gallery.
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, basename, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import vm from 'node:vm';
 import { gunzipSync } from 'node:zlib';
-import { alternateEditorial } from './lib/gallery-editorial.mjs';
+import { alternateEditorial, alternateEdits } from './lib/gallery-editorial.mjs';
+import { archivedGallery } from './lib/workflow-catalog.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const GALLERY = join(ROOT, 'examples/gallery');
@@ -87,6 +89,15 @@ function checkSongCut(graph, label) {
   }
 }
 
+// Archived variations cannot inherit their controls from a card on the shelf.
+// Use the editor's own lookup for both the original graph and the Open link.
+function editorLookup(index) {
+  const catalog = index.match(/const EXAMPLES = \[[\s\S]*?\n\];\nconst EXAMPLE_LINKS = \{[\s\S]*?\n\};/);
+  const lookup = index.match(/function exampleCopy\([\s\S]*?\n\}/);
+  assert(catalog && lookup, 'missing example guide lookup');
+  return vm.runInNewContext(catalog[0] + '\n' + lookup[0] + '\nexampleCopy;', {}, { timeout: 1000 });
+}
+
 function checkRendered(page, slug, a, workflowBytes, texts, guide) {
   const id = slug + '--' + a.id;
   const variants = alternateBlocks(page).filter(b => blockId(b) === id);
@@ -98,6 +109,9 @@ function checkRendered(page, slug, a, workflowBytes, texts, guide) {
   assert(summary.includes(esc(a.title)), id + ': alternate title missing');
   const note = guide ? a.note : alternateEditorial[a.id] || a.note;
   for (const value of [a.review, a.date, note]) assert(block.includes(esc(value)), id + ': review/date/note omitted');
+  const edit = alternateEdits[a.id];
+  assert(edit?.trim() && block.includes('<strong>First edit</strong> ' + esc(edit)), id + ': alternate edit missing');
+  if (guide && a.workflowNote) assert(block.includes(esc(a.workflowNote)), id + ': workflow changes omitted');
   const renderedCost = guide ? 'Reported saved run: ' + cost(a) + '.' : 'Saved run <strong>' + cost(a) + '</strong>';
   assert(block.includes(renderedCost), id + ': shown cost differs from saved run');
   const shownModels = guide
@@ -144,18 +158,28 @@ function checkRendered(page, slug, a, workflowBytes, texts, guide) {
 
 export function checkAlternates({
   samples = JSON.parse(read('examples/gallery/samples.json')),
+  archived = archivedGallery.map(row => row.sample),
   gallery = read('examples/gallery/index.html'),
+  index = read('index.html'),
   guides = new Map([...APPROVED.keys()].map(slug => [slug, read('guide/examples/' + slug + '.html')])),
 } = {}) {
-  const variants = samples.flatMap(s => (s.alternates || []).map(a => ({ slug: s.slug, a })));
-  const ids = variants.map(({ slug, a }) => slug + '--' + a.id);
-  sameSet(ids, [...APPROVED].map(([slug, id]) => slug + '--' + id), 'approved alternate set');
-  sameSet(alternateBlocks(gallery).map(blockId), ids, 'gallery alternate set');
+  const versions = list => list.flatMap(primary => (primary.alternates || []).map(a => ({ primary, a })));
+  const listed = versions(samples), unlisted = versions(archived);
+  const variants = [...listed, ...unlisted];
+  const editorCopy = editorLookup(index);
+  const ids = rows => rows.map(({ primary, a }) => primary.slug + '--' + a.id);
+  sameSet(ids(variants), [...APPROVED].map(([slug, id]) => slug + '--' + id), 'approved alternate set');
+  sameSet(ids(unlisted), ['song-to-music-video--owl-lighthouse-lullaby'], 'archived alternate set');
+  sameSet(alternateBlocks(gallery).map(blockId), ids(listed), 'gallery alternate set');
   for (const [slug, id] of APPROVED) {
-    sameSet(alternateBlocks(guides.get(slug)).map(blockId), [slug + '--' + id], slug + ': guide alternate set');
+    const blocks = alternateBlocks(guides.get(slug));
+    sameSet(blocks.map(blockId), [slug + '--' + id], slug + ': guide alternate set');
+    if (archived.some(s => s.slug === slug))
+      assert.match(blocks[0].opening, /\sopen(?:\s|=|>)/i, id + ': bookmarked result must open expanded');
   }
 
-  for (const { slug, a } of variants) {
+  for (const { primary, a } of variants) {
+    const { slug } = primary;
     const prefix = `${slug}/alternates/${a.id}/`;
     const load = (file, hash) => asset(file, hash, prefix);
     const sourceBytes = load(a.sourceGraph, a.sourceGraphSha256);
@@ -218,12 +242,20 @@ export function checkAlternates({
     assert.deepEqual(effective, expected, slug + ': effective graph changed more than the recorded inputs');
     // Keep the exact source reconstruction above. Visitors should get the
     // current editor workflow with precisely these same recorded inputs.
-    const primary = samples.find(s => s.slug === slug);
     const current = JSON.parse(asset(primary.workflow, primary.workflowSha256, slug + '/'));
     const alternate = JSON.parse(workflowBytes);
     if (slug === 'song-to-music-video') {
       checkSongCut(current, slug);
       checkSongCut(alternate, a.id);
+    }
+    for (const graph of [effective, alternate]) {
+      const copy = editorCopy(sha(JSON.stringify(graph)), graph);
+      assert.equal(copy?.slug, slug, a.id + ': editor lost the saved variation');
+      assert.equal(copy.title, a.title, a.id + ': editor shows the wrong title');
+      assert.equal(copy.edit, alternateEdits[a.id], a.id + ': editor shows the wrong edit');
+      const controls = [copy.first, ...(copy.also || [])];
+      for (const id of controls) assert(graph.nodes.some(n => n.id === id), a.id + ': missing edit control ' + id);
+      if (slug === 'song-to-music-video') assert.deepEqual(controls, ['idea', 'performer'], a.id + ': edit both inputs');
     }
     for (const n of textNodes) current.nodes.find(m => m.id === n.id).fields.text = overrides[n.name];
     for (const f of fieldOverrides) current.nodes.find(m => m.id === f.node).fields[f.field] = overrides[f.label];
@@ -275,7 +307,7 @@ export function checkAlternates({
     }
     load(a.preview, a.previewSha256);
     assert(a.outputs.some(o => o.src === a.previewSource && ['image', 'video'].includes(o.kind)), slug + ': thumbnail source is not retained media');
-    checkRendered(gallery, slug, a, workflowBytes, texts, false);
+    if (samples.includes(primary)) checkRendered(gallery, slug, a, workflowBytes, texts, false);
     checkRendered(guides.get(slug), slug, a, workflowBytes, texts, true);
   }
   return variants.length;

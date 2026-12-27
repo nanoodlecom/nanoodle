@@ -1,0 +1,82 @@
+{
+  "reason": "The saved listening review describes lo-fi pop after a detailed trip-hop brief. There is no recording of the revised settings to show whether they helped.",
+  "card": {
+    "em": "🎵",
+    "title": "Write and sing a trip-hop track",
+    "task": "Turn a song idea and musical references into lyrics and a recording.",
+    "first": "n1",
+    "also": [
+      "n5"
+    ],
+    "edit": "Give the song a new subject, such as missing the last train. In Preferred bands, change one reference or keep the three supplied.",
+    "check": "Listen with the lyrics open. Check repeated words, missing lines and the ending.",
+    "thumb": "examples/gallery/sing/preview.svg"
+  },
+  "sample": {
+    "slug": "sing",
+    "title": "Sing: trip-hop about the singularity",
+    "date": "2026-09-10",
+    "review": "Audio sample",
+    "note": "A 2:35 song from the original singularity/trip-hop idea and preferred-band references. The generated lyrics, arrangement and avoid-list are saved below. The waveform preview comes from this recording. A model-assisted listening check described lo-fi alternative pop with a breathy female vocal, so the requested trip-hop style is only partly realized. Listen to judge the result yourself.",
+    "costUsd": 0.15,
+    "costExact": true,
+    "models": [
+      "z-ai/glm-5.3-flash",
+      "minimax/music-3"
+    ],
+    "graphSha256": "b634c10897fb4bd124385cb2f8c1d117505e034cbbc226fcb94bcb34af91760f",
+    "inputs": [
+      {
+        "label": "Song idea",
+        "text": "Write a wistful 90s trip-hop track about the singularity."
+      },
+      {
+        "label": "Preferred bands",
+        "text": "Portishead, Massive Attack, Tricky"
+      }
+    ],
+    "outputs": [
+      {
+        "src": "sing/Song.mp3",
+        "sha256": "ab5a2ec66c42bd1b21818800b84d915d60c8c6e4ab1a35cc34f42c52790434f2",
+        "kind": "audio",
+        "label": "Generated song — 2:35"
+      },
+      {
+        "src": "sing/lyrics.txt",
+        "kind": "text",
+        "label": "Generated lyrics"
+      },
+      {
+        "src": "sing/arrangement.txt",
+        "kind": "text",
+        "label": "Generated arrangement"
+      },
+      {
+        "src": "sing/avoid.txt",
+        "kind": "text",
+        "label": "Generated avoid-list, appended to the music prompt"
+      }
+    ],
+    "preview": "sing/preview.svg",
+    "workflow": "sing/workflow.json",
+    "workflowSha256": "81a2a8c9b02a5e118be2af27c3c5e58285a82d2f247a331ae45bbc3abf187490",
+    "workflowNote": "The recorded song used a 1,536-token limit for lyrics. The editor now leaves the limit to the provider. The updated preset has yet to be sampled.",
+    "audioReview": {
+      "src": "sing/audio-review.txt",
+      "model": "gemini-2.5-flash",
+      "costUsd": 0.004978855
+    }
+  },
+  "editorial": {
+    "type": "audio",
+    "summary": "Send a song idea and a few musical references to a workflow that writes, arranges, and produces the track. This saved recording runs 2:35.",
+    "workflow": "Enter a song idea and name a couple of artists for reference. The workflow writes the lyrics, plans the arrangement, and lists sounds to avoid before making the track.",
+    "review": "The trip-hop brief comes through only partly. The saved track reads more like lo-fi alternative pop, with a breathy lead vocal."
+  },
+  "how": {
+    "tip": "The first text model writes the lyrics. Read them before you generate the song. Try changing only the musical references and compare the rhythm and vocal delivery.",
+    "costHow": "The track followed three text calls for lyrics, arrangement and sounds to avoid."
+  },
+  "runSha256": "9e52274bd1a34539776c473a8afbc289d62dd2a7b3a866460ff4f32dc538b1cb"
+}

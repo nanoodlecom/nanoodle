@@ -1,3 +1,21 @@
+// Existing links to retired results and their saved variations still work.
+const archived = new Set([
+  'color-to-manga',
+  'flux3-seedream-ideogram-arena',
+  'logo-pile',
+  'neon-shrine-duel',
+  'orbit-the-character',
+  'photo-to-3d-splat',
+  'product-photo-to-hero-ad',
+  'seamless-loop',
+  'sing',
+  'song-to-music-video',
+  'song-to-music-video--owl-lighthouse-lullaby',
+  'story-to-shot',
+  'talking-avatar',
+  'three-references-one-clip',
+]);
+
 // A shared link can target a sample, a collapsed alternate run, or the index.
 function revealFragment() {
   let id;
@@ -6,9 +24,9 @@ function revealFragment() {
   } catch {
     return;
   }
-  // The original bookmark now opens the unlisted guide at its saved film.
-  if (id === 'story-to-shot') {
-    location.replace('/guide/examples/story-to-shot#result');
+  if (archived.has(id)) {
+    const [slug, alternate] = id.split('--');
+    location.replace('/guide/examples/' + slug + '#' + (alternate ? id : 'result'));
     return;
   }
   const target = document.getElementById(id);

@@ -35,7 +35,7 @@ export function selectRecipes(rows, { sort, order, status, q }) {
 
 function mount() {
   const byId = id => document.getElementById(id);
-  const list = byId('recipes'), search = byId('query'), metric = byId('metric');
+  const list = byId('recipes') || byId('examples'), search = byId('query'), metric = byId('metric');
   const filters = byId('filters'), order = byId('order'), reset = byId('reset');
   const rows = Array.from(list.children, node => {
     const { rank, status, category, score, alias } = node.dataset;
@@ -44,17 +44,17 @@ function mount() {
     return { node, rank: +rank, status, score: +score, text,
       ...Object.fromEntries(metrics.map((key, i) => [key, ratings[i]])) };
   });
-  const current = !filters.querySelector('[value="retired"]');
+  const current = list.hasAttribute('data-retired');
   const editions = document.querySelectorAll('#editions a, a.tag');
   let view;
   function render() {
     const selected = selectRecipes(rows, view);
     list.replaceChildren(...selected.map(r => r.node));
     byId('empty').hidden = selected.length > 0;
-    byId('count').textContent = selected.length === rows.length ? rows.length + ' recipes' :
-      selected.length + ' of ' + rows.length + ' recipes';
+    const total = rows.length + ' ' + list.id;
+    byId('count').textContent = selected.length === rows.length ? total : selected.length + ' of ' + total;
     for (const [group, choice] of [[filters, view.status], [order, view.order]]) {
-      for (const button of group.children) button.setAttribute('aria-pressed', String(button.value === choice));
+      for (const button of group?.children || []) button.setAttribute('aria-pressed', String(button.value === choice));
     }
     reset.hidden = Object.keys(view).every(key => view[key] === defaults[key]);
     // The same query can find a recipe by either title. Retired entries exist only in the original.
@@ -74,7 +74,9 @@ function mount() {
       location.replace('../' + location.hash);
       return;
     }
-    view = readView(new URLSearchParams(location.search), current);
+    const params = new URLSearchParams(location.search);
+    if (!filters) params.delete('status');
+    view = readView(params, current);
     search.value = view.q;
     metric.value = view.sort;
     render();
@@ -90,7 +92,7 @@ function mount() {
   }
   search.addEventListener('input', () => change({ q: search.value }, 'replaceState'));
   metric.addEventListener('change', () => change({ sort: metric.value }));
-  for (const button of filters.children) button.addEventListener('click', () => change({ status: button.value }));
+  for (const button of filters?.children || []) button.addEventListener('click', () => change({ status: button.value }));
   for (const button of order.children) button.addEventListener('click', () => change({ order: button.value }));
   reset.addEventListener('click', () => {
     change(defaults);

@@ -96,7 +96,7 @@ const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
     setModel: null,
     openExamples: null,
   };
-  const recipe = { slug: "sing", title: "Sing", type: "llm", action: "add:llm", reason: "from Sing recipe" };
+  const recipe = { slug: "script", title: "Script", type: "llm", action: "add:llm", reason: "from Script recipe" };
   const merged = mergeRecipeHint(hint, recipe);
   assert(merged.adds[0].type === "llm" && merged.adds[0].reason === recipe.reason, "a unique recipe can lead even when anti-slop preferred image");
   assert(merged.adds[1] && merged.adds[1].type === "image", "the previous add stays behind the recipe");

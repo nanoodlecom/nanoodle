@@ -1,0 +1,54 @@
+{
+  "reason": "One flash gives way to roughly three seconds of crossed blades. The requested dodge and counterstrike are hard to pick out.",
+  "card": {
+    "em": "⚔️",
+    "title": "Animate a neon fantasy scene",
+    "task": "Turn a story idea into a stylized still and a short action sequence.",
+    "first": "n1",
+    "edit": "Give the dancer and courier different mask colors. Describe which one moves first and where the other one stands.",
+    "check": "Compare the still and clip. Track the characters’ colors and screen positions.",
+    "thumb": "examples/gallery/neon-shrine-duel/preview.webp"
+  },
+  "sample": {
+    "slug": "neon-shrine-duel",
+    "title": "Neon shrine duel",
+    "date": "2026-09-14",
+    "review": "Clip review",
+    "note": "GLM writes the Anima still, then the H3 Max clash. Both fighters stay framed through the overhead cut.",
+    "costUsd": 0.27,
+    "costExact": true,
+    "models": [
+      "z-ai/glm-5.3-flash",
+      "anima/text-to-image",
+      "minimax/h3-max"
+    ],
+    "graphSha256": "6d597bb3a934242f2c0479d2fdae3dcbfa7b95ab709deed2421c5c9ae5ae1614",
+    "inputs": [
+      {
+        "label": "Fight seed",
+        "text": "Neon shrine rooftop duel at midnight — fox-masked sword dancer vs chrome oni courier, rain, sakura sparks, cinematic anime fight keyframe"
+      }
+    ],
+    "outputs": [
+      {
+        "src": "neon-shrine-duel/Animated_clip.mp4",
+        "sha256": "cfeba7c1a4b4ce8b1b0bbf0eb45c93ef00bf334ca5fbe96074af391ba69dada7",
+        "kind": "video",
+        "label": "Generated result"
+      }
+    ],
+    "preview": "neon-shrine-duel/preview.webp",
+    "workflow": "neon-shrine-duel/workflow.json",
+    "workflowSha256": "10b8ed38107605b251706e89dfe82b7cd60cd26d7a45b817a30e093bb66aa290"
+  },
+  "editorial": {
+    "type": "video",
+    "summary": "Turn a fight seed into a stylised clash at a neon shrine.",
+    "workflow": "Start with a description of the two fighters. GLM writes the still and motion prompts. Anima draws the setup, and MiniMax H3 Max turns it into the clash.",
+    "review": "Watch the overhead cut. Both fighters stay in frame through the change in angle."
+  },
+  "how": {
+    "tip": "Check the still before the motion step. Give each character a distinct outline and color so you can tell who is who through the camera change.",
+    "costHow": "The five-second animation cost $0.25. The rest went toward the still and text prompts."
+  }
+}

@@ -350,7 +350,7 @@ const producerCands = [
 
 // 28–30: image out / max cap / type→type blend
 {
-  const imgLive = rankQuickaddAfterAbort(portTables, {
+  const imageQuery = {
     dir: "out",
     srcType: "image",
     srcPort: "image",
@@ -361,12 +361,16 @@ const producerCands = [
       { type: "llm", ports: [{ name: "img1" }] },
       { type: "text", ports: [] },
     ],
-  });
+  };
+  const imgLive = rankQuickaddAfterAbort(portTables, imageQuery);
   toy(
-    "image-out-live-quiet-when-tied",
-    imgLive === null,
+    "image-out-live-prefers-edit",
+    imgLive?.order[0] === "edit" && imgLive.byType.edit.port === "image",
     imgLive?.order?.join(",") || "null"
   );
+  // The former 12:9 split was just shy of the required 1.35 lead.
+  const close = { topTargets: { "image|image": { "edit|image": 12, "ivideo|image": 9 } } };
+  toy("image-out-quiet-when-close", rankQuickaddAfterAbort(close, imageQuery) === null, "12:9");
   const imgPeaked = {
     topTargets: {
       "image|image": {
@@ -379,18 +383,7 @@ const producerCands = [
     portCatalog: portTables.portCatalog,
     typeToType: {},
   };
-  const imgRanked = rankQuickaddAfterAbort(imgPeaked, {
-    dir: "out",
-    srcType: "image",
-    srcPort: "image",
-    candidates: [
-      { type: "resize", ports: [{ name: "image" }] },
-      { type: "edit", ports: [{ name: "image" }, { name: "image2" }] },
-      { type: "ivideo", ports: [{ name: "image" }] },
-      { type: "llm", ports: [{ name: "img1" }] },
-      { type: "text", ports: [] },
-    ],
-  });
+  const imgRanked = rankQuickaddAfterAbort(imgPeaked, imageQuery);
   toy(
     "image-out-ranks-sinks",
     !!imgRanked && imgRanked.order[0] === "resize" && !imgRanked.order.includes("text"),

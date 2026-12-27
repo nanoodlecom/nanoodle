@@ -180,8 +180,8 @@ const hero = `<div class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Workflow gallery</p>
 <h1>See what<br>each <span>step makes.</span></h1>
-<p class="lead">Compare a photo with its 3D model. Play a song or read the lyrics below the player. Open the workflow to try your own input.</p>
-<div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all workflows</a></div>
+<p class="lead">Turn a dragon around, score a duck parade or land a robot on the next roof. Open any workflow to try your own idea.</p>
+<div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all ${samples.length}</a><a class="button quiet" href="/examples/gallery/ranking/">See rankings</a></div>
 <p class="billing">Viewing and opening samples is free. Generation uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
 <figure class="hero-feature">
@@ -222,7 +222,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workflow gallery · nanoodle</title>
-<meta name="description" content="Explore saved images, videos, songs, and 3D models made with nanoodle. See the inputs, inspect the results, and open any workflow in the editor.">
+<meta name="description" content="Explore saved images, videos, games and 3D models made with nanoodle. See the inputs, inspect the results, and open any workflow in the editor.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="nanoodle">
 <meta property="og:title" content="Workflow gallery · nanoodle">

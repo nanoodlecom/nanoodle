@@ -3,6 +3,7 @@
  * Product · 3 — frequency baseline + behavioral toys (no learned weights).
  */
 import { readFileSync, existsSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACTION_VOCAB } from "../vendor/next-action/encode.mjs";
@@ -32,7 +33,7 @@ const corpus = JSON.parse(readFileSync(corpusPath, "utf8"));
 const tables = JSON.parse(readFileSync(tablesPath, "utf8"));
 assert(tables.total === corpus.exampleCount, "frequency total != exampleCount");
 const rebuilt = buildFrequencyTables(corpus.examples);
-assert(rebuilt.total === tables.total, "rebuild total mismatch");
+assert(isDeepStrictEqual(rebuilt, tables), "frequency tables differ from the gallery training set");
 
 const freqEval = evaluateFrequency(tables, corpus.examples);
 assert(freqEval.top1 > 0.4, `frequency top1 too low: ${freqEval.top1}`);

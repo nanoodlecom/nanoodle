@@ -6,6 +6,8 @@ We reviewed the **45 saved examples and two editor lessons** available before th
 
 ## After the review
 
+The [27 December gallery review](../2026-12-27/README.md) scored the remaining 44 saved examples and retired 12. It also corrects our earlier reading of the daylight transition. In the final second the lighthouse beam dips from the treetops toward the boats.
+
 We retired [Film a short story](https://nanoodle.com/guide/examples/story-to-shot#result), priority 20 below. The writer returned all 322 characters unchanged. The five-second film opens with a folded boat and cuts from the windowsill to the curb. [Orbit a character](https://nanoodle.com/guide/examples/orbit-the-character) keeps the paper fox and boat. [The wind-up robot](https://nanoodle.com/guide/examples/blockout-to-shot) shows a complete jump and landing. The gallery now lists 44 saved examples alongside the two editor lessons.
 
 ## First round

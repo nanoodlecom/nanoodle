@@ -1,0 +1,71 @@
+{
+  "reason": "The guide reads the workshop greeting accurately. The camera stays on his face while he describes a blue tray the viewer never sees. The planter ad shows the object in use.",
+  "card": {
+    "em": "🗣️",
+    "title": "Give a presenter a script",
+    "task": "Create a presenter, synthesize a voice and animate the speech.",
+    "first": "n0",
+    "also": [
+      "n2"
+    ],
+    "edit": "Give the fictional guide a red shirt. In Spoken script, replace the greeting with two short sentences. Leave room for a pause.",
+    "check": "Listen for skipped words and compare lip movement with the start of each sentence.",
+    "thumb": "examples/gallery/talking-avatar/preview.webp"
+  },
+  "sample": {
+    "slug": "talking-avatar",
+    "title": "A presenter for your script",
+    "date": "2026-09-05",
+    "review": "Frames + audio model review",
+    "note": "A fictional museum guide reads the workshop introduction. Sampled frames retain the face; model-assisted audio review recovered the script. Watch playback to judge lip sync.",
+    "costUsd": 0.27999999999999997,
+    "costExact": false,
+    "models": [
+      "meta/muse-image/text-to-image",
+      "Minimax-Speech-2.8-HD",
+      "wavespeed-ai/longcat-avatar-1.5"
+    ],
+    "graphSha256": "6904444a2c8b8e4c1cac6905eeed8d14fbd110730b890206ad2abff8bd24b9b3",
+    "inputs": [
+      {
+        "label": "Presenter look",
+        "text": "A fictional friendly male museum guide in his thirties, wearing a plain navy shirt, shoulders-up front-facing portrait. Relaxed neutral expression, unobstructed face and mouth, eyes toward camera, soft even light, simple warm-gray background. No glasses, hats, text or logos."
+      },
+      {
+        "label": "Spoken script",
+        "text": "Welcome to the workshop. Start with the blue tray on your table. Inside you will find paper, a pencil, and the parts for your first model."
+      },
+      {
+        "label": "Delivery",
+        "text": "Natural calm delivery, subtle blinks and small head movements. Keep the face and mouth visible, eyes toward the camera, body position stable. Locked camera, no cuts or extra people."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "talking-avatar/Avatar___lipsync.mp4",
+        "sha256": "cffd6bef038e68258abdb9b26986e5ad24ff5c87430e84c8f9d401e7030ba797",
+        "kind": "video",
+        "label": "Generated introduction"
+      }
+    ],
+    "preview": "talking-avatar/preview.webp",
+    "audioReview": {
+      "model": "google/gemini-3.8-flash",
+      "src": "talking-avatar/audio-review.txt",
+      "costUsd": 0.0016437375
+    },
+    "workflow": "talking-avatar/workflow.json",
+    "workflowSha256": "2f069fe69e85ffb071c228cf581771192f55e0d0a9ccb06593324c3e8d97cf99",
+    "workflowNote": "The current workflow uses the provider’s renamed avatar model ID. The original sampled graph is preserved below."
+  },
+  "editorial": {
+    "type": "video",
+    "summary": "Make a presenter read your script. This sample gives a fictional museum guide a short workshop introduction.",
+    "workflow": "Describe a presenter for Muse to draw and paste the script for MiniMax Speech to read. LongCat Avatar uses that image and audio to animate the face.",
+    "review": "Sampled frames retain the presenter’s face, and an audio review recovered the script. Play the clip to judge how closely the mouth follows the speech."
+  },
+  "how": {
+    "tip": "Play the speech track on its own. If a name is mispronounced, try a phonetic spelling in the script. Then check the first and last words against the mouth movements.",
+    "costHow": "Some prices were missing, so the figure is a lower bound. A separate audio review reported $0.00164. A longer script can also lengthen the video."
+  }
+}

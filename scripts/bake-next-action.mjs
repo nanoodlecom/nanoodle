@@ -4,7 +4,7 @@
  * under the Product · 2 schema (vendor/next-action/schema.json).
  * Also writes frequency-tables.json via Product · 3 frequency.mjs.
  */
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildFrequencyTables } from "../vendor/next-action/frequency.mjs";
@@ -17,14 +17,34 @@ const OUT_DIR = join(ROOT, "vendor", "next-action", "corpus");
 
 const ADDABLE = new Set(NODE_TYPES);
 
-function walkGraphs(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) walkGraphs(p, out);
-    else if (name === "graph.json") out.push(p);
+// Count picker choices once per node in the editable workflow. A captured
+// graph and its alternates can use older models. mupload.model is a file.
+function modelSuggestions(graphs) {
+  const typeToKind = {
+    llm: "chat", vlm: "chat", vision: "chat", draw2d: "chat", build3d: "chat", game: "chat", motiondirector: "chat",
+    decide: "decision", "decide-branch": "decision",
+    image: "image", edit: "image", inpaint: "image",
+    video: "video", tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video", avatar: "video",
+    tts: "audio", music: "audio", stt: "audio", remix: "audio", transcribe: "audio", cleanvoice: "audio",
+    videosound: "audio", splitsong: "audio", model3d: "model3d",
+  };
+  const byNodeType = {}, byKind = {};
+  for (const graph of graphs) {
+    for (const { type, fields } of graph.nodes) {
+      const model = fields?.model;
+      const kind = typeToKind[type];
+      if (!kind || !model) continue;
+      const nodeCounts = byNodeType[type] ??= {};
+      const kindCounts = byKind[kind] ??= {};
+      nodeCounts[model] = (nodeCounts[model] || 0) + 1;
+      kindCounts[model] = (kindCounts[model] || 0) + 1;
+    }
   }
-  return out;
+  return {
+    schemaVersion: 1, product: 24, label: "gallery model co-occurrence by node type / kind",
+    bakedFrom: "examples/gallery/samples.json (workflow)", graphCount: graphs.length,
+    byNodeType, byKind, typeToKind,
+  };
 }
 
 function mulberry32(a) {
@@ -217,12 +237,12 @@ function bakeGraph(path, seeds) {
 
 function main() {
   mkdirSync(OUT_DIR, { recursive: true });
-  // Retired downloads remain on disk to support old links. Only learn
-  // build sequences from current samples and their saved variations.
+  // Captures, retired downloads and superseded versions remain on disk.
+  // Train only on the current Open links, including listed variations.
   const samples = JSON.parse(readFileSync(join(GALLERY, "samples.json"), "utf8"));
-  const active = samples.map(s => join(GALLERY, s.slug)).sort();
-  const graphs = active.flatMap(dir => walkGraphs(dir));
-  // Prefer primary graphs + one alternate each; keep all for volume
+  const primary = samples.map(s => join(GALLERY, s.workflow)).sort();
+  const alternates = samples.flatMap(s => (s.alternates || []).map(a => join(GALLERY, a.workflow)));
+  const graphs = [...primary, ...alternates].sort();
   const seeds = [1, 2, 3, 5, 8, 13];
   let examples = [];
   for (const p of graphs) {
@@ -243,10 +263,13 @@ function main() {
   };
 
   const tables = buildFrequencyTables(examples);
-  const ports = buildPortSuggestTables(active.map(dir => JSON.parse(readFileSync(join(dir, "graph.json"), "utf8"))));
+  const workflows = primary.map(file => JSON.parse(readFileSync(file, "utf8")));
+  const ports = buildPortSuggestTables(workflows);
+  const models = modelSuggestions(workflows);
   writeFileSync(join(OUT_DIR, "gallery-synth.json"), JSON.stringify(corpus, null, 2));
   writeFileSync(join(OUT_DIR, "frequency-tables.json"), JSON.stringify(tables, null, 2));
   writeFileSync(join(OUT_DIR, "port-suggest.json"), JSON.stringify(ports, null, 2) + "\n");
+  writeFileSync(join(OUT_DIR, "model-suggest.json"), JSON.stringify(models, null, 2) + "\n");
 
   console.log(
     `✓ bake-next-action: ${examples.length} examples from ${graphs.length} graphs → vendor/next-action/corpus/`

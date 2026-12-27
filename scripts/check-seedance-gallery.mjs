@@ -2,12 +2,13 @@
 // Offline: supported rerun pins must not rewrite the evidence from original runs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { allSamples } from './lib/workflow-catalog.mjs';
 import { createHash } from 'node:crypto';
 import { parseExamples } from './check-example-models.mjs';
 import { previousGallery } from './lib/earlier-guides.mjs';
 const read = p => readFileSync(new URL('../'+p, import.meta.url), 'utf8');
 const sha = data => createHash('sha256').update(data).digest('hex');
-const samples = JSON.parse(read('examples/gallery/samples.json'));
 const examples = parseExamples(read('index.html'));
 const looks = 'same-shot-three-looks';
 
@@ -66,7 +67,7 @@ function checkBlockout(graph) {
 }
 
 for (const slug of ['blockout-to-shot', 'same-shot-three-looks', 'product-photo-to-hero-ad']) {
-  const sample = samples.find(s => s.slug === slug);
+  const sample = allSamples.find(s => s.slug === slug);
   const original = read('examples/gallery/' + slug + '/graph.json');
   assert.equal(sha(original), sample.graphSha256);
   const pro = JSON.parse(original).nodes.filter(n => n.type === 'ivideo');
@@ -77,14 +78,19 @@ for (const slug of ['blockout-to-shot', 'same-shot-three-looks', 'product-photo-
   assert.equal(sha(current), sample.workflowSha256);
   const graph = JSON.parse(current);
   const editor = examples.find(e => e.slug === slug);
-  assert.deepEqual(structuredClone(editor.graph), graph, slug + ' editor and download disagree');
 
   if (slug === 'product-photo-to-hero-ad') {
+    assert.equal(editor, undefined, 'archived ad is still on the shelf');
+    const page = read('guide/examples/' + slug + '.html');
+    const link = page.match(/<a class="primary" href="https:\/\/nanoodle\.com\/#g=([\w-]+)"/);
+    assert(link, 'missing archived ad workflow link');
+    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link[1], 'base64url'))), graph);
     assert.match(sample.workflowNote, /replacement has not been sampled/);
     checkLite(graph);
     continue;
   }
 
+  assert.deepEqual(structuredClone(editor.graph), graph, slug + ' editor and download disagree');
   // Keep the sampled Pro clip and each retired Lite download intact.
   const clip = sample.outputs.find(o => o.kind === 'video');
   assert.equal(clip.src, slug + (slug === looks ? '/ambient.mp4' : '/shot.mp4'));
@@ -100,4 +106,4 @@ for (const slug of ['blockout-to-shot', 'same-shot-three-looks', 'product-photo-
     checkBlockout(graph);
   }
 }
-console.log('✓ Three original Pro runs, two archived Lite workflows, one current Lite workflow, the print and the new blockout shot');
+console.log('✓ Three original Pro runs, two archived Lite workflows, one unlisted Lite download, the print and the new blockout shot');

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import vm from "node:vm";
-import { archivedGallery } from "./lib/workflow-catalog.mjs";
+import { archivedGallery, archiveBySlug as archived } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -22,10 +22,19 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 const decode = (value) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const sameSet = (actual, expected) => actual.length === expected.length
   && new Set(actual).size === actual.length && actual.every((value) => expected.includes(value));
-const savedSlugs = ["character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "song-to-music-video", "composer-watches-your-film", "sketch-to-svg", "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play", "logo-pile", "add-snow-to-a-clip", "seamless-loop", "three-references-one-clip", "product-photo-to-hero-ad", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game", "idea-to-playable-game", "day-to-night", "color-to-manga", "mix-the-references", "same-shot-three-looks", "orbit-the-character", "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "sing", "talking-avatar", "neon-shrine-duel", "subject-anywhere", "photo-to-3d-splat", "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet", "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo"];
+const savedSlugs = [
+  "character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena",
+  "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "composer-watches-your-film", "sketch-to-svg",
+  "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play",
+  "add-snow-to-a-clip", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game",
+  "idea-to-playable-game", "day-to-night", "mix-the-references", "same-shot-three-looks",
+  "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "subject-anywhere",
+  "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet",
+  "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo",
+];
 const guideSlugs = ["iron-verdict", ...savedSlugs];
-const archived = new Map(archivedGallery.map(row => [row.sample.slug, row]));
-check(sameSet([...archived.keys()], ["story-to-shot"]), "check the saved guide before changing archived links");
+const retired = JSON.parse(read("scripts/evidence/2026-12-27/ratings.json")).filter(r => r.retired);
+check(archived.size === archivedGallery.length && sameSet([...archived.keys()], ["story-to-shot", ...retired.map(r => r.slug)]), "check the saved guide before changing archived links");
 
 for (const script of ["sync-gallery-samples.mjs", "sync-guide-examples.mjs"]) {
   execFileSync(process.execPath, [join(ROOT, "scripts", script), "--check"], { stdio: "inherit" });
@@ -178,11 +187,16 @@ for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
   check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
   check(page.includes(`href="/examples/gallery/${sample.slug}/graph.json"`), sample.slug + " must retain its original sampled graph");
   if (archive) {
-    check(!galleryPage.includes(sample.slug) && !hub.includes(sample.slug), sample.slug + " must stay unlisted");
+    check(!galleryPage.includes(`id="${sample.slug}"`) && !hub.includes(`href="${route}"`), sample.slug + " must stay unlisted");
     check(page.includes('<meta name="robots" content="noindex"') && page.includes('id="result"') &&
       page.includes("Archived example") && page.includes(esc(archive.reason)) && !page.includes('/examples/gallery/#' + sample.slug),
       sample.slug + " must show the saved result without linking back to the redirect");
-    check(createHash("sha256").update(localAsset(sample.slug + "/run.json")).digest("hex") === archive.runSha256,
+    // The two earliest clips predate run.json. Their prompts, graphs and
+    // recording hashes are checked here like every other archived sample.
+    const run = sample.slug + "/run.json";
+    const standalone = ["talking-avatar", "neon-shrine-duel"].includes(sample.slug);
+    if (standalone) check(!archive.runSha256 && !existsSync(join(GALLERY, run)), run + " needs review");
+    else check(createHash("sha256").update(localAsset(run)).digest("hex") === archive.runSha256,
       sample.slug + " archived run changed");
   } else {
     check(page.includes(`href="/examples/gallery/#${sample.slug}"`), sample.slug + " must link its saved result");

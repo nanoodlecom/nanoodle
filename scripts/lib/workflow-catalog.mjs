@@ -1,6 +1,6 @@
 // Public, editable workflows. A saved graph records what produced a sample.
 // Only the published "Open" target is promised to accept today's inputs.
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -12,7 +12,12 @@ export const json = name => JSON.parse(read(name));
 export const samples = json("gallery/samples.json");
 export const cards = json("cards.json");
 // Keep the saved evidence and walkthrough for old links out of all discovery lists.
-export const archivedGallery = [json("gallery/story-to-shot/archive.json")];
+export const archivedGallery = readdirSync(join(root, "gallery")).sort()
+  .map(slug => "gallery/" + slug + "/archive.json")
+  .filter(path => existsSync(join(root, path)))
+  .map(json);
+export const archiveBySlug = new Map(archivedGallery.map(row => [row.sample.slug, row]));
+export const allSamples = [...samples, ...archivedGallery.map(row => row.sample)];
 
 // Preserve the original capture (including observations, inputs and costs).
 // In the gallery, lead with the run that matches the current Open link.
@@ -73,11 +78,14 @@ export const articles = fields.filter(a => a.copy.workflowOnly !== true && a.cop
 // them beside the others, so every Nano Maxi article is there; the guide leaves them out.
 export const posts = fields.filter(a => a.copy.postOnly === true);
 export const fieldWorkflows = fields.filter(a => a.file);
-export const alternates = samples.flatMap(s => (s.alternates || []).map(a => {
+// Some field notes link to older variations. Retain their guides without
+// advertising them as current workflows in the catalog or model audit.
+export const allAlternates = allSamples.flatMap(s => (s.alternates || []).map(a => {
   const file = "gallery/" + a.workflow;
   return { slug: s.slug + "--" + a.id, kind: "alternate", sample: s, alt: a, file, graph: json(file),
-    copy: { ...cards[s.slug], title: a.title, edit: alternateEdits[a.id] }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
+    copy: { ...(cards[s.slug] || archiveBySlug.get(s.slug).card), title: a.title, edit: alternateEdits[a.id] }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
 }));
+export const alternates = allAlternates.filter(a => samples.includes(a.sample));
 export const community = Object.entries(json("community/catalog.json")).map(([slug, copy]) => {
   const file = "community/" + slug + ".json";
   const data = json(file);
