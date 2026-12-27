@@ -503,6 +503,7 @@ call. They read what is on the canvas and send nothing anywhere.
 | --- | --- | --- |
 | `vendor/next-action/` | Suggests the next node, and rows that add a few wired nodes | One small autoregressive network plus count tables, in `branch-data.mjs`. Not a GAN |
 | `vendor/texture/` | Draws seamless materials | A small GAN trained with ParticleGAN's published recipe, in `texture-net.json` |
+| [`vendor/studio/`](vendor/studio/README.md) | Relights images, composes posters, draws marks and times product shots | Eight ParticleGAN readers loaded as the visitor uses their tools. The studio saves standard Image input and Video input cards |
 | `vendor/layout/` | Untangles wires after Describe changes | None. It is a geometry search |
 | `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
