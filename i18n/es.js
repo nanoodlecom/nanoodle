@@ -1332,6 +1332,8 @@ I18N.es = {
   "style / direction":"estilo / dirección",
   "a rain-soaked Tokyo after-hours cover — analog synths, brushed drums…":"una versión after-hours de Tokio empapada de lluvia — synths analógicos, batería con escobillas…",
   "Extend Song needs the words to go on with. Other models work without.":"Extend Song necesita la letra con la que sigue la canción. Otros modelos funcionan sin ella.",
+  "Use 2–3,000 characters for the musical style.":"Describe el estilo musical con entre 2 y 3000 caracteres.",
+  "Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.":"Escribe entre 10 y 3000 caracteres en Letra o deja el campo vacío para una pieza instrumental.",
   "This model needs lyrics. Type them in the Lyrics box or connect a text.":"Este modelo necesita la letra. Escríbela en el cuadro Letra o conecta un texto.",
   "system (optional)":"sistema (opcional)",
   "prompt":"prompt",

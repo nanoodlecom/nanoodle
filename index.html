@@ -3618,7 +3618,7 @@ function cardProblem(n, links = graph.links){
         return t("Meshy N1 paints from a picture. Connect one, or pick another texture model.");
     }
   }
-  return linkProblem(n, it, links, byId);
+  return aceStepTextProblem(n, links, byId) || linkProblem(n, it, links, byId);
 }
 function passesFilter(m, filter){
   if(filter==="decision-vision") return !!m.decision && m.vision;
@@ -7565,6 +7565,34 @@ function meshProblem(n, links, byId){
     const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
     if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || t(NODE_TYPES[n.type].title)).replace("{opens}", takes.map(meshWord).join(", "));
   }
+  return "";
+}
+// NanoGPT lists only the duration for this model. Text outside Runware’s limits comes back as a generic 502
+// (invalidPrompt or invalidLyrics). https://runware.ai/docs/models/ace-step-v1-5-turbo
+// Before the run, check only certain inputs. After the wires have filled the fields, check the actual text.
+function aceStepTextProblem(n, links = [], byId){
+  const f = n.fields;
+  if(n.type!=="music" || f.model!=="ACE-Step-v1.5-Turbo") return "";
+  const known = (port)=>{
+    const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
+    const text = wire && sureText(wire, links, byId);
+    return !wire || text===null ? f[port] ?? "" : text;   // an optional blank keeps the typed value
+  };
+  let extra = known("extraJson");
+  if(extra===undefined) return "";   // an earlier step may still replace either field
+  if(typeof extra==="string" && extra.trim()){
+    try{ extra = JSON.parse(extra); }catch{ return ""; }   // the request builder reports malformed JSON
+  }
+  const length = (key, port)=>{
+    const value = extra && Object.hasOwn(extra, key) ? extra[key] : known(port);
+    if(value===undefined) return null;   // a wire whose text is still unknown
+    let size = 0;
+    for(const ch of String(value ?? "").trim()) if(++size>3000) break;
+    return size;
+  };
+  const style = length("input", "prompt"), lyrics = length("lyrics", "lyrics");
+  if(style!=null && (style<2 || style>3000)) return t("Use 2–3,000 characters for the musical style.");
+  if(lyrics && (lyrics<10 || lyrics>3000)) return t("Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.");
   return "";
 }
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
@@ -19523,6 +19551,10 @@ async function runGroup(seedIds, ctx){
           const it = catItem("video", rn0.fields.model), bad = !it && !catalogFetchedAt.video && needsVideoList(n.type, rn0.fields) ? NO_VIDEO_LIST : videoInputError(n.type, it, rn0.fields.modelOpts, inp, "", "", rn0.fields);
           if(bad){ failed.add(id); setStatus(n, "error", bad); return; }
           rn0 = { ...rn0, fields:withVideoJob(n, rn0.fields, inp) };   // the job these wires need, before the signature and both engines
+        }
+        if(n.type==="music"){
+          const problem = aceStepTextProblem(rn0);
+          if(problem){ failed.add(id); setStatus(n, "error", problem); return; }
         }
         // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
         // trimmed to fit rather than sent to a certain 400. Lands before nodeSig so the signature

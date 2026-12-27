@@ -1332,6 +1332,8 @@ I18N.ja = {
   "style / direction":"スタイル / 方向性",
   "a rain-soaked Tokyo after-hours cover — analog synths, brushed drums…":"雨の東京アフターアワーズ・カバー — アナログシンセ、ブラシドラム…",
   "Extend Song needs the words to go on with. Other models work without.":"Extend Song には続きの歌詞が必要です。ほかのモデルは歌詞なしで動きます。",
+  "Use 2–3,000 characters for the musical style.":"音楽のスタイルは2〜3,000文字で入力してください。",
+  "Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.":"歌詞は10〜3,000文字で入力してください。インストゥルメンタルの場合は空欄にしてください。",
   "This model needs lyrics. Type them in the Lyrics box or connect a text.":"このモデルには歌詞が必要です。歌詞の欄に入力するか、テキストを接続してください。",
   "system (optional)":"システム (任意)",
   "prompt":"プロンプト",

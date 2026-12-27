@@ -34,8 +34,11 @@ const video = Object.entries(VIDEO).map(([id, [reads, parameters, more = {}]]) =
 const UPSCALER = "recraft-ai/recraft-crisp-upscale";   // answers with a link, also when asked for the picture itself
 const image = [["t/draw", "text", ["text-to-image"]], ["t/change", "text+image", ["image-edit"]], ["t/upscale", "text+image", ["image-edit"]], ["t/cut-out", "image", ["image-edit"], { prompt_length: { status: "not_applicable" } }], ["sam3-image", "text+image", ["segmentation", "mask", "image-to-image"]], ["flux-pro/v1/vto", "text+image", ["image-edit", "virtual-try-on"]], ["flux-pro/v1/erase", "image", ["image-edit", "inpainting"]], [UPSCALER, "image", ["image-to-image", "upscale"]]]
   .map(([id, reads, tags, more]) => ({ id, name: id, tags, pricing: { per_image: 0.01 }, supported_parameters: { max_input_images: 2, ...more }, architecture: { modality: reads + "->image" }, capabilities: { image_generation: true, image_to_image: reads.includes("image") } }));
-const audio = [["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type: "string" } }], ["t/file-cover", {}], ["mureka-ai/mureka-v7.6/extend-song", {}], ["mureka-ai/mureka-v9/generate-song", {}, { text_to_music: true }], ["t/speak", {}, { text_to_speech: true }], ["elevenlabs/audio-isolation", {}, { noise_reduction: true }]]
-  .map(([id, supported_parameters, capabilities = { music_cover: true }]) => ({ id, name: id, pricing: { per_generation: 0.01 }, supported_parameters, architecture: { modality: "text+audio->audio" }, capabilities }));
+const TURBO = "ACE-Step-v1.5-Turbo";
+const STYLE_LENGTH = "Use 2–3,000 characters for the musical style.";
+const LYRICS_LENGTH = "Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.";
+const audio = [[TURBO, { min_duration: 30, max_duration: 300 }, { text_to_music: true }], ["minimax/music-cover", {}], ["t/link-cover", { audio_url: { type: "string" } }], ["t/file-cover", {}], ["mureka-ai/mureka-v7.6/extend-song", {}], ["mureka-ai/mureka-v9/generate-song", {}, { text_to_music: true }], ["t/speak", {}, { text_to_speech: true }], ["elevenlabs/audio-isolation", {}, { noise_reduction: true }]]
+  .map(([id, supported_parameters, capabilities = { music_cover: true }]) => ({ id, name: id, pricing: { per_generation: 0.01 }, supported_parameters, architecture: { modality: id === TURBO ? "text->music" : "text+audio->audio" }, capabilities }));
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", SITE = "https://media.example.test/";
 const SOURCES = { file: ["upload", "image", { image: PNG }], page: ["upload", "image", { image: SITE + "a.png", url: SITE + "a.png" }], blank: ["upload", "image", { optional: true }],
@@ -45,6 +48,7 @@ const SOURCES = { file: ["upload", "image", { image: PNG }], page: ["upload", "i
   clip: ["vupload", "video", { video: SITE + "a.mp4", url: SITE + "a.mp4" }], memo: ["aupload", "audio", { audio: "data:audio/wav;base64,UklGRg==" }], song: ["aupload", "audio", { audio: SITE + "a.mp3", url: SITE + "a.mp3" }],
   cut: ["trim", "audio", { start: 0, length: 2 }, "song"], mine: ["vupload", "video", { video: "data:video/mp4;base64,AAAA" }],
   whole: ["trimvideo", "video", {}, "clip"], later: ["trimvideo", "video", { start: 2 }, "clip"], small: ["trimvideo", "video", {}, "mine"],
+  line: ["text", "text", { text: "Golden sun" }],
   spaces: ["text", "text", { text: " " }], none: ["text", "text", { text: " ", optional: true }], words: ["text", "text", { text: "t/upscale" }], song9: ["text", "text", { text: "mureka-ai/mureka-v9/generate-song" }],
   ...Object.fromEntries(["character", "object", "mp4", "webm"].map((word) => [word, ["choice", "text", { options: word, selected: word }]])) };
 const HOSTED = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
@@ -103,6 +107,24 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
   ["tts", "t/speak", ["song9 > model"], {}, "{step}: " + SONG_WORDS],
   ["tts", "mureka-ai/mureka-v9/generate-song", [], { extraJson: '{"lyrics":"la"}' }, ""],
   ["tts", "t/speak", [], {}, ""],
+  // Turbo answers 502 invalidLyrics/invalidPrompt outside these bounds. The check must use the text that will be sent.
+  ["music", TURBO, [], { lyrics: "no vocals", instrumental: true }, "{step}: " + LYRICS_LENGTH],
+  ["music", TURBO, [], { lyrics: "a".repeat(3001) }, "{step}: " + LYRICS_LENGTH],
+  ["music", TURBO, ["line > lyrics"], { lyrics: "la" }, ""],
+  ["music", TURBO, ["object > lyrics"], { lyrics: "Golden sun" }, "{step}: " + LYRICS_LENGTH],
+  ["music", TURBO, ["none > lyrics"], { lyrics: "la" }, "{step}: " + LYRICS_LENGTH],
+  ["music", TURBO, [], { lyrics: "la", extraJson: '{"lyrics":"Golden sun"}' }, ""],
+  ["music", TURBO, [], { extraJson: '{"lyrics":"la"}' }, "{step}: " + LYRICS_LENGTH],
+  ["music", TURBO, [], { prompt: "x", extraJson: '{"input":"pop"}' }, ""],
+  ["music", TURBO, [], { extraJson: '{"input":"x"}' }, "{step}: " + STYLE_LENGTH],
+  ["music", TURBO, [], { prompt: "  " }, "{step}: " + STYLE_LENGTH],
+  ["music", TURBO, [], { prompt: " x " }, "{step}: " + STYLE_LENGTH],
+  ["music", TURBO, [], { prompt: "a".repeat(3001) }, "{step}: " + STYLE_LENGTH],
+  ["music", TURBO, [], { lyrics: "  Golden su  " }, "{step}: " + LYRICS_LENGTH],
+  ["music", TURBO, [], { prompt: "OK", lyrics: "Golden sun" }, ""],
+  ["music", TURBO, [], { prompt: "a".repeat(3000), lyrics: "b".repeat(3000) }, ""],
+  ["music", TURBO, [], { instrumental: true, lyrics: " " }, ""],
+  ["music", "mureka-ai/mureka-v9/generate-song", [], { prompt: "x", lyrics: "la" }, ""],
   ["edit", "t/change", ["file > image"], { prompt: " " }, "{step}: no edit instruction"],
   ["edit", "t/change", ["file > image", "none > prompt"], { prompt: "" }, "{step}: no edit instruction"],
   ["edit", "t/change", ["file > image", "spaces > prompt"], { prompt: "brighter" }, "{step}: no edit instruction"],
@@ -122,7 +144,7 @@ const CASES = [   // [step, model, wires, settings, what the run stops with, or 
 ];
 // A paid step writes the prompt, so a stop that comes too late shows as a request.
 const graphOf = ([type, model, wires, modelOpts], named) => {
-  const typed = "prompt" in modelOpts, nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...(typed || /^(remix|tts)$/.test(type) ? modelOpts : { modelOpts }) } }], links = [], wire = (from, port, to) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node: "v", port: to } });
+  const typed = "prompt" in modelOpts, nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...(typed || /^(music|remix|tts)$/.test(type) ? modelOpts : { modelOpts }) } }], links = [], wire = (from, port, to) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node: "v", port: to } });
   wires.forEach((w, i) => {
     const [source, to] = w.split(" > "); if (source === "paid") return wire("paid", "text", to);
     const [kind, port, fields, fed, picks] = SOURCES[source]; nodes.push({ id: "s" + i, type: kind, fields: { ...fields } }); wire("s" + i, port, to);
@@ -137,15 +159,15 @@ const graphOf = ([type, model, wires, modelOpts], named) => {
 /* ---- the editor ---- */
 const NODE_TYPES = {};
 for (const [type, modelKind, modelFilter, more] of [["tvideo", "video", "t2v"], ["ivideo", "video", "i2v"], ["vedit", "video", "v2v", { charInput: true, backgroundInput: true, keyframeInput: true }], ["lipsync", "video", "avatar"],
-  ["image", "image", "gen"], ["edit", "image", "edit", { imageInputs: true }], ["inpaint", "image", "inpaint"], ["remix", "audio", "remix"], ["tts", "audio", "tts"], ["text"], ["cleanvoice", "audio", "denoise"], ["llm", "chat", ""], ["upload"], ["aupload"], ["vupload"], ["trim"], ["trimvideo"], ["choice"]])
+  ["image", "image", "gen"], ["edit", "image", "edit", { imageInputs: true }], ["inpaint", "image", "inpaint"], ["remix", "audio", "remix"], ["music", "audio", "music"], ["tts", "audio", "tts"], ["text"], ["cleanvoice", "audio", "denoise"], ["llm", "chat", ""], ["upload"], ["aupload"], ["vupload"], ["trim"], ["trimvideo"], ["choice"]])
   NODE_TYPES[type] = { modelKind, modelFilter, ...more, title: new RegExp("^  " + type + ": \\{\\s*em:\"[^\"]*\", title:\"([^\"]*)\"", "m").exec(editorSource)[1] };
-const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_INPUT_ROLES", "NEEDS_SRC_IDS", "inputLink", "isLocalMedia", "optNode", "CLEANVOICE_FILE", "wiresSetting"].map((name) => {
+const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_INPUT_ROLES", "NEEDS_SRC_IDS", "inputLink", "isLocalMedia", "optNode", "CLEANVOICE_FILE", "musicFileKey", "wiresSetting"].map((name) => {
   const m = editorSource.match(new RegExp("^(?:const|var) " + name + "\\s*= [\\s\\S]*?;[ \\t]*(?://[^\\n]*)?$", "m"));
   if (!m) throw new Error("Missing editor constant " + name);
   return m[0];
 }).join("\n");
 const graph = { nodes: [], links: [] }, rows = {};
-const E = editorVM(["assertGenerateSongLyrics", "imageNeeds", "takesNoPrompt", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn", "refreshModelWarns", "plannedModel", "wiredSettings", "wiredFieldValue", "selOpts"], {
+const E = editorVM(["assertGenerateSongLyrics", "musicFileProblem", "imageNeeds", "takesNoPrompt", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage", "updateModelWarn", "refreshModelWarns", "plannedModel", "wiredSettings", "wiredFieldValue", "selOpts"], {
   graph, NODE_TYPES, t: (s) => s, byId: (id) => graph.nodes.find((n) => n.id === id), effectiveModelFields: (n) => n.fields, catItem: (kind, id) => rows[kind]?.find((m) => m.id === id),
   modelLabel: (n) => n.fields.model, liveNodeLabel: (n) => ({ name: NODE_TYPES[n.type].title }), videoRefSpec: () => null, applyVideoQuotePricing: (id, p) => p, videoUnitUsd: () => null, avatarAudioMax: () => null, modelDrifted: () => false,
   withEffectiveModel: (n) => { const from = graph.links.find((l) => l.to.node === n.id && l.to.port === "model")?.from.node; return from ? { ...n, fields: { ...n.fields, model: graph.nodes.find((x) => x.id === from).fields.text } } : n; },
@@ -189,7 +211,7 @@ for (const [model, wire, says] of [["t/face", "image", "⚠ This model takes no 
 // No picker offers a model to a step that has no input for what it needs.
 for (const [filter, ids] of Object.entries({ t2v: "t/plain t/start t/refs t/takes-more t/modes t/far", i2v: "t/start t/refs t/animate t/takes-more t/modes", v2v: "t/clip t/extend t/edit t/move t/swap t/takes-more t/modes t/behind" }))
   assert.equal(rows.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id).join(" "), ids, "the " + filter + " picker");
-for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.", "This model takes no portrait, so the picture is left out."])
+for (const text of [STYLE_LENGTH, LYRICS_LENGTH, "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.", "This model takes no portrait, so the picture is left out."])
   assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor names what is in the way of " + CASES.filter((c) => c[4]).length + " runs");
 
@@ -229,6 +251,18 @@ for (const library of [false, true]) {
   let r = await run(written); assert.deepEqual([r.sent, calls.find((c) => c.body?.model === "t/swap")?.body.swap_type], [["t/chat", "t/swap"], "object"], by + ": " + r.said);
   reply = "character"; r = await run(written); reply = "object";
   assert.deepEqual([r.said, r.sent], [NODE_TYPES.vedit.title + ": t/swap needs “character”. Connect it or pick another model.", ["t/chat"]], by);
+  // A generated value is only known after the chat request. Neither engine may then buy a song with invalid words.
+  for (const [port, bad, message] of [["lyrics", "la", LYRICS_LENGTH], ["prompt", "x", STYLE_LENGTH]]) {
+    reply = bad;
+    const result = await run(graphOf(["music", TURBO, ["paid > " + port], { prompt: "pop" }]));
+    assert.deepEqual(result.sent, ["t/chat"], by + " checks the generated " + port);
+    assert.ok(result.said.includes(message), by + " says which text to fix: " + result.said);
+  }
+  // Until the advanced parameters arrive they might still replace the typed words.
+  reply = '{"lyrics":"Golden sun"}';
+  r = await run(graphOf(["music", TURBO, ["paid > extraJson"], { prompt: "pop", lyrics: "la" }]));
+  assert.deepEqual(r.sent, ["t/chat", TURBO], by + " waits for advanced parameters: " + r.said);
+  reply = "object";
   // A card that is wired to nothing stops at its own turn, so an app that has one left over still works.
   const loose = await run({ nodes: [{ id: "a", type: "llm", fields: { model: "t/chat", prompt: "write" } }, { id: "b", type: "resize", fields: { width: 9 } }, { id: "c", type: "image", fields: { model: "t/gone", prompt: "a beach" } }], links: [] });
   assert.ok(loose.sent.includes("t/chat"), by + " runs beside a card without wires: " + JSON.stringify(loose));

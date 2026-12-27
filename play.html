@@ -27650,6 +27650,8 @@ window.NoodleApp = (function () {
   "no audio — wire an audio clip in, or paste a public link":{es:"no hay audio: conecta un clip de audio o pega un enlace público",fr:"pas d’audio — branchez un clip audio ou collez un lien public",de:"kein Audio – verbinde einen Audioclip oder füge einen öffentlichen Link ein",pt:"sem áudio — conecte um clipe de áudio ou cole um link público",ja:"音声がありません。音声クリップをつなぐか、公開リンクを貼り付けてください"},
   "The public link must start with https://":{es:"El enlace público debe empezar por https://",fr:"Le lien public doit commencer par https://",de:"Der öffentliche Link muss mit https:// beginnen",pt:"O link público precisa começar com https://",ja:"公開リンクは https:// で始まる必要があります"},
   "Public link (when nothing is wired)":{es:"Enlace público (si no hay nada conectado)",fr:"Lien public (si rien n’est branché)",de:"Öffentlicher Link (wenn nichts verbunden ist)",pt:"Link público (quando nada está conectado)",ja:"公開リンク（何もつないでいないとき）"},
+  "Use 2–3,000 characters for the musical style.":{es:"Describe el estilo musical con entre 2 y 3000 caracteres.",fr:"Décrivez le style musical en 2 à 3 000 caractères.",de:"Beschreibe den Musikstil mit 2 bis 3.000 Zeichen.",pt:"Descreva o estilo musical com 2 a 3.000 caracteres.",ja:"音楽のスタイルは2〜3,000文字で入力してください。"},
+  "Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.":{es:"Escribe entre 10 y 3000 caracteres en Letra o deja el campo vacío para una pieza instrumental.",fr:"Saisissez entre 10 et 3 000 caractères dans Paroles ou laissez ce champ vide pour un morceau instrumental.",de:"Gib im Feld „Songtext“ 10 bis 3.000 Zeichen ein oder lass es für ein Instrumentalstück leer.",pt:"Digite de 10 a 3.000 caracteres em Letra ou deixe o campo em branco para uma faixa instrumental.",ja:"歌詞は10〜3,000文字で入力してください。インストゥルメンタルの場合は空欄にしてください。"},
   "This model needs lyrics. Type them in the Lyrics box or connect a text.":{es:"Este modelo necesita la letra. Escríbela en el cuadro Letra o conecta un texto.",fr:"Ce modèle a besoin de paroles. Écrivez-les dans le champ Paroles ou connectez un texte.",de:"Dieses Modell braucht einen Songtext. Schreib ihn in das Feld „Lyrics“ oder verbinde einen Text.",pt:"Este modelo precisa da letra. Escreva-a no campo Letra ou conecte um texto.",ja:"このモデルには歌詞が必要です。歌詞の欄に入力するか、テキストを接続してください。"},
   "This model needs a hosted track. Wire one from a Music step, or pick another model.":{es:"Este modelo necesita una pista alojada en línea. Conecta una desde un paso de Música o elige otro modelo.",fr:"Ce modèle a besoin d’une piste hébergée en ligne. Branchez-en une depuis une étape Musique ou choisissez un autre modèle.",de:"Dieses Modell braucht einen online gehosteten Track. Verbinde einen aus einem Musik-Schritt oder wähle ein anderes Modell.",pt:"Este modelo precisa de uma faixa hospedada on-line. Conecte uma de uma etapa de Música ou escolha outro modelo.",ja:"このモデルにはオンライン上のトラックが必要です。音楽ステップのトラックをつなぐか、別のモデルを選んでください。"},
   "The model sent no speaker names, so this is the plain text.":{es:"El modelo no distinguió a los hablantes, así que este es el texto sin ellos.",fr:"Le modèle n’a pas indiqué les locuteurs : voici le texte seul.",de:"Das Modell hat keine Sprecher angegeben, daher steht hier nur der Text.",pt:"O modelo não indicou os falantes, então este é o texto simples.",ja:"モデルから話者の情報が届かなかったため、テキストだけを表示しています。"},
@@ -29276,6 +29278,34 @@ window.NoodleApp = (function () {
       const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
       if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || t(NODE_TYPES[n.type].title)).replace("{opens}", takes.map(meshWord).join(", "));
     }
+    return "";
+  }
+  // NanoGPT lists only the duration for this model. Text outside Runware’s limits comes back as a generic 502
+  // (invalidPrompt or invalidLyrics). https://runware.ai/docs/models/ace-step-v1-5-turbo
+  // Before the run, check only certain inputs. After the wires have filled the fields, check the actual text.
+  function aceStepTextProblem(n, links = [], byId){
+    const f = n.fields;
+    if(n.type!=="music" || f.model!=="ACE-Step-v1.5-Turbo") return "";
+    const known = (port)=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
+      const text = wire && sureText(wire, links, byId);
+      return !wire || text===null ? f[port] ?? "" : text;   // an optional blank keeps the typed value
+    };
+    let extra = known("extraJson");
+    if(extra===undefined) return "";   // an earlier step may still replace either field
+    if(typeof extra==="string" && extra.trim()){
+      try{ extra = JSON.parse(extra); }catch{ return ""; }   // the request builder reports malformed JSON
+    }
+    const length = (key, port)=>{
+      const value = extra && Object.hasOwn(extra, key) ? extra[key] : known(port);
+      if(value===undefined) return null;   // a wire whose text is still unknown
+      let size = 0;
+      for(const ch of String(value ?? "").trim()) if(++size>3000) break;
+      return size;
+    };
+    const style = length("input", "prompt"), lyrics = length("lyrics", "lyrics");
+    if(style!=null && (style<2 || style>3000)) return t("Use 2–3,000 characters for the musical style.");
+    if(lyrics && (lyrics<10 || lyrics>3000)) return t("Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.");
     return "";
   }
   // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
@@ -35517,6 +35547,10 @@ const PROMPT_CAPS = {
           const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
             && await stepProblem(rn, rn.fields.model, graph.links.filter(l=> l.to.node!==id).concat(activeLinks), byId);
           if(late) throw new Error(late);
+          if(n.type==="music"){
+            const problem = aceStepTextProblem(rn);
+            if(problem) throw new Error(problem);
+          }
           if(VIDEO_EXTRA_PORTS[n.type]){
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp, "", "", rn.fields);
             if(bad) throw new Error(bad);
@@ -36228,6 +36262,8 @@ const PROMPT_CAPS = {
   async function stepProblem(n, model, links, byId){
     const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && !/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? name + ": " + text : text;   // those start with the name
     if(!/^(image|video|audio)$/.test(kind)) return "";
+    const words = model && aceStepTextProblem(n, links, byId);
+    if(words) return named(words);
     let m = null; if(model) try{ m = await rawCatItem(kind, model); }catch(e){}
     if(!m) return named(model && needsVideoList(n.type, { ...n.fields, model }) && !(await loadCatalogRaw("video")).length ? t(NO_VIDEO_LIST) : linkProblem(n, null, links, byId));
     const video = !!VIDEO_EXTRA_PORTS[n.type], label = m.name || m.id;

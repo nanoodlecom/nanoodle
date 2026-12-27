@@ -712,6 +712,34 @@ function meshProblem(n, links, byId){
   }
   return "";
 }
+// NanoGPT lists only the duration for this model. Text outside Runware’s limits comes back as a generic 502
+// (invalidPrompt or invalidLyrics). https://runware.ai/docs/models/ace-step-v1-5-turbo
+// Before the run, check only certain inputs. After the wires have filled the fields, check the actual text.
+function aceStepTextProblem(n, links = [], byId){
+  const f = n.fields;
+  if(n.type!=="music" || f.model!=="ACE-Step-v1.5-Turbo") return "";
+  const known = (port)=>{
+    const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
+    const text = wire && sureText(wire, links, byId);
+    return !wire || text===null ? f[port] ?? "" : text;   // an optional blank keeps the typed value
+  };
+  let extra = known("extraJson");
+  if(extra===undefined) return "";   // an earlier step may still replace either field
+  if(typeof extra==="string" && extra.trim()){
+    try{ extra = JSON.parse(extra); }catch{ return ""; }   // the request builder reports malformed JSON
+  }
+  const length = (key, port)=>{
+    const value = extra && Object.hasOwn(extra, key) ? extra[key] : known(port);
+    if(value===undefined) return null;   // a wire whose text is still unknown
+    let size = 0;
+    for(const ch of String(value ?? "").trim()) if(++size>3000) break;
+    return size;
+  };
+  const style = length("input", "prompt"), lyrics = length("lyrics", "lyrics");
+  if(style!=null && (style<2 || style>3000)) return t("Use 2–3,000 characters for the musical style.");
+  if(lyrics && (lyrics<10 || lyrics>3000)) return t("Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.");
+  return "";
+}
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
 function lyricsProblem(n, links, byId){
