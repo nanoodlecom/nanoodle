@@ -54,7 +54,12 @@
       "h": 600,
       "audio": true,
       "captions": {
-        "en": "updates-media/model-casting.en.vtt"
+        "en": "updates-media/model-casting.en.vtt",
+        "es": "updates-media/model-casting.es.vtt",
+        "fr": "updates-media/model-casting.fr.vtt",
+        "de": "updates-media/model-casting.de.vtt",
+        "pt": "updates-media/model-casting.pt.vtt",
+        "ja": "updates-media/model-casting.ja.vtt"
       }
     },
     "i18n": {
