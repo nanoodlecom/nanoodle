@@ -80,6 +80,8 @@ These ten alternatives skip steps the visitor can supply. Nine have one model st
 
 All 11 model steps match the model and node type of a step in the corresponding full workflow. The ten starter downloads match their editor links. We checked the upload slots, text controls and the connections to the output steps, including the order of the start and end images. The live catalog audit checked 1,093 model selections across six catalogs with no reported issues. A catalog match cannot establish future availability or generated quality.
 
+The [offline replay](../../../smoke-workflow-runs.mjs) now includes all ten starters. JavaScript ran 35 steps with 11 simulated model requests. Python and Rust selected the same models. This tests the wiring and request handling. It does not measure the quality of new generations.
+
 ## Can people find the right task?
 
 Three reviewers independently drafted two searches per task, 48 per set, without seeing the search logic. We ran the same strings through both versions in Chromium. Each query had one intended destination among the 24 retained examples. The original directory searched 32 items. The revised one searches 24, with task wording, file types, aliases and ranked matches. The numbers include the change in inventory. They measure how easy it is to find the intended example, even when a second answer would also be reasonable.
@@ -125,3 +127,5 @@ node scripts/evidence/2026-12-27/utility/editor-replay.mjs
 node scripts/evidence/2026-12-27/utility/editor-replay.mjs --one-per-workflow
 node scripts/evidence/2026-12-27/utility/editor-replay.mjs --after-text
 ```
+
+For the cross-language replay, set `NANOODLE_JS` and `NANOODLE_PY` to the companion checkouts and `NANOODLE_RS` to the compiled Rust executable. Run `node scripts/smoke-workflow-cli.mjs` and `node scripts/smoke-workflow-runs.mjs --all-runners` as in the [example replay job](../../../../.github/workflows/checks.yml).
