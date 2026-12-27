@@ -67,7 +67,12 @@ function renderOutput(s, o, { square = false, portrait = false, leadCaption } = 
   } else if (o.kind === 'game') {
     // A model wrote it: the frame has no origin of its own to reach, and _headers gives the file the same sandbox.
     const poster = local(o.src.replace(/\.html$/, '.jpg'));
-    media = `<details class="playable"><summary><img src="${poster}" alt="${name}" ${imageDimensions(join(root, poster))} loading="lazy"><span>Play the game</span></summary><iframe src="${src}" title="${name}" sandbox="allow-scripts" allow="fullscreen" loading="lazy"></iframe></details>`;
+    media = `<div class="playable"${s.slug === 'build-a-3d-game' ? ' data-requires-webgl' : ''}>
+<img src="${poster}" alt="${name}" ${imageDimensions(join(root, poster))} loading="lazy">
+<button type="button" hidden>Play the game</button>
+<template><iframe src="${src}" title="${name}" sandbox="allow-scripts" allow="fullscreen"></iframe></template>
+<p role="status"></p>
+</div>`;
   } else {
     throw Error('Unsupported sample output: ' + o.kind);
   }

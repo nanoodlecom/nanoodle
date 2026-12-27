@@ -97,6 +97,9 @@ async function checkPages(width, paths, scripts) {
       if (slow && path === gallery) await openSlowGallery(page, release);
       else await page.goto(site + path, {waitUntil: 'load'});
       await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+      if (path === gallery) {
+        assert.equal(await page.locator('.playable iframe').count(), 0, 'Opening recording notes started a game');
+      }
       const clips = page.locator('figure video, figure audio');
       const count = await clips.count();
       assert.equal(await page.locator('.recording button').count(), scripts ? count : 0, path);

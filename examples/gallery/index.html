@@ -993,7 +993,12 @@ Keep the original framing. Trace every silhouette in place at the same size. Pre
 </div>
 <p class="technical sample-cost">Saved run <strong>$0.46048</strong> <span>·</span> Live prices vary</p>
 </header>
-<figure class="output media-game"><details class="playable"><summary><img src="build-a-3d-game/game.jpg" alt="The game — Two built models to a 3D game" width="960" height="540" loading="lazy"><span>Play the game</span></summary><iframe src="build-a-3d-game/game.html" title="The game — Two built models to a 3D game" sandbox="allow-scripts" allow="fullscreen" loading="lazy"></iframe></details><figcaption><span><strong>The game</strong><small>Gemini 4 Helium, first build · reported $0.32</small></span><a class="download" href="build-a-3d-game/game.html" download aria-label="Download The game">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
+<figure class="output media-game"><div class="playable" data-requires-webgl>
+<img src="build-a-3d-game/game.jpg" alt="The game — Two built models to a 3D game" width="960" height="540" loading="lazy">
+<button type="button" hidden>Play the game</button>
+<template><iframe src="build-a-3d-game/game.html" title="The game — Two built models to a 3D game" sandbox="allow-scripts" allow="fullscreen"></iframe></template>
+<p role="status"></p>
+</div><figcaption><span><strong>The game</strong><small>Gemini 4 Helium, first build · reported $0.32</small></span><a class="download" href="build-a-3d-game/game.html" download aria-label="Download The game">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
 </div>
 <div class="sample-notes">
 <div><h3>How it runs</h3><p>Two Build 3D steps write the knight and the windmill as code, look at them from several sides and improve them. The Game step gets both models with their clips, builds the island around them and plays the game in the browser.</p></div>
@@ -1050,7 +1055,12 @@ Five sacks win the game: the mill lights up and the knight cheers. Three hearts,
 </div>
 <p class="technical sample-cost">Saved run <strong>$1.1627</strong> <span>·</span> Live prices vary</p>
 </header>
-<figure class="output media-game"><details class="playable"><summary><img src="idea-to-playable-game/game.jpg" alt="The game — One idea to a game you can play" width="960" height="540" loading="lazy"><span>Play the game</span></summary><iframe src="idea-to-playable-game/game.html" title="The game — One idea to a game you can play" sandbox="allow-scripts" allow="fullscreen" loading="lazy"></iframe></details><figcaption><span><strong>The game</strong><small>GPT-6.3 Astra, one repair · reported $0.96</small></span><a class="download" href="idea-to-playable-game/game.html" download aria-label="Download The game">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
+<figure class="output media-game"><div class="playable">
+<img src="idea-to-playable-game/game.jpg" alt="The game — One idea to a game you can play" width="960" height="540" loading="lazy">
+<button type="button" hidden>Play the game</button>
+<template><iframe src="idea-to-playable-game/game.html" title="The game — One idea to a game you can play" sandbox="allow-scripts" allow="fullscreen"></iframe></template>
+<p role="status"></p>
+</div><figcaption><span><strong>The game</strong><small>GPT-6.3 Astra, one repair · reported $0.96</small></span><a class="download" href="idea-to-playable-game/game.html" download aria-label="Download The game">Download <span aria-hidden="true">↓</span></a></figcaption></figure>
 </div>
 <div class="sample-notes">
 <div><h3>How it runs</h3><p>Gemini describes the music and ElevenLabs makes a short theme. GPT-6.3 Astra writes the whole game as one page. The Game step plays it in the browser, reports what failed with a picture and lets the model repair it.</p></div>

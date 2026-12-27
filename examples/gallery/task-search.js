@@ -79,6 +79,7 @@ function setup(directory) {
       row.sample.hidden = row.element.hidden && !row.sample.matches(':target') && !row.sample.querySelector(':target');
       if (row.sample.hidden) {
         for (const player of row.sample.querySelectorAll('video, audio')) if (!player.paused) player.pause();
+        row.sample.querySelector('.playable iframe + button')?.click();
       }
     }
     for (const { row, partial } of matches) {

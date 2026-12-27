@@ -516,10 +516,25 @@ summary::marker { color: var(--accent-ink); }
 }
 
 /* A saved game: its picture until someone wants to play. */
-.playable summary { position: relative; cursor: pointer; list-style: none; }
-.playable summary::-webkit-details-marker { display: none; }
-.playable summary img { width: 100%; }
-.playable summary span { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: .7rem 1.4rem;
-  border-radius: 999px; background: var(--accent); color: var(--canvas); font-weight: 700; }
-.playable[open] summary { display: none; }
+.playable { position: relative; text-align: center; }
+.playable img { width: 100%; }
+.playable button {
+  padding: .7rem 1.4rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--nano-color-on-accent);
+  font: 750 1rem/1.35 var(--nano-font-body);
+}
+.playable img:not([hidden]) + button {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+}
+.playable button:hover { background: var(--accent-ink); }
+.playable p:not(:empty) { padding: 12px; }
+.playable iframe + button { margin: 8px auto; }
 .playable iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }

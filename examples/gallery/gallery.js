@@ -73,6 +73,40 @@ layerButton.addEventListener('click', async () => {
   }
 });
 
+// Keep games inert while browsing. Opening transcripts or searching the page
+// shouldn't start a game in the background, even if a browser ignores lazy loading.
+for (const game of document.querySelectorAll('.playable')) {
+  const button = game.querySelector('button');
+  const poster = game.querySelector('img');
+  const template = game.querySelector('template');
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const active = game.querySelector('iframe');
+    if (active) {
+      active.remove();
+      poster.hidden = false;
+      button.textContent = 'Play the game';
+      return;
+    }
+    if (game.hasAttribute('data-requires-webgl')) {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) {
+        button.hidden = true;
+        game.querySelector('[role="status"]').textContent = 'This game needs WebGL 2. You can still preview the animations and download both models.';
+        return;
+      }
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    for (const playing of document.querySelectorAll('.playable iframe')) {
+      playing.parentElement.querySelector('button').click();
+    }
+    poster.hidden = true;
+    button.textContent = 'Stop game';
+    button.before(template.content.cloneNode(true));
+    game.querySelector('iframe').focus();
+  });
+}
+
 // Downloads and raw asset links stay usable without JavaScript. Stop animated
 // GIF previews for people who have asked for reduced motion in their OS.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');

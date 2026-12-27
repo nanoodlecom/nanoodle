@@ -38,6 +38,42 @@ async function checkLayerDownload(page) {
   await download.delete();
 }
 
+async function checkGameControls(page) {
+  // Exercise the real launch button without starting the game engine.
+  const path = '/examples/gallery/idea-to-playable-game/game.html';
+  let opened = 0;
+  await page.route(site + path, route => {
+    opened++;
+    return route.fulfill({ contentType: 'text/html', body: '<p>Game preview</p>' });
+  });
+  const preview = page.locator('#idea-to-playable-game .playable');
+  const toggle = preview.getByRole('button');
+  await toggle.press('Enter');
+  await preview.frameLocator('iframe').getByText('Game preview').waitFor();
+  assert.equal(opened, 1);
+  assert.equal(await preview.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
+  assert.equal(await toggle.textContent(), 'Stop game');
+  await toggle.press('Enter');
+  assert.equal(await preview.locator('iframe').count(), 0);
+  assert(await preview.locator('img').isVisible());
+  await page.unroute(site + path);
+  // A browser without WebGL 2 should keep its poster and usable downloads.
+  const game = page.locator('#build-a-3d-game');
+  await game.locator('.playable button').evaluate(button => {
+    const prototype = HTMLCanvasElement.prototype;
+    const getContext = prototype.getContext;
+    try {
+      prototype.getContext = () => null;
+      button.click();
+    } finally {
+      prototype.getContext = getContext;
+    }
+  });
+  assert.match(await game.locator('.playable [role="status"]').textContent(), /WebGL 2/);
+  assert.equal(await game.locator('a[href$=".glb"][download]').count(), 2);
+  assert.equal(await game.locator('iframe').count(), 0);
+}
+
 async function browse(width, scripts) {
   const failures = [];
   const context = await browser.newContext({ javaScriptEnabled: scripts,
@@ -657,8 +693,11 @@ async function browse(width, scripts) {
     assert.equal(await visible('.task-starter .starter-open'), galleryStarters.length);
     assert.equal(await page.locator('.directory-tools').isVisible(), scripts);
     assert.equal(await page.locator('#download-layers').isVisible(), scripts);
+    assert.equal(await page.locator('.playable iframe').count(), 0);
+    assert.equal(await visible('.playable button'), scripts ? 2 : 0);
     assert.equal(await page.locator('#photo-to-editable-layers a[download][href$="/layers.json"]').count(), 1);
     if (scripts) {
+      await checkGameControls(page);
       await page.locator('#workflow-input').selectOption('video');
       assert.equal(await visible('section.sample'), 2);
       await page.locator('#workflow-search').fill('sound effects');
