@@ -134,22 +134,28 @@ export function recommendRecipes(recipesOrCorpus, sketchOrNodeTypes = {}, k = 3)
   if (!recipes.length) return [];
 
   const { currentMs, numNodes } = countsFromSketch(sketchOrNodeTypes);
-  if (!numNodes || Object.keys(currentMs).length === 0) return [];
+  const distinct = Object.keys(currentMs).length;
+  if (!numNodes || !distinct) return [];
+  const covered = Object.values(currentMs).reduce((a, b) => a + b, 0);
 
   /** @type {Array<any>} */
   const scored = [];
   for (const r of recipes) {
     if (!isPartialMatch(currentMs, r.multiset, 1)) continue;
-    const covered = Object.values(currentMs).reduce((a, b) => a + b, 0);
     const remaining = remainingSequence(r.sequence, currentMs);
     if (!remaining.length) continue;
     const next = remaining.slice(0, 3);
+    // Require the opening steps, including repeated inputs, in any canvas
+    // order. One node can come from a parallel branch, e.g. an early resize.
+    const followsOpening = distinct >= 3 &&
+      isPartialMatch(typeMultiset(r.sequence.slice(0, covered - 1)), currentMs);
     scored.push({
       id: r.id || r.slug,
       slug: r.slug,
       title: r.title || r.slug,
       score: scoreMatch(covered, remaining.length, r.sequence.length),
       covered,
+      followsOpening,
       remaining,
       actions: next.map((t) => `add:${t}`),
       source: "recipe",
@@ -185,11 +191,10 @@ export function confidentRecipe(corpus, sketch, opts = {}) {
   const nextType = (top.actions[0] || "").slice(4);
   if (!nextType) return null;
   if (known && !known.has(nextType)) return null;
-  // Pruning the gallery can leave a single match for a very incomplete
-  // graph. Until most of that recipe is present, only promote a node the
-  // editor already recommends. Absence of a rival is weak evidence.
+  // A lone early match needs a recognizable opening or independent support
+  // from the editor. Pruning other recipes can leave weak matches unopposed.
   if (matches.length === 1 && top.remaining.length >= top.covered &&
-      !opts.suggested?.some(row => row.type === nextType)) return null;
+      !top.followsOpening && !opts.suggested?.some(row => row.type === nextType)) return null;
   const floor = top.score * CLOSE_BAND;
   for (const rival of matches.slice(1)) {
     if (rival.score < floor) break;
