@@ -1,104 +1,102 @@
 {
-  "v": 1,
-  "nodes": [
-    {
-      "id": "note",
-      "type": "comment",
-      "x": 80,
-      "y": -180,
-      "w": 640,
-      "name": "Start here",
-      "fields": {
-        "color": "yellow",
-        "text": "One still, one leap, in 1080p\n\nPaint the start frame with Muse Image 2, then let one Kling 4.5 Preview node film the koi's leap in 1080p with native splash sound. $1.24 in all.\n\nWatch the splash and the landing: the koi clears the teacup rim, arcs in one move and glides past the pebbles in the bowl."
-      }
-    },
-    {
-      "id": "frame_prompt",
-      "type": "text",
-      "x": 80,
-      "y": 120,
-      "w": 320,
-      "name": "Start frame prompt",
-      "fields": {
-        "text": "Photorealistic macro cinema still, 16:9 widescreen, shallow depth of field. On the left side of a sunlit dark walnut wooden tabletop sits a wide handmade pale celadon ceramic teacup brimming with clear water; inside the teacup, a small intricate hand-painted blue-and-white porcelain koi fish figurine sits poised at the water surface, angled rightward as if about to leap. On the right side of the table sits a crystal-clear round glass fishbowl half-filled with sparkling water and smooth dark river pebbles. Warm late-afternoon window light casts crisp golden caustic ripples across the dark wood grain, soft dark studio background. No text, no watermarks, no hands, no people."
-      }
-    },
-    {
-      "id": "keyframe",
-      "type": "image",
-      "x": 450,
-      "y": 120,
-      "w": 300,
-      "name": "Muse Image 2 keyframe",
-      "fields": {
-        "model": "meta/muse-image-2",
-        "size": "16:9"
-      }
-    },
-    {
-      "id": "motion_prompt",
-      "type": "text",
-      "x": 450,
-      "y": 380,
-      "w": 320,
-      "name": "Leap motion prompt",
-      "fields": {
-        "text": "The small blue-and-white porcelain koi fish springs to life, flicks its glossy ceramic tail, and leaps cleanly out of the celadon teacup in a high, graceful arc through the sunlit air, trailing sparkling water droplets. It dives headfirst into the crystal-clear glass fishbowl on the right with a crisp splash of water and bubbles, then glides smoothly downward past the smooth river pebbles, swishing its porcelain tail. Subtle slow cinema dolly-in, golden caustics shimmering across the dark walnut tabletop, photorealistic water physics, crisp macro focus."
-      }
-    },
-    {
-      "id": "leap",
-      "type": "ivideo",
-      "x": 820,
-      "y": 180,
-      "w": 340,
-      "name": "Kling 4.5 Preview (1080p)",
-      "fields": {
-        "model": "kling/v4.5-preview",
-        "duration": "5",
-        "resolution": "1080p",
-        "modelOpts": {
-          "provider": "fal",
-          "mode": "image-to-video",
-          "resolution": "1080p"
-        }
-      }
+ "v": 1,
+ "nodes": [
+  {
+   "id": "note",
+   "type": "comment",
+   "x": 80,
+   "y": -180,
+   "w": 640,
+   "name": "Start here",
+   "fields": {
+    "color": "yellow",
+    "text": "One still, one leap, in 1080p\n\nPaint the start frame with Muse Image 2, then let one Kling 4.5 Preview node film the koi's leap in 1080p with native splash sound. $1.24 in all.\n\nWatch the splash and the landing: the koi clears the teacup rim, arcs in one move and glides past the pebbles in the bowl."
+   }
+  },
+  {
+   "id": "frame_prompt",
+   "type": "text",
+   "x": 80,
+   "y": 120,
+   "w": 320,
+   "name": "Start frame prompt",
+   "fields": {
+    "text": "Photorealistic macro cinema still, 16:9 widescreen, shallow depth of field. On the left side of a sunlit dark walnut wooden tabletop sits a wide handmade pale celadon ceramic teacup brimming with clear water; inside the teacup, a small intricate hand-painted blue-and-white porcelain koi fish figurine sits poised at the water surface, angled rightward as if about to leap. On the right side of the table sits a crystal-clear round glass fishbowl half-filled with sparkling water and smooth dark river pebbles. Warm late-afternoon window light casts crisp golden caustic ripples across the dark wood grain, soft dark studio background. No text, no watermarks, no hands, no people."
+   }
+  },
+  {
+   "id": "keyframe",
+   "type": "image",
+   "x": 450,
+   "y": 120,
+   "w": 300,
+   "name": "Muse Image 2 keyframe",
+   "fields": {
+    "model": "meta/muse-image-2",
+    "size": "16:9"
+   }
+  },
+  {
+   "id": "motion_prompt",
+   "type": "text",
+   "x": 450,
+   "y": 380,
+   "w": 320,
+   "name": "Leap motion prompt",
+   "fields": {
+    "text": "The small blue-and-white porcelain koi fish springs to life, flicks its glossy ceramic tail, and leaps cleanly out of the celadon teacup in a high, graceful arc through the sunlit air, trailing sparkling water droplets. It dives headfirst into the crystal-clear glass fishbowl on the right with a crisp splash of water and bubbles, then glides smoothly downward past the smooth river pebbles, swishing its porcelain tail. Subtle slow cinema dolly-in, golden caustics shimmering across the dark walnut tabletop, photorealistic water physics, crisp macro focus."
+   }
+  },
+  {
+   "id": "leap",
+   "type": "ivideo",
+   "x": 820,
+   "y": 180,
+   "w": 340,
+   "name": "Kling 4.5 Preview (1080p)",
+   "fields": {
+    "model": "kling/v4.5-preview",
+    "duration": "5",
+    "resolution": "1080p",
+    "modelOpts": {
+     "mode": "image-to-video"
     }
-  ],
-  "links": [
-    {
-      "id": "l1",
-      "from": {
-        "node": "frame_prompt",
-        "port": "text"
-      },
-      "to": {
-        "node": "keyframe",
-        "port": "prompt"
-      }
-    },
-    {
-      "id": "l2",
-      "from": {
-        "node": "keyframe",
-        "port": "image"
-      },
-      "to": {
-        "node": "leap",
-        "port": "image"
-      }
-    },
-    {
-      "id": "l3",
-      "from": {
-        "node": "motion_prompt",
-        "port": "text"
-      },
-      "to": {
-        "node": "leap",
-        "port": "prompt"
-      }
-    }
-  ]
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "frame_prompt",
+    "port": "text"
+   },
+   "to": {
+    "node": "keyframe",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "keyframe",
+    "port": "image"
+   },
+   "to": {
+    "node": "leap",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "motion_prompt",
+    "port": "text"
+   },
+   "to": {
+    "node": "leap",
+    "port": "prompt"
+   }
+  }
+ ]
 }
