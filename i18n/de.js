@@ -1332,6 +1332,8 @@ I18N.de = {
   "style / direction":"Stil / Richtung",
   "a rain-soaked Tokyo after-hours cover — analog synths, brushed drums…":"ein regengetränktes Tokio-After-Hours-Cover — analoge Synths, Besen-Schlagzeug…",
   "Extend Song needs the words to go on with. Other models work without.":"Extend Song braucht den Text, mit dem es weitergeht. Andere Modelle kommen ohne aus.",
+  "Use 2–3,000 characters for the musical style.":"Beschreibe den Musikstil mit 2 bis 3.000 Zeichen.",
+  "Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.":"Gib im Feld „Songtext“ 10 bis 3.000 Zeichen ein oder lass es für ein Instrumentalstück leer.",
   "This model needs lyrics. Type them in the Lyrics box or connect a text.":"Dieses Modell braucht einen Songtext. Schreib ihn in das Feld „Lyrics“ oder verbinde einen Text.",
   "system (optional)":"System (optional)",
   "prompt":"Prompt",
