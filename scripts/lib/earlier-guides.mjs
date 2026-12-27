@@ -43,6 +43,13 @@ for (const [slug, saved] of Object.entries(json('../scripts/fixtures/previous-ga
     const { task, first, also, check } = saved.card;
     const { title, edit } = row.id ? row : saved.card;
     const copy = { title, task, first, also, edit, check, caution: earlierNotice };
+    // An archived gallery can have a newer result than this download.
+    // The original image and video comparisons used entirely different scenes.
+    if (archiveBySlug.has(slug)) {
+      copy.thumb = row.id ? 'examples/gallery/' + current.preview : saved.card.thumb;
+      assert(copy.thumb.startsWith('examples/gallery/' + slug + '/') && !copy.thumb.includes('..'), name);
+      assert(readExample(copy.thumb.slice('examples/'.length)).length, name + ' missing earlier preview');
+    }
     assert(!previousGallery.has(name), name + ' duplicate earlier guide');
     const graph = JSON.parse(bytes);
     const entry = { slug: name, file, graph, copy, earlier: true };

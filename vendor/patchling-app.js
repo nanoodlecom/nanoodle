@@ -33,7 +33,7 @@ SOFTWARE.
     return m.x;
   }
 __def("index.js", function (__x, __req) {
-// The part of Patchling 0.3.6 that the Game step uses. See VENDORED.md.
+// The part of Patchling 0.3.6 that Game and Motion director use. See VENDORED.md.
 { const __m = __req("gptdiff.js"); __x.buildEnvironment = __m.buildEnvironment; __x.callLlmForApply = __m.callLlmForApply; __x.generateDiff = __m.generateDiff; __x.smartapply = __m.smartapply; __x.SmartApplyError = __m.SmartApplyError; }
 
 });

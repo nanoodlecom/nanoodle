@@ -1,0 +1,162 @@
+{
+  "reason": "The comparison generates a new scene. Using existing footage requires changing three connections, and the longer score cuts off mid-phrase.",
+  "tryNext": {
+    "slug": "tiny-world-film",
+    "label": "Add sound effects to a silent clip"
+  },
+  "card": {
+    "em": "🎻",
+    "title": "Score a scene two ways",
+    "task": "Compare music written from sampled frames with music written from text alone.",
+    "first": "shot",
+    "also": [
+      "blind-text"
+    ],
+    "edit": "Describe a ten-second scene with a sudden event. In Music brief without pictures, describe the same event without saying when it happens.",
+    "check": "Listen to both scores over the clip. Note where either one follows the change of pace.",
+    "thumb": "examples/gallery/composer-watches-your-film/preview.webp"
+  },
+  "sample": {
+    "slug": "composer-watches-your-film",
+    "title": "A composer that watches your film",
+    "date": "2026-10-30",
+    "review": "The fitted score enters on the first spark and is still playing when the lanterns rise; the blind one fades out early",
+    "note": "MiniMax H3 Max Turbo films 10 silent seconds of a lantern on a still mountain lake at night: a firefly drifts down, the lantern lights, and a wave of lanterns lights and rises across the water. Frames pulls one still per second, and Elorian Glimpse reads them and writes a composer's brief with tempo, key, instruments and cue points (\"at 4 s, when the lantern ignites, strings swell\"). ElevenLabs Music composes from that brief and Soundtrack lays it on the film. A second branch scores the same film from a text description only, so you can hear what watching adds. All four of Glimpse's cue points land within about half a second of the picture, and the fitted cue tracks the asked 60 BPM. Flaws: ElevenLabs ignored the 10 s duration on the fitted call and returned 19 s, so the fitted version stops at 10 s while still at full level. The hush asked for at 3 s is only a small dip. Glimpse sees 1 fps stills, so it called the firefly a spark. The clips were re-encoded for the gallery. Every sampled frame was checked and is SFW (lanterns on a lake, no people).",
+    "layout": "sequence",
+    "costUsd": 0.468,
+    "costExact": true,
+    "models": [
+      "minimax/h3-max-turbo",
+      "elorian/glimpse",
+      "elevenlabs/music"
+    ],
+    "graphSha256": "95918db4d5efc8893618015c0017d608f9ac9a02aac57c3f8ec7afbfc440de17",
+    "inputs": [
+      {
+        "label": "Shot",
+        "text": "Night on a perfectly still mountain lake, deep blue darkness, stars reflected in the water. A single small unlit paper lantern floats in the centre. A firefly drifts down and lands on it, and the lantern glows warm orange. Then, one after another in a spreading wave, dozens of paper lanterns across the lake light up, and finally they all lift slowly off the water and rise into the sky. No people. Slow gentle push-in, one continuous shot."
+      },
+      {
+        "label": "Task for the composer",
+        "text": "Score this 10-second clip."
+      },
+      {
+        "label": "Music brief without pictures",
+        "text": "An instrumental film score cue, exactly 10 seconds long, no vocals, for this scene: night on a still mountain lake; a firefly lights a paper lantern, a wave of lanterns lights up across the lake, and they all rise into the sky."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "composer-watches-your-film/composer-brief.txt",
+        "kind": "text",
+        "label": "Composer's brief: Elorian Glimpse from 10 frames · reported $0.018",
+        "costUsd": 0.018,
+        "sha256": "f0db110c6f4643c8450eb78185ee96589d81a679a8ff85e8893c42ff0e92d8b3"
+      },
+      {
+        "src": "composer-watches-your-film/fitted-score.mp4",
+        "kind": "video",
+        "label": "Film + fitted score: H3 Max Turbo 10 s ($0.25) + ElevenLabs Music from the brief · reported $0.35",
+        "costUsd": 0.35,
+        "sha256": "c74abc381e846529a71e879373501fd5fbf96180fad6fba547c1178883e2efd8"
+      },
+      {
+        "src": "composer-watches-your-film/blind-score.mp4",
+        "kind": "video",
+        "label": "Film + blind score: ElevenLabs Music from a text description only · reported $0.10",
+        "costUsd": 0.1,
+        "sha256": "67b3bd056089d5a7b12f77ee3c276de9b04b4aa9319f6f81615e94e33a937910"
+      }
+    ],
+    "preview": "composer-watches-your-film/preview.webp",
+    "workflow": "composer-watches-your-film/workflow.json",
+    "workflowSha256": "f7f7ea5bf49f15905ee750c11c6cf5b99754f10ee8839be52938be5cabd07852",
+    "alternates": [
+      {
+        "id": "domino-chain-bell",
+        "case": "domino-chain-bell",
+        "title": "Dominoes and a silver bell",
+        "date": "2026-10-30",
+        "recordedAt": "2026-10-30T16:53:15.948Z",
+        "review": "Frames and both scores checked; the film misses the brief",
+        "note": "Partial. Same graph, a different shot: a curving chain of coloured dominoes on a sunny kitchen table that should end by knocking over a small silver bell. The film does not do that. The front row knocks the bell over at about 3–4 s rather than the last domino, the back row stays standing, and a second bell shows up at the right edge later on. The composer describes what is actually on screen (bell at 4 s, rolling until 6 s, still by 7 s) and asks for 112 bpm in C major. The fitted score comes in at that tempo, with a hit near 4 s and a swell near 6.5 s, but it is loud from the first second, where the brief asked for sparse. The blind score builds steadily to about 7 s and then fades, without matching any on-screen event. Both are instrumental.",
+        "costUsd": 0.46826055,
+        "costExact": true,
+        "elapsedMs": 47435,
+        "models": [
+          "minimax/h3-max-turbo",
+          "elorian/glimpse",
+          "elevenlabs/music"
+        ],
+        "inputs": [
+          {
+            "label": "Shot",
+            "text": "Bright daytime on a sunny wooden kitchen table. A long curving line of colourful wooden dominoes stands still for a moment, then the first domino is tipped and they topple one after another in a fast chain reaction around the curve, and the very last domino knocks over a small silver bell, which rings and rolls. No people, no hands visible. Static camera, slight high angle, one continuous shot."
+          },
+          {
+            "label": "Ask",
+            "text": "Score this 10-second clip."
+          },
+          {
+            "label": "Blind brief (no frames)",
+            "text": "An instrumental film score cue, exactly 10 seconds long, no vocals, for this scene: on a sunny kitchen table a curving line of colourful dominoes topples in a fast chain reaction and the last one knocks over a small silver bell."
+          }
+        ],
+        "outputs": [
+          {
+            "kind": "video",
+            "src": "composer-watches-your-film/alternates/domino-chain-bell/film-video.mp4",
+            "sha256": "50d0515ea22ace789611984d58b8873dd0efa8fdaa0de2caa86d6f18b83bd2f8",
+            "label": "1. H3 Max Turbo: the silent film"
+          },
+          {
+            "kind": "text",
+            "src": "composer-watches-your-film/alternates/domino-chain-bell/composer-text.txt",
+            "sha256": "5b79a8f71dc0c191ac85d72a009dc68ea3b74dfd5366386d598661be8051e88b",
+            "label": "2. Glimpse: the composer’s brief from the frames"
+          },
+          {
+            "kind": "video",
+            "src": "composer-watches-your-film/alternates/domino-chain-bell/final-video.mp4",
+            "sha256": "4baa6a8600b6fdd082bdc902e4326bb31c10df3eded01d6cb374059ef9b1fb26",
+            "label": "3. Film + fitted score"
+          },
+          {
+            "kind": "video",
+            "src": "composer-watches-your-film/alternates/domino-chain-bell/final-blind-video.mp4",
+            "sha256": "94651e2f673ac51d71c207f29471f2bfa4f502b4093f9cde9dfad2c64d2be819",
+            "label": "4. Film + blind score (no frames)"
+          }
+        ],
+        "preview": "composer-watches-your-film/alternates/domino-chain-bell/preview.webp",
+        "previewSha256": "69fdc68a17c03d176020650c6698750469cfa46c4004da8c72a0af2a2ada9271",
+        "previewSource": "composer-watches-your-film/alternates/domino-chain-bell/film-video.mp4",
+        "graph": "composer-watches-your-film/alternates/domino-chain-bell/graph.json",
+        "graphSha256": "a4535a5425e3dcc3af7a1a1075714e9fcce2bcaa97f05ea17bcd7b4f94918bb4",
+        "workflow": "composer-watches-your-film/alternates/domino-chain-bell/workflow.json",
+        "workflowSha256": "f169bfdf69e01ede459ca6473f1f58170fd671011326538291f70dc35819ff0e",
+        "sourceGraph": "composer-watches-your-film/alternates/domino-chain-bell/source-graph.json",
+        "sourceGraphSha256": "95918db4d5efc8893618015c0017d608f9ac9a02aac57c3f8ec7afbfc440de17",
+        "inputOverrides": "composer-watches-your-film/alternates/domino-chain-bell/inputs.json",
+        "inputOverridesSha256": "83bb16ffd90b27d0b8d67d97c9da2c7f9debfba4227efcfa7d0abc1c5b44676b",
+        "sourceRun": "composer-watches-your-film/alternates/domino-chain-bell/source-run.json",
+        "sourceRunSha256": "7021f17aa17de756b5a90fed100b3a1d56ad160c91040b8eea3a5c6d0fcb5ee2",
+        "evidence": "https://github.com/nanoodlecom/awesome-noodles/blob/main/CURATION.md",
+        "evidencePath": "CURATION.md",
+        "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
+      }
+    ]
+  },
+  "editorial": {
+    "type": "video",
+    "compare": true,
+    "summary": "Score the same film twice, once from its frames and once from a written brief. Listen for when each version reacts to the lantern lighting.",
+    "workflow": "Sample one still per second. Elorian Glimpse writes cue points from those frames, and ElevenLabs Music makes a score. A second branch scores the same film using only its description.",
+    "review": "The score based on frames swells when the lantern lights and keeps playing as the lanterns rise. The score based on the written brief fades sooner. The fitted track lasts 19 seconds, so the 10-second sample cuts it off while it is still playing."
+  },
+  "how": {
+    "tip": "One score follows sampled video frames and another follows a written brief. Play both against the same clip. Listen for the first change in the music at a visible event.",
+    "costHow": "The clip cost $0.25, interpreting the frames cost $0.018 and each score cost $0.10."
+  },
+  "runSha256": "e9b696eca34b23428a6e57efd7cb99ba963bf71f20dd9fa7ff43507115307c48"
+}

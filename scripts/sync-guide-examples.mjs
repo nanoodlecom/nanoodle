@@ -15,7 +15,7 @@ import { editorial, alternateEditorial, alternateEdits, mediaLabels, sampleType 
 import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
-import { archivedGallery, cards, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
+import { allDisplayedSamples, archivedGallery, cards, galleryStarters, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -55,12 +55,9 @@ const HOWTO = {
     resources: '<a href="/examples/gallery/slice-3d/Fox.glb" download>Download Fox GLB</a> · <a href="/examples/gallery/slice-3d/walk.png" download>Download animated slice sheet</a> · <a href="/examples/gallery/slice-3d/layout.json" download>Download frame layout</a> · <a href="/examples/gallery/slice-3d/credits.txt">Source and credits</a> · <a href="/examples/gallery/slice-3d/LICENSE.md">Model licenses</a>',
   },
   "photo-to-editable-layers": {
-    tip: "Place the base image first. Use the position and stacking order from this run to add each transparent PNG. Layer numbers can change between runs.",
+    tip: "Start with the 720 × 1440 base plate. Put the background at the top left and the bust 85 pixels below it. Resize the pedestal to 568 × 130 pixels. Place its upper-left corner at x = 77, y = 1310. For your own photo, use the new layer positions.",
+    resources: '<a href="/examples/gallery/photo-to-editable-layers/layers.json" download>Download layer positions and stacking order (JSON)</a>',
     costHow: "Separating the layers cost $0.027. The initial survey added about $0.0004.",
-  },
-  "talking-photo": {
-    tip: "Play the voice track before checking the movie. If the ending is cut off, shorten the script to fit the five-second trim. Use a portrait and voice you have permission to animate.",
-    costHow: "Five seconds of audio-driven video cost $0.70. Speech added about $0.025. The displayed total is a lower bound because some calls lacked a price.",
   },
   "mesh-diet": {
     tip: "Keep the first model when you compare two face budgets. Count the triangles in the delivered file. The guide mentions an earlier trial with 3,876 triangles. The downloadable file has 3,929.",
@@ -78,10 +75,6 @@ const HOWTO = {
     tip: "Keep the main portrait in the first slot. The instruction refers to the other pictures by number. Update the numbers if you change their order or remove one.",
     costHow: "The edit cost $0.064 and the two image reviews added about $0.0065.",
   },
-  "subject-anywhere": {
-    tip: "Read the label on the original and the final image at the same size. The text comparison can miss small letters and the placement step can redraw a logo.",
-    costHow: "The cutout and placement cost $0.018 and $0.039. The two label readings added about $0.0336. Making the source bag image was a separate run.",
-  },
   "storyboard-relay": {
     tip: "List the props and where they should be in each frame. Compare the draft and repair side by side. Fixing a pose can introduce a second copy of an object.",
     costHow: "The run included three image calls and two visual reviews. Resizing between them happened locally.",
@@ -91,20 +84,12 @@ const HOWTO = {
     costHow: "The total covers one still, one animation and a sound effects pass. Changing the clip length can affect both the video and sound costs.",
   },
   "character-sprites": {
-    tip: "Keep the magenta background out of the character palette so you can remove it cleanly. The four quadrants supply pieces for rigging. The animation and game controls need separate work.",
+    tip: "On the saved 1600 × 1600 sheet, cut vertically at x = 800 and horizontally at y = 930. A horizontal cut halfway down clips the armor. Make the magenta background transparent and check the edges for pink fringes. Keep magenta out of your character’s palette so you don’t erase any details. Check the gaps again on a new sheet.",
     costHow: "The reference and the parts sheet cost $0.01 each. The resize was local. There was also a text step to write the prompt.",
   },
-  "image-model-arena": {
-    tip: "Cover the captions and score each parade before you check the models. Give one point each for five ducks, four yellow and one pink, pink in second place, pink facing left and all four yellow ducks facing right.",
-    costHow: "Four image calls cost $0.075 together. You can run a single contender to try another position for the pink duck.",
-  },
   "photo-to-video": {
-    tip: "Watch the front wheel and one stone arch together. If the arch slides past the edge of the screen, the camera moved too. To use your own picture, replace First frame with an Image input.",
+    tip: "Watch the front wheel and one stone arch together. If the arch slides past the edge of the screen, the camera moved too.",
     costHow: "The first frame cost $0.01. Three seconds of motion at 480p cost $0.015.",
-  },
-  "grok-heygen-minimax-video-arena": {
-    tip: "Start with the balloons near the middle of the screen so there is room to see the rise. Compare the clips at the same timestamp. The models can return different frame counts and audio even with the same brief.",
-    costHow: "Grok and HeyGen each cost $0.10. MiniMax H3 Max Turbo cost $0.125 for the same requested length and resolution.",
   },
   "idea-to-3d-model": {
     tip: "The concept picture shows only one view. Rotate the model, look underneath and check narrow parts such as handles or keys. A GLB can contain a single fixed mesh even if the object looks articulated.",
@@ -118,10 +103,6 @@ const HOWTO = {
     tip: "Open the full print. Trace a finger from the moon in the first panel across the other two. Try the same with the tower and the boat. Look for details that changed along the way.",
     costHow: "Each of the three images cost $0.01. Joining them into a single print runs locally.",
   },
-  "mix-the-references": {
-    tip: "Keep the list in the same order as the four pictures. If you change the place, also update the setting and lighting in the final mixing instruction.",
-    costHow: "Four reference pictures cost $0.011 each and combining them cost $0.009. Use your own four pictures to skip the drawing steps.",
-  },
   "day-to-night": {
     tip: "Check that both stills show the same buildings in the same places. Matching the composition at the two ends gives the video model less to move.",
     costHow: "Two pictures cost $0.011 each. The five-second transition at 768p accounted for $0.40.",
@@ -131,7 +112,8 @@ const HOWTO = {
     costHow: "Nearly all the cost came from drawing the 1024 × 1536 poster. Writing the brief cost about $0.0002.",
   },
   "build-a-3d-game": {
-    tip: "Name the clips you want in the Build 3D text, such as idle, walk and attack. The Game step reads their names from the file and plays them. You can also connect a GLB of your own, animated or not. To change one model later, wire it into another Build 3D step and write only what should change.",
+    tip: "The saved knight has four animation clips called idle, walk, attack and cheer. The windmill has one called turn. Name the clips you want in the Build 3D text so the Game step can play them. To change one model later, wire it into another Build 3D step and write only what should change.",
+    resources: '<a href="/examples/gallery/build-a-3d-game/knight.glb" download>Download knight GLB</a> · <a href="/examples/gallery/build-a-3d-game/windmill.glb" download>Download windmill GLB</a>',
     costHow: "The game cost $0.32, the knight $0.08 and the windmill $0.06, all with Gemini 4 Helium. The run took six minutes. The same workflow with the Game step's reasoning effort at low cost $0.27 in under four minutes and gave a plainer island.",
   },
   "idea-to-playable-game": {
@@ -143,24 +125,12 @@ const HOWTO = {
     costHow: "Each card cost about $0.04. The two briefs cost less than $0.002 together. The Texture maker runs in the browser and uses no model credit.",
   },
   "add-snow-to-a-clip": {
-    tip: "Start with a dark wall and a fixed camera. Compare the clips at the same time, since their frame rates differ. To edit your own footage, wire a Video input directly to the edit step.",
+    tip: "Start with a dark wall and a fixed camera. Compare the clips at the same time, since their frame rates differ.",
     costHow: "The still cost $0.01 and the dry clip cost $0.015. The clip ran just over three seconds. The selected edit cost $0.204. We reused the same dry clip for both edits and counted one edit in the price above.",
   },
   "radio-play": {
     tip: "Use distinct speaker names throughout the script and the cast description. Listen for a speaker reading a label aloud or continuing into the other person’s line.",
     costHow: "The amount comes from the balance change. The speech call had no individual price. Both the cast notes and dialogue contribute to its length.",
-  },
-  "swap-the-character": {
-    tip: "Choose a full-body view and leave room for the feet. Check the hands and face during the fastest turn. To try your own files, keep the performance clip and replacement image at the same aspect ratio.",
-    costHow: "The two stills and original dance cost $0.147 together. The swap was billed for six seconds and added $0.30.",
-  },
-  "carve-a-pumpkin": {
-    tip: "Compare the starting pumpkin with the finished design before animating. Match the viewpoint and lighting so the transition can focus on the carving.",
-    costHow: "The three images cost $0.061 in all. Animating the transition at 480p added $0.125.",
-  },
-  "composer-watches-your-film": {
-    tip: "One score follows sampled video frames and another follows a written brief. Play both against the same clip. Listen for the first change in the music at a visible event.",
-    costHow: "The clip cost $0.25, interpreting the frames cost $0.018 and each score cost $0.10.",
   },
   "sketch-to-svg": {
     tip: "A vector image stores paths you can edit. Open the SVG in a vector editor, select a path and change its fill. Zooming alone cannot tell you whether the file contains an embedded bitmap.",
@@ -202,11 +172,10 @@ const IRON = {
 
 const GROUPS = [
   ["first", "Try one first", ["slice-3d", "restore-the-photo", "photo-to-video"]],
-  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "subject-anywhere", "edit-with-references", "mix-the-references", "bilingual-tea-poster", "stitched-holiday-cards", "sketch-to-svg"]],
-  ["compare", "Compare models", ["image-model-arena", "grok-heygen-minimax-video-arena"]],
+  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "edit-with-references", "bilingual-tea-poster", "stitched-holiday-cards", "sketch-to-svg"]],
   ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "blockout-to-shot", "same-shot-three-looks"]],
-  ["motion", "Motion and effects", ["one-prompt-looping-gif", "day-to-night", "add-snow-to-a-clip", "swap-the-character", "carve-a-pumpkin"]],
-  ["sound", "Voices and music", ["talking-photo", "creator-ad", "radio-play", "composer-watches-your-film"]],
+  ["motion", "Motion and effects", ["one-prompt-looping-gif", "day-to-night", "add-snow-to-a-clip"]],
+  ["sound", "Voices and dialogue", ["creator-ad", "radio-play"]],
   ["3d", "3D and games", ["build-a-3d-game", "idea-to-playable-game", "idea-to-3d-model", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
 ];
 const ORDER = GROUPS.flatMap(([, , slugs]) => slugs);
@@ -465,19 +434,36 @@ function inputPhoto(input) {
   return `<figure><img src="${esc(src)}" alt="${esc(input.label)}" ${imageDimensions(join(ROOT, src))} loading="lazy" /><figcaption>${esc(input.label)}</figcaption></figure>`;
 }
 
-function earlierRun(old) {
+function earlierRun({ original: old, previousTitle, previousWorkflow }, archive) {
   if (!old) return "";
-  return `<details class="run-note" id="previous">
-        <summary>Earlier run · ${esc(old.title)} · ${esc(old.date)} · ${esc(formatCost(old.costUsd, old.costExact))}</summary>
+  // Old gallery bookmarks land directly here on archived comparisons.
+  const earlier = archive && readFileSync(join(GALLERY, local(previousWorkflow)));
+  return `<details class="run-note"${archive ? " open" : ""} id="previous">
+        <summary>Earlier run · ${esc(archive ? previousTitle : old.title)} · ${esc(old.date)} · ${esc(formatCost(old.costUsd, old.costExact))}</summary>
         ${renderMedia(old, old.title)}
         ${old.inputs.map(i => i.src ? `<div class="media input-refs">${inputPhoto(i)}</div>`
           : `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n")}
         <p class="meta-row">${old.models.map(m => `<code>${esc(m)}</code>`).join(" · ")}</p>
-        <blockquote class="sample">${textHtml(old.note)}</blockquote>
+        <blockquote class="sample">${textHtml(old.note)}</blockquote>${archive ? `
+        <p class="cta"><a class="secondary" href="${esc(shareLink(earlier))}">Open earlier workflow →</a><a href="/examples/gallery/${esc(previousWorkflow)}" download>Download earlier workflow</a></p>` : ""}
       </details>`;
 }
 
+function renderStarter({ copy, file, graph, href }) {
+  const first = graph.nodes.find(n => n.id === copy.first)?.name;
+  if (!first) throw new Error("Missing starter input for " + file);
+  return `
+      <aside class="callout" id="starter" aria-labelledby="starter-title">
+        <h3 id="starter-title">${esc(copy.title)}</h3>
+        <p>${esc(copy.task)} Start with <strong>${esc(first)}</strong>. ${esc(copy.edit)}</p>
+        <p>${esc(copy.check)}</p>
+        <p class="howto-note">This shortcut uses your own inputs. The saved result below came from the full workflow.</p>
+        <p class="cta"><a class="secondary" href="https://nanoodle.com${esc(href)}">Open starter →</a><a href="/examples/${esc(file)}" download>Download starter</a></p>
+      </aside>`;
+}
+
 function samplePage(s, prev, next, archive) {
+  const starter = !archive && galleryStarters.find(row => row.slug === s.slug);
   const how = archive?.how ?? HOWTO[s.slug];
   const suggestion = archive?.tryNext;
   if (archive && (!suggestion?.label?.trim() || !sampleBySlug(suggestion.slug))) {
@@ -502,7 +488,7 @@ function samplePage(s, prev, next, archive) {
   // "Who · character" and "Who · reference".
   const first = start.name?.trim() || (start.type === "slice-3d" ? "Slice 3D" : "");
   if (!first) throw new Error("Missing outline name for " + s.slug);
-  const asset = copy.asset && s.slug !== "slice-3d" ? `<a href="/examples/gallery/${esc(local(copy.asset))}" download>Download saved GLB</a>` : "";
+  const asset = copy.asset && !how.resources ? `<a href="/examples/gallery/${esc(local(copy.asset))}" download>Download saved GLB</a>` : "";
   const recipe = libraryWorkflows.some(w => w.slug === s.slug)
     ? `<a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/${esc(s.slug)}.md">Command-line recipe</a>` : "";
   const crumbs = `<a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Workflow guides</a> / <span>${esc(title)}</span>`;
@@ -544,14 +530,14 @@ function samplePage(s, prev, next, archive) {
         <li>${run}</li>
         <li>${esc(card.check)}</li>
       </ol>
-      ${current}
+      ${current}${starter ? renderStarter(starter) : ""}
       <h2 id="result">Saved result</h2>
       <p>${esc(copy.review)}</p>
       ${renderMedia(s, title)}${suggestion ? `
       <p class="howto-note"><strong>Try next</strong> · <a href="/examples/gallery/#${esc(suggestion.slug)}">${esc(suggestion.label)}</a></p>` : ""}${s.answer ? `
       <details class="run-note"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ""}${s.evidence ? `
       <p><a href="${esc(s.evidence)}">Compare trials and scores</a></p>
-      ${earlierRun(s.original)}` : ""}
+      ${earlierRun(s, archive)}` : ""}
       ${inputImgs ? `<h3>Source ${s.inputs.filter(i => i.src).length > 1 ? "photos" : "photo"}</h3>
         <div class="media input-refs${s.inputs.filter(i => i.src).length > 1 ? " comparison" : ""}">
           ${inputImgs}
@@ -709,7 +695,8 @@ function build() {
   for (const archive of archivedGallery) {
     const { sample } = archive;
     if (order.includes(sample.slug)) throw new Error("Archived guide still listed: " + sample.slug);
-    pages[sample.slug + ".html"] = samplePage(sample, null, null, archive);
+    const result = allDisplayedSamples.find(s => s.slug === sample.slug);
+    pages[sample.slug + ".html"] = samplePage(result, null, null, archive);
   }
   return pages;
 }

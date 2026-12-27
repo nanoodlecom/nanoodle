@@ -1,0 +1,77 @@
+{
+  "reason": "The score gives full credit to a balloon that missed the deadline. A single staged race offers weak guidance for choosing a model for another shot.",
+  "tryNext": {
+    "slug": "blockout-to-shot",
+    "label": "Plan and check a jump across a gap"
+  },
+  "card": {
+    "em": "🎈",
+    "title": "Which balloon gets away?",
+    "task": "Send the same five-second challenge to three video models at 480p. Choose which balloon should fly away.",
+    "first": "n2",
+    "edit": "Keep red on the left and blue on the right. In Shared video brief, change only the last three sentences about the action so the blue balloon leaves and the red one stays.",
+    "check": "Check the colors, what stays tied and what leaves the frame.",
+    "thumb": "examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/minimax-poster.webp"
+  },
+  "sample": {
+    "slug": "grok-heygen-minimax-video-arena",
+    "title": "Grok Imagine 1.5 Lite vs HeyGen Video 1 vs MiniMax H3: same prompt, side by side",
+    "date": "2026-10-05",
+    "review": "Clip review",
+    "note": "Grok Imagine Video 1.5 Lite: Black chopsticks haul a thick clump of wavy noodles out of a full bowl; violet steam and wet-asphalt purple reflections hold the whole shot. HeyGen Video 1: Starts on a nearly empty ridged bowl with purple/cyan rim light; chopsticks show mid-clip, then one translucent strand drops into magenta haze. MiniMax H3: One wooden chopstick lifts a single noodle strand from a matte-black bowl; magenta steam and rain beads read sharp at 1440p.",
+    "costUsd": 0.563235,
+    "costExact": true,
+    "models": [
+      "grok-imagine-video-1.5-lite",
+      "heygen/heygen-video-1",
+      "minimax-h3"
+    ],
+    "graphSha256": "8363448659d2707604b7ce5cfac1be4974ff23acf3cf207a15125e03c606007c",
+    "inputs": [
+      {
+        "label": "Shared video brief",
+        "text": "Cinematic night product shot of a matte-black ceramic ramen bowl on wet asphalt. Violet neon rim light and magenta steam curling upward. A single chopstick lifts one glossy noodle strand in slow motion. Shallow depth of field, rain droplets catching light, locked low-angle camera with a gentle push-in. Dark editorial look, no text, no logos, no extra props."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "grok-heygen-minimax-video-arena/Contender_1.mp4",
+        "kind": "video",
+        "label": "Grok Imagine Video 1.5 Lite · reported $0.10",
+        "costUsd": 0.1,
+        "sha256": "fe4f46f8da87838202b882e5f02626f5b7f8fc0a3492a91cb01e90ddc1e70bb6"
+      },
+      {
+        "src": "grok-heygen-minimax-video-arena/Contender_2.mp4",
+        "kind": "video",
+        "label": "HeyGen Video 1 · reported $0.10",
+        "costUsd": 0.1,
+        "sha256": "3cea58af2575ca08e8f98eb45a46321f1b8e2cf8514a525a82438885a2ac58f7"
+      },
+      {
+        "src": "grok-heygen-minimax-video-arena/Contender_3.mp4",
+        "kind": "video",
+        "label": "MiniMax H3 · reported $0.363",
+        "costUsd": 0.363235,
+        "sha256": "a3626fbb5dfd9eebd1857bb7a821dc7f7d931237f31ebad5f2d4a7f858b72e38"
+      }
+    ],
+    "preview": "grok-heygen-minimax-video-arena/preview.webp",
+    "workflow": "grok-heygen-minimax-video-arena/2026-12-26/workflow.json",
+    "workflowSha256": "bebf4ff9649c1f4d24902ce0862f270eb1e7753bfb5d23be41c381222d1bfae9",
+    "workflowNote": "The earlier ramen shot mixed two resolutions. These clips all requested five seconds at 480p. The comparison keeps each original picture stream and omits audio."
+  },
+  "editorial": {
+    "type": "video",
+    "compare": true,
+    "indexTitle": "Compare three video models",
+    "summary": "Which model gets the release right? Watch the loose string as well as the two balloons.",
+    "workflow": "One brief goes to Grok Imagine 1.5 Lite, HeyGen Video 1 and MiniMax H3 Max Turbo. Each gets the same five seconds at 480p.",
+    "review": "All three let the correct balloon go, even when we swapped colors. The prompt also asks for an exit by four seconds. HeyGen missed that timing in both rounds, and Grok missed it on blue."
+  },
+  "how": {
+    "tip": "Start with the balloons near the middle of the screen so there is room to see the rise. Compare the clips at the same timestamp. The models can return different frame counts and audio even with the same brief.",
+    "costHow": "Grok and HeyGen each cost $0.10. MiniMax H3 Max Turbo cost $0.125 for the same requested length and resolution."
+  },
+  "runSha256": "1a7da184fa591d024ec2a2ee667a564f3d5347a5ceb777ccd20784674654e729"
+}

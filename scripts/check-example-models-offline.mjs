@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const audit = new URL('./check-example-models.mjs', import.meta.url).href;
+const workflows = new URL('./lib/workflow-catalog.mjs', import.meta.url).href;
 const starter = JSON.parse(readFileSync(new URL('../noodle-graph.json', import.meta.url), 'utf8'));
 const starterId = starter.nodes.find(n => n.type === 'llm').fields.model;
 
@@ -32,14 +33,19 @@ function run(mode) {
         duration.options = duration.options.filter(o => String(o.value) !== '3');
       }
       if (mode === 'missing-edit' && kind === 'image') data.find(m => m.id === 'meta/muse-image-2').capabilities.image_to_image = false;
-      if (mode === 'missing-contender' && kind === 'image') data = data.filter(m => m.id !== 'kwaivgi/kling-image-o3');
+      if (mode === 'missing-contender' && kind === 'image') data = data.filter(m => m.id !== 'xai/grok-imagine-image/v2.0/text-to-image');
       if (mode === 'bad-avatar' && kind === 'video') data.find(m => m.id === 'longcat-avatar-1.5').capabilities.audio_input = false;
       if (mode === 'bad-voice' && kind === 'audio') data.find(m => m.id === 'Minimax-Speech-2.8-HD').supported_parameters.voices = ['Lively_Girl'];
       if (mode === 'bad-vision' && kind === 'chat') data.find(m => m.id === 'google/gemini-3.8-flash').capabilities.vision = false;
       if (mode === 'missing-mcp-song' && kind === 'audio') data = data.filter(m => m.id !== 'mureka-ai/mureka-v9.5/generate-song');
       if (mode === 'missing-field-song' && kind === 'audio') data = data.filter(m => m.id !== 'minimax/music-3');
       if (mode === 'missing-splat' && kind === 'model3d') data = data.filter(m => m.id !== 'speridlabs/idol');
-      if (mode === 'missing-archived' && kind === 'image') data = data.filter(m => m.id !== 'qwen-image-2.1/edit');
+      if (mode === 'missing-archived') data = data.filter(m => ![
+        'qwen-image-2.1/edit', 'kwaivgi/kling-image-o3', 'heygen/heygen-video-1', 'wan-22-animate',
+      ].includes(m.id));
+      if (mode === 'missing-shared') data = data.filter(m => ![
+        'bria/rmbg-3', 'gemini-3.1-flash-tts-preview', 'elorian/glimpse', 'blackforestlabs/flux-3/klein/edit-image',
+      ].includes(m.id));
       if (mode === 'missing-writer' && kind === 'chat') data = data.filter(m => m.id !== 'openai/gpt-5-mini');
       if (mode === 'bad-judge' && kind === 'decision') data.forEach(m => m.decision_input = { available: false });
       if (mode === 'missing-frame' && kind === 'video') delete data.find(m => m.id === 'lightricks/ltx-2.3/fast').capabilities.start_end_frames;
@@ -49,6 +55,14 @@ function run(mode) {
       return { ok: true, json: async () => ({ data }) };
     };
     const { main } = await import(${JSON.stringify(audit)});
+    if (mode === 'missing-gallery-starters') {
+      // Change only the shorter input workflows in this process. The full
+      // examples can use the same models and must keep passing independently.
+      const { galleryStarters } = await import(${JSON.stringify(workflows)});
+      for (const { graph } of galleryStarters) {
+        for (const n of graph.nodes) if (n.fields?.model) n.fields.model = 'removed-starter-model';
+      }
+    }
     process.exitCode = await main();
   `;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', program], { encoding: 'utf8', timeout: 10000 });
@@ -62,7 +76,26 @@ assert.match(good.output, /homepage starter \d+ pins/, 'success must include the
 console.log('✓ starter, gallery, library, field notes and alternate audit succeeds with the current bounded GIF contract');
 const retired = run('missing-archived');
 assert.equal(retired.status, 0, retired.output);
-console.log('✓ retired gallery edits do not require current model listings');
+console.log('✓ retired comparisons and edits do not require current model listings');
+const shared = run('missing-shared');
+assert.equal(shared.status, 1, shared.output);
+for (const reason of [
+  /✗ subject-anywhere: edit node cut .*gone from the image catalog/,
+  /✗ talking-photo: tts node voice .*gone from the audio catalog/,
+  /✗ composer-watches-your-film: llm node composer .*gone from the chat catalog/,
+  /MCP mix-the-references\.json: edit node mix .*gone from the image catalog/,
+]) assert.match(shared.output, reason);
+assert.doesNotMatch(shared.output, /composer-watches-your-film--domino-chain-bell/);
+console.log('✓ shared library and MCP workflows still require their models after a card retires');
+const starters = run('missing-gallery-starters');
+assert.equal(starters.status, 1, starters.output);
+const missing = [...starters.output.matchAll(/✗ Starter ([\w-]+): \w+ node (\w+) \(removed-starter-model\).*gone from/g)];
+assert.deepEqual(missing.map(([, slug, node]) => slug + '.' + node).sort(), [
+  'add-snow-to-a-clip.fx', 'bilingual-tea-poster.poster', 'creator-ad.ad', 'creator-ad.voice',
+  'day-to-night.clip', 'mesh-diet.diet', 'photo-to-game-ready-mesh.mesh', 'photo-to-video.n3',
+  'radio-play.voice', 'sketch-to-svg.vec', 'tiny-world-film.n5',
+].sort(), starters.output);
+console.log('✓ all 11 paid steps in the ten gallery starters are checked separately');
 
 for (const [mode, reason] of [
   ['missing-starter', /homepage starter \(noodle-graph\.json\).*gone from the chat catalog/],
@@ -77,7 +110,7 @@ for (const [mode, reason] of [
   ['bad-size', /photo-to-video:.*unsupported size/],
   ['bad-duration', /photo-to-video: ivideo node n3.*unsupported duration/],
   ['missing-edit', /same-shot-three-looks: edit node n4.*does not support edit/],
-  ['missing-contender', /image-model-arena: image node n5.*gone from the image catalog/],
+  ['missing-contender', /MCP image-model-arena\.json: image node n5.*gone from the image catalog/],
   ['bad-avatar', /MCP talking-avatar\.json: lipsync node n4 .*does not support lipsync/],
   ['bad-voice', /MCP talking-avatar\.json: tts node n3 .*unsupported voice/],
   ['bad-vision', /storyboard-relay:.*does not support llm \(vision\)/],

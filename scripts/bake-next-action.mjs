@@ -19,7 +19,7 @@ const ADDABLE = new Set(NODE_TYPES);
 
 // Count picker choices once per node in the editable workflow. A captured
 // graph and its alternates can use older models. mupload.model is a file.
-function modelSuggestions(graphs) {
+export function modelSuggestions(graphs) {
   const typeToKind = {
     llm: "chat", vlm: "chat", vision: "chat", draw2d: "chat", build3d: "chat", game: "chat", motiondirector: "chat",
     decide: "decision", "decide-branch": "decision",
@@ -57,7 +57,7 @@ function mulberry32(a) {
 }
 
 /** Kahn topo with seeded random tie-break among ready nodes. */
-function synthOrders(nodes, links, seeds) {
+export function synthOrders(nodes, links, seeds) {
   const ids = nodes.map((n) => n.id);
   const indeg = Object.fromEntries(ids.map((id) => [id, 0]));
   const succ = Object.fromEntries(ids.map((id) => [id, []]));

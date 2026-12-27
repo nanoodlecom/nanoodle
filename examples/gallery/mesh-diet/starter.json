@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Simplify an existing GLB\n\nReduce the face count of a GLB you own.\n\nCompare the triangle counts in a 3D editor and the file sizes on disk. Fewer triangles can still mean a larger file."
+      },
+      "w": 320,
+      "x": 40,
+      "y": 40
+    },
+    {
+      "id": "src",
+      "type": "mupload",
+      "name": "Original GLB",
+      "x": 40,
+      "y": 410,
+      "w": 320,
+      "fields": {
+        "model": ""
+      }
+    },
+    {
+      "id": "diet",
+      "type": "model3d",
+      "name": "Simplify the mesh",
+      "fields": {
+        "model": "hyper3d/lowpoly",
+        "modelOpts": {
+          "face_count": 4000,
+          "transfer_texture": true,
+          "input_mode": "mesh"
+        },
+        "prompt": ""
+      },
+      "w": 380,
+      "x": 460,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "src",
+        "port": "model"
+      },
+      "to": {
+        "node": "diet",
+        "port": "model"
+      }
+    }
+  ],
+  "nid": 4,
+  "lid": 2
+}

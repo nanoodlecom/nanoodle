@@ -6,7 +6,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { reruns, samples } from './lib/workflow-catalog.mjs';
+import { allSamples, reruns } from './lib/workflow-catalog.mjs';
 
 const dir = fileURLToPath(new URL('evidence/2026-12-26/', import.meta.url));
 const load = name => JSON.parse(readFileSync(join(dir, name), 'utf8'));
@@ -22,6 +22,16 @@ for (const filename of ['README.md', 'second-pass/README.md', ...Object.keys(rer
     if (href.startsWith('https://')) continue;
     assert(statSync(resolve(dirname(path), href)).isFile(), filename + ' links ' + href);
   }
+}
+
+// Keep the evidence for a selected trial even if the comparison leaves
+// the shelf. The first capture and the selected rerun use separate files.
+for (const [slug, run] of Object.entries(reruns)) {
+  const sample = allSamples.find(row => row.slug === slug);
+  assert.equal(sample.workflowSha256, run.workflowSha256, slug + ' selected graph');
+  verify('../../../examples/gallery/' + sample.workflow, run.workflowSha256);
+  for (const input of Object.values(run.uploads || {})) verify('../../../examples/gallery/' + input.src, input.sha256);
+  for (const output of run.outputs) verify('../../../examples/gallery/' + output.src, output.sha256);
 }
 
 const arena = 'image-model-arena';
@@ -51,7 +61,7 @@ for (const row of checks) {
 const chosen = checks.find(r => r.take === 'train-b');
 const control = checks.find(r => r.take === 'train-fixed');
 assert.equal(chosen.first_image, control.first_image);
-assert.equal(chosen.graph, samples.find(s => s.slug === train).workflowSha256);
+assert.equal(chosen.graph, reruns[train].workflowSha256);
 assert.deepEqual([chosen.video, chosen.first_image], reruns[train].outputs.map(o => o.sha256));
 assert.deepEqual([control.passed, chosen.passed], [3, 5]);
 
@@ -66,8 +76,7 @@ let total = 0, cases = 0, steps = 0;
 for (const [slug, { trials, selected, workflowSha256, totalUsd }] of Object.entries(second)) {
   const current = reruns[slug];
   assert.equal(workflowSha256, current.workflowSha256, slug);
-  const path = samples.find(row => row.slug === slug).workflow;
-  verify('../../../examples/gallery/' + path, workflowSha256);
+  const path = allSamples.find(row => row.slug === slug).workflow;
   const graph = load('../../../examples/gallery/' + path);
   const trial = trials.find(t => t.name === selected);
   assert.equal(new Set(trials.map(t => t.name)).size, trials.length);

@@ -1,0 +1,103 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Animate a change in light\n\nMake a five-second transition between two photos of the same scene taken from one viewpoint.\n\nCompare the first and last frames with your photos. Watch for objects shifting as the light changes.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "day",
+      "type": "upload",
+      "name": "Start photo",
+      "x": 405,
+      "y": 40,
+      "w": 270,
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "id": "night",
+      "type": "upload",
+      "name": "End photo",
+      "x": 405,
+      "y": 715,
+      "w": 270,
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "id": "p-move",
+      "type": "text",
+      "name": "Transition",
+      "x": 40,
+      "y": 495,
+      "w": 320,
+      "fields": {
+        "text": "Let daylight fade smoothly into night. Match the second photo by the end. Keep the camera fixed and all objects in place. No cuts."
+      },
+      "sizes": {
+        "text": 124
+      }
+    },
+    {
+      "id": "clip",
+      "type": "ivideo",
+      "x": 775,
+      "y": 215,
+      "w": 320,
+      "name": "Light transition",
+      "fields": {
+        "model": "minimax/h3-max",
+        "prompt": "",
+        "resolution": "768p",
+        "duration": "5",
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "day",
+        "port": "image"
+      },
+      "to": {
+        "node": "clip",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "night",
+        "port": "image"
+      },
+      "to": {
+        "node": "clip",
+        "port": "endframe"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "p-move",
+        "port": "text"
+      },
+      "to": {
+        "node": "clip",
+        "port": "prompt"
+      }
+    }
+  ]
+}
