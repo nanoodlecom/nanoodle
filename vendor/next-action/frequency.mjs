@@ -7,6 +7,7 @@
  * @typedef {{
  *   unigram: Record<string, number>,
  *   bigram: Record<string, Record<string, number>>,
+ *   repeatedStarts?: Record<string, Record<string, number>>,
  *   coldStart: Record<string, number>,
  *   firstNode: Record<string, number>,
  *   firstTrio: { actions: string[], count: number }[],
@@ -78,6 +79,34 @@ export function buildFirstTrios(examples) {
     );
 }
 
+// The same last action means different things at the start of a graph.
+// Two text inputs often lead to a third. Three are more often followed by
+// an image. Ignore stale history after a deletion, a load or a tab switch.
+function repeatedStart(history, sketch) {
+  const n = history.length, action = history[0];
+  if (n < 2 || !action?.startsWith("add:") || sketch?.numNodes !== n ||
+      sketch.nodeTypeCounts?.[action.slice(4)] !== n || !history.every(a => a === action)) return null;
+  return action + "/" + n;
+}
+
+// Use two parts opening evidence to one part last-action evidence. Keep
+// both leading scores when the sources agree on the first two choices.
+// Amplifying that lead twice (here and in the opening menu) otherwise
+// pushes the second choice below the editor's confidence threshold.
+function openingScores(prior, counts) {
+  const total = row => Object.values(row).reduce((sum, value) => sum + value, 0);
+  const scale = total(prior) / total(counts);
+  const leaders = topFromCounts(prior, 2);
+  const local = topFromCounts(counts, 2);
+  const agree = leaders.length === 2 && leaders.every((row, i) => row.action === local[i]?.action);
+  const scores = {};
+  for (const [action, weight] of Object.entries(prior)) {
+    const keep = agree && leaders.some(row => row.action === action);
+    scores[action] = keep ? weight : (weight + 2 * scale * (counts[action] || 0)) / 3;
+  }
+  return scores;
+}
+
 /** Build frequency tables from corpus examples [{ history, nextAction }]. */
 export function buildFrequencyTables(examples) {
   /** @type {FreqTables} */
@@ -89,6 +118,7 @@ export function buildFrequencyTables(examples) {
     firstTrio: [],
     total: 0,
   };
+  const starts = new Map();
   for (const ex of examples) {
     const next = ex.nextAction;
     if (!next) continue;
@@ -97,6 +127,14 @@ export function buildFrequencyTables(examples) {
     const hist = ex.history || [];
     if (hist.length === 0 || (ex.sketch && ex.sketch.numNodes === 0)) {
       tables.coldStart[next] = (tables.coldStart[next] || 0) + 1;
+    }
+    const key = repeatedStart(hist, ex.sketch);
+    const slug = key && ex.source?.match(/^examples\/gallery\/([^/]+)\//)?.[1];
+    if (slug) {
+      if (!starts.has(key)) starts.set(key, { action: hist[0], slugs: new Set(), counts: {} });
+      const { slugs, counts } = starts.get(key);
+      slugs.add(slug);
+      counts[next] = (counts[next] || 0) + 1;
     }
     const prev = hist.length ? hist[hist.length - 1] : null;
     if (prev) {
@@ -107,6 +145,12 @@ export function buildFrequencyTables(examples) {
   // · 6: firstNode alias (copy of coldStart) + ranked firstTrio openings
   tables.firstNode = { ...tables.coldStart };
   tables.firstTrio = buildFirstTrios(examples);
+  // Different build orders and alternates from one example count as one
+  // source. Require support from three workflows before making an override.
+  tables.repeatedStarts = {};
+  for (const [key, { action, slugs, counts }] of starts) {
+    if (slugs.size >= 3) tables.repeatedStarts[key] = openingScores(tables.bigram[action], counts);
+  }
   return tables;
 }
 
@@ -121,7 +165,7 @@ function topFromCounts(counts, k = 3) {
  * Rank next actions from frequency tables.
  * @param {FreqTables} tables
  * @param {string[]} history
- * @param {{ numNodes?: number }} [sketch]
+ * @param {{ numNodes?: number, nodeTypeCounts?: Record<string, number> }} [sketch]
  * @param {number} [k]
  */
 export function recommendFrequency(tables, history = [], sketch = {}, k = 3) {
@@ -129,6 +173,8 @@ export function recommendFrequency(tables, history = [], sketch = {}, k = 3) {
   if (empty && tables.coldStart && Object.keys(tables.coldStart).length) {
     return topFromCounts(tables.coldStart, k);
   }
+  const key = repeatedStart(history, sketch);
+  if (key && tables.repeatedStarts?.[key]) return topFromCounts(tables.repeatedStarts[key], k);
   const prev = history.length ? history[history.length - 1] : null;
   if (prev && tables.bigram[prev]) {
     const rows = topFromCounts(tables.bigram[prev], k);

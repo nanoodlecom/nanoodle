@@ -84,6 +84,41 @@ function toy(name, ok, detail) {
   toy("after-llm-set-model", rec[0]?.action === "set:model", `top=${rec.map((r) => r.action).join(",")}`);
 }
 
+// Consecutive input cards can need a different follow-up. Exercise a
+// held-out workflow and its alternate together, never two halves of one run.
+{
+  const history = Array(3).fill("add:text");
+  const sketch = { numNodes: 3, nodeTypeCounts: { text: 3 } };
+  const [first, second] = recommendFrequency(tables, history, sketch);
+  assert(first.action === "add:image" && second.action === "add:text", "offer an image after three prompts");
+  const fallback = recommendFrequency({ ...tables, repeatedStarts: undefined }, history, sketch);
+  assert(fallback[0].action === "add:text", "old tables still use the last action");
+  for (const other of [{ numNodes: 2, nodeTypeCounts: { text: 2 } }, { numNodes: 3, nodeTypeCounts: { text: 2, image: 1 } }]) {
+    assert(isDeepStrictEqual(recommendFrequency(tables, history, other), fallback), "stale history affected another canvas");
+  }
+  assert(isDeepStrictEqual(recommendFrequency(tables, ["add:text", "wire", "add:text"], sketch), fallback),
+    "a wire broke the opening");
+  const sample = slug => ({ source: "examples/gallery/" + slug + "/workflow.json", history, sketch, nextAction: "add:image" });
+  const few = [sample("a"), sample("a/alternates/second"), sample("b"), sample("b")];
+  assert(!Object.keys(buildFrequencyTables(few).repeatedStarts).length, "multiple takes are not independent workflows");
+  const support = buildFrequencyTables([...few, sample("c")]);
+  assert(recommendFrequency(support, history, sketch, 1)[0].action === "add:image", "three distinct workflows");
+  assert(Object.keys(support.repeatedStarts).length === 1, "opening disappeared");
+}
+{
+  const slug = row => row.source.split("/")[2];
+  const counts = { top1: 0, top3: 0 };
+  for (const id of new Set(corpus.examples.map(slug))) {
+    const train = buildFrequencyTables(corpus.examples.filter(row => slug(row) !== id));
+    const test = corpus.examples.filter(row => slug(row) === id);
+    const base = evaluateFrequency({ ...train, repeatedStarts: undefined }, test);
+    const fresh = evaluateFrequency(train, test);
+    for (const key of Object.keys(counts)) counts[key] += Math.round((fresh[key] - base[key]) * test.length);
+  }
+  assert(counts.top1 > 0 && counts.top3 >= 0, "held-out starts regressed " + JSON.stringify(counts));
+  console.log("  Held-out workflow gains across " + corpus.exampleCount + " steps", counts);
+}
+
 const failed = toys.filter((t) => !t.ok);
 assert(failed.length === 0, `${failed.length} toy(s) failed`);
 

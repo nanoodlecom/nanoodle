@@ -142,7 +142,9 @@ function addToken(type) {
   return ACTION_VOCAB.includes(t) ? t : null;
 }
 
-function bakeGraph(path, seeds) {
+// An offline replay may inspect the canvas before each addition. Keep
+// intermediate graphs and their text out of the public frequency tables.
+export function bakeGraph(path, seeds, onAdd) {
   const g = JSON.parse(readFileSync(path, "utf8"));
   const nodes = g.nodes || [];
   const links = g.links || [];
@@ -166,6 +168,7 @@ function bakeGraph(path, seeds) {
       if (!tok) continue;
 
       const graphNow = { nodes: built.map((b) => ({ ...b })), links: links.filter((L) => builtIds.has(L.from?.node) && builtIds.has(L.to?.node)) };
+      onAdd?.(graphNow);
       const sketch = sketchFromGraph(graphNow);
       const intentFork = forkTagForTransition(built, node, content, links);
       examples.push({
@@ -276,4 +279,4 @@ function main() {
   );
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

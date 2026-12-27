@@ -174,7 +174,7 @@ export const MIN_COVERED = 2;
  * nearest recipes disagree.
  * @param {{ recipes?: Recipe[] } | Recipe[]} corpus
  * @param {object | string[]} sketch
- * @param {{ nodeTypes?: Set<string> | null }} [opts]
+ * @param {{ nodeTypes?: Set<string> | null, suggested?: { type: string }[] }} [opts]
  * @returns {{ slug: string, title: string, type: string, action: string, reason: string, covered: number, score: number } | null}
  */
 export function confidentRecipe(corpus, sketch, opts = {}) {
@@ -185,6 +185,11 @@ export function confidentRecipe(corpus, sketch, opts = {}) {
   const nextType = (top.actions[0] || "").slice(4);
   if (!nextType) return null;
   if (known && !known.has(nextType)) return null;
+  // Pruning the gallery can leave a single match for a very incomplete
+  // graph. Until most of that recipe is present, only promote a node the
+  // editor already recommends. Absence of a rival is weak evidence.
+  if (matches.length === 1 && top.remaining.length >= top.covered &&
+      !opts.suggested?.some(row => row.type === nextType)) return null;
   const floor = top.score * CLOSE_BAND;
   for (const rival of matches.slice(1)) {
     if (rival.score < floor) break;

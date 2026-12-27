@@ -73,3 +73,40 @@ We averaged each pair of ratings, then applied the [same scoring rule as the wor
 The median was **31.25/40** for all 44, **20.75** for the 12 archived examples and **33.25** for the 32 kept. The scores stayed fixed. These are editorial judgments about the examples visitors saw, separate from the measured outcomes of particular trials.
 
 The review covers the [gallery as it stood before the cuts](https://github.com/nanoodlecom/nanoodle/blob/c12ceb6dc1a45c995a0fa102b8e6018e832c6bc8/examples/gallery/samples.json). The two editor lessons and the previously archived [short story](https://nanoodle.com/guide/examples/story-to-shot#result) are outside this group. The separate [library](https://nanoodle.com/examples/library/) still has the point cloud recipe for readers working with their own photos.
+
+## Editor suggestions
+
+The editor uses gallery workflows to suggest the next node. Removing examples changed how often it recommended another text node, and sometimes left just one recipe matching an unfinished canvas. We tested the old gallery, the smaller gallery by itself, and the smaller gallery with two adjustments.
+
+- After a repeated opening, the editor uses sequences found in at least three distinct gallery workflows. In the saved build orders, two text nodes led to another text node 53 times out of 78. After three, an image came next 28 times out of 53 and text came next eight times.
+- If only one recipe matches and at most half of its steps are present, it can promote a node already suggested by the editor. It needs more of the workflow before it can introduce a new suggestion on its own.
+
+We rebuilt the suggestions while holding out each workflow and all its variations together. We used the same 32 current examples as inputs to all three comparisons. The simulator could represent sequences from 30 of them. The pixel fox and 3D game each had fewer than two steps in its vocabulary. We checked one set of build orders during tuning and a second set with different seeds. Both sets describe the same workflows and can share orders. No visitor activity was used.
+
+| Build orders | Gallery | Add steps | Steps showing suggestions | Correct first | Correct in first three |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Original | Before | 1,062 | 578 | 254 | 310 |
+| Original | After cuts | 1,062 | 636 | 235 | 310 |
+| Original | After cuts and adjustments | 1,062 | **554** | **255** | **310** |
+| Second | Before | 1,926 | 1,016 | 429 | 531 |
+| Second | After cuts | 1,926 | 1,114 | 401 | 532 |
+| Second | After cuts and adjustments | 1,926 | **978** | **431** | **532** |
+
+The menu offered fewer guesses and kept at least as many correct suggestions on both sets. A correct suggestion means the simulated builder added that type of node next. Other choices may also be useful. The test uses the editor’s suggestion engine with no selection or saved preferences.
+
+The underlying frequency model also predicts actions such as connecting a wire and choosing a model. Its first choice improved on both sets. In the second set its top three still missed six more steps than before the cuts.
+
+| Build orders | Gallery | All steps | Correct first | Correct in first three |
+| --- | --- | ---: | ---: | ---: |
+| Original | Before | 2,528 | 1,750 | 2,108 |
+| Original | After cuts | 2,528 | 1,750 | 2,089 |
+| Original | After cuts and adjustments | 2,528 | 1,770 | 2,108 |
+| Second | Before | 4,613 | 3,179 | 3,799 |
+| Second | After cuts | 4,613 | 3,179 | 3,766 |
+| Second | After cuts and adjustments | 4,613 | 3,209 | 3,793 |
+
+To repeat this [offline comparison](editor-replay.mjs), use Node 24 and a checkout with the [earlier release](https://github.com/nanoodlecom/nanoodle/commit/c12ceb6dc1a45c995a0fa102b8e6018e832c6bc8) in the local Git history. The script reads the earlier engine into a temporary directory and compares it with the checked-out version. It makes no model requests.
+
+```sh
+node scripts/evidence/2026-12-27/editor-replay.mjs
+```
