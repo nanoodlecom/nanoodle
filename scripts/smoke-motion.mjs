@@ -279,16 +279,19 @@ async function morphFraming(page) {
       return [...button.querySelectorAll("canvas")].map((canvas,i)=>{
         const {width:w,height:h} = canvas;
         const px = canvas.getContext("2d").getImageData(0,0,w,h).data;
-        let l=w, r=0, top=h, b=0;
+        let l=w, r=0, top=h, b=0, solid=0;
         for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-          if(px[4*(y*w+x)+2*i]<128) continue;
+          const channel = px[4*(y*w+x)+2*i];
+          if(channel<128) continue;
+          if(channel>245) solid++;
           l=Math.min(l,x); r=Math.max(r,x+1); top=Math.min(top,y); b=Math.max(b,y+1);
         }
-        return { x:(l+r-w)/2, y:(top+b-h)/2, width:r-l, height:b-top, w, h };
+        return { x:(l+r-w)/2, y:(top+b-h)/2, width:r-l, height:b-top, w, h, solid };
       });
     }
     const ratios = ["16:9","9:16","1:1"].map(a=>pair(a,fresh));
     const old = pair("16:9");
+    const [tiny] = pair("1:1",fresh,{image:picture("red",400,400,100,300,1,1),image2});
     const mixed = pair("1:1",fresh,{
       image:picture("red",200,100,0,0,200,100), // Opaque, fit the entire picture.
       image2:picture("blue",1400,1500,940,500,250,500) // Spans two readback strips.
@@ -296,7 +299,7 @@ async function morphFraming(page) {
     let transparent;
     try { pair("1:1",fresh,{ image, image2:new OffscreenCanvas(400,400) }); }
     catch (e) { transparent = e.message; }
-    return { fresh,ratios,old,mixed,transparent };
+    return { fresh,ratios,old,mixed,tiny,transparent };
   });
   assert.equal(result.fresh,"auto");
   for(const pair of result.ratios){
@@ -307,6 +310,7 @@ async function morphFraming(page) {
     }
   }
   assert.ok(result.old[0].x < -80 && result.old[1].x > 40,"existing compositions keep their empty space");
+  assert.ok(result.tiny.solid>256*256,"a single solid pixel stays solid after magnification");
   assert.ok(Math.abs(result.mixed[0].width/result.mixed[0].height - 2)<.03);
   assert.ok(Math.abs(result.mixed[1].height/result.mixed[1].width - 2)<.03);
   assert.equal(result.transparent,"The image is fully transparent.");

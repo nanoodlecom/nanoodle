@@ -106,8 +106,15 @@ export function makeMorph(width, height, { start, end, word, scatter = 83, seed 
       const [x,y,w,h] = fit === "auto" ? morphBounds(picture, pw, ph) : [0,0,pw,ph];
       const margin = 58*scale;
       const zoom = min((width-2*margin)/w, (height-2*margin)/h);
+      const dw = w*zoom, dh = h*zoom, dx = (width-dw)/2, dy = (height-dh)/2;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(picture, x, y, w, h, (width-w*zoom)/2, (height-h*zoom)/2, w*zoom, h*zoom);
+      // When enlarging a tiny cutout, filtering can sample transparent pixels
+      // outside drawImage's source rectangle. Isolate those edges first.
+      if (zoom > 1 && (w < pw || h < ph)) {
+        const crop = new OffscreenCanvas(Math.ceil(w), Math.ceil(h));
+        crop.getContext("2d").drawImage(picture, x, y, w, h, 0, 0, crop.width, crop.height);
+        ctx.drawImage(crop, dx, dy, dw, dh);
+      } else ctx.drawImage(picture, x, y, w, h, dx, dy, dw, dh);
     } else if (first) drawMorphButterfly(ctx, width, height, generator(335));
     else lettering(ctx);
 
