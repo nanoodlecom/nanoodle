@@ -55,6 +55,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
+  alreadyAnnounced,
   cardsFromHtml,
   fetchApiUpdates,
   groupPending,
@@ -91,12 +92,12 @@ const UPDATES_URL = "https://nano-gpt.com/updates";
 const API_URL = "https://nano-gpt.com/api/updates";
 
 const argv = process.argv.slice(2);
-const usage = "Usage: node scripts/sync-nanogpt-model-updates.mjs [--check | --dry-run] [--no-translate] [--no-commit] [--push]";
+const usage = "Usage: node scripts/sync-nanogpt-model-updates.mjs [--check | --dry-run] [--no-translate] [--no-commit] [--push] [--include-announced]";
 if (argv.includes("--help") || argv.includes("-h")) {
   console.log(usage);
   process.exit(0);
 }
-const unknown = argv.find(arg => !["--check", "--dry-run", "--no-translate", "--no-commit", "--push"].includes(arg));
+const unknown = argv.find(arg => !["--check", "--dry-run", "--no-translate", "--no-commit", "--push", "--include-announced"].includes(arg));
 if (unknown !== undefined) {
   console.error("Unknown argument:", unknown);
   console.error(usage);
@@ -106,6 +107,7 @@ const checkOnly = argv.includes("--check");
 const dryRun = checkOnly || argv.includes("--dry-run");
 const noTranslate = argv.includes("--no-translate");
 const noCommit = argv.includes("--no-commit");
+const includeAnnounced = argv.includes("--include-announced");
 const doPush = argv.includes("--push") || process.env.NOODLE_SYNC_AUTO_PUSH === "1";
 
 function log(msg) { console.log(`[sync-nanogpt-model-updates] ${msg}`); }
@@ -209,7 +211,28 @@ async function main() {
     process.exit(0);
   }
 
-  const groups = groupPending(pending);
+  const allGroups = groupPending(pending);
+  // Cards a hand-written entry already announced are recorded as seen below but
+  // not added again (pass --include-announced to add them anyway).
+  // Fixture runs (CI pins) compare against NANOGPT_UPDATES_JSON only, never the live file.
+  const UPDATES_FILE = process.env.NANOGPT_UPDATES_JSON || (FIXTURE_FILE ? null : join(root, "updates.json"));
+  let existing = [];
+  if (UPDATES_FILE) try { existing = JSON.parse(readFileSync(UPDATES_FILE, "utf8")); } catch { existing = []; }
+  const groups = [];
+  for (const g of allGroups) {
+    const hit = includeAnnounced ? null : alreadyAnnounced(g, existing);
+    if (hit) log(`  [already announced] ${g.date} — ${g.titles.join(" & ")} (updates.json ${hit.date}: "${hit.text.slice(0, 60)}…")`);
+    else groups.push(g);
+  }
+  if (!groups.length) {
+    if (dryRun) {
+      log(`all ${allGroups.length} pending line(s) are already announced in updates.json; a real run only records them as seen.`);
+      process.exit(0);
+    }
+    saveSeen(seen, pending.flatMap(p => p.keys));
+    log(`all ${allGroups.length} pending line(s) were already announced; recorded them in ${SEEN_FILE} (nothing to add).`);
+    process.exit(0);
+  }
   log(`${pending.length} new card(s) → ${groups.length} changelog line(s): ${groups.map(g => g.titles.join(" & ")).join("; ")}`);
 
   if (dryRun) {
