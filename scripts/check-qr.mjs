@@ -181,7 +181,7 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   n += 10;
 }
 { // The player only trusts its two pinned files, even when the app asks for an unexpected network.
-  const at = player.indexOf("function qrWeights("), weights = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")", {
+  const at = player.indexOf("function playerTextureWeights("), weights = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")", {
     loadRotoscopePlayerScript: (path, integrity) => ({ path, integrity })
   });
   for (const net of [1, 2]) {
