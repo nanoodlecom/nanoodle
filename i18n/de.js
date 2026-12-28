@@ -1242,6 +1242,8 @@ I18N.de = {
   "ready ✓":"bereit ✓",
   "not signed in":"nicht angemeldet",
   "paste NanoGPT API key (sk-nano-… or a UUID)":"NanoGPT API-Schlüssel einfügen (sk-nano-… oder UUID)",
+  "Previous result · Run to update":"Vorheriges Ergebnis · Zum Aktualisieren ausführen",
+  "Save previous":"Vorheriges speichern",
   "save":"speichern",
   "nano-gpt.com → Settings → API":"nano-gpt.com → Einstellungen → API",
   "model":"Modell",

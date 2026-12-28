@@ -1242,6 +1242,8 @@ I18N.ja = {
   "ready ✓":"準備完了 ✓",
   "not signed in":"未サインイン",
   "paste NanoGPT API key (sk-nano-… or a UUID)":"NanoGPT APIキーを貼り付け (sk-nano-… または UUID)",
+  "Previous result · Run to update":"前回の結果 · 「実行」で更新",
+  "Save previous":"前回の結果を保存",
   "save":"保存",
   "nano-gpt.com → Settings → API":"nano-gpt.com → 設定 → API",
   "model":"モデル",

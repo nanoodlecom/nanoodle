@@ -27976,6 +27976,8 @@ window.NoodleApp = (function () {
   "Check the custom endpoint URL before sending data.":{es:"Revisa la URL del endpoint personalizado antes de enviar datos.",fr:"Vérifiez l’URL du point de terminaison personnalisé avant d’envoyer des données.",de:"Prüfe die URL des eigenen Endpunkts, bevor du Daten sendest.",pt:"Confira o URL do endpoint personalizado antes de enviar dados.",ja:"データの送信前にカスタムエンドポイントの URL を確認してください。"},
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":{es:"La generación 3D se ejecuta en el editor. Para crear una app, usa una entrada 3D y sube un modelo.",fr:"La génération 3D se fait dans l’éditeur. Pour créer une app, utilisez une entrée 3D et importez un modèle.",de:"3D-Modelle werden im Editor erzeugt. Verwende für eine App einen 3D-Eingang und lade ein Modell hoch.",pt:"A geração 3D é feita no editor. Para criar um app, use uma entrada 3D e envie um modelo.",ja:"3D モデルはエディタで生成します。アプリでは 3D 入力を使ってモデルをアップロードしてください。"},
   "Sample result":{es:"Resultado de muestra",fr:"Exemple de résultat",de:"Beispielergebnis",pt:"Resultado de exemplo",ja:"サンプル結果"},
+  "Previous result · Run to update":{es:"Resultado anterior · Ejecuta para actualizar",fr:"Résultat précédent · Exécutez pour actualiser",de:"Vorheriges Ergebnis · Zum Aktualisieren ausführen",pt:"Resultado anterior · Execute para atualizar",ja:"前回の結果 · 「実行」で更新"},
+  "Save previous":{es:"Guardar anterior",fr:"Enregistrer le précédent",de:"Vorheriges speichern",pt:"Salvar anterior",ja:"前回の結果を保存"},
   "Earlier results":{es:"Resultados anteriores",fr:"Résultats précédents",de:"Frühere Ergebnisse",pt:"Resultados anteriores",ja:"以前の結果"},
   "Thinking":{es:"Razonamiento",fr:"Raisonnement",de:"Überlegungen",pt:"Raciocínio",ja:"思考"},
   "Tap to expand":{es:"Toca para ampliar",fr:"Toucher pour agrandir",de:"Zum Vergrößern tippen",pt:"Toque para ampliar",ja:"タップで拡大"},
@@ -37644,6 +37646,7 @@ const PROMPT_CAPS = {
   }
   function checkDirty(automatic, previous){
     if(typeof refreshPlayerPreviews==="function") refreshPlayerPreviews();
+    if(typeof refreshResultInputs==="function") refreshResultInputs();
     if(!EMBEDDED) return;
     // Catalog options arrive after the first paint. Adopt a default only
     // for the unchanged field on its original model. Taking a fresh snapshot
@@ -38179,6 +38182,7 @@ const PROMPT_CAPS = {
           if(it.kind==="model3d") el.parentElement.querySelector("[data-mesh-about]").innerHTML = meshAbout(it.node);
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
+          refreshResultInputs();   // the file has finished loading into the form
           refreshWhenRows();
           if(/^(image|audio|video)$/.test(it.kind)) refreshRunCost();   // some models bill by area, and Transcribe by length
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
@@ -38209,8 +38213,8 @@ const PROMPT_CAPS = {
           const sizeOption = it.field==="size" && it.node.type!=="animate2d";
           if(el.dataset.auto || sizeOption && !_catCache.image) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
           if(el.value!=="match_source") it.node.fields[it.field] = el.value;
-          checkDirty(); refreshRunCost(); refreshWhenRows();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
+          checkDirty(); refreshRunCost(); refreshWhenRows();
           if(sizeOption) fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
         };
         el.addEventListener("input", sync);
@@ -38909,11 +38913,53 @@ const PROMPT_CAPS = {
       box.insertAdjacentElement("afterend", btn);
     });
   }
-  function renderResult(n, runNo){
+  // The editable form lives on STATE.graph. Each lane runs a separate clone.
+  // Compare just this result's own branch with the form, including when the
+  // person edits it while the run is in flight. No input goes into the DOM
+  // or history, and changing a label never interrupts playback.
+  const inputsOfCard = new WeakMap();
+  function watchResultInputs(card, n, pass){
+    const fields = [...ancestors(pass, [n.id])].map(id=>{
+      const src = pass.byId(id);
+      // A shared texture can finish drawing after the form was copied.
+      const used = needsTexture(src) && src.out.image ? { ...src.fields, image:src.out.image } : src.fields;
+      return [STATE.graph.byId(id), used];
+    });
+    inputsOfCard.set(card, fields);
+    refreshResultInput(card);
+  }
+  function refreshResultInputs(){
+    document.querySelectorAll("#app-output .nd-latest, #noodle-steps .card").forEach(refreshResultInput);
+  }
+  function refreshResultInput(card){
+    const inputs = inputsOfCard.get(card);
+    if(!inputs) return;
+    const changed = inputs.some(([node, was])=>{
+      const now = node.fields;
+      return [...new Set([...Object.keys(now), ...Object.keys(was)])].some(k=> now[k]!==was[k] &&
+        (typeof now[k]==="object" ? JSON.stringify(now[k])!==JSON.stringify(was[k]) : String(now[k]??"")!==String(was[k]??"")));
+    });
+    if(card.hasAttribute("data-previous")===changed) return;
+    card.toggleAttribute("data-previous", changed);
+    if(changed){
+      const note = document.createElement("div"); note.className = "previous-result";
+      note.setAttribute("role", "status"); note.style.cssText = "font-size:.85rem;font-weight:600;margin-bottom:.5rem;overflow-wrap:anywhere;border-inline-start:3px solid var(--warn,#f5bb53);padding-inline-start:.5rem";
+      card.querySelector(".rhead").after(note);
+      note.textContent = t("Previous result · Run to update");
+    }else card.querySelector(".previous-result")?.remove();
+    for(const btn of card.querySelectorAll(".dlrow .dl")){
+      if(!btn.dataset.download || btn.hasAttribute("aria-label")){
+        if(changed) btn.setAttribute("aria-description", t("Previous result · Run to update"));
+        else btn.removeAttribute("aria-description");
+      }else btn.textContent = "⭳ "+t(changed ? "Save previous" : btn.dataset.download);
+    }
+  }
+  function renderResult(n, runNo, pass){
     const box = $("app-output"); if(!box) return;
     clearShareSamples();                       // a real paid result supersedes any baked creator sample
     const badge = runNo ? '<span class="run-badge">'+runLabel(runNo)+'</span> ' : '';
     const card = resultCard(n, badge); if(!card) return;
+    watchResultInputs(card, n, pass);
     rememberLiveOut(n);                        // feed Share's sample packer (what recipients see pre-sign-in)
     card.classList.add("nd-latest");            // freshest volley renders at hero size; recedeLatest() demotes it next press
     ensureRecedeWiring(box);
@@ -38936,6 +38982,12 @@ const PROMPT_CAPS = {
   function recedeLatest(){
     const box = $("app-output"); if(!box) return;
     box.querySelectorAll(".card.nd-latest").forEach(function(c){
+      inputsOfCard.delete(c);   // release the form snapshot as this result joins history
+      c.querySelector(".previous-result")?.remove();
+      c.dataset.previous = "";
+      const quick = c.querySelector(".nd-dl");
+      if(quick){ quick.title = t("Save previous"); quick.setAttribute("aria-label", quick.title); }
+      for(const btn of c.querySelectorAll("[data-download]:not([aria-label])")) btn.textContent = "⭳ "+t("Save previous");
       c.classList.remove("nd-latest"); c.classList.add("nd-earlier");
       // Drop the hero text-clamp state so the compact 2-line teaser wins cleanly (an expanded hero
       // text card must not carry its full-height override into the shelf); nd-open re-collapses too.
@@ -38950,9 +39002,9 @@ const PROMPT_CAPS = {
     let div = box.querySelector(".nd-shelf-div");
     const earlier = box.querySelectorAll(".card.nd-earlier");
     const hasLatest = !!box.querySelector(".card.nd-latest");
-    // Divider only earns its place when a hero group sits ABOVE a shelf. Pure restored history
-    // (all earlier, nothing hero yet) already reads as "old" via its badges — no divider needed.
-    if(!earlier.length || !hasLatest){ if(div) div.remove(); return; }
+    // Keep the divider if a new run hasn't produced anything yet, including
+    // after a failure. Restored history already has its own dated badges.
+    if(!earlier.length || !hasLatest && !box.querySelector(".nd-earlier[data-previous]")){ if(div) div.remove(); return; }
     if(!div){
       div = document.createElement("div"); div.className = "nd-shelf-div"; div.setAttribute("aria-hidden","true");
       div.innerHTML = '<span class="nd-shelf-lbl"></span>';
@@ -39718,6 +39770,7 @@ const PROMPT_CAPS = {
       if(n && !step._carded){
         const card = resultCard(n, "");
         if(card){
+          watchResultInputs(card, n, L.pass);
           const glue = n.type==="join" || n.type==="text" || n.type==="choice";
           if(glue && es.kind!=="error"){
             const det = document.createElement("details"); det.className = "nd-fold";
@@ -39759,7 +39812,8 @@ const PROMPT_CAPS = {
   function addDownload(card, url, kind, nodeType, label){
     const row = document.createElement("div"); row.className = "dlrow";
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "dl";
-    btn.textContent = label ? "⭳ "+t(label) : "⭳ "+t("Download");
+    if(!label || kind==="game") btn.dataset.download = label || "Download";   // keep custom labels for extra files
+    btn.textContent = "⭳ "+t(btn.dataset.download && card.hasAttribute("data-previous") ? "Save previous" : label || "Download");
     const base = nodeType||"output";
     const name = base + "." + mediaExt(url, kind);
     btn.onclick = async ()=>{
@@ -39954,11 +40008,12 @@ const PROMPT_CAPS = {
         let failed = false, nothingNew = false;
         try {
           let produced = false;
-          const res = await runGraph(cloneGraph(), {
+          const pass = RUN.lanes[i].pass = cloneGraph();
+          const res = await runGraph(pass, {
             lane: i,   // pending-job keys (PENDING_AUDIO/PENDING_VIDEO) are lane-scoped so concurrent lanes can't clobber each other's resumable runId
             onStart: (order, cyclic)=> laneStart(i, order.concat(cyclic)),
             onStatus: (id,kind,msg,live)=> laneStep(i, id, kind, msg, live),
-            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
+            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0, pass); persistOut(n); } },
           });
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead

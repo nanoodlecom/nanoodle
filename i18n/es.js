@@ -1242,6 +1242,8 @@ I18N.es = {
   "ready ✓":"listo ✓",
   "not signed in":"sin iniciar sesión",
   "paste NanoGPT API key (sk-nano-… or a UUID)":"pega la clave API de NanoGPT (sk-nano-… o un UUID)",
+  "Previous result · Run to update":"Resultado anterior · Ejecuta para actualizar",
+  "Save previous":"Guardar anterior",
   "save":"guardar",
   "nano-gpt.com → Settings → API":"nano-gpt.com → Ajustes → API",
   "model":"modelo",

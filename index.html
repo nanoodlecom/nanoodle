@@ -1309,6 +1309,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .node[data-status=idle] .dot{ display:none }
   .node[data-status=run] .dot{ background:var(--warn); animation:pulse 1s infinite }
   .node[data-status=done] .dot{ background:var(--good) }
+  .node[data-status=done][data-previous]{ border-color:var(--warn) }
+  .node[data-status=done][data-previous] .dot{ background:var(--warn) }
   .node[data-status=error] .dot{ background:var(--bad) }
   .node[data-status=skip] .dot{ background:var(--dim) }
   @keyframes pulse{50%{opacity:.3}}
@@ -1599,6 +1601,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body details.adv textarea{ margin-top:.35rem; font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.76rem }
   .result{ display:none; margin-top:.1rem; border-top:1px dashed var(--line); padding-top:.5rem }
   .result.show{ display:block }
+  .result .previous-result{ color:var(--warn); font-size:.8rem; font-weight:600; margin-bottom:.45rem; overflow-wrap:anywhere }
+  .result .run-notice{ margin-bottom:.45rem }
+  .node[data-previous] .result .acts{ flex-wrap:wrap }
   .result img, .result video{ width:100%; border-radius:.45rem; display:block }
   .result audio{ width:100%; margin-top:.2rem }
   .result .craftstage img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
@@ -9432,6 +9437,8 @@ function refreshRunEstimate(){
   refreshDemoGhosts();                             // demo teaser shares this function's three trigger sites
   if(typeof refreshWiredFileNotes==="function") refreshWiredFileNotes();
   if(typeof refreshModelWarns==="function") refreshModelWarns();
+  const seen = new Map();
+  if(typeof refreshPreviousResults==="function") refreshPreviousResults(seen);
   const el = $("runest"); if(!el) return;
   // A demo run is not billed, but the chip STAYS UP — relabelled so it clearly prices the real
   // run, not this click. Hiding it used to look harmless (nothing is charged, so nothing is
@@ -9440,7 +9447,7 @@ function refreshRunEstimate(){
   // the moment it became worth reading. A price that disappears when it gets big reads as a dark
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
-  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy();   // a finished step that still stands isn't bought again
+  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy(seen);   // a finished step that still stands isn't bought again
   if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
   const { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
@@ -16569,22 +16576,82 @@ function select(n){
   updateDelBtn();
 }
 
+// A run's status and the file still on the card are different things. Keep the
+// file (including playback and its download) through edits, Stop and errors.
+// A successful showResult replaces both the previous file and any run notice.
+function trackedResult(n){
+  // Recorded demos have their own badge. A legacy 3D file or a renamed
+  // Split output can lack provenance; never promise it's current.
+  return MADE.has(n.out) || ((n.type==="model3d" || n.type==="split") && !!Object.keys(n.out || {}).length);
+}
+function markPreviousResult(n, previous){
+  const marked = n.el.hasAttribute("data-previous");
+  if(!previous && !marked) return;
+  const r = n.el.querySelector(".result");
+  if(!r) return;
+  if(marked!==previous) n.el.toggleAttribute("data-previous", previous);
+  if(NODE_TYPES[n.type].preview==="none" || !r.classList.contains("show")) return;   // a pure input has just the status dot
+  const note = r.querySelector(".previous-result");
+  if(!!note===previous) return;
+  if(previous){
+    const label = document.createElement("div");
+    label.className = "previous-result"; label.setAttribute("role", "status");
+    r.prepend(label);
+    label.textContent = t("Previous result · Run to update");
+  }else note.remove();
+  const save = r.querySelector(".acts [data-dl]");
+  if(save){
+    if(previous){ save.dataset.current = save.textContent; save.textContent = "⬇ " + t("Save previous"); }
+    else { save.textContent = save.dataset.current; delete save.dataset.current; }
+  }
+  // Keep frame numbers, stem names and auxiliary file labels discoverable.
+  for(const btn of r.querySelectorAll(".acts button, .frames [data-dl], .stems [data-dl]")){
+    if(previous) btn.setAttribute("aria-description", t("Previous result · Run to update"));
+    else btn.removeAttribute("aria-description");
+  }
+}
+function refreshPreviousResults(seen = new Map()){
+  for(const n of graph.nodes){
+    if(!n.el || !n.out || !Object.keys(n.out).length) continue;
+    markPreviousResult(n, trackedResult(n) && (n.el.dataset.status!=="done" || !resultStands(n, seen)));
+  }
+}
+// A branch can finish while another one is still running. Recheck downstream
+// cards then, batching sibling completions and graph restores into one walk.
+let checkingResults = false;
+function checkResultsSoon(){
+  if(checkingResults) return;
+  checkingResults = true;
+  queueMicrotask(()=>{ checkingResults = false; refreshPreviousResults(); });
+}
+function runNotice(n){
+  const r = n.el.querySelector(".result");
+  if(!r || !r.classList.contains("show") || !trackedResult(n) || NODE_TYPES[n.type].preview==="none") return r;
+  let panel = r.querySelector(".run-notice");
+  if(!panel){
+    markPreviousResult(n, true);
+    panel = document.createElement("div"); panel.className = "run-notice";
+    r.prepend(panel);
+  }
+  return panel;
+}
 function setStatus(n, status, msg){
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(!n?.el) return;
-  if((status==="run" || status==="error") && typeof releaseGlb==="function") releaseGlb(n, "out");
+  if((status==="run" || status==="error") && typeof releaseGlb==="function" && !trackedResult(n)) releaseGlb(n, "out");
   n.el.dataset.status = status;
+  if(status==="done") checkResultsSoon();
   if(status==="run"){
     // stamp start once so the live strip clocks THIS node, not the most recent paint
     if(n._runT0==null) n._runT0 = Date.now();
     n._runMsg = t("running…");
-    const r = n.el.querySelector(".result");
+    const r = runNotice(n);
     r.classList.add("show"); r.innerHTML = `<span class="spin"></span> ${esc(t("running…"))}`;
   } else {
     delete n._runT0; delete n._runMsg; delete n._pollMeta;
   }
   if(status==="error"){
-    const r = n.el.querySelector(".result");
+    const r = runNotice(n);
     r.classList.add("show"); r.innerHTML = `<div class="err">⚠ ${esc(t(msg||"error"))}</div>`;   // translate user-facing run errors at the display site
   }
   paintRunLive();
@@ -16596,7 +16663,7 @@ function setStopped(n){
   if(!n?.el) return;
   n.el.dataset.status = "idle";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
-  const r = n.el.querySelector(".result");
+  const r = runNotice(n);
   if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">■ ${esc(t("stopped"))}</div>`; }
   paintRunLive();
 }
@@ -16607,7 +16674,7 @@ function setSkipped(n, byGate, why, noPort){
   if(!n?.el) return;
   n.el.dataset.status = "skip";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
-  const r = n.el.querySelector(".result");
+  const r = runNotice(n);
   if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(noPort ? noPortMessage(noPort, byId) : t(why || (byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed")))}</div>`; }
   paintRunLive();
 }
@@ -16615,6 +16682,8 @@ function setSkipped(n, byGate, why, noPort){
 // cost), shown with its probabilities — not a red error. Everything downstream is skipped, unbilled.
 function setGated(n, err){
   if(!n?.el) return;
+  n.el.removeAttribute("data-previous");
+  checkResultsSoon();
   n.el.dataset.status = "skip";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
   const r = n.el.querySelector(".result");
@@ -16641,7 +16710,7 @@ function setNodeLive(n, info, E){
   if(!n.el || n.el.dataset.status!=="run" || !E.livePanel) return;
   if(n._runT0==null) n._runT0 = Date.now();
   if(!n._live?.host.isConnected){
-    const r = n.el.querySelector(".result"), host = document.createElement("div");
+    const r = runNotice(n), host = document.createElement("div");
     r.classList.add("show"); r.replaceChildren(host);
     n._live = { host, panel:E.livePanel(host, { type:n.type, t, since:n._runT0 }) };
   }
@@ -16665,7 +16734,7 @@ function setNodeProgress(n, msg, meta){
   } else if(meta === null){
     delete n._pollMeta;
   }
-  const r = n.el.querySelector(".result");
+  const r = runNotice(n);
   r.classList.add("show");
   let html = `<span class="spin"></span> ${esc(msg)}`;
   const pm = n._pollMeta;
@@ -16780,7 +16849,9 @@ function showResult(n){
   if(preview==="none"){ r.classList.remove("show"); r.innerHTML=""; return; }
   r.classList.add("show");
   if(preview==="frames"){
-    const imgs = outputsOf(n).map(p=> n.out[p.name]).filter(Boolean);
+    // A changed frame count only affects the next run. Keep every original
+    // frame available when Undo or a workspace switch rebuilds the card.
+    const imgs = Array.from({ length:MAX_FRAMES }, (_, i)=> n.out["frame"+(i+1)]).filter(Boolean);
     if(!imgs.length){ r.classList.remove("show"); r.innerHTML=""; return; }
     r.innerHTML = `<div class="frames">${imgs.map((src,i)=>
       `<div class="fr"><img src="${esc(src)}" alt="frame ${i+1}"/><button data-dl="${i}" title="${esc(t("save frame")+" "+(i+1))}">⬇</button></div>`).join("")}</div>`;
@@ -16841,7 +16912,9 @@ function showResult(n){
     if(imgs) r.querySelectorAll("[data-vi]").forEach(el=> el.onclick = ()=>{
       const i = +el.dataset.vi;
       n.out.image = n.out.images[i]; n.fields.sel = i;   // node-local pick; the single image port forwards it on the next run
-      save(); showResult(n);
+      r.querySelector("img").src = n.out.image;
+      r.querySelectorAll("[data-vi]").forEach(thumb=> thumb.classList.toggle("sel", thumb===el));
+      save();
     });
   } else if(preview==="video" && n.out.video){
     const vit = catItem(ty.modelKind, n.fields.model);          // selected video model (undefined if offline/unknown)
@@ -17586,7 +17659,18 @@ function startWire(port, e){
 
 // Rebuild a node's DOM in place (and redraw its wires). Used when a node's body depends on wiring
 // state — e.g. the Inpaint node folds its upload/brush UI away once a port is wired.
-function rerenderNode(n){ if(!n?.el) return; n.el.remove(); buildNodeEl(n); redraw(); refreshPortFills(); }
+function rerenderNode(n){
+  if(!n?.el) return;
+  const old = n.el, result = old.querySelector(".result");
+  old.remove(); buildNodeEl(n);
+  if(result && trackedResult(n)){
+    n.el.querySelector(".result").replaceWith(result);
+    n.el.dataset.status = old.dataset.status;
+    n.el.toggleAttribute("data-previous", old.hasAttribute("data-previous"));
+    checkResultsSoon();
+  }
+  redraw(); refreshPortFills();
+}
 
 // Would wiring fromNode's output into (toNode,toPort) close a directed loop? Walk UPSTREAM from
 // fromNode (same visited-set pattern as ancestors()); if toNode is reachable, the new edge feeds
@@ -19467,13 +19551,14 @@ function madeWires(n){
   return [...named, ...[...gates].map(l=> [l.to.node+" runIf", l])];
 }
 // Taken when a run starts: an edit made while it runs must not count as what it was made from.
-function madeFrom(n, seen = new Map()){   // seen: one picture of the graph. null while a step is being read, so a loop ends
+function madeFrom(n, seen = new Map(), branches){   // seen: one picture of the graph. null while a step is being read, so a loop ends
   if(seen.has(n.id)) return seen.get(n.id);
   seen.set(n.id, null);
   const fields = Object.fromEntries(Object.entries(ownFields(n)).map(([k, v])=> [k, v && typeof v==="object" ? JSON.parse(JSON.stringify(v)) : v]));
   const wires = madeWires(n).map(([port, l])=>{
-    const src = byId(l.from.node);
-    return { port, from:l.from.node, out:l.from.port, pick:/^picture\d/.test(l.from.port) ? 0 : src?.fields?.sel || 0, result:src?.out, made:src ? src.out && MADE.get(src.out) || madeFrom(src, seen) : null };
+    const src = byId(l.from.node), skipped = !!branches?.why(l.from.node);
+    return { port, from:l.from.node, out:l.from.port, pick:/^picture\d/.test(l.from.port) ? 0 : src?.fields?.sel || 0, result:src?.out, skipped,
+      made:src ? !skipped && src.out && MADE.get(src.out) || madeFrom(src, seen, branches) : null };
   });
   const made = { type:n.type, fields, wires };
   seen.set(n.id, made);
@@ -19627,7 +19712,8 @@ async function keepResult(n, out, sig, made, key){
     await Promise.all(links.map(fileDigest));   // a later step's fingerprint needs only this
     links.forEach(v=> LINK_FILES.set(v, null));
     if(bytes>RESULT_MAX) throw new Error("too large");
-    const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
+    // A skipped alternative contributed no file. Keep that distinct from a missing result ID.
+    const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, w.skipped ? false : RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
       out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), linked, bytes, at:Date.now() };
     if(NEWEST.get(k)!==out) return;   // run again since, or its workspace was closed
     try{ await inResults("readwrite", s=> s.put(row)); }
@@ -19703,7 +19789,11 @@ function showKeptResults(loaded){
     for(const [n, [row, out]] of placed){   // all of them: the step before one can come later. As it was when it was compared: a card may have been edited since
       if(n.out!==out) continue;
       const made = now.get(n.id), uses = new Map(row.uses);
-      made.wires.forEach(w=>{ const has = byId(w.from)?.out; w.result = has && RESULT_ID.get(has)===uses.get(w.port+" "+w.from+" "+w.out) ? has : null; });   // null: the step before it was run again since, or isn't back
+      made.wires.forEach(w=>{
+        const has = byId(w.from)?.out, used = uses.get(w.port+" "+w.from+" "+w.out);
+        w.skipped = used===false;
+        w.result = has && RESULT_ID.get(has)===used ? has : null;   // null: the step before it was run again since, or isn't back
+      });
       MADE.set(out, made);
     }
     for(const n of fresh.keys()){
@@ -19770,6 +19860,19 @@ function resultStands(n, seen = new Map()){
   seen.set(n.id, stands);
   return stands;
 }
+// If two branches rejoin, the one that was passed over needn't have a
+// result. Verify it would still be passed over, using only current answers.
+function stillSkipped(n, seen){
+  const { order } = topoOrder(ancestors([n.id])), routes = planRoutes(graph.links, order, byId);
+  if(!routes) return false;
+  for(const id of order) routes.activeLinks(id, from=>{
+    const src = byId(from);
+    if(!src) return null;
+    if(/^(text|choice)$/.test(src.type)) return { text:writtenText(src) };
+    return resultStands(src, seen) ? src.out : null;
+  });
+  return !!routes.why(n.id);
+}
 function sameMaking(made, n, seen){
   const now = madeWires(n), fields = ownFields(n);
   const same = (a, b)=> a===b || (a && b && typeof a==="object" && typeof b==="object" && sortedJson(a)===sortedJson(b));
@@ -19777,12 +19880,12 @@ function sameMaking(made, n, seen){
     && now.length===made.wires.length && now.every(([port, l])=>{
       const src = byId(l.from.node), w = made.wires.find(w=> w.port===port && w.from===l.from.node && w.out===l.from.port);
       if(!src || !w) return false;
+      if(w.skipped) return stillSkipped(src, seen);
       return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(/^picture\d/.test(l.from.port) ? 0 : src.fields.sel || 0) && resultStands(src, seen);
     });
 }
 // The paid steps ▶ Run would pay for now: every last step of a flow, and each step before it whose result doesn't stand.
-function stepsToBuy(){
-  const seen = new Map();
+function stepsToBuy(seen = new Map()){
   return graph.nodes.filter(n=> isPaidNanoType(n.type) && !(resultStands(n, seen) && (isSeeded(n) || graph.links.some(l=> l.from.node===n.id))));
 }
 /* =====================================================================
@@ -20644,7 +20747,7 @@ async function runGroup(seedIds, ctx){
         let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : /^(trim|extractaudio)$/.test(n.type) ? withSoundUse(fitted.rn, graph.links, byId) : fitted.rn;
         // Deterministic skip: a seeded node with unchanged inputs would just reproduce its existing
         // output, so surface it as done — no second charge. Blank seed = random, so never skip.
-        const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n) : null;
+        const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n, new Map(), branches) : null;
         // A result of an earlier visit counts as this visit's once it turns out to come from this same request.
         if(made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
         const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
