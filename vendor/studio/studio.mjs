@@ -77,6 +77,13 @@ export async function openStudio({ t, source, texture, start, editing, fillCard,
     status.textContent = value;
     status.classList.toggle("is-error", bad);
   }
+  function applyCards(items, replace) {
+    // The source or the destination can change during rendering. Keep the
+    // draft available for download and retry when the editor refuses a write.
+    const problem = apply(items, replace);
+    if (problem) message(problem, true);
+    else close();
+  }
   async function activate(key) {
     if (mode === key || busy) return;
     task?.abort();
@@ -114,7 +121,7 @@ export async function openStudio({ t, source, texture, start, editing, fillCard,
         picture, texture, canvas, stage, strip, hint, panel, media, download,
         t, signal: current, previous: drafts.get(key), ...panelTools(panel, t),
         addMaps(items) {
-          if (!current.aborted && !busy) { apply(items, false); close(); }
+          if (!current.aborted && !busy) applyCards(items, false);
         },
         animateMarks() {
           if (current.aborted || busy) return;
@@ -159,9 +166,8 @@ export async function openStudio({ t, source, texture, start, editing, fillCard,
         await download(url, "nanoodle-" + selected.file);
         message(previous);
       } else {
-        apply([{ url, label: selected.label,
+        applyCards([{ url, label: selected.label,
           recipe: { v: 1, mode, settings: drafts.get(mode) } }], action === "replace");
-        close();
       }
     } catch (e) {
       if (controller.aborted) return;

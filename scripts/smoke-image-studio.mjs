@@ -197,10 +197,31 @@ try {
   assert.equal(await still(),item.fields.image);
   await field("title").fill("Updated locally");
   await ready();
+  await page.evaluate(id=>lockRunIds([id]),item.id);
+  await button("Update card").click();
+  assert.match(await status(),/Stop the run/);
+  assert.equal(await field("title").inputValue(),"Updated locally");
+  assert.equal(await page.evaluate(id=>byId(id).studio.settings.title,item.id),privateTitle);
+  await page.evaluate(id=>unlockRunIds([id]),item.id);
   await button("Update card").click();
   await modal.waitFor({state:"detached"});
   assert.equal(await page.evaluate(id=>byId(id).studio.settings.title,item.id),"Updated locally");
-  console.log("✓ Lettering, composition, reformatting, inks, pen, pencil, undo, private backup and update");
+  const updated = JSON.parse(await capture(()=>page.locator("#save").click(),"updated.json"));
+  await edit(item.id); await ready();
+  await field("title").fill("Keep this draft"); await ready();
+  // Simulate an earlier file selection finishing while the studio is open.
+  await page.locator('[data-id="'+item.id+'"] [data-upfile]').setInputFiles(join(out,"normal.png"));
+  await page.waitForFunction(id=>!byId(id).studio,item.id);
+  const replacement = await page.evaluate(id=>byId(id).fields.image,item.id);
+  assert.notEqual(replacement,updated.nodes.at(-1).fields.image);
+  await button("Update card").click();
+  assert.match(await status(),/picture changed/);
+  assert.equal(await field("title").inputValue(),"Keep this draft");
+  assert.equal(await page.evaluate(id=>byId(id).fields.image,item.id),replacement);
+  await exit();
+  await page.locator("#loadfile").setInputFiles(join(out,"updated.json"));
+  await page.waitForFunction(id=>byId(id)?.studio?.settings.title==="Updated locally",item.id);
+  console.log("✓ Lettering, composition, reformatting, inks, pen, pencil, undo, private backup and safe updates");
 
   // Use that new card as the camera subject, play and scrub, then encode for real.
   await runStudio(item.id); await tab("camera").click(); await ready();

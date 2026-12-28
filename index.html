@@ -15669,30 +15669,38 @@ function studioResultButton(n, root){
 }
 async function openImageStudio(n, toggle, editing){
   const paper = n.type==="vupload" && (editing==="paper" || (n.studio?.mode==="drawon" && n.studio?.paper===true));
-  const source = editing && !paper ? byId(n.studio.source) : n;
+  const draft = n.studio;
+  const source = editing && !paper ? byId(draft?.source) : n;
   const picture = paper ? null : studioPicture(source);
-  const original = n.fields.video;
+  // An upload can finish while a tool is loading or while a film encodes.
+  // Check the actual destination as well as the picture used to render it.
+  const {image, video, url} = n.fields;
+  const sameTarget = ()=> n.studio===draft && n.fields.image===image && n.fields.video===video && n.fields.url===url;
   if(!paper && !picture) return flash(t("Open the original picture on its card first."));
   closeImageStudio();
   const controller = imageStudio = new AbortController(), signal = controller.signal;
   const close = ()=>{ if(imageStudio===controller) closeImageStudio(); };
   const current = ()=> !signal.aborted && byId(n.id)===n && byId(source.id)===source &&
-    (paper ? n.fields.video===original && !n.fields.url : studioPicture(source)===picture);
+    (paper ? sameTarget() && !n.fields.url : studioPicture(source)===picture);
   toggle.disabled = true;
   toggle.setAttribute("aria-busy","true");
   try{
     const [tool, src] = await Promise.all([import("./vendor/studio/studio.mjs"), paper ? null : fullPicture(picture)]);
-    if(!current()) return close();
+    if(signal.aborted) return;
+    if(!current() || editing && !sameTarget()){
+      close();
+      return flash(t("The picture changed. Open the studio again."));
+    }
     await tool.openStudio({
       t, source:src, media:motionMedia, download:downloadUrl, signal, close,
       texture:source.type==="upload" && textureRecipe(source.fields.texture),
-      start:editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:n.studio.settings}} :
-        editing ? n.studio : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
+      start:editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:draft.settings}} :
+        editing ? draft : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
       editing:paper ? "video" : editing===true && (n.type==="vupload" ? "video" : "image"),
       fillCard:editing==="paper",
       apply(items, replace){
-        if(!current()){ close(); return flash(t("The picture changed. Open the studio again.")); }
-        if(replace && runningNodes.has(n.id)) return flash(t("Stop the run before editing this card."));
+        if(!current() || replace && !sameTarget()) return t("The picture changed. Open the studio again.");
+        if(replace && runningNodes.has(n.id)) return t("Stop the run before editing this card.");
         // A paired normal and roughness set is one edit. Adding a render never
         // guesses at a wire or changes another card's existing connections.
         const cards = [], muted = undoMuted;
