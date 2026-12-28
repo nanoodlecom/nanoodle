@@ -37,7 +37,7 @@ async function tab(width,app){
     if(u.pathname==="/voice-previews.json" || media.has(req.url())){
       requests.push({url:req.url(),headers:req.headers()});
       if(media.has(req.url())) return fail ? route.fulfill({status:404,headers:cors}) : route.fulfill({contentType:"audio/wav",body:wave,headers:cors});
-      return route.fulfill({contentType:"application/json",body:read("voice-previews.json"),headers:cors});
+      return route.fulfill({contentType:"application/json",body:read("voice-previews.json"),headers:{...cors,"cross-origin-resource-policy":"same-origin"}});
     }
     if(u.origin===local){
       const f = resolve(root,"."+({"/":"/index.html","/play":"/play.html"}[u.pathname] || u.pathname));

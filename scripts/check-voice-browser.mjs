@@ -72,5 +72,5 @@ assert.equal(Object.keys(seed2).length,33);
 assert.equal(new Set(Object.values(seed2)).size,33);
 assert.ok(seed2.holly_mixed_en_zh && !seed2.freya_mixed_en_zh && !seed2.bonnie_zh);
 assert.equal(voiceLibrary('bytedance/seed-audio-1.0'),null);
-assert.match(text('../_headers'),/\n\/voice-previews\.json\n  ! Cross-Origin-Resource-Policy\n  Cross-Origin-Resource-Policy: cross-origin\n  Access-Control-Allow-Origin: \*/);
+assert.match(text('../_headers'),/\n\/voice-previews\.json\n  Access-Control-Allow-Origin: \*\n/);
 console.log('✓ Voice browser · catalog languages, recording URLs, per-model matches and export access');
