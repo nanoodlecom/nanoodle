@@ -18,11 +18,13 @@ function player(graph) {
     "app-prog": { querySelector: () => null, set innerHTML(html) { frames.push(html); } },
   };
   ctx.document = {
+    documentElement: {},
     createElement: ctx.document.createElement, head: ctx.document.head, body: ctx.document.body,
     getElementById: id => elements[id], querySelector: () => null,
     addEventListener(type, fn) { if (type === "keydown") keys.push(fn); },
   };
   app.mount();
+  assert.equal(ctx.document.documentElement.lang, "en");
   const shortcut = () => keys.forEach(fn => fn({ key: "Enter", ctrlKey: true, preventDefault() {} }));
   return { app, button, frames, message, shortcut };
 }

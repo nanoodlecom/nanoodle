@@ -42497,7 +42497,7 @@ const PROMPT_CAPS = {
     // export also gets a viewer language picker (top-right); the /play preview owns its own.
     // Screen readers need the same language as the translated controls,
     // including in a sandboxed player or a downloaded app.
-    document.documentElement.setAttribute("lang", LANG);
+    document.documentElement.lang = LANG;
     translateTree(document.body);
     mountLangPicker();
 
@@ -46792,7 +46792,7 @@ async function boot(){
   // model picker), then add the 🌐 selector. Runs before the dynamic renders below so anything
   // rebuilt afterwards localizes at its own tB() call site. Skips user content (app title, the
   // My-apps list, version chips, the running app iframe) via I18N_SKIP_B.
-  document.documentElement.setAttribute("lang", LANG_B);
+  document.documentElement.lang = LANG_B;
   translateTreeB(document.body);
   mountLangPickerB();
   // Mobile chrome: ⋯ opens the creator-actions dropdown; a click inside it (or anywhere
