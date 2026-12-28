@@ -9,9 +9,10 @@ function voiceLibrary(model){
       clips[id] = "https://cdn.openai.com/API/docs/audio/" + id + ".wav";
     if(model.startsWith("gpt-4o-")) for(const id of ["ballad", "verse", "cedar", "marin"])
       clips[id] = "https://raw.githubusercontent.com/OrgoAI/bops/88fbe03269ddca4da2ef3eb305f5809f6a08a677/public/voices/" + id + ".mp3";
-    return { provider:clips.marin ? "OpenAI · OrgoAI" : "OpenAI", clips };
+    return { provider:clips.marin ? t("OpenAI or GitHub (OrgoAI)") : "OpenAI", clips };
   }
-  if(model==="bytedance/seed-tts-3.0") return { provider:"BytePlus", key:"seed3" };
+  if(model==="bytedance/seed-speech-tts-2.0") return { provider:"ByteDance (BytePlus)", key:"seed2" };
+  if(model==="bytedance/seed-tts-3.0") return { provider:"ByteDance (BytePlus)", key:"seed3" };
   return null;
 }
 
@@ -42,8 +43,11 @@ async function voiceRecordingList(key, request, signal){
     voiceRecordingList.index = await r.json();
   }
   const rows = voiceRecordingList.index[key], clips = Object.create(null);
+  const allowed = key==="seed2"
+    ? /^https:\/\/sf-bpcms\.bytepluscdn\.com\/obj\/byteplus-public-aiso\/cloud-universal-doc\/\d+-\d+\.wav$/
+    : /^https:\/\/(?:lf(?:3|6|9|26)-bigspeech-sign\.bytetos\.com\/bigspeech-platform\/|lf3-static\.bytednsdoc\.com\/obj\/eden-cn\/)[\w./%=-]+\.(?:wav|mp3)(?:\?[\w&%=-]+)?$/;
   for(const [id, src] of Object.entries(rows || {})){
-    if(typeof src==="string" && /^https:\/\/(?:lf(?:3|6|9|26)-bigspeech-sign\.bytetos\.com\/bigspeech-platform\/|lf3-static\.bytednsdoc\.com\/obj\/eden-cn\/)[\w./%=-]+\.(?:wav|mp3)(?:\?[\w&%=-]+)?$/.test(src)) clips[id] = src;
+    if(typeof src==="string" && allowed.test(src)) clips[id] = src;
   }
   if(!Object.keys(clips).length) throw Error();
   return clips;
@@ -84,7 +88,7 @@ function openVoiceBrowser(model, voices, selected, lib, request, choose){
     v.search = fold(v.id + " " + v.lang);
   }
   dialog.innerHTML = '<div class="vb-head"><strong>'+esc(t("Search voices"))+'</strong><button type="button" data-close>×</button></div>'
-    + '<div class="vb-about">'+esc(lib ? t("Free AI samples from {source}. Your text stays here.").replace("{source}", lib.provider)
+    + '<div class="vb-about">'+esc(lib ? t("Only “Listen” contacts {source} for a free AI sample. Your text and API key stay private.").replace("{source}", lib.provider)
       : t("No samples for this model. Try another model to hear previews."))+'</div>'
     + '<div class="vb-filters"><input type="search" autocomplete="off" spellcheck="false">'
     + (codes.length>1 ? '<select><option value="">'+esc(t("All languages"))+'</option>'

@@ -27936,7 +27936,8 @@ window.NoodleApp = (function () {
   "Speed":{es:"Velocidad",fr:"Vitesse",de:"Geschwindigkeit",pt:"Velocidade",ja:"速度"},
   "Search & listen":{es:"Buscar y escuchar",fr:"Chercher et écouter",de:"Suchen und anhören",pt:"Buscar e ouvir",ja:"検索して試聴"},
   "Search voices":{es:"Buscar voces",fr:"Chercher une voix",de:"Stimmen suchen",pt:"Buscar vozes",ja:"音声を検索"},
-  "Free AI samples from {source}. Your text stays here.":{es:"Muestras de IA gratuitas de {source}. Tu texto se queda aquí.",fr:"Extraits de voix IA gratuits de {source}. Votre texte reste ici.",de:"Kostenlose KI-Stimmproben von {source}. Dein Text bleibt hier.",pt:"Amostras de IA grátis de {source}. Seu texto fica aqui.",ja:"{source} の AI 音声を無料で試聴できます。入力したテキストは送信されません。"},
+  "Only “Listen” contacts {source} for a free AI sample. Your text and API key stay private.":{es:"Solo «Escuchar» se conecta a {source} para obtener una muestra de IA gratuita. Tu texto y tu clave de API no se envían.",fr:"Seul « Écouter » contacte {source} pour obtenir un extrait de voix IA gratuit. Votre texte et votre clé API restent privés.",de:"Nur „Anhören“ ruft eine kostenlose KI-Stimmprobe von {source} ab. Dein Text und dein API-Schlüssel bleiben privat.",pt:"Só «Ouvir» acessa {source} para buscar uma amostra de IA grátis. Seu texto e sua chave de API não são enviados.",ja:"「試聴」を押したときだけ、{source} から無料の AI 音声サンプルを取得します。テキストや API キーは送信されません。"},
+  "OpenAI or GitHub (OrgoAI)":{es:"OpenAI o GitHub (OrgoAI)",fr:"OpenAI ou GitHub (OrgoAI)",de:"OpenAI oder GitHub (OrgoAI)",pt:"OpenAI ou GitHub (OrgoAI)",ja:"OpenAI または GitHub（OrgoAI）"},
   "No samples for this model. Try another model to hear previews.":{es:"Este modelo no tiene muestras. Prueba con otro modelo para escuchar las voces.",fr:"Ce modèle ne propose pas d’extraits. Essayez un autre modèle pour écouter les voix.",de:"Für dieses Modell gibt es keine Stimmproben. Probiere ein anderes Modell aus.",pt:"Este modelo não tem amostras. Tente outro modelo para ouvir as vozes.",ja:"このモデルには音声サンプルがありません。試聴するには別のモデルを選んでください。"},
   "All languages":{es:"Todos los idiomas",fr:"Toutes les langues",de:"Alle Sprachen",pt:"Todos os idiomas",ja:"すべての言語"},
   "Filter voices by language":{es:"Filtrar voces por idioma",fr:"Filtrer les voix par langue",de:"Stimmen nach Sprache filtern",pt:"Filtrar vozes por idioma",ja:"言語で音声を絞り込む"},
@@ -30453,9 +30454,10 @@ window.NoodleApp = (function () {
         clips[id] = "https://cdn.openai.com/API/docs/audio/" + id + ".wav";
       if(model.startsWith("gpt-4o-")) for(const id of ["ballad", "verse", "cedar", "marin"])
         clips[id] = "https://raw.githubusercontent.com/OrgoAI/bops/88fbe03269ddca4da2ef3eb305f5809f6a08a677/public/voices/" + id + ".mp3";
-      return { provider:clips.marin ? "OpenAI · OrgoAI" : "OpenAI", clips };
+      return { provider:clips.marin ? t("OpenAI or GitHub (OrgoAI)") : "OpenAI", clips };
     }
-    if(model==="bytedance/seed-tts-3.0") return { provider:"BytePlus", key:"seed3" };
+    if(model==="bytedance/seed-speech-tts-2.0") return { provider:"ByteDance (BytePlus)", key:"seed2" };
+    if(model==="bytedance/seed-tts-3.0") return { provider:"ByteDance (BytePlus)", key:"seed3" };
     return null;
   }
 
@@ -30486,8 +30488,11 @@ window.NoodleApp = (function () {
       voiceRecordingList.index = await r.json();
     }
     const rows = voiceRecordingList.index[key], clips = Object.create(null);
+    const allowed = key==="seed2"
+      ? /^https:\/\/sf-bpcms\.bytepluscdn\.com\/obj\/byteplus-public-aiso\/cloud-universal-doc\/\d+-\d+\.wav$/
+      : /^https:\/\/(?:lf(?:3|6|9|26)-bigspeech-sign\.bytetos\.com\/bigspeech-platform\/|lf3-static\.bytednsdoc\.com\/obj\/eden-cn\/)[\w./%=-]+\.(?:wav|mp3)(?:\?[\w&%=-]+)?$/;
     for(const [id, src] of Object.entries(rows || {})){
-      if(typeof src==="string" && /^https:\/\/(?:lf(?:3|6|9|26)-bigspeech-sign\.bytetos\.com\/bigspeech-platform\/|lf3-static\.bytednsdoc\.com\/obj\/eden-cn\/)[\w./%=-]+\.(?:wav|mp3)(?:\?[\w&%=-]+)?$/.test(src)) clips[id] = src;
+      if(typeof src==="string" && allowed.test(src)) clips[id] = src;
     }
     if(!Object.keys(clips).length) throw Error();
     return clips;
@@ -30528,7 +30533,7 @@ window.NoodleApp = (function () {
       v.search = fold(v.id + " " + v.lang);
     }
     dialog.innerHTML = '<div class="vb-head"><strong>'+esc(t("Search voices"))+'</strong><button type="button" data-close>×</button></div>'
-      + '<div class="vb-about">'+esc(lib ? t("Free AI samples from {source}. Your text stays here.").replace("{source}", lib.provider)
+      + '<div class="vb-about">'+esc(lib ? t("Only “Listen” contacts {source} for a free AI sample. Your text and API key stay private.").replace("{source}", lib.provider)
         : t("No samples for this model. Try another model to hear previews."))+'</div>'
       + '<div class="vb-filters"><input type="search" autocomplete="off" spellcheck="false">'
       + (codes.length>1 ? '<select><option value="">'+esc(t("All languages"))+'</option>'

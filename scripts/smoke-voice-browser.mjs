@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline browser journey. Only the two named models, real static recording links,
+// Offline browser journey. Only the fixture catalog, real static recording links,
 // and silent WAV responses. Every request intercepted, including the file:// export.
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -13,18 +13,19 @@ const {chromium} = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(
 const root = fileURLToPath(new URL("../", import.meta.url)), local = "https://nanoodle.com";
 const read = path=>readFileSync(resolve(root,path),"utf8");
 const headers = read("_headers"), seed = JSON.parse(read("voice-previews.json")).seed3;
-const {voiceLibrary} = runInNewContext(read("scripts/lib/voice-browser.js")+";({voiceLibrary})");
+const {voiceLibrary} = runInNewContext(read("scripts/lib/voice-browser.js")+";({voiceLibrary})",{t:s=>s});
 const gpt = "gpt-4o-mini-tts-2025-12-15", byte = "bytedance/seed-tts-3.0";
-const openAI = voiceLibrary(gpt).clips;
+const openAI = voiceLibrary(gpt).clips, seed2 = JSON.parse(read("voice-previews.json")).seed2;
 const model = (id,voices,sp={})=>({id,name:id,category:"audio_tts",object:"model",architecture:{modality:"text->audio",input_modalities:["text"],output_modalities:["audio"]},
   capabilities:{text_to_speech:true},pricing:{currency:"USD",per_thousand_chars:0.01},supported_parameters:{voices,max_chars:4096,...sp}});
 const audio = [model(gpt,Object.keys(openAI)),model(byte,[...Object.keys(seed),"zendaya_en","tom_en","ivy_en","lynn_en","brad_pitt_en","pigsy_zh","zhuang_zhou_zh","taozi_zh"],{language:{default:"",values:["","en","es","fr","zh"]}}),
+  model("bytedance/seed-speech-tts-2.0",Object.keys(seed2)),
   model("voxtral-mini-tts-3-0",["Hélène","alloy",'<img src="bad">'])];
 const graph = (id,voice)=>({v:1,nodes:[{id:"s",type:"tts",x:0,y:0,fields:{model:id,voice,prompt:"A private script."}}],links:[]});
 const wave = Buffer.concat([Buffer.from("RIFF"),Buffer.from([36,128,0,0]),Buffer.from("WAVEfmt "),Buffer.from([16,0,0,0,1,0,1,0,0x40,0x1f,0,0,0x40,0x1f,0,0,1,0,8,0]),Buffer.from("data"),Buffer.from([0,128,0,0]),Buffer.alloc(32768,128)]);
 const directory = mkdtempSync(resolve(tmpdir(),"nanoodle-voices-")), exported = resolve(directory,"voices.html");
 const browser = await chromium.launch({executablePath:process.env.NANOODLE_CHROMIUM || undefined});
-const requests = [], errors = [], posts = [], media = new Set([...Object.values(seed),...Object.values(openAI)]);
+const requests = [], errors = [], posts = [], media = new Set([...Object.values(seed),...Object.values(seed2),...Object.values(openAI)]);
 const cors = {"access-control-allow-origin":"*"};
 let fail = false;
 async function tab(width,app){
@@ -79,6 +80,7 @@ async function filterAndPlay(scope){
   const ui=voiceUI(scope), before=requests.length;
   await ui.open(); await ui.listen("owen_en").waitFor();
   assert.equal(requests.length,before+1); assert.equal(requests.at(-1).url,local+"/voice-previews.json");
+  assert.match(await ui.modal.locator(".vb-about").textContent(),/Only “Listen” contacts ByteDance .* API key stay private/);
   assert.equal(await ui.modal.locator("[data-choose]").count(),520);
   assert.equal(await ui.modal.locator("[data-listen]").count(),512);
   assert.equal(await ui.listen("zendaya_en").count(),0);
@@ -98,6 +100,7 @@ try{
   const initial=await fields();
   await ui.open();
   assert.equal(await ui.modal.locator("[data-listen]").count(),13);
+  assert.match(await ui.modal.locator(".vb-about").textContent(),/Only “Listen” contacts OpenAI or GitHub .* API key stay private/);
   assert.equal(requests.length,0);
   await ui.listen("alloy").click(); await ui.heard("alloy");
   await ui.listen("cedar").click(); await ui.heard("cedar");
@@ -117,6 +120,11 @@ try{
   assert.equal(await custom.inputValue(),"my-private-voice"); assert.equal((await fields()).voice,"my-private-voice");
   await ui.open(); await ui.pick("sage").click(); assert.equal((await fields()).voice,"sage");
   await native.selectOption("__custom__"); assert.equal(await custom.inputValue(),"my-private-voice");
+  await page.evaluate(()=>{ const n=byId("s"); n.fields.model="bytedance/seed-speech-tts-2.0"; refreshAudioParams(n); });
+  await ui.open(); await ui.lang.selectOption("ko");
+  await ui.listen("pinky_es_ko_mixed_en_zh").click(); await ui.heard("pinky_es_ko_mixed_en_zh");
+  assert.equal(requests.at(-1).url,seed2.pinky_es_ko_mixed_en_zh);
+  await page.keyboard.press("Escape");
   await page.evaluate(()=>{ const n=byId("s"); n.fields.model="voxtral-mini-tts-3-0"; refreshAudioParams(n); });
   await ui.open(); assert.equal(await ui.modal.locator("[data-listen], img").count(),0);
   await ui.name.fill("helene"); await ui.pick("Hélène").click();
