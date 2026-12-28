@@ -5,11 +5,12 @@ import { element, panelTools, image, getStyle } from "./ui.mjs";
 const tools = {
   light:  ["Lighting",  () => import("./light.mjs")],
   poster: ["Poster", () => import("./poster.mjs")],
+  markup: ["Mark up", () => import("./markup.mjs")],
   drawon: ["Draw-on", () => import("./draw-on.mjs")],
   camera: ["Camera", () => import("./camera.mjs")],
 };
 
-export async function openStudio({ t, source, texture, start, editing, fillCard, close, apply, download, media, signal }) {
+export async function openStudio({ t, source, texture, start, editing, fillCard, allowMarkup, close, apply, applyEdit, download, media, signal }) {
   const el = element;
   const [picture] = await Promise.all([source ? image(source, signal) : null, getStyle()]);
   signal.throwIfAborted();
@@ -60,12 +61,16 @@ export async function openStudio({ t, source, texture, start, editing, fillCard,
   const drafts = new Map();
   if (start && Object.hasOwn(tools, start.mode)) drafts.set(start.mode, start.settings);
   function buttons() {
-    const video = videoMode();
-    save.textContent = t(video ? "Save MP4" : "Save PNG");
-    add.textContent = t(video ? "Add video card" : "Add image card");
-    update.hidden = !editing || editing !== (video ? "video" : "image");
+    const video = videoMode(), draft = result?.forModel;
+    footnote.firstChild.textContent = t(draft
+      ? "Shared links include the instructions. Running the edit may cost money." : "On this device") + " · ";
+    footnote.classList.toggle("is-edit-notice", !!draft);
+    save.textContent = t(draft ? "Copy prompt" : video ? "Save MP4" : "Save PNG");
+    add.textContent = t(draft ? "Add edit draft" : video ? "Add video card" : "Add image card");
+    update.hidden = !editing || editing !== (video ? "video" : "image") || !!draft ||
+      (start?.mode === "markup") !== (mode === "markup");
     add.classList.toggle("primary", update.hidden);
-    add.disabled = save.disabled = update.disabled = busy || !result;
+    add.disabled = save.disabled = update.disabled = busy || !result || !!result.disabled;
     for (const b of tabs.children) {
       b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
       b.disabled = busy;
@@ -143,25 +148,42 @@ export async function openStudio({ t, source, texture, start, editing, fillCard,
     }
   }
   for (const [key, [label]] of Object.entries(tools)) {
-    if (!picture && key !== "drawon") continue;
+    if ((!picture && key !== "drawon") || (key === "markup" && !allowMarkup)) continue;
     const b = el("button", "", t(label));
     b.dataset.mode = key;
     b.onclick = () => activate(key);
     tabs.append(b);
   }
   async function commit(action) {
-    if (!result || busy) return;
+    if (!result || result.disabled || busy) return;
     const selected = result, previous = status.textContent;
     busy = true;
     buttons();
     const controller = task.signal;
     try {
+      if (selected.forModel) {
+        if (action === "save") {
+          try {
+            await navigator.clipboard.writeText(selected.prompt);
+            message(t("Prompt copied."));
+          } catch {
+            message(t("Select and copy the instructions below."), true);
+            selected.selectPrompt();
+          }
+        } else {
+          const problem = applyEdit(selected.kit());
+          if (problem) message(problem, true);
+          else close();
+        }
+        return;
+      }
       const url = videoMode()
         ? await selected.movie(p => {
           if (!controller.aborted) message(t("Making video…") + " " + Math.round(p * 100) + "%");
         })
         : selected.canvas.toDataURL("image/png");
       controller.throwIfAborted();
+      if (!url || url === "data:,") throw new Error("Empty export");
       if (action === "save") {
         await download(url, "nanoodle-" + selected.file);
         message(previous);
