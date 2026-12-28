@@ -39,6 +39,22 @@ async function pixels(video) {
   });
 }
 
+async function audioPreview(timeline) {
+  const button = timeline.locator("[data-listen]");
+  await button.evaluate(el => {
+    const proto = AudioBufferSourceNode.prototype, start = proto.start;
+    proto.start = function(when, offset, duration) {
+      proto.start = start;
+      el.dataset.slice = JSON.stringify([offset, duration]);
+      this.addEventListener("ended", () => { el.dataset.ended = "1"; });
+      return start.call(this, when, offset, duration);
+    };
+  });
+  await button.click();
+  await timeline.locator('[data-ended="1"]').waitFor({ state: "attached", timeout: 8000 });
+  assert.deepEqual(JSON.parse(await button.getAttribute("data-slice")), [.375, .75], "exact audio preview");
+}
+
 async function preview(timeline, end) {
   const button = timeline.locator("[data-listen]"), media = timeline.locator("video, audio");
   await media.evaluate(m => m.addEventListener("pause", () => m.dataset.stopped = "1", { once: true }));
@@ -90,7 +106,7 @@ async function exercise(page, form, clip, editor = false) {
   await length.fill("0.75");
   assert.equal(await left.getAttribute("aria-valuenow"), "0.375");
   assert.equal(await audio.locator('[data-edge="end"]').getAttribute("aria-valuenow"), "1.125");
-  await preview(audio, 1.125);
+  await audioPreview(audio);
 
   await video.locator('[data-edge="end"]').press("ArrowLeft");
   assert.equal(await field(video, "length", "Length (s)").inputValue(), "0.9");

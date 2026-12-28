@@ -87,7 +87,10 @@ async function waveform(src, duration, canvas, signal) {
   if (!Offline || duration > 300) return false;
   const data = await smallFile(src, signal);
   if (!data || signal.aborted) return false;
-  const audio = await new Offline(1, 1, 8000).decodeAudioData(data.buffer);
+  // Keep a short sample at listening quality, with at most 2.4M values per
+  // channel. Long files only need a low-rate envelope for the display.
+  const rate = duration <= 60 ? 32000 : duration <= 150 ? 16000 : 8000;
+  const audio = await new Offline(1, 1, rate).decodeAudioData(data.buffer);
   if (signal.aborted || !canvas.isConnected) return false;
   const peaks = new Float32Array(clamp(Math.floor(canvas.clientWidth / 3), 64, 320)), step = audio.length / peaks.length;
   canvas.width = peaks.length * 6;
@@ -103,7 +106,7 @@ async function waveform(src, duration, canvas, signal) {
     const half = Math.max(1, peak / max * 54);
     ctx.fillRect(i * 6, 60 - half, 4, half * 2);
   });
-  return true;
+  return audio;
 }
 
 function release(media) {
@@ -248,7 +251,7 @@ export function mountMediaTimeline(box, node, { controls, t, wiredNumber, bareWo
     const play = find("[data-listen]"), head = find(".clip-head"), picks = find("[data-picks]");
     const [prev, next] = picks.querySelectorAll("button"), marks = find(".clip-marks");
     const endLabel = find(".clip-ends span:last-child"), range = find("strong"), canvas = find("canvas");
-    let duration, current, times, index, last, drag, playing, timer, pulse, track, cue;
+    let duration, current, times, index, last, drag, playing, timer, pulse, track, cue, buffer;
     let preview = 0, stripNote = "", webm = false;
     const pct = at => 100 * at / duration + "%";
     const seek = at => { media.currentTime = clamp(at, 0, Math.max(0, duration - .001)); };
@@ -278,8 +281,10 @@ export function mountMediaTimeline(box, node, { controls, t, wiredNumber, bareWo
     }
     function stop() {
       if (!playing) return;
-      const { until } = playing;
+      const { until, context, sound } = playing;
       playing = null;
+      if (sound) { sound.onended = null; sound.disconnect(); }
+      context?.close();
       media.pause();
       // The browser may deliver a cue or timer after the boundary. Leave the
       // poster on the selection's final frame, even in a busy tab.
@@ -300,15 +305,40 @@ export function mountMediaTimeline(box, node, { controls, t, wiredNumber, bareWo
       const ticket = playing = { until };
       const tick = () => {
         if (ticket !== playing) return;
-        const left = until - media.currentTime;
-        if (!live() || left <= 0 || media.ended) { stop(); return; }
+        const now = ticket.context ? start + ticket.context.currentTime - ticket.began : media.currentTime;
+        const left = until - now;
+        if (!live() || !ticket.context && (left <= 0 || media.ended)) { stop(); return; }
         head.hidden = false;
-        head.style.left = pct(media.currentTime);
+        head.style.left = pct(Math.min(now, until));
         // An embedded app may not receive animation frames during playback.
         pulse = setTimeout(tick, clamp(left * 1000, 4, 32));
       };
       playLabel();
       document.addEventListener("visibilitychange", stop);
+      // The wall clock releases a stalled reader. The media clock controls the cut.
+      timer = setTimeout(stop, 8000);
+      // A busy iframe may receive timeupdate late. Schedule both ends in the
+      // audio engine itself when the waveform already supplied a short buffer.
+      const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (buffer && Context) {
+        try {
+          const context = ticket.context = new Context();
+          await context.resume();
+          if (playing !== ticket) return;
+          const sound = ticket.sound = context.createBufferSource();
+          sound.buffer = buffer;
+          sound.connect(context.destination);
+          sound.onended = stop;
+          ticket.began = context.currentTime;
+          sound.start(ticket.began, start, until - start);
+          tick();
+          return;
+        } catch {
+          if (playing !== ticket) return;
+          ticket.context?.close();
+          ticket.context = null;
+        }
+      }
       seek(start);
       // Schedule the cut on the browser's media clock, even in a throttled
       // iframe. The playhead timer also checks it for players without cues.
@@ -321,9 +351,6 @@ export function mountMediaTimeline(box, node, { controls, t, wiredNumber, bareWo
           track.addCue(cue);
         } catch { cue = null; } // Some media backends lack metadata tracks.
       }
-      // Playback can stall after a seek. Use media time for the actual cut
-      // and a wall-clock limit only to release a stalled reader.
-      timer = setTimeout(stop, 8000);
       try {
         await media.play();
         if (playing !== ticket) return;
@@ -333,8 +360,7 @@ export function mountMediaTimeline(box, node, { controls, t, wiredNumber, bareWo
         if (playing === ticket) { stop(); note.textContent = t(FALLBACK); }
       }
     };
-    media.onpause = () => { if (media.paused) stop(); };
-    media.onended = stop;
+    media.onpause = media.onended = () => { if (media.paused && !playing?.context) stop(); };
     function readFields() {
       const data = { ...node.fields }, locks = {};
       for (const key of keys) {
@@ -467,7 +493,9 @@ export function mountMediaTimeline(box, node, { controls, t, wiredNumber, bareWo
       sync(true);
       const draw = audio ? waveform(url, duration, canvas, signal) : filmstrip(url, duration, canvas, signal);
       draw.catch(() => false).then(ok => {
-        if (!live() || ok) return;
+        if (!live()) return;
+        if (audio && ok && ok.sampleRate >= 16000 && ok.length <= 2400000 && ok.numberOfChannels <= 2) buffer = ok;
+        if (ok) return;
         stripNote = t(audio ? "Waveform unavailable." : "Filmstrip unavailable.");
         if (!note.textContent) note.textContent = stripNote;
       });
