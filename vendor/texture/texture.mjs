@@ -72,7 +72,9 @@ export async function decodeWeights(file) {
   if (file.format !== "nanoodle-texture-net-v1" || !net) throw new Error("The texture weights do not match this version");
   const text = atob(file.data), packed = new Uint8Array(text.length); // a loop: Uint8Array.from() takes 25 times as long
   for (let i = 0; i < text.length; i++) packed[i] = text.charCodeAt(i);
-  const buf = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+  // A worker in a downloaded file can read bytes directly. WebKit can fail to open a Blob stream there.
+  const stream = new Response(packed).body.pipeThrough(new DecompressionStream("deflate-raw"));
+  const buf = await new Response(stream).arrayBuffer();
   if (buf.byteLength !== file.bytes) throw new Error("The texture weights are incomplete");
   if (globalThis.crypto?.subtle) { // missing on plain http pages
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));

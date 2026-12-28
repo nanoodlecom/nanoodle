@@ -1,5 +1,5 @@
-/* data-hash=cf998fc4591a3363 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-b9bf8d3d0026 (147 modules) */
+/* data-hash=ad598aa390d380b4 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-a0d5cee0060b (147 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -12980,7 +12980,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.25.0";
+const VERSION = "0.25.1";
 
 __x.VERSION = VERSION;
 });
@@ -17072,7 +17072,11 @@ function refuse(check, code) {
 const filled = (value) => String(value ?? "").trim() !== "";
 
 /** Throw for what the step is sure to refuse, before it or an earlier step is paid for. `known`: is the value of this field decided? */
-function checkDirector({ plan, prompt, model }, known) {
+function checkDirector({ target = "animate2d", plan, prompt, model }, known) {
+  // A blank plan is valid for several animation types. Never buy an Animate 2D edit for another type.
+  if (target !== "animate2d") {
+    throw new NanoodleError("Motion director in this executor can only edit Animate 2D plans. Use the Nanoodle editor for transitions.", { code: "invalid-setting" });
+  }
   if (known("plan")) refuse(() => readPlan(plan), "invalid-setting");
   if (known("prompt")) refuse(() => checkDirection(prompt ?? ""), filled(prompt) ? "invalid-input" : "missing-input");
   if (known("model")) refuse(() => checkDirection(undefined, model ?? ""), filled(model) ? "invalid-setting" : "no-model");
@@ -26080,5 +26084,5 @@ function makeRain(width, height, { density, random, overlay }) {
 __x.makeRain = makeRain;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-b9bf8d3d0026";
+  window.NanoodleEngine.version = "src-a0d5cee0060b";
 })();

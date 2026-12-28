@@ -11385,7 +11385,11 @@ const NODE_TYPES = {
       const hint = (text)=>{ const el = byId(n.id)?.el?.querySelector("[data-qr-hint]"); if(el) el.textContent = text; };
       hint(t("Scan it with your phone before you print it."));
       let T; textureRedraws++;   // keeps the Texture maker's worker while this draws. See drawSharedTexture.
-      const texture = async ()=> T ||= await loadTextureModule(Q.networkOf(n.fields)).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      // A picture replaces that side's texture. Only prefetch for the sides the code will draw.
+      const texture = async ()=> T ||= await loadTextureModule(Q.networkOf({
+        codeTexture:inp.material ? undefined : n.fields.codeTexture,
+        backTexture:inp.background ? undefined : n.fields.backTexture
+      })).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
       try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, material:inp.material, background:inp.background, toData:urlToDataUrl, texture, signal:runSignal(n.id),
         onNote:note=>{ hint(t(note)); },
         onProgress:v=>setNodeProgress(n, `${t("running…")} ${Math.round(v*100)}%`) }) }; }
