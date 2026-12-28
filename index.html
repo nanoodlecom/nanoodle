@@ -15419,15 +15419,7 @@ function mountUpload(n){
 function showUploadImage(n){
   n.el.querySelector("[data-uprev]").innerHTML = `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>`;
   showPictureSize(n);
-  refreshPicturePreviews(n);
-}
-function refreshPicturePreviews(n, ready = true){
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
-  for(const l of (graph.links||[])){
-    const dn = l.from.node===n.id ? byId(l.to.node) : null;
-    if(dn?.type==="particles" && dn.el && l.to.port==="background") previewParticles(dn);
-    if((dn?.type==="particlemorph" || dn?.type==="inktransition") && dn.el) refreshMotionCard(dn);
-  }
 }
 
 /* ---------- Texture maker (a studio dialog, opened from the Image input card) ----------
@@ -16991,7 +16983,7 @@ function mountLink(n, kind, instead){
     if(!current()) return;
     draw(); refreshRunEstimate();
     if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
-    if(kind==="image"){ refreshPicturePreviews(n); showPictureSize(n); }
+    if(kind==="image"){ showPictureSize(n); }
   };
   const draw = ()=>{
     prev.innerHTML = linkPreview(n, kind);
@@ -17010,7 +17002,7 @@ function mountLink(n, kind, instead){
     if(!link){ delete n.fields.url; save(); rerenderNode(n); return; }
     instead?.();
     delete n.fields[kind]; n.fields.url = box.value = link;
-    draw(); save(); if(kind==="image"){ refreshPicturePreviews(n, false); showPictureSize(n); }
+    draw(); save(); if(kind==="image"){ showPictureSize(n); }
     open();
   };
   box.addEventListener("change", use);

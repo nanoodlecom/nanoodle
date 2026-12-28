@@ -14,6 +14,8 @@ import { inspectNode, zoomToNode } from "./lib/example-outline.mjs";
 import { verifyPractice } from "./smoke-practice.mjs";
 import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
+import { verifyMediaTimeline } from "./smoke-media-timeline.mjs";
+import { verifyResultState } from "./smoke-result-state.mjs";
 import { verifyQr } from "./smoke-qr.mjs";
 import { verifyLettering, verifyLetteringWires } from "./smoke-lettering.mjs";
 import { verifyVideoLettering } from "./smoke-video-lettering.mjs";
@@ -464,6 +466,8 @@ try {
     ...(process.env.NANOODLE_CHROMIUM ? { executablePath:process.env.NANOODLE_CHROMIUM } : {}) });
   await verifyCombine(browser,{origin,root});
   await verifyPractice(browser,{origin});
+  await verifyMediaTimeline(browser,{origin,root});
+  await verifyResultState(browser,{origin});
   await verifyQr(browser,{origin});
   await verifyJoin(browser,{origin});
   await verifyLettering(browser,{origin});
