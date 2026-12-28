@@ -7,7 +7,7 @@
 // document's dated line ranges are deliberately not used as executable coordinates.
 // No network or API spend. All mutated copies live in a disposable scratch directory.
 
-import { sharedFiles } from "./sync-video-reference.mjs";
+import { sharedFiles, videoBlock } from "./sync-video-reference.mjs";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
@@ -121,7 +121,8 @@ const CASES = [
   {
     name: "all 3 departure headings at once",
     why: "divergent edit, one-sided edit and one-sided deletion must be reported separately",
-    play: [one("if(scale>1) scale = 1;                                   // never upscale")],
+    // The geometry itself is generated. Remove its hand-written call only in the player.
+    play: [one("return { image: await resizeCropImage(inp.image, mode, w, h, n.fields.focusX, n.fields.focusY) };")],
     edits: [
       dependencyEdit("index.html", "IDX"), dependencyEdit("play.html", "PLAY"),
       { file: "play.html", from: "    const usd = parseFloat((await r.json()).usd_balance);",
@@ -152,10 +153,11 @@ const GUARD = "check-twin-drift.mjs";
 const BASE = "twin-drift-baseline.json";
 
 function anchors(source, file) {
-  // Same generated bundle boundary as the guard, preserving line positions. A generated copy
+  // Same generated helper and bundle boundaries as the guard, preserving line positions. A generated copy
   // must never satisfy a hand-runtime mutation merely because its implementation matches.
-  const lines = source.replace(/<script id="njs-engine" data-hash="[0-9a-f]{16}">\n[\s\S]*?\n<\/script>/g,
-    (s) => "\n".repeat(s.split("\n").length - 1)).split("\n");
+  const blank = (s) => "\n".repeat(s.split("\n").length - 1);
+  const lines = source.replace(videoBlock(file), blank).replace(/<script id="njs-engine" data-hash="[0-9a-f]{16}">\n[\s\S]*?\n<\/script>/g,
+    blank).split("\n");
   function unique(test, label) {
     const found = lines.flatMap((line, i) => test(line) ? [i] : []);
     if (found.length !== 1) throw new Error(`${file}: expected one ${label}, found ${found.length}; review the intended mutation boundary`);
