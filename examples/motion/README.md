@@ -21,7 +21,7 @@ With [hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or 
 
 - **Moon jelly**, **Particle morph** and **Transition video** need no model or deposit.
 - **Direct a sprite** can keep Draw 2D, Motion director and Animate 2D in one graph. Check the quote for the model requests and fees. Rendering adds no charge.
-- **Particle backdrop** and **Ink transition** include optional Image inputs. Hosted custom graphs reject upload steps even when empty. Remove those steps and their wires to use the built-in scenes, or run locally to supply your own pictures.
+- **Particle backdrop** and **Ink transition** include optional Image inputs. If your server runs nanoodle-mcp 0.16.0 or later, leave them empty for the built-in scenes or [supply your pictures](https://nanoodle.com/guide/run-headless#hosted-inputs). On 0.15.0, remove those steps and their wires to use the built-in scenes.
 
 ## Run a transition locally
 

@@ -241,6 +241,12 @@ can edit the plan and render the video in one workflow. You pay for model
 calls and service fees. Rendering adds no charge. Try the guide’s QR code
 example without a model or a deposit.
 
+If the server runs nanoodle-mcp 0.16.0 or later, all 56 executor node types
+are available in custom graphs. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
+without a model. Before sending a file or calling a service, check the
+[hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
+and the exact graph with `price_noodle`.
+
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 
 ## Ecosystem

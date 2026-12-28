@@ -44,8 +44,8 @@
   <main>
     <h1>Custom <span class="grad">endpoint</span></h1>
     <p class="lede">Point a graph at <code>http://127.0.0.1:PORT/v1/chat/completions</code> (or
-    another allowed host). The fetch leaves the browser directly — nanoodle never
-    proxies it, and never sends your NanoGPT key.</p>
+    another allowed host). In the editor, your browser contacts that address directly.
+    It leaves out your NanoGPT key. <a href="#hosted-mcp">Hosted MCP has separate rules.</a></p>
 
     <section>
       <h2>Try a public echo service</h2>
@@ -80,6 +80,27 @@
       origin, or <code>*</code>) and answer <code>OPTIONS</code>. If the browser
       blocks the call, the node names CORS or Chrome local-network permission
       when it can tell.</p>
+
+      <h2 id="hosted-mcp">Let hosted MCP call your service</h2>
+      <p>If your <a href="/guide/run-headless#hosted-steps">MCP server</a> runs nanoodle-mcp
+      0.16.0 or later, set a fixed <code>fields.url</code> on the Custom endpoint node.
+      Use a public HTTPS address on port 443 without credentials, query, fragment or redirects.
+      Leave Authorization blank. The localhost examples below are for the editor.</p>
+      <p>In <code>json</code> mode with <code>prompt</code> set to <samp>umbrella</samp>,
+      the service receives <code>{"text":"umbrella"}</code>. It can reply with
+      <code>{"text":"echo: umbrella"}</code> as <code>application/json</code>.
+      Check the destination and the data first. Running the step sends that data to the service,
+      which can have its own charges.</p>
+      <p>Before sending the body, the MCP server asks permission with <code>OPTIONS</code>.
+      Return a successful response with these headers.</p>
+      <ul>
+        <li><code>Access-Control-Allow-Origin: https://mcp.nanoodle.com</code></li>
+        <li><code>Access-Control-Allow-Methods: POST</code></li>
+        <li><code>Access-Control-Allow-Headers: content-type, x-nanoodle-endpoint</code></li>
+      </ul>
+      <p>Return the same allow-origin header on the <code>POST</code> response.
+      The request sends <code>X-Nanoodle-Endpoint: 1</code> and no cookies or authorization.
+      Checking a price does not POST to the service.</p>
 
       <h2>Run a local echo server</h2>
       <p>Pick one of the two servers. Leave it running while testing and press Ctrl+C to stop it.

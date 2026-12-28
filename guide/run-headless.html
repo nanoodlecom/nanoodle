@@ -429,7 +429,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
       in one paid chat request. Its <code>text</code> output feeds the <code>plan</code> input of
       <a href="/guide/graph-format#animate-2d">Animate 2D</a>.</p>
-      <h3 id="hosted-mcp">Run a media workflow on hosted MCP</h3>
+      <h3 id="hosted-mcp">Run a workflow on hosted MCP</h3>
       <p>Game, Draw 2D, Build 3D and Motion director work on
       <a href="https://near.nanoodle.com/llms.txt">hosted MCP</a> 0.14.0 or later. From 0.15.0,
       you can keep Animate 2D in the same graph as Draw 2D and Motion director.
@@ -446,13 +446,51 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
     "links": []
   }
 }</code></pre>
-      <p>Hosted MCP 0.15.0 accepts 40 of the executor’s 56 node types in custom graphs,
-      including 22 media processors. A supported media graph without model steps or a creator payout
-      runs for free. Avatar / lipsync uses a paid model. Ask <code>noodle_guide</code> for the
-      available steps and ports, then check the price and any limits with <code>price_noodle</code>.</p>
-      <p>Use media from earlier steps in the graph. Upload steps, file paths, caller-supplied media URLs,
-      custom endpoints, Split text and Compare remain unavailable. To work with your own files,
-      use the editor or a local runner.</p>
+      <h3 id="hosted-steps">Check a score without calling a model</h3>
+      <p>If the server runs <strong>nanoodle-mcp 0.16.0 or later</strong>, you can use all
+      56 executor node types in custom workflows. Ask <code>noodle_guide</code> about a step
+      first. Supported models, inputs and settings still depend on the server.</p>
+      <p>Try this request with <code>price_noodle</code>. When <code>structuredContent.free</code>
+      is <code>true</code>, send the same request to <code>run_noodle</code> with no payment fields.</p>
+      <pre><code>{
+  "graph": {
+    "v": 1,
+    "nodes": [
+      {"id":"ticket","type":"text","name":"Ticket","fields":{"text":""}},
+      {"id":"read","type":"split","fields":{"names":"score"}},
+      {"id":"pass","type":"compare","fields":{"op":"at least","value":"80"}}
+    ],
+    "links": [
+      {"from":{"node":"ticket","port":"text"},"to":{"node":"read","port":"text"}},
+      {"from":{"node":"read","port":"score"},"to":{"node":"pass","port":"text"}}
+    ]
+  },
+  "inputs": {"Ticket":"{\"score\":85}"}
+}</code></pre>
+      <p>Split text reads <code>score</code> from the ticket. Compare sends <samp>85</samp>
+      through <code>yes</code>. Change 85 to 79 and run again to see <code>no</code>.
+      Connect <code>yes</code> to the <code>text</code> input of a QR code step to
+      make a code only when the score is at least 80.</p>
+      <p>On these servers, upload steps, Split text, Compare and Custom endpoint can run without
+      a deposit, just like media processing, when the graph has no model calls or creator payout.
+      If a workflow calls models, you pay for their use and the usual service fees.</p>
+      <h3 id="hosted-inputs">Bring your own files</h3>
+      <p>On hosted MCP 0.16.0 or later, send an image, audio clip, video or self-contained
+      GLB to the matching input as a base64 <code>data:</code> URL or a direct public HTTPS link.
+      Use an inline <code>data:</code> URL for a document. A path on your computer works
+      only with a local runner. Check the
+      <a href="https://github.com/nanoodlecom/nanoodle-mcp/blob/main/docs/near-payments.md#media-sources">formats and limits</a>
+      before sending a file. The server receives its contents.</p>
+      <p>Some models can only read a file from a URL. For those models, the host can
+      give the provider a temporary public HTTPS link to the file. Anyone with that link
+      can read the file during the run. Keep it private.</p>
+      <p>Vision needs a picture. Inpaint needs a picture and a mask.
+      Transcribe, Clean voice, Split song, Remix, Video edit and Sound for video need a source
+      the server can price. For example, put a cut of a known length before a step billed by
+      the second. Check the exact model and inputs with <code>price_noodle</code>.</p>
+      <p>A <a href="/guide/custom-endpoint#hosted-mcp">Custom endpoint</a> sends data to another
+      service. Check the address and what the graph sends before you run it. The service must
+      accept requests from the hosted server.</p>
       <h3>Local rendering and media tools</h3>
       <p><strong>Animate 2D</strong>, <strong>Particle backdrop</strong>, <strong>Transition image</strong>
       and <strong>Transition video</strong> can also render on your computer. Install <code>ffmpeg</code> and <code>ffprobe</code>
