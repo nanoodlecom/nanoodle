@@ -156,6 +156,18 @@ assert.equal(await guard([node("animate2d",{plan:{effect:"stars"},effect:"none",
 assert.match((await guard([step,film],[],[step.id,film.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
 
 const morph = node("particlemorph"), ink = node("inktransition");
+const paired = (fit, source) => {
+  const n = node("transitionimage",{effect:"particlemorph",morphFit:fit});
+  return guard([n,art,source],[wire(art.id,"image",n.id,"image2"),wire(source.id,"text",n.id,"morphFit")]);
+};
+assert.equal(await paired("stretch",node("text",{text:"auto"})),null);
+assert.equal(await paired("stretch",node("llm")),null);
+assert.match((await paired("auto",node("choice",{options:"auto\nstretch",selected:"stretch"}))).message,/Auto-fit both/);
+const reveal = node("transitionimage",{effect:"inktransition",fit:"stretch"});
+assert.equal(await guard([reveal,node("text",{text:"contain"})],[wire("text","text",reveal.id,"fit")]),null);
+assert.match((await guard([node("transitionimage"),step],[wire(step.id,"text","transitionimage","duration")])).message,/duration|length/i);
+assert.equal(await guard([node("transitionimage",{plan:{duration:4}}),step],[wire(step.id,"text","transitionimage","duration")]),null);
+assert.equal(await guard([node("transitionimage",{effect:"inktransition"}),step],[wire(step.id,"text","transitionimage","scatter")]),null);
 for (const [target,port] of [[morph,"word"],[film,"effect"],[film,"layout"],[film,"clip"],[particles,"effect"]])
   assert.match((await guard([target,step],[wire(step.id,"text",target.id,port)])).message,/to Motion plan/);
 assert.equal(await guard([morph,node("llm")],[wire("llm","text",morph.id,"word")]),null);

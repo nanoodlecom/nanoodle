@@ -47,8 +47,12 @@ export function transitionEffect(type, value) {
   throw new Error("Choose Particle morph or Ink transition.");
 }
 
+// Saved workflows can connect controls in addition to the effect, word and plan.
+// The live preview passes these in inp. During a run the host applies them to fields.
+const transitionControls = new Set("mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed".split(" "));
 function transitionSpec(node, inp) {
-  const fields = node.fields || {}, type = transitionEffect(node.type, inp.effect ?? fields.effect);
+  const fields = { ...node.fields }, type = transitionEffect(node.type, inp.effect ?? fields.effect);
+  for (const key of transitionControls) if (inp[key] != null) fields[key] = inp[key];
   const plan = readTransitionPlan(type, inp.plan ?? fields.plan, fields);
   const { aspect, color } = fields;
   const size = movie({ aspect, color, duration:plan.duration });
@@ -137,15 +141,29 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
         continue;
       }
       if (isTransition(n.type)) {
-        const word = value("word");
+        const word = value("word"), fields = { ...n.fields };
+        for (const { from, to } of graph.links || []) {
+          if (to.node !== n.id || !transitionControls.has(to.port)) continue;
+          const setting = value(to.port);
+          if (setting !== unknown) fields[to.port] = setting;
+          else {
+            // Do not reject a stale value under a generated wire. A director's
+            // result is always object text, so a control that will read it can
+            // be checked now. A plan can still replace individual controls.
+            delete fields[to.port];
+            if (ids.has(from.node) && node.get(from.node)?.type === "motiondirector" &&
+                (raw !== unknown || /^(mode|aspect|color|fit|morphFit|backdrop)$/.test(to.port)))
+              fields[to.port] = "{}";
+          }
+        }
         // A director supplies every motion setting. A stale value underneath
         // that wire cannot affect the movie. Other sources can be partial.
         const source = node.get(incoming(graph, n.id, "plan")?.node);
         // A generated effect may still choose either set of controls.
-        const check = (type) => transitionSpec(n, {
+        const check = (type) => transitionSpec({ ...n, fields }, {
           effect:type,
           plan: raw !== unknown ? raw : source?.type === "motiondirector" ? readTransitionPlan(type) : "",
-          word: word === unknown ? "" : word, image2: incoming(graph, n.id, "image2")
+          word: word === unknown || value("mode") === unknown ? "" : word, image2: incoming(graph, n.id, "image2")
         });
         let spec;
         if (target !== unknown) spec = check(target);
