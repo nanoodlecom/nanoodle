@@ -235,6 +235,11 @@ JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
 A shortcut such as `#library=humanize-comment` opens the public example in
 the browser. Choose **Share workflow** for a link that includes your edits.
 
+Try the [motion examples](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) with Chromium and FFmpeg.
+**Transition image** and **Transition video** render locally without a key. To edit
+a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
+transition. Each edit uses one paid chat request.
+
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 
 ### Ecosystem
@@ -725,7 +730,9 @@ and `[0:12]` before a line shows it at that moment. `x` and `y` work here too. [
 npx nanoodle run swim.json --input Cutout=@fish.png --set film.duration=3 --out ./swim
 ```
 
-It needs Chromium and FFmpeg. An `llm` can write the path: wire its text to `plan`. `draw2d` can draw the
+It needs Chromium and FFmpeg. Try `--set film.size=65 --set film.travel=12.5` to enlarge
+the cutout and shorten its path. A partial plan such as `{"size":65}` replaces only the settings
+it names. The step still uses its own `path` and `travel`. An `llm` can write the path. Wire its text to `plan`. `draw2d` can draw the
 character: wire its `sheet` to `image` and its `layout` to `layout`. `particles` makes the lights alone,
 such as `"effect": "aurora"`, and `animate2d` puts them behind the picture.
 [All settings and the plan](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#particle-backdrops-and-animate-2d).
@@ -751,7 +758,9 @@ npx nanoodle run bloom.json --out ./bloom
 Set `effect` to `particlemorph` (default) or `inktransition`. Try the same graph with
 `--set film.effect=inktransition`.
 Wire pictures to `image` and `image2` for the start and end, or leave either open to try the
-built-in artwork. In Particle morph an end picture replaces the `word`. In Ink transition try
+built-in artwork. In Particle morph an end picture replaces the `word`. With an end picture,
+set `morphFit` to `auto` to center the visible subject in each picture. Older workflows keep their
+transparent margins with the default `original` setting. In Ink transition try
 `"direction": "center"` to spread the ink from the middle. Set `playback` to `loop` for a return trip.
 
 You can also give either effect a partial JSON `plan`, such as `{"hold":15}` to pause at each end
@@ -1116,6 +1125,9 @@ nanoodle-py run swim.json --out ./swim
 - To move your own picture, wire it to `image`. A sprite sheet from `draw2d` needs two
   wires, from `sheet` to `image` and from `layout` to `layout`. Set `clip` to pick a row.
 - For the moving lights alone, use `particles`. Both steps also take a picture at `background`.
+- Set `size` from 1 to 100 percent of the shorter side of the frame. Set `travel` from
+  0 to 45 percent of each axis. The defaults are 42 and 18. A partial plan such as
+  `{"size":65}` keeps the step's `path` and `travel`. Motion director supplies all three.
 - For a custom path, give `animate2d` a [motion plan](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-motion-diff.md#the-plan)
   at `plan`.
 
@@ -1135,8 +1147,10 @@ The particles form the word SPRING. The film uses built-in art and runs offline.
 ```
 
 Wire a starting picture to `image`. To end on another picture instead of a
-word, wire it to `image2`. Use `mode` `scatter` or `gather` with just the first
-picture. For a wash of ink, set `effect` to `inktransition` and set
+word, wire it to `image2`. Set `morphFit` to `auto` to center the visible subjects and
+trim transparent margins. The default, `original`, preserves the padding in both
+pictures. Use `mode` `scatter` or `gather` with just the first picture.
+For a wash of ink between pictures, set `effect` to `inktransition` and set
 `direction` to `left`, `right`, `up`, `down` or `center`. Both transitions
 make silent MP4s at 24 fps. Set `playback` to `loop` to return to the start.
 

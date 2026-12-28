@@ -316,8 +316,12 @@
       To direct the path in words, connect <strong>Motion director</strong>’s <code>text</code> to <code>plan</code>.
       Motion director sends the request and starting plan to a chat model once. Patchling applies the edit on your
       device. Draw 2D has its own model charges.</p>
-      <p>A Text, Choice or LLM step can also supply <code>plan</code>. Try <code>orbit</code> or
-      <code>{"path":"figure8","size":35,"cycles":2,"trail":2}</code>. A plan takes priority over the Path menu.
+      <p>Set <code>size</code> to 1–100 percent of the frame’s shorter side (default 42).
+      Set <code>travel</code> to 0–45 percent of each frame dimension (default 18).
+      In Moon jelly, choose <code>orbit</code> in the Path choice and set <strong>Travel (%)</strong> to 12 for a tighter loop.</p>
+      <p>A Text, Choice or LLM step can supply <code>plan</code>. A path name such as <code>orbit</code> overrides only <code>path</code>.
+      A JSON plan overrides the settings it includes. Try <code>{"path":"figure8","size":35,"cycles":2,"trail":2}</code>
+      to keep the step’s <code>travel</code> and trace two figure eights. Motion director supplies a complete plan.
       To reuse a result without paying for another edit, copy the plan into Animate 2D and remove Motion director.</p>
 
       <h2 id="choose-a-writer">Send a request to one of three writers</h2>
