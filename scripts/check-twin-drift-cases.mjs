@@ -7,6 +7,7 @@
 // document's dated line ranges are deliberately not used as executable coordinates.
 // No network or API spend. All mutated copies live in a disposable scratch directory.
 
+import { sharedFiles } from "./sync-video-reference.mjs";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
@@ -188,7 +189,7 @@ function anchors(source, file) {
 
 function build(dir, c) {
   mkdirSync(join(dir, "scripts", "lib"), { recursive: true });
-  for (const f of [GUARD, BASE, "sync-video-reference.mjs", "lib/video-reference.js", "lib/wired-settings.js", "lib/run-only-if.js", "lib/image-settings.js", "lib/resize-preview.js"]) copyFileSync(join(ROOT, "scripts", f), join(dir, "scripts", f));
+  for (const f of [GUARD, BASE, "sync-video-reference.mjs", ...sharedFiles]) copyFileSync(join(ROOT, "scripts", f), join(dir, "scripts", f));
   const lines = {};
   const rangesFor = {};
   for (const f of SURFACES) {
