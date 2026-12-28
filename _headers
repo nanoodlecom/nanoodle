@@ -46,6 +46,12 @@
   ! Cross-Origin-Resource-Policy
   Cross-Origin-Resource-Policy: cross-origin
 
+# The voice browser in a standalone app can read this public list of sample links.
+/voice-previews.json
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+  Access-Control-Allow-Origin: *
+
 # Editor (index.html, served at / plus the /app and /editor rewrites). It runs only first-party
 # code over DECLARATIVE graphs — never untrusted JS — so connect-src may include https:. That lets
 # a media node's "save" button fetch generated music/video bytes back off the provider CDN and
