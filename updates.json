@@ -1002,6 +1002,17 @@
     }
   },
   {
+    "date": "2026-12-13",
+    "text": "Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.",
+    "i18n": {
+      "es": "Precios: Nano Banana 3 — Hemos bajado los precios de tres herramientas de Nano Banana 3. - La descomposición en capas ahora cuesta $0.04 por capa a 1K, $0.06 a 2K y $0.12 a 4K.",
+      "fr": "Tarifs : Nano Banana 3 — Nous avons baissé les prix de trois outils Nano Banana 3. - La décomposition en calques coûte désormais $0.04 par calque en 1K, $0.06 en 2K et $0.12 en 4K.",
+      "de": "Preise: Nano Banana 3 — Wir haben die Preise für drei Nano Banana 3-Tools gesenkt. - Die Zerlegung in Ebenen kostet jetzt $0.04 pro Ebene bei 1K, $0.06 bei 2K und $0.12 bei 4K.",
+      "pt": "Preços: Nano Banana 3 — Reduzimos os preços de três ferramentas do Nano Banana 3. - A decomposição em camadas agora custa $0.04 por camada em 1K, $0.06 em 2K e $0.12 em 4K.",
+      "ja": "料金：Nano Banana 3 — Nano Banana 3の3つのツールを値下げしました。- レイヤー分解は、1レイヤーあたり1Kで$0.04、2Kで$0.06、4Kで$0.12になりました。"
+    }
+  },
+  {
     "date": "2026-12-12",
     "text": "🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
     "media": {

@@ -1,6 +1,8 @@
 {
   "_comment": "Tracks NanoGPT /updates entries already folded into ../updates.json. Uses id:<api-id> plus date|slug for launches and date|intent|title for price and retirement events. See scripts/sync-nanogpt-model-updates.mjs. Do not hand-edit unless backfilling/correcting history.",
   "seen": [
+    "id:2026-12-13-nano-banana-3-lower-prices",
+    "2026-12-13|pricing|lower-prices-for-three-nano-banana-3-tools",
     "id:2026-12-26-glm-5-4-uncensored-free",
     "2026-12-26|z-ai/glm-5.4-uncensored:free",
     "id:2026-12-25-lyber-hy4-1-flash-uncensored",
@@ -90,8 +92,6 @@
     "2026-12-14|kling/v4.5-preview",
     "id:2026-12-14-minimax-m4-highspeed",
     "2026-12-14|minimax/minimax-m4-highspeed",
-    "id:2026-12-13-nano-banana-3-lower-prices",
-    "2026-12-13|pricing|lower-prices-for-three-nano-banana-3-tools",
     "id:2026-12-12-muse-spark-contributor-retirement-notice",
     "2026-12-12|retired|muse-spark-1-2-1-3-contributor-retire-december-16-2026",
     "id:2026-12-12-gpt-6-3-astra",
