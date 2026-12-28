@@ -1,5 +1,5 @@
-/* data-hash=e951d85aadf72a0e */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-ec648b9d8686 (152 modules) */
+/* data-hash=5f4509b3c118e74d */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-2dd7a475d4ca (152 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -688,8 +688,14 @@ class Workflow {
     const lookup = settingLookup(this.graph, this.settings);
     const problems = [], problemNodes = new Set();
     const resolved = given.map(([key, value]) => {
-      const entry = resolveSettingKey(this.graph, this.settings, key, lookup);
+      let entry = resolveSettingKey(this.graph, this.settings, key, lookup);
       const target = byId.get(entry.nodeId);
+      // Before the menu, scripts passed fit=auto or fit=original to Particle morph.
+      // Resolve the replacement normally so a wire still prevents an override.
+      if (entry.field === "fit" && target.type === "transitionimage" && target.fields.effect === "particlemorph" &&
+          (value === "auto" || value === "original")) {
+        entry = resolveSettingKey(this.graph, this.settings, target.id + ".morphFit", lookup);
+      }
       if (lockedNode(target)) {
         throw new NanoodleError(
           `setting "${key}" targets locked node ${entry.nodeId} (${displayName(target)}) — ` +
@@ -2860,7 +2866,7 @@ function materialize(data) {
   const issues = [];
   const warn = (code, message, nodeId) => issues.push({ code, message, ...(nodeId == null ? {} : { nodeId }) });
   const nodes = [];
-  const seenIds = new Set();
+  const seenIds = new Set(), legacyMorphs = new Set();
   for (const [index, raw] of data.nodes.entries()) {
     assertNodeRecord(raw, index);
     const id = String(raw.id);
@@ -2875,6 +2881,7 @@ function materialize(data) {
     if (oldEffect) {
       n.fields.effect = raw.type;
       // Both old nodes called their independent picture fitting control "fit".
+      if (raw.type === "particlemorph") legacyMorphs.add(id);
       if (raw.type === "particlemorph" && n.fields.fit != null) {
         n.fields.morphFit ??= n.fields.fit;
         delete n.fields.fit;
@@ -2899,6 +2906,7 @@ function materialize(data) {
     const from = normalizeEndpoint(l?.from);
     const to = normalizeEndpoint(l?.to);
     const toNode = byId.get(to.node);
+    if (to.port === "fit" && legacyMorphs.has(to.node)) to.port = "morphFit";
     if ((toNode?.type === "music" || toNode?.type === "tts") && to.port === "text") to.port = "prompt"; // legacy port migration
     const link = { id: l?.id, from, to };
     const issue = wireIssue(link, byId);
@@ -4750,6 +4758,15 @@ function deriveOutputs(graph) {
 
 /* ============================== SETTINGS ============================== */
 
+// A director writes the entire plan. A choice of paths supplies just the path.
+// Saved plans, editable texts and other choices can supply only part of a plan.
+function suppliesPath(source) {
+  if (source.type === "motiondirector") return true;
+  if (source.type !== "choice") return false;
+  const options = choiceOptions(source.fields);
+  return options.length > 0 && options.every((text) => /^(drift|orbit|figure8|bounce|still)$/i.test(text));
+}
+
 /**
  * Derive overridable settings: SETTING_SPECS fields that aren't wired.
  * @returns [{ key, nodeId, field, kind, label, def, options?, open?, min?, max?, when?, title, locked? }]
@@ -4758,10 +4775,14 @@ function deriveSettings(graph) {
   const out = [];
   const wires = wireIndex(graph);
   // A second picture takes the place of the end word. An optional upload may be left empty.
-  const fixedEnds = new Set();
+  const fixedEnds = new Set(), planWriters = new Map();
   for (const source of graph.nodes) {
-    if (source.type === "upload" && optionalNode(source)) continue;
-    for (const { to } of wires.outgoing(source.id).links) if (to.port === "image2") fixedEnds.add(to.node);
+    for (const { to } of wires.outgoing(source.id).links) {
+      if (to.port === "image2" && !(source.type === "upload" && optionalNode(source))) fixedEnds.add(to.node);
+      if (to.port !== "plan") continue;
+      if (!planWriters.has(to.node)) planWriters.set(to.node, []);
+      planWriters.get(to.node).push(source);
+    }
   }
   for (const n of graph.nodes) {
     if (n.unknown) continue;
@@ -4771,10 +4792,13 @@ function deriveSettings(graph) {
     if (n.type === "mixaudio") specs = [...specs, ...soundPorts(wires.ports(n.id)).flatMap(mixSettings)];
     const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS
       : n.type === "transitionimage" && n.fields.effect === "inktransition" ? INK_DEFAULTS : {};
+    const writers = n.type === "animate2d" && planWriters.get(n.id);
     for (const s of specs) {
       if (wires.fed(n.id, s.f)) continue; // wired knob is decided upstream
+      if (s.needs && !wires.fed(n.id, s.needs)) continue;
+      if (writers && s.f === "path" && writers.every(suppliesPath)) continue;
+      if (writers && (s.f === "size" || s.f === "travel") && writers.every((source) => source.type === "motiondirector")) continue;
       if (n.type === "transitionimage" && s.f === "word" && fixedEnds.has(n.id)) continue;
-      if (n.type === "transitionimage" && s.f === "morphFit" && !wires.fed(n.id, "image2")) continue;
       const isSet = (field) => String(n.fields[field] ?? "") !== "";
       if ((s.onlySet && !isSet(s.f)) || s.unlessSet?.every((field) => isSet(field) || wires.fed(n.id, field))) continue;
       const cur = n.fields[s.f];
@@ -8129,6 +8153,7 @@ const CRAFT_SETTINGS = [
 /**
  * Per-node knobs that are not part of the IO shape (mirrors play.html SETTING_SPECS).
  * `when: [field, value]`: it counts only while that field has that value. A form can hide it otherwise. `always`: with a wire into this port it counts anyway.
+ * `needs`: listed only when this input port is wired.
  * `onlySet`: listed only when the workflow holds a value. `unlessSet`: not listed when each of those fields holds one or is wired.
  */
 const SETTING_SPECS = {
@@ -8378,7 +8403,7 @@ const SETTING_SPECS = {
   transitionimage: [
     { f: "effect", label: "Effect", kind: "select", options: IMAGE_TRANSITIONS, def: "particlemorph" },
     { f: "mode", label: "Action", kind: "select", options: ["morph", "scatter", "gather"], def: "morph", when: ["effect", "particlemorph"] },
-    { f: "morphFit", label: "Picture fit (Morph with an end image)", kind: "select", options: ["auto", "original"], def: "original", when: ["effect", "particlemorph"] },
+    { f: "morphFit", label: "Picture fit (Morph with an end image)", kind: "select", options: ["auto", "original"], def: "original", needs: "image2", when: ["effect", "particlemorph"] },
     { f: "word", label: "End word (Morph without an end image)", kind: "text", def: "BLOOM", when: ["effect", "particlemorph"] },
     { f: "scatter", label: "Scatter (%)", kind: "number", min: 0, max: 150, def: "83", when: ["effect", "particlemorph"] },
     { f: "backdrop", label: "Background", kind: "select", options: ["night", "solid"], def: "night", when: ["effect", "particlemorph"] },
@@ -8389,7 +8414,9 @@ const SETTING_SPECS = {
     ...transitionSettings("10", "1"),
   ],
   animate2d: [
-    { f: "path", label: "Path", kind: "select", options: ["drift", "orbit", "figure8", "bounce", "still"], def: "drift", unlessSet: ["plan"] },
+    { f: "path", label: "Path", kind: "select", options: ["drift", "orbit", "figure8", "bounce", "still"], def: "drift" },
+    { f: "size", label: "Size (%)", kind: "number", min: 1, max: 100, def: "42" },
+    { f: "travel", label: "Travel (%)", kind: "number", min: 0, max: 45, def: "18" },
     MOTION_LENGTH, MOTION_SHAPE,
     { f: "backdrop", label: "Background (when none is wired)", kind: "select", options: ["auto", "sea", "solid"], def: "auto" },
     { f: "color", label: "Background color (when nothing else is behind the picture)", kind: "color", def: "#101522" },
@@ -21373,6 +21400,16 @@ function checkMotion(type, fields, given) {
   catch ({ message }) { throw new NanoodleError(message, { code: message.startsWith("Connect ") ? "missing-input" : "invalid-setting" }); }
 }
 
+function animationPlan(settings, known) {
+  try { return readPlan(settings.plan, settings); }
+  catch (error) {
+    if (known("path")) throw error;
+    // A path that has yet to arrive could be custom. A plan containing points
+    // can work in that case, even though it fails with the default drift.
+    return readPlan(settings.plan, { ...settings, path: "custom" });
+  }
+}
+
 function check(type, fields, { known, has, sources }) {
   const settings = Object.fromEntries(Object.entries(fields).filter(([field]) => known(field)));
   // A director writes every motion setting. Other sources can supply a
@@ -21393,12 +21430,12 @@ function check(type, fields, { known, has, sources }) {
     return;
   }
 
-  const { plan, path, layout, clip, aspect, duration, backdrop, color, ...f } = settings;
+  const { layout, clip, aspect, duration, backdrop, color } = settings;
   const isAlone = type === "particles";
+  const plan = isAlone || complete ? null : animationPlan(settings, known);
   // As long as a plan or an effect can still bring particles, their other settings have to be right.
-  const motion = isAlone || complete ? null : readPlan(plan, settings);
-  const planned = isAlone || !known("plan") ? "fireflies" : motion.effect;
-  readParticles(f, known("effect") ? undefined : "fireflies", isAlone, planned);
+  const planned = known("plan") ? plan?.effect : "fireflies";
+  readParticles(settings, known("effect") ? undefined : "fireflies", isAlone, planned);
   particlePreview({ aspect, duration, backdrop, color }, "fireflies"); // it reads the shape, the length and the background first
   if (isAlone) return;
 
@@ -27241,5 +27278,5 @@ function drawMorphButterfly(target, width, height, random) {
 __x.drawMorphButterfly = drawMorphButterfly;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-ec648b9d8686";
+  window.NanoodleEngine.version = "src-2dd7a475d4ca";
 })();

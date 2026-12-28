@@ -7991,6 +7991,20 @@ function migrateTransition(type, fields, name){
   const fallback = type==="particlemorph" ? "Particle morph" : "Ink transition";
   return { fields:migrated, name:typeof name==="string" && name.trim() ? name : fallback };
 }
+// Clone endpoints before migrating them so an imported file can be reused.
+// Read the saved types before the editor and player collapse the old aliases.
+function restoreGraphLinks(data){
+  const types = new Map((data.nodes||[]).map(n=>[String(n.id),n.type]));
+  return (data.links||[]).map(link=>{
+    const from = {...link?.from}, to = {...link?.to};
+    if(Number.isFinite(from.node)) from.node = String(from.node);
+    if(Number.isFinite(to.node)) to.node = String(to.node);
+    const type = types.get(to.node);
+    if(to.port==="text" && (type==="music" || type==="tts" || type==="audio")) to.port="prompt";
+    if(to.port==="fit" && type==="particlemorph") to.port="morphFit";
+    return { ...link, from, to };
+  });
+}
 // Keep the end-picture constraint and its accessible description in sync
 // in the editor, the player, and downloaded apps.
 function updateMorphActions(action, hint, paired){
@@ -25561,7 +25575,7 @@ function applyGraphData(d, opts){
       graph.nodes.push(n); buildNodeEl(n);
     }
     // Keep broken wires for diagnostics and a faithful save/share round trip.
-    graph.links = (d.links||[]).map(l=>({ ...l, from:{...l?.from}, to:{...l?.to} }));
+    graph.links = restoreGraphLinks(d);
     // Reserve every usable ID before repairing missing or repeated IDs. Keep the first occurrence.
     const reservedLinkIds = new Set(graph.links.map(l=>l.id).filter(id=>
       typeof id==="string" && id.trim() && !/[\u0000\r]/.test(id)));
@@ -25575,15 +25589,10 @@ function applyGraphData(d, opts){
     const savedLinkCounter = Number.isSafeInteger(d.lid) && d.lid>0 ? d.lid : 1;
     lid = Math.max(savedLinkCounter, highestLinkNumber < Number.MAX_SAFE_INTEGER ? highestLinkNumber+1 : 1);
     for(const l of graph.links){
-      if(Number.isFinite(l.from.node)) l.from.node = String(l.from.node);
-      if(Number.isFinite(l.to.node)) l.to.node = String(l.to.node);
       if(!unseenLinkIds.delete(l.id)){
         l.id = allocateLinkId(reservedLinkIds);
         reservedLinkIds.add(l.id);
       }
-      // migrate: music/tts main input moved from a header "text" port to the inline "prompt" field port
-      const tn = byId(l.to.node);
-      if(tn && (tn.type==="music"||tn.type==="tts") && l.to.port==="text") l.to.port="prompt";
     }
     // rebuild the node counter so new nodes never collide with loaded ones
     const num = (s)=> parseInt(String(s).replace(/\D/g,""),10) || 0;

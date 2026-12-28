@@ -286,6 +286,12 @@ for (const [card,fit,key,unused] of [[morph,"auto","morphFit","fit"],[ink,"conta
   assert.equal(film.fields[unused],undefined);
   assert.equal(app.deriveSettings(graph).find(s=>s.nodeId===card.id && s.field===key).node.fields[key],fit);
   assert.deepEqual(legacy.fields,{fit});
+  const source = {id:"framing", type:"text", fields:{text:fit}};
+  const link = wire(source.id,"text",card.id,"fit");
+  const wired = app.materialize({v:1, nodes:[source,legacy,art], links:[link,wire(art.id,"image",card.id,"image2")]});
+  assert.equal(wired.links[0].to.port,key);
+  assert.equal(link.to.port,"fit");
+  assert.ok(!app.deriveSettings(wired).some(s=>s.nodeId===card.id && s.field===key));
 }
 for (const type of ["particles", "animate2d"]) {
   const single = app.materialize({v:1, nodes:[{id:"film", type, fields:{}}], links:[]});

@@ -920,6 +920,20 @@ function migrateTransition(type, fields, name){
   const fallback = type==="particlemorph" ? "Particle morph" : "Ink transition";
   return { fields:migrated, name:typeof name==="string" && name.trim() ? name : fallback };
 }
+// Clone endpoints before migrating them so an imported file can be reused.
+// Read the saved types before the editor and player collapse the old aliases.
+function restoreGraphLinks(data){
+  const types = new Map((data.nodes||[]).map(n=>[String(n.id),n.type]));
+  return (data.links||[]).map(link=>{
+    const from = {...link?.from}, to = {...link?.to};
+    if(Number.isFinite(from.node)) from.node = String(from.node);
+    if(Number.isFinite(to.node)) to.node = String(to.node);
+    const type = types.get(to.node);
+    if(to.port==="text" && (type==="music" || type==="tts" || type==="audio")) to.port="prompt";
+    if(to.port==="fit" && type==="particlemorph") to.port="morphFit";
+    return { ...link, from, to };
+  });
+}
 // Keep the end-picture constraint and its accessible description in sync
 // in the editor, the player, and downloaded apps.
 function updateMorphActions(action, hint, paired){

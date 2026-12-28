@@ -128,6 +128,7 @@ const bundle = [
   extractFn(SRC, "graphPayloadOk"),
   "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
   extractFn(SRC, "migrateTransition"),
+  extractFn(SRC, "restoreGraphLinks"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "unsupportedNodeMessage"),
   extractFn(SRC, "runAll"),
@@ -245,6 +246,13 @@ const norm = (g) => JSON.stringify({ nodes: pickNodes(g), links: g.links, view: 
     ok(film.fields[key]===fit && film.fields.hold===0 && older.nodes[0].fields.fit===fit, type+" keeps its framing and explicit zero without changing the original");
     P.applyGraphData(next);
     ok(norm(P.serializeGraph())===norm(next), type+" is only migrated once");
+    const source = { id:"n2", type:"text", x:-240, y:0, fields:{text:fit} };
+    const link = { id:"l1", from:{node:"n2",port:"text"}, to:{node:"n1",port:"fit"} };
+    P.applyGraphData({...older, nodes:[...older.nodes,source], links:[link]});
+    const wired = P.serializeGraph();
+    ok(wired.links[0]?.to.port===key && link.to.port==="fit", type+" migrates the right picture-fit wire without editing the source");
+    P.applyGraphData(wired);
+    ok(norm(P.serializeGraph())===norm(wired), type+" keeps the picture-fit wire through a second reload");
   }
   const futureNode = {
     id: "n5", type: "constructor", x: 0, y: 0,
