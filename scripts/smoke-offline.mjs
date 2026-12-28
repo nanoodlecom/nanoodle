@@ -32,7 +32,10 @@ async function downloadedQr(origin) {
   const context = await browser.newContext({ locale:'en-US' });
   try {
     const recipe = { v:3, a:172, b:-1, pattern:.5, surface:.5, wear:1, seed:1, size:256 };
-    const graph = { v:1, nodes:[{ id:'q', type:'qr', x:40, y:80, fields:{ text:'nanoodle.com', codeTexture:recipe } }], links:[] };
+    const graph = { v:1, nodes:[
+      { id:'sheet', type:'upload', x:40, y:80, fields:{ texture:{ ...recipe, a:535 } } },
+      { id:'q', type:'qr', x:380, y:80, fields:{ text:'nanoodle.com', codeTexture:recipe } }
+    ], links:[{ from:{ node:'sheet', port:'image' }, to:{ node:'q', port:'image' } }] };
     const page = await context.newPage(), weights = [], outside = [];
     let disconnected = false;
     await context.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
@@ -44,12 +47,13 @@ async function downloadedQr(origin) {
       return route.continue();
     });
     await page.goto(origin + '/play#g=' + gzipSync(JSON.stringify(graph)).toString('base64url'));
-    await page.frameLocator('#appframe').locator('#app-run').waitFor();
-    assert.deepEqual(weights, []);
+    const app = page.frameLocator('#appframe');
+    await app.locator('.file-prev img').waitFor();
+    assert.deepEqual(weights, ['/vendor/texture/texture-net-2.json'], 'the Image input draws the sheet');
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
     const file = resolve(dir, 'qr.html');
     await download.saveAs(file);
-    assert.deepEqual(weights, ['/vendor/texture/texture-net-2.json']);
+    assert.deepEqual(weights, ['/vendor/texture/texture-net-2.json'], 'the QR export reuses the same weights');
     await page.close();
     disconnected = true;
     const copy = await context.newPage();

@@ -40683,8 +40683,8 @@ function loadRotoscopePlayerScript(path, integrity){
   }
   return rotoscopePlayerScripts.get(path);
 }
-// Only these two files may cross into the sandbox. Check the whole file before caching it or putting it in a download.
-function qrWeights(net){
+// Image inputs and QR codes share these two files. Verify them before sending them to a worker or an export.
+function playerTextureWeights(net){
   if(net===1) return loadRotoscopePlayerScript("./vendor/texture/texture-net.json", "sha256-WjECmgP7AaUkI4yGRPToU5rJSrD5pDCkbmu6vgw+gqs=");
   if(net===2) return loadRotoscopePlayerScript("./vendor/texture/texture-net-2.json", "sha256-Filb2tyTZQU5PRiIRvQHSkWtjMiHgttdxBtsHacmEWE=");
   throw new RangeError("Network must be 1 or 2");
@@ -40814,7 +40814,7 @@ function packRotoscopePlayer(graph, { preview=false }={}){
     const files = [loadRotoscopePlayerScript("./vendor/qr/qr.mjs"), loadRotoscopePlayerScript("./vendor/texture/texture.mjs")];
     if(!preview){
       const nets = qrExportNetworks(codes, graph.links);
-      for(const net of [1,2]) files.push(nets.has(net) ? qrWeights(net) : null);
+      for(const net of [1,2]) files.push(nets.has(net) ? playerTextureWeights(net) : null);
     }
     parts.push(Promise.all(files).then(packQr));
   }
@@ -40831,7 +40831,8 @@ function packRotoscopePlayer(graph, { preview=false }={}){
 // null for a recipe that is no good. Rejects when it can't be drawn now.
 function texturePicture(recipe){
   const file = "./vendor/texture/recipe.mjs";
-  return import(file).catch(()=> import(file+"?retry="+Date.now())).then(m=> m.recipePicture(recipe));   // some browsers remember a failed download
+  return import(file).catch(()=> import(file+"?retry="+Date.now()))   // some browsers remember a failed download
+    .then(m=> m.recipePicture(recipe, { weights:playerTextureWeights }));
 }
 
 function bundle(files, localMediaScript, pictures){
@@ -41393,7 +41394,7 @@ addEventListener("message", async (e) => {
     const port = e.ports[0];
     if(!port || d.mount!==previewMount || !APP_STATE.graph?.nodes?.some(n=>n?.type==="qr")) return;
     try{
-      const text = await qrWeights(d.net);
+      const text = await playerTextureWeights(d.net);
       if(d.mount!==previewMount) return;
       const bytes = new TextEncoder().encode(text).buffer;
       port.postMessage(bytes, [bytes]);
