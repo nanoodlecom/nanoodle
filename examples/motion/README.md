@@ -1,6 +1,8 @@
 # Animate drawings, backdrops and transitions
 
-Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge. They are browser steps and currently have no command-line runner.
+Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge.
+
+You can also run the **Moon jelly**, **Particle backdrop** and **Direct a sprite** files from the command line with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.25+, Python 0.15+ or Rust 0.9+. **Particle morph** and **Ink transition** still require the browser.
 
 | Workflow | First change | What to check |
 | --- | --- | --- |
