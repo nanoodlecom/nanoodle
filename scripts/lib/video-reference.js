@@ -588,7 +588,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|animate2d|particles|particlemorph|inktransition|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -644,6 +644,7 @@ const STEP_NEEDS = {
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
   vedit:[NO_VIDEO], vframes:[NO_VIDEO], trimvideo:[NO_VIDEO], extractaudio:[NO_VIDEO], videosound:[NO_VIDEO], soundtrack:[NO_VIDEO, NO_SOUND], combine:[[/^vid\d*$/, 2, "wire at least two clips to combine"]],
+  transitionvideo:[[/^video$/, 1, "Connect the first clip."], [/^video2$/, 1, "Connect the second clip."]],
   trim:[NO_SOUND], remix:[NO_SOUND], lipsync:[NO_SOUND], mixaudio:[[/^audio\d*$/, 1, NO_SOUND[2]]], splitsong:[[/^audio$/, 1, "Connect a song to split."]],
   transcribe:[[/^audio$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]], cleanvoice:[[/^(audio|video)$/, 1, "no audio — wire an audio clip in, or paste a public link", "url"]],
   lettering:[NO_WORDS], vlettering:[NO_WORDS], qr:[[/^text$/, 1, "Type a link or some text for the QR code.", "text"]], split:[[/^text$/, 1, "There is no text to split."]],
@@ -656,6 +657,17 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(n.type==="transitionvideo"){
+    const field = name=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===name);
+      const text = wire && sureText(wire, links, byId);
+      return !wire || text===null ? n.fields[name] : text;
+    };
+    const effect = field("effect"), duration = field("duration");
+    if(effect!=null && effect!=="" && !VIDEO_TRANSITIONS.some(([id])=>id===effect)) return t("Choose Crossfade or a wipe direction.");
+    if(duration!=null && duration!=="" && !((typeof duration==="number" || typeof duration==="string") && Number(duration)>=.1 && Number(duration)<=10))
+      return t("Set the overlap from 0.1 to 10 seconds.");
+  }
   // A Text can stand in for a file with its address. The editor doesn't draw that wire, but a workflow file can hold it.
   // A step that works here opens a file next to this page as well.
   const link = (text)=>{ if(/^(data|blob):/i.test(text) || !isPaidNanoType(n.type) && /^\S+\.\w{2,5}([?#]\S*)?$/.test(text)) return true; try{ return /^https?:$/.test(new URL(text).protocol); }catch(e){ return false; } };
@@ -862,13 +874,14 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if(/^(motiondirector|animate2d|particles|particlemorph|inktransition)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if(/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
         (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+      if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }
     // A file is no prompt: sent as text it would be paid for as thousands of words.
@@ -895,10 +908,93 @@ function motionParticlesActive(effect, plan){
   }
   return !!plan?.effect && plan.effect!=="none";
 }
+// Saved Particle morph used fit for auto-framing. Ink uses fit for cropping.
+function migrateTransition(type, fields, name){
+  const migrated = { ...fields, effect:type };
+  if(type==="particlemorph" && migrated.fit!=null){
+    migrated.morphFit ??= migrated.fit;
+    delete migrated.fit;
+  }
+  // The old default title is also the output key when scripts run this
+  // workflow. Preserve it on save, even if the card never had a name.
+  const fallback = type==="particlemorph" ? "Particle morph" : "Ink transition";
+  return { fields:migrated, name:typeof name==="string" && name.trim() ? name : fallback };
+}
+// Clone endpoints before migrating them so an imported file can be reused.
+// Read the saved types before the editor and player collapse the old aliases.
+function restoreGraphLinks(data){
+  const types = new Map((data.nodes||[]).map(n=>[String(n.id),n.type]));
+  return (data.links||[]).map(link=>{
+    const from = {...link?.from}, to = {...link?.to};
+    if(Number.isFinite(from.node)) from.node = String(from.node);
+    if(Number.isFinite(to.node)) to.node = String(to.node);
+    const type = types.get(to.node);
+    if(to.port==="text" && (type==="music" || type==="tts" || type==="audio")) to.port="prompt";
+    if(to.port==="fit" && type==="particlemorph") to.port="morphFit";
+    return { ...link, from, to };
+  });
+}
+// Keep the end-picture constraint and its accessible description in sync
+// in the editor, the player, and downloaded apps.
+function updateMorphActions(action, hint, paired){
+  for(const option of action.options) option.disabled = paired && option.value!=="morph";
+  hint.hidden = !paired;
+  if(paired) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
+}
+const IMAGE_TRANSITIONS = [["particlemorph","Particle morph"],["inktransition","Ink transition"]];
+const VIDEO_TRANSITIONS = [["crossfade","Crossfade"],["wipeleft","Wipe left"],["wiperight","Wipe right"],["wipeup","Wipe up"],["wipedown","Wipe down"]];
+// A preview must use the same settings as Run. Wait for any missing wire
+// rather than accidentally showing a result for the disconnected value.
+function pairPreviewFields(n, wired, valueOf, kit){
+  const {known, waiting} = wired(n), fields = { ...n.fields };
+  const {bad} = fillWiredSettings(n.type, fields, known, kit);
+  for(const key of n.type==="transitionvideo" ? ["effect","duration"] : ["place","fitInside"]){
+    const value = valueOf(n,key);
+    if(String(value).startsWith("<wired ")) return null;
+    if(value!=null) fields[key] = value;
+  }
+  return waiting.length || Object.keys(bad).length ? null : fields;
+}
+async function showClipPreview(n, box, sources, wired, valueOf, kit){
+  if(!box.viewer && !sources.every(isLocalMedia)) return;
+  const blend = n.type==="transitionvideo";
+  const fields = pairPreviewFields(n, wired, valueOf, kit);
+  try{
+    box.viewer ||= loadMediaTools().then(M=>blend ? M.clipTransitionPreview(box,t) : M.overlayPreview(box,t));
+    const show = await box.viewer;
+    if(box.isConnected && (!n.el || n.el.contains(box))) show(sources, fields);
+  }catch{
+    box.viewer = null; box.hidden = false;
+    box.textContent = t(blend ? "Transition preview unavailable." : "Placement preview unavailable.");
+  }
+}
+// A workflow from a CLI may also wire the numeric and menu controls. Keep
+// them separate from the three inline sockets (effect, plan and word).
+function transitionWireControls(n, links){
+  if(n.type!=="transitionimage" && n.type!=="transitionvideo") return [];
+  const ports = new Set(links.filter(l=>l.to.node===n.id).map(l=>l.to.port));
+  return WIRE_INPUT_FIELDS[n.type].split(" ").filter(k=>ports.has(k) && !/^(effect|word|plan)$/.test(k));
+}
+function transitionPreviewControls(n, links, find, wired, end){
+  const read = name=>wired(n,name) ?? n.fields[name];
+  const ink = read("effect")==="inktransition", morph = (read("mode") || "morph")==="morph";
+  const planned = transitionPlanControls(n, links, find, wired);
+  return transitionWireControls(n, links).filter(key=>{
+    if(planned.has(key)) return false;
+    if(key==="color") return ink || read("backdrop")==="solid";
+    if(key==="morphFit") return !ink && end && morph;
+    if(/^(fit|direction|detail)$/.test(key)) return ink;
+    return !ink || !/^(mode|scatter|backdrop)$/.test(key);
+  });
+}
+function transitionDefaults(effect){
+  return effect==="inktransition" ? {hold:"6",seed:"42",color:"#0a1320"} : {hold:"10",seed:"1",color:"#101522"};
+}
 // A director always supplies a complete plan. Text and Choice can supply
 // just a few keys. Keep the other controls (and all saved values) intact.
 function transitionPlanControls(n, links, find, wired){
-  const keys = n.type==="particlemorph" ? ["scatter"] : ["direction","detail"];
+  const effect = wired(n,"effect") ?? n.fields.effect;
+  const keys = effect==="inktransition" ? ["direction","detail"] : ["scatter"];
   keys.push("hold","playback","duration","seed");
   const plans = links.filter(l=> l.to.node===n.id && l.to.port==="plan");
   if(plans.length && plans.every(l=> find(l.from.node)?.type==="motiondirector")) return new Set(keys);

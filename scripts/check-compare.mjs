@@ -4,6 +4,7 @@
  * What it answers and what it says are checked on the shared code. Then a workflow that makes a picture only for a good score
  * runs in the real editor and in the player, over both engines. Chrome is skipped when no browser is found. Nothing is paid.
  */
+import { terminalNodeCheck } from "./play-engine.mjs";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
@@ -18,7 +19,9 @@ const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8"), p
 const lib = read("scripts/lib/wired-settings.js"), code = read("scripts/lib/run-only-if.js"), own = code.slice(code.indexOf("// ---------- Compare"));
 const said = [...own.matchAll(/“\{(?:text|value)\}”[^"]+|There is no text to compare\.|Type what[^"]+/g)].map((m) => m[0]);
 ok(new Set(said).size === 4 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
-ok(/agent\.hidden = .*\bcompare\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
+const hidesNode = terminalNodeCheck(player);
+for (const transitions of [false, true])
+  ok(hidesNode({ type:"compare" }, transitions) === true, "the terminal command respects compare support in the selected CLI");
 for (const [file, text] of [["share-card.mjs", "compare:'Compare'"], ["guide/graph-format.html", "<td><code>compare</code></td><td>Compare</td>"], ["guide/run-headless.html", "<strong>Compare</strong>"], ["llms-full.txt", "- `compare` — 📏 Compare"]]) ok(read(file).includes(text), file);
 
 // ---- what it answers -------------------------------------------------------------------------

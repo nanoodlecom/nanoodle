@@ -1,16 +1,31 @@
 # Animate drawings, backdrops and transitions
 
-Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge. They are browser steps and currently have no command-line runner.
+Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge.
+
+All six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or the local MCP server 0.13.0+ over stdio. With hosted MCP, use **Motion director** to edit the plan and render the video locally.
 
 | Workflow | First change | What to check |
 | --- | --- | --- |
-| [Moon jelly](moon-jelly.noodle-graph.json) runs on your device without a key | Choose **Orbit** in Path and press **Run**. Add an Image input to replace the jellyfish. | The subject makes one circuit in five seconds. The water and the bell return to their starting positions. |
+| [Moon jelly](moon-jelly.noodle-graph.json) runs on your device without a key | Choose `orbit` in the **Path** choice. Set **Size (%)** to 30 and **Travel (%)** to 12 in **Moon jelly**, then press **Run**. | A smaller jellyfish makes one tighter circuit in five seconds. The water and the bell return to their starting positions. |
 | [Particle backdrop](particle-backdrop.noodle-graph.json) runs on your device without a key | Pick one of seven scenes and click its preview to watch one loop. Press **Run** for an MP4. | An empty picture input gives you a whole scene. With a picture, the particles move over your own scenery. |
 | [Particle morph](particle-morph.noodle-graph.json) runs on your device without a key | Change “Luna” to your name in **Lettering**. Leave the background see-through. | A butterfly breaks into sparks, spells the name in gold thread and reforms. |
 | [Ink transition](ink-transition.noodle-graph.json) runs on your device without a key | Try **From center** and **One way**. Leave both pictures empty on the first run. | The ink spreads over the cherry blossoms until the lake fills the frame. |
+| [Transition video](transition-video.noodle-graph.json) runs on your device without a key | Two **Transition image** steps supply the clips. Try **Wipe left** on **Transition video**. | The first image changes into a word. Watch the edge move across the frame as the landscape appears. |
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
 
 Direct a sprite makes one chat request to draw the sprite with improvements set to zero, and one to edit the flight path. Either model can return an unusable result. Motion director never pays for a repair. To keep iterating locally, save the sprite sheet and layout, use an Image input for the sheet, paste the layout and motion plan into Animate 2D, and remove the model steps.
+
+## Run a transition locally
+
+Download [Particle morph](particle-morph.noodle-graph.json) and run one of these commands in the download folder. The eight-second MP4 in `morph` shows the butterfly turning into the word “Luna” and back. This needs no API key.
+
+| Installed CLI | Command |
+| --- | --- |
+| JavaScript | `nanoodle run particle-morph.noodle-graph.json --out ./morph` |
+| Python | `nanoodle-py run particle-morph.noodle-graph.json --out ./morph` |
+| Rust | `nanoodle-rs run particle-morph.noodle-graph.json --out ./morph` |
+
+To try [Ink transition](ink-transition.noodle-graph.json) or [Transition video](transition-video.noodle-graph.json), use the matching filename. With local MCP, pass the downloaded JSON object as `graph` to `run_noodle` and open the saved MP4 path it returns.
 
 ## Make a backdrop
 
@@ -34,32 +49,58 @@ For a title card, connect **Particle backdrop → video** to **Video lettering �
 
 ## Move between two pictures
 
-**Particle morph** starts with a butterfly. Replace it with a cutout on `image`. The particles follow the visible part of the picture, so a transparent background helps. With **Morph**, type an **End word** (one line, up to 64 characters, blank gives BLOOM) or wire text into `word`. A picture on `image2` takes priority. The example connects **Lettering** here for exact control over the lettering. For just the first picture breaking apart or coming together, disconnect the second picture and choose **Scatter** or **Gather**.
+Add **Transition image** and choose the effect. Both choices use `image` for the start and `image2` for the end. Switch effects to compare them on the same pictures. Open **Timing and motion plan** for the hold time, pattern seed and plan. Older Particle morph and Ink transition steps open with their effect selected.
+
+**Particle morph** starts with a butterfly. Replace it with a cutout on `image`. The particles follow the visible part of the picture, so a transparent background helps. With **Morph**, type an **End word** (one line, up to 64 characters, blank gives BLOOM) or wire text into `word`. A picture on `image2` takes priority. With two pictures, **Auto-fit both** centers each subject and **Original** keeps the transparent margins. The example connects **Lettering** here for exact control over the lettering. For just the first picture breaking apart or coming together, disconnect the second picture and choose **Scatter** or **Gather**.
+
+With an end picture connected, try **Picture fit → Auto-fit both** to center each subject and ignore transparent margins. New cards use this setting. The Luna example omits `morphFit`, so it opens with **Original** and keeps the padding. Set `fields.morphFit` on **Transition image** to `auto` or `original`. Framing stays outside the motion plan.
 
 **Ink transition** reveals the second picture through a moving ink edge. Replace either example scene with an **Image input**. **Fill frame** crops the edges. **Fit picture** shows the whole picture against your background color.
 
-Both steps default to eight seconds **There and back**. Choose **One way** to end on the second picture. A 10% hold in an eight-second one-way shot keeps the first and last pictures still for 0.8 seconds each. Keep the seed to repeat the pattern.
+Both effects default to an eight-second **There and back** loop. Choose **One way** to end on the second picture. A 10% hold in an eight-second one-way shot keeps the first and last pictures still for 0.8 seconds each. Keep the seed to repeat the pattern.
 
 To change just a few settings, paste JSON into **Motion plan** or connect a **Text** or **Choice** step. These edits run locally.
 
-| Step | Example plan | What changes |
+| Effect | Example plan | What changes |
 | --- | --- | --- |
 | Particle morph | `{"scatter":45,"hold":15}` | The sparks stay closer and the word holds longer. |
 | Ink transition | `{"direction":"center","detail":100,"playback":"once"}` | A rough-edged bloom spreads from the middle and stays open. |
 
 Both plans accept `duration` (1–30 seconds), `playback` (`loop` or `once`), `hold` (0–40 percent of each pass at each end) and `seed` (a whole number from 0 to 9999). **Particle morph** accepts `scatter` and **Ink transition** accepts `detail`, both 0–150 percent. Ink also takes `direction` (`right`, `left`, `up`, `down` or `center`).
 
-For a change in words, add **Motion director**, pick the receiving step under **Direct this step** and wire `text → plan`. Try “Spread from the center, take six seconds and stay on the second picture.” The director sends the direction and starting plan to a chat model once and returns a complete plan. Supply any settings you want to keep in **Starting plan**. The pictures and end word stay on their own wires. Copy the result into **Motion plan** and remove the director to reuse it without another request.
+To describe the change in words, [direct a motion plan](#direct-a-motion-plan).
+
+## Join two clips
+
+**Transition video** takes the first clip on `video` and the second on `video2`. Choose **Crossfade** or a wipe to the left, right, up or down. Sound fades over the same interval. Set **Overlap (s)** to 0.1–10 seconds. The overlap shortens for very short clips. The first clip sets the shape of the output.
+
+With two local clips, drag the slider under **Preview on still frames**. It blends the last picture of the first clip with the first picture of the second clip. Check the total time below the slider. Press **Run** for the full motion and sound.
+
+In the [sample](transition-video.noodle-graph.json), two three-second clips overlap for one second. Press **Run** to get a five-second MP4. Replace the two image steps with **Video inputs** to use your own clips. Use **Combine videos** for straight cuts.
+
+## Direct a motion plan
+
+Add **Motion director**, choose **Animation or effect** and connect its `text` output to the receiving step’s `plan` input. In saved graphs, set `fields.target` on `motiondirector` to match that step.
+
+| Receiving step | `target` | Example direction |
+| --- | --- | --- |
+| Animate 2D | `animate2d` (default) | Fly in a figure eight through fireflies and leave two afterimages. |
+| Transition image → Particle morph | `particlemorph` | Keep the sparks close and hold the word for longer. |
+| Transition image → Ink transition | `inktransition` | Spread from the center, take six seconds and stay on the second picture. |
+
+Supply settings you want to keep in **Starting plan**. Motion director sends the direction and starting plan in one paid chat request. Patchling applies the edit locally and the director checks the complete plan. The pictures and end word stay on their own wires. Copy the result into **Motion plan** and remove the director to reuse it without another request.
 
 ## Connect the steps
 
-- **Animate 2D**, **Particle backdrop**, **Particle morph** and **Ink transition** produce a silent MP4 at 24 frames per second, 1–30 seconds long. Use **Soundtrack** for audio or **Video lettering** to put a title on the result. Change the shape to landscape, portrait or square.
+- **Animate 2D**, **Particle backdrop** and **Transition image** produce a silent MP4 at 24 frames per second, 1–30 seconds long. Use **Soundtrack** for audio or **Video lettering** to put a title on the result. Change the shape to landscape, portrait or square.
 - **Draw 2D** supplies two wires. Connect `sheet → image` and `layout → layout`. Set **Clip name** to a name in the layout or leave it blank for the first clip. A clip marked `loop: false` holds its last frame. Match the movie length to a whole number of clip cycles for a seamless loop.
 - For a **single cutout**, connect the picture to `image` and leave the layout and clip blank. Transparent PNGs work well. A picture on `background` fills the frame and is cropped at the edges.
-- **Motion director** sends the written direction and the starting plan to your chosen chat model. Patchling applies its edit locally. Connect `text → plan` to move a subject, or connect to a second director's starting plan for another edit. The renderer accepts data only. It never executes model code.
-- In **Animate 2D**, a **Choice**, **Text** or ordinary **LLM** step can feed `plan` directly. Use one preset name or a JSON object. A supplied plan replaces the Path menu. Unspecified properties use the defaults below.
+- To edit a plan again, connect **Motion director** to a second director’s starting plan. Choose the same target on both. Each edit uses one chat request. The renderer accepts data only. It never executes model code.
+- In **Animate 2D**, a **Choice**, **Text** or ordinary **LLM** step can feed `plan` directly.
 
 ## Write a motion plan
+
+A path name like `orbit` overrides only **Path**. A JSON plan like `{"size":30}` overrides only **Size (%)**. Any missing `path`, `size` or `travel` comes from the step’s controls. Motion director supplies all three. If a control says **From plan**, edit that value in the plan.
 
 To try a regular **LLM** step, wire its text output into **Motion plan** and give it this prompt.
 
@@ -82,7 +123,7 @@ For example, send this to the **plan** input to move a subject between three pos
 | `path` | `drift` | `drift`, `orbit`, `figure8`, `bounce`, `still` or `custom`. Still leaves the subject in place while its clip plays. |
 | `x`, `y` | 50, 50 | Center in percentages from the left and top edges, each 0–100. |
 | `size` | 42 | Long side of the subject as a percentage of the shorter frame side, 1–100. |
-| `travel` | 18 | Distance from the center as a percentage of each frame dimension, 0–45. |
+| `travel` | 18 | Distance from the center as a percentage of each frame dimension, 0–45. The `still` and `custom` paths ignore this setting. |
 | `tilt` | 0 | Clockwise degrees, −360 to 360. Drift and figure eight add a small bank. |
 | `cycles` | 1 | Whole path repetitions per movie, 1–6. |
 | `trail` | 0 | Number of fading copies behind the subject, 0–8. |

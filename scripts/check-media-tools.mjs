@@ -19,6 +19,24 @@ const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}\n   
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.html"), player = read("play.html");
 
+// Overlap is rounded once on the same 30 fps clock as the executors.
+{
+  same(tools.transitionTiming(3, 3, 1), { overlap: 30, start: 60, frames: 150 }, "a five-second transition");
+  same(tools.transitionTiming(2 / 30, 1, 10), { overlap: 1, start: 1, frames: 31 }, "even short clips keep both ends");
+  same(tools.transitionTiming(1, 2 / 30, 10), { overlap: 1, start: 29, frames: 31 }, "the other clip can be shorter");
+  let message;
+  try { tools.transitionTiming(1 / 30, 2, 1); } catch (error) { message = error.message; }
+  ok(message?.includes("at least two frames"), "reject a one-frame clip");
+  for (const effect of [false, 0, ["wipeleft"], "fade"]) {
+    const why = await tools.transitionVideo("a", "b", { effect }).catch(error => error.message);
+    same(why, "Choose Crossfade or a wipe direction.", "a named transition effect is required");
+  }
+  for (const duration of [true, [1], 0, 11]) {
+    const why = await tools.transitionVideo("a", "b", { duration }).catch(error => error.message);
+    same(why, "Set the overlap from 0.1 to 10 seconds.", "a numeric overlap is required");
+  }
+}
+
 // Header and first two parameter sets from a Firefox export. Video → frames
 // needs a valid decoder configuration even when the player can work without it.
 {
@@ -145,7 +163,7 @@ ok(!/^(import|export)\b/m.test(packed) && !packed.includes("import.meta"), "an a
 same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => source.indexOf("function " + a + "(") - source.indexOf("function " + b + "(")), "with every function the steps call");
 { // an app is a sandboxed page or a file, so it can't fetch the tools later: every step that may cut a long sound brings them
   const packs = new Function("return " + player.match(/const MEDIA_TOOL_STEPS = ([^;]+);/)[1])();
-  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound", "particlemorph", "inktransition"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
+  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound", "transitionimage", "transitionvideo", "particlemorph", "inktransition"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
   ok(!packs.test("image") && !packs.test("text"), "and other apps stay small");
 }
 { // what an app lets people change
@@ -435,6 +453,26 @@ async function browser({ run, until, open, web, framed }) {
     const src = await film(320, 180, [90, 90, 90], Array.from({ length: 60 }, (_, i) => i % 4 ? 1 : 5)), out = await NoodleMediaTools.trimVideo(src, { length: 5, size: "keep" }, { mp4: NanoodleEngine.MP4CAT });
     return NanoodleEngine.MP4CAT.parseMp4(new Uint8Array(await (await fetch(out)).arrayBuffer())).tracks.find((t) => t.kind === "video").samples.length;
   })()`), 49, "a clip with pictures at uneven times keeps every one");
+  { // Keep the original tone at 0.5–0.7 s but shorten its picture track to 0.2 s.
+    const fixture = readFileSync(new URL("./fixtures/overlay-below.mp4", import.meta.url)).toString("base64");
+    same(await run(`(async () => {
+      const mp4 = NanoodleEngine.MP4CAT, bytes = Uint8Array.from(atob("${fixture}"), c => c.charCodeAt(0));
+      const { tracks } = mp4.parseMp4(bytes);
+      for (const t of tracks) {
+        if (t.kind === "video") t.samples = t.samples.slice(0, 6);
+        for (const s of t.samples) s.bufIdx = 0;
+      }
+      const clip = URL.createObjectURL(new Blob([mp4.writer.writeMp4([bytes], tracks)], { type: "video/mp4" }));
+      const out = await NoodleMediaTools.transitionVideo(clip, clip, { duration: 0.4 }, { mp4 });
+      const result = await (await fetch(out)).arrayBuffer(), video = document.createElement("video");
+      await new Promise((ok, fail) => { video.onloadedmetadata = ok; video.onerror = fail; video.src = clip; });
+      const frameCount = Math.round(video.duration * 30);
+      const film = mp4.parseMp4(new Uint8Array(result)).tracks.find(t => t.kind === "video");
+      const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(result);
+      URL.revokeObjectURL(clip); URL.revokeObjectURL(out);
+      return [film.samples.length - 2 * frameCount, sound.getChannelData(0).slice(26400, 31200).some(n => Math.abs(n) > .01)];
+    })()`), [-12, true], "Transition video holds the last picture while the rest of the sound plays");
+  }
   for (const size of ["480x854", "854x480"]) {   // one red picture in H.264 that doesn't say how its colors are meant
     const clip = "data:video/mp4;base64," + readFileSync(new URL(`./fixtures/no-color-names-${size}.mp4`, import.meta.url)).toString("base64");
     const [was, now] = await run(`(async () => { const src = ${JSON.stringify(clip)}; return [await shown(src), await shown(await NoodleMediaTools.trimVideo(src, { length: .6, size: "320" }, { mp4: NanoodleEngine.MP4CAT }))]; })()`);

@@ -6,6 +6,7 @@
  * black and white blocks, so the check reads back which picture of each clip shows when, and that neither lags. That part is
  * skipped when no browser is found. No key, no request leaves this computer.
  */
+import { terminalNodeCheck } from "./play-engine.mjs";
 import { readFileSync } from "node:fs";
 import * as tools from "../vendor/media-tools/media-tools.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
@@ -41,7 +42,9 @@ same([webm("overlay-top-vp9.webm"), webm("overlay-top-vp8.webm"), webm("overlay-
 for (let cut = 40; cut < 1400; cut += 97) tools.readWebm(new Uint8Array(clip("overlay-top-vp8.webm")).slice(0, cut));   // a file that breaks off must not throw or hang
 
 // ---- known where a step has to be known ----------------------------------------------------
-ok(/agent\.hidden = .*\boverlayvideo\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
+const hidesNode = terminalNodeCheck(player);
+for (const transitions of [false, true])
+  ok(hidesNode({ type:"overlayvideo" }, transitions) === !transitions, "the terminal command respects overlayvideo support in the selected CLI");
 ok(read("guide/run-headless.html").includes("<strong>Overlay video</strong>") && /QR code, .*Overlay video/.test(read("guide/graph-format.html")), "and the guides say so");
 
 const files = {};

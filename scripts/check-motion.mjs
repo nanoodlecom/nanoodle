@@ -3,6 +3,7 @@
 // smoke-motion.mjs covers the rendered pixels in the editor, player and saved app.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { readPlan, poseAt, readLayout, frameAt, readTransitionPlan } from "../vendor/motion/plan.mjs";
 import { animate, blocked, particlePreview, runMotion, transitionProgress, transitionPreview } from "../vendor/motion/card.mjs";
 import { particleScenes, readParticles } from "../vendor/motion/particles.mjs";
@@ -155,6 +156,18 @@ assert.equal(await guard([node("animate2d",{plan:{effect:"stars"},effect:"none",
 assert.match((await guard([step,film],[],[step.id,film.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
 
 const morph = node("particlemorph"), ink = node("inktransition");
+const paired = (fit, source) => {
+  const n = node("transitionimage",{effect:"particlemorph",morphFit:fit});
+  return guard([n,art,source],[wire(art.id,"image",n.id,"image2"),wire(source.id,"text",n.id,"morphFit")]);
+};
+assert.equal(await paired("stretch",node("text",{text:"auto"})),null);
+assert.equal(await paired("stretch",node("llm")),null);
+assert.match((await paired("auto",node("choice",{options:"auto\nstretch",selected:"stretch"}))).message,/Auto-fit both/);
+const reveal = node("transitionimage",{effect:"inktransition",fit:"stretch"});
+assert.equal(await guard([reveal,node("text",{text:"contain"})],[wire("text","text",reveal.id,"fit")]),null);
+assert.match((await guard([node("transitionimage"),step],[wire(step.id,"text","transitionimage","duration")])).message,/duration|length/i);
+assert.equal(await guard([node("transitionimage",{plan:{duration:4}}),step],[wire(step.id,"text","transitionimage","duration")]),null);
+assert.equal(await guard([node("transitionimage",{effect:"inktransition"}),step],[wire(step.id,"text","transitionimage","scatter")]),null);
 for (const [target,port] of [[morph,"word"],[film,"effect"],[film,"layout"],[film,"clip"],[particles,"effect"]])
   assert.match((await guard([target,step],[wire(step.id,"text",target.id,port)])).message,/to Motion plan/);
 assert.equal(await guard([morph,node("llm")],[wire("llm","text",morph.id,"word")]),null);
@@ -259,16 +272,34 @@ await assert.rejects(hanging,/Abort/);
 
 const app = loadEngine();
 const withEnd = app.materialize({v:1, nodes:[morph,art], links:[wire(art.id,"image",morph.id,"image2")]});
-const framing = app.deriveSettings(withEnd).find(s=>s.nodeId===morph.id && s.field==="fit");
+const framing = app.deriveSettings(withEnd).find(s=>s.nodeId===morph.id && s.field==="morphFit");
 assert.equal(framing.def,"original");
 assert.deepEqual(Array.from(framing.options,o=>o[0]),["auto","original"]);
+for (const [card,fit,key,unused] of [[morph,"auto","morphFit","fit"],[ink,"contain","fit","morphFit"]]) {
+  const legacy = { ...card, fields:{ fit } };
+  const graph = app.materialize({v:1, nodes:[legacy,art], links:[wire(art.id,"image",card.id,"image2")]});
+  const film = graph.nodes.find(n=>n.id===card.id);
+  assert.equal(film.type,"transitionimage");
+  assert.equal(film.fields.effect,card.type);
+  assert.equal(film.name,card===morph ? "Particle morph" : "Ink transition");
+  assert.equal(film.fields[key],fit);
+  assert.equal(film.fields[unused],undefined);
+  assert.equal(app.deriveSettings(graph).find(s=>s.nodeId===card.id && s.field===key).node.fields[key],fit);
+  assert.deepEqual(legacy.fields,{fit});
+  const source = {id:"framing", type:"text", fields:{text:fit}};
+  const link = wire(source.id,"text",card.id,"fit");
+  const wired = app.materialize({v:1, nodes:[source,legacy,art], links:[link,wire(art.id,"image",card.id,"image2")]});
+  assert.equal(wired.links[0].to.port,key);
+  assert.equal(link.to.port,"fit");
+  assert.ok(!app.deriveSettings(wired).some(s=>s.nodeId===card.id && s.field===key));
+}
 for (const type of ["particles", "animate2d"]) {
   const single = app.materialize({v:1, nodes:[{id:"film", type, fields:{}}], links:[]});
   const settings = app.deriveSettings(single).find(s=>s.field==="effect");
   const options = Array.from(settings.options, pair=>[...pair]);
   assert.deepEqual(options, type==="particles" ? scenes : [["plan","From plan"],["none","None"],...scenes]);
 }
-for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop","particle-morph","ink-transition"]) {
+for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop","particle-morph","ink-transition","transition-video"]) {
   const saved = JSON.parse(readFileSync(new URL("../examples/motion/"+name+".noodle-graph.json",import.meta.url)));
   const graph = app.materialize(saved);
   assert.ok(graph.nodes.every(n=>!n.unknown));
@@ -279,7 +310,25 @@ for (const name of ["moon-jelly","direct-a-sprite","particle-backdrop","particle
     assert.equal(app.runRequirements(graph).local,true);
     const options = app.deriveSettings(graph).filter(s=>s.nodeId==="film").map(s=>s.field);
     assert.ok(options.includes(name==="particle-morph" ? "scatter" : "direction"));
-    assert.ok(options.includes("playback") && options.includes("hold") && !options.includes("word"));
+    const effect = app.deriveSettings(graph).find(s=>s.nodeId==="film" && s.field==="effect");
+    assert.deepEqual(Array.from(effect.options,p=>p[0]),["particlemorph","inktransition"]);
+    assert.equal(effect.node.fields.effect, name.replace("-",""));
+    assert.ok(options.includes("playback") && options.includes("hold"));
+    assert.equal(options.includes("word"), name==="ink-transition", "Only the optional end picture can be replaced by a word after switching effects");
+  }
+  if(name==="transition-video"){
+    const guide = readFileSync(new URL("../guide/graph-format.html",import.meta.url),"utf8");
+    const packed = guide.match(/id="transition-demo" href="\/#g=([\w-]+)"/);
+    assert.ok(packed, "Open the five-second example");
+    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(packed[1],"base64url"))), saved);
+    const updates = JSON.parse(readFileSync(new URL("../updates.json",import.meta.url),"utf8"));
+    const entry = updates.find(item=>item.media?.src==="updates-media/transition-controls.mp4");
+    assert.equal(entry?.workflow, "https://nanoodle.com/#g=" + packed[1], "Updates opens the tested five-second workflow");
+    const effects = app.deriveSettings(graph).filter(s=>s.field==="effect");
+    assert.deepEqual(Array.from(effects,s=>s.node.fields.effect),["particlemorph","inktransition","crossfade"]);
+    assert.deepEqual(Array.from(effects.find(s=>s.nodeId==="film").options,p=>p[0]),["crossfade","wipeleft","wiperight","wipeup","wipedown"]);
+    assert.deepEqual(saved.links.map(l=>[l.from.node,l.from.port,l.to.node,l.to.port]),
+      [["intro","video","film","video"],["scene","video","film","video2"]]);
   }
   if(name==="particle-backdrop"){
     const choices = saved.nodes.find(n=>n.id==="scene").fields.options.split("\n");

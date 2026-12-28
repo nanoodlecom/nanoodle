@@ -168,7 +168,9 @@
       or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
-      <p>Animate 2D, Particle backdrop, Particle morph, Ink transition, Motion director, QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Overlay video, Document input, Split text, Compare, Split song and Sound for video run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample, Music but not its picture or video, Transcribe but not times from Elevenlabs-STT, and Image, Edit and Inpaint but not the outputs <code>picture1</code>, <code>picture2</code> and so on, nor <code>variations</code> on Edit and Inpaint. They can’t send a mask to Ideogram 4.5 Edit, Ideogram 4.6 or FIBO 2 either. They don’t know <a href="#run-only-if"><code>runIf</code></a> either. A recording or text that is too long for one request goes in parts in the editor and in apps only. Avatar with a model that also makes ordinary clips, such as Seedance 2.6, runs in the editor and in apps only. Its <code>modelOpts</code> name the mode: <code>{"mode":"talking-avatar"}</code>, or <code>generation_mode</code> for P-Video 2 Pro. These run there only, too: the lipsync mode on Video edit, a <code>multi_prompt</code> wire that replaces the prompt (Kling 3.0 Turbo), the <code>layout-to-render</code> mode with its input <code>look</code>, the inputs <code>keyframe2</code>, <code>keyframe3</code> and so on, <code>middle1</code>, <code>middle2</code> and so on on Image→Video, and <code>background_music</code>, which takes a public link. The command-line runners stop at an Edit step with a blank <code>prompt</code>, unless its model is an upscaler. In the editor and in apps, background removers and models with an optional prompt run without one.</p>
+      <p><a href="#transitions">Transition image</a> and <a href="#video-transitions">Transition video</a> run in the editor, apps
+      and current JavaScript, Python and Rust executors. The executors also support Animate 2D, Particle backdrop and Motion director.</p>
+      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Overlay video, Document input, Split text, Compare, Split song and Sound for video run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample, Music but not its picture or video, Transcribe but not times from Elevenlabs-STT, and Image, Edit and Inpaint but not the outputs <code>picture1</code>, <code>picture2</code> and so on, nor <code>variations</code> on Edit and Inpaint. They can’t send a mask to Ideogram 4.5 Edit, Ideogram 4.6 or FIBO 2 either. They don’t know <a href="#run-only-if"><code>runIf</code></a> either. A recording or text that is too long for one request goes in parts in the editor and in apps only. Avatar with a model that also makes ordinary clips, such as Seedance 2.6, runs in the editor and in apps only. Its <code>modelOpts</code> name the mode: <code>{"mode":"talking-avatar"}</code>, or <code>generation_mode</code> for P-Video 2 Pro. These run there only, too: the lipsync mode on Video edit, a <code>multi_prompt</code> wire that replaces the prompt (Kling 3.0 Turbo), the <code>layout-to-render</code> mode with its input <code>look</code>, the inputs <code>keyframe2</code>, <code>keyframe3</code> and so on, <code>middle1</code>, <code>middle2</code> and so on on Image→Video, and <code>background_music</code>, which takes a public link. The command-line runners stop at an Edit step with a blank <code>prompt</code>, unless its model is an upscaler. In the editor and in apps, background removers and models with an optional prompt run without one.</p>
       <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
       connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
       feeds the <code>sheet</code> input of Sprite stack render.</p>
@@ -207,8 +209,8 @@
         <tr><td><code>game</code></td><td>Game</td><td>NanoGPT</td><td>image, image2, …, audio, mesh, mesh2, … (<code>model3d</code>), vid1, vid2, … (<code>video</code>), game (a game to change); field port <code>prompt</code></td><td>game (<code>game</code>), image, map, cast, report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (repairs at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>motiondirector</code></td><td>Motion director</td><td>NanoGPT</td><td>field ports <code>prompt</code>, <code>plan</code> (optional starting plan)</td><td>text (motion plan in JSON)</td><td><code>model</code>, <code>target</code>, <code>prompt</code>, <code>plan</code></td></tr>
         <tr><td><code>particles</code></td><td>Particle backdrop</td><td>local</td><td>background (optional image), field port <code>effect</code></td><td>video (silent MP4)</td><td><code>effect</code>, <code>density</code>, <code>seed</code>, <code>cycles</code>, <code>duration</code>, <code>aspect</code></td></tr>
-        <tr><td><code>particlemorph</code></td><td>Particle morph</td><td>local</td><td>image, image2 (optional images), field ports <code>word</code>, <code>plan</code></td><td>video (silent MP4)</td><td><code>mode</code>, <code>fit</code> (<code>auto</code> / <code>original</code>), <code>word</code>, <code>scatter</code>, <code>backdrop</code>, <code>color</code>, <code>playback</code>, <code>hold</code>, <code>seed</code>, <code>duration</code>, <code>aspect</code>, <code>plan</code></td></tr>
-        <tr><td><code>inktransition</code></td><td>Ink transition</td><td>local</td><td>image, image2 (optional images), field port <code>plan</code></td><td>video (silent MP4)</td><td><code>direction</code>, <code>detail</code>, <code>fit</code>, <code>color</code>, <code>playback</code>, <code>hold</code>, <code>seed</code>, <code>duration</code>, <code>aspect</code>, <code>plan</code></td></tr>
+        <tr><td><code>transitionimage</code></td><td>Transition image</td><td>local</td><td>image, image2 (optional images), field ports <code>effect</code>, <code>word</code>, <code>plan</code></td><td>video (silent MP4)</td><td><code>effect</code>, <code>mode</code>, <code>morphFit</code>, <code>word</code>, <code>scatter</code>, <code>backdrop</code>, <code>direction</code>, <code>detail</code>, <code>fit</code>, <code>color</code>, <code>playback</code>, <code>hold</code>, <code>seed</code>, <code>duration</code>, <code>aspect</code>, <code>plan</code></td></tr>
+        <tr><td><code>transitionvideo</code></td><td>Transition video</td><td>local</td><td>video (first clip), video2 (second clip), field port <code>effect</code></td><td>video (MP4)</td><td><code>effect</code>, <code>duration</code> (overlap in seconds)</td></tr>
         <tr><td><code>animate2d</code></td><td>Animate 2D</td><td>local</td><td>image (cutout or sprite sheet), background (image), field ports <code>plan</code>, <code>layout</code>, <code>clip</code>, <code>effect</code></td><td>video (silent MP4)</td><td><code>path</code>, <code>plan</code>, <code>duration</code>, <code>aspect</code>, <code>backdrop</code>, <code>color</code>, <code>layout</code>, <code>clip</code>, <code>effect</code>, <code>density</code>, <code>seed</code>, <code>cycles</code></td></tr>
         <tr><td><code>draw2d</code></td><td>Draw 2D</td><td>NanoGPT</td><td>image, image2, …, drawing (a drawing to change); field port <code>prompt</code></td><td>image, sheet (image), layout (<code>text</code>, JSON), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>build3d</code></td><td>Build 3D</td><td>NanoGPT</td><td>image, image2, …, mesh (a 3D model to change); field port <code>prompt</code></td><td>model (<code>model3d</code>, GLB with its animations), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
@@ -252,18 +254,28 @@
       A text wire to <code>effect</code> takes priority over either step’s menu.</p>
 
       <h2 id="transitions">Turn one picture into another</h2>
+      <p>Add <strong>Transition image</strong> and choose <strong>Particle morph</strong> or <strong>Ink transition</strong>
+      in the <strong>Effect</strong> menu. The menu changes the controls and preview. Both effects use the same start
+      and end ports and keep your connections. Click the preview to watch one pass. Open <strong>Timing and motion plan</strong>
+      for the hold time, seed and an optional plan.</p>
+      <p>In a workflow file use <code>transitionimage</code>. Set <code>fields.effect</code> to
+      <code>particlemorph</code> (default) or <code>inktransition</code>. Older workflows that use either effect
+      name as a step type load with the same effect selected. Saving keeps the old output name
+      so scripts can still find the video. You can also type the effect name in <strong>Add node</strong>
+      to create a new step with that effect selected.</p>
       <p>Load <a href="/examples/motion/particle-morph.noodle-graph.json" download>Particle morph</a> and press <strong>Run</strong>.
       A butterfly breaks into sparks that spell Luna. Edit the name in <strong>Lettering</strong> and keep the background
       see-through. To use your own art, connect a cutout to <code>image</code> and another to <code>image2</code>.
-      With both images connected, new cards use <strong>Auto-fit both</strong> (<code>fit</code> set to <code>auto</code>).
+      With both images connected, new cards use <strong>Auto-fit both</strong> (<code>morphFit</code> set to <code>auto</code>).
       Each subject is centered independently, preserving its aspect ratio and ignoring transparent margins.
-      Choose <strong>Original</strong> (<code>original</code>) to keep the padding. Saved graphs without a <code>fit</code> setting keep their original framing.</p>
+      Choose <strong>Original</strong> (<code>original</code>) to keep the padding. Older workflows keep their original framing.
+      The editor saves <code>morphFit</code> separately from Ink transition’s <code>fit</code>.</p>
       <p>Without the second picture, <code>mode</code> can be <code>morph</code> into a <code>word</code> (up to 64 characters,
       default BLOOM), <code>scatter</code> or <code>gather</code>. Choose a <code>night</code> or <code>solid</code> backdrop.</p>
       <p>In <a href="/examples/motion/ink-transition.noodle-graph.json" download>Ink transition</a>, leave either input empty
       to use a sample scene. Connect photos to <code>image</code> and <code>image2</code> for a painted reveal between shots.
       Set <code>fit</code> to <code>cover</code> to fill the frame or <code>contain</code> to keep the whole picture.
-      Both steps make a silent MP4 on your device in a browser with H.264 encoding.</p>
+      Both effects make a silent MP4 on your device in a browser with H.264 encoding.</p>
       <p>Set <code>playback</code> to <code>once</code> to finish on the second picture or <code>loop</code> to return.
       The <code>hold</code> at each end takes 0–40 percent of each pass. The defaults are eight seconds for the whole movie
       and a return loop. A JSON <code>plan</code> overrides individual settings. Try <code>{"scatter":50,"hold":15}</code>
@@ -272,9 +284,27 @@
       <code>up</code>, <code>down</code> or from the <code>center</code>. Both plans also accept <code>duration</code>
       (1–30 seconds) and <code>seed</code> (a whole number from 0 to 9999).</p>
       <p>For a change in words, set <strong>Motion director</strong>’s <code>target</code> to <code>particlemorph</code>
-      or <code>inktransition</code> and connect <code>text</code> to the matching step’s <code>plan</code>.
+      or <code>inktransition</code> to match the selected effect. Connect <code>text</code> to <code>plan</code>.
       The default target is <code>animate2d</code>. Each edit uses one chat request for the direction and starting plan.
       Patchling applies the edit locally. Connect the pictures directly to the animation step.</p>
+
+      <h2 id="video-transitions">Blend two video clips</h2>
+      <p>Connect the first clip to <code>video</code> on <strong>Transition video</strong> and the next to
+      <code>video2</code>. Choose <strong>Crossfade</strong> for a gradual blend or a wipe to move the edge
+      left, right, up or down. Sound fades between the clips in every mode. A silent clip contributes silence.</p>
+      <p>With two local clips, drag the preview slider to try the effect on still frames from the end of
+      the first clip and the start of the second. The label shows the overlap and total running time.
+      Press <strong>Run</strong> to see the full motion and hear the sound.</p>
+      <p>Set <strong>Overlap (s)</strong> to 0.1–10 seconds. Two three-second clips with a one-second overlap
+      make a five-second video. The overlap shortens automatically so the first and last frames remain visible.
+      The output is a 30 fps MP4 with the first clip’s shape. The second clip fits inside the frame.
+      For a straight cut or a longer sequence of cuts, use <strong>Combine videos</strong>.</p>
+      <p>In a workflow file use <code>transitionvideo</code>. Set <code>fields.duration</code> to the overlap in seconds
+      and <code>fields.effect</code> to <code>crossfade</code> (default), <code>wipeleft</code>, <code>wiperight</code>,
+      <code>wipeup</code> or <code>wipedown</code>.</p>
+      <p><a id="transition-demo" href="/#g=H4sIAAAAAAAAA5WTQW_bMAyF_wrBsxYkTZthvq29buiwDbusOygyHXOWSUNS4hqB__sgJ2sSrNvak2GBfO_TE7nHHRYLg6IlRSy-75FLLJAlBUWDaegIC0zBSuTEKtzaDaHBRyyu5waHw6fHYnkzN1gx-TJisUeqKnIJC-xsSOw8tRq6Gg2W22CzEBa4RIOdt8PaugYLVHFZudeQCW4_3N9_RIO1-vx7NcdxNEe66Ejof3Sr1YS3eLv6Jx9Lc-p_CV_JgdyxwpEkCn-hrNi3z0HuuCQ9QL6b37wkQxc0xsqWdMm3ODOryXcnM6dtS5LQoNg2H3xJNiSoKdCl8ep6-Zxzosfs-ylQjPB5K5AUWtsQWKh4R28iOZUSppuACqSaI5S0Y0ezB3mQrzXBepsShcoPUGloI1jILzuD9_B0HVgHlk0EFrDgrZTR2Y4MpJoEWBoItCPrYz6A2AyT9l1tZUNw9ySSNGtzbtQAgTpvHU0tqVdgcdqybKDnQBF6TjV8m7hZum2Kuf2nssCg2wDaCzjPXZzhOP4w6Fmas7WoOMScahW0zTnlrTnblk5Dju3wwKPBpGdFx3G4rDmN9JTon9K_R_210leZf_wFHTr8p94DAAA">Open the five-second example</a> or
+      <a href="/examples/motion/transition-video.noodle-graph.json" download>download the workflow</a>.
+      Press <strong>Run</strong> to make both clips on your device with Transition image. No uploads or API key are needed.</p>
 
       <h2 id="animate-2d">Move a drawing along a path</h2>
       <p><a href="/examples/motion/moon-jelly.noodle-graph.json" download>Download the moon jelly workflow</a>
@@ -286,8 +316,12 @@
       To direct the path in words, connect <strong>Motion director</strong>’s <code>text</code> to <code>plan</code>.
       Motion director sends the request and starting plan to a chat model once. Patchling applies the edit on your
       device. Draw 2D has its own model charges.</p>
-      <p>A Text, Choice or LLM step can also supply <code>plan</code>. Try <code>orbit</code> or
-      <code>{"path":"figure8","size":35,"cycles":2,"trail":2}</code>. A plan takes priority over the Path menu.
+      <p>Set <code>size</code> to 1–100 percent of the frame’s shorter side (default 42).
+      Set <code>travel</code> to 0–45 percent of each frame dimension (default 18).
+      In Moon jelly, choose <code>orbit</code> in the Path choice and set <strong>Travel (%)</strong> to 12 for a tighter loop.</p>
+      <p>A Text, Choice or LLM step can supply <code>plan</code>. A path name such as <code>orbit</code> overrides only <code>path</code>.
+      A JSON plan overrides the settings it includes. Try <code>{"path":"figure8","size":35,"cycles":2,"trail":2}</code>
+      to keep the step’s <code>travel</code> and trace two figure eights. Motion director supplies a complete plan.
       To reuse a result without paying for another edit, copy the plan into Animate 2D and remove Motion director.</p>
 
       <h2 id="choose-a-writer">Send a request to one of three writers</h2>

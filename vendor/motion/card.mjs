@@ -35,10 +35,24 @@ function known(graph, n, port) {
 }
 
 function isTransition(type) {
-  return type === "particlemorph" || type === "inktransition";
+  return type === "transitionimage" || type === "particlemorph" || type === "inktransition";
 }
 
-function transitionSpec({ type, fields = {} }, inp) {
+// The two original step IDs are also the renderer and Motion director IDs.
+// Old graphs keep their effect even if they saved an unrelated effect field.
+export function transitionEffect(type, value) {
+  if (type !== "transitionimage") return type;
+  if (value == null || value === "") return "particlemorph";
+  if (value === "particlemorph" || value === "inktransition") return value;
+  throw new Error("Choose Particle morph or Ink transition.");
+}
+
+// Saved workflows can connect controls in addition to the effect, word and plan.
+// The live preview passes these in inp. During a run the host applies them to fields.
+const transitionControls = new Set("mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed".split(" "));
+function transitionSpec(node, inp) {
+  const fields = { ...node.fields }, type = transitionEffect(node.type, inp.effect ?? fields.effect);
+  for (const key of transitionControls) if (inp[key] != null) fields[key] = inp[key];
   const plan = readTransitionPlan(type, inp.plan ?? fields.plan, fields);
   const { aspect, color } = fields;
   const size = movie({ aspect, color, duration:plan.duration });
@@ -55,7 +69,7 @@ function transitionSpec({ type, fields = {} }, inp) {
     if (recipe.mode !== "morph" && inp.image2) throw new Error("Only Morph uses an end image. Choose Morph or disconnect that picture.");
     if (inp.image2) {
       // Missing on existing compositions. Keep their intentional padding.
-      recipe.fit = fields.fit || "original";
+      recipe.fit = fields.morphFit || (node.type==="particlemorph" ? fields.fit : "") || "original";
       if (!["auto", "original"].includes(recipe.fit)) throw new Error("Choose Auto-fit both or Original.");
     }
     if (recipe.mode === "morph" && !inp.image2) {
@@ -107,14 +121,16 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
     if (!ids.has(n.id) || !(isTransition(n.type) || ["motiondirector", "animate2d", "particles"].includes(n.type))) continue;
     try {
       const value = (port) => known(graph, n, port), raw = value("plan");
-      const target = n.type === "motiondirector" ? directorTarget(n) : n.type;
+      const selected = n.type === "transitionimage" ? value("effect") : null;
+      const target = n.type === "motiondirector" ? directorTarget(n)
+        : selected === unknown ? unknown : transitionEffect(n.type, selected);
       for (const { from, to } of graph.links || []) {
         if (to.node !== n.id || !ids.has(from.node)) continue;
         const source = node.get(from.node);
         if (source?.type !== "motiondirector") continue;
         if (["word", "effect", "layout", "clip"].includes(to.port))
           throw new Error("Connect Motion director to Motion plan.");
-        if (to.port === "plan" && directorTarget(source) !== target)
+        if (to.port === "plan" && target !== unknown && directorTarget(source) !== target)
           throw new Error("Choose the matching animation in Motion director before running.");
       }
       if (n.type === "motiondirector") {
@@ -125,13 +141,37 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
         continue;
       }
       if (isTransition(n.type)) {
-        const word = value("word");
+        const word = value("word"), fields = { ...n.fields };
+        for (const { from, to } of graph.links || []) {
+          if (to.node !== n.id || !transitionControls.has(to.port)) continue;
+          const setting = value(to.port);
+          if (setting !== unknown) fields[to.port] = setting;
+          else {
+            // Do not reject a stale value under a generated wire. A director's
+            // result is always object text, so a control that will read it can
+            // be checked now. A plan can still replace individual controls.
+            delete fields[to.port];
+            if (ids.has(from.node) && node.get(from.node)?.type === "motiondirector" &&
+                (raw !== unknown || /^(mode|aspect|color|fit|morphFit|backdrop)$/.test(to.port)))
+              fields[to.port] = "{}";
+          }
+        }
         // A director supplies every motion setting. A stale value underneath
         // that wire cannot affect the movie. Other sources can be partial.
         const source = node.get(incoming(graph, n.id, "plan")?.node);
-        const plan = raw !== unknown ? raw : source?.type === "motiondirector" ? readTransitionPlan(n.type) : "";
-        const { size } = transitionSpec(n, { plan, word:word === unknown ? "" : word,
-          image2:incoming(graph, n.id, "image2") });
+        // A generated effect may still choose either set of controls.
+        const check = (type) => transitionSpec({ ...n, fields }, {
+          effect:type,
+          plan: raw !== unknown ? raw : source?.type === "motiondirector" ? readTransitionPlan(type) : "",
+          word: word === unknown || value("mode") === unknown ? "" : word, image2: incoming(graph, n.id, "image2")
+        });
+        let spec;
+        if (target !== unknown) spec = check(target);
+        else {
+          try { spec = check("particlemorph"); }
+          catch { spec = check("inktransition"); }
+        }
+        const { size } = spec;
         const { media } = await loadMedia();
         await media.animationReady(size);
         continue;

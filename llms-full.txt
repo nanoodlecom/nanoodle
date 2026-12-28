@@ -32,7 +32,8 @@ and viewing saved results are free. To run models, sign in with
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
 | Make a looping background | [Download Particle backdrop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-backdrop.noodle-graph.json), load it and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
-| Turn one picture into another | Load [Particle morph](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-morph.noodle-graph.json) and change “Luna” in **Lettering**. Or load [Ink transition](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/ink-transition.noodle-graph.json) and add your own photos. | Both make a video locally. Choose **One way** for a cut between shots or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
+| Turn one picture into another | In **Transition image**, choose [Particle morph](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-morph.noodle-graph.json) or [Ink transition](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
+| Blend two clips | Load [Transition video](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
 | Animate a drawing locally | [Download a motion workflow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
@@ -234,6 +235,11 @@ JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
 A shortcut such as `#library=humanize-comment` opens the public example in
 the browser. Choose **Share workflow** for a link that includes your edits.
 
+Try the [motion examples](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) with Chromium and FFmpeg.
+**Transition image** and **Transition video** render locally without a key. To edit
+a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
+transition. Each edit uses one paid chat request.
+
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 
 ### Ecosystem
@@ -362,8 +368,8 @@ The editor registers 55 node types. Titles and one-line descriptions below are t
 - `overlayvideo` — 🪟 Overlay video: Lay one video over another: a cutout, or a small one in a corner
 - `motiondirector` — 🎬 Motion director: Edit an animation or transition plan with a chat model
 - `particles` — ✨ Particle backdrop: Make a looping scene or add animated effects to a picture
-- `particlemorph` — 🦋 Particle morph: Turn a picture into sparks that form a word or another picture
-- `inktransition` — 💧 Ink transition: Reveal one picture through another with a spreading ink edge
+- `transitionimage` — 🦋 Transition image: Turn images into a video with Particle morph or Ink transition
+- `transitionvideo` — 🎞️ Transition video: Blend two clips with a crossfade or a wipe
 - `animate2d` — 🪼 Animate 2D: Move a cutout or a sprite sheet along a path and save a video
 - `vlettering` — 🎬 Video lettering: Words that move, alone or over a video
 - `lipsync` — 🎭 Avatar / lipsync: Image + audio → talking video
@@ -572,14 +578,15 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
 | local 3D rendering | slice-3d, sprite-stack-render, render3d |
 | local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, motiondirector (changes the plan of a movement) |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, motiondirector (edits the plan for an animation or transition) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
 code, also on a picture), **depthshift** (a picture with a depth map into a moving video),
 **lettering** (words cut from cloth or any picture), **vlettering** (words that move, alone
-or over a clip), **particles** (a loop of moving lights) and **animate2d** (a picture or a sprite
-sheet that moves along a path) are local too. They need no key.
+or over a clip), **particles** (a loop of moving lights), **animate2d** (a picture or a sprite
+sheet that moves along a path), **transitionimage** (sparks or ink between images) and
+**transitionvideo** (a crossfade or wipe between clips) are local too. They need no key.
 
 **compare** answers yes or no without a model: is the number in a text high enough, or is a
 word in it. Wire its `yes` or `no` into `runIf`, a port of almost every step, and that step
@@ -723,10 +730,56 @@ and `[0:12]` before a line shows it at that moment. `x` and `y` work here too. [
 npx nanoodle run swim.json --input Cutout=@fish.png --set film.duration=3 --out ./swim
 ```
 
-It needs Chromium and FFmpeg. An `llm` can write the path: wire its text to `plan`. `draw2d` can draw the
+It needs Chromium and FFmpeg. Try `--set film.size=65 --set film.travel=12.5` to enlarge
+the cutout and shorten its path. A partial plan such as `{"size":65}` replaces only the settings
+it names. The step still uses its own `path` and `travel`. An `llm` can write the path. Wire its text to `plan`. `draw2d` can draw the
 character: wire its `sheet` to `image` and its `layout` to `layout`. `particles` makes the lights alone,
 such as `"effect": "aurora"`, and `animate2d` puts them behind the picture.
 [All settings and the plan](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#particle-backdrops-and-animate-2d).
+
+#### Make a transition
+
+Save this as `bloom.json`. A butterfly breaks into sparks that spell **BLOOM**.
+
+```json
+{
+  "nodes": [
+    { "id": "film", "type": "transitionimage", "fields": { "effect": "particlemorph", "playback": "once", "duration": 3 } }
+  ],
+  "links": []
+}
+```
+
+```sh
+npx nanoodle run bloom.json --out ./bloom
+```
+
+**Transition image** (`transitionimage`) makes a silent MP4 locally with Chromium and FFmpeg.
+Set `effect` to `particlemorph` (default) or `inktransition`. Try the same graph with
+`--set film.effect=inktransition`.
+Wire pictures to `image` and `image2` for the start and end, or leave either open to try the
+built-in artwork. In Particle morph an end picture replaces the `word`. With an end picture,
+set `morphFit` to `auto` to center the visible subject in each picture. Older workflows keep their
+transparent margins with the default `original` setting. In Ink transition try
+`"direction": "center"` to spread the ink from the middle. Set `playback` to `loop` for a return trip.
+
+You can also give either effect a partial JSON `plan`, such as `{"hold":15}` to pause at each end
+for 15 percent of each pass. To ask a model for a plan, set `motiondirector.target` to the selected
+effect (`particlemorph` or `inktransition`) and wire its `text` to `plan`.
+Omitting `target` selects Animate 2D. A blank or invalid target stops the estimate and run before any paid request.
+The director makes one paid chat request. It edits the motion settings with Patchling and
+leaves the artwork on the local step.
+[Transition settings](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#particle-morph-and-ink-transition)
+
+Old `particlemorph` and `inktransition` steps still run. They load as `transitionimage` with
+the matching `effect` and keep their original output names.
+
+**Transition video** (`transitionvideo`) joins clips on `video` and `video2`. Set `effect` to
+`crossfade` (default), `wipeleft`, `wiperight`, `wipeup` or `wipedown`. The sound fades over the
+same overlap. Set `duration` to 0.1 through 10 seconds (default 1). Short clips reduce the
+overlap automatically. Two 3-second clips with a 1-second overlap make a 5-second MP4.
+This step runs locally with FFmpeg. Use `combine` for straight cuts.
+and [plan formats](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-motion-diff.md#transition-plans).
 
 #### Make a sprite animation
 
@@ -891,10 +944,11 @@ in a row, add `--set frames.stride=1`.
 
 #### Use the selected video settings
 
-Each video model has its own names for length, resolution and frame rate. Save
-[NanoGPT’s list](https://nano-gpt.com/api/v1/video-models) as `video-models.json` and
-pass it along. Without it the resolution and the frame rate are left out, and the provider
-may use a more expensive one. Inspecting is free, running is not.
+Each video model has its own names for length, resolution and frame rate. A run
+looks up the public model list for free when it needs those names. To check the
+settings offline or use the same list for a forecast and a run, save
+[NanoGPT’s list](https://nano-gpt.com/api/v1/video-models) as `video-models.json`.
+Inspecting is free. Generating a video costs money.
 
 ```sh
 nanoodle-py inspect film.json --catalog video-models.json
@@ -946,18 +1000,18 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 | runs | node types |
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, endpoint (POST to a URL in the graph; no NanoGPT key) |
-| local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶ |
+| local media† | resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, motiondirector |
 
-These are all steps of the editor but its three newest, Particle backdrop, Animate 2D
-and Motion director, which are not in this version. One more step is not in the editor: **depthshift**
-makes a moving video out of a picture and its depth map. It is local and needs FFmpeg.
+Python also runs **depthshift**, a local step that makes a video out of a picture and
+its depth map with FFmpeg.
 [Every step with its ports, fields and needs](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-format.md#node-types-and-ports).
 
 - † **FFmpeg:** these steps need `ffmpeg` and `ffprobe` on your `PATH`. Without them only `resize`,
   trimming of PCM WAV and joining of matching MP4 files with `dedup: false` work.
-- **Chromium:** `render3d`, `lettering`, `vlettering`, most looks of `qr`, the steps marked ¶ and every
-  step that has to draw an SVG need it. [How to get it](#render-a-3d-model-locally).
+- **Chromium:** `render3d`, `lettering`, `vlettering`, `particles`, `animate2d`,
+  `transitionimage`, most looks of `qr`, the steps marked ¶ and
+  every step that has to draw an SVG need it. [How to get it](#render-a-3d-model-locally).
 - **composite, mask:** `composite` puts several pictures into one. `mask` makes a black and white
   picture for `inpaint` out of a cutout or by brightness.
 - **compare:** answers yes or no without a model: is the number in a text high enough, or is a
@@ -1047,6 +1101,74 @@ nanoodle-py run knight.json --input "3D model=A stout knight. Clips: idle, walk,
   other GLB file, also one with a skeleton, and adds parts and animations to it.
 
 With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
+
+#### Animate a picture locally
+
+With [Chromium](#render-a-3d-model-locally) and FFmpeg installed, save this as `swim.json`.
+It makes a jellyfish swim in a figure eight, with lights behind it. The result is a
+silent MP4 that loops. This works offline without a key.
+
+```json
+{
+  "nodes": [
+    { "id": "film", "type": "animate2d",
+      "fields": { "path": "figure8", "backdrop": "sea", "effect": "current", "duration": 3 } }
+  ],
+  "links": []
+}
+```
+
+```sh
+nanoodle-py run swim.json --out ./swim
+```
+
+- To move your own picture, wire it to `image`. A sprite sheet from `draw2d` needs two
+  wires, from `sheet` to `image` and from `layout` to `layout`. Set `clip` to pick a row.
+- For the moving lights alone, use `particles`. Both steps also take a picture at `background`.
+- Set `size` from 1 to 100 percent of the shorter side of the frame. Set `travel` from
+  0 to 45 percent of each axis. The defaults are 42 and 18. A partial plan such as
+  `{"size":65}` keeps the step's `path` and `travel`. Motion director supplies all three.
+- For a custom path, give `animate2d` a [motion plan](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-motion-diff.md#the-plan)
+  at `plan`.
+
+#### Change one picture into another
+
+Save this as `morph.json` and run `nanoodle-py run morph.json --out ./morph`.
+The particles form the word SPRING. The film uses built-in art and runs offline.
+
+```json
+{
+  "nodes": [
+    { "id": "film", "type": "transitionimage",
+      "fields": { "effect": "particlemorph", "word": "SPRING", "scatter": 95, "duration": 3, "playback": "once" } }
+  ],
+  "links": []
+}
+```
+
+Wire a starting picture to `image`. To end on another picture instead of a
+word, wire it to `image2`. Set `morphFit` to `auto` to center the visible subjects and
+trim transparent margins. The default, `original`, preserves the padding in both
+pictures. Use `mode` `scatter` or `gather` with just the first picture.
+For a wash of ink between pictures, set `effect` to `inktransition` and set
+`direction` to `left`, `right`, `up`, `down` or `center`. Both transitions
+make silent MP4s at 24 fps. Set `playback` to `loop` to return to the start.
+
+To edit the movement with **Motion director**, set its `target` to
+`animate2d` (the default), `particlemorph` or `inktransition`. Wire its
+`text` output to `plan` on the step with the matching effect. Motion director uses **one
+paid chat request**. It sends your description with the starting plan and
+applies the edit locally. An edit that fails validation still costs that
+request. It never asks for a repair.
+
+Old `particlemorph` and `inktransition` steps still run. They load as `transitionimage` with
+the matching `effect` and keep their original output names.
+
+**Transition video** (`transitionvideo`) joins clips on `video` and `video2`. Set `effect` to
+`crossfade` (default), `wipeleft`, `wiperight`, `wipeup` or `wipedown`. The sound fades over the
+same overlap. Set `duration` to 0.1 through 10 seconds (default 1). Short clips reduce the
+overlap automatically. Two 3-second clips with a 1-second overlap make a 5-second MP4.
+This step runs locally with FFmpeg. Use `combine` for straight cuts.
 
 #### Render a 3D model locally
 

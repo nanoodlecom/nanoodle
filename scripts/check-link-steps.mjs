@@ -8,6 +8,7 @@
  * Runs the real editor and the real player in Chrome with canned replies. No key, no request leaves this computer.
  */
 import { readFileSync } from "node:fs";
+import { terminalNodeCheck } from "./play-engine.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 let passed = 0, failed = 0;
@@ -16,7 +17,12 @@ const PARTS = ["vocals", "drums", "bass", "guitar", "piano", "other"], SONG = "h
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 
 // The step is known everywhere a step has to be known.
-for (const [file, text] of [["share-card.mjs", "splitsong:'Split song'"], ["guide/graph-format.html", "<td><code>splitsong</code></td><td>Split song</td>"], ["guide/run-headless.html", "<strong>Split song</strong>"], ["llms-full.txt", "- `splitsong` — 🎛️ Split song"], ["share-card.mjs", "videosound:'Sound for video'"], ["guide/graph-format.html", "<td><code>videosound</code></td><td>Sound for video</td>"], ["guide/run-headless.html", "<strong>Sound for video</strong>"], ["llms-full.txt", "- `videosound` — 🥁 Sound for video"], ["play.html", "|split|compare|splitsong|videosound)$/.test(n?.type) ||"]]) ok(read(file).includes(text), file);
+const hidesNode = terminalNodeCheck(read("play.html"));
+for (const transitions of [false, true]) {
+  for (const type of ["splitsong", "videosound"])
+    ok(hidesNode({ type }, transitions) === true, "the terminal command checks " + type + " support in the selected CLI");
+}
+for (const [file, text] of [["share-card.mjs", "splitsong:'Split song'"], ["guide/graph-format.html", "<td><code>splitsong</code></td><td>Split song</td>"], ["guide/run-headless.html", "<strong>Split song</strong>"], ["llms-full.txt", "- `splitsong` — 🎛️ Split song"], ["share-card.mjs", "videosound:'Sound for video'"], ["guide/graph-format.html", "<td><code>videosound</code></td><td>Sound for video</td>"], ["guide/run-headless.html", "<strong>Sound for video</strong>"], ["llms-full.txt", "- `videosound` — 🥁 Sound for video"]]) ok(read(file).includes(text), file);
 
 // WAV of silence, 8 bits at 3000 Hz.
 const wav = (secs) => { const n = secs * 3000, b = Buffer.alloc(44 + n, 128); b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(3000, 24); b.writeUInt32LE(3000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write("data", 36); b.writeUInt32LE(n, 40); return b; };

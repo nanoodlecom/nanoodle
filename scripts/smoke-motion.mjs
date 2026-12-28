@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { imagePicker, videoPicker } from "./lib/transition-smoke.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
@@ -262,7 +263,7 @@ async function particleFrames(page) {
 async function morphFraming(page) {
   const result = await page.evaluate(async ()=>{
     const { transitionPreview, particlePlayback } = await loadMotion();
-    const fresh = addNode("particlemorph", 0, 0).fields.fit;
+    const fresh = addNode("transitionimage", 0, 0).fields.morphFit;
     undo();
     const picture = (color, w,h, x,y, width,height)=>{
       const ctx = new OffscreenCanvas(w,h).getContext("2d");
@@ -274,8 +275,8 @@ async function morphFraming(page) {
     const button = document.createElement("button");
     button.append(document.createElement("canvas"));
     function pair(aspect, fit, photos = {image,image2}){
-      const fields = { aspect, fit, backdrop:"solid", color:"#000000", hold:0, duration:25/24 };
-      particlePlayback(button,transitionPreview({type:"particlemorph",fields},photos),t);
+      const fields = { aspect, effect:"particlemorph", morphFit:fit, backdrop:"solid", color:"#000000", hold:0, duration:25/24 };
+      particlePlayback(button,transitionPreview({type:"transitionimage",fields},photos),t);
       return [...button.querySelectorAll("canvas")].map((canvas,i)=>{
         const {width:w,height:h} = canvas;
         const px = canvas.getContext("2d").getImageData(0,0,w,h).data;
@@ -316,8 +317,8 @@ async function morphFraming(page) {
   assert.equal(result.transparent,"The image is fully transparent.");
 }
 
-async function transitionFrames(page, type) {
-  const results = await page.evaluate(async type=>{
+async function transitionFrames(page, type, effect) {
+  const results = await page.evaluate(async ({ type, effect })=>{
     const { transitionPreview } = await loadMotion();
     const picture = color=>{
       const ctx = new OffscreenCanvas(120,120).getContext("2d");
@@ -327,7 +328,7 @@ async function transitionFrames(page, type) {
     };
     const image = picture("red"), image2 = picture("blue");
     const samples = (aspect, extra={})=>{
-      const clip = transitionPreview({ type, fields:{ aspect, duration:1, hold:0, playback:"once", ...extra } }, { image, image2 });
+      const clip = transitionPreview({ type, fields:{ effect, aspect, duration:1, hold:0, playback:"once", ...extra } }, { image, image2 });
       const draw = clip.build(), { width, height } = clip.size;
       const ctx = new OffscreenCanvas(width,height).getContext("2d", { willReadFrequently:true });
       return [0, 11, 23, 11, 0].map(i=>{
@@ -345,7 +346,7 @@ async function transitionFrames(page, type) {
       const loop = samples(aspect,{ playback:"loop", hold:10 });
       return { aspect, first, middle, last, replay, restart, changed, loop };
     });
-  },type);
+  },{type, effect});
   for (const { aspect, first, middle, last, replay, restart, changed, loop } of results) {
     assert.deepEqual(first.rgb,[255,0,0,255],type+" start at "+aspect);
     assert.deepEqual(last.rgb,[0,0,255,255],type+" end at "+aspect);
@@ -363,7 +364,7 @@ async function connectedArtwork(page, url) {
   const mark = {id:"mark", type:"lettering", name:"Studio title", x:0, y:0,
     fields:{ text:"Maple", backing:"color", backgroundColor:"#e11012", color:"#ffffff" }};
   const cards = ["inktransition","particles","particlemorph"].map((type,i)=>({
-    id:type, type, x:(i+1)*400, y:0, fields:{ duration:"2", aspect:"1:1" }
+    id:type, type, x:(i+1)*400, y:0, fields:{ duration:"2", aspect:"1:1", ...(type==="particlemorph"?{fit:"auto"}:{}) }
   }));
   const links = ["image","background"].map((port,i)=>({
     id:port, from:{node:"mark",port:"image"}, to:{node:cards[i].id,port}
@@ -399,6 +400,21 @@ async function connectedArtwork(page, url) {
   await render();
   assert.ok(await page.evaluate(()=>connect("mark","image","particlemorph","image2")));
   await check(0);
+  const field = name=>card("particlemorph").locator('[data-f="'+name+'"]');
+  assert.ok(await field("morphFit").isVisible());
+  assert.equal(await field("morphFit").inputValue(),"auto");
+  await field("morphFit").selectOption("original");
+  await field("effect").selectOption("inktransition");
+  assert.ok(await field("morphFit").isHidden());
+  assert.equal(await field("fit").inputValue(),"cover");
+  await field("fit").selectOption("contain");
+  await field("effect").selectOption("particlemorph");
+  assert.equal(await field("morphFit").inputValue(),"original");
+  assert.ok(await field("fit").isHidden());
+  const saved = await page.evaluate(()=>serializeGraph().nodes.find(n=>n.id==="particlemorph"));
+  assert.equal(saved.type,"transitionimage");
+  assert.equal(saved.fields.fit,"contain");
+  assert.equal(saved.fields.morphFit,"original");
   await card("particlemorph").getByRole("button",{name:"Play preview"}).click();
   await card("mark").locator('[data-f="backgroundColor"]').evaluate(el=>{
     el.value="#132be7"; el.dispatchEvent(new Event("input",{bubbles:true}));
@@ -451,6 +467,18 @@ async function journey(paid, particles = false, transition) {
     errors.push(req.method() + " " + url.origin + path);
     return route.abort();
   });
+  const url = (path, graph) => origin + path + "#g=" + gzipSync(JSON.stringify(graph)).toString("base64url");
+  if (transition === "pickers") {
+    try {
+      await imagePicker(await context.newPage(), url);
+      await videoPicker(context, url, temp, async () => { file = true; await context.setOffline(true); });
+      assert.deepEqual(asked, []);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+    return;
+  }
   const expected = transition ? JSON.parse(await readFile(join(root,"examples/motion/"+transition+".noodle-graph.json"),"utf8"))
     : paid ? directed() : particles ? backdrop : jelly;
   const movie = expected.nodes.find(n=>n.id==="film");
@@ -458,7 +486,6 @@ async function journey(paid, particles = false, transition) {
     movie.fields.duration = "2";
     if (transition === "ink-transition") movie.fields.playback = "once";
   }
-  const url = (path, graph) => origin + path + "#g=" + gzipSync(JSON.stringify(graph)).toString("base64url");
   const checkRequests = () => {
     assert.equal(asked.length, paid ? 1 : 0, "one chat for direction, none for rendering");
     if (paid) {
@@ -526,6 +553,17 @@ async function journey(paid, particles = false, transition) {
         await action.selectOption("morph");
         assert.equal(await action.getAttribute("aria-invalid"),null);
         assert.ok(await row("End word").isHidden(), "a picture overrides the word");
+        const choice = option => app.locator('select:has(option[value="'+option+'"])');
+        const framing = choice("original"), crop = choice("cover");
+        assert.ok(await framing.isVisible());
+        await framing.selectOption("auto");
+        await choice("particlemorph").selectOption("inktransition");
+        assert.ok(await framing.isHidden());
+        await crop.selectOption("contain");
+        await choice("particlemorph").selectOption("particlemorph");
+        assert.equal(await framing.inputValue(),"auto");
+        assert.ok(await crop.isHidden());
+        assert.equal(await crop.inputValue(),"contain");
         assert.equal(asked.length,0);
         const view = app.locator('[data-motion-preview="film"]');
         const play = view.getByRole("button",{name:"Play preview"});
@@ -675,8 +713,8 @@ async function journey(paid, particles = false, transition) {
       assert.equal(asked.length, 0, "preview makes no model request");
       await particleFrames(page);
     } else if (transition) {
-      await transitionFrames(page, movie.type);
-      if(movie.type==="particlemorph") await morphFraming(page);
+      await transitionFrames(page, movie.type, movie.fields.effect);
+      if(movie.fields.effect==="particlemorph") await morphFraming(page);
     } else if (!paid) {
       const paired = await page.evaluate(() => {
         const art = addNode("draw2d", 0, 0, {});
@@ -765,6 +803,7 @@ async function journey(paid, particles = false, transition) {
   }
 }
 try {
+  await journey(false,false,"pickers");
   await journey(false);
   await journey(false,true);
   await journey(false,false,"particle-morph");

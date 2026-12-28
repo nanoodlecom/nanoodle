@@ -7,6 +7,7 @@
  * which stops things a plain server allows, such as fetching a data: link. Skipped when no browser is found. No key
  * and no paid call: every reply is written here.
  */
+import { terminalNodeCheck } from "./play-engine.mjs";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -74,7 +75,11 @@ for (const file of ["index.html", "play.html"]) {
 }
 
 // The terminal runners refuse times from this model, so an app that asks for them has no terminal button.
-const hides = new Function("n", "return !!(" + play.match(/some\(n=>(\/\^\(qr.+)\)\n/)[1] + ")");
+const hides = terminalNodeCheck(play);
+for (const transitions of [false, true]) {
+  ok(hides({ type:"lettering" }, transitions) === !transitions, "the transition CLI also supports a local title card");
+  ok(hides({ type:"transcribe", fields:{ model:"Elevenlabs-STT", output:"srt" } }, transitions), "transition workflows keep the check for unsupported timestamps");
+}
 for (const [fields, want] of [[{ model: "Elevenlabs-STT", output: "srt" }, true], [{ model: "Elevenlabs-STT", output: "speakers" }, false], [{ model: "whisper-1", output: "srt" }, false]]) ok(hides({ type: "transcribe", fields }) === want, `the terminal button with ${JSON.stringify(fields)}`);
 
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :

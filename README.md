@@ -28,7 +28,8 @@ and viewing saved results are free. To run models, sign in with
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
 | Make a looping background | [Download Particle backdrop](examples/motion/particle-backdrop.noodle-graph.json), load it and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
-| Turn one picture into another | Load [Particle morph](examples/motion/particle-morph.noodle-graph.json) and change “Luna” in **Lettering**. Or load [Ink transition](examples/motion/ink-transition.noodle-graph.json) and add your own photos. | Both make a video locally. Choose **One way** for a cut between shots or **There and back** for a loop. [Direct the motion](examples/motion/README.md#move-between-two-pictures) with a plan. |
+| Turn one picture into another | In **Transition image**, choose [Particle morph](examples/motion/particle-morph.noodle-graph.json) or [Ink transition](examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](examples/motion/README.md#move-between-two-pictures) with a plan. |
+| Blend two clips | Load [Transition video](examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
 | Animate a drawing locally | [Download a motion workflow](examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
@@ -229,6 +230,11 @@ For your own workflow, save the graph from the editor and inspect that file.
 JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
 A shortcut such as `#library=humanize-comment` opens the public example in
 the browser. Choose **Share workflow** for a link that includes your edits.
+
+Try the [motion examples](examples/motion/README.md) with Chromium and FFmpeg.
+**Transition image** and **Transition video** render locally without a key. To edit
+a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
+transition. Each edit uses one paid chat request.
 
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 

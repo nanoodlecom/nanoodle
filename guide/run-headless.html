@@ -417,6 +417,14 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <a href="https://github.com/nanoodlecom/nanoodle-rs#watch-a-fox-walk">Rust</a>.</p>
 
       <h2 id="what-runs-where">What runs where</h2>
+      <p><strong>Transition image</strong> and <strong>Transition video</strong> run locally in the JavaScript
+      (0.27.0+), Python (0.16.0+) and Rust (0.10.0+) executors. Install <code>ffmpeg</code> and <code>ffprobe</code>
+      with H.264 support. Transition image also needs Chrome or Chromium. For Python, install
+      <code>nanoodle[render3d]</code> and run <code>python -m playwright install chromium</code>.</p>
+      <p>The <a href="/examples/motion/transition-video.noodle-graph.json" download>five-second example</a>
+      runs locally without an API key. See the <a href="/guide/graph-format#transitions">effects and ports</a>.
+      In GitHub Actions, set the <a href="https://github.com/nanoodlecom/run-noodle-action">run-noodle-action</a>
+      input <code>nanoodle-version</code> to <code>0.27.0</code> for these steps.</p>
       <p>For sprite stacking, connect the 3D input’s <code>model</code> output to
       <strong>Slice 3D</strong>, then connect its <code>sheet</code> output to
       <strong>Sprite stack render</strong>. The site and all three executors can render a

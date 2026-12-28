@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-dd9bb342208b</id>
+    <title type="text">Switch image effects or blend two clips without rewiring. In Transition image, choose Particle morph or Ink transition under Effect. In Transition video, pick Crossfade or a wipe and set the overlap in seconds. Press Open workflow, then Run to try the five-second example.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-28-dd9bb342208b"/>
+    <updated>2026-12-28T00:00:00Z</updated>
+    <content type="html">Switch image effects or blend two clips without rewiring. In Transition image, choose Particle morph or Ink transition under Effect. In Transition video, pick Crossfade or a wipe and set the overlap in seconds. Press Open workflow, then Run to try the five-second example. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#g=H4sIAAAAAAAAA5WTQW_bMAyF_wrBsxYkTZthvq29buiwDbusOygyHXOWSUNS4hqB__sgJ2sSrNvak2GBfO_TE7nHHRYLg6IlRSy-75FLLJAlBUWDaegIC0zBSuTEKtzaDaHBRyyu5waHw6fHYnkzN1gx-TJisUeqKnIJC-xsSOw8tRq6Gg2W22CzEBa4RIOdt8PaugYLVHFZudeQCW4_3N9_RIO1-vx7NcdxNEe66Ejof3Sr1YS3eLv6Jx9Lc-p_CV_JgdyxwpEkCn-hrNi3z0HuuCQ9QL6b37wkQxc0xsqWdMm3ODOryXcnM6dtS5LQoNg2H3xJNiSoKdCl8ep6-Zxzosfs-ylQjPB5K5AUWtsQWKh4R28iOZUSppuACqSaI5S0Y0ezB3mQrzXBepsShcoPUGloI1jILzuD9_B0HVgHlk0EFrDgrZTR2Y4MpJoEWBoItCPrYz6A2AyT9l1tZUNw9ySSNGtzbtQAgTpvHU0tqVdgcdqybKDnQBF6TjV8m7hZum2Kuf2nssCg2wDaCzjPXZzhOP4w6Fmas7WoOMScahW0zTnlrTnblk5Dju3wwKPBpGdFx3G4rDmN9JTon9K_R_210leZf_wFHTr8p94DAAA&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-f0e4c366d99b</id>
     <title type="text">Two new video steps turn one picture into another. Press Open workflow, then Run: a butterfly scatters into sparks that spell a name, and ink turns one landscape into the next. Type your own name in Lettering, or add two of your pictures. Find Particle morph and Ink transition under Video.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-28-f0e4c366d99b"/>
