@@ -188,7 +188,11 @@ await test("text typed before the page has loaded is kept", async () => {
   await m.shown(() => m.page.click("#undo")); await eventually(() => m.field("in_0").inputValue(), "typed early"); await m.close();
 });
 await test("an exported app takes no inputs from the page around it", async () => {
-  const m = await open([saved("app_out", plain)]), html = await m.peek("bundle(APP_STATE.files)"), page = await m.page.context().newPage(); await page.goto(origin + "/none"); await page.setContent("<iframe id=f></iframe>");
+  const m = await open([saved("app_out", plain)]), html = await m.peek("bundle(APP_STATE.files)"), page = await m.page.context().newPage();
+  // Give the embedding page a real origin. Chrome can reject navigation to an empty 404.
+  const host = origin + "/export-host";
+  await page.route(host, route => route.fulfill({ contentType:"text/html", body:"<!doctype html><iframe id=f></iframe>" }));
+  await page.goto(host);
   await page.evaluate(h => { document.querySelector("#f").srcdoc = h; }, html); const box = page.frameLocator("#f").locator("#in_0"); await box.waitFor();
   await page.evaluate(() => document.querySelector("#f").contentWindow.postMessage({ type:"__inputs__", set:[{ nodeId:"n1", field:"text", value:"not yours" }] }, "*")); await page.waitForTimeout(300); assert.equal(await box.inputValue(), "a red fox"); await m.close();
 });
