@@ -88,6 +88,12 @@ function transitionPainter({ width, height, seconds, fps }, recipe, start, end) 
   };
 }
 
+// Match directorPlan's default for older workflows. An explicit null is invalid at run time.
+function directorTarget(node) {
+  const { target = "animate2d" } = node.fields || {};
+  return target;
+}
+
 export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
   // An optional source left blank doesn't replace the receiving card's own setting.
   const node = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -100,14 +106,14 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
     if (!ids.has(n.id) || !(isTransition(n.type) || ["motiondirector", "animate2d", "particles"].includes(n.type))) continue;
     try {
       const value = (port) => known(graph, n, port), raw = value("plan");
-      const target = n.type === "motiondirector" ? n.fields?.target ?? "animate2d" : n.type;
+      const target = n.type === "motiondirector" ? directorTarget(n) : n.type;
       for (const { from, to } of graph.links || []) {
         if (to.node !== n.id || !ids.has(from.node)) continue;
         const source = node.get(from.node);
         if (source?.type !== "motiondirector") continue;
         if (["word", "effect", "layout", "clip"].includes(to.port))
           throw new Error("Connect Motion director to Motion plan.");
-        if (to.port === "plan" && (source.fields?.target ?? "animate2d") !== target)
+        if (to.port === "plan" && directorTarget(source) !== target)
           throw new Error("Choose the matching animation in Motion director before running.");
       }
       if (n.type === "motiondirector") {

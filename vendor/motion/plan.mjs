@@ -47,7 +47,8 @@ const transitionDefaults = {
 };
 
 export function readTransitionPlan(type, value, fields = {}) {
-  if (!Object.hasOwn(transitionDefaults, type)) throw new Error("Choose Animate 2D, Particle morph or Ink transition.");
+  // Property lookup would coerce ["inktransition"] to a name that the director's prompt does not recognize.
+  if (typeof type !== "string" || !Object.hasOwn(transitionDefaults, type)) throw new Error("Choose Animate 2D, Particle morph or Ink transition.");
   const base = transitionDefaults[type];
   const raw = typeof value === "string" ? value.trim() : value;
   const input = raw == null || raw === "" ? {} : typeof raw === "string" ? json(raw, "The motion plan") : raw;
