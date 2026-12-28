@@ -1481,6 +1481,12 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body div[hidden]:has(> [data-f="path"], > [data-f="backdrop"], > [data-f="color"]){ display:none }
   .body [data-particle-settings][hidden]{ display:none }
   .body:has([data-plan-note]) .two:not(:has(> :not([hidden]))){ display:none }
+  .body [data-motion-preview]{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:.25rem; text-align:center; }
+  .body [data-motion-preview] .fhint:empty{ display:none; }
+  .body [data-motion-summary].fhint{ color:var(--ink); font-weight:600; }
+  .body [data-from-plan]{ text-transform:none; letter-spacing:normal; }
+  .body .two:has([data-from-plan]){ align-items:end; }
+  .body [data-motion-hint]{ overflow-wrap:anywhere; white-space:pre-line; }
   .body [data-play-particles]{ align-self:center; max-width:100%; position:relative; border-radius:.45rem; padding:0; border:0; background:none; cursor:pointer }
   .body [data-play-particles][hidden]{ display:none }
   .body .fhint:is([data-morph-action],[data-motion-hint]){ font-size:.75rem; line-height:1.4; color:var(--muted) }
@@ -10733,12 +10739,14 @@ function refreshMotionCard(n){
     return previewParticles(n);
   }
   const toggle = (name, hide)=>{ field(name).parentElement.hidden = hide; };
-  toggle("path", field("plan").disabled || !!field("plan").value.trim());
+  n.el.querySelector("[data-plan-note]").hidden = field("plan").disabled || !field("plan").value.trim();
   const active = motionParticlesActive(wiredFieldValue(n,"effect") ?? field("effect").value, wiredFieldValue(n,"plan") ?? field("plan").value);
   n.el.querySelectorAll("[data-particle-settings]").forEach(row=>row.hidden = !active);
   const backdrop = field("backdrop").value;
-  toggle("backdrop", wired("background"));
-  toggle("color", wired("background") || backdrop==="sea" || (backdrop==="auto" && (active || !wired("image"))));
+  const connected = port=>graph.links.some(l=>l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));
+  toggle("backdrop", connected("background"));
+  toggle("color", connected("background") || backdrop==="sea" || (backdrop==="auto" && (active || !connected("image"))));
+  return previewParticles(n);
 }
 // The nine places of an Overlay video. An exact position takes over from Place, so with both numbers set that control goes away.
 const OVERLAY_PLACES = [["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]];
@@ -12076,11 +12084,21 @@ const NODE_TYPES = {
     inputs:[{name:"image",type:"image",label:"cutout or sheet"},{name:"background",type:"image"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
     body:(n)=>`
+      <div data-motion-preview>
+        <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
+        <div class="fhint" data-motion-summary role="status"></div>
+        <div class="fhint" data-motion-hint role="status"></div>
+      </div>
       <div class="two">
-        <div><label>Path</label><select data-f="path">${optsHTML([["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], n.fields.path||"drift")}</select></div>
+        <div><label>Path</label><select data-f="path" aria-label="Path">${optsHTML([["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], String(n.fields.path||"drift").trim().toLowerCase())}</select></div>
         <div><label>Length (s)</label><input data-f="duration" type="number" min="1" max="30" step="0.5" value="${esc(n.fields.duration??5)}"/></div>
       </div>
-      <div><label>Motion plan</label><textarea data-f="plan" style="min-height:42px" placeholder='{"path":"orbit","trail":3}'>${esc(n.fields.plan && typeof n.fields.plan==="object" ? JSON.stringify(n.fields.plan) : n.fields.plan||"")}</textarea></div>
+      <div class="two">
+        <div><label>Size (%)</label><input data-f="size" type="number" min="1" max="100" step="any" aria-label="Size (%)" value="${esc(n.fields.size??42)}"/></div>
+        <div><label>Travel (%)</label><input data-f="travel" type="number" min="0" max="45" step="any" aria-label="Travel (%)" value="${esc(n.fields.travel??18)}"/></div>
+      </div>
+      <div><label>Motion plan</label><textarea data-f="plan" aria-label="Motion plan" style="min-height:42px" placeholder='{"path":"orbit","trail":3}'>${esc(n.fields.plan && typeof n.fields.plan==="object" ? JSON.stringify(n.fields.plan) : n.fields.plan||"")}</textarea></div>
+      <div class="fhint" data-plan-note hidden>A plan overrides matching settings. Clear it to use the controls.</div>
       <div><label>Sprite layout from Draw 2D</label><textarea data-f="layout" style="min-height:36px" placeholder="Only for a sprite sheet">${esc(n.fields.layout && typeof n.fields.layout==="object" ? JSON.stringify(n.fields.layout) : n.fields.layout||"")}</textarea></div>
       <div><label>Clip name</label><textarea data-f="clip" rows="1" style="min-height:30px" placeholder="First clip">${esc(n.fields.clip||"")}</textarea></div>
       <div class="two">
@@ -12091,8 +12109,10 @@ const NODE_TYPES = {
       ${particleFields(n)}
       <div class="fhint">Free on this device. Run it empty for a moon jelly. For a sprite, connect both sheet and layout from Draw 2D.</div>`,
     mount(n){
-      n.el.addEventListener("input", e=>{ if(/^(plan|backdrop|effect)$/.test(e.target.dataset?.f)) refreshMotionCard(n); });
-      refreshMotionCard(n);
+      const refresh = ()=>refreshMotionCard(n);
+      n.el.addEventListener("input", e=>{ if(e.target.dataset?.f && e.target.tagName!=="SELECT") refresh(); });
+      n.el.addEventListener("change", e=>{ if(e.target.tagName==="SELECT") refresh(); });
+      watchMediaPreview(n, ["image","background","plan","layout","clip","effect"], refresh);
     },
     run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
   },
@@ -31769,7 +31789,8 @@ $("signout").onclick = ()=> setKey(null);
     animate2d:{ main:"plan", fields:{
       effect:"plan (default, no particles unless the plan asks for them) | none | fireflies | current | stars | aurora | petals | galaxy | rain", density:"light | medium (default) | dense", cycles:"1 to 4 particle loops independent of plan.cycles", seed:"whole pattern seed 0 to 9999",
       path:"drift (default) | orbit | figure8 | bounce | still", duration:"1 to 30 seconds (default 5)", aspect:"16:9 (default) | 1:1 | 9:16",
-      plan:'optional path name or JSON overriding path, e.g. {"path":"orbit","size":35,"travel":22,"cycles":2,"trail":3,"effect":"fireflies"}',
+      size:"subject size, 1 to 100 percent of the shorter side (default 42)", travel:"0 to 45 percent of each frame dimension (default 18)",
+      plan:'optional path name or JSON overriding just the supplied controls, e.g. {"path":"orbit","size":35,"travel":22,"cycles":2,"trail":3,"effect":"fireflies"}',
       layout:"Draw 2D layout JSON, required for a sprite sheet", clip:"clip name, defaults to first",
       backdrop:"auto (default) | sea | solid, ignored for a wired background", color:"hex background color"
     }, note:"Free local silent MP4. With no image, animates a moon jelly. For a cutout wire image. To play a Draw 2D clip wire BOTH draw2d.sheet to image and draw2d.layout to layout. A separate image can feed background. For another sound use Soundtrack." },

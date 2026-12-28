@@ -27418,6 +27418,14 @@ window.NoodleApp = (function () {
   "Orbit":{es:"Órbita",fr:"Orbite",de:"Umlauf",pt:"Órbita",ja:"周回"},
   "Figure eight":{es:"En forma de ocho",fr:"En huit",de:"Acht",pt:"Em oito",ja:"8の字"},
   "Bounce":{es:"Rebotar",fr:"Rebond",de:"Hüpfen",pt:"Quicar",ja:"バウンド"},
+  "Custom path":{es:"Trayectoria personalizada",fr:"Trajectoire personnalisée",de:"Eigener Pfad",pt:"Trajetória personalizada",ja:"カスタム軌道"},
+  "Travel (%)":{es:"Desplazamiento (%)",fr:"Déplacement (%)",de:"Bewegungsradius (%)",pt:"Deslocamento (%)",ja:"移動幅 (%)"},
+  "Size {n}%":{es:"Tamaño {n} %",fr:"Taille {n} %",de:"Größe {n} %",pt:"Tamanho {n}%",ja:"大きさ {n}%"},
+  "Travel {n}%":{es:"Desplazamiento {n} %",fr:"Déplacement {n} %",de:"Bewegungsradius {n} %",pt:"Deslocamento {n}%",ja:"移動幅 {n}%"},
+  "Choose a local picture to preview.":{es:"Elige una imagen de tu dispositivo para ver la vista previa.",fr:"Choisissez une image de votre appareil pour voir l’aperçu.",de:"Wähle für die Vorschau ein Bild auf deinem Gerät.",pt:"Escolha uma imagem do dispositivo para ver a prévia.",ja:"プレビューするには端末の画像を選んでください。"},
+  "Run to see the result with the connected inputs.":{es:"Pulsa Ejecutar para ver el resultado con las entradas conectadas.",fr:"Cliquez sur Exécuter pour voir le résultat avec les entrées connectées.",de:"Klicke auf Ausführen, um das Ergebnis mit den verbundenen Eingaben zu sehen.",pt:"Clique em Executar para ver o resultado com as entradas conectadas.",ja:"接続された入力を使った結果を見るには、実行してください。"},
+  "Play preview":{es:"Reproducir vista previa",fr:"Lire l’aperçu",de:"Vorschau abspielen",pt:"Reproduzir prévia",ja:"プレビューを再生"},
+  "Stop preview":{es:"Detener vista previa",fr:"Arrêter l’aperçu",de:"Vorschau anhalten",pt:"Parar prévia",ja:"プレビューを停止"},
   "Stay in place":{es:"Sin desplazamiento",fr:"Sur place",de:"Am Ort bleiben",pt:"Ficar no lugar",ja:"その場で再生"},
   "Sea":{es:"Mar",fr:"Mer",de:"Meer",pt:"Mar",ja:"海"},
   "Solid":{es:"Color liso",fr:"Couleur unie",de:"Einfarbig",pt:"Cor sólida",ja:"単色"},
@@ -36112,7 +36120,9 @@ const PROMPT_CAPS = {
       { f:"color", label:"Background color", kind:"color", def:"#0a1320" },
       ...transitionSettings("6", "42") ],
     animate2d: [
-      { f:"path", label:"Path", kind:"select", options:[["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], def:"drift", unless:"plan", custom:f=>!String(f.plan||"").trim() },
+      { f:"path", label:"Path", kind:"select", options:[["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], def:"drift" },
+      { f:"size", label:"Size (%)", kind:"number", min:1, max:100, step:"any", def:"42" },
+      { f:"travel", label:"Travel (%)", kind:"number", min:0, max:45, step:"any", def:"18" },
       { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" },
       { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
       { f:"backdrop", label:"Background", kind:"select", options:[["auto","Auto"],["sea","Sea"],["solid","Solid"]], def:"auto", unless:"background" },
@@ -36159,6 +36169,18 @@ const PROMPT_CAPS = {
   function slicePresetValues(preset){
     return preset==="character" ? {slices:80,resolution:128,palette:0,outline:true} : {slices:48,resolution:48,palette:16,outline:true};
   }
+  // A Motion director always fills the whole plan. A Choice made only
+  // of path names already has its own path selector in the form.
+  function planOwnsControl(graph, n, name){
+    const wires = graph.links.filter(l=>l.to.node===n.id && l.to.port==="plan");
+    return wires.length && wires.every(l=>{
+      const source = graph.byId(l.from.node);
+      if(source?.type==="motiondirector") return true;
+      if(source?.type!=="choice" || name!=="path") return false;
+      const choices = String(source.fields.options || "").split("\n").map(s=>s.trim()).filter(Boolean);
+      return choices.length && choices.every(s=>/^(drift|orbit|figure8|bounce|still)$/i.test(s));
+    });
+  }
   function deriveSettings(graph){
     const out = [];
     for(const n of graph.nodes){
@@ -36172,6 +36194,7 @@ const PROMPT_CAPS = {
       });
       for(const s of specs){
         if(fixedEnd && s.f==="word") continue;
+        if(n.type==="animate2d" && /^(path|size|travel)$/.test(s.f) && planOwnsControl(graph, n, s.f)) continue;
         if(n.type==="decide" && n.fields.branch===true && /^(mode|options|levels|gate)$/.test(s.f)) continue;
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (s.unless && s.unless.split(" ").includes(l.to.port))))) continue;
@@ -37616,6 +37639,7 @@ const PROMPT_CAPS = {
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
     if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
+    if(it.node.type==="animate2d" && it.field==="path") cur = String(cur).trim().toLowerCase();
     if(it.field==="effect" && (it.node.type==="particles" || it.node.type==="animate2d") && typeof cur==="string"){
       const value = cur.trim().toLowerCase();
       cur = it.options.find(([id,label])=>id===value || label.toLowerCase()===value)?.[0] ?? cur;
@@ -37733,6 +37757,53 @@ const PROMPT_CAPS = {
     var body = esc(text).replace(/\n/g, "<br>");
     return '<div class="app-note" style="border-color:'+hex+'">'
          + '<div class="app-note-b" style="color:'+hex+';font-weight:'+weight+';font-size:'+size+'px">'+body+'</div></div>';
+  }
+  // Read only direct, local form inputs. A generated value belongs to a
+  // separate run, so don't show the fallback hidden under its wire.
+  function mountMotionPreview(root){
+    const { links, byId } = STATE.graph, n = byId(root.dataset.motionPreview);
+    const pictures = n.type==="particles" ? ["background"] : n.type==="animate2d" ? ["image","background"] : ["image","image2"];
+    const texts = n.type==="particles" ? ["effect"] : n.type==="animate2d" ? ["plan","layout","clip","effect"]
+      : n.type==="particlemorph" ? ["plan","word"] : ["plan"];
+    const controls = {};
+    STATE.settings.forEach((it, i)=>{ if(it.node===n) controls[it.field] = document.getElementById("set_"+i); });
+    const panel = root.closest("details.opt"), field = name=>controls[name];
+    async function update(){
+      if(!panel.open){
+        root.querySelector("[data-playing]")?.click();
+        return;
+      }
+      let motion;
+      try{ motion = await loadMotion(); }
+      catch(e){
+        root.querySelector("[data-motion-hint]").textContent = t(e.message);
+        return;
+      }
+      if(!root.isConnected || !panel.open) return;
+      const inp = {};
+      let hint = "", planPending = false;
+      for(const port of pictures){
+        const {status, src, source} = playerPreviewInput(n, port);
+        if(status==="ready") inp[port] = src;
+        else if(status!=="empty") hint ||= t(source?.type==="upload" ? "Choose a local picture to preview." : "Run to see the result with the connected inputs.");
+      }
+      for(const port of texts){
+        if(port==="word" && (inp.image2 || (n.fields.mode || "morph")!=="morph")) continue;
+        const {status, source} = playerPreviewInput(n, port);
+        if(status==="empty") continue;
+        if(source && (source.type==="text" || source.type==="choice") && !links.some(l=>l.to.node===source.id)){
+          inp[port] = source.type==="text" ? source.fields.text ?? "" : wiredFieldValuePlay(n, port);
+        }else{
+          if(port==="plan") planPending = true;
+          hint ||= t("Run to see the result with the connected inputs.");
+        }
+      }
+      const picture = (_, src)=>fullPicture(src);
+      const invalid = field("mode")?.getAttribute("aria-invalid")==="true";
+      return motion.showMotionPreview(n, inp, { root, field, t, picture, planPending, invalid, hint:invalid ? "" : hint });
+    }
+    panel.addEventListener("toggle", update);
+    watchPlayerPreview(n, pictures.concat(texts), update);
   }
   function sliceOutputHtml(group){
     const clip = group.find(e=>e.ns==="set" && e.it.field==="clip");
@@ -37855,6 +37926,9 @@ const PROMPT_CAPS = {
         const g = byNode.get(n.id); if(!g) continue;
         const h = g[0].it;
         groups += '<div class="setgroup"><div class="setgroup-h">'+(h.em?stepSymbol(n)+' ':'')+esc(h.title||"step")+'</div>'
+                + (/^(animate2d|particles|particlemorph|inktransition)$/.test(n.type)
+                  ? '<div data-motion-preview="'+esc(n.id)+'"><button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>'
+                    + '<div data-motion-summary role="status"></div><div data-motion-hint role="status"></div></div>' : "")
                 + (n.type==="slice-3d" ? sliceOutputHtml(g) : g.map(e=>fieldHtml(e.it,e.idx,e.ns,true)).join(""))
                 + (n.type==="vframes" ? '<p class="muted">'+esc(t("Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds."))+'</p>' : "")
                 + '</div>';
@@ -37939,11 +38013,12 @@ const PROMPT_CAPS = {
               if(control){ if(control.type==="checkbox") control.checked=value; else control.value=value; }
             });
           }
-          if(el.dataset.auto || it.field==="size" && !_catCache.image) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
+          const sizeOption = it.field==="size" && it.node.type!=="animate2d";
+          if(el.dataset.auto || sizeOption && !_catCache.image) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
           if(el.value!=="match_source") it.node.fields[it.field] = el.value;
           checkDirty(); refreshRunCost(); refreshWhenRows();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
-          if(it.field==="size") fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
+          if(sizeOption) fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
         };
         el.addEventListener("input", sync);
         if(el.tagName==="SELECT") el.addEventListener("change", sync);
@@ -37951,6 +38026,7 @@ const PROMPT_CAPS = {
     });
     box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
+    box.querySelectorAll("[data-motion-preview]").forEach(mountMotionPreview);
     box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
     fillDimLists();   // rewrite size/resolution/aspect/duration options from each model's live catalog
@@ -40345,6 +40421,15 @@ const RUNTIME_WIDGET_CSS =
 [data-motion-preview] [data-play-particles][data-pair][data-playing] :is([data-morph-end],small){ visibility:hidden }
 [data-motion-preview] [data-play-particles][data-pair][data-playing] [data-particle-preview]{ position:absolute; inset:0; margin:auto; max-height:100% }
 .setgroup-h{ font-size:.78rem; font-weight:600; color:var(--dim); }
+[data-motion-preview]{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:.35rem; text-align:center; font-size:.85rem; overflow-wrap:anywhere; }
+[data-motion-preview] [data-motion-summary]:empty, [data-motion-preview] [data-motion-hint]:empty{ display:none; }
+[data-motion-preview] [data-motion-hint]{ color:var(--dim); }
+[data-motion-preview] [data-play-particles]{ position:relative; max-width:100%; padding:0; border:none; border-radius:.45rem; background:none; cursor:pointer; }
+[data-motion-preview] [data-particle-preview]{ display:block; max-width:100%; max-height:190px; border-radius:inherit; }
+[data-motion-preview] [data-play-particles] span{ position:absolute; left:.5rem; bottom:.5rem; width:32px; height:32px; display:grid; place-items:center; background:#080b13db; color:white; border:1px solid #ffffff9e; border-radius:50%; }
+[data-motion-preview] [data-play-particles] span::before{ content:"▶"; font-size:.9rem; }
+[data-motion-preview] [data-play-particles][data-playing] span::before{ content:"■"; }
+[data-motion-preview] [data-play-particles]:is(:hover,:focus-visible) span{ outline:2px solid var(--accent); }
 .modelpick{ position:relative; }
 .modelmenu{ position:absolute; left:0; right:0; top:100%; z-index:30; margin-top:.25rem;
   max-height:240px; overflow:auto; background:var(--panel); border:1px solid var(--line);
@@ -40889,7 +40974,7 @@ function packFilm(film, card, files){
 async function loadMotionPack(){
   const parts = await Promise.all(["plan","director","sea","meadow","current","stars","aurora","petals","galaxy","rain","particles","butterfly","morph","ink","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
   const plain = source=>source.replace(/^import .+;$/gm, "").replace(/^export \{.+;$/gm, "").replace(/^export /gm, "");
-  return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion };\n})();";
+  return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion, showMotionPreview };\n})();";
 }
 function packRotoscopePlayer(graph, { preview=false }={}){
   const nodes = graph?.nodes || [];

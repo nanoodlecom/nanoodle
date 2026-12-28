@@ -14,13 +14,21 @@ function json(text, what) {
 }
 
 // A Choice can supply just a path. An LLM can supply a subset of the fields.
-export function readPlan(value) {
+export function resolvePlan(value, fields = {}) {
   const raw = typeof value === "string" ? value.trim() : "", key = raw.toLowerCase();
   if (value != null && typeof value !== "string" && !record(value)) throw new Error("Use a motion plan or a path name.");
   const input = record(value) ? value : !raw ? {} : paths.includes(key) ? { path: key } : json(raw, "The motion plan");
   if (!record(input) || Object.keys(input).some((k) => !Object.hasOwn(defaults, k)))
     throw new Error("Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.");
+  // Only these controls supply motion defaults. In particular, fields.cycles
+  // is the particle loop count and fields.effect can turn off a plan's effect.
   const plan = { ...defaults, points: [], ...input };
+  for (const key of ["path", "size", "travel"]) {
+    const v = fields[key];
+    if (Object.hasOwn(input, key) || v == null || v === "") continue;
+    if (key === "path") plan.path = typeof v === "string" ? v.trim().toLowerCase() || defaults.path : v;
+    else plan[key] = typeof v === "string" && v.trim() ? Number(v) : v;
+  }
   if (!paths.includes(plan.path)) throw new Error("Choose drift, orbit, figure8, bounce, still or custom.");
   if (plan.effect !== "none" && (typeof plan.effect !== "string" || !Object.hasOwn(particleScenes, plan.effect)))
     throw new Error("Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.");
@@ -36,7 +44,11 @@ export function readPlan(value) {
     !Array.isArray(a) || a.length !== 3 || !inRange(a[0], 0, 100) || a[0] === 100 ||
     (i ? a[0] <= p[i - 1][0] : a[0] !== 0) || !inRange(a[1], 0, 100) || !inRange(a[2], 0, 100))))
     throw new Error("Use 2 to 16 [time %, x %, y %] points. Start at 0 and increase time to less than 100. The last part returns to the start.");
-  return plan;
+  return { plan, overrides: Object.keys(input) };
+}
+
+export function readPlan(value, fields) {
+  return resolvePlan(value, fields).plan;
 }
 
 // A transition plan controls the movement only. Art and text stay on their

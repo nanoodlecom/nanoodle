@@ -135,6 +135,67 @@ async function inspect(video, sprite, particles, transition) {
     "the sprite orbited right, down, left, up");
 }
 
+// The red sprite starts at (70%,50%) on this orbit. Both the smaller size
+// control and the other sprite row must stay out of the preview.
+async function checkAnimateControls(page, url, art) {
+  const source = { id:"sprite",type:"upload",x:0,y:0,fields:{} };
+  const settings = { ...film, fields:{ ...film.fields, path:"orbit", size:"37", travel:"20", layout, clip:"blink" } };
+  const graph = { v:1,nodes:[source,settings],links:[into("sprite","image","image")] };
+  const partial = '{"size":65}', alternate = '{"path":"bounce"}';
+  const checkFrame = async root => {
+    const view = root.locator("[data-motion-preview]");
+    await view.locator("[data-motion-summary]").filter({hasText:"Orbit · Size 65% · Travel 20%"}).waitFor();
+    const play = view.getByRole("button",{name:"Play preview"});
+    await play.waitFor();
+    const [x, y, width, plays, stopped] = await play.evaluate(button=>{
+      const canvas = button.querySelector("canvas"), w = canvas.width, h = canvas.height;
+      const data = canvas.getContext("2d").getImageData(0,0,w,h).data;
+      let left=w, top=h, right=0, bottom=0;
+      for(let i=0; i<data.length; i+=4) if(data[i]>220 && data[i+1]<10 && data[i+2]<10){
+        const x=i/4%w, y=Math.floor(i/4/w);
+        left=Math.min(x,left); top=Math.min(y,top); right=Math.max(x,right); bottom=Math.max(y,bottom);
+      }
+      button.click();
+      const running = button.getAttribute("aria-label");
+      button.click();
+      return [(left+right+1)/2/w,(top+bottom+1)/2/h,(right-left+1)/h,running,button.getAttribute("aria-label")];
+    });
+    assert.ok(Math.abs(x-.7)<.01 && Math.abs(y-.5)<.01, "partial plan kept the orbit");
+    assert.ok(Math.abs(width-.65*32/48)<.035, "the 65% size is visible");
+    assert.deepEqual([plays,stopped], ["Stop preview","Play preview"]);
+  };
+  await page.goto(url("/?product=off&na=0",graph));
+  const card = page.locator('.node[data-id="film"]'), field = name=>card.locator('[data-f="'+name+'"]');
+  await page.locator('.node[data-id="sprite"] [data-upfile]').setInputFiles(art);
+  await field("plan").fill(partial);
+  await checkFrame(card);
+  assert.ok(await field("path").isEnabled() && await field("size").isDisabled());
+  assert.equal(await field("size").inputValue(),"65");
+  await field("plan").fill(alternate);
+  await card.locator("[data-motion-summary]").filter({hasText:"Bounce · Size 37%"}).waitFor();
+  assert.equal(await field("path").inputValue(),"bounce");
+  assert.ok(await field("path").isDisabled() && await field("size").isEnabled());
+  assert.equal(await page.evaluate(()=>byId("film").fields.path),"orbit");
+  await field("plan").fill("{");
+  await card.locator("[data-motion-hint]").filter({hasText:"valid JSON"}).waitFor();
+  assert.ok(await card.locator("[data-play-particles]").isHidden());
+  await field("plan").fill("");
+  await field("travel").fill("0");
+  await card.locator("[data-motion-summary]").filter({hasText:"Orbit · Size 37% · Travel 0%"}).waitFor();
+
+  graph.nodes.push({id:"choice",type:"choice",x:0,y:450,fields:{options:partial+"\n"+alternate}});
+  graph.links.push(into("choice","text","plan"));
+  await page.goto(url("/play",graph));
+  const app = page.frameLocator("#appframe");
+  await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
+  await app.locator("#app-inputs details.opt > summary").click();
+  await checkFrame(app);
+  await app.locator('select[data-ns="in"]').selectOption(alternate);
+  await app.locator("[data-motion-summary]").filter({hasText:"Bounce · Size 37%"}).waitFor();
+  await app.locator('select[data-ns="in"]').selectOption(partial);
+  await checkFrame(app);
+}
+
 // Sample the real painters before video compression. Each loop must be
 // repeatable out of order, including the transparent layer over a photo.
 async function particleFrames(page) {
@@ -406,6 +467,7 @@ async function journey(paid, particles = false, transition) {
   };
   try {
     const page = await context.newPage(), art = await sheet(page);
+    if(!paid && !particles && !transition) await checkAnimateControls(page, url, art);
     if (transition === "particle-morph") {
       await connectedArtwork(page,url);
       const plans = ['{"scatter":20}', '{"hold":8}'];
@@ -599,6 +661,12 @@ async function journey(paid, particles = false, transition) {
     }
 
     const runApp = async (app, reason) => {
+      if(!paid){
+        const menu = app.locator("#app-inputs details.opt > summary");
+        await menu.click();
+        await app.locator('[data-motion-preview="film"]').getByRole("button",{name:"Play preview"}).waitFor();
+        await menu.click();
+      }
       if (paid) await app.locator('#app-inputs input[type="file"]').first().setInputFiles(art);
       await app.locator("#app-run").click();
       if (reason) {
