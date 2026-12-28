@@ -230,6 +230,11 @@ JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
 A shortcut such as `#library=humanize-comment` opens the public example in
 the browser. Choose **Share workflow** for a link that includes your edits.
 
+Try the [motion examples](examples/motion/README.md) with Chromium and FFmpeg.
+**Particle morph** and **Ink transition** render locally without a key. To edit
+a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
+transition. Each edit uses one paid chat request.
+
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 
 ## Ecosystem

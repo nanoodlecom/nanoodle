@@ -2,7 +2,7 @@
 
 Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge.
 
-You can also run the **Moon jelly**, **Particle backdrop** and **Direct a sprite** files from the command line with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.25+, Python 0.15+ or Rust 0.9+. **Particle morph** and **Ink transition** still require the browser.
+All five files also run locally with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.26.0+, Python 0.15.0+, Rust 0.9.0+ or the local MCP server 0.12.0+ over stdio. With MCP 0.12.0 in hosted mode, use **Motion director** to edit the plan and render the video locally.
 
 | Workflow | First change | What to check |
 | --- | --- | --- |
@@ -13,6 +13,18 @@ You can also run the **Moon jelly**, **Particle backdrop** and **Direct a sprite
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
 
 Direct a sprite makes one chat request to draw the sprite with improvements set to zero, and one to edit the flight path. Either model can return an unusable result. Motion director never pays for a repair. To keep iterating locally, save the sprite sheet and layout, use an Image input for the sheet, paste the layout and motion plan into Animate 2D, and remove the model steps.
+
+## Run a transition locally
+
+Download [Particle morph](particle-morph.noodle-graph.json) and run one of these commands in the download folder. The eight-second MP4 in `morph` shows the butterfly turning into the word “Luna” and back. This needs no API key.
+
+| Installed CLI | Command |
+| --- | --- |
+| JavaScript | `nanoodle run particle-morph.noodle-graph.json --out ./morph` |
+| Python | `nanoodle-py run particle-morph.noodle-graph.json --out ./morph` |
+| Rust | `nanoodle-rs run particle-morph.noodle-graph.json --out ./morph` |
+
+To try [Ink transition](ink-transition.noodle-graph.json), substitute `ink-transition.noodle-graph.json` for the filename. With local MCP, pass either downloaded JSON object as `graph` to `run_noodle` and open the saved MP4 path it returns.
 
 ## Make a backdrop
 
@@ -51,14 +63,24 @@ To change just a few settings, paste JSON into **Motion plan** or connect a **Te
 
 Both plans accept `duration` (1–30 seconds), `playback` (`loop` or `once`), `hold` (0–40 percent of each pass at each end) and `seed` (a whole number from 0 to 9999). **Particle morph** accepts `scatter` and **Ink transition** accepts `detail`, both 0–150 percent. Ink also takes `direction` (`right`, `left`, `up`, `down` or `center`).
 
-For a change in words, add **Motion director**, pick the receiving step under **Direct this step** and wire `text → plan`. Try “Spread from the center, take six seconds and stay on the second picture.” The director sends the direction and starting plan to a chat model once and returns a complete plan. Supply any settings you want to keep in **Starting plan**. The pictures and end word stay on their own wires. Copy the result into **Motion plan** and remove the director to reuse it without another request.
+## Direct a motion plan
+
+Add **Motion director**, choose **Direct this step** and connect its `text` output to the receiving step’s `plan` input. In saved graphs, set `fields.target` on `motiondirector` to match that step.
+
+| Receiving step | `target` | Example direction |
+| --- | --- | --- |
+| Animate 2D | `animate2d` (default) | Fly in a figure eight through fireflies and leave two afterimages. |
+| Particle morph | `particlemorph` | Keep the sparks close and hold the word for longer. |
+| Ink transition | `inktransition` | Spread from the center, take six seconds and stay on the second picture. |
+
+Supply settings you want to keep in **Starting plan**. Motion director sends the direction and starting plan in one paid chat request. Patchling applies the edit locally and the director checks the complete plan. The pictures and end word stay on their own wires. Copy the result into **Motion plan** and remove the director to reuse it without another request.
 
 ## Connect the steps
 
 - **Animate 2D**, **Particle backdrop**, **Particle morph** and **Ink transition** produce a silent MP4 at 24 frames per second, 1–30 seconds long. Use **Soundtrack** for audio or **Video lettering** to put a title on the result. Change the shape to landscape, portrait or square.
 - **Draw 2D** supplies two wires. Connect `sheet → image` and `layout → layout`. Set **Clip name** to a name in the layout or leave it blank for the first clip. A clip marked `loop: false` holds its last frame. Match the movie length to a whole number of clip cycles for a seamless loop.
 - For a **single cutout**, connect the picture to `image` and leave the layout and clip blank. Transparent PNGs work well. A picture on `background` fills the frame and is cropped at the edges.
-- **Motion director** sends the written direction and the starting plan to your chosen chat model. Patchling applies its edit locally. Connect `text → plan` to move a subject, or connect to a second director's starting plan for another edit. The renderer accepts data only. It never executes model code.
+- To edit a plan again, connect **Motion director** to a second director’s starting plan. Choose the same target on both. Each edit uses one chat request. The renderer accepts data only. It never executes model code.
 - In **Animate 2D**, a **Choice**, **Text** or ordinary **LLM** step can feed `plan` directly. Use one preset name or a JSON object. A supplied plan replaces the Path menu. Unspecified properties use the defaults below.
 
 ## Write a motion plan

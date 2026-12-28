@@ -21,6 +21,7 @@ Choose where you want the workflow to run. Local edits such as trimming audio or
 - [Install your own MCP server](https://github.com/nanoodlecom/nanoodle-mcp): point `nanoodle-mcp --graphs` at a folder of saved graphs. Each graph becomes one typed tool; local stdio uses your NanoGPT key or Nano wallet. On self-hosted HTTP, the operator controls access, funding and retention.
 
 ## Examples
+- [Motion workflows](https://github.com/nanoodlecom/nanoodle/tree/main/examples/motion) include two local transitions, `particlemorph` and `inktransition`. Render with Chromium and FFmpeg in a CLI or local MCP. For a paid plan edit, set `motiondirector`’s `target` to `animate2d`, `particlemorph` or `inktransition` and connect `text` to `plan`.
 - [No-key test graph](https://nanoodle.com/guide/greeting.json) joins two text inputs. Save as `greeting.json` and run `npx nanoodle run greeting.json` or `python -m nanoodle run greeting.json`. Expect `Hello, world!`.
 - [Three-step greeting](https://nanoodle.com/guide/graph-format#greeting) shows how to change the second word in the editor and check the punctuation.
 - [Spot a missing line](https://nanoodle.com/guide/check-a-drawing) reconstructs two reported mistakes. Trace three trips on a [route map](https://nanoodle.com/guide/check-a-drawing#map) and remove a connection from a [search tree](https://nanoodle.com/guide/check-a-drawing#tree). Both exercises work without JavaScript or model calls.
