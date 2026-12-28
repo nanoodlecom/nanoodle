@@ -856,7 +856,7 @@ I18N.ja = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"この案は複数のカードに当てはまります: {cards}。変更したいカードの名前を書いてみてください。",
   "The workflow changed while editing. Your current changes were kept.":"編集中にワークフローが変更されました。現在の変更はそのまま残しています。",
   "Delete selection":"選択を削除",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster":"写真 カメラ 質感 模様 素材 材質 レンガ 木 石 タイル リンク スタジオ 照明 表面 法線 マップ 粗さ ポスター",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster markup mark up annotate screenshot callout arrow":"写真 カメラ 質感 模様 素材 材質 レンガ 木 石 タイル リンク スタジオ 照明 表面 法線 マップ 粗さ ポスター 書き込む 書き込み 注釈 スクリーンショット スクショ 矢印 マーク",
   "Language":"言語",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"nanoodle自身の短縮サービス — とても長いリンクにも対応（ワークフローのリンクは大きくなりがちです）",
   "this model can’t hear audio — pick an audio-input model":"このモデルは音声を聞けません — 音声入力対応のモデルを選んでください",

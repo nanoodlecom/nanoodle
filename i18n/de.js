@@ -856,7 +856,7 @@ I18N.de = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"Der Plan passt zu mehreren Karten: {cards}. Nenne am besten die Karte, die du meinst.",
   "The workflow changed while editing. Your current changes were kept.":"Der Arbeitsablauf wurde während der Bearbeitung geändert. Deine aktuellen Änderungen wurden beibehalten.",
   "Delete selection":"Auswahl löschen",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster":"foto kamera textur muster material ziegel holz stein fliesen link studio licht oberfläche normalenkarte rauheit plakat",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster markup mark up annotate screenshot callout arrow":"foto kamera textur muster material ziegel holz stein fliesen link studio licht oberfläche normalenkarte rauheit plakat markieren anmerkung bildschirmfoto screenshot hinweis pfeil",
   "Language":"Sprache",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"nanoodles eigener Kürzungsdienst — verarbeitet sehr lange Links (Workflow-Links können groß werden)",
   "this model can’t hear audio — pick an audio-input model":"dieses Modell kann kein Audio hören — wähle ein Modell mit Audio-Eingang",

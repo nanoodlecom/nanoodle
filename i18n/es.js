@@ -856,7 +856,7 @@ I18N.es = {
   "The plan fits more than one card: {cards}. Try naming the one you mean.":"El plan encaja con más de una tarjeta: {cards}. Prueba a nombrar la que quieres cambiar.",
   "The workflow changed while editing. Your current changes were kept.":"El flujo de trabajo cambió durante la edición. Se conservaron tus cambios actuales.",
   "Delete selection":"Eliminar la selección",
-  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster":"foto cámara textura patrón material ladrillo madera piedra azulejo enlace estudio iluminación superficie mapa normales rugosidad cartel",
+  "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster markup mark up annotate screenshot callout arrow":"foto cámara textura patrón material ladrillo madera piedra azulejo enlace estudio iluminación superficie mapa normales rugosidad cartel anotar marcar anotación captura de pantalla flecha señal",
   "Language":"Idioma",
   "nanoodle’s own first-party shortener — handles very long links (workflow links can get big)":"El acortador propio de nanoodle — admite enlaces muy largos (los enlaces de flujo pueden crecer mucho)",
   "this model can’t hear audio — pick an audio-input model":"este modelo no puede oír audio — elige un modelo con entrada de audio",

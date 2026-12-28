@@ -4,11 +4,26 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { inAllLanguages } from "./lib/editor-i18n.mjs";
+import { inAllLanguages, langMaps } from "./lib/editor-i18n.mjs";
+import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 import { Dense } from "../vendor/studio/core/reader.mjs";
 import { callout, rng } from "../vendor/studio/gestures/paths.mjs";
 import { place, outside, resolveMark, straight, warnings } from "../vendor/studio/markup/placement.mjs";
 import { target, restore, ready, prompt, limit, noteLength } from "../vendor/studio/markup/notes.mjs";
+
+// Add node uses the full keyword string as a translation key. Keep the
+// original texture searches working when adding terms for Mark up.
+const [,desc,kw] = editorSource.match(/title:"Image input", desc:"([^"]+)"[^\n]*\n\s*kw:"([^"]+)"/);
+const upload = { title:"Image input", desc, kw };
+for (const [lang,screen,brick] of [
+  ["en","screenshot","brick"], ["de","bildschirmfoto","ziegel"], ["es","captura de pantalla","ladrillo"],
+  ["fr","capture d’écran","brique"], ["pt","captura de tela","tijolo"], ["ja","スクリーンショット","レンガ"]
+]) {
+  const lookup = key => langMaps[lang]?.get(key);
+  const { addMatchRank } = editorVM(["addMatchRank"],{ LANG:lang, i18nLookup:lookup });
+  for (const term of [lookup("Mark up") || "Mark up",screen,brick])
+    assert.ok(addMatchRank(upload,term.toLowerCase()) >= 0,lang+" · Image input missing for "+term);
+}
 
 const models = {};
 for (const [name,bytes,digest] of [
