@@ -27321,11 +27321,15 @@ window.NoodleApp = (function () {
   "Hold each end (%)":{es:"Pausa en cada extremo (%)",fr:"Pause à chaque extrémité (%)",de:"Pause je Ende (%)",pt:"Pausa em cada ponta (%)",ja:"両端の停止時間（%）"},
   "Night sky":{es:"Cielo nocturno",fr:"Ciel nocturne",de:"Nachthimmel",pt:"Céu noturno",ja:"夜空"},
   "Picture fit":{es:"Ajuste de imagen",fr:"Cadrage",de:"Bildeinpassung",pt:"Ajuste da imagem",ja:"画像の配置"},
+  "Auto-fit both":{es:"Ajustar ambas",fr:"Ajuster les deux",de:"Beide einpassen",pt:"Ajustar ambas",ja:"両方を自動調整"},
+  "Original":{es:"Original",fr:"Original",de:"Original",pt:"Original",ja:"元の配置"},
+  "Choose Auto-fit both or Original.":{es:"Elige «Ajustar ambas» u «Original».",fr:"Choisissez « Ajuster les deux » ou « Original ».",de:"Wähle „Beide einpassen“ oder „Original“.",pt:"Escolha “Ajustar ambas” ou “Original”.",ja:"「両方を自動調整」か「元の配置」を選んでください。"},
   "Fill frame":{es:"Llenar el encuadre",fr:"Remplir le cadre",de:"Rahmen füllen",pt:"Preencher o quadro",ja:"画面を埋める"},
   "Fit picture":{es:"Ajustar imagen",fr:"Voir l’image entière",de:"Ganzes Bild",pt:"Ajustar imagem",ja:"画像全体を表示"},
   "Choose Fill frame or Fit picture.":{es:"Elige «Llenar el encuadre» o «Ajustar imagen».",fr:"Choisissez « Remplir le cadre » ou « Voir l’image entière ».",de:"Wähle „Rahmen füllen“ oder „Ganzes Bild“.",pt:"Escolha “Preencher o quadro” ou “Ajustar imagem”.",ja:"「画面を埋める」か「画像全体を表示」を選んでください。"},
   "Choose Morph, Scatter or Gather.":{es:"Elige «Transformar», «Dispersar» o «Reunir».",fr:"Choisissez « Transformer », « Disperser » ou « Rassembler ».",de:"Wähle „Verwandeln“, „Verstreuen“ oder „Sammeln“.",pt:"Escolha “Transformar”, “Dispersar” ou “Reunir”.",ja:"「変形」「散らす」「集める」のいずれかを選んでください。"},
   "Only Morph uses an end image. Choose Morph or disconnect that picture.":{es:"Solo «Transformar» usa una imagen final. Elige esa opción o desconecta la imagen final.",fr:"Seul le mode « Transformer » utilise une image finale. Choisissez ce mode ou débranchez cette image.",de:"Nur „Verwandeln“ verwendet ein Zielbild. Wähle „Verwandeln“ oder trenne die Verbindung zum Zielbild.",pt:"Só “Transformar” usa uma imagem final. Escolha essa opção ou desconecte a imagem final.",ja:"最後の画像を使えるのは「変形」のみです。「変形」を選ぶか、最後の画像の接続を外してください。"},
+  "Scatter and Gather use only the start image. To use an end image, choose Morph.":{es:"«Dispersar» y «Reunir» solo usan la imagen inicial. Para usar una imagen final, elige «Transformar».",fr:"« Disperser » et « Rassembler » utilisent uniquement l’image de départ. Pour utiliser une image finale, choisissez « Transformer ».",de:"„Verstreuen“ und „Sammeln“ verwenden nur das Startbild. Wähle „Verwandeln“, um ein Zielbild zu verwenden.",pt:"“Dispersar” e “Reunir” usam apenas a imagem inicial. Para usar uma imagem final, escolha “Transformar”.",ja:"「散らす」と「集める」は最初の画像だけを使います。最後の画像を使うには「変形」を選んでください。"},
   "Use one line of up to 64 characters for the end word.":{es:"Escribe la palabra final en una sola línea de hasta 64 caracteres.",fr:"Saisissez le mot final sur une seule ligne de 64 caractères maximum.",de:"Gib das Zielwort in einer Zeile mit höchstens 64 Zeichen ein.",pt:"Digite a palavra final em uma só linha de até 64 caracteres.",ja:"最後の言葉は64文字以内で1行に収めてください。"},
   "Choose Night sky or Solid.":{es:"Elige «Cielo nocturno» o «Color liso».",fr:"Choisissez « Ciel nocturne » ou « Couleur unie ».",de:"Wähle „Nachthimmel“ oder „Einfarbig“.",pt:"Escolha “Céu noturno” ou “Cor sólida”.",ja:"「夜空」か「単色」を選んでください。"},
   "Connect Motion director to Motion plan.":{es:"Conecta Dirección de movimiento a Plan de movimiento.",fr:"Reliez Direction du mouvement à Plan de mouvement.",de:"Verbinde Bewegungsregie mit Bewegungsplan.",pt:"Conecte Direção de movimento a Plano de movimento.",ja:"「モーション演出」を「モーションプラン」に接続してください。"},
@@ -27414,6 +27418,15 @@ window.NoodleApp = (function () {
   "Orbit":{es:"Órbita",fr:"Orbite",de:"Umlauf",pt:"Órbita",ja:"周回"},
   "Figure eight":{es:"En forma de ocho",fr:"En huit",de:"Acht",pt:"Em oito",ja:"8の字"},
   "Bounce":{es:"Rebotar",fr:"Rebond",de:"Hüpfen",pt:"Quicar",ja:"バウンド"},
+  "Custom path":{es:"Trayectoria personalizada",fr:"Trajectoire personnalisée",de:"Eigener Pfad",pt:"Trajetória personalizada",ja:"カスタム軌道"},
+  "Travel (%)":{es:"Desplazamiento (%)",fr:"Déplacement (%)",de:"Bewegungsradius (%)",pt:"Deslocamento (%)",ja:"移動幅 (%)"},
+  "Size {n}%":{es:"Tamaño {n} %",fr:"Taille {n} %",de:"Größe {n} %",pt:"Tamanho {n}%",ja:"大きさ {n}%"},
+  "Travel {n}%":{es:"Desplazamiento {n} %",fr:"Déplacement {n} %",de:"Bewegungsradius {n} %",pt:"Deslocamento {n}%",ja:"移動幅 {n}%"},
+  "Choose a local picture to preview.":{es:"Elige una imagen de tu dispositivo para ver la vista previa.",fr:"Choisissez une image de votre appareil pour voir l’aperçu.",de:"Wähle für die Vorschau ein Bild auf deinem Gerät.",pt:"Escolha uma imagem do dispositivo para ver a prévia.",ja:"プレビューするには端末の画像を選んでください。"},
+  "Run the app to use the result from “{name}”.":{es:"Ejecuta la app para usar el resultado de «{name}».",fr:"Exécutez l’application pour utiliser le résultat de « {name} ».",de:"Führe die App aus, um das Ergebnis von „{name}“ zu verwenden.",pt:"Execute o app para usar o resultado de “{name}”.",ja:"「{name}」の結果を使うにはアプリを実行してください。"},
+  "Run to see the result with the connected inputs.":{es:"Pulsa Ejecutar para ver el resultado con las entradas conectadas.",fr:"Cliquez sur Exécuter pour voir le résultat avec les entrées connectées.",de:"Klicke auf Ausführen, um das Ergebnis mit den verbundenen Eingaben zu sehen.",pt:"Clique em Executar para ver o resultado com as entradas conectadas.",ja:"接続された入力を使った結果を見るには、実行してください。"},
+  "Play preview":{es:"Reproducir vista previa",fr:"Lire l’aperçu",de:"Vorschau abspielen",pt:"Reproduzir prévia",ja:"プレビューを再生"},
+  "Stop preview":{es:"Detener vista previa",fr:"Arrêter l’aperçu",de:"Vorschau anhalten",pt:"Parar prévia",ja:"プレビューを停止"},
   "Stay in place":{es:"Sin desplazamiento",fr:"Sur place",de:"Am Ort bleiben",pt:"Ficar no lugar",ja:"その場で再生"},
   "Sea":{es:"Mar",fr:"Mer",de:"Meer",pt:"Mar",ja:"海"},
   "Solid":{es:"Color liso",fr:"Couleur unie",de:"Einfarbig",pt:"Cor sólida",ja:"単色"},
@@ -27524,6 +27537,11 @@ window.NoodleApp = (function () {
   "Overlay video":{es:"Superponer vídeo",fr:"Superposer une vidéo",de:"Video überlagern",pt:"Sobrepor vídeo",ja:"動画を重ねる"},
   "Video below":{es:"Vídeo de debajo",fr:"Vidéo du dessous",de:"Video darunter",pt:"Vídeo de baixo",ja:"下の動画"},
   "Video on top":{es:"Vídeo de encima",fr:"Vidéo du dessus",de:"Video darüber",pt:"Vídeo de cima",ja:"重ねる動画"},
+  "Fit inside":{es:"Ajustar al cuadro",fr:"Ajuster au cadre",de:"Ins Bild einpassen",pt:"Ajustar ao quadro",ja:"枠内に収める"},
+  "Shrink the top video if it extends outside the frame.":{es:"Reduce el vídeo de encima si sobresale del cuadro.",fr:"Réduit la vidéo du dessus si elle dépasse du cadre.",de:"Verkleinert das obere Video, wenn es über den Bildrand hinausragt.",pt:"Reduz o vídeo de cima se ele ultrapassar os limites do quadro.",ja:"重ねる動画が枠からはみ出す場合は縮小します。"},
+  "Cut off (striped)":{es:"Recorte (rayas)",fr:"Partie coupée (hachures)",de:"Abgeschnitten (schraffiert)",pt:"Corte (listras)",ja:"切れる部分（斜線）"},
+  "Fully visible":{es:"Se ve completo",fr:"Visible en entier",de:"Vollständig sichtbar",pt:"Totalmente visível",ja:"全体が表示されます"},
+  "Placement preview unavailable.":{es:"No se puede previsualizar la posición.",fr:"Aperçu du positionnement indisponible.",de:"Keine Vorschau der Position möglich.",pt:"Não foi possível pré-visualizar a posição.",ja:"配置をプレビューできません。"},
   "Both":{es:"Los dos",fr:"Les deux",de:"Beide",pt:"Os dois",ja:"両方"},
   "When it ends":{es:"Cuando termina",fr:"Quand elle se termine",de:"Wenn es endet",pt:"Quando termina",ja:"終わったら"},
   "Last picture stays":{es:"Se queda la última imagen",fr:"La dernière image reste",de:"Letztes Bild bleibt",pt:"A última imagem fica",ja:"最後の画像を残す"},
@@ -27580,6 +27598,7 @@ window.NoodleApp = (function () {
   "Volume 4 (%)":{es:"Volumen 4 (%)",fr:"Volume 4 (%)",de:"Lautstärke 4 (%)",pt:"Volume 4 (%)",ja:"音量 4 (%)"},
   "Composite images":{es:"Superponer imágenes",fr:"Superposer des images",de:"Bilder zusammensetzen",pt:"Sobrepor imagens",ja:"画像を重ねる"},
   "Layout":{es:"Disposición",fr:"Disposition",de:"Anordnung",pt:"Disposição",ja:"配置"},
+  "Stack order (1 is at the back)":{es:"Orden de capas (1 al fondo)",fr:"Ordre des calques (1 à l’arrière)",de:"Ebenenfolge (1 ganz hinten)",pt:"Ordem das camadas (1 ao fundo)",ja:"重なり順（1 が最背面）"},
   "On top of each other":{es:"Una encima de otra",fr:"L’une sur l’autre",de:"Übereinander",pt:"Uma sobre a outra",ja:"重ねる"},
   "One under the other":{es:"Una debajo de otra",fr:"L’une sous l’autre",de:"Untereinander",pt:"Uma abaixo da outra",ja:"縦に並べる"},
   "Side by side":{es:"Una al lado de otra",fr:"Côte à côte",de:"Nebeneinander",pt:"Lado a lado",ja:"横に並べる"},
@@ -27641,6 +27660,17 @@ window.NoodleApp = (function () {
   "Top right":{es:"Arriba a la derecha",fr:"En haut à droite",de:"Oben rechts",pt:"No alto à direita",ja:"右上"},
   "Top left":{es:"Arriba a la izquierda",fr:"En haut à gauche",de:"Oben links",pt:"No alto à esquerda",ja:"左上"},
   "Center":{es:"En el centro",fr:"Au centre",de:"In der Mitte",pt:"No centro",ja:"中央"},
+  "QR styles":{es:"Estilos QR",fr:"Styles de code QR",de:"QR-Stile",pt:"Estilos de QR",ja:"QRコードのスタイル"},
+  "Browse textures":{es:"Ver texturas",fr:"Parcourir les textures",de:"Texturen anzeigen",pt:"Ver texturas",ja:"質感を選ぶ"},
+  "QR preview":{es:"Vista previa del QR",fr:"Aperçu du code QR",de:"QR-Vorschau",pt:"Prévia do QR",ja:"QRコードのプレビュー"},
+  "Waiting for a connected input.":{es:"Esperando los datos del paso conectado.",fr:"En attente des données de l’étape connectée.",de:"Warte auf die Eingabe aus dem verbundenen Schritt.",pt:"Aguardando os dados da etapa conectada.",ja:"接続したステップからの入力を待っています。"},
+  "Run to see your custom texture.":{es:"Pulsa Ejecutar para ver tu textura.",fr:"Cliquez sur Exécuter pour voir votre texture.",de:"Klicke auf Ausführen, um deine Textur zu sehen.",pt:"Clique em Executar para ver sua textura.",ja:"作成した質感を見るには「実行」を押してください。"},
+  "Textures are approximate.":{es:"Las texturas son aproximadas.",fr:"Les textures sont approximatives.",de:"Texturen können abweichen.",pt:"As texturas são aproximadas.",ja:"実際の質感とは異なる場合があります。"},
+  "Couldn’t scan this preview. Try Black and white.":{es:"No se pudo escanear la vista previa. Prueba Blanco y negro.",fr:"Lecture de l’aperçu impossible. Essayez Noir et blanc.",de:"Vorschau nicht lesbar. Probiere Schwarz-Weiß.",pt:"Não foi possível ler a prévia. Tente Preto e branco.",ja:"プレビューを読み取れませんでした。「白黒」をお試しください。"},
+  "This browser read the preview.":{es:"Este navegador leyó la vista previa.",fr:"Le navigateur a lu l’aperçu.",de:"Der Browser konnte die Vorschau lesen.",pt:"O navegador leu a prévia.",ja:"このブラウザでプレビューを読み取れました。"},
+  "Low contrast. Try Black and white.":{es:"Poco contraste. Prueba Blanco y negro.",fr:"Contraste faible. Essayez Noir et blanc.",de:"Wenig Kontrast. Probiere Schwarz-Weiß.",pt:"Pouco contraste. Tente Preto e branco.",ja:"コントラストが低いため、「白黒」をお試しください。"},
+  "Scan check unavailable.":{es:"No se puede comprobar la lectura.",fr:"Test de lecture indisponible.",de:"Scantest nicht verfügbar.",pt:"Teste de leitura indisponível.",ja:"読み取りの確認はできません。"},
+  "Couldn’t load the QR preview.":{es:"No se pudo cargar la vista previa del QR.",fr:"Impossible de charger l’aperçu du code QR.",de:"Die QR-Vorschau konnte nicht geladen werden.",pt:"Não foi possível carregar a prévia do QR.",ja:"QRコードのプレビューを読み込めませんでした。"},
   "Type a link or some text for the QR code.":{es:"Escribe un enlace o un texto para el código QR.",fr:"Saisissez un lien ou un texte pour le code QR.",de:"Gib einen Link oder Text für den QR-Code ein.",pt:"Digite um link ou texto para o código QR.",ja:"QRコードにするリンクかテキストを入力してください。"},
   "That’s too long for a QR code. Use a shorter link.":{es:"Es demasiado largo para un código QR. Usa un enlace más corto.",fr:"C’est trop long pour un code QR. Utilisez un lien plus court.",de:"Das ist zu lang für einen QR-Code. Nimm einen kürzeren Link.",pt:"É longo demais para um código QR. Use um link mais curto.",ja:"QRコードには長すぎます。もっと短いリンクを使ってください。"},
   "Couldn’t read the picture for the QR code.":{es:"No se pudo leer la imagen para el código QR.",fr:"Impossible de lire l’image pour le code QR.",de:"Das Bild für den QR-Code konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem para o código QR.",ja:"QRコードを載せる画像を読み込めませんでした。"},
@@ -27700,6 +27730,11 @@ window.NoodleApp = (function () {
   "Words":{es:"Palabras",fr:"Mots",de:"Wörter",pt:"Palavras",ja:"言葉"},
   "Font":{es:"Fuente",fr:"Police",de:"Schrift",pt:"Fonte",ja:"フォント"},
   "Rounded":{es:"Redondeada",fr:"Arrondie",de:"Rund",pt:"Arredondada",ja:"丸文字"},
+  "Sample text":{es:"Texto de muestra",fr:"Exemple de texte",de:"Beispieltext",pt:"Texto de exemplo",ja:"サンプルテキスト"},
+  "Sample until the connected words are ready":{es:"Ejemplo hasta que llegue el texto conectado",fr:"Exemple en attendant le texte connecté",de:"Beispiel, bis der verbundene Text vorliegt",pt:"Exemplo até o texto conectado chegar",ja:"接続先の文字が届くまでのサンプル"},
+  "Preview unavailable":{es:"Vista previa no disponible",fr:"Aperçu indisponible",de:"Vorschau nicht verfügbar",pt:"Prévia indisponível",ja:"プレビューできません"},
+  "From another font · {letters}":{es:"Otra fuente · {letters}",fr:"Autre police · {letters}",de:"Andere Schrift · {letters}",pt:"Outra fonte · {letters}",ja:"別のフォント · {letters}"},
+  "Uses the finish’s font":{es:"Usa la fuente del acabado",fr:"Utilise la police de la finition",de:"Verwendet die Schrift der Machart",pt:"Usa a fonte do acabamento",ja:"仕上げに合わせたフォント"},
   "Varsity":{es:"Universitaria",fr:"Universitaire",de:"College",pt:"Universitária",ja:"カレッジ"},
   "Slab":{es:"Egipcia",fr:"Égyptienne",de:"Serifenbetont",pt:"Egípcia",ja:"スラブ"},
   "Serif":{es:"Con serifa",fr:"À empattements",de:"Mit Serifen",pt:"Com serifa",ja:"セリフ"},
@@ -27748,6 +27783,25 @@ window.NoodleApp = (function () {
   "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
   "Frame stride":{es:"Paso en fotogramas",fr:"Pas en images",de:"Schrittweite in Bildern",pt:"Passo em quadros",ja:"フレーム間隔（コマ数）"},
+  "Selection start":{es:"Inicio de la selección",fr:"Début de la sélection",de:"Beginn der Auswahl",pt:"Início da seleção",ja:"選択範囲の開始"},
+  "Selection end":{es:"Fin de la selección",fr:"Fin de la sélection",de:"Ende der Auswahl",pt:"Fim da seleção",ja:"選択範囲の終了"},
+  "Previous selected frame":{es:"Fotograma seleccionado anterior",fr:"Image sélectionnée précédente",de:"Vorheriges ausgewähltes Bild",pt:"Quadro selecionado anterior",ja:"選択した前のフレーム"},
+  "Next selected frame":{es:"Siguiente fotograma seleccionado",fr:"Image sélectionnée suivante",de:"Nächstes ausgewähltes Bild",pt:"Próximo quadro selecionado",ja:"選択した次のフレーム"},
+  "Frame {i} of {n}":{es:"Fotograma {i} de {n}",fr:"Image {i} sur {n}",de:"Bild {i} von {n}",pt:"Quadro {i} de {n}",ja:"{n} 枚中 {i} 枚目"},
+  "Play up to 5 seconds from the start of the selection.":{es:"Reproduce hasta 5 segundos desde el inicio de la selección.",fr:"Lire jusqu’à 5 secondes à partir du début de la sélection.",de:"Bis zu 5 Sekunden ab Beginn der Auswahl abspielen.",pt:"Reproduz até 5 segundos a partir do início da seleção.",ja:"選択範囲の先頭から最大 5 秒間再生します。"},
+  "Loading preview…":{es:"Cargando vista previa…",fr:"Chargement de l’aperçu…",de:"Vorschau wird geladen…",pt:"Carregando prévia…",ja:"プレビューを読み込み中…"},
+  "Preview unavailable. You can still enter the times.":{es:"Vista previa no disponible. Puedes introducir los tiempos igualmente.",fr:"Aperçu indisponible. Vous pouvez quand même saisir les temps.",de:"Keine Vorschau verfügbar. Du kannst die Zeiten trotzdem eingeben.",pt:"Prévia indisponível. Você ainda pode inserir os tempos.",ja:"プレビューを表示できません。時間は直接入力できます。"},
+  "Waiting for the connected time.":{es:"Esperando el tiempo del paso conectado.",fr:"En attente du temps fourni par l’étape connectée.",de:"Warte auf die Zeitangabe aus dem verbundenen Schritt.",pt:"Aguardando o tempo da etapa conectada.",ja:"接続先のステップから時間を取得しています。"},
+  "Choose a range within this clip.":{es:"Elige un intervalo dentro de este clip.",fr:"Choisissez un intervalle dans cet extrait.",de:"Wähle einen Bereich innerhalb dieses Clips.",pt:"Escolha um intervalo dentro deste clipe.",ja:"クリップの範囲内で時間を指定してください。"},
+  "No frames in this range.":{es:"No hay fotogramas en este intervalo.",fr:"Aucune image dans cet intervalle.",de:"In diesem Bereich liegen keine Bilder.",pt:"Não há quadros neste intervalo.",ja:"この範囲にフレームはありません。"},
+  "Frame timing unavailable. Try an H.264 MP4.":{es:"No se pueden determinar los tiempos de los fotogramas. Prueba con un MP4 H.264.",fr:"Les temps des images sont indisponibles. Essayez un MP4 H.264.",de:"Bildzeiten nicht verfügbar. Versuche es mit einer MP4-Datei mit H.264.",pt:"Tempos dos quadros indisponíveis. Tente um MP4 H.264.",ja:"フレームの時刻を取得できません。H.264 の MP4 をお試しください。"},
+  "Waveform unavailable.":{es:"Forma de onda no disponible.",fr:"Forme d’onde indisponible.",de:"Keine Wellenform verfügbar.",pt:"Forma de onda indisponível.",ja:"波形を表示できません。"},
+  "Filmstrip unavailable.":{es:"Tira de fotogramas no disponible.",fr:"Bande d’images indisponible.",de:"Kein Filmstreifen verfügbar.",pt:"Tira de quadros indisponível.",ja:"フィルムストリップを表示できません。"},
+  "Preview":{es:"Vista previa",fr:"Aperçu",de:"Vorschau",pt:"Prévia",ja:"プレビュー"},
+  "Play preview":{es:"Reproducir vista previa",fr:"Lire l’aperçu",de:"Vorschau abspielen",pt:"Reproduzir prévia",ja:"プレビューを再生"},
+  "Stop preview":{es:"Detener vista previa",fr:"Arrêter l’aperçu",de:"Vorschau anhalten",pt:"Parar prévia",ja:"プレビューを停止"},
+  "Choose a local file to see the timeline.":{es:"Elige un archivo local para ver la línea de tiempo.",fr:"Choisissez un fichier local pour voir la chronologie.",de:"Wähle eine lokale Datei, um die Zeitleiste zu sehen.",pt:"Escolha um arquivo local para ver a linha do tempo.",ja:"タイムラインを表示するには、端末のファイルを選択してください。"},
+  "Run the connected step to refresh the preview.":{es:"Ejecuta el paso conectado para actualizar la vista previa.",fr:"Exécutez l’étape connectée pour actualiser l’aperçu.",de:"Führe den verbundenen Schritt aus, um die Vorschau zu aktualisieren.",pt:"Execute a etapa conectada para atualizar a prévia.",ja:"プレビューを更新するには、接続されたステップを実行してください。"},
   "Range start (s)":{es:"Desde (s)",fr:"Début (s)",de:"Anfang (s)",pt:"Início (s)",ja:"開始（秒）"},
   "Range end (s)":{es:"Hasta (s)",fr:"Fin (s)",de:"Ende (s)",pt:"Fim (s)",ja:"終了（秒）"},
   "Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.":{es:"Usa un MP4 H.264. Un paso de 60 toma un fotograma cada 60. Deja el paso en blanco para usar el intervalo en segundos.",fr:"Utilisez un MP4 H.264. Un pas de 60 prend une image toutes les 60 images. Effacez le pas pour utiliser l’intervalle en secondes.",de:"Verwende eine MP4-Datei mit H.264. Bei einer Schrittweite von 60 wird jedes 60. Bild ausgewählt. Lass das Feld leer, um den Abstand in Sekunden zu verwenden.",pt:"Use um MP4 H.264. Um passo de 60 seleciona um quadro a cada 60. Deixe o passo em branco para usar o intervalo em segundos.",ja:"H.264 の MP4 を使います。間隔を 60 にすると 60 コマごとに 1 枚取り出します。秒数で指定するには、この欄を空にしてください。"},
@@ -27773,6 +27827,16 @@ window.NoodleApp = (function () {
   "Choose a 3D file up to 32 MB.":{es:"Elige un archivo 3D de hasta 32 MB.",fr:"Choisissez un fichier 3D de 32 Mo maximum.",de:"Wähle eine 3D-Datei mit maximal 32 MB.",pt:"Escolha um arquivo 3D de até 32 MB.",ja:"32 MB 以下の 3D ファイルを選択してください。"},
   "Drawing the texture…":{es:"Dibujando la textura…",fr:"Dessin de la texture…",de:"Die Textur wird gezeichnet …",pt:"Desenhando a textura…",ja:"テクスチャを描画中…"},
   "Couldn’t draw the texture. Press Run to try again, or choose an image.":{es:"No se pudo dibujar la textura. Pulsa Ejecutar para volver a intentarlo o elige una imagen.",fr:"Impossible de dessiner la texture. Appuyez sur Exécuter pour réessayer ou choisissez une image.",de:"Die Textur konnte nicht gezeichnet werden. Drücke Ausführen, um es erneut zu versuchen, oder wähle ein Bild.",pt:"Não foi possível desenhar a textura. Pressione Executar para tentar de novo ou escolha uma imagem.",ja:"テクスチャを描画できませんでした。「実行」でもう一度試すか、画像を選択してください。"},
+  "Drag the frame to choose what stays.":{es:"Arrastra el marco para elegir qué conservar.",fr:"Faites glisser le cadre pour choisir la partie à garder.",de:"Zieh den Rahmen auf den gewünschten Ausschnitt.",pt:"Arraste a moldura para escolher o que manter.",ja:"枠をドラッグして残す範囲を選びます。"},
+  "Set a width or height.":{es:"Indica una anchura o una altura.",fr:"Indiquez une largeur ou une hauteur.",de:"Gib eine Breite oder Höhe an.",pt:"Defina a largura ou a altura.",ja:"幅か高さを指定してください。"},
+  "Waiting for the size from another step.":{es:"Esperando el tamaño de otro paso.",fr:"En attente des dimensions fournies par une autre étape.",de:"Warte auf die Größe aus einem anderen Schritt.",pt:"Aguardando o tamanho de outra etapa.",ja:"別のステップからのサイズを待っています。"},
+  "The preview needs a local image.":{es:"La vista previa necesita una imagen local.",fr:"L’aperçu nécessite une image locale.",de:"Für die Vorschau wird ein lokales Bild benötigt.",pt:"A prévia precisa de uma imagem local.",ja:"プレビューには端末上の画像が必要です。"},
+  "Couldn’t read the picture.":{es:"No se pudo leer la imagen.",fr:"Impossible de lire l’image.",de:"Das Bild konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem.",ja:"画像を読み込めませんでした。"},
+  "fit within":{es:"encajar dentro",fr:"ajuster à l’intérieur",de:"einpassen",pt:"caber dentro",ja:"内側に収める"},
+  "fill & crop":{es:"llenar y recortar",fr:"remplir et rogner",de:"füllen & zuschneiden",pt:"preencher e cortar",ja:"埋めて切り抜き"},
+  "exact (stretch)":{es:"exacto (estirar)",fr:"exact (étirer)",de:"exakt (verzerren)",pt:"exato (esticar)",ja:"指定どおり（引き伸ばし）"},
+  "Width (px)":{es:"Anchura (px)",fr:"Largeur (px)",de:"Breite (px)",pt:"Largura (px)",ja:"幅 (px)"},
+  "Height (px)":{es:"Altura (px)",fr:"Hauteur (px)",de:"Höhe (px)",pt:"Altura (px)",ja:"高さ (px)"},
   "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
   "Separator between the two texts":{es:"Separador entre los dos textos",fr:"Séparateur entre les deux textes",de:"Trennzeichen zwischen den beiden Texten",pt:"Separador entre os dois textos",ja:"2つのテキストの区切り文字"},
   "No separator":{es:"Sin separador",fr:"Aucun séparateur",de:"Kein Trennzeichen",pt:"Sem separador",ja:"区切りなし"},
@@ -27870,6 +27934,21 @@ window.NoodleApp = (function () {
   "Upscale mode":{es:"Modo de ampliación",fr:"Mode d’agrandissement",de:"Vergrößerungsart",pt:"Modo de ampliação",ja:"拡大の方法"},
   "Max long side (px)":{es:"Lado largo máximo (px)",fr:"Grand côté maximal (px)",de:"Lange Seite höchstens (px)",pt:"Lado maior máximo (px)",ja:"長辺の最大（px）"},
   "Speed":{es:"Velocidad",fr:"Vitesse",de:"Geschwindigkeit",pt:"Velocidade",ja:"速度"},
+  "Search & listen":{es:"Buscar y escuchar",fr:"Chercher et écouter",de:"Suchen und anhören",pt:"Buscar e ouvir",ja:"検索して試聴"},
+  "Search voices":{es:"Buscar voces",fr:"Chercher une voix",de:"Stimmen suchen",pt:"Buscar vozes",ja:"音声を検索"},
+  "Only “Listen” contacts {source} for a free AI sample. Your text and API key stay private.":{es:"Solo «Escuchar» se conecta a {source} para obtener una muestra de IA gratuita. Tu texto y tu clave de API no se envían.",fr:"Seul « Écouter » contacte {source} pour obtenir un extrait de voix IA gratuit. Votre texte et votre clé API restent privés.",de:"Nur „Anhören“ ruft eine kostenlose KI-Stimmprobe von {source} ab. Dein Text und dein API-Schlüssel bleiben privat.",pt:"Só «Ouvir» acessa {source} para buscar uma amostra de IA grátis. Seu texto e sua chave de API não são enviados.",ja:"「試聴」を押したときだけ、{source} から無料の AI 音声サンプルを取得します。テキストや API キーは送信されません。"},
+  "OpenAI or GitHub (OrgoAI)":{es:"OpenAI o GitHub (OrgoAI)",fr:"OpenAI ou GitHub (OrgoAI)",de:"OpenAI oder GitHub (OrgoAI)",pt:"OpenAI ou GitHub (OrgoAI)",ja:"OpenAI または GitHub（OrgoAI）"},
+  "No samples for this model. Try another model to hear previews.":{es:"Este modelo no tiene muestras. Prueba con otro modelo para escuchar las voces.",fr:"Ce modèle ne propose pas d’extraits. Essayez un autre modèle pour écouter les voix.",de:"Für dieses Modell gibt es keine Stimmproben. Probiere ein anderes Modell aus.",pt:"Este modelo não tem amostras. Tente outro modelo para ouvir as vozes.",ja:"このモデルには音声サンプルがありません。試聴するには別のモデルを選んでください。"},
+  "All languages":{es:"Todos los idiomas",fr:"Toutes les langues",de:"Alle Sprachen",pt:"Todos os idiomas",ja:"すべての言語"},
+  "Filter voices by language":{es:"Filtrar voces por idioma",fr:"Filtrer les voix par langue",de:"Stimmen nach Sprache filtern",pt:"Filtrar vozes por idioma",ja:"言語で音声を絞り込む"},
+  "Listen":{es:"Escuchar",fr:"Écouter",de:"Anhören",pt:"Ouvir",ja:"試聴"},
+  "Stop sample":{es:"Detener",fr:"Arrêter",de:"Stopp",pt:"Parar",ja:"停止"},
+  "Loading sample…":{es:"Cargando muestra…",fr:"Chargement de l’extrait…",de:"Stimmprobe wird geladen…",pt:"Carregando amostra…",ja:"サンプルを読み込み中…"},
+  "Loading samples…":{es:"Cargando muestras…",fr:"Chargement des extraits…",de:"Stimmproben werden geladen…",pt:"Carregando amostras…",ja:"サンプル一覧を読み込み中…"},
+  "No sample":{es:"Sin muestra",fr:"Sans extrait",de:"Keine Probe",pt:"Sem amostra",ja:"サンプルなし"},
+  "No matching voices · Clear filters":{es:"No hay coincidencias · Borrar filtros",fr:"Aucune voix trouvée · Effacer les filtres",de:"Keine Treffer · Filter löschen",pt:"Nenhuma voz encontrada · Limpar filtros",ja:"一致する音声がありません · 絞り込みを解除"},
+  "Couldn’t play the sample. Check your connection or try another voice.":{es:"No se pudo reproducir la muestra. Comprueba la conexión o prueba otra voz.",fr:"Lecture impossible. Vérifiez votre connexion ou essayez une autre voix.",de:"Wiedergabe fehlgeschlagen. Prüfe die Verbindung oder probiere eine andere Stimme.",pt:"Não foi possível reproduzir a amostra. Verifique a conexão ou tente outra voz.",ja:"再生できませんでした。接続を確認するか、別の音声をお試しください。"},
+  "Samples unavailable. Check your connection and reopen this list.":{es:"Las muestras no están disponibles. Comprueba la conexión y vuelve a abrir esta lista.",fr:"Extraits indisponibles. Vérifiez votre connexion et rouvrez cette liste.",de:"Stimmproben nicht verfügbar. Prüfe die Verbindung und öffne diese Liste erneut.",pt:"Amostras indisponíveis. Verifique a conexão e abra esta lista de novo.",ja:"サンプルを読み込めません。接続を確認し、この一覧を開き直してください。"},
   "Voice":{es:"Voz",fr:"Voix",de:"Stimme",pt:"Voz",ja:"声"},
   "language":{es:"idioma",fr:"langue",de:"Sprache",pt:"idioma",ja:"言語"},
   "start (sec)":{es:"inicio (seg)",fr:"début (s)",de:"Start (Sek.)",pt:"início (seg)",ja:"開始 (秒)"},
@@ -27949,6 +28028,8 @@ window.NoodleApp = (function () {
   "Check the custom endpoint URL before sending data.":{es:"Revisa la URL del endpoint personalizado antes de enviar datos.",fr:"Vérifiez l’URL du point de terminaison personnalisé avant d’envoyer des données.",de:"Prüfe die URL des eigenen Endpunkts, bevor du Daten sendest.",pt:"Confira o URL do endpoint personalizado antes de enviar dados.",ja:"データの送信前にカスタムエンドポイントの URL を確認してください。"},
   "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":{es:"La generación 3D se ejecuta en el editor. Para crear una app, usa una entrada 3D y sube un modelo.",fr:"La génération 3D se fait dans l’éditeur. Pour créer une app, utilisez une entrée 3D et importez un modèle.",de:"3D-Modelle werden im Editor erzeugt. Verwende für eine App einen 3D-Eingang und lade ein Modell hoch.",pt:"A geração 3D é feita no editor. Para criar um app, use uma entrada 3D e envie um modelo.",ja:"3D モデルはエディタで生成します。アプリでは 3D 入力を使ってモデルをアップロードしてください。"},
   "Sample result":{es:"Resultado de muestra",fr:"Exemple de résultat",de:"Beispielergebnis",pt:"Resultado de exemplo",ja:"サンプル結果"},
+  "Previous result · Run to update":{es:"Resultado anterior · Ejecuta para actualizar",fr:"Résultat précédent · Exécutez pour actualiser",de:"Vorheriges Ergebnis · Zum Aktualisieren ausführen",pt:"Resultado anterior · Execute para atualizar",ja:"前回の結果 · 「実行」で更新"},
+  "Save previous":{es:"Guardar anterior",fr:"Enregistrer le précédent",de:"Vorheriges speichern",pt:"Salvar anterior",ja:"前回の結果を保存"},
   "Earlier results":{es:"Resultados anteriores",fr:"Résultats précédents",de:"Frühere Ergebnisse",pt:"Resultados anteriores",ja:"以前の結果"},
   "Thinking":{es:"Razonamiento",fr:"Raisonnement",de:"Überlegungen",pt:"Raciocínio",ja:"思考"},
   "Tap to expand":{es:"Toca para ampliar",fr:"Toucher pour agrandir",de:"Zum Vergrößern tippen",pt:"Toque para ampliar",ja:"タップで拡大"},
@@ -28023,6 +28104,7 @@ window.NoodleApp = (function () {
   "Show errors":{es:"Mostrar errores",fr:"Afficher les erreurs",de:"Fehler anzeigen",pt:"Mostrar erros",ja:"エラーを表示"},
   "Combined text":{es:"Texto combinado",fr:"Texte combiné",de:"Zusammengefügter Text",pt:"Texto combinado",ja:"結合したテキスト"},
   "Full text":{es:"Texto completo",fr:"Texte intégral",de:"Vollständiger Text",pt:"Texto completo",ja:"全文"},
+  "No steps to run. Add a step in the editor.":{es:"No hay pasos que ejecutar. Añade un paso en el editor.",fr:"Aucune étape à exécuter. Ajoutez une étape dans l’éditeur.",de:"Es gibt keine Schritte zum Ausführen. Füge im Editor einen Schritt hinzu.",pt:"Não há etapas para executar. Adicione uma etapa no editor.",ja:"実行するステップがありません。エディターでステップを追加してください。"},
   "Run steps":{es:"Pasos de la ejecución",fr:"Étapes de l’exécution",de:"Ausführungsschritte",pt:"Etapas da execução",ja:"実行ステップ"},
   "✗ failed":{es:"✗ falló",fr:"✗ échec",de:"✗ fehlgeschlagen",pt:"✗ falhou",ja:"✗ 失敗"},
   "✓ done":{es:"✓ listo",fr:"✓ terminé",de:"✓ fertig",pt:"✓ concluído",ja:"✓ 完了"},
@@ -28075,6 +28157,15 @@ window.NoodleApp = (function () {
   "What to paint in":{es:"Qué pintar dentro",fr:"Ce qu’il faut peindre",de:"Was hineingemalt werden soll",pt:"O que pintar na área",ja:"何を描き込むか"},
   "Image — brush the area to repaint":{es:"Imagen — pincela la zona a repintar",fr:"Image — peignez la zone à repeindre",de:"Bild — den neu zu zeichnenden Bereich übermalen",pt:"Imagem — pincele a área a repintar",ja:"画像 — 塗り直す領域をブラシで塗る"},
   "Image":{es:"Imagen",fr:"Image",de:"Bild",pt:"Imagem",ja:"画像"},
+  "No source image or mask to preview.":{es:"No hay imagen de origen ni máscara para la vista previa.",fr:"Aucune image source ni aucun masque à prévisualiser.",de:"Kein Quellbild und keine Maske für die Vorschau.",pt:"Sem imagem de origem ou máscara para visualizar.",ja:"プレビューできる元の画像とマスクがありません。"},
+  "No source image to preview.":{es:"No hay imagen de origen para la vista previa.",fr:"Aucune image source à prévisualiser.",de:"Kein Quellbild für die Vorschau.",pt:"Sem imagem de origem para visualizar.",ja:"プレビューできる元の画像がありません。"},
+  "No mask to preview.":{es:"No hay máscara para la vista previa.",fr:"Aucun masque à prévisualiser.",de:"Keine Maske für die Vorschau.",pt:"Sem máscara para visualizar.",ja:"プレビューできるマスクがありません。"},
+  "This mask selects no area.":{es:"Esta máscara no selecciona ninguna zona.",fr:"Ce masque ne sélectionne aucune zone.",de:"Diese Maske wählt keinen Bereich aus.",pt:"Esta máscara não seleciona nenhuma área.",ja:"マスクで範囲が選択されていません。"},
+  "Mask only":{es:"Solo máscara",fr:"Masque seul",de:"Nur Maske",pt:"Só máscara",ja:"マスクのみ"},
+  "Couldn’t read the source image.":{es:"No se pudo leer la imagen de origen.",fr:"Impossible de lire l’image source.",de:"Das Quellbild konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem de origem.",ja:"元の画像を読み込めませんでした。"},
+  "Couldn’t read the mask.":{es:"No se pudo leer la máscara.",fr:"Impossible de lire le masque.",de:"Die Maske konnte nicht gelesen werden.",pt:"Não foi possível ler a máscara.",ja:"マスクを読み込めませんでした。"},
+  "Red marks the area to repaint.":{es:"El rojo marca la zona que se repintará.",fr:"Le rouge indique la zone à repeindre.",de:"Rot zeigt den neu zu malenden Bereich.",pt:"O vermelho indica a área a repintar.",ja:"赤い部分が塗り直されます。"},
+  "White marks the area to repaint.":{es:"El blanco marca la zona que se repintará.",fr:"Le blanc indique la zone à repeindre.",de:"Weiß zeigt den neu zu malenden Bereich.",pt:"O branco indica a área a repintar.",ja:"白い部分が塗り直されます。"},
   "Mask (white = repaint)":{es:"Máscara (blanco = repintar)",fr:"Masque (blanc = repeindre)",de:"Maske (weiß = neu zeichnen)",pt:"Máscara (branco = repintar)",ja:"マスク（白 = 塗り直し）"},
   "URL":{es:"URL",fr:"URL",de:"URL",pt:"URL",ja:"URL"},
   "Mode":{es:"Modo",fr:"Mode",de:"Modus",pt:"Modo",ja:"モード"},
@@ -30241,6 +30332,424 @@ window.NoodleApp = (function () {
       all.times *= c.times; all.plus += c.plus; all.more = all.more || c.more;
     }
     return all;
+  }
+  // Geometry for the 📐 Resize/crop node. Given a source w×h and a target box (tw,th; 0 = blank),
+  // return the destination canvas size + draw rect, or null when no target was set.
+  //   fit   — scale down to fit inside the box, keep aspect, NEVER upscale, no crop
+  //   fill  — cover the box (scale to the larger ratio) then crop at the chosen position
+  //   exact — stretch to the box exactly
+  // A blank side derives from the source aspect (in fit, from whichever side was given).
+  function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
+    if(!(tw>0) && !(th>0)) return null;
+    if(mode==="fit"){
+      let scale;
+      if(tw>0 && th>0) scale = Math.min(tw/sw, th/sh);
+      else if(tw>0)    scale = tw/sw;
+      else             scale = th/sh;
+      if(scale>1) scale = 1;                                   // never upscale
+      const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
+      return { cw:w, ch:h, dx:0, dy:0, dw:w, dh:h };
+    }
+    const bw = tw>0 ? tw : Math.max(1, Math.round(th * sw/sh));   // blank side ← source aspect
+    const bh = th>0 ? th : Math.max(1, Math.round(tw * sh/sw));
+    if(mode==="exact") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };
+    const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
+    const dw = sw*scale, dh = sh*scale;
+    // Percent of the available travel. Legacy graphs and blank fields stay centered.
+    const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+    return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
+  }
+  // Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),
+  // else re-encodes JPEG 0.92. Resolves to a data URL. Free, on-device, no upload.
+  function resizeCropImage(dataUrl, mode, tw, th, focusX, focusY){
+    return new Promise((res, rej)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        try{
+          const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th, focusX, focusY);
+          if(!p){ rej(new Error("set a width or height to resize to")); return; }
+          const c = document.createElement("canvas"); c.width=p.cw; c.height=p.ch;
+          const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+          cx.drawImage(img, p.dx, p.dy, p.dw, p.dh);
+          const png = /^data:image\/png/i.test(dataUrl) || canvasHasAlpha(cx, p.cw, p.ch);
+          res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
+        }catch(e){ rej(e); }
+      };
+      const linked = /^https?:/i.test(dataUrl);
+      if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
+      img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
+      img.src = dataUrl;
+    });
+  }
+
+  // Use the same crop frame and handles in the editor and standalone apps.
+  function ensureResizePreviewStyle(){
+    if(document.getElementById("resize-preview-style")) return;
+    const style = document.createElement("style");
+    style.id = "resize-preview-style";
+    style.textContent = [
+      "[data-resize-preview]{ text-align:center; font-size:.78rem; line-height:1.45; color:var(--dim); overflow-wrap:anywhere }",
+      "[data-resize-preview] strong{ color:var(--ink); font-weight:600 }",
+      "[data-crop-stage]{ position:relative; overflow:hidden; margin:0 auto .35rem; border-radius:.25rem; user-select:none;",
+      "  background:repeating-conic-gradient(#363941 0 25%,#434752 0 50%) 0/12px 12px }",
+      "[data-crop-stage] img{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; object-fit:fill }",
+      "[data-crop-stage][data-movable]{ cursor:grab; touch-action:none; -webkit-touch-callout:none }",
+      "[data-crop-stage][data-movable]:active{ cursor:grabbing }",
+      "[data-crop-window]{ position:absolute; pointer-events:none; box-shadow:0 0 0 100vmax #06091292, inset 0 0 0 2px white, inset 0 0 0 3px #0007 }",
+      "[data-crop-stage][data-movable]:is(:hover,:active) [data-crop-window]{ background:",
+      "  linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,",
+      "  linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }"
+    ].join("\n");
+    document.head.append(style);
+  }
+
+  // Resize / crop. The editable frame covers the part of the source that the
+  // renderer actually keeps. Both the editor and the standalone app use this.
+  function resizeTargetSize(fields){
+    const px = v=> Math.max(0, parseInt(v, 10) || 0);
+    return [px(fields.width), px(fields.height)];
+  }
+  function resizePreview(box, n, controls, { media, settings, beforeEdit, onVisibility }){
+    ensureResizePreviewStyle();
+    box.innerHTML = '<div data-crop-stage hidden><i data-crop-window hidden></i></div>'
+      + '<div role="status"><span></span><strong data-resize-size></strong></div><div data-crop-hint></div>';
+    const stage = box.firstChild, frame = stage.firstChild, size = box.querySelector("strong");
+    const source = box.querySelector("span"), hint = box.lastChild;
+    let last, image, axis, drag;
+    // Uploads can have a larger copy on this device. Use the one Run will see,
+    // and never replace a newer picture when an older one finishes decoding.
+    async function loadResizeImage(src, upload){
+      const img = image = new Image();
+      img.alt = ""; img.draggable = false;
+      try{
+        const url = upload ? await fullPicture(src) : src;
+        if(img!==image || !box.isConnected) return;
+        img.src = url;
+        await img.decode();
+        if(img!==image || !box.isConnected) return;
+        stage.replaceChildren(img, frame);
+      }catch(_){
+        if(img!==image || !box.isConnected) return;
+        image = null;
+      }
+      refresh();
+    }
+    function refresh(){
+      const { src, message, upload } = media();
+      if(src!==last){
+        image = null; last = src;
+        stage.replaceChildren(frame);
+        if(src) loadResizeImage(src, upload);
+      }
+      const fields = { ...n.fields }, { known, waiting } = settings(n);
+      const bad = fillWiredSettings("resize", fields, known, { base:()=>[], known:true }).bad;
+      const problem = Object.values(bad)[0] || (waiting.length ? t("Waiting for the size from another step.") : "");
+      const [w,h] = resizeTargetSize(fields), mode = fields.mode || "fit";
+      const ready = !problem && image && image.parentElement===stage;
+      const p = ready && resizePlan(image.naturalWidth, image.naturalHeight, mode, w, h, fields.focusX, fields.focusY);
+      const result = p || (!problem && mode!=="fit" && w && h && { cw:w, ch:h });
+      source.textContent = ready ? image.naturalWidth+" × "+image.naturalHeight+(result ? " → " : " px") : "";
+      size.textContent = result ? t("Output")+" "+result.cw+" × "+result.ch+" px" : "";
+      stage.hidden = !ready;
+      axis = p && w && h && (p.dw-p.cw>1e-6 ? "focusX" : p.dh-p.ch>1e-6 ? "focusY" : null);
+      const unknown = !ready && mode!=="fit" && mode!=="exact" && (w && h || problem);
+      if(drag){ drag.control.value = drag.was; drag = null; }
+      let changed = false;
+      for(const key of ["focusX","focusY"]){
+        const row = controls[key].parentElement, hidden = !unknown && key!==axis;
+        if(row.hidden!==hidden){ row.hidden = hidden; changed = true; }
+      }
+      if(changed) onVisibility?.();
+      frame.hidden = !axis;
+      stage.toggleAttribute("data-movable", !!axis);
+      hint.textContent = problem || (!ready ? message || (src && !image ? t("Couldn’t read the picture.") : "")
+        : !p ? t("Set a width or height.") : axis ? t("Drag the frame to choose what stays.") : "");
+      if(!ready) return;
+      const ratio = p ? p.dw/p.dh : image.naturalWidth/image.naturalHeight;
+      stage.style.width = "min(100%, "+(180*ratio)+"px)";
+      stage.style.aspectRatio = String(ratio);
+      if(!axis) return;
+      frame.style.width = 100*p.cw/p.dw+"%"; frame.style.height = 100*p.ch/p.dh+"%";
+      frame.style.left = -100*p.dx/p.dw+"%"; frame.style.top = -100*p.dy/p.dh+"%";
+    }
+    // A blank value centers the frame. Keep the number in sync with the renderer
+    // after a typed edit, without rewriting partial numbers as the user types.
+    for(const field of [controls.focusX, controls.focusY]) field.addEventListener("change", ()=>{
+      const pos = Number.isFinite(field.valueAsNumber) ? Math.max(0,Math.min(100,field.valueAsNumber)) : 50;
+      if(pos===field.valueAsNumber) return;
+      field.value = pos;
+      field.dispatchEvent(new Event("input", { bubbles:true }));
+    });
+    // Work in screen coordinates so zooming the editor never changes the grab
+    // point. Grabbing outside the crop moves its center to that point.
+    function move(e){
+      if(e.pointerId!==drag?.id) return;
+      const pos = (drag.x ? e.clientX : e.clientY)-drag.start-drag.grab;
+      const value = Math.min(100, Math.max(0, Math.round(10000*pos/drag.travel)/100));
+      frame.style[drag.x ? "left" : "top"] = value*drag.travel/drag.length+"%";
+      drag.control.value = value;
+    }
+    stage.addEventListener("pointerdown", e=>{
+      if(!axis || drag || e.button!==0 || !e.isPrimary) return;
+      e.stopPropagation(); e.preventDefault();
+      const x = axis==="focusX", rect = stage.getBoundingClientRect(), cut = frame.getBoundingClientRect();
+      const length = x ? rect.width : rect.height, span = x ? cut.width : cut.height;
+      if(length<=span) return;
+      const grab = x ? e.clientX-cut.left : e.clientY-cut.top, control = controls[axis];
+      drag = { id:e.pointerId, x, start:x ? rect.left : rect.top, length, travel:length-span,
+        control, was:control.value, grab:grab<0 || grab>span ? span/2 : grab };
+      stage.setPointerCapture(e.pointerId);
+      if(grab<0 || grab>span) move(e);
+    });
+    stage.addEventListener("pointermove", move);
+    // A gesture is one field edit and one undo, no saves while dragging.
+    function finish(e){
+      if(e.pointerId!==drag?.id) return;
+      const { control, was } = drag; drag = null;
+      if(e.type!=="pointerup"){ control.value = was; refresh(); return; }
+      if(control.value===was) return;
+      beforeEdit?.();
+      control.dispatchEvent(new Event("input", { bubbles:true }));
+    }
+    for(const event of ["pointerup","pointercancel","lostpointercapture"]) stage.addEventListener(event, finish);
+    return refresh;
+  }
+  // Inlined by scripts/sync-video-reference.mjs. A recording is keyed by BOTH model and
+  // preset. Never interpolate text, custom IDs or a URL from the graph into a request.
+  function voiceLibrary(model){
+    if(/^(gpt-4o-mini-tts(?:-2025-(?:03-20|12-15))?|tts-1(?:-hd)?)$/.test(model)){
+      // OpenAI's Speech guide examples. The remaining four were recorded with
+      // gpt-4o-mini-tts by OrgoAI (scripts/make-voice-samples.mjs at this commit).
+      const clips = Object.create(null);
+      for(const id of "alloy ash coral echo fable nova onyx sage shimmer".split(" "))
+        clips[id] = "https://cdn.openai.com/API/docs/audio/" + id + ".wav";
+      if(model.startsWith("gpt-4o-")) for(const id of ["ballad", "verse", "cedar", "marin"])
+        clips[id] = "https://raw.githubusercontent.com/OrgoAI/bops/88fbe03269ddca4da2ef3eb305f5809f6a08a677/public/voices/" + id + ".mp3";
+      return { provider:clips.marin ? t("OpenAI or GitHub (OrgoAI)") : "OpenAI", clips };
+    }
+    if(model==="bytedance/seed-speech-tts-2.0") return { provider:"ByteDance (BytePlus)", key:"seed2" };
+    if(model==="bytedance/seed-tts-3.0") return { provider:"ByteDance (BytePlus)", key:"seed3" };
+    return null;
+  }
+
+  // Labels for filtering the voice catalog. Independent of the output language sent on Run.
+  // Only decode families with a known naming scheme. An arbitrary ID ending in "en" is not a locale.
+  function voiceLanguages(model, id){
+    if(model==="bytedance/seed-tts-3.0"){
+      const code = /_(es_(?:mx|ar)|pt_br|[a-z]{2,3})$/.exec(id)?.[1];
+      return code ? [code.replace("_","-")] : [];
+    }
+    if(/^bytedance\/seed-(?:speech-tts-2\.0|audio-1\.0)$/.test(model))
+      return id.split("_").slice(1).filter(s=> /^(en|zh|ja|es|id|pt|ko|de|fr|it)$/.test(s));
+    if(model==="Kokoro-82m" && /^[abzjefhip][fm]_/.test(id))
+      return [{a:"en-US", b:"en-GB", z:"zh", j:"ja", e:"es", f:"fr", h:"hi", i:"it", p:"pt-BR"}[id[0]]];
+    if(/^microsoft\/(?:mai-voice-2|vibevoice)/.test(model)){
+      const code = /^([a-z]{2}(?:-[A-Z]{2})?)-/.exec(id)?.[1];
+      return code ? [code] : [];
+    }
+    return [];
+  }
+
+  // Only the editor and the builder have a normal origin. A saved HTML app can live on
+  // another site or disk. Use the published index there, never an app-relative address.
+  async function voiceRecordingList(key, request, signal){
+    if(!voiceRecordingList.index){
+      const r = await request("https://nanoodle.com/voice-previews.json", { credentials:"omit", referrerPolicy:"no-referrer", signal });
+      if(!r.ok) throw Error();
+      voiceRecordingList.index = await r.json();
+    }
+    const rows = voiceRecordingList.index[key], clips = Object.create(null);
+    const allowed = key==="seed2"
+      ? /^https:\/\/sf-bpcms\.bytepluscdn\.com\/obj\/byteplus-public-aiso\/cloud-universal-doc\/\d+-\d+\.wav$/
+      : /^https:\/\/(?:lf(?:3|6|9|26)-bigspeech-sign\.bytetos\.com\/bigspeech-platform\/|lf3-static\.bytednsdoc\.com\/obj\/eden-cn\/)[\w./%=-]+\.(?:wav|mp3)(?:\?[\w&%=-]+)?$/;
+    for(const [id, src] of Object.entries(rows || {})){
+      if(typeof src==="string" && allowed.test(src)) clips[id] = src;
+    }
+    if(!Object.keys(clips).length) throw Error();
+    return clips;
+  }
+
+  // A native dialog stays in screen space even on a zoomed or panned graph. The existing
+  // select (editor) or text input (player) remains the sole field, including custom IDs.
+  function attachVoiceBrowser(field, model, voices, request){
+    ensureVoiceBrowserStyle();
+    const button = document.createElement("button"), lib = voiceLibrary(model);
+    button.type = "button"; button.className = "voicebrowse";
+    button.setAttribute("aria-haspopup","dialog");
+    button.textContent = (lib ? "▶ " + t("Search & listen") : t("Search voices")) + " · " + voices.length;
+    button.addEventListener("pointerdown", e=>e.stopPropagation());
+    button.onclick = ()=>{
+      if(!field.disabled) openVoiceBrowser(model, voices, field.value, lib, request, id=>{
+        if(!field.isConnected || !button.isConnected || field.disabled) return;
+        field.value = id;
+        field.dispatchEvent(new Event(field.tagName==="SELECT" ? "change" : "input", { bubbles:true }));
+      });
+    };
+    field.parentElement.append(button);
+    return button;
+  }
+
+  function openVoiceBrowser(model, voices, selected, lib, request, choose){
+    const dialog = document.createElement("dialog"), life = new AbortController();
+    dialog.className = "voicebrowser";
+    dialog.setAttribute("aria-label", t("Search voices"));
+    dialog.setAttribute("data-no-i18n", "");
+    const display = typeof Intl.DisplayNames==="function" ? new Intl.DisplayNames([LANG], {type:"language"}) : null;
+    const language = code=> display?.of(code) || code;
+    const fold = s=> s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[_-]+/g," ");
+    const entries = voices.map(id=>({ id, codes:voiceLanguages(model,id) }));
+    const codes = [...new Set(entries.flatMap(v=>v.codes))].sort((a,b)=>language(a).localeCompare(language(b), LANG));
+    for(const v of entries){
+      v.lang = v.codes.map(language).join(" · ");
+      v.search = fold(v.id + " " + v.lang);
+    }
+    dialog.innerHTML = '<div class="vb-head"><strong>'+esc(t("Search voices"))+'</strong><button type="button" data-close>×</button></div>'
+      + '<div class="vb-about">'+esc(lib ? t("Only “Listen” contacts {source} for a free AI sample. Your text and API key stay private.").replace("{source}", lib.provider)
+        : t("No samples for this model. Try another model to hear previews."))+'</div>'
+      + '<div class="vb-filters"><input type="search" autocomplete="off" spellcheck="false">'
+      + (codes.length>1 ? '<select><option value="">'+esc(t("All languages"))+'</option>'
+        + codes.map(c=>'<option value="'+esc(c)+'">'+esc(language(c))+'</option>').join("")+'</select>' : "")+'</div>'
+      + '<div class="vb-info"><span role="status"></span><span data-count aria-live="polite"></span></div>'
+      + '<div class="vb-list"></div>';
+    const find = s=>dialog.querySelector(s), list = find(".vb-list"), search = find("input"), filter = find("select");
+    const status = find('[role="status"]'), count = find("[data-count]");
+    find("[data-close]").setAttribute("aria-label", t("Close"));
+    search.setAttribute("aria-label", search.placeholder = t("Search voices"));
+    filter?.setAttribute("aria-label", t("Filter voices by language"));
+    let clips = lib?.clips, active = null;
+    function stop(){
+      if(!active) return;
+      const { audio, btn, controller, url, timer } = active;
+      active = null; clearTimeout(timer); controller.abort();
+      audio.pause(); audio.removeAttribute("src");
+      if(url) URL.revokeObjectURL(url);
+      btn.textContent = "▶ " + t("Listen"); btn.removeAttribute("aria-pressed");
+      btn.setAttribute("aria-label", btn.title);
+      status.textContent = "";
+    }
+    async function listen(btn){
+      const same = active?.btn===btn;
+      stop(); if(same) return;
+      const id = btn.dataset.listen;
+      if(!clips || !Object.hasOwn(clips,id)) return;
+      const audio = new Audio(), controller = new AbortController();
+      const fail = ()=>{
+        if(active?.audio!==audio) return;
+        stop(); status.textContent = t("Couldn’t play the sample. Check your connection or try another voice.");
+      };
+      active = { btn, controller, audio, timer:setTimeout(fail, 20000) };
+      btn.textContent = "■ " + t("Stop sample");
+      btn.setAttribute("aria-label", t("Stop sample") + " · " + id);
+      btn.setAttribute("aria-pressed","true");
+      status.textContent = t("Loading sample…");
+      audio.onended = ()=>{ if(active?.audio===audio) stop(); };
+      audio.onerror = fail;
+      try{
+        const r = await request(clips[id], { credentials:"omit", referrerPolicy:"no-referrer", signal:controller.signal });
+        if(!r.ok) throw Error();
+        const blob = await r.blob();
+        if(active?.audio!==audio) return;
+        if(!blob.type.startsWith("audio/") || blob.size>5*1024*1024) throw Error();
+        audio.src = active.url = URL.createObjectURL(blob);
+        await audio.play();
+        if(active?.audio===audio){ clearTimeout(active.timer); status.textContent = id; }
+      }catch{ fail(); }
+    }
+    function draw(){
+      stop();
+      const words = fold(search.value).trim().split(/\s+/);
+      const rows = entries.filter(v=>(!filter?.value || v.codes.some(c=>c===filter.value || c.startsWith(filter.value+"-"))) && words.every(w=>v.search.includes(w)));
+      count.textContent = rows.length + " / " + entries.length;
+      list.innerHTML = rows.map(({id,lang})=>{
+        const current = id===selected, label = esc(t("Listen")+" · "+id);
+        const sample = !lib ? "" : !clips || !Object.hasOwn(clips,id) ? '<small>'+esc(clips ? t("No sample") : "…")+'</small>'
+          : '<button type="button" data-listen="'+esc(id)+'" title="'+label+'" aria-label="'+label+'">▶ '+esc(t("Listen"))+'</button>';
+        return '<div class="vb-row"><button type="button" data-choose="'+esc(id)+'" aria-pressed="'+current+'">'
+          + (current ? "✓ " : "") + esc(id) + (lang ? "<small>"+esc(lang)+"</small>" : "") + '</button>' + sample + '</div>';
+      }).join("") || '<button type="button" data-reset>'+esc(t("No matching voices · Clear filters"))+'</button>';
+      list.scrollTop = 0;
+    }
+    function close(){ stop(); life.abort(); dialog.close(); dialog.remove(); }
+    dialog.oncancel = e=>{ e.preventDefault(); close(); };
+    dialog.onkeydown = e=>{
+      e.stopPropagation();
+      if(e.key==="Escape"){ e.preventDefault(); close(); return; }
+      const step = {ArrowUp:-1,ArrowDown:1}[e.key];
+      if(!step || e.target===filter) return;
+      const buttons = [...list.querySelectorAll(e.target.hasAttribute("data-listen") ? "[data-listen]" : "[data-choose]")];
+      const next = buttons[buttons.indexOf(e.target)+step];
+      if(next){ e.preventDefault(); next.focus(); }
+    };
+    dialog.onclick = e=>{
+      const button = e.target.closest("button");
+      if(e.target===dialog){
+        const rect = dialog.getBoundingClientRect();
+        if(e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) close();
+      }
+      if(!button) return;
+      if(button.hasAttribute("data-close")) close();
+      else if(button.hasAttribute("data-reset")){ search.value = ""; if(filter) filter.value = ""; draw(); search.focus(); }
+      else if(button.hasAttribute("data-listen")) listen(button);
+      else if(button.hasAttribute("data-choose")){ close(); choose(button.dataset.choose); }
+    };
+    search.oninput = draw;
+    if(filter) filter.onchange = draw;
+    draw(); document.body.append(dialog); dialog.showModal();
+    list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block:"center" });
+    if(!window.matchMedia("(pointer:coarse)").matches) search.focus();
+    window.addEventListener("pagehide", close, {signal:life.signal});
+    if(lib?.key){
+      status.textContent = t("Loading samples…");
+      voiceRecordingList(lib.key,request,life.signal).then(result=>{
+        if(!dialog.open) return;
+        const top = list.scrollTop, focus = document.activeElement;
+        clips = result; status.textContent = ""; draw(); list.scrollTop = top;
+        if(focus?.dataset.choose) [...list.querySelectorAll("[data-choose]")].find(b=>b.dataset.choose===focus.dataset.choose)?.focus({preventScroll:true});
+      }).catch(()=>{
+        if(!dialog.open) return;
+        clips = {};
+        status.textContent = t("Samples unavailable. Check your connection and reopen this list.");
+        list.querySelectorAll(".vb-row > small").forEach(el=>el.textContent=t("No sample"));
+      });
+    }
+  }
+
+  // Keep the dialog styles with its shared markup in both the editor and single-file export.
+  function ensureVoiceBrowserStyle(){
+    if(document.getElementById("voice-browser-style")) return;
+    const style = document.createElement("style");
+    style.id = "voice-browser-style";
+    style.textContent = [
+      ".voicebrowse{ margin-top:.35rem; padding:.4rem .62rem; font:inherit; font-size:.8rem; color:var(--ink,#eef1f7); cursor:pointer;",
+      "  border:1px solid var(--line,#394566); border-radius:.5rem; background:var(--panel2,#171b25); min-height:2rem }",
+      ".voicebrowse:hover{ border-color:var(--accent,#7c8cff) }",
+      ".voicebrowser{ width:min(32rem,100vw - 1.25rem); max-width:none; padding:1rem; box-sizing:border-box; border-radius:1rem;",
+      "  color:var(--ink,#eef1f7); background:var(--panel,#12151d); border:1px solid var(--line,#394566); box-shadow:0 22px 70px #0009;",
+      "  max-height:calc(100dvh - 1.2rem); font:inherit; line-height:1.35; overflow:auto; overscroll-behavior:contain }",
+      ".voicebrowser[open]{ display:flex; flex-direction:column; gap:.55rem }",
+      ".voicebrowser::backdrop{ background:#03050cb8 }",
+      ".voicebrowser :is(button,input,select){ box-sizing:border-box; padding:.5rem .7rem; min-width:0; border:1px solid var(--line,#394566);",
+      "  background:var(--panel2,#171b25); color:inherit; font:inherit; font-size:.9rem; border-radius:.55rem; min-height:2.5rem }",
+      ".voicebrowser :is(button,select){ cursor:pointer }",
+      ".voicebrowser button:hover, .voicebrowser button[aria-pressed=true]{ background:color-mix(in srgb,var(--accent,#7c8cff) 18%,var(--panel2,#171b25)); border-color:var(--accent,#7c8cff) }",
+      ".voicebrowser :focus-visible, .voicebrowse:focus-visible{ outline:2px solid var(--accent,#7c8cff); outline-offset:1px }",
+      ".voicebrowser :is(.vb-head,.vb-filters,.vb-info,.vb-row){ display:flex; align-items:center; justify-content:space-between; gap:.6rem }",
+      ".voicebrowser .vb-head{ font-size:1.12rem }",
+      ".voicebrowser [data-close]{ font-size:1.4rem; line-height:1; width:2.5rem }",
+      ".voicebrowser :is(.vb-about,.vb-info,small){ color:var(--dim,#b5bcd4); font-size:.8rem }",
+      ".voicebrowser .vb-info{ min-height:1.2rem }",
+      ".voicebrowser [data-count]{ white-space:nowrap }",
+      ".voicebrowser input{ flex:1; font-size:1rem }",
+      ".voicebrowser select{ max-width:49%; text-overflow:ellipsis }",
+      ".voicebrowser .vb-list{ height:min(25rem,55dvh); min-height:4.5rem; overflow:auto; overscroll-behavior:contain; padding:.25rem }",
+      ".voicebrowser .vb-row{ padding:.2rem .25rem; border-bottom:1px solid var(--line,#394566) }",
+      ".voicebrowser [data-choose]{ flex:1; text-align:left; overflow-wrap:anywhere; border-color:transparent; background:none; min-height:2.75rem }",
+      ".voicebrowser [data-choose] small{ display:block; margin-top:.12rem }",
+      ".voicebrowser [data-listen], .voicebrowser .vb-row > small{ max-width:42%; overflow-wrap:anywhere }",
+      ".voicebrowser [data-listen]{ min-height:2.75rem; font-size:.83rem }",
+      "@media(max-width:440px){ .voicebrowser .vb-filters{ flex-wrap:wrap } .voicebrowser :is(input,select){ width:100%; flex:auto; max-width:none } }",
+    ].join(" ");
+    document.head.append(style);
   }
   /* === VIDEO-REFERENCE-END === */
   function inputVideoSecondRate(pricing, fields, ctx){
@@ -33005,6 +33514,44 @@ function imgExtra(n){
   } catch { /* malformed/unknown base64 keeps the raster fallback */ }
 return "image/png";
   }
+  function maskPixels(c,m){
+    const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
+    // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
+    // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
+    ctx.drawImage(m, ...all);
+    const pixels = ctx.getImageData(...all);
+    const px = pixels.data;
+    let clear = false, white = true;
+    let seen=0, hued=0, dark=255, light=0;
+    for(let i=0; i<px.length; i+=4){
+      const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
+      if(px[i+3]<250) clear = true;
+      if(px[i+3] && lo<250) white = false;
+      if(px[i+3]<32) continue;
+      seen++; if(hi-lo>24) hued++;
+      if(hi<dark) dark = hi; if(lo>light) light = lo;
+    }
+    const cutout = clear && !white && (hued>seen/100 || light-dark<96);
+    return { ctx, all, pixels, cutout };
+  }
+  // White on transparent for the brush.
+  // Keep soft edges and cutout alpha.
+  function brushLayer(c,m){
+    const {ctx,pixels,cutout} = maskPixels(c,m);
+    const p = pixels.data;
+    let marked = false;
+    for(let i=0; i<p.length; i+=4){
+      if(!cutout){
+        const r=p[i], g=p[i+1], b=p[i+2];
+        const grey=.2126*r+.7152*g+.0722*b;
+        p[i+3] *= grey/255;
+      }
+      p[i]=p[i+1]=p[i+2]=255;
+      if(p[i+3]) marked = true;
+    }
+    ctx.putImageData(pixels,0,0);
+    return marked;
+  }
   // Build the API mask: composite the (brushed white-on-transparent, or wired B/W) mask onto black at
   // the source's exact pixel size, so dimensions always match (verbatim behavior, index.html maskToSource).
   function maskToSource(maskUrl, sourceUrl, black){
@@ -33014,72 +33561,20 @@ return "image/png";
         const m = new Image();
         m.onload = ()=>{
           const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
-          const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
-          // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
-          // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
-          ctx.drawImage(m, ...all);
-          const px = ctx.getImageData(...all).data; let clear = false, white = true, seen = 0, hued = 0, dark = 255, light = 0;
-          for(let i=0; i<px.length; i+=4){
-            const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
-            if(px[i+3]<250) clear = true;
-            if(px[i+3] && lo<250) white = false;
-            if(px[i+3]<32) continue;
-            seen++; if(hi-lo>24) hued++;
-            if(hi<dark) dark = hi; if(lo>light) light = lo;
-          }
-          const cutout = clear && !white && (hued>seen/100 || light-dark<96);
-          if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
-          ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
-          if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
-          if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
-          resolve(c.toDataURL("image/png"));
+          try{
+            const {ctx,all,cutout}=maskPixels(c,m);
+            if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
+            ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
+            if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
+            if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
+            resolve(c.toDataURL("image/png"));
+          }catch(error){ reject(error); }
         };
         m.onerror = ()=> reject(new Error("couldn’t read the mask"));
         m.src = maskUrl;
       };
       src.onerror = ()=> reject(new Error("couldn’t read the source image"));
       src.src = sourceUrl;
-    });
-  }
-
-  // 📐 Resize/crop geometry — verbatim from index.html resizePlan (keep in sync). Pure math, no DOM,
-  // NO backticks (RUNTIME_JS). Returns dest canvas size + draw rect, or null when no target is set.
-  function resizePlan(sw, sh, mode, tw, th){
-    if(!(tw>0) && !(th>0)) return null;
-    if(mode==="fit"){
-      let scale;
-      if(tw>0 && th>0) scale = Math.min(tw/sw, th/sh);
-      else if(tw>0)    scale = tw/sw;
-      else             scale = th/sh;
-      if(scale>1) scale = 1;                                   // never upscale
-      const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
-      return { cw:w, ch:h, dx:0, dy:0, dw:w, dh:h };
-    }
-    const bw = tw>0 ? tw : Math.max(1, Math.round(th * sw/sh));
-    const bh = th>0 ? th : Math.max(1, Math.round(tw * sh/sw));
-    if(mode==="exact") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };
-    const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover, centered
-    const dw = sw*scale, dh = sh*scale;
-    return { cw:bw, ch:bh, dx:(bw-dw)/2, dy:(bh-dh)/2, dw, dh };
-  }
-  function resizeCropImage(dataUrl, mode, tw, th){
-    return new Promise((res, rej)=>{
-      const img = new Image();
-      img.onload = ()=>{
-        try{
-          const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th);
-          if(!p){ rej(new Error("set a width or height to resize to")); return; }
-          const c = document.createElement("canvas"); c.width=p.cw; c.height=p.ch;
-          const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
-          cx.drawImage(img, p.dx, p.dy, p.dw, p.dh);
-          const png = /^data:image\/png/i.test(dataUrl) || canvasHasAlpha(cx, p.cw, p.ch);
-          res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
-        }catch(e){ rej(e); }
-      };
-      const linked = /^https?:/i.test(dataUrl);
-      if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
-      img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
-      img.src = dataUrl;
     });
   }
 
@@ -33970,6 +34465,32 @@ return "image/png";
       : import("./vendor/media-tools/media-tools.mjs").catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
   }
   // The builder packs vendor/lettering into an app that uses it. See packLettering.
+  function letteringFontButton(select, open){
+    const button = document.createElement("button"), label = select.previousElementSibling;
+    button.type = "button"; button.className = "fontpick"; button.id = select.id+"-picker";
+    button.setAttribute("aria-haspopup", "dialog"); button.setAttribute("aria-expanded", "false");
+    button.innerHTML = '<span aria-hidden="true">Aa</span><span class="fontname"></span><span aria-hidden="true">▾</span>';
+    const refresh = ()=>{
+      const name = select.selectedOptions[0]?.textContent || "";
+      button.children[1].textContent = name;
+      button.setAttribute("aria-label", t("Font")+" · "+name);
+    };
+    button.onclick = ()=> open(button);
+    select.after(button); select.hidden = true;
+    if(label?.tagName==="LABEL") label.htmlFor = button.id;
+    select.addEventListener("change", refresh);
+    refresh();
+  }
+  function letteringSetting(select, it){
+    const tools = window.NoodleLettering;
+    if(!tools?.picker) return;
+    if(it.field==="finish") tools.picker.clothChoices(select, tools.picker.shelf, t);
+    if(it.field==="font") letteringFontButton(select, button=>{
+      const g = STATE.graph, field = port=> tools.picker.previewField(it.node, port, g.links, g.byId, sureText);
+      tools.picker.pickFont(button, select, { t, text:field("text"), video:it.node.type==="vlettering", finish:field("finish"),
+        loadFont:tools.loadFont, loadFilm:loadVideoLettering });
+    });
+  }
   function loadLettering(){
     return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
       : import("./vendor/lettering/lettering.mjs").catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
@@ -34339,10 +34860,9 @@ const STEP_SYMBOLS = {
       async run(n, inp){
         if(!inp.image) throw new Error("no image input");
         const mode = n.fields.mode || "fit";
-        const w = Math.max(0, parseInt(n.fields.width,10)  || 0);
-        const h = Math.max(0, parseInt(n.fields.height,10) || 0);
+        const [w,h] = resizeTargetSize(n.fields);
         if(!w && !h) throw new Error("set a width or height to resize to");
-        return { image: await resizeCropImage(inp.image, mode, w, h) };
+        return { image: await resizeCropImage(inp.image, mode, w, h, n.fields.focusX, n.fields.focusY) };
       }
     },
     game: {
@@ -34375,7 +34895,7 @@ const STEP_SYMBOLS = {
       inputs:[], imageInputs:{multi:true, re:EDIT_IMG_RE}, outputs:[{name:"image", type:"image"}],
       async run(n, inp){
         const M = await loadMediaTools();
-        return { image: await M.composite(collectImageInputs(inp, EDIT_IMG_RE), n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
+        return { image: await M.composite(inp, n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     lettering: {
@@ -35260,7 +35780,7 @@ const PROMPT_CAPS = {
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale x y start ending sound", trim:"start length", extractaudio:"start length",
+    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
     render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -35381,6 +35901,8 @@ const PROMPT_CAPS = {
   function graphNeedsNanoKey(graph){
     return ((graph && graph.nodes) || []).some(function(n){ return n && isPaidNanoType(n.type); });
   }
+  // Input steps run too. Only sticky notes never receive a run status.
+  function isRunStep(n){ return !NODE_TYPES[n.type]?.note; }
   // Use a materialized graph so legacy audio/decision aliases mean the
   // same thing here as they do in Run. A custom URL is a separate concern:
   // a workflow can send data there with or without a model call.
@@ -35389,7 +35911,7 @@ const PROMPT_CAPS = {
     const models = !blocked && graphNeedsNanoKey(graph);
     const endpoint = nodes.some(n=>n.type==="endpoint");
     return { models, endpoint, blocked,
-      local:!blocked && !models && !endpoint && nodes.some(n=>n.type!=="comment") };
+      local:!blocked && !models && !endpoint && nodes.some(isRunStep) };
   }
   function unsupportedGraphMessage(graph, ids){
     const node = (graph?.nodes || []).find(n=> (!ids || ids.has(n.id)) &&
@@ -36030,19 +36552,20 @@ const PROMPT_CAPS = {
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     cleanvoice:[{ f:"model", label:"Model", kind:"model" },
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
-    trimvideo:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
-              { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" },
+    trimvideo:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.001", def:"0" },
+              { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.001" },
               { f:"size", label:"Size", kind:"select", options:[["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], def:"send" }],
     // An exact position takes over from Place. An app offers it when its author used it.
     overlayvideo:[{ f:"place", label:"Place", kind:"select", options:[["top left","Top left"],["top","Top"],["top right","Top right"],["left","Left"],["middle","Middle"],["right","Right"],["bottom left","Bottom left"],["bottom","Bottom"],["bottom right","Bottom right"]], def:"bottom right", custom:(f, wired)=> ["x","y"].some(k=> String(f[k] ?? "")==="" && !wired(k)) },
               { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.x ?? "")!=="" },
               { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.y ?? "")!=="" },
               { f:"scale", label:"Size (%)", kind:"number", min:1, max:400, step:"any", def:"30" },
+              { f:"fitInside", label:"Fit inside", kind:"boolean", def:false },
               { f:"start", label:"Start (s)", kind:"number", min:0, step:"0.1", def:"0" },
               { f:"ending", label:"When it ends", kind:"select", options:[["stay","Last picture stays"],["loop","It starts again"],["leave","It disappears"]], def:"stay" },
               { f:"sound", label:"Sound", kind:"select", options:[["below","Video below"],["top","Video on top"],["both","Both"]], def:"below" }],
-    trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
-              { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1", def:"30" }],
+    trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.001", def:"0" },
+              { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.001", def:"30" }],
     // A side of the code that its author changed can be changed here too. Its look has no more to say once both have a texture.
     qr:      [{ f:"look",  label:"Look", custom:f=>!(f.codeTexture && f.backTexture), kind:"select", options:[["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], def:"snow" },
               { f:"codeTexture", label:"Code texture", kind:"select", options:QR_TEXTURES, custom:f=>typeof f.codeTexture==="string" && f.codeTexture, unless:"material" },
@@ -36052,7 +36575,9 @@ const PROMPT_CAPS = {
               { f:"place", label:"Place on the picture", kind:"select", options:[["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], def:"bottom right", needs:"image" }],
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
-              { f:"height", label:"Height (px)", kind:"number", min:1 }],
+              { f:"height", label:"Height (px)", kind:"number", min:1 },
+              { f:"focusX", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", def:"50", when:["mode","fill"] },
+              { f:"focusY", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", def:"50", when:["mode","fill"] }],
     mask:    [{ f:"from", label:"White is", kind:"select", options:[["transparency","What is solid"],["brightness","What is bright"]], def:"transparency" },
               { f:"level", label:"Cut-off (%)", kind:"number", min:1, max:100, step:"any", def:"50" },
               { f:"grow", label:"Grow the white (px)", kind:"number", step:"1", def:"0" },
@@ -36092,6 +36617,7 @@ const PROMPT_CAPS = {
       { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" }],
     particlemorph: [
       { f:"mode", label:"Action", kind:"select", options:[["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], def:"morph" },
+      { f:"fit", label:"Picture fit", kind:"select", options:[["auto","Auto-fit both"],["original","Original"]], def:"original", needs:"image2" },
       { f:"word", label:"End word", kind:"text", def:"BLOOM", when:["mode","morph"] },
       { f:"scatter", label:"Scatter (%)", kind:"number", min:0, max:150, def:"83" },
       { f:"backdrop", label:"Background", kind:"select", options:[["night","Night sky"],["solid","Solid"]], def:"night" },
@@ -36104,7 +36630,9 @@ const PROMPT_CAPS = {
       { f:"color", label:"Background color", kind:"color", def:"#0a1320" },
       ...transitionSettings("6", "42") ],
     animate2d: [
-      { f:"path", label:"Path", kind:"select", options:[["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], def:"drift", unless:"plan", custom:f=>!String(f.plan||"").trim() },
+      { f:"path", label:"Path", kind:"select", options:[["drift","Drift"],["orbit","Orbit"],["figure8","Figure eight"],["bounce","Bounce"],["still","Stay in place"]], def:"drift" },
+      { f:"size", label:"Size (%)", kind:"number", min:1, max:100, step:"any", def:"42" },
+      { f:"travel", label:"Travel (%)", kind:"number", min:0, max:45, step:"any", def:"18" },
       { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" },
       { f:"aspect", label:"Shape", kind:"select", options:[["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], def:"16:9" },
       { f:"backdrop", label:"Background", kind:"select", options:[["auto","Auto"],["sea","Sea"],["solid","Solid"]], def:"auto", unless:"background" },
@@ -36151,11 +36679,82 @@ const PROMPT_CAPS = {
   function slicePresetValues(preset){
     return preset==="character" ? {slices:80,resolution:128,palette:0,outline:true} : {slices:48,resolution:48,palette:16,outline:true};
   }
+  // A Motion director always fills the whole plan. A Choice made only
+  // of path names already has its own path selector in the form.
+  function planOwnsControl(graph, n, name){
+    const wires = graph.links.filter(l=>l.to.node===n.id && l.to.port==="plan");
+    return wires.length && wires.every(l=>{
+      const source = graph.byId(l.from.node);
+      if(source?.type==="motiondirector") return true;
+      if(source?.type!=="choice" || name!=="path") return false;
+      const choices = String(source.fields.options || "").split("\n").map(s=>s.trim()).filter(Boolean);
+      return choices.length && choices.every(s=>/^(drift|orbit|figure8|bounce|still)$/i.test(s));
+    });
+  }
+  // Use one set of controls for each connected overlay, including sources
+  // supplied by the app's user. Legacy two-picture apps keep the same fields.
+  function compositeSettings(n, graph, specs){
+    const slots = [...new Set(graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).map(l=>portIdx(l.to.port)))].sort((a,b)=>a-b).slice(1);
+    if(!slots.length) return specs;
+    const many = slots.length>1, ranks = slots.map((_,i)=>String(i+1));
+    const controls = slots.flatMap((slot,i)=>{
+      const prefix = many ? t("Image")+" "+slot+" · " : "";
+      const fields = specs.filter(s=>s.when).map(s=>{
+        const key = s.f+slot;
+        if(!many && n.fields[key]==null) return s;
+        return { ...s, f:key, label:prefix+t(s.label), def:n.fields[s.f] ?? s.def, unless:n.fields[key]==null ? s.f : null };
+      });
+      if(many) fields.push({ f:"z"+slot, label:prefix+t("Stack order (1 is at the back)"), kind:"select", def:ranks[i],
+                             options:ranks, when:["layout","layer"] });
+      return fields;
+    });
+    return [specs[0], ...controls, specs.at(-1)];
+  }
+  // The form can show its own local inputs before a run, including in a
+  // downloaded app. A generated or unresolved picture keeps the preview hidden.
+  function watchCompositeForm(panel){
+    const n = STATE.settings[Number(panel.dataset.layerPreview)].node;
+    const ports = [...new Set(STATE.graph.links.filter(l=>l.to.node===n.id).map(l=>l.to.port))];
+    const images = ports.filter(p=>EDIT_IMG_RE.test(p)).sort((a,b)=>portIdx(a)-portIdx(b));
+    const canvas = panel.querySelector("canvas"), bar = panel.querySelector("div");
+    let generation = 0, cached = [];
+    watchPlayerPreview(n, ports, async ()=>{
+      const request = ++generation, fields = { ...n.fields };
+      for(const key of ports.filter(p=>/^(layout|background|x|y|scale)$/.test(p))){
+        const value = wiredFieldValuePlay(n, key);
+        if(value==="<wired "+key+">"){ panel.hidden = true; return; }
+        if(value!=null) fields[key] = value;
+      }
+      const files = images.map(port=>({ slot:portIdx(port), ...playerPreviewInput(n, port) })).filter(f=>f.status!=="empty");
+      if(fields.layout!=="layer" || files.length<2 || files.some(f=>f.status!=="ready")){
+        panel.hidden = true; cached = []; bar.replaceChildren(); return;
+      }
+      if(files.length!==cached.length || files.some((f,i)=>f.src!==cached[i].src)){
+        panel.hidden = true;
+        cached = files.map(({src})=>{
+          const img = new Image(); img.alt = ""; img.src = src;
+          return { img, src, ready:img.decode() };
+        });
+      }
+      try{
+        const [tools] = await Promise.all([loadMediaTools(), ...cached.map(f=>f.ready)]);
+        if(request!==generation || !panel.isConnected) return;
+        const plan = tools.previewComposite(canvas, cached.map(f=>f.img), files.map(f=>f.slot), fields);
+        bar.replaceChildren(...plan.order.slice().reverse().map(i=>{
+          const tag = document.createElement("span");
+          tag.append(cached[i].img, i ? t("Image")+" "+files[i].slot : t("Background"));
+          return tag;
+        }));
+        panel.hidden = false;
+      }catch{ if(request===generation){ panel.hidden = true; cached = []; } }
+    });
+  }
   function deriveSettings(graph){
     const out = [];
     for(const n of graph.nodes){
       if(n.unknown) continue;
-      const specs = SETTING_SPECS[n.type]; if(!specs) continue;
+      const specs = n.type==="composite" ? compositeSettings(n, graph, SETTING_SPECS.composite) : SETTING_SPECS[n.type];
+      if(!specs) continue;
       const preset = n.type==="slice-3d" ? slicePresetValues(n.fields.preset) : {};
       const fixedEnd = n.type==="particlemorph" && graph.links.some(l=>{
         if(l.to.node!==n.id || l.to.port!=="image2") return false;
@@ -36164,6 +36763,7 @@ const PROMPT_CAPS = {
       });
       for(const s of specs){
         if(fixedEnd && s.f==="word") continue;
+        if(n.type==="animate2d" && /^(path|size|travel)$/.test(s.f) && planOwnsControl(graph, n, s.f)) continue;
         if(n.type==="decide" && n.fields.branch===true && /^(mode|options|levels|gate)$/.test(s.f)) continue;
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (s.unless && s.unless.split(" ").includes(l.to.port))))) continue;
@@ -37173,19 +37773,66 @@ const PROMPT_CAPS = {
       });
     });
   }
+  // A form can preview the local files supplied here. Never run a step, read a public link, or guess which branch will run.
+  function overlayUploads(n){
+    const { links, byId } = STATE.graph;
+    return ["video","top"].map(port=>{
+      const wires = links.filter(l=>l.to.node===n.id && l.to.port===port);
+      const src = wires.length===1 && byId(wires[0].from.node);
+      return src?.type==="vupload" && wires[0].from.port==="video" && !links.some(l=>l.to.node===src.id && l.to.port==="video") ? src : null;
+    });
+  }
+  async function refreshOverlayForm(n, box){
+    const sources = overlayUploads(n).map(src=>src?.fields.video);
+    if(!box.viewer && !sources.every(isLocalMedia)) return;
+    const {known, waiting} = wiredSettingsPlay(n), fields = { ...n.fields };
+    const {bad} = fillWiredSettings(n.type, fields, known, { base:()=>[], known:true });
+    for(const key of ["place","fitInside"]){
+      const value = wiredFieldValuePlay(n, key);
+      if(String(value).startsWith("<wired ")) waiting.push(key);
+      else if(value!=null) fields[key] = value;
+    }
+    try{
+      box.viewer ||= loadMediaTools().then(M=>M.overlayPreview(box, t));
+      const show = await box.viewer;
+      if(box.isConnected) show(sources, waiting.length || Object.keys(bad).length ? null : fields);
+    }catch{ box.viewer = null; box.hidden = false; box.textContent = t("Placement preview unavailable."); }
+  }
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
   function refreshWhenRows(){
+    if(typeof refreshPlayerPreviews==="function") refreshPlayerPreviews();
     const planned = new Map();
     const unused = (STATE.settings || []).filter((it,i)=>{
+      if(it.node.type==="overlayvideo" && it.field==="fitInside"){
+        const preview = document.getElementById("set_"+i)?.closest(".field")?.querySelector("[data-overlay-preview]");
+        if(preview) refreshOverlayForm(it.node, preview);
+      }
+      if(it.node.type==="vframes" && it.field==="gap"){
+        const f = it.node.fields;
+        return document.getElementById("set_"+i).closest(".field").hidden = (parseInt(f.frames,10)||1)<=1 || !!f.stride;
+      }
       if(it.node.type==="particlemorph" || it.node.type==="inktransition"){
         const { links, byId } = STATE.graph, n = it.node;
         const row = document.getElementById("set_"+i).closest(".field");
-        if(it.field==="mode" || it.field==="word"){
+        if(n.type==="particlemorph" && /^(mode|word|fit)$/.test(it.field)){
           // An optional end picture can appear or disappear after opening the app.
-          // Keep Action available to correct Scatter/Gather if a picture was added.
           const end = links.some(l=> l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
           const morph = (n.fields.mode || "morph")==="morph";
-          return row.hidden = it.field==="word" ? end || !morph : end && morph;
+          if(it.field==="fit") return row.hidden = !end || !morph;
+          if(it.field==="word") return row.hidden = end || !morph;
+          const action = document.getElementById("set_"+i), hint = row.querySelector("[data-morph-action]");
+          for(const option of action.options) option.disabled = end && option.value!=="morph";
+          hint.hidden = !end;
+          if(end) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
+          if(end && !morph){
+            // Surface a conflict in an imported app, but respect a later collapse.
+            if(!action.hasAttribute("aria-invalid")){
+              const panel = row.closest("details.opt");
+              if(panel) panel.open = true;
+              action.setAttribute("aria-invalid","true");
+            }
+          }else action.removeAttribute("aria-invalid");
+          return false;
         }
         if(!it.when){
           if(!planned.has(n)) planned.set(n, transitionPlanControls(n, links, byId, wiredFieldValuePlay));
@@ -37196,6 +37843,7 @@ const PROMPT_CAPS = {
         return document.getElementById("set_"+i).closest(".field").hidden = voiceSampleSources(it.node, STATE.graph.links, STATE.graph.byId).length>0;
       if(/^(image|edit)$/.test(it.node.type) && /^(aspect|variations)$/.test(it.field)) return document.getElementById("set_"+i).closest(".field").hidden;   // not every model has them (fillDimLists)
       if(!it.when) return false;
+      if(it.node.type==="resize") return document.getElementById("set_"+i).closest(".field").hidden;
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
       const row = document.getElementById("set_"+i).closest(".field");
@@ -37217,9 +37865,21 @@ const PROMPT_CAPS = {
   // keep the text input. Mirrors fillDimLists' catalog-driven rewrite, but the control TYPE may change, so we
   // swap the whole element and re-wire it onto the live field. Never blocks a run — an absent catalog leaves
   // the text input in place.
+  function fillVoiceBrowser(it,i){
+    const el = document.getElementById("set_"+i), model = it.node.fields.model;
+    if(!el) return;
+    el.parentElement.querySelector(".voicebrowse")?.remove();
+    rawCatItem("audio",model).then(m=>{
+      const voices = m?.supported_parameters?.voices;
+      if(!Array.isArray(voices) || !el.isConnected || it.node.fields.model!==model || el.parentElement.querySelector(".voicebrowse")) return;
+      const ids = voices.filter(v=>typeof v==="string" && v);
+      if(ids.length) attachVoiceBrowser(el,model,ids,fetchFile);
+    }).catch(()=>{});   // a pasted ID still works with no catalog
+  }
   function fillLangLists(){
     (STATE.settings || []).forEach((it,i)=>{
       const speech = it.node.type==="tts", model = it.node.fields.model;
+      if(speech && it.field==="voice") return fillVoiceBrowser(it,i);
       if(it.node.type==="transcribe" && it.field==="output"){   // offer what this model can return, like the editor
         rawCatItem("audio", model).then(m=>{
           const el = document.getElementById("set_"+i), was = it.node.fields.output;
@@ -37439,6 +38099,8 @@ const PROMPT_CAPS = {
     (STATE.inputs || []).forEach(it=>watch(it, false));
   }
   function checkDirty(automatic, previous){
+    if(typeof refreshPlayerPreviews==="function") refreshPlayerPreviews();
+    if(typeof refreshResultInputs==="function") refreshResultInputs();
     if(!EMBEDDED) return;
     // Catalog options arrive after the first paint. Adopt a default only
     // for the unchanged field on its original model. Taking a fresh snapshot
@@ -37566,7 +38228,11 @@ const PROMPT_CAPS = {
         const shown = await linkedInput(link, k);
         if(!current()) return;
         if(shown===link) sayLink(box, t("This site doesn’t let the browser show the picture. Models can still open the link."));
-        else prev.innerHTML = '<img src="'+esc(shown)+'" alt="">';
+        else {
+          prev.innerHTML = '<img src="'+esc(shown)+'" alt="">';
+          formPictures.set(it.node,{link,src:shown});
+          refreshPlayerPreviews();
+        }
       }catch(e){ if(current()) sayLink(box, e.message); }
     });
   }
@@ -37585,10 +38251,12 @@ const PROMPT_CAPS = {
   function fieldHtml(it, i, ns, grouped, labelHtml){
     const id = ns+"_"+i, di = 'data-ns="'+ns+'" data-i="'+i+'"';
     let cur = it.node.fields[it.field];
+    if(it.node.type==="resize" && it.field==="mode" && cur==="crop") cur = "fill";
     // Optional fields / settings ship pre-filled with a sensible default so they
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
     if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
+    if(it.node.type==="animate2d" && it.field==="path") cur = String(cur).trim().toLowerCase();
     if(it.field==="effect" && (it.node.type==="particles" || it.node.type==="animate2d") && typeof cur==="string"){
       const value = cur.trim().toLowerCase();
       cur = it.options.find(([id,label])=>id===value || label.toLowerCase()===value)?.[0] ?? cur;
@@ -37631,6 +38299,7 @@ const PROMPT_CAPS = {
            + '</div>'
            + '<input type="file" accept="image/*" id="'+id+'" data-ip-src="'+i+'">'
            + '<div class="brushrow"'+(cur?'':' hidden')+'><label>'+esc(t("brush"))+' <input type="range" min="8" max="140" value="40" data-ip-brush="'+i+'"></label>'
+           +   '<button type="button" data-ip-only aria-pressed="false" hidden>'+esc(t("Mask only"))+'</button>'
            +   '<button type="button" data-ip-clear="'+i+'">'+esc(t("Clear mask"))+'</button></div>'
            + '</div>';
     else if(it.kind==="choice"){
@@ -37648,11 +38317,15 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d|motiondirector|particlemorph|inktransition)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|resize|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d|motiondirector|particlemorph|inktransition)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
       ctrl = '<label class="setbool"><input type="checkbox" id="'+id+'" '+di+(mediaToggle(cur, false)?" checked":"")+'> '+blab+'</label>';
+      if(it.node.type==="overlayvideo" && it.field==="fitInside"){
+        ctrl += '<span class="muted">'+esc(t("Shrink the top video if it extends outside the frame."))+'</span>'
+              + '<div data-overlay-preview role="status" style="font-size:.8rem;text-align:center" hidden></div>';
+      }
       ownLabel = true;
     }
     else if(it.kind==="number"){
@@ -37675,6 +38348,8 @@ const PROMPT_CAPS = {
     }
     else
       ctrl = '<input id="'+id+'" '+di+' value="'+esc(cur||"")+'" placeholder="'+esc(t(it.label))+'">';
+    if(it.node.type==="particlemorph" && it.field==="mode")
+      ctrl += '<span class="muted" id="'+id+'-action" data-morph-action role="status" hidden>'+esc(t("Scatter and Gather use only the start image. To use an end image, choose Morph."))+'</span>';
     if(ownLabel) return '<div class="field">'+ctrl+'</div>';
     const tag = !grouped && it.em && !(it.node.type==="text" && !it.node.name?.trim()) ? stepSymbol(it.node)+" " : "";
     // it.label is always OUR literal (renamed nodes arrive via labelHtml, [data-no-i18n]-wrapped),
@@ -37705,6 +38380,56 @@ const PROMPT_CAPS = {
     return '<div class="app-note" style="border-color:'+hex+'">'
          + '<div class="app-note-b" style="color:'+hex+';font-weight:'+weight+';font-size:'+size+'px">'+body+'</div></div>';
   }
+  // Read only direct, local form inputs. A generated value belongs to a
+  // separate run, so don't show the fallback hidden under its wire.
+  function mountMotionPreview(root){
+    const { links, byId } = STATE.graph, n = byId(root.dataset.motionPreview);
+    const pictures = n.type==="particles" ? ["background"] : n.type==="animate2d" ? ["image","background"] : ["image","image2"];
+    const texts = n.type==="particles" ? ["effect"] : n.type==="animate2d" ? ["plan","layout","clip","effect"]
+      : n.type==="particlemorph" ? ["plan","word"] : ["plan"];
+    const controls = {};
+    STATE.settings.forEach((it, i)=>{ if(it.node===n) controls[it.field] = document.getElementById("set_"+i); });
+    const panel = root.closest("details.opt"), field = name=>controls[name];
+    const fromStep = source=>source
+      ? t("Run the app to use the result from “{name}”.").replace("{name}", ()=>String(source.name || "").trim() || t(displayName(source)))
+      : t("Run to see the result with the connected inputs.");
+    async function update(){
+      if(!panel.open){
+        root.querySelector("[data-playing]")?.click();
+        return;
+      }
+      let motion;
+      try{ motion = await loadMotion(); }
+      catch(e){
+        root.querySelector("[data-motion-hint]").textContent = t(e.message);
+        return;
+      }
+      if(!root.isConnected || !panel.open) return;
+      const inp = {};
+      let hint = "", planPending = false;
+      for(const port of pictures){
+        const {status, src, source} = playerPreviewInput(n, port);
+        if(status==="ready") inp[port] = src;
+        else if(status!=="empty") hint ||= source?.type==="upload" ? t("Choose a local picture to preview.") : fromStep(source);
+      }
+      for(const port of texts){
+        if(port==="word" && (inp.image2 || (n.fields.mode || "morph")!=="morph")) continue;
+        const {status, source} = playerPreviewInput(n, port);
+        if(status==="empty") continue;
+        if(source && (source.type==="text" || source.type==="choice") && !links.some(l=>l.to.node===source.id)){
+          inp[port] = source.type==="text" ? source.fields.text ?? "" : wiredFieldValuePlay(n, port);
+        }else{
+          if(port==="plan") planPending = true;
+          hint ||= fromStep(source);
+        }
+      }
+      const picture = (_, src)=>fullPicture(src);
+      const invalid = field("mode")?.getAttribute("aria-invalid")==="true";
+      return motion.showMotionPreview(n, inp, { root, field, t, picture, planPending, invalid, hint:invalid ? "" : hint });
+    }
+    panel.addEventListener("toggle", update);
+    watchPlayerPreview(n, pictures.concat(texts), update);
+  }
   function sliceOutputHtml(group){
     const clip = group.find(e=>e.ns==="set" && e.it.field==="clip");
     const frames = group.find(e=>e.ns==="set" && e.it.field==="frames");
@@ -37717,6 +38442,20 @@ const PROMPT_CAPS = {
       + '<div data-slice-animation hidden>'+fieldHtml(clip.it,clip.idx,clip.ns,true)+fieldHtml(frames.it,frames.idx,frames.ns,true)
       + '<div class="muted">'+esc(t("Use 2–64 poses for motion. Leave the clip name blank to use the first clip. Name a clip and choose one pose for a still."))+'</div></div></div>';
     return output+group.filter(e=>e!==clip && e!==frames).map(e=>fieldHtml(e.it,e.idx,e.ns,true)).join("");
+  }
+  function wireClipPicker(box){
+    if(!window.NoodleTimeline || typeof watchPlayerPreview!=="function") return;
+    const inputs = [...box.closest(".setgroup").querySelectorAll("[data-ns]")];
+    const n = itemAt(inputs[0]).node, controls = Object.fromEntries(inputs.map(input=>[itemAt(input).field,input]));
+    window.NoodleTimeline.mountMediaTimeline(box,n,{ controls, t, wiredNumber, bareWord,
+      watch:(ports,callback)=>watchPlayerPreview(n,ports,callback),
+      read:port=>playerPreviewInput(n,port),
+      wire:key=>wiredFieldValuePlay(n,key),
+      indexVideo:async bytes=>{
+        const local = await loadRotoscopeLocal();
+        return local.frameSelection(window.NanoodleEngine.MP4CAT.parseMp4(bytes,true).tracks[0]);
+      }
+    });
   }
   function wireSliceOutput(section){
     const mode = section.querySelector("select");
@@ -37743,7 +38482,96 @@ const PROMPT_CAPS = {
     clip.placeholder = t("First clip");
     refresh();
   }
+  // The form is shared by independent runs. Their outputs belong to different
+  // graphs, so only preview the form's own files and pictures opened by hand.
+  const formPictures = new WeakMap();
+  function playerPreviewInput(n, port){
+    const g = STATE.graph;
+    const wires = g.links.filter(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(g.byId(l.from.node)));
+    const from = wires.length===1 && wires[0].from, source = from ? g.byId(from.node) : null;
+    if(!source) return { status:!wires.length ? "empty" : wires.length>1 ? "ambiguous" : "pending", src:"", source:null };
+    let src = /^(a|v)?upload$/.test(source.type) ? source.fields[from.port] : "";
+    const opened = formPictures.get(source);
+    if(opened && src===opened.link) src = opened.src;
+    return isLocalMedia(src) ? {status:"ready",src,source} : {status:"pending",src:"",source};
+  }
+  const playerWatches = new Set();
+  let playerRefreshQueued = false;
+  function watchPlayerPreview(n, ports, callback){
+    const entry = { n, ports, callback };
+    playerWatches.add(entry);
+    refreshPlayerPreviews();
+    return ()=> playerWatches.delete(entry);
+  }
+  function refreshPlayerPreviews(){
+    if(playerRefreshQueued || !playerWatches.size) return;
+    playerRefreshQueued = true;
+    queueMicrotask(()=>{
+      playerRefreshQueued = false;
+      for(const entry of playerWatches){
+        const { n, ports, callback, last } = entry;
+        try{
+          const values = Object.entries(n.fields).flat();
+          for(const port of typeof ports==="function" ? ports() : ports){
+            const {status,src,source} = playerPreviewInput(n,port);
+            values.push(port,status,src,source,source?.fields.url);
+            if(source && !/^(a|v)?upload$/.test(source.type)) values.push(wiredFieldValuePlay(n, port));
+          }
+          if(last?.length===values.length && values.every((x,i)=> x===last[i])) continue;
+          entry.last = values;
+          callback();
+        }catch(error){ console.warn("Could not update the app preview", error); }
+      }
+    });
+  }
+  function wireResizePreviews(settings){
+    const groups = new Map();
+    settings.forEach((it,i)=>{
+      if(it.node.type!=="resize") return;
+      if(!groups.has(it.node)) groups.set(it.node, {});
+      groups.get(it.node)[it.field] = $("set_"+i);
+    });
+    for(const [n, controls] of groups){
+      if(!controls.focusX || !controls.focusY) continue;
+      const box = document.createElement("div"); box.dataset.resizePreview = "";
+      controls.focusX.closest(".field").before(box);
+      const refresh = resizePreview(box, n, controls, {
+        settings:wiredSettingsPlay, onVisibility:refreshWhenRows,
+        media:()=>{
+          const { src, source } = playerPreviewInput(n, "image");
+          const message = src ? "" : source?.type==="upload" && !source.fields.url ? t("Choose an image.") : t("The preview needs a local image.");
+          return { src, message, upload:true };
+        }
+      });
+      watchPlayerPreview(n, ["image","width","height"], refresh);
+    }
+  }
+  // Enhance only the QR fields the author exposed. Recipes and wired settings stay fixed.
+  function wireQrPreviews(){
+    const mount = window.NoodleQr?.mountPreview;
+    if(!mount) return;
+    const cards = new Map(), { links, byId } = STATE.graph;
+    const value = (n, port)=>{
+      const wire = links.find(l=>l.to.node===n.id && l.to.port===port);
+      return wire ? sureText(wire, links, byId) : null;
+    };
+    for(const it of [...STATE.inputs, ...STATE.settings]){
+      if(it.node.type!=="qr") continue;
+      if(!cards.has(it.node)) cards.set(it.node,{});
+      cards.get(it.node)[it.field] = inputControl(it);
+    }
+    for(const [n,fields] of cards){
+      const anchor = fields.text || Object.values(fields)[0];
+      if(!anchor) continue;
+      const host = document.createElement("div");
+      host.dataset.qrPreview = ""; host.hidden = true;
+      anchor.closest(".field").append(host);
+      const update = mount(host, { n, controls:()=>fields, t, input:playerPreviewInput, value });
+      watchPlayerPreview(n, ["text","look","material","background"], update);
+    }
+  }
   function renderInputs(){
+    if(typeof playerWatches!=="undefined") playerWatches.clear();
     const box = $("app-inputs"); if(!box) return;
     const inputs = STATE.inputs, settings = STATE.settings || [];
     const req = [], opt = [];
@@ -37752,8 +38580,8 @@ const PROMPT_CAPS = {
     var notes = (STATE.graph.nodes||[]).filter(function(n){ var t=NODE_TYPES[n.type]; return t && t.note && (n.fields.text||"").trim(); })
                   .map(noteHtml).join("");
     notes += (STATE.graph.nodes||[]).map(savedVideoSounds).join("");
-    // Mandatory fields first; optional inputs + every per-step setting (models,
-    // sizes, durations…) tucked into a collapsed, pre-filled disclosure below.
+    // Mandatory fields first. Optional inputs and most per-step settings (models,
+    // sizes, durations…) sit in a collapsed, pre-filled disclosure below.
     // A renamed node's custom name is that step's label in the built app (mirrors the
     // editor's per-node rename). Required inputs render flat with NO step header to
     // carry that name (the optional section groups under a header that already shows
@@ -37769,13 +38597,20 @@ const PROMPT_CAPS = {
       const lab = (nm && reqByNode[it.nodeId]===1) ? '<span data-no-i18n>'+esc(nm)+'</span>' : null;
       return fieldHtml(it, i, "in", false, lab);
     }).join("");
-    if(!req.length && !STATE.requirements.blocked && STATE.graph.nodes.length) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
-    const optCount = opt.length + settings.length;
+    if(!req.length && !STATE.requirements.blocked && STATE.stepIds.size) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
+    // Show the placement and its remedy alongside the two uploads, even before Optional settings is opened.
+    const otherSettings = [];
+    settings.forEach((it, idx)=>{
+      if(it.field==="fitInside" && it.node.type==="overlayvideo" && overlayUploads(it.node).every(Boolean)){
+        html += '<div class="setgroup"><div class="setgroup-h">'+stepSymbol(it.node)+' '+esc(it.title)+'</div>'
+              + fieldHtml(it, idx, "set", true)+'</div>';
+      }else otherSettings.push({ it, idx, ns:"set" });
+    });
+    const optCount = opt.length + otherSettings.length;
     if(optCount){
       // Group every optional control under its step (graph order), so a step's
       // model + its knobs read as one cluster instead of a flat, emoji-tagged jumble.
-      const items = opt.map(i=> ({ it:inputs[i], idx:i, ns:"in" }))
-                .concat(settings.map((it,i)=> ({ it, idx:i, ns:"set" })));
+      const items = opt.map(i=> ({ it:inputs[i], idx:i, ns:"in" })).concat(otherSettings);
       const byNode = new Map();
       for(const e of items){ const k=e.it.nodeId; (byNode.get(k) || byNode.set(k,[]).get(k)).push(e); }
       let groups = "";
@@ -37783,6 +38618,11 @@ const PROMPT_CAPS = {
         const g = byNode.get(n.id); if(!g) continue;
         const h = g[0].it;
         groups += '<div class="setgroup"><div class="setgroup-h">'+(h.em?stepSymbol(n)+' ':'')+esc(h.title||"step")+'</div>'
+                + (/^(animate2d|particles|particlemorph|inktransition)$/.test(n.type)
+                  ? '<div data-motion-preview="'+esc(n.id)+'"><button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>'
+                    + '<div data-motion-summary role="status"></div><div data-motion-hint role="status"></div></div>' : "")
+                + (n.type==="composite" ? '<div data-layer-preview="'+g[0].idx+'" hidden><canvas role="img" aria-label="'+esc(t("Composite images"))+'"></canvas><div></div></div>' : "")
+                + (/^(trim|trimvideo|vframes)$/.test(n.type) ? '<div data-media-timeline hidden></div>' : "")
                 + (n.type==="slice-3d" ? sliceOutputHtml(g) : g.map(e=>fieldHtml(e.it,e.idx,e.ns,true)).join(""))
                 + (n.type==="vframes" ? '<p class="muted">'+esc(t("Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds."))+'</p>' : "")
                 + '</div>';
@@ -37840,6 +38680,7 @@ const PROMPT_CAPS = {
           if(it.kind==="model3d") el.parentElement.querySelector("[data-mesh-about]").innerHTML = meshAbout(it.node);
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
+          refreshResultInputs();   // the file has finished loading into the form
           refreshWhenRows();
           if(/^(image|audio|video)$/.test(it.kind)) refreshRunCost();   // some models bill by area, and Transcribe by length
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
@@ -37858,6 +38699,16 @@ const PROMPT_CAPS = {
         setupModelCombo(el, it);   // searchable catalog dropdown + free-text fallback
       } else {
         const sync = ()=>{
+          if(it.node.type==="composite" && /^z\d+$/.test(it.field) && String(it.node.fields[it.field])!==el.value){
+            const order = STATE.settings.filter(s=>s.node===it.node && /^z\d+$/.test(s.field))
+              .sort((a,b)=>it.node.fields[a.field]-it.node.fields[b.field]);
+            order.splice(order.indexOf(it),1);
+            order.splice(Number(el.value)-1,0,it);
+            order.forEach((s,i)=>{
+              const field = document.getElementById("set_"+STATE.settings.indexOf(s));
+              field.value = it.node.fields[s.field] = String(i+1);
+            });
+          }
           if(it.node.type==="slice-3d" && it.field==="preset" && it.node.fields.preset!==el.value){
             const values = slicePresetValues(el.value);
             STATE.settings.forEach((setting,i)=>{
@@ -37867,18 +38718,27 @@ const PROMPT_CAPS = {
               if(control){ if(control.type==="checkbox") control.checked=value; else control.value=value; }
             });
           }
-          if(el.dataset.auto || it.field==="size" && !_catCache.image) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
+          const sizeOption = it.field==="size" && it.node.type!=="animate2d";
+          if(el.dataset.auto || sizeOption && !_catCache.image) { if(el.value===el.dataset.auto) it.node.fields.matchSource = true; else delete it.node.fields.matchSource; }
           if(el.value!=="match_source") it.node.fields[it.field] = el.value;
-          checkDirty(); refreshRunCost(); refreshWhenRows();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
-          if(it.field==="size") fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
+          checkDirty(); refreshRunCost(); refreshWhenRows();
+          if(sizeOption) fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
         };
         el.addEventListener("input", sync);
-        if(el.tagName==="SELECT") el.addEventListener("change", sync);
+        if(el.tagName==="SELECT"){
+          el.addEventListener("change", sync);
+          if(/^v?lettering$/.test(it.node.type)) letteringSetting(el, it);
+        }
       }
     });
     box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
+    box.querySelectorAll("[data-layer-preview]").forEach(watchCompositeForm);
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
+    box.querySelectorAll("[data-motion-preview]").forEach(mountMotionPreview);
+    wireResizePreviews(settings);
+    wireQrPreviews();
+    box.querySelectorAll("[data-media-timeline]").forEach(wireClipPicker);
     box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
     fillDimLists();   // rewrite size/resolution/aspect/duration options from each model's live catalog
@@ -37887,6 +38747,12 @@ const PROMPT_CAPS = {
     refreshTempRows();// hide Temperature on models that ignore it (TEMP_LOCKED)
     refreshWhenRows();
     box.querySelectorAll(".inpaint-ctl").forEach(ctl=> wireInpaintControl(box, ctl));
+    const inpaintGroups = new Set();
+    settings.forEach(({node},i)=>{
+      if(node.type!=="inpaint" || inpaintGroups.has(node)) return;
+      inpaintGroups.add(node);
+      wireInpaintPreview(node, document.getElementById("set_"+i)?.closest(".setgroup"));
+    });
   }
   // Best-effort: pull each model field's catalog into its dropdown so the user can
   // pick a different model. Never blocks the run; failures are silent.
@@ -37935,6 +38801,10 @@ const PROMPT_CAPS = {
     });
     input.addEventListener("modelrefresh", ()=> open(true));   // catalog arrived while focused
     input.addEventListener("input", ()=>{ setModel(input.value.trim()).then(refreshRunCost); open(false); refreshTempRows(); checkDirty(); refreshRunCost(); });   // temp row is a pure id check → cheap enough per keystroke (dim/lang rewrites wait for a pick)
+    if(it.node.type==="tts") input.addEventListener("input", ()=>{
+      const i = STATE.settings.findIndex(s=>s.node===it.node && s.field==="voice");
+      if(i>=0) fillVoiceBrowser(STATE.settings[i],i);
+    });
     input.addEventListener("blur", ()=> setTimeout(close, 120));   // let a menu click land first
     // mousedown (not click) so the pick fires before the input blurs
     menu.addEventListener("mousedown", (e)=>{ const b = e.target.closest(".modelopt"); if(!b) return; e.preventDefault(); pick(b.dataset.id); });
@@ -37951,6 +38821,64 @@ const PROMPT_CAPS = {
     });
   }
 
+  function drawAppMask(cv, off, alone){
+    if(!cv || !off) return;
+    if(cv.width!==off.width||cv.height!==off.height){ cv.width=off.width; cv.height=off.height; }
+    const c=cv.getContext('2d'); c.globalCompositeOperation='source-over'; c.clearRect(0,0,cv.width,cv.height);
+    if(alone){ c.fillStyle="#000"; c.fillRect(0,0,cv.width,cv.height); }
+    c.drawImage(off,0,0);
+    if(!alone){
+      c.globalCompositeOperation='source-in'; c.fillStyle='rgba(255,59,48,.55)'; c.fillRect(0,0,cv.width,cv.height);
+      c.globalCompositeOperation='source-over';
+    }
+  }
+  // With either port connected the form has separate inputs instead of a brush.
+  // Show their combined effect on the step, using only files already in this form.
+  function wireInpaintPreview(n, group){
+    const wired = new Set(STATE.graph.links.filter(l=>l.to.node===n.id).map(l=>l.to.port));
+    if(!group || !(wired.has("image") || wired.has("mask"))) return;
+    const panel = document.createElement("div");
+    panel.className = "ip-preview";
+    panel.innerHTML = '<div class="ip-picture"></div><div class="ip-caption"><span class="muted" role="status"></span><button type="button" aria-pressed="false" hidden>'+esc(t("Mask only"))+'</button></div>';
+    group.querySelector(".setgroup-h").after(panel);
+    const picture = panel.firstChild, note = panel.querySelector("span"), toggle = panel.querySelector("button");
+    const input = port=> wired.has(port) ? playerPreviewInput(n, port).src : isLocalMedia(n.fields[port]) ? n.fields[port] : "";
+    // Retire old pixels even while closed, but wait for the settings to open before decoding.
+    const details = group.closest("details.opt");
+    let previous;
+    const update = async ()=>{
+      const source = input("image"), mask = input("mask");
+      if(previous && previous.source===source && previous.mask===mask) return;
+      picture.replaceChildren(); toggle.hidden = true; toggle.onclick = null; toggle.setAttribute("aria-pressed","false");
+      note.textContent = !source && !mask ? t("No source image or mask to preview.") : !source ? t("No source image to preview.") : !mask ? t("No mask to preview.") : "";
+      if(!details.open){ previous = null; return; }
+      const pair = previous = { source, mask }, current = ()=> previous===pair && panel.isConnected;
+      if(!source) return;
+      const img = new Image(); img.alt = t("Image"); img.src = source;
+      try{ await img.decode(); }
+      catch(_){ if(current()) note.textContent = t("Couldn’t read the source image."); return; }
+      if(!current()) return;
+      picture.append(img);
+      if(!mask) return;
+      try{
+        const m = new Image(); m.src = mask; await m.decode();
+        if(!current()) return;
+        const off = Object.assign(document.createElement("canvas"), { width:img.naturalWidth, height:img.naturalHeight });
+        const marked = brushLayer(off,m), cv = document.createElement("canvas");
+        picture.append(cv);
+        const draw = alone=>{
+          toggle.setAttribute("aria-pressed",alone);
+          drawAppMask(cv,off,alone);
+          note.textContent = !marked ? t("This mask selects no area.") : alone ? t("White marks the area to repaint.") : t("Red marks the area to repaint.");
+        };
+        draw(false); toggle.hidden = false;
+        toggle.onclick = ()=> draw(toggle.getAttribute("aria-pressed")!=="true");
+      }catch(_){ if(current()) note.textContent = t("Couldn’t read the mask."); }
+    };
+    details.addEventListener("toggle", update);
+    watchPlayerPreview(n, ["image","mask"], update);
+  }
+
   // The end-user's inpaint widget: upload a source image, then brush the area to repaint. Mirrors the
   // editor's mountInpaint — an offscreen white-on-transparent mask painted at the source's pixel size,
   // shown as a translucent red overlay; written to fields.image + fields.mask for the run.
@@ -37960,36 +38888,56 @@ const PROMPT_CAPS = {
     const fileEl = ctl.querySelector('[data-ip-src]');
     const brushEl = ctl.querySelector('[data-ip-brush]');
     const clearEl = ctl.querySelector('[data-ip-clear]');
-    let off=null, octx=null, drawing=false, last=null, brush=40;
+    const only = ctl.querySelector("[data-ip-only]");
+    let off=null, octx=null, drawing=false, last=null, brush=40, revision=0;
     const overlay = ()=> prev.querySelector('canvas');
     const initMask = (w,h)=>{ off=document.createElement('canvas'); off.width=w; off.height=h; octx=off.getContext('2d');
       octx.lineCap='round'; octx.lineJoin='round'; octx.fillStyle='#fff'; octx.strokeStyle='#fff'; };
-    const tint = ()=>{ const cv=overlay(); if(!cv||!off) return;
-      if(cv.width!==off.width||cv.height!==off.height){ cv.width=off.width; cv.height=off.height; }
-      const c=cv.getContext('2d'); c.globalCompositeOperation='source-over'; c.clearRect(0,0,cv.width,cv.height);
-      c.drawImage(off,0,0); c.globalCompositeOperation='source-in'; c.fillStyle='rgba(255,59,48,.55)'; c.fillRect(0,0,cv.width,cv.height);
-      c.globalCompositeOperation='source-over'; };
+    const tint = ()=>{
+      only.hidden = !it.node.fields.mask;
+      if(only.hidden) only.setAttribute("aria-pressed", "false");
+      drawAppMask(overlay(), off, only.getAttribute("aria-pressed")==="true");
+    };
+    only.onclick = ()=>{ only.setAttribute("aria-pressed", only.getAttribute("aria-pressed")!=="true"); tint(); };
     const ptr = (e)=>{ const cv=overlay(), r=cv.getBoundingClientRect(); const sx=off.width/r.width, sy=off.height/r.height;
       return { x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy, s:Math.max(sx,sy) }; };
     const dab = (p)=>{ octx.beginPath(); octx.arc(p.x,p.y,(brush*p.s)/2,0,7); octx.fill(); };
-    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; checkDirty(); };
+    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; only.hidden = !it.node.fields.mask; checkDirty(); };
     const bind = ()=>{ const cv=overlay(); if(!cv) return; cv.width=off.width; cv.height=off.height;
       cv.addEventListener('pointerdown', e=>{ if(!off) return; e.preventDefault(); cv.setPointerCapture?.(e.pointerId); drawing=true; last=ptr(e); dab(last); tint(); });
       cv.addEventListener('pointermove', e=>{ if(!drawing) return; const p=ptr(e); octx.lineWidth=brush*p.s; octx.beginPath(); octx.moveTo(last.x,last.y); octx.lineTo(p.x,p.y); octx.stroke(); dab(p); last=p; tint(); });
       const end = ()=>{ if(!drawing) return; drawing=false; commit(); };
-      cv.addEventListener('pointerup', end); cv.addEventListener('pointerleave', end); tint(); };
-    const loadSource = (url)=>{ const img=new Image(); img.onload=()=>{
-        prev.innerHTML = '<img src="'+esc(url)+'" alt=""><canvas data-mc="'+i+'"></canvas>';
-        initMask(img.naturalWidth, img.naturalHeight);
-        if(it.node.fields.mask){ const m=new Image(); m.onload=()=>{ octx.drawImage(m,0,0,off.width,off.height); bind(); }; m.src=it.node.fields.mask; }
-        else bind();
-        const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
-        sayMadeSmaller(prev, url);
-      }; img.src=url; };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointerleave', end); cv.addEventListener('pointercancel', end); tint(); };
+    const unreadable = text=>{
+      const message = document.createElement("span");
+      message.className = "muted"; message.textContent = t(text);
+      prev.replaceChildren(message);
+    };
+    const loadSource = async url=>{
+      const version = ++revision, current = ()=> version===revision && ctl.isConnected;
+      drawing = false; prev.replaceChildren(); only.setAttribute("aria-pressed","false");
+      const br = ctl.querySelector(".brushrow"); br.hidden = true;
+      const img = new Image(); img.alt = t("Image"); img.src = url;
+      try{ await img.decode(); }
+      catch(_){ if(current()) unreadable("Couldn’t read the source image."); return; }
+      if(!current()) return;
+      initMask(img.naturalWidth, img.naturalHeight);
+      if(it.node.fields.mask){
+        try{
+          const m = new Image(); m.src = it.node.fields.mask; await m.decode();
+          if(!current()) return;
+          brushLayer(off,m);
+        }catch(_){ if(current()) unreadable("Couldn’t read the mask."); return; }
+      }
+      const cv = document.createElement("canvas"); cv.dataset.mc = i;
+      prev.replaceChildren(img,cv); bind(); br.hidden = false; sayMadeSmaller(prev, url);
+    };
     fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0];
       checkDirty(); if(!f) return;
       const mask=fileEl.__mask||null; fileEl.__mask=null;
-      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=mask;   // a mask belongs to the picture it was painted on: one that can't be read leaves both
+      const url=await imageFileToDataUrl(f);
+      if(fileEl.files[0]!==f || !ctl.isConnected) return;
+      it.node.fields.image=url; it.node.fields.mask=mask;   // a mask belongs to the picture it was painted on: one that can't be read leaves both
       loadSource(url); checkDirty(); refreshRunCost(); });   // some models bill by area
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
     clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
@@ -38057,7 +39005,12 @@ const PROMPT_CAPS = {
     RUN.lanes[i] = { idx:i, order:[], state:Object.create(null), res:Object.create(null), curId:null, curT0:0, t0:Date.now(), endAt:0 };
     paintRuns();
   }
-  function laneStart(i, order){ if(RUN && RUN.lanes[i]){ RUN.lanes[i].order = order; paintRuns(); } }
+  function laneStart(i, order){
+    if(!RUN || !RUN.lanes[i]) return;
+    // Keep the engine's order (including cycle errors) for the bar, counter and steps sheet.
+    RUN.lanes[i].order = order.filter(id=>STATE.stepIds.has(id));
+    paintRuns();
+  }
   // Capture every completed node's output (not just the sink nodes rendered to
   // #app-output), so "peek inside this run" can show intermediate results — and
   // whatever a run made before it errored partway. Keyed by node id; the lane's
@@ -38153,12 +39106,10 @@ const PROMPT_CAPS = {
   // settled (so a run that errored on step 1 still exposes the why). Hidden while
   // a lane is still spinning up with nothing to show yet.
   function peekBtnHtml(L){
-    const nres = L.res ? Object.keys(L.res).length : 0;
-    if(!nres && !(L.endAt>0 && L.order?.length)) return "";
-    // Honest label: this chip opens the steps sheet and counts run STEPS (nodes that
-    // produced output), NOT the visible result cards in #app-output (which stack across
-    // runs/history). Calling it "results" collided with that card stack; "steps" doesn't.
-    const label = nres ? (nres + " " + t(nres!==1?"steps":"step")) : t("steps");
+    // Count the rows in this run's sheet, including skipped and failed steps without output.
+    const count = L.order.length;
+    if(!count || !L.endAt && !Object.keys(L.res).length) return "";
+    const label = count + " " + t(count===1?"step":"steps");
     return '<button type="button" class="peek" aria-haspopup="dialog" data-open-lane="'+L.idx+'" title="'+t("See every step of this run, including partial results")+'">⧉ ' + label + ' ›</button>';
   }
   function singleLaneHtml(L){
@@ -38257,8 +39208,9 @@ const PROMPT_CAPS = {
     const authed = EMBEDDED ? parentAuthed : !!getKey();
     if(!authed){ RUNS_N = 1; KEEP = false; }
     const loop = $("app-loop"), cnt = $("app-count");
-    if(loop) loop.hidden = !authed;
-    if(cnt) cnt.hidden = !authed;
+    const hidden = !authed || STATE?.stepIds?.size===0;
+    if(loop) loop.hidden = hidden;
+    if(cnt) cnt.hidden = hidden;
     renderCount(); renderLoop();   // keep the DOM in sync with the (possibly reset) RUNS_N/KEEP
     paintRunCost();   // the chip scales by RUNS_N, so a gating reset must repaint it (no-op while unpriced)
   }
@@ -38563,11 +39515,53 @@ const PROMPT_CAPS = {
       box.insertAdjacentElement("afterend", btn);
     });
   }
-  function renderResult(n, runNo){
+  // The editable form lives on STATE.graph. Each lane runs a separate clone.
+  // Compare just this result's own branch with the form, including when the
+  // person edits it while the run is in flight. No input goes into the DOM
+  // or history, and changing a label never interrupts playback.
+  const inputsOfCard = new WeakMap();
+  function watchResultInputs(card, n, pass){
+    const fields = [...ancestors(pass, [n.id])].map(id=>{
+      const src = pass.byId(id);
+      // A shared texture can finish drawing after the form was copied.
+      const used = needsTexture(src) && src.out.image ? { ...src.fields, image:src.out.image } : src.fields;
+      return [STATE.graph.byId(id), used];
+    });
+    inputsOfCard.set(card, fields);
+    refreshResultInput(card);
+  }
+  function refreshResultInputs(){
+    document.querySelectorAll("#app-output .nd-latest, #noodle-steps .card").forEach(refreshResultInput);
+  }
+  function refreshResultInput(card){
+    const inputs = inputsOfCard.get(card);
+    if(!inputs) return;
+    const changed = inputs.some(([node, was])=>{
+      const now = node.fields;
+      return [...new Set([...Object.keys(now), ...Object.keys(was)])].some(k=> now[k]!==was[k] &&
+        (typeof now[k]==="object" ? JSON.stringify(now[k])!==JSON.stringify(was[k]) : String(now[k]??"")!==String(was[k]??"")));
+    });
+    if(card.hasAttribute("data-previous")===changed) return;
+    card.toggleAttribute("data-previous", changed);
+    if(changed){
+      const note = document.createElement("div"); note.className = "previous-result";
+      note.setAttribute("role", "status"); note.style.cssText = "font-size:.85rem;font-weight:600;margin-bottom:.5rem;overflow-wrap:anywhere;border-inline-start:3px solid var(--warn,#f5bb53);padding-inline-start:.5rem";
+      card.querySelector(".rhead").after(note);
+      note.textContent = t("Previous result · Run to update");
+    }else card.querySelector(".previous-result")?.remove();
+    for(const btn of card.querySelectorAll(".dlrow .dl")){
+      if(!btn.dataset.download || btn.hasAttribute("aria-label")){
+        if(changed) btn.setAttribute("aria-description", t("Previous result · Run to update"));
+        else btn.removeAttribute("aria-description");
+      }else btn.textContent = "⭳ "+t(changed ? "Save previous" : btn.dataset.download);
+    }
+  }
+  function renderResult(n, runNo, pass){
     const box = $("app-output"); if(!box) return;
     clearShareSamples();                       // a real paid result supersedes any baked creator sample
     const badge = runNo ? '<span class="run-badge">'+runLabel(runNo)+'</span> ' : '';
     const card = resultCard(n, badge); if(!card) return;
+    watchResultInputs(card, n, pass);
     rememberLiveOut(n);                        // feed Share's sample packer (what recipients see pre-sign-in)
     card.classList.add("nd-latest");            // freshest volley renders at hero size; recedeLatest() demotes it next press
     ensureRecedeWiring(box);
@@ -38590,6 +39584,12 @@ const PROMPT_CAPS = {
   function recedeLatest(){
     const box = $("app-output"); if(!box) return;
     box.querySelectorAll(".card.nd-latest").forEach(function(c){
+      inputsOfCard.delete(c);   // release the form snapshot as this result joins history
+      c.querySelector(".previous-result")?.remove();
+      c.dataset.previous = "";
+      const quick = c.querySelector(".nd-dl");
+      if(quick){ quick.title = t("Save previous"); quick.setAttribute("aria-label", quick.title); }
+      for(const btn of c.querySelectorAll("[data-download]:not([aria-label])")) btn.textContent = "⭳ "+t("Save previous");
       c.classList.remove("nd-latest"); c.classList.add("nd-earlier");
       // Drop the hero text-clamp state so the compact 2-line teaser wins cleanly (an expanded hero
       // text card must not carry its full-height override into the shelf); nd-open re-collapses too.
@@ -38604,9 +39604,9 @@ const PROMPT_CAPS = {
     let div = box.querySelector(".nd-shelf-div");
     const earlier = box.querySelectorAll(".card.nd-earlier");
     const hasLatest = !!box.querySelector(".card.nd-latest");
-    // Divider only earns its place when a hero group sits ABOVE a shelf. Pure restored history
-    // (all earlier, nothing hero yet) already reads as "old" via its badges — no divider needed.
-    if(!earlier.length || !hasLatest){ if(div) div.remove(); return; }
+    // Keep the divider if a new run hasn't produced anything yet, including
+    // after a failure. Restored history already has its own dated badges.
+    if(!earlier.length || !hasLatest && !box.querySelector(".nd-earlier[data-previous]")){ if(div) div.remove(); return; }
     if(!div){
       div = document.createElement("div"); div.className = "nd-shelf-div"; div.setAttribute("aria-hidden","true");
       div.innerHTML = '<span class="nd-shelf-lbl"></span>';
@@ -39372,6 +40372,7 @@ const PROMPT_CAPS = {
       if(n && !step._carded){
         const card = resultCard(n, "");
         if(card){
+          watchResultInputs(card, n, L.pass);
           const glue = n.type==="join" || n.type==="text" || n.type==="choice";
           if(glue && es.kind!=="error"){
             const det = document.createElement("details"); det.className = "nd-fold";
@@ -39413,7 +40414,8 @@ const PROMPT_CAPS = {
   function addDownload(card, url, kind, nodeType, label){
     const row = document.createElement("div"); row.className = "dlrow";
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "dl";
-    btn.textContent = label ? "⭳ "+t(label) : "⭳ "+t("Download");
+    if(!label || kind==="game") btn.dataset.download = label || "Download";   // keep custom labels for extra files
+    btn.textContent = "⭳ "+t(btn.dataset.download && card.hasAttribute("data-previous") ? "Save previous" : label || "Download");
     const base = nodeType||"output";
     const name = base + "." + mediaExt(url, kind);
     btn.onclick = async ()=>{
@@ -39608,11 +40610,12 @@ const PROMPT_CAPS = {
         let failed = false, nothingNew = false;
         try {
           let produced = false;
-          const res = await runGraph(cloneGraph(), {
+          const pass = RUN.lanes[i].pass = cloneGraph();
+          const res = await runGraph(pass, {
             lane: i,   // pending-job keys (PENDING_AUDIO/PENDING_VIDEO) are lane-scoped so concurrent lanes can't clobber each other's resumable runId
             onStart: (order, cyclic)=> laneStart(i, order.concat(cyclic)),
             onStatus: (id,kind,msg,live)=> laneStep(i, id, kind, msg, live),
-            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
+            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0, pass); persistOut(n); } },
           });
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead
@@ -40105,7 +41108,8 @@ const PROMPT_CAPS = {
       statusLine("__graph__", "error", error.message);
       return;
     }
-    STATE = { data, graph, requirements:runRequirements(graph), inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
+    const stepIds = new Set(graph.nodes.filter(isRunStep).map(n=>n.id));
+    STATE = { data, graph, stepIds, requirements:runRequirements(graph), inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
 
     wireParentBridge();
 
@@ -40139,13 +41143,18 @@ const PROMPT_CAPS = {
     restoreRunInputs();   // bring back anything typed before a sign-in redirect, before the first paint
     renderInputs();
     buildDirtyTrack();   // snapshot AFTER renderInputs (and the restore) so restored values read as the baseline, not as edits
+    const runBtn = $("app-run");
+    if(!stepIds.size){
+      if(runBtn) runBtn.disabled = true;
+      statusLine("__empty__", "info", t("No steps to run. Add a step in the editor."));
+      return;   // keep the notes visible without a Run shortcut or a promised result
+    }
     graph.nodes.filter(needsTexture).forEach(n=> askTexture(n.id));
     renderCount();
     renderLoop();
     ensureCostMeter();   // place the (hidden) "spent on this app" meter now → stable layout
     refreshRunCost();    // forecast "~$X / run" next to Run (warms the public catalog, renders when ready)
 
-    const runBtn = $("app-run");
     if(runBtn){
       RUN_LABEL = runBtn.innerHTML.trim() || RUN_LABEL;   // remember the customized resting label
       runBtn.addEventListener("click", (e)=> running ? cancelRun() : run(e));
@@ -40159,11 +41168,6 @@ const PROMPT_CAPS = {
     }
 
     if(STATE.requirements.blocked && runBtn) runBtn.disabled = true;
-    if(!graph.nodes.length){
-      const sbox = $("app-status");
-      if(sbox) sbox.innerHTML = '<p class="muted">This app has no workflow yet. Open it in the editor to build one.</p>';
-      if(runBtn) runBtn.disabled = true;
-    }
 
     // Creator samples (baked into #a= / export as window.NOODLE_SAMPLES) beat the empty-state
     // placeholder — recipients see what the app makes before signing in. Falls back to the
@@ -40173,7 +41177,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, terminalCant, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, terminalCant, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isRunStep, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -40202,7 +41206,7 @@ function deriveTagline(graph){
   // The builder can still save a workflow if its injected script is blocked.
   if(!window.NoodleApp) return "";
   const g = NoodleApp.materialize(graph);
-  if(!g.nodes.length || NoodleApp.runRequirements(g).blocked) return "";
+  if(!g.nodes.some(NoodleApp.isRunStep) || NoodleApp.runRequirements(g).blocked) return "";
   const brief = typeof exampleBrief==="function" && exampleBrief(graph);
   return brief?.task || tB("Check the inputs, then choose Run.");
 }
@@ -40233,16 +41237,37 @@ const RUNTIME_WIDGET_CSS =
 `/* inpaint brush knobs hide until a source image renders; old apps' frozen app.css has a plain
    display:flex on .brushrow, so this [hidden] guard needs the higher specificity to win. */
 .field .brushrow[hidden]{ display:none; }
+.ip-preview{ width:min(100%,360px); }
+.ip-preview .ip-picture{ position:relative; width:fit-content; max-width:100%; border-radius:.5rem; overflow:hidden; }
+.ip-preview .ip-picture img{ display:block; max-width:100%; max-height:260px; }
+.ip-preview .ip-picture canvas{ position:absolute; inset:0; width:100%; height:100%; }
+.ip-preview .ip-caption{ display:flex; gap:.5rem; align-items:center; justify-content:space-between; margin-top:.35rem; }
+.ip-preview button{ flex:none; font:inherit; font-size:.85rem; padding:.4rem .6rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--ink); cursor:pointer; }
+.ip-preview button[hidden], .field .brushrow [data-ip-only][hidden]{ display:none; }
+.ip-preview button[aria-pressed=true], .field .brushrow [data-ip-only][aria-pressed=true]{ color:var(--accent); border-color:currentColor; }
 /* per-setting disclosure the RUNTIME renders (fillDimLists' "always returns 4 images"), plus the
    disabled look of the control it pins. Both must ride with the runtime: every app exported before
    the fixed_image_count disclosure existed has a frozen app.css with no .fhint rule at all, and
    would show the sentence as unstyled body text next to a control with no sign it's locked. */
 .field .fhint{ font-size:.75rem; color:var(--dim); margin-top:.3rem; }
 .field input:disabled, .field select:disabled{ opacity:.65; cursor:not-allowed; }
+.field select[aria-invalid="true"]:has(+ [data-morph-action]){ border-color:var(--danger); }
+.field select[aria-invalid="true"] + [data-morph-action]{ color:var(--danger); }
 /* a document's name, size and first lines */
 .docfile{ margin:.2rem 0 .5rem; line-height:1.4; overflow-wrap:anywhere; }
 .docfile span, .docfile p{ color:var(--dim); }
 .docfile p{ margin:.3rem 0 0; max-height:4.2em; overflow:hidden; white-space:pre-wrap; font-size:.85rem; }
+/* Lettering keeps the form controls for callbacks and app updates. */
+.field .fontpick {display:flex;align-items:center;width:100%;min-height:44px;gap:.6rem;padding:.4rem .7rem;
+  background:var(--panel);border:1px solid var(--control-line);border-radius:var(--control-radius);font:inherit;color:var(--ink);cursor:pointer}
+.field .fontpick span:first-child {font:700 1.25rem Georgia,serif;color:#ffcf6b}
+.field .fontname {flex:1;text-align:left;overflow-wrap:anywhere}
+.cloth-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.cloth-choice {display:flex;flex-direction:column;align-items:center;position:relative;font:inherit;font-size:.83rem;color:var(--ink);padding:.2rem .2rem .35rem;
+  min-width:0;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--control-line);border-radius:var(--control-radius);cursor:pointer}
+.cloth-pic {display:block;width:100%;aspect-ratio:16/9;background-size:300% auto;border-radius:.35rem;margin-bottom:.2rem}
+.cloth-choice[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cloth-choice[aria-pressed=true]::after {content:"✓";position:absolute;top:.2rem;right:.2rem;border-radius:50%;width:1.15rem;line-height:1.15rem;color:var(--ink);background:var(--panel)}
 /* optional inputs — collapsed, pre-filled disclosure under the mandatory fields */
 .opt{ border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
 .opt > summary{ list-style:none; cursor:pointer; user-select:none; display:flex; align-items:center; gap:.5rem;
@@ -40256,7 +41281,30 @@ const RUNTIME_WIDGET_CSS =
 .opt-body{ display:flex; flex-direction:column; gap:1rem; padding:.2rem .8rem .85rem; }
 .setgroup{ border:1px solid var(--line); border-radius:var(--radius); background:var(--panel2);
   padding:.7rem .8rem; display:flex; flex-direction:column; gap:.85rem; }
+[data-motion-preview] [data-play-particles] :is([data-morph-end],small){ display:none }
+[data-motion-preview] [data-play-particles][data-pair]:not([hidden]){ display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 32px; gap:.25rem .4rem; place-items:center }
+[data-motion-preview] [data-play-particles][data-pair] canvas{ display:block; max-width:100%; max-height:160px; border-radius:inherit }
+[data-motion-preview] [data-play-particles][data-pair] [data-morph-end]{ grid-area:1 / 2 }
+[data-motion-preview] [data-play-particles][data-pair] small{ display:block; grid-row:2; color:var(--dim); font-size:.75rem; padding-inline:1rem; overflow-wrap:anywhere }
+[data-motion-preview] [data-play-particles][data-pair]:not([data-playing]) span{ bottom:0; left:calc(50% - 16px) }
+/* Keep the pair's footprint while the animation plays over it. */
+[data-motion-preview] [data-play-particles][data-pair][data-playing] :is([data-morph-end],small){ visibility:hidden }
+[data-motion-preview] [data-play-particles][data-pair][data-playing] [data-particle-preview]{ position:absolute; inset:0; margin:auto; max-height:100% }
 .setgroup-h{ font-size:.78rem; font-weight:600; color:var(--dim); }
+[data-motion-preview]{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:.35rem; text-align:center; font-size:.85rem; overflow-wrap:anywhere; }
+[data-motion-preview] [data-motion-summary]:empty, [data-motion-preview] [data-motion-hint]:empty{ display:none; }
+[data-motion-preview] [data-motion-hint]{ color:var(--dim); }
+[data-motion-preview] [data-play-particles]{ position:relative; max-width:100%; padding:0; border:none; border-radius:.45rem; background:none; cursor:pointer; }
+[data-motion-preview] [data-particle-preview]{ display:block; max-width:100%; max-height:190px; border-radius:inherit; }
+[data-motion-preview] [data-play-particles] span{ position:absolute; left:.5rem; bottom:.5rem; width:32px; height:32px; display:grid; place-items:center; background:#080b13db; color:white; border:1px solid #ffffff9e; border-radius:50%; }
+[data-motion-preview] [data-play-particles] span::before{ content:"▶"; font-size:.9rem; }
+[data-motion-preview] [data-play-particles][data-playing] span::before{ content:"■"; }
+[data-motion-preview] [data-play-particles]:is(:hover,:focus-visible) span{ outline:2px solid var(--accent); }
+.setgroup [data-layer-preview] canvas{ display:block; max-width:100%; max-height:190px; margin:auto; border-radius:.35rem; }
+.setgroup [data-layer-preview] div{ display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem .8rem; margin-top:.45rem; }
+.setgroup [data-layer-preview] span{ display:inline-flex; align-items:center; gap:.3rem; color:var(--dim); font-size:.76rem; }
+.setgroup [data-layer-preview] img{ width:26px; height:26px; object-fit:contain; border-radius:.2rem; }
+.setgroup [data-layer-preview] :is(canvas,img){ background:repeating-conic-gradient(#69758544 0 25%,#69758511 0 50%) 0/12px 12px; }
 .modelpick{ position:relative; }
 .modelmenu{ position:absolute; left:0; right:0; top:100%; z-index:30; margin-top:.25rem;
   max-height:240px; overflow:auto; background:var(--panel); border:1px solid var(--line);
@@ -40706,7 +41754,7 @@ function qrExportNetworks(codes, links){
 }
 // A sandbox or a file on disk can't import these modules. Both get one plain script and a plain worker.
 // A preview asks the parent for weights when the renderer selects a network. An export carries its own.
-function packQr([qr, texture, ...weights]){
+function packQr([qr, texture, ...weights], preview){
   function forQr(T, weights){
     const pending = new Map();
     function request(net){
@@ -40749,31 +41797,52 @@ function packQr([qr, texture, ...weights]){
     + texture.replace(start, 'new Worker(URL.createObjectURL(new Blob([SOURCE], { type:"text/javascript" })), { name:WORKER_NAME })')
     + "\nreturn { load, render, expect, isReady, unlessStopped };\n})(), " + JSON.stringify(weights) + ");\n"
     + plain(qr).replace(/import\("\.\.\/texture\/texture\.mjs"\)/, "T")
-    + "\nreturn { code, texture:async ()=>T };\n})();";
+    + (preview ? "\n" + plain(preview) : "")
+    + "\nreturn { code, texture:async ()=>T" + (preview ? ", mountPreview" : "") + " };\n})();";
 }
-// vendor/lettering is one module without imports. Dropping its export words makes it a script that a sandboxed or
-// downloaded app can hold, with the fonts inside it.
-function packLettering(source, fonts){
+// Bundle the same lightweight swatches for the sandbox and for offline copies. The preview uses
+// the code writer in the enclosing scope. The weight loader above is only for actual runs.
+async function loadQrPreview(){
+  const [source, sheet] = await Promise.all([
+    loadRotoscopePlayerScript("./vendor/qr/preview.mjs"), fetch("./vendor/qr/shelf.webp", { credentials:"omit", redirect:"error" })
+  ]);
+  if(!sheet.ok) throw new Error("Couldn’t load the QR preview.");
+  const data = btoa(Array.from(new Uint8Array(await sheet.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
+  return source.replace(/^import .+;$/gm, "").replace('new URL("./shelf.webp", import.meta.url).href', JSON.stringify("data:image/webp;base64," + data));
+}
+// The drawing and picker have no imports. Dropping their export words lets a sandboxed or
+// downloaded app carry both, with one copy of the fonts.
+function packLettering(source, fonts, picker="", shelf=""){
+  const ui = picker ? ", picker:(()=>{\n" + picker.replace(/^export /gm, "") + "\nreturn { pickFont, previewField, clothChoices, shelf:" + JSON.stringify(shelf) + " };\n})()" : "";
   return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
-    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth };\n})();";
+    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth" + ui + " };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
 // The second line has the steps that only need it for a long sound (bytesToWavUrl).
 const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|overlayvideo|animate2d|particles|particlemorph|inktransition|trim|extractaudio|transcribe|tts|"
   + "lipsync|remix|tvideo|ivideo|vedit|endpoint|videosound)$");
-function packMediaTools(source){
+function packMediaTools(source, name="NoodleMediaTools"){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
-  return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
+  return "window." + name + " = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
+}
+// Only the three cloth finishes can be chosen in an app. Take their thumbnails from the editor's shelf.
+async function letteringShelf(){
+  const img = new Image(); img.src = "./vendor/lettering/film/shelf.webp";
+  await img.decode();
+  const c = Object.assign(document.createElement("canvas"), { width:img.naturalWidth*3/5, height:img.naturalHeight/5 });
+  c.getContext("2d").drawImage(img, 0, 0);
+  return c.toDataURL("image/webp", .9);
 }
 async function loadLetteringPack(){
-  const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
+  const [source,picker,shelf] = await Promise.all([loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs"),
+    loadRotoscopePlayerScript("./vendor/lettering/picker.mjs").catch(()=>""), letteringShelf().catch(()=>"")]);
   const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
   await Promise.all(files.map(async file=>{
     const r = await fetch("./vendor/lettering/" + file);
     if(!r.ok) throw new Error("Couldn’t load the font. Check your connection and run it again.");
     fonts[file] = "data:font/woff2;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
   }));
-  return fontNotice(await loadRotoscopePlayerScript("./vendor/lettering/fonts/OFL.txt")) + packLettering(source, fonts);
+  return fontNotice(await loadRotoscopePlayerScript("./vendor/lettering/fonts/OFL.txt")) + packLettering(source, fonts, picker, shelf);
 }
 // The Open Font License asks that every copy of a font carries the font's notice and the license, where people can read them.
 function fontNotice(text){ return "/*\n" + text.trim().replace(/\*\//g, "* /") + "\n*/\n"; }
@@ -40801,7 +41870,7 @@ function packFilm(film, card, files){
 async function loadMotionPack(){
   const parts = await Promise.all(["plan","director","sea","meadow","current","stars","aurora","petals","galaxy","rain","particles","butterfly","morph","ink","card"].map(name=>loadRotoscopePlayerScript("./vendor/motion/"+name+".mjs")));
   const plain = source=>source.replace(/^import .+;$/gm, "").replace(/^export \{.+;$/gm, "").replace(/^export /gm, "");
-  return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion };\n})();";
+  return "window.NoodleMotion = (()=>{\n" + parts.map(plain).join("\n") + "\nreturn { readPlan, directMotion, animate, blocked, runMotion, showMotionPreview };\n})();";
 }
 function packRotoscopePlayer(graph, { preview=false }={}){
   const nodes = graph?.nodes || [];
@@ -40816,11 +41885,12 @@ function packRotoscopePlayer(graph, { preview=false }={}){
       const nets = qrExportNetworks(codes, graph.links);
       for(const net of [1,2]) files.push(nets.has(net) ? playerTextureWeights(net) : null);
     }
-    parts.push(Promise.all(files).then(packQr));
+    parts.push(Promise.all([Promise.all(files), loadQrPreview().catch(()=>null)]).then(([code, ui])=>packQr(code, ui)));
   }
   if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack());
   if(nodes.some(n=>n?.type==="vlettering")) parts.push(loadFilmPack(graph));
   if(nodes.some(n=>MEDIA_TOOL_STEPS.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/media-tools.mjs").then(packMediaTools));
+  if(nodes.some(n=>/^(trim|trimvideo|vframes)$/.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/timeline.mjs").then(source=>packMediaTools(source,"NoodleTimeline")));
   if(nodes.some(n=>n?.type==="animate2d" || n?.type==="motiondirector" || n?.type==="particles" || n?.type==="particlemorph" || n?.type==="inktransition")) parts.push(loadMotionPack());
   if(nodes.some(n=>/^(game|draw2d|build3d|motiondirector)$/.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/patchling-app.js"));
   if(!parts.length) return null;

@@ -36,11 +36,15 @@ const trailerSources = new Set([
 
 // NOTE: the Share popover's shorten button calls our own nanolink worker
 // (NANOLINK_ORIGIN, a first-party Cloudflare Worker + KV) by default. da.gd is
-// the ONE sanctioned third-party CONNECT sink: the popover's clearly-labeled
+// a sanctioned third-party CONNECT sink: the popover's clearly-labeled
 // alternative shorten button, disclosed in the UI ("sees and stores every link
 // it shortens") and only ever called on an explicit click — auto-shorten paths
 // must stay on nanolink. CONNECT-only: LOADING anything from it is still a
 // violation, and so is any new da.gd call site that isn't that opt-in button.
+// Speech's Listen button also explicitly retrieves a public voice recording.
+// Its model-specific clip lists, request restrictions and opt-in behavior are
+// checked by check-voice-browser.mjs and smoke-voice-browser.mjs. Do not add
+// those hosts to the general allowlist.
 const CONNECT_ALLOWED_HOSTS = ["da.gd"];
 
 function htmlFiles(argv) {

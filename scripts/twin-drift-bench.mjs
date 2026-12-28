@@ -15,6 +15,7 @@
 // Offline. No network, no API spend, no writes outside the scratch directory.
 //   node scripts/twin-drift-bench.mjs [samples]
 
+import { sharedFiles } from "./sync-video-reference.mjs";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
@@ -67,7 +68,7 @@ function surfaces(drop) {
 function sandbox(drop) {
   const dir = mkdtempSync(join(tmpdir(), "twin-drift-bench-"));
   mkdirSync(join(dir, "scripts", "lib"), { recursive: true });
-  for (const f of ["check-twin-drift.mjs", "twin-drift-baseline.json", "sync-video-reference.mjs", "lib/video-reference.js", "lib/wired-settings.js"]) {
+  for (const f of ["check-twin-drift.mjs", "twin-drift-baseline.json", "sync-video-reference.mjs", ...sharedFiles]) {
     copyFileSync(join(ROOT, "scripts", f), join(dir, "scripts", f));
   }
   const s = surfaces(drop);

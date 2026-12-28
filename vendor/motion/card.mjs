@@ -1,5 +1,5 @@
 // The motion steps share this preflight in the editor, player and saved app.
-import { readPlan, readLayout, poseAt, frameAt, directorPlan, readTransitionPlan } from "./plan.mjs";
+import { readPlan, resolvePlan, readLayout, poseAt, frameAt, directorPlan, readTransitionPlan } from "./plan.mjs";
 import { drawSea, drawJelly } from "./sea.mjs";
 import { readParticles, makeParticles } from "./particles.mjs";
 import { checkDirection, directMotion } from "./director.mjs";
@@ -34,10 +34,6 @@ function known(graph, n, port) {
   return choices.includes(f.selected) ? f.selected : choices[0] ?? "";
 }
 
-function planFor(value, path) {
-  return readPlan(typeof value === "string" ? value.trim() || path : value ?? path);
-}
-
 function isTransition(type) {
   return type === "particlemorph" || type === "inktransition";
 }
@@ -57,6 +53,11 @@ function transitionSpec({ type, fields = {} }, inp) {
     recipe.mode = fields.mode || "morph";
     if (!["morph", "scatter", "gather"].includes(recipe.mode)) throw new Error("Choose Morph, Scatter or Gather.");
     if (recipe.mode !== "morph" && inp.image2) throw new Error("Only Morph uses an end image. Choose Morph or disconnect that picture.");
+    if (inp.image2) {
+      // Missing on existing compositions. Keep their intentional padding.
+      recipe.fit = fields.fit || "original";
+      if (!["auto", "original"].includes(recipe.fit)) throw new Error("Choose Auto-fit both or Original.");
+    }
     if (recipe.mode === "morph" && !inp.image2) {
       const word = inp.word ?? fields.word ?? "";
       if (typeof word !== "string" || word.length > 256 || [...word.trim()].length > 64 || /[\r\n]/.test(word.trim()))
@@ -135,7 +136,11 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
         await media.animationReady(size);
         continue;
       }
-      const plan = n.type === "particles" || raw === unknown ? null : planFor(raw, n.fields?.path);
+      const plan = n.type === "particles" || raw === unknown ? null : readPlan(raw, n.fields);
+      // A director always replaces every control. Other generated plans
+      // can be partial, so check the controls before buying a request.
+      if (n.type === "animate2d" && raw === unknown && node.get(incoming(graph, n.id, "plan")?.node)?.type !== "motiondirector")
+        readPlan("", n.fields);
       const effect = value("effect");
       // A generated choice may replace even a broken saved effect. Validate the
       // numeric settings now and check the actual choice again at render time.
@@ -209,7 +214,67 @@ function previewSize(size) {
 
 export function transitionPreview(n, inp = {}) {
   const spec = transitionSpec(n, inp), size = previewSize(spec.size);
-  return { size, build:() => transitionPainter(size, spec.recipe, inp.image, inp.image2) };
+  const frames = Math.round(size.seconds * size.fps);
+  // Show the actual destination, including a loop's turn on an odd frame count.
+  const endPhase = spec.recipe.mode === "morph"
+    ? (spec.recipe.playback === "once" ? frames-1 : Math.round(frames/2)) / frames : null;
+  return { size, endPhase, build:() => transitionPainter(size, spec.recipe, inp.image, inp.image2) };
+}
+
+// Show the first frame until asked. One pass at the movie's own timing,
+// without running the graph, downloading a model or encoding a video.
+export function particlePlayback(button, { size, build, endPhase }, t) {
+  const canvas = button.querySelector("canvas"), frames = Math.round(size.fps * size.seconds);
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const ctx = canvas.getContext("2d");
+  let draw, tick;
+  function playing(on){
+    button.toggleAttribute("data-playing", on);
+    button.title = on ? t("Stop preview") : t("Play preview");
+    button.setAttribute("aria-label", button.title);
+  }
+  function stop(){
+    cancelAnimationFrame(tick);
+    draw(ctx, 0);
+    draw = null;
+    playing(false);
+  }
+  function toggle(){
+    if(draw) return stop();
+    draw = build();
+    playing(true);
+    const start = performance.now();
+    let last = 0;
+    function render(now){
+      // Rewiring or changing the scene replaces the handler.
+      if(!button.isConnected || button.onclick!==toggle) return;
+      const frame = Math.max(0, Math.floor((now-start)*size.fps/1000));
+      if(frame>=frames) return stop();
+      if(frame!==last) draw(ctx, frame/frames);
+      last = frame;
+      tick = requestAnimationFrame(render);
+    }
+    tick = requestAnimationFrame(render);
+  }
+  const still = build();
+  still(ctx, 0);
+  button.toggleAttribute("data-pair", endPhase!=null);
+  if(endPhase!=null){
+    let end = button.querySelector("[data-morph-end]");
+    if(!end){
+      end = document.createElement("canvas");
+      end.dataset.morphEnd = "";
+      end.setAttribute("aria-hidden", "true");
+      const caption = name=>Object.assign(document.createElement("small"), { textContent:t(name) });
+      canvas.after(end, caption("Start image"), caption("End image"));
+    }
+    end.width = size.width;
+    end.height = size.height;
+    still(end.getContext("2d"), endPhase);
+  }
+  playing(false);
+  button.onclick = toggle;
 }
 
 export function particlePreview(fields, effect, background) {
@@ -219,6 +284,130 @@ export function particlePreview(fields, effect, background) {
     const scene = { size, particles, background, overlay: !!background, color: fields.color || "#101522" };
     return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
   } };
+}
+
+// The same settings, sprite validation and painter drive the card and the MP4.
+function animationSpec(n, inp) {
+  const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
+  const plan = standalone ? null : readPlan(inp.plan ?? fields.plan, fields);
+  const particles = readParticles(fields, inp.effect, standalone, plan?.effect);
+  const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
+  const atlas = readLayout(layout, name);
+  if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
+  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  const base = standalone ? "auto" : fields.backdrop || "auto";
+  return { size, standalone, layout, name, plan, particles, base, color: fields.color || "#101522" };
+}
+
+function animationRecipe({ layout, name, plan, particles, base, color }, image, background) {
+  const clip = readLayout(layout, name, image);
+  const sea = !background && (base === "sea" || (!image && !particles && base === "auto"));
+  const overlay = !!background || base !== "auto";
+  return { plan, clip, sea, particles, overlay, color, image: !!image, background: !!background };
+}
+
+export function animatePreview(n, inp = {}) {
+  const spec = animationSpec(n, inp), size = previewSize(spec.size);
+  const { image, background } = inp;
+  const recipe = animationRecipe(spec, image, background);
+  return { size, build() {
+    const scene = { ...recipe, size, image, background };
+    return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
+  } };
+}
+
+// A plan can own just one control. Show that value without writing it to
+// the graph. Clearing it or changing a Choice restores the saved value.
+function showAnimateControls(n, inp, { root, field, t, planPending }) {
+  const summary = root.querySelector("[data-motion-summary]");
+  let plan, overrides;
+  try {
+    if (!planPending) ({ plan, overrides } = resolvePlan(inp.plan ?? n.fields.plan, n.fields));
+  } finally {
+    // An invalid or unresolved plan must not leave the previous plan on screen.
+    summary.textContent = "";
+    const labels = { drift:"Drift", orbit:"Orbit", figure8:"Figure eight", bounce:"Bounce", still:"Stay in place", custom:"Custom path" };
+    const noTravel = plan?.path === "still" || plan?.path === "custom";
+    for (const name of ["path", "size", "travel"]) {
+      const control = field(name);
+      if (!control) continue;
+      const unused = name === "travel" && noTravel, fromPlan = overrides?.includes(name);
+      const label = control.parentElement.querySelector("label");
+      let badge = label.querySelector("[data-from-plan]");
+      if (fromPlan && !unused) {
+        if (!badge) {
+          badge = document.createElement("small");
+          badge.dataset.fromPlan = "";
+          badge.textContent = " · " + t("From plan");
+          label.append(badge);
+        }
+        if (name === "path" && plan.path === "custom" && !control.querySelector('[value="custom"]')) {
+          const custom = new Option(t(labels.custom), "custom");
+          custom.disabled = custom.hidden = true;
+          control.add(custom);
+        }
+      } else badge?.remove();
+      if (fromPlan || unused) {
+        control.disabled = true;
+        control.value = unused ? "" : plan[name];
+      } else if (control.disabled) {
+        control.disabled = false;
+        const saved = n.fields[name];
+        control.value = name === "path" ? String(saved || "drift").trim().toLowerCase() : saved ?? (name === "size" ? 42 : 18);
+      }
+    }
+    if (plan) {
+      const parts = [t(labels[plan.path]), t("Size {n}%").replace("{n}", plan.size)];
+      if (!noTravel) parts.push(t("Travel {n}%").replace("{n}", plan.travel));
+      summary.textContent = parts.join(" · ");
+    }
+  }
+}
+
+// Only the host can decide which inputs are safe to preview. Never fetch a
+// linked picture or run a generator here. A newer request cancels old decodes.
+export async function showMotionPreview(n, inp, view) {
+  const { root, hint, t } = view, button = root.querySelector("[data-play-particles]");
+  const note = root.querySelector("[data-motion-hint]");
+  const values = [hint, view.planPending, view.invalid, ...Object.entries(n.fields).flat(), ...Object.entries(inp).flat()];
+  const last = root._motionPreview;
+  if (last?.length === values.length && values.every((v, i) => last[i] === v)) return;
+  root._motionPreview = values;
+  const current = () => root.isConnected && root._motionPreview === values;
+  button.onclick = null;
+  button.hidden = true;
+  button.removeAttribute("data-playing");
+  note.textContent = hint || "";
+  // Keep only the pictures still in use. Editing a number or a word
+  // shouldn't decode a large sprite sheet or backdrop on every keystroke.
+  const cache = root._motionPictures ??= {};
+  for (const port of Object.keys(cache)) if (cache[port].src !== inp[port]) delete cache[port];
+  try {
+    if (n.type === "animate2d") showAnimateControls(n, inp, view);
+    if (hint || view.invalid) return;
+    const inputs = { ...inp };
+    async function decode(port, src) {
+      const image = new Image();
+      image.src = view.picture ? await view.picture(port, src) : src;
+      try { await image.decode(); }
+      catch { throw new Error("Couldn’t read one of the pictures."); }
+      return image;
+    }
+    await Promise.all(["image", "image2", "background"].map(async port => {
+      const src = inp[port];
+      if (!src) return;
+      cache[port] ??= { src, image: decode(port, src) };
+      inputs[port] = await cache[port].image;
+    }));
+    if (!current()) return;
+    const clip = n.type === "animate2d" ? animatePreview(n, inputs)
+      : n.type === "particles" ? particlePreview(n.fields, inp.effect, inputs.background)
+      : transitionPreview(n, inputs);
+    particlePlayback(button, clip, t);
+    button.hidden = false;
+  } catch (e) {
+    if (current()) note.textContent = t(e.message);
+  }
 }
 
 // Both hosts pass their own billing, file access and cancellation hooks.
@@ -246,22 +435,12 @@ export async function animate(n, inp, { media, mp4, toData, signal, progress }) 
     }, { mp4, signal, recipe, pictures:[start, end].filter(Boolean), progress:f => progress?.(Math.round(f * 100) + "%") });
     return { video };
   }
-  const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
-  const plan = standalone ? null : planFor(inp.plan ?? fields.plan, fields.path);
-  const particles = readParticles(fields, inp.effect, standalone, plan?.effect);
-  const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
-  const atlas = readLayout(layout, name);
-  if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
-  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  const spec = animationSpec(n, inp), { size, standalone } = spec;
   signal?.throwIfAborted();
   await media.animationReady(size);
   const open = (src) => src ? media.readPicture(src, toData, signal) : null;
   const [image, background] = await Promise.all([standalone ? null : open(inp.image), open(inp.background)]);
-  const clip = readLayout(layout, name, image);
-  const base = standalone ? "auto" : fields.backdrop || "auto";
-  const sea = !background && (base === "sea" || (!image && !particles && base === "auto"));
-  const overlay = !!background || base !== "auto";
-  const recipe = { plan, clip, sea, particles, overlay, color: fields.color || "#101522", image: !!image, background: !!background };
+  const recipe = animationRecipe(spec, image, background);
   const scene = { ...recipe, size, image, background };
   const video = await media.animateFrames(size, (ctx, phase, time) => paint(ctx, phase, time, scene),
     { mp4, signal, recipe, pictures: [image, background].filter(Boolean), progress: (fraction) => progress?.(Math.round(fraction * 100) + "%") });

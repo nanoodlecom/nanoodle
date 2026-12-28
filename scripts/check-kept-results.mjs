@@ -96,6 +96,7 @@ async function visits({ run, until, open, send, origin, web }) {
   const visit = async (before = "0") => { await run(before).catch(() => {}); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0 && (typeof keptLoading === 'undefined' || keptLoading === null)"); if (!slow) await until("!keptChecks?.size"); await run("settled()"); return run("cards()"); };
   const again = () => run("runNow()"), kinds = (sent) => sent.map((s) => s.kind).join(), load = (graph) => run(`applyGraphData(${JSON.stringify(graph)}), save(), new Promise((r) => setTimeout(r, 400))`);
   const change = (id, field, value) => run(`byId(${JSON.stringify(id)}).fields[${JSON.stringify(field)}] = ${JSON.stringify(value)}, save(), new Promise((r) => setTimeout(r, 400))`);
+  const previous = () => run("graph.nodes.filter(n=>n.el.querySelector('.result .previous-result')).map(n=>n.id).join()");
   const count = (seen, n, what) => ok(seen.chip.endsWith(n === 1 ? " 1 paid step" : ` ${n} paid steps`), `${what}: ${n} to pay for, shown before the run (${seen.chip})`);
 
   await send("Storage.overrideQuotaForOrigin", { origin, quotaSize: 26e6 });   // 26 MB for this site, set first because Chrome looks it up only now and then
@@ -121,6 +122,7 @@ async function visits({ run, until, open, send, origin, web }) {
 
   // A changed setting: that step and what follows it are blank. The link still works, so the request is the one it was.
   await change("heard", "language", "fr");
+  ok(await previous() === "heard,last" && !await run("sends.length"), "editing a paid step marks it and its dependents without sending a request");
   seen = await visit();
   ok(seen.done === "story,voice", `a changed step doesn't show its old result, nor do the steps after it (${seen.done})`); count(seen, 2, "a changed step");
   let sent = await again();
@@ -140,11 +142,14 @@ async function visits({ run, until, open, send, origin, web }) {
   // Edited while it runs: the result belongs to the old text. It comes back with that text.
   await run("window.slow = 700, runGroup(['story']), 0"); await new Promise((r) => setTimeout(r, 250));
   await change("say", "text", "a cat"); await until("!runningNodes.size"); await run("window.slow = 0, settled()");
+  ok(await previous() === PAID.join(), "a late result for the old text stays marked as previous, together with its dependents");
   ok((await visit()).done === "", "a text that was edited during the run doesn't get the old text's result");
   await change("say", "text", "a fox");
   seen = await visit();
   ok(seen.done === PAID.join(), "the text it was made from does"); count(seen, 3, "a step that was run again alone, so the ones after it are out of date");
+  ok(await previous() === "voice,heard,last", "restored outputs distinguish a changed upstream result from the same settings");
   ok(kinds(await again()) === "voice,heard,chat", "and that is what the run buys");
+  ok(await previous() === "", "a successful rerun clears the warnings");
 
   // A file this page may not read: its link is kept, and the result comes back while the browser still loads it from there.
   const all = PAID.map((id) => "w1|" + id).sort().join(), buy = async () => { await change("story", "system", "take " + Math.random()); return again(); }, seconds = (s) => Math.round(Date.now() / 1000) + s;

@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 import { engine, job, letter, linesFor, spotFor } from "../vendor/lettering/lettering.mjs";
 import * as card from "../vendor/lettering/card.mjs";
+import { borrowedLetters, previewField, previewWords } from "../vendor/lettering/picker.mjs";
 import { loadEngine } from "./play-engine.mjs";
 
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -69,9 +70,18 @@ ok([editor, player].every((h) => h.includes('lettering:"text font finish x y col
 const fonts = [...source.matchAll(/^  (\w+): \[[\d.]+, ("[^\]]+")\],$/gm)].map((m) => [m[1], JSON.parse("[" + m[2] + "]")]), offered = JSON.stringify(fonts.map(([k]) => [k, k[0].toUpperCase() + k.slice(1)]));
 ok(fonts.length === 8 && editor.includes(offered) && player.includes(offered), "the same eight fonts everywhere");
 for (const [k, files] of fonts) ok(files.every((f) => existsSync(new URL("../vendor/lettering/" + f, import.meta.url))), k + " has its files");
+// Character maps differ even within the Latin Extended subset. Combining marks on words are normalized before drawing.
+for (const [key] of fonts) { assert.deepEqual(borrowedLetters(key, "A < B · Cafe\u0301 日🌲日"), ["日", "🌲"], key); n++; }
+assert.deepEqual(borrowedLetters("rounded", "Łódź"), ["ź"]);
+assert.deepEqual(borrowedLetters("varsity", "Łódź"), ["Ł", "ź"]);
+assert.deepEqual(borrowedLetters("serif", "Łódź"), []);
+assert.equal(await previewWords("  Dawn\n sky  ", true, () => assert.fail("plain words need no film")), "Dawn sky");
+assert.equal(await previewWords("[0:05] Dawn\n[0:09] sky", true, () => import("../vendor/lettering/film.mjs")), "Dawn sky");
+const wiredWords = (answer, result) => previewField({id:"s", fields:{text:"own"}}, "text", [{to:{node:"s",port:"text"}}], null, () => answer, result);
+assert.deepEqual([wiredWords("wired"),wiredWords(null),wiredWords(""),wiredWords(undefined),wiredWords(undefined,()=>"ready")], ["wired","own","",undefined,"ready"]); n += 6;
 const spoken = [...source.matchAll(/"([A-Z][^"\n]{20,}\.)"/g)].map((m) => m[1]).filter((s) => !/^(Give a)/.test(s)); // the rest cannot reach the card
 ok(spoken.length === 4, "found the card's messages: " + spoken.length);
-for (const s of [...spoken, "Couldn’t load Lettering. Check your connection and run it again.", "Words", "Font", ...JSON.parse(offered).map(([, l]) => l), "Finish", "Patch", "Thread", "Inlay", "Letter color", "Background", "Color", "See-through", "Background color", "Shape", "Like the background", "Square"]) {
+for (const s of [...spoken, "Sample text", "Sample until the connected words are ready", "Preview unavailable", "From another font · {letters}", "Uses the finish’s font", "Couldn’t load Lettering. Check your connection and run it again.", "Words", "Font", ...JSON.parse(offered).map(([, l]) => l), "Finish", "Patch", "Thread", "Inlay", "Letter color", "Background", "Color", "See-through", "Background color", "Shape", "Like the background", "Square"]) {
   ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
   ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
 }
@@ -79,6 +89,10 @@ for (const s of [...spoken, "Couldn’t load Lettering. Check your connection an
   const at = player.indexOf("function packLettering("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack(source, { "fonts/a.woff2": "data:," });
   ok(!/^(import|export)\b|import\.meta/m.test(script) && !/<\/script|<!--/i.test(script), "it is a plain script");
   const window = {}; vm.runInNewContext(script, { window, URL, Set }); ok(typeof window.NoodleLettering.letter === "function", "and it runs");
+  const withPicker = pack(source, {}, read("vendor/lettering/picker.mjs"), "data:image/webp;base64,AA");
+  vm.runInNewContext(withPicker, { window, URL, Set });
+  const ui = window.NoodleLettering.picker;
+  ok(typeof ui.pickFont === "function" && typeof ui.clothChoices === "function" && ui.shelf.endsWith(",AA"), "a downloaded copy carries both pickers");
   // The worker gets engine() and job() as source, so neither may use anything outside itself.
   const posted = []; const worker = vm.createContext({ postMessage: (m) => posted.push(m) });
   vm.runInContext(`const S=(${engine})(),job=${job};postMessage(job(S,{words:{data:new Uint8Array(40000).fill(255),width:100,height:100},width:300,height:300}))`, worker);

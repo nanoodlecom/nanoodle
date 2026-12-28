@@ -16,13 +16,18 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 export function compositePlan(sizes, fields = {}) {
   const gap = Math.max(0, Math.round(number(fields.gap, 0))), layout = fields.layout;
   if (layout === "layer") {
-    const [base, ...rest] = sizes, k = clamp(number(fields.scale, 50), 1, 1000) / 100;
-    const across = number(fields.x, 50) / 100, down = number(fields.y, 50) / 100;
-    return { width: base.w, height: base.h, places: [{ x: 0, y: 0, w: base.w, h: base.h }, ...rest.map((s) => {
-      const fit = Math.min(base.w / s.w, base.h / s.h) * k;   // 100% is as large as fits on the first picture
+    const [base, ...rest] = sizes;
+    // Keep the original socket when a blank optional input drops out. Old graphs
+    // have only the shared scale, x and y. Each layer inherits them until edited.
+    const places = rest.map((s, i) => {
+      const slot = s.slot ?? i + 2, value = (key) => number(fields[key + slot], number(fields[key], 50));
+      const fit = Math.min(base.w / s.w, base.h / s.h) * (clamp(value("scale"), 1, 1000) / 100);
       const w = Math.max(1, Math.round(s.w * fit)), h = Math.max(1, Math.round(s.h * fit));
-      return { x: Math.round((base.w - w) * across), y: Math.round((base.h - h) * down), w, h };
-    })] };
+      return { x: Math.round((base.w - w) * (value("x") / 100)), y: Math.round((base.h - h) * (value("y") / 100)), w, h };
+    });
+    const rank = rest.map((s, i) => number(fields["z" + (s.slot ?? i + 2)], (s.slot ?? i + 2) - 1));
+    const order = rank.map((_, i) => i + 1).sort((a, b) => rank[a - 1] - rank[b - 1]);
+    return { width: base.w, height: base.h, places: [{ x: 0, y: 0, w: base.w, h: base.h }, ...places], order: [0, ...order] };
   }
   const W = Math.max(...sizes.map((s) => s.w)), H = Math.max(...sizes.map((s) => s.h)), places = [];
   if (layout === "row") {
@@ -74,16 +79,43 @@ function canvasOf(width, height) {
 }
 const BACKGROUNDS = { dark: "rgb(24,26,32)", light: "rgb(242,243,245)" };
 
-export async function composite(urls, fields, { toData, signal } = {}) {
-  if (urls.length < 2) throw new Error("Connect at least two pictures.");
-  const pictures = [];
-  for (const url of urls) pictures.push(await readPicture(url, toData, signal));
-  const { width, height, places } = compositePlan(pictures.map((p) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1 })), fields);
-  if (width > MAX_SIDE || height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
-  const { canvas, ctx } = canvasOf(width, height), named = String(fields.background || "").trim();
+function drawComposite(ctx, pictures, fields, { width, height, places, order }) {
+  const named = String(fields.background || "").trim();
   const color = BACKGROUNDS[named] || (/^#?[0-9a-f]{6}$/i.test(named) ? "#" + named.replace("#", "") : "");
+  ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0);
+  ctx.clearRect(0, 0, width, height);
   if (color) { ctx.fillStyle = color; ctx.fillRect(0, 0, width, height); }
-  pictures.forEach((p, i) => ctx.drawImage(p, places[i].x, places[i].y, places[i].w, places[i].h));
+  for (const i of order || pictures.keys()) {
+    const { x, y, w, h } = places[i];
+    ctx.drawImage(pictures[i], x, y, w, h);
+  }
+}
+
+// Both local previews use the final picture's geometry and draw at most 640 px.
+export function previewComposite(canvas, pictures, slots, fields) {
+  const plan = compositePlan(pictures.map((p, i) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1, slot: slots[i] })), fields);
+  const scale = Math.min(1, 640 / plan.width, 640 / plan.height);
+  const width = Math.max(1, Math.round(plan.width * scale)), height = Math.max(1, Math.round(plan.height * scale));
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  drawComposite(ctx, pictures, fields, plan);
+  return plan;
+}
+
+export async function composite(inputs, fields, { toData, signal } = {}) {
+  // Older workflows can supply a whole list on one socket. Keep those pictures
+  // together in list order. A plain list of URLs still works for direct callers.
+  const entries = Array.isArray(inputs) ? inputs.map((url, i) => ({ url, slot: i + 1 })) :
+    Object.keys(inputs).filter((port) => /^image\d*$/.test(port)).map((port) => ({ port, slot: +port.slice(5) || 1 }))
+      .sort((a, b) => a.slot - b.slot).flatMap(({ port, slot }) => [].concat(inputs[port]).filter(Boolean).map((url) => ({ url, slot })));
+  if (entries.length < 2) throw new Error("Connect at least two pictures.");
+  const pictures = [];
+  for (const { url } of entries) pictures.push(await readPicture(url, toData, signal));
+  const plan = compositePlan(pictures.map((p, i) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1, slot: entries[i].slot })), fields);
+  if (plan.width > MAX_SIDE || plan.height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
+  const { canvas, ctx } = canvasOf(plan.width, plan.height);
+  drawComposite(ctx, pictures, fields, plan);
   return canvas.toDataURL("image/png");
 }
 
@@ -367,7 +399,9 @@ async function playFrames(video, { start, end, signal }, add, busy) {
     seen++;
     try {
       if (over || mediaTime >= end - 1e-3) { over = true; return; }
-      if (mediaTime > start - .05) add(video, mediaTime, mediaTime + 1 / 30);
+      // Each next timestamp ends the previous picture. Hold the last one to the
+      // chosen end, even if presentation callbacks skipped frames on a busy tab.
+      if (mediaTime > start - .05) add(video, mediaTime, end);
       if (busy() > 8) { video.pause(); await drained(() => busy() > 2, signal); if (!video.ended) await video.play(); }
       video.requestVideoFrameCallback(frame);
     } catch (e) { failure ??= e; }
@@ -642,16 +676,134 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
 const UNREAD_VIDEO = "Couldn’t read one of the videos. Use an MP4 file.";
 
 // Where the upper video goes on the lower one, in pixels: { x, y, w, h }. Its size is a percentage of the width, whatever its shape, so a
-// tall one may reach over the edge. place names one of nine spots. x and y take its place: 0 is the left or top edge, 50 the
-// middle and 100 the other edge, as in Composite images.
+// tall one may reach over the edge. Fit inside only shrinks one that would be cut off. place names one of nine spots.
+// x and y take its place: 0 is the left or top edge, 50 the middle and 100 the other edge, as in Composite images.
 export function overlayPlan(below, top, fields = {}) {
-  const { x, y, scale } = overlaySpot(fields), w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  const { x, y, scale, fitInside } = overlaySpot(fields);
+  let w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  if (fitInside && (w > below.width || h > below.height)) {
+    const k = Math.min(below.width / top.width, below.height / top.height);
+    w = Math.max(1, Math.round(top.width * k)); h = Math.max(1, Math.round(top.height * k));
+  }
   return { x: Math.round((below.width - w) * x / 100), y: Math.round((below.height - h) * y / 100), w, h };
 }
-const overlaySpot = ({ place, x, y, scale }) => {
+const overlaySpot = ({ place, x, y, scale, fitInside }) => {
   const spot = String(place || "bottom right"), at = (value, low, high) => clamp(number(value, low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100);
-  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400) };
+  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400), fitInside: /^(true|1)$/i.test(String(fitInside)) };
 };
+
+// A placement check needs only the picture where the two videos first meet. Keep a small still for edits to size and
+// position, and release both players as soon as the pictures arrive. The input owns its URL.
+async function overlayStill(src, time, signal) {
+  const video = document.createElement("video");
+  video.muted = true; video.playsInline = true; video.preload = "auto";
+  // WebKit can deliver frame callbacks but draw only transparent pixels
+  // for a detached video or one with display:none.
+  video.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none";
+  let callback, fallback;
+  try {
+    document.body.append(video);
+    await patient(new Promise((ok, no) => {
+      // loadeddata and seeked can both fire before drawImage has a picture.
+      // Listen before loading, since the first frame can also come first.
+      let ready = false, shown = false;
+      const frame = () => { shown = true; if (ready) ok(); };
+      const finish = () => {
+        ready = true;
+        if (shown) ok();
+        // Paused background tabs and seeks within the same frame may send no callback.
+        else fallback = setTimeout(ok, 200);
+      };
+      video.onerror = no;
+      callback = video.requestVideoFrameCallback?.(frame);
+      video.onloadeddata = () => {
+        if (!time || time >= video.duration) return finish();
+        if (callback != null) video.cancelVideoFrameCallback(callback);
+        shown = false;
+        const sought = (_, { mediaTime }) => {
+          if (mediaTime <= 0 || mediaTime > time + 1e-6) callback = video.requestVideoFrameCallback(sought);
+          else frame();
+        };
+        callback = video.requestVideoFrameCallback?.(sought);
+        video.onseeked = finish; video.currentTime = time;
+      };
+      video.src = src;
+    }), signal);
+    const { videoWidth: width, videoHeight: height, duration } = video, image = document.createElement("canvas");
+    if (!width || !height) throw new Error(UNREAD_VIDEO);
+    const k = Math.min(1, 640 / Math.max(width, height));
+    image.width = Math.max(1, Math.round(width * k)); image.height = Math.max(1, Math.round(height * k));
+    image.getContext("2d").drawImage(video, 0, 0, image.width, image.height);
+    return { width, height, image, duration };
+  } finally {
+    clearTimeout(fallback);
+    if (callback != null) video.cancelVideoFrameCallback(callback);
+    video.onloadeddata = video.onseeked = video.onerror = null;
+    video.remove(); video.removeAttribute("src"); video.load();
+  }
+}
+
+// The white line is the exported frame. Show the whole top picture, hatching only the part outside that frame.
+function showOverlay(box, low, high, fields, t) {
+  const { width, height } = trimPlan({ ...low, size: "keep" }), { x, y, w, h } = overlayPlan({ width, height }, high, fields);
+  const left = Math.max(0, -x), up = Math.max(0, -y), right = Math.max(0, x + w - width), down = Math.max(0, y + h - height);
+  const cuts = [["Top", up], ["Bottom", down], ["Left", left], ["Right", right]].filter(([, px]) => px > 0);
+  const W = left + width + right, H = up + height + down, k = Math.min(640 / W, 336 / H);
+  const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+  canvas.width = Math.ceil(W * k) + 8; canvas.height = Math.ceil(H * k) + 8;
+  canvas.style.cssText = "display:block;max-width:100%;max-height:172px;margin:.25rem auto;border-radius:.35rem";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", t("Video below") + " " + width + " × " + height + " px · " + t("Video on top") + " x " + x + " y " + y + " px");
+  g.fillStyle = "#161924"; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.translate(4 + left * k, 4 + up * k); g.scale(k, k);
+  g.fillStyle = "#000"; g.fillRect(0, 0, width, height);
+  g.drawImage(low.image, 0, 0, width, height);
+  g.drawImage(high.image, x, y, w, h);
+  if (cuts.length) {
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.beginPath(); g.rect(-left, -up, W, H); g.rect(0, 0, width, height); g.clip("evenodd");
+    g.resetTransform();
+    g.fillStyle = "#16081970"; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.beginPath();
+    for (let i = -canvas.height; i < canvas.width; i += 18) { g.moveTo(i, canvas.height); g.lineTo(i + canvas.height, 0); }
+    g.strokeStyle = "#ffcb68c0"; g.lineWidth = 4; g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = "#70eaff"; g.lineWidth = 2 / k; g.strokeRect(x, y, w, h);
+  g.strokeStyle = "#fff"; g.lineWidth = 3 / k; g.strokeRect(0, 0, width, height);
+  const caption = t("Video on top") + " · " + w + " × " + h + " px";
+  const note = document.createElement("strong");
+  note.textContent = cuts.length ? "⚠ " + t("Cut off (striped)") + " · " + cuts.map(([edge, px]) => t(edge) + " " + px + " px").join(" · ") : t("Fully visible");
+  box.replaceChildren(canvas, caption, document.createElement("br"), note);
+}
+
+// One view per editor card or app setting. A new clip, a wire going away, or a different start cancels the old read.
+export function overlayPreview(box, t) {
+  let current;
+  return (sources, fields) => {
+    const start = Math.max(0, number(fields?.start, 0)), spot = fields && overlaySpot(fields);
+    if (spot && current && current.start === start && sources.every((src, i) => src === current.sources[i])) {
+      if (Object.keys(spot).some((key) => spot[key] !== current.spot[key])) { current.spot = spot; current.paint?.(); }
+      return;
+    }
+    current?.stop.abort(); current = null;
+    box.hidden = true; box.replaceChildren();
+    if (!fields || !sources.every((src) => typeof src === "string" && /^(data|blob):/i.test(src))) return;
+    const view = current = { sources, spot, start, stop: new AbortController() };
+    Promise.all(sources.map((src, i) => overlayStill(src, i ? 0 : start, view.stop.signal))).then(([low, high]) => {
+      if (current !== view || !box.isConnected) return;
+      box.hidden = false;
+      if (start >= low.duration - .01) { box.textContent = t("The video on top starts after the other one has ended. Set an earlier start."); return; }
+      view.paint = () => showOverlay(box, low, high, view.spot, t);
+      view.paint();
+    }).catch(() => {
+      if (current !== view || !box.isConnected) return;
+      view.stop.abort(); box.hidden = false; box.textContent = t("Placement preview unavailable.");
+    });
+  };
+}
+
 // Which moment of the upper video shows at time t of the lower one, or null when it isn't there. After its end the last picture
 // stays, or it starts again ("loop"), or it is gone ("leave").
 export function overlayMoment(t, { start = 0, ending, seconds }) {
@@ -804,7 +956,7 @@ async function openLayer(u8, read, byPlayer, signal) {
   } catch { close(); signal?.throwIfAborted(); throw new Error(UNREAD_VIDEO); }
 }
 
-// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, start,
+// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, fitInside, start,
 // ending ("stay", "loop" or "leave") and sound ("below", "top" or "both"). progress(k) is told how much is done, from 0 to 1.
 export async function overlayVideo(below, top, fields, { mp4, load, signal, progress } = {}) {
   if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_OVERLAY);
