@@ -2,8 +2,9 @@
 // Real first install. Stop a loopback server before reloading so even a browser
 // that bypasses service workers in simulated offline mode has to use its cache.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -23,6 +24,48 @@ const library = await json('examples/library/humanize-comment.json');
 const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript',
   '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2',
   '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
+
+// file: is different from a cached site. In WebKit the worker could not open a Blob stream in
+// the downloaded page. Draw a small swatch with the exported worker and block every HTTP request.
+async function downloadedQr(origin) {
+  const dir = await mkdtemp(resolve(tmpdir(), 'nanoodle-qr-'));
+  const context = await browser.newContext({ locale:'en-US' });
+  try {
+    const recipe = { v:3, a:172, b:-1, pattern:.5, surface:.5, wear:1, seed:1, size:256 };
+    const graph = { v:1, nodes:[{ id:'q', type:'qr', x:40, y:80, fields:{ text:'nanoodle.com', codeTexture:recipe } }], links:[] };
+    const page = await context.newPage(), weights = [], outside = [];
+    let disconnected = false;
+    await context.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
+    await context.route(/^https?:/, route => {
+      const u = new URL(route.request().url());
+      if (disconnected) { outside.push(u.origin + u.pathname); return route.abort(); }
+      if (u.origin !== origin || route.request().method() !== 'GET') return route.abort();
+      if (u.pathname.includes('/texture-net')) weights.push(u.pathname);
+      return route.continue();
+    });
+    await page.goto(origin + '/play#g=' + gzipSync(JSON.stringify(graph)).toString('base64url'));
+    await page.frameLocator('#appframe').locator('#app-run').waitFor();
+    assert.deepEqual(weights, []);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
+    const file = resolve(dir, 'qr.html');
+    await download.saveAs(file);
+    assert.deepEqual(weights, ['/vendor/texture/texture-net-2.json']);
+    await page.close();
+    disconnected = true;
+    const copy = await context.newPage();
+    await copy.goto(pathToFileURL(file).href);
+    const width = await copy.evaluate(async () => {
+      const texture = await window.NoodleQr.texture();
+      return (await texture.render({ net:2, particle:172, size:32 })).width;
+    });
+    assert.equal(width, 32);
+    assert.deepEqual(outside, []);
+    console.log(engine, 'downloaded QR app draws offline with only network 2');
+  } finally {
+    await context.close();
+    await rm(dir, { recursive:true, force:true });
+  }
+}
 
 async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0, texture = false, early = false, language }) {
   const requests = new Map();
@@ -166,6 +209,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     const before = await layout();
     const title = await page.locator('#egtitle').textContent();
     assert.ok(title);
+    if (texture && !early) await downloadedQr(origin);
     await new Promise(done => { server.close(done); server.closeAllConnections(); });
     const response = await page.reload({ waitUntil:'domcontentloaded' });
     assert.equal(response.status(), 200);

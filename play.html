@@ -40685,6 +40685,20 @@ function qrWeights(net){
   if(net===2) return loadRotoscopePlayerScript("./vendor/texture/texture-net-2.json", "sha256-Filb2tyTZQU5PRiIRvQHSkWtjMiHgttdxBtsHacmEWE=");
   throw new RangeError("Network must be 1 or 2");
 }
+// Include every network a downloaded app can need, across all branches and settings. Even Plain can
+// change to a textured look. A fixed v3 side draws every look with network 2, but an older custom
+// recipe beside it still needs network 1. A wire can replace a side with a picture at run time.
+function qrExportNetworks(codes, links){
+  const nets = new Set();
+  for(const {id,fields} of codes){
+    const sides = [["material",fields?.codeTexture], ["background",fields?.backTexture]];
+    const newer = sides.filter(([,v])=>v?.v===3);
+    if(newer.length) nets.add(2);
+    const fixed = newer.some(([port])=> !links?.some(l=>l?.to?.node===id && l.to.port===port));
+    if(!fixed || sides.some(([,v])=>v && typeof v==="object" && v.v!==3)) nets.add(1);
+  }
+  return nets;
+}
 // A sandbox or a file on disk can't import these modules. Both get one plain script and a plain worker.
 // A preview asks the parent for weights when the renderer selects a network. An export carries its own.
 function packQr([qr, texture, ...weights]){
@@ -40709,6 +40723,7 @@ function packQr([qr, texture, ...weights]){
       if(T.isReady(net)) return T.load({net});
       if(!pending.has(net)){
         const open = async ()=>{
+          if(weights.length && !weights[net-1]) throw new Error("This network is not in the downloaded app");
           const bytes = weights.length ? new TextEncoder().encode(weights[net-1]).buffer : await request(net);
           T.expect(Promise.resolve(bytes), null, net);
           return T.load({net});
@@ -40793,9 +40808,8 @@ function packRotoscopePlayer(graph, { preview=false }={}){
   if(codes.length){
     const files = [loadRotoscopePlayerScript("./vendor/qr/qr.mjs"), loadRotoscopePlayerScript("./vendor/texture/texture.mjs")];
     if(!preview){
-      // Even a Plain code can be changed to a textured look in a downloaded app.
-      files.push(qrWeights(1));
-      if(codes.some(n=> [n.fields?.codeTexture, n.fields?.backTexture].some(v=> v?.v===3))) files.push(qrWeights(2));
+      const nets = qrExportNetworks(codes, graph.links);
+      for(const net of [1,2]) files.push(nets.has(net) ? qrWeights(net) : null);
     }
     parts.push(Promise.all(files).then(packQr));
   }

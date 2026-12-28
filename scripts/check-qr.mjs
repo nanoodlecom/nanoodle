@@ -161,6 +161,21 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   scope.onmessage({ data: { id: 1, net: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
   const drawn = await heard("pixels", "error"); ok(drawn.pixels?.length === 32 * 32 * 4, "and draws: " + drawn.error);
 }
+{ // Exports keep the editable looks and every branch. A recipe is fixed unless a picture can replace it.
+  const at = player.indexOf("function qrExportNetworks(");
+  const nets = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")");
+  const ink = { v: 3 }, old = { v: 2 }, qr = fields => ({ id: "q", fields });
+  const plan = (fields, ...ports) => [...nets([qr(fields)], ports.map(port => ({ to:{ node:"q", port } })))].sort();
+  assert.deepEqual(plan({ look:"plain" }), [1]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:"snow" }, "image"), [2]);
+  assert.deepEqual(plan({ backTexture:ink }, "material"), [2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:old }), [1, 2]);
+  assert.deepEqual(plan({ backTexture:ink }, "background"), [1, 2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material"), [2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material", "background"), [1, 2]);
+  assert.deepEqual([...nets([qr({ codeTexture:ink }), { id:"other", fields:{ look:"walnut" } }])].sort(), [1, 2]);
+  n += 8;
+}
 { // The player only trusts its two pinned files, even when the app asks for an unexpected network.
   const at = player.indexOf("function qrWeights("), weights = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")", {
     loadRotoscopePlayerScript: (path, integrity) => ({ path, integrity })
