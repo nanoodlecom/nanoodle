@@ -13133,8 +13133,8 @@ const NODE_TYPES = {
   },
 
   particles: {
-    textPorts:["effect"],
     em:"✨", title:"Particle backdrop", desc:"Make a looping scene or add animated effects to a picture", group:"Video",
+    textPorts:["effect"],
     kw:"particles background backdrop loop fireflies glow stars star trails space silk current flowing lights aurora lake northern lights cherry blossoms petals spiral galaxy neon rain city weather screensaver ambient local mp4",
     inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}], preview:"video",
     body:(n)=>`
@@ -13153,8 +13153,8 @@ const NODE_TYPES = {
   },
 
   transitionimage: {
-    textPorts:["word","plan","effect"],
     em:"🦋", title:"Transition image", desc:"Turn images into a video with Particle morph or Ink transition", group:"Video",
+    textPorts:["word","plan","effect"],
     searchEffect:q=>transitionSearch(IMAGE_TRANSITIONS, q),
     fresh:{ morphFit:"auto" },
     kw:"image transition particle morph ink transition scatter gather disintegrate reveal logo text word butterfly image dissolve wipe paper liquid photos pictures local mp4 loop",
@@ -13166,8 +13166,8 @@ const NODE_TYPES = {
   },
 
   transitionvideo: {
-    textPorts:["effect"],
     em:"🎞️", title:"Transition video", desc:"Blend two clips with a crossfade or a wipe", group:"Video",
+    textPorts:["effect"],
     searchEffect:q=>transitionSearch(VIDEO_TRANSITIONS, q),
     kw:"video transition cross fade crossfade dissolve wipe left right up down video overlap clips blend join transition local mp4",
     inputs:[{name:"video",type:"video",label:"First clip"},{name:"video2",type:"video",label:"Second clip"}],
@@ -13187,8 +13187,8 @@ const NODE_TYPES = {
   },
 
   animate2d: {
-    textPorts:["plan","layout","clip","effect"],
     em:"🪼", title:"Animate 2D", desc:"Move a cutout or a sprite sheet along a path and save a video", group:"Video",
+    textPorts:["plan","layout","clip","effect"],
     kw:"animate 2d motion sprite sheet path orbit drift bounce loop keyframes jellyfish cutout local mp4 particles backdrop",
     inputs:[{name:"image",type:"image",label:"cutout or sheet"},{name:"background",type:"image"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
