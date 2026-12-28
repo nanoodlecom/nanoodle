@@ -92,9 +92,13 @@ export async function imagePicker(page, url) {
   await page.evaluate(()=>removeLink("crop"));
   await field("fit").waitFor();
   assert.ok(await socket.isHidden());
+  await page.evaluate(()=>localStorage.setItem("noodle_lang","de"));
   await page.goto(url("/play",wired));
   await app.locator("#app-inputs details.opt > summary").click();
   await app.locator('[data-motion-preview="film"] [data-play-particles]').waitFor();
+  assert.equal(await page.locator("html").getAttribute("lang"),"de");
+  assert.equal(await app.locator("html").getAttribute("lang"),"de");
+  await page.evaluate(()=>localStorage.removeItem("noodle_lang"));
   console.log("✓ A wired crop controls both previews and stays reachable across effect changes");
 }
 
