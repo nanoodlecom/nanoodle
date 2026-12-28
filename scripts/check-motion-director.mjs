@@ -129,6 +129,8 @@ for (const patchling of [site, packed]) {
     await reject(replace(to).replace('@@ -2 +2 @@','@@ -2 +2,2 @@')+'\n+  "hold": 9,', /repeated a setting/, {target});
     await reject("", /Use scatter|Use detail/, {target,plan:{path:"orbit"}}, 0);
   }
-  await reject("", /Choose Animate 2D/, {target:"bad"}, 0);
+  // A list with one name must never send transition settings with Animate 2D instructions.
+  for (const target of [["inktransition"], ["particlemorph"], ["animate2d"], null, false, "", "bad"])
+    await reject("", /Choose Animate 2D/, {target}, 0);
 }
 console.log("✓ Motion director applies validated single-chat edits in the site and saved app without network access.");
