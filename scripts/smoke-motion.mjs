@@ -135,6 +135,67 @@ async function inspect(video, sprite, particles, transition) {
     "the sprite orbited right, down, left, up");
 }
 
+// The red sprite starts at (70%,50%) on this orbit. Both the smaller size
+// control and the other sprite row must stay out of the preview.
+async function checkAnimateControls(page, url, art) {
+  const source = { id:"sprite",type:"upload",x:0,y:0,fields:{} };
+  const settings = { ...film, fields:{ ...film.fields, path:"orbit", size:"37", travel:"20", layout, clip:"blink" } };
+  const graph = { v:1,nodes:[source,settings],links:[into("sprite","image","image")] };
+  const partial = '{"size":65}', alternate = '{"path":"bounce"}';
+  const checkFrame = async root => {
+    const view = root.locator("[data-motion-preview]");
+    await view.locator("[data-motion-summary]").filter({hasText:"Orbit · Size 65% · Travel 20%"}).waitFor();
+    const play = view.getByRole("button",{name:"Play preview"});
+    await play.waitFor();
+    const [x, y, width, plays, stopped] = await play.evaluate(button=>{
+      const canvas = button.querySelector("canvas"), w = canvas.width, h = canvas.height;
+      const data = canvas.getContext("2d").getImageData(0,0,w,h).data;
+      let left=w, top=h, right=0, bottom=0;
+      for(let i=0; i<data.length; i+=4) if(data[i]>220 && data[i+1]<10 && data[i+2]<10){
+        const x=i/4%w, y=Math.floor(i/4/w);
+        left=Math.min(x,left); top=Math.min(y,top); right=Math.max(x,right); bottom=Math.max(y,bottom);
+      }
+      button.click();
+      const running = button.getAttribute("aria-label");
+      button.click();
+      return [(left+right+1)/2/w,(top+bottom+1)/2/h,(right-left+1)/h,running,button.getAttribute("aria-label")];
+    });
+    assert.ok(Math.abs(x-.7)<.01 && Math.abs(y-.5)<.01, "partial plan kept the orbit");
+    assert.ok(Math.abs(width-.65*32/48)<.035, "the 65% size is visible");
+    assert.deepEqual([plays,stopped], ["Stop preview","Play preview"]);
+  };
+  await page.goto(url("/?product=off&na=0",graph));
+  const card = page.locator('.node[data-id="film"]'), field = name=>card.locator('[data-f="'+name+'"]');
+  await page.locator('.node[data-id="sprite"] [data-upfile]').setInputFiles(art);
+  await field("plan").fill(partial);
+  await checkFrame(card);
+  assert.ok(await field("path").isEnabled() && await field("size").isDisabled());
+  assert.equal(await field("size").inputValue(),"65");
+  await field("plan").fill(alternate);
+  await card.locator("[data-motion-summary]").filter({hasText:"Bounce · Size 37%"}).waitFor();
+  assert.equal(await field("path").inputValue(),"bounce");
+  assert.ok(await field("path").isDisabled() && await field("size").isEnabled());
+  assert.equal(await page.evaluate(()=>byId("film").fields.path),"orbit");
+  await field("plan").fill("{");
+  await card.locator("[data-motion-hint]").filter({hasText:"valid JSON"}).waitFor();
+  assert.ok(await card.locator("[data-play-particles]").isHidden());
+  await field("plan").fill("");
+  await field("travel").fill("0");
+  await card.locator("[data-motion-summary]").filter({hasText:"Orbit · Size 37% · Travel 0%"}).waitFor();
+
+  graph.nodes.push({id:"choice",type:"choice",x:0,y:450,fields:{options:partial+"\n"+alternate}});
+  graph.links.push(into("choice","text","plan"));
+  await page.goto(url("/play",graph));
+  const app = page.frameLocator("#appframe");
+  await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
+  await app.locator("#app-inputs details.opt > summary").click();
+  await checkFrame(app);
+  await app.locator('select[data-ns="in"]').selectOption(alternate);
+  await app.locator("[data-motion-summary]").filter({hasText:"Bounce · Size 37%"}).waitFor();
+  await app.locator('select[data-ns="in"]').selectOption(partial);
+  await checkFrame(app);
+}
+
 // Sample the real painters before video compression. Each loop must be
 // repeatable out of order, including the transparent layer over a photo.
 async function particleFrames(page) {
@@ -196,6 +257,65 @@ async function particleFrames(page) {
   for(const [effect,kind,...ok] of checks) assert.ok(ok.every(Boolean), JSON.stringify({effect,kind,ok}));
 }
 
+// Exercise the same pair of stills the editor shows. Distinct colors catch
+// a loop that samples the return to the start instead of the turn.
+async function morphFraming(page) {
+  const result = await page.evaluate(async ()=>{
+    const { transitionPreview, particlePlayback } = await loadMotion();
+    const fresh = addNode("particlemorph", 0, 0).fields.fit;
+    undo();
+    const picture = (color, w,h, x,y, width,height)=>{
+      const ctx = new OffscreenCanvas(w,h).getContext("2d");
+      ctx.fillStyle = color;
+      ctx.fillRect(x,y,width,height);
+      return ctx.canvas;
+    };
+    const image = picture("red",400,400,0,140,120,120), image2 = picture("blue",400,400,160,80,240,240);
+    const button = document.createElement("button");
+    button.append(document.createElement("canvas"));
+    function pair(aspect, fit, photos = {image,image2}){
+      const fields = { aspect, fit, backdrop:"solid", color:"#000000", hold:0, duration:25/24 };
+      particlePlayback(button,transitionPreview({type:"particlemorph",fields},photos),t);
+      return [...button.querySelectorAll("canvas")].map((canvas,i)=>{
+        const {width:w,height:h} = canvas;
+        const px = canvas.getContext("2d").getImageData(0,0,w,h).data;
+        let l=w, r=0, top=h, b=0, solid=0;
+        for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+          const channel = px[4*(y*w+x)+2*i];
+          if(channel<128) continue;
+          if(channel>245) solid++;
+          l=Math.min(l,x); r=Math.max(r,x+1); top=Math.min(top,y); b=Math.max(b,y+1);
+        }
+        return { x:(l+r-w)/2, y:(top+b-h)/2, width:r-l, height:b-top, w, h, solid };
+      });
+    }
+    const ratios = ["16:9","9:16","1:1"].map(a=>pair(a,fresh));
+    const old = pair("16:9");
+    const [tiny] = pair("1:1",fresh,{image:picture("red",400,400,100,300,1,1),image2});
+    const mixed = pair("1:1",fresh,{
+      image:picture("red",200,100,0,0,200,100), // Opaque, fit the entire picture.
+      image2:picture("blue",1400,1500,940,500,250,500) // Spans two readback strips.
+    });
+    let transparent;
+    try { pair("1:1",fresh,{ image, image2:new OffscreenCanvas(400,400) }); }
+    catch (e) { transparent = e.message; }
+    return { fresh,ratios,old,mixed,tiny,transparent };
+  });
+  assert.equal(result.fresh,"auto");
+  for(const pair of result.ratios){
+    assert.equal(pair.length,2);
+    for(const {x,y,width,height,w,h} of pair){
+      assert.ok(Math.abs(x)<=1 && Math.abs(y)<=1,"both subjects centered");
+      assert.ok(Math.abs(width-height)<=1 && Math.abs(width-Math.min(w,h)*460/576)<=2,"same margin in each shape");
+    }
+  }
+  assert.ok(result.old[0].x < -80 && result.old[1].x > 40,"existing compositions keep their empty space");
+  assert.ok(result.tiny.solid>256*256,"a single solid pixel stays solid after magnification");
+  assert.ok(Math.abs(result.mixed[0].width/result.mixed[0].height - 2)<.03);
+  assert.ok(Math.abs(result.mixed[1].height/result.mixed[1].width - 2)<.03);
+  assert.equal(result.transparent,"The image is fully transparent.");
+}
+
 async function transitionFrames(page, type) {
   const results = await page.evaluate(async type=>{
     const { transitionPreview } = await loadMotion();
@@ -235,6 +355,62 @@ async function transitionFrames(page, type) {
     assert.deepEqual(loop[0],loop[2],"the held loop ends exactly where it starts");
     assert.deepEqual(loop[1],last,"the held loop reaches the second image");
   }
+}
+
+// One Lettering run supplies a start picture, a background and a newly
+// connected destination. The previews must also retire its previous result.
+async function connectedArtwork(page, url) {
+  const mark = {id:"mark", type:"lettering", name:"Studio title", x:0, y:0,
+    fields:{ text:"Maple", backing:"color", backgroundColor:"#e11012", color:"#ffffff" }};
+  const cards = ["inktransition","particles","particlemorph"].map((type,i)=>({
+    id:type, type, x:(i+1)*400, y:0, fields:{ duration:"2", aspect:"1:1" }
+  }));
+  const links = ["image","background"].map((port,i)=>({
+    id:port, from:{node:"mark",port:"image"}, to:{node:cards[i].id,port}
+  }));
+  await page.goto(url("/?product=off&na=0", {v:1,nodes:[mark,...cards],links}));
+  const card = id=>page.locator('.node[data-id="'+id+'"]');
+  for(const [id,label] of [["inktransition","Start image"],["particles","Background"]]){
+    const note = card(id).locator("[data-motion-hint]");
+    await note.waitFor();
+    assert.ok((await note.innerText()).includes(label));
+    assert.match(await note.innerText(),/Run “Studio title”/);
+  }
+  const render = async ()=>{
+    await card("mark").locator('[data-act="run"]').click();
+    await page.locator('.node[data-id="mark"][data-status="done"]').waitFor();
+  };
+  const check = async channel=>{
+    for(const {id} of cards){
+      const target = card(id).locator(id==="particlemorph" ? "[data-morph-end]" : "[data-particle-preview]");
+      await target.waitFor();
+      // Check the actual pixels, so substituting a sample scene cannot pass.
+      const colored = await target.evaluate((canvas,channel)=>{
+        const data = canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+        let count = 0;
+        for(let i=0; i<data.length; i+=4) if(data[i+channel]>145 && data[i+2-channel]<85) count++;
+        return count/(canvas.width*canvas.height);
+      },channel);
+      assert.ok(colored>.15,id+" shows the current picture");
+      assert.ok(await card(id).locator("[data-motion-hint]").isHidden());
+      assert.equal(await card(id).getAttribute("data-status"),"idle","preview doesn't run the film");
+    }
+  };
+  await render();
+  assert.ok(await page.evaluate(()=>connect("mark","image","particlemorph","image2")));
+  await check(0);
+  await card("particlemorph").getByRole("button",{name:"Play preview"}).click();
+  await card("mark").locator('[data-f="backgroundColor"]').evaluate(el=>{
+    el.value="#132be7"; el.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  for(const {id} of cards){
+    await card(id).locator("[data-motion-hint]").filter({hasText:"Run “Studio title” again"}).waitFor();
+    assert.ok(await card(id).locator("[data-play-particles]").isHidden());
+    assert.equal(await card(id).locator("[data-playing]").count(),0);
+  }
+  await render();
+  await check(2);
+  await page.goto("about:blank");
 }
 
 const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined });
@@ -295,7 +471,16 @@ async function journey(paid, particles = false, transition) {
   };
   try {
     const page = await context.newPage(), art = await sheet(page);
+    const exportApp = async filename=>{
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      const saved = join(temp,filename);
+      await download.saveAs(saved);
+      return saved;
+    };
+    let checkMorphDownload;
+    if(!paid && !particles && !transition) await checkAnimateControls(page, url, art);
     if (transition === "particle-morph") {
+      await connectedArtwork(page,url);
       const plans = ['{"scatter":20}', '{"hold":8}'];
       const alternate = { v:1, nodes:[
         { ...movie, fields:{ ...movie.fields, word:"Luna" } },
@@ -309,23 +494,69 @@ async function journey(paid, particles = false, transition) {
       await page.locator('[data-choicesel]').selectOption(plans[1]);
       await card.locator('[data-f="hold"]').waitFor({state:"hidden"});
       assert.ok(await card.locator('[data-f="scatter"]').isVisible());
+      const verifyEnd = async (action, root)=>{
+        await root.locator("[data-morph-action]").filter({hasText:"Scatter and Gather"}).waitFor();
+        assert.equal(await action.getAttribute("aria-invalid"),"true");
+        assert.deepEqual(await action.evaluate(el=>[...el.options].filter(o=>o.disabled).map(o=>o.value)),["scatter","gather"]);
+      };
+      const editorAction = card.locator('[data-f="mode"]');
+      await editorAction.selectOption("gather");
+      await page.locator('.node[data-id="picture"] [data-upfile]').setInputFiles(art);
+      await verifyEnd(editorAction,card);
+      assert.ok(await card.locator("[data-play-particles]").isHidden());
+      await page.evaluate(()=>removeLink(graph.links.find(l=>l.to.port==="image2").id));
+      assert.equal(await editorAction.inputValue(),"gather","disconnect restores the original action");
+      assert.equal(await editorAction.locator("option:disabled").count(),0);
+      await card.getByRole("button",{name:"Play preview"}).waitFor();
       await page.goto(url("/play", alternate));
-      const app = page.frameLocator("#appframe");
-      await app.locator("#app-inputs details.opt > summary").click();
-      const row = label => app.locator("#app-inputs .field").filter({hasText:label});
-      const action = app.locator('select:has(option[value="gather"])');
-      await row("End word").waitFor();
-      assert.ok(await row("Scatter (%)").isHidden());
-      await app.locator('select[data-ns="in"]').selectOption(plans[1]);
-      assert.ok(await row("Hold each end").isHidden());
-      assert.ok(await row("Scatter (%)").isVisible());
-      await action.selectOption("scatter");
-      assert.ok(await row("End word").isHidden());
-      await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
-      await app.locator('.file-prev img').waitFor();
-      await action.selectOption("morph");
-      assert.ok(await row("End word").isHidden(), "a picture overrides the word");
-      assert.equal(asked.length,0);
+      const checkUpload = async app=>{
+        await app.locator("#app-inputs details.opt > summary").click();
+        const row = label => app.locator("#app-inputs .field").filter({hasText:label});
+        const action = app.locator('select:has(option[value="gather"])');
+        await row("End word").waitFor();
+        assert.ok(await row("Scatter (%)").isHidden());
+        await app.locator('select[data-ns="in"]').selectOption(plans[1]);
+        assert.ok(await row("Hold each end").isHidden());
+        assert.ok(await row("Scatter (%)").isVisible());
+        await action.selectOption("scatter");
+        assert.ok(await row("End word").isHidden());
+        await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
+        await app.locator('.file-prev img').waitFor();
+        await verifyEnd(action,app);
+        await action.selectOption("morph");
+        assert.equal(await action.getAttribute("aria-invalid"),null);
+        assert.ok(await row("End word").isHidden(), "a picture overrides the word");
+        assert.equal(asked.length,0);
+        const view = app.locator('[data-motion-preview="film"]');
+        const play = view.getByRole("button",{name:"Play preview"});
+        await view.locator("[data-morph-end]").waitFor();
+        // The uploaded sprite has a red and a blue circle. A sample word
+        // or the butterfly cannot stand in for this destination.
+        const [red,blue,playing,stopped] = await play.evaluate(button=>{
+          const end = button.querySelector("[data-morph-end]");
+          const pixels = end.getContext("2d").getImageData(0,0,end.width,end.height).data;
+          let red=0,blue=0;
+          for(let i=0;i<pixels.length;i+=4){
+            if(pixels[i]>190 && pixels[i+1]<60 && pixels[i+2]<60) red++;
+            if(pixels[i+2]>190 && pixels[i+1]<60 && pixels[i]<60) blue++;
+          }
+          button.click();
+          const playing = button.getAttribute("aria-label");
+          button.click();
+          return [red,blue,playing,button.getAttribute("aria-label")];
+        });
+        assert.ok(red>500 && blue>500,"the player previews the uploaded end image");
+        assert.deepEqual([playing,stopped],["Stop preview","Play preview"]);
+        checkRequests();
+      };
+      await checkUpload(page.frameLocator("#appframe"));
+      const uploadApp = await exportApp("upload-morph.html");
+      checkMorphDownload = async ()=>{
+        const copy = await context.newPage();
+        await copy.goto(pathToFileURL(uploadApp).href);
+        await checkUpload(copy);
+        await copy.close();
+      };
     }
     if (particles) {
       const named = {v:1,links:[],nodes:[
@@ -398,7 +629,6 @@ async function journey(paid, particles = false, transition) {
       const previews = new Set([meadow]);
       const selectScene = async label => {
         await menu.selectOption(label);
-        // The old canvas stays visible while previewParticles loads the scene.
         // Its Play handler is reattached only after the new first frame is drawn.
         await page.waitForFunction(() => typeof document.querySelector("[data-play-particles]")?.onclick === "function",
           null, {timeout:5000});
@@ -434,6 +664,7 @@ async function journey(paid, particles = false, transition) {
         rerenderNode(photo);
       });
       assert.ok(await card.locator("[data-play-particles]").isHidden(), "an unopened link waits for the user");
+      assert.match(await card.locator("[data-motion-hint]").innerText(),/Show the linked picture/);
       await page.evaluate(()=>{
         const photo = byId("photo");
         delete photo.fields.url;
@@ -445,6 +676,7 @@ async function journey(paid, particles = false, transition) {
       await particleFrames(page);
     } else if (transition) {
       await transitionFrames(page, movie.type);
+      if(movie.type==="particlemorph") await morphFraming(page);
     } else if (!paid) {
       const paired = await page.evaluate(() => {
         const art = addNode("draw2d", 0, 0, {});
@@ -470,6 +702,18 @@ async function journey(paid, particles = false, transition) {
     }
 
     const runApp = async (app, reason) => {
+      if(!paid){
+        const menu = app.locator("#app-inputs details.opt > summary");
+        await menu.click();
+        const view = app.locator('[data-motion-preview="film"]');
+        if(transition==="particle-morph"){
+          // This example generates the destination during Run. Until then
+          // the player must name the pending step and keep the sample hidden.
+          await view.locator("[data-motion-hint]").filter({hasText:"Run the app to use the result from “Lettering”."}).waitFor();
+          assert.ok(await view.locator("[data-play-particles]").isHidden());
+        }else await view.getByRole("button",{name:"Play preview"}).waitFor();
+        await menu.click();
+      }
       if (paid) await app.locator('#app-inputs input[type="file"]').first().setInputFiles(art);
       await app.locator("#app-run").click();
       if (reason) {
@@ -489,13 +733,12 @@ async function journey(paid, particles = false, transition) {
     };
     if (paid) for (const [bad, reason] of invalid) await player(directed(bad), reason);
     await player(expected);
-    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-    const saved = join(temp, "motion.html");
-    await download.saveAs(saved);
+    const saved = await exportApp("motion.html");
     const html = await readFile(saved, "utf8");
     assert.ok(!html.includes("nano-offline-fixture"), "the file includes no saved key");
     file = true;
     await context.setOffline(true);
+    if(checkMorphDownload) await checkMorphDownload();
     const copy = await context.newPage();
     await copy.goto(pathToFileURL(saved).href);
     assert.equal(await copy.evaluate(() => typeof window.NoodleMotion?.animate), "function");

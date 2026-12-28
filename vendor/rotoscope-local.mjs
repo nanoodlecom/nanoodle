@@ -304,6 +304,49 @@ async function framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signa
   }
 }
 
+// Build the display order once. The timeline can move its endpoints, gap and
+// stride without decoding new pictures or guessing the frame rate. Extraction
+// uses the same selection, including edits, reverse order and variable rates.
+export function frameSelection(track) {
+  const cfg = track?.codecCfg;
+  if (!cfg || !track.timescale || !track.samples.length || cfg.length < 15 ||
+    String.fromCharCode(...cfg.subarray(4, 8)) !== "avcC") {
+    throw new Error("Exact frame extraction needs an H.264 MP4");
+  }
+  let dts = 0;
+  const decodeOrder = track.samples.map((sample, index) => {
+    const pts = dts + sample.cts;
+    dts += sample.dur;
+    return { ...sample, pts, index };
+  });
+  const display = [...decodeOrder].sort((a, b) => a.pts - b.pts || a.index - b.index);
+  const timestamp = pts => Math.round((pts - display[0].pts) * 1e6 / track.timescale);
+  for (let i = 1; i < display.length; i++) {
+    if (timestamp(display[i - 1].pts) === timestamp(display[i].pts)) throw new Error("Video has duplicate presentation timestamps");
+  }
+  const visible = display.filter(sample => sample.pts >= track.editStart && sample.pts < track.editEnd);
+  const origin = visible[0]?.pts;
+  function choose({ start, end, stride, count, gap, fromEnd, byTime }) {
+    const inRange = visible.filter(sample => {
+      const seconds = (sample.pts - origin) / track.timescale;
+      return seconds + 1e-9 >= start && seconds <= end + 1e-9;
+    });
+    if (!inRange.length) throw new Error("No video frames in the requested range");
+    const requested = byTime ? framesByTime(inRange, track, count, gap, fromEnd) : [];
+    if (!requested) return null;
+    if (!byTime) {
+      if (fromEnd) inRange.reverse();
+      for (const [offset, sample] of inRange.entries()) {
+        if (stride ? offset % stride !== 0 : requested.length && Math.abs(sample.pts - requested.at(-1).pts) / track.timescale + 1e-9 < gap) continue;
+        requested.push(sample);
+        if (requested.length === count) break;
+      }
+    }
+    return requested;
+  }
+  return { decodeOrder, timestamp, choose, seconds: sample => (sample.pts - origin) / track.timescale };
+}
+
 async function decodeFrames(source, fields, { decodeData, parseMp4, count, signal: outerSignal, progress }, byTime) {
   const signal = localSignal(outerSignal);
   const start = rangeValue(fields.startSec, "Range start") ?? 0;
@@ -324,40 +367,11 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
   let track;
   try { track = parseMp4(bytes, true).tracks.find(track => track.kind === "video"); }
   catch (error) { throw new Error("Exact frame extraction needs a supported MP4: " + error.message); }
-  const cfg = track?.codecCfg;
-  if (!cfg || !track.timescale || !track.samples.length || cfg.length < 15 ||
-    String.fromCharCode(...cfg.subarray(4, 8)) !== "avcC") {
-    throw new Error("Exact frame extraction needs an H.264 MP4");
-  }
+  const { decodeOrder, timestamp, choose } = frameSelection(track);
+  const cfg = track.codecCfg;
   const codec = "avc1." + [...cfg.subarray(9, 12)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-  let dts = 0;
-  const decodeOrder = track.samples.map((sample, index) => {
-    const pts = dts + sample.cts;
-    dts += sample.dur;
-    return { ...sample, pts, index };
-  });
-  const display = [...decodeOrder].sort((a, b) => a.pts - b.pts || a.index - b.index);
-  const timestamp = pts => Math.round((pts - display[0].pts) * 1e6 / track.timescale);
-  for (let i = 1; i < display.length; i++) {
-    if (timestamp(display[i - 1].pts) === timestamp(display[i].pts)) throw new Error("Video has duplicate presentation timestamps");
-  }
-  const visible = display.filter(sample => sample.pts >= track.editStart && sample.pts < track.editEnd);
-  const origin = visible[0]?.pts;
-  const inRange = visible.filter(sample => {
-    const seconds = (sample.pts - origin) / track.timescale;
-    return seconds + 1e-9 >= start && seconds <= end + 1e-9;
-  });
-  if (!inRange.length) throw new Error("No video frames in the requested range");
-  const requested = byTime ? framesByTime(inRange, track, count, gap, fromEnd) : [];
+  const requested = choose({ start, end, stride, count, gap, fromEnd, byTime });
   if (!requested) return null;
-  if (!byTime) {
-    if (fromEnd) inRange.reverse();
-    for (const [offset, sample] of inRange.entries()) {
-      if (stride ? offset % stride !== 0 : requested.length && Math.abs(sample.pts - requested.at(-1).pts) / track.timescale + 1e-9 < gap) continue;
-      requested.push(sample);
-      if (requested.length === count) break;
-    }
-  }
   const chosen = [...new Set(requested)];
 
   const config = { codec, description: cfg.subarray(8), hardwareAcceleration: "prefer-software" };

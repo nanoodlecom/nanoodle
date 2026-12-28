@@ -32,11 +32,12 @@ function plain(webp) {
   throw new Error("Chromium did not return a lossy WebP");
 }
 
-async function main() {
+// The QR code card uses this encoder for its own sheet of looks and materials.
+export function writeShelf(picture, { width, height, rgb }) {
   const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
     ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(p => existsSync(p));
   if (!chrome) throw new Error("No Chromium found to encode the WebP. Set NANOODLE_CHROMIUM.");
-  const { width, height, rgb } = grid(await shelfCells(NET), CELL, COLUMNS), rgba = Buffer.alloc(width * height * 4, 255);
+  const rgba = Buffer.alloc(width * height * 4, 255);
   for (let i = 0; i < width * height; i++) rgba.set(rgb.subarray(i * 3, i * 3 + 3), i * 4);
   const dir = mkdtempSync(join(tmpdir(), "nanoodle-shelf-"));
   try {
@@ -54,11 +55,11 @@ document.body.textContent = c.toDataURL("image/webp", ${quality / 100});
       if (!data) throw new Error("Chromium did not return a WebP");
       const webp = plain(Buffer.from(data[1], "base64"));
       if (webp.length > LIMIT) continue;
-      writeFileSync(new URL(shelves[NET].picture), webp);
-      return console.log(`${shelves[NET].picture.split("/").pop()}: ${webp.length} bytes, quality ${quality / 100}`);
+      writeFileSync(new URL(picture), webp);
+      return console.log(`${picture.split("/").pop()}: ${webp.length} bytes, quality ${quality / 100}`);
     }
     throw new Error(`The shelf pictures do not fit in ${LIMIT} bytes`);
   } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) writeShelf(shelves[NET].picture, grid(await shelfCells(NET), CELL, COLUMNS));
