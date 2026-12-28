@@ -37175,6 +37175,7 @@ const PROMPT_CAPS = {
   }
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
   function refreshWhenRows(){
+    if(typeof refreshPlayerPreviews==="function") refreshPlayerPreviews();
     const planned = new Map();
     const unused = (STATE.settings || []).filter((it,i)=>{
       if(it.node.type==="particlemorph" || it.node.type==="inktransition"){
@@ -37439,6 +37440,7 @@ const PROMPT_CAPS = {
     (STATE.inputs || []).forEach(it=>watch(it, false));
   }
   function checkDirty(automatic, previous){
+    if(typeof refreshPlayerPreviews==="function") refreshPlayerPreviews();
     if(!EMBEDDED) return;
     // Catalog options arrive after the first paint. Adopt a default only
     // for the unchanged field on its original model. Taking a fresh snapshot
@@ -37566,7 +37568,11 @@ const PROMPT_CAPS = {
         const shown = await linkedInput(link, k);
         if(!current()) return;
         if(shown===link) sayLink(box, t("This site doesn’t let the browser show the picture. Models can still open the link."));
-        else prev.innerHTML = '<img src="'+esc(shown)+'" alt="">';
+        else {
+          prev.innerHTML = '<img src="'+esc(shown)+'" alt="">';
+          formPictures.set(it.node,{link,src:shown});
+          refreshPlayerPreviews();
+        }
       }catch(e){ if(current()) sayLink(box, e.message); }
     });
   }
@@ -37743,7 +37749,50 @@ const PROMPT_CAPS = {
     clip.placeholder = t("First clip");
     refresh();
   }
+  // The form is shared by independent runs. Their outputs belong to different
+  // graphs, so only preview the form's own files and pictures opened by hand.
+  const formPictures = new WeakMap();
+  function playerPreviewInput(n, port){
+    const g = STATE.graph;
+    const wires = g.links.filter(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(g.byId(l.from.node)));
+    const from = wires.length===1 && wires[0].from, source = from ? g.byId(from.node) : null;
+    if(!source) return { status:!wires.length ? "empty" : wires.length>1 ? "ambiguous" : "pending", src:"", source:null };
+    let src = /^(a|v)?upload$/.test(source.type) ? source.fields[from.port] : "";
+    const opened = formPictures.get(source);
+    if(opened && src===opened.link) src = opened.src;
+    return isLocalMedia(src) ? {status:"ready",src,source} : {status:"pending",src:"",source};
+  }
+  const playerWatches = new Set();
+  let playerRefreshQueued = false;
+  function watchPlayerPreview(n, ports, callback){
+    const entry = { n, ports, callback };
+    playerWatches.add(entry);
+    refreshPlayerPreviews();
+    return ()=> playerWatches.delete(entry);
+  }
+  function refreshPlayerPreviews(){
+    if(playerRefreshQueued || !playerWatches.size) return;
+    playerRefreshQueued = true;
+    queueMicrotask(()=>{
+      playerRefreshQueued = false;
+      for(const entry of playerWatches){
+        const { n, ports, callback, last } = entry;
+        try{
+          const values = Object.entries(n.fields).flat();
+          for(const port of typeof ports==="function" ? ports() : ports){
+            const {status,src,source} = playerPreviewInput(n,port);
+            values.push(port,status,src,source,source?.fields.url);
+            if(source && !/^(a|v)?upload$/.test(source.type)) values.push(wiredFieldValuePlay(n, port));
+          }
+          if(last?.length===values.length && values.every((x,i)=> x===last[i])) continue;
+          entry.last = values;
+          callback();
+        }catch(error){ console.warn("Could not update the app preview", error); }
+      }
+    });
+  }
   function renderInputs(){
+    if(typeof playerWatches!=="undefined") playerWatches.clear();
     const box = $("app-inputs"); if(!box) return;
     const inputs = STATE.inputs, settings = STATE.settings || [];
     const req = [], opt = [];

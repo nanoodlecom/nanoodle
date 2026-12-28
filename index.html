@@ -10565,6 +10565,99 @@ function particlePlayback(button, { size, build }){
   playing(false);
   button.onclick = toggle;
 }
+// Local media already available to the editor. A preview must never open a link,
+// run an upstream step, or choose between two branches on the user's behalf.
+function previewMediaInput(n, port, seen = new Map()){
+  const matches = graph.links.filter(l=> l.to.node===n.id && l.to.port===port);
+  let wires = matches.filter(l=> !leftEmpty(byId(l.from.node)));
+  // Only the same routing decision as Run can disambiguate competing wires.
+  // An edited or unfinished condition leaves both possibilities open.
+  if(wires.length>1){
+    const {order,cyclic} = topoOrder(ancestors([n.id]));
+    const routes = !cyclic.length && planRoutes(graph.links, order, byId);
+    if(routes){
+      const current = id=>{
+        const step = byId(id);
+        return step && !/^(run|error|skip)$/.test(step.el?.dataset.status) && resultStands(step, seen) ? step.out : null;
+      };
+      for(const id of order){
+        const active = routes.activeLinks(id,current);
+        if(id===n.id && active){
+          const picked = wires.filter(l=> active.includes(l));
+          if(picked.length===1) wires = picked;
+        }
+      }
+    }
+  }
+  const wire = wires.length===1 && wires[0];
+  const source = wire ? byId(wire.from.node) : !wires.length && matches.length===1 ? byId(matches[0].from.node) : null;
+  const result = (status, src="")=> ({ status, src, source:source || null });
+  if(!wires.length) return result("empty");
+  if(!wire) return result("ambiguous");
+  if(!source) return result("pending");
+  const key = wire.from.port, f = source.fields;
+  const input = source.type==="upload" || source.type==="aupload" || source.type==="vupload";
+  let value;
+  if(input){
+    value = f[key] || OPENED_LINKS.get(f.url);
+    // Large example clips stay behind their existing Play button. Once played,
+    // use the local copy instead of requesting the file a second time.
+    if(typeof value==="string" && Object.hasOwn(INPUT_PREVIEWS, value)){
+      value = source.el?.querySelector("[data-uprev] [data-sample]")?.src;
+    }
+    if(key==="image" && typeof value==="string" && /^examples\/[A-Za-z0-9_./-]+$/.test(value) && !value.includes("..")) return result("ready",value);
+  }else{
+    const state = source.el?.dataset.status;
+    if(state==="run" || state==="error" || state==="skip") return result("pending");
+    value = wireOutput(source.out, key);
+    if(key==="images" && Array.isArray(value)) value = value[0];
+    if(value && !resultStands(source, seen)) return result("stale");
+  }
+  return isLocalMedia(value) ? result("ready",value) : result("pending");
+}
+
+// Track the mounted element, not a graph id, so undo, switching workspaces and
+// rebuilding a card retire its callbacks. Media strings stay out of JSON keys.
+const mediaWatches = new WeakMap();
+let mediaRefreshQueued = false;
+function watchMediaPreview(n, ports, callback){
+  const el = n.el, watches = mediaWatches.get(el) || new Set();
+  const watch = { ports, callback };
+  watches.add(watch);
+  mediaWatches.set(el, watches);
+  refreshMediaPreviews();
+  return ()=> watches.delete(watch);
+}
+function refreshMediaPreviews(){
+  if(mediaRefreshQueued) return;
+  mediaRefreshQueued = true;
+  queueMicrotask(()=>{
+    mediaRefreshQueued = false;
+    const seen = new Map();
+    for(const n of graph.nodes){
+      const el = n.el, watches = mediaWatches.get(el);
+      if(!watches || !el.isConnected) continue;
+      for(const watch of watches){
+        if(n.el!==el || !el.isConnected) break;
+        try{
+          const ports = typeof watch.ports==="function" ? watch.ports() : watch.ports;
+          const values = [];
+          for(const port of ports){
+            const {status, src, source} = previewMediaInput(n, port, seen);
+            values.push(port, status, src, source, source?.name, source?.fields.url, source?.el?.dataset.status);
+            if(source && !/^(a|v)?upload$/.test(source.type)){
+              values.push(source.out, wiredFieldValue(n, port));
+            }
+          }
+          if(watch.last?.length===values.length && values.every((v,i)=> v===watch.last[i])) continue;
+          watch.last = values;
+          watch.callback();
+        }catch(error){ console.warn("Could not update the local preview",error); }
+      }
+    }
+  });
+}
+
 async function previewParticles(n){
   const button = n.el.querySelector("[data-play-particles]");
   if(!button) return;
@@ -14248,6 +14341,7 @@ function showUploadImage(n){
   refreshPicturePreviews(n);
 }
 function refreshPicturePreviews(n, ready = true){
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   for(const l of (graph.links||[])){
     const dn = l.from.node===n.id ? byId(l.to.node) : null;
     if(ready && dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
@@ -15731,6 +15825,7 @@ function mountLink(n, kind, instead){
     catch(e){ if(current()) say(e.message, true); return; }
     if(!current()) return;
     draw(); refreshRunEstimate();
+    if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
     if(kind==="image"){ refreshPicturePreviews(n); showPictureSize(n); }
   };
   const draw = ()=>{
@@ -15805,6 +15900,7 @@ function mountFileUpload(n, field){
         media.setAttribute("aria-label",liveNodeLabel(n).name);
         media.src=src;
         prev.replaceChildren(media);
+        if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
         if(focus) media.focus({preventScroll:true});
         media.play().catch(()=>{}); // Native controls remain if another tap is required.
       }catch{
@@ -15924,6 +16020,7 @@ function select(n){
 }
 
 function setStatus(n, status, msg){
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(!n?.el) return;
   if((status==="run" || status==="error") && typeof releaseGlb==="function") releaseGlb(n, "out");
   n.el.dataset.status = status;
@@ -15945,6 +16042,7 @@ function setStatus(n, status, msg){
 
 // A node the user stopped mid-run: clear the "running…" spinner and mark it idle (not an error).
 function setStopped(n){
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(!n?.el) return;
   n.el.dataset.status = "idle";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
@@ -15955,6 +16053,7 @@ function setStopped(n){
 // A node we never ran because an upstream node failed/cycled: not its own fault and never charged,
 // so show it as blocked — no stale-input run, no misleading "missing input" error.
 function setSkipped(n, byGate, why, noPort){
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(!n?.el) return;
   n.el.dataset.status = "skip";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
@@ -16122,6 +16221,7 @@ function showModel3dFiles(n, box){
   box.appendChild(extra);
 }
 function showResult(n){
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   const ty = NODE_TYPES[n.type], r = n.el.querySelector(".result");
   if(n.type==="model3d"){ refreshModel3dOutputs(n); refreshModel3dNote(n); refreshSliceOutputs(n); }
   const preview = typeof ty.preview==="function" ? ty.preview(n) : ty.preview;
@@ -16452,6 +16552,7 @@ function removeLink(id){
 }
 function refreshPortFills(){
   if(buildingPorts) return;
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   document.querySelectorAll(".port").forEach(p=>{
     p.classList.remove("filled");
   });
@@ -24115,6 +24216,7 @@ const RESUME_APPTITLE_KEY = "noodle_resume_apptitle";  // and its name, for the 
 const EDITOR_APP_KEY = "noodle_editor_app";  // localStorage: {id,title} of the app THIS workflow is bound to, so the binding survives a plain reload (not just OAuth)
 let saveT=null;
 function save(){
+  if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(typeof wsRestorePending!=="undefined" && wsRestorePending) return; // nothing on the canvas is the user's yet
   if(typeof invalidateWorkspaceCloseHistory==="function") invalidateWorkspaceCloseHistory();
   if(typeof syncWorkspaceCloseControls==="function") syncWorkspaceCloseControls();
