@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { networkOf, LOOKS, MATERIALS, NOTES, PLACES, QUIET, code, contents, finish, qr, readBack, shortfall, sideOf, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
+import { scanPreview } from "../vendor/qr/preview.mjs";
 import * as texture from "../vendor/texture/texture.mjs";
 import { loadEngine } from "./play-engine.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
@@ -143,6 +144,39 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   for (const [look, pair] of Object.entries(LOOKS)) ok(pair ? MATERIALS[looks[look][0]][0] === pair.dark && MATERIALS[looks[look][1]][0] === pair.light : looks[look].join() === "plain,plain", look + " is made of the materials it shows");
   for (const s of [...list.map((m) => m[1]), "Code", "Background", "Custom", "Your texture", "More textures…", "Use the usual color", "Color", "Texture"]) ok(inAllLanguages(s), "in six languages: " + s);
   for (const s of [...list.map((m) => m[1]), "Code texture", "Code color", "Background texture", "Background color"]) ok(player.includes("\n  " + JSON.stringify(s) + ":{es:"), "and the player: " + s);
+}
+{ // A failed scan, a successful scan and an unsupported browser are three different outcomes.
+  const canvas = {}, held = contents("nanoodle.com");
+  const detect = async ({ formats = ["qr_code"], read = [] }) => {
+    globalThis.BarcodeDetector = class {
+      static async getSupportedFormats() { return formats; }
+      constructor({ formats }) { assert.deepEqual(formats, ["qr_code"]); }
+      async detect(input) { assert.equal(input, canvas); if (read instanceof Error) throw read; return read; }
+    };
+    try { return await scanPreview(canvas, held); }
+    finally { delete globalThis.BarcodeDetector; }
+  };
+  assert.equal(await detect({ formats: ["code_128"] }), null);
+  assert.equal(await detect({ read: new Error("Disabled") }), null);
+  assert.equal(await detect({}), false);
+  assert.equal(await detect({ read: [{ rawValue: "nanoodle.com" }] }), false);
+  assert.equal(await detect({ read: [{ rawValue: held }] }), true);
+  n += 5;
+}
+{ // Same local UI in the editor and the player. A downloaded app can open the shelf without a URL.
+  const preview = read("vendor/qr/preview.mjs"), sheet = readFileSync(new URL("../vendor/qr/shelf.webp", import.meta.url));
+  const load = player.indexOf("async function loadQrPreview("), packAt = player.indexOf("function packQr(");
+  const ui = await vm.runInNewContext("(" + player.slice(load, player.indexOf("\n}", load) + 2) + ")()", {
+    loadRotoscopePlayerScript: read, fetch: async () => new Response(sheet), btoa
+  });
+  const pack = vm.runInNewContext("(" + player.slice(packAt, player.indexOf("\n}", packAt) + 2) + ")");
+  const script = pack([source, read("vendor/texture/texture.mjs")], ui);
+  ok(script.includes("data:image/webp;base64," + sheet.toString("base64")) && !script.includes("import.meta"), "swatches embedded offline");
+  const window = {};
+  vm.runInNewContext(script, { window, DecompressionStream, AbortController, Blob, URL });
+  ok(typeof window.NoodleQr.mountPreview === "function", "the packed QR preview mounts without a worker");
+  const words = new Set([...preview.matchAll(/\b(?:t|report)\("([^"\n]+)"/g)].map(m => m[1]));
+  for (const s of words) ok(inAllLanguages(s) && player.includes("\n  " + JSON.stringify(s) + ":{es:"), "localized preview in both apps: " + s);
 }
 { // the script that a preview or a downloaded app holds
   const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack([source, read("vendor/texture/texture.mjs"), '{"weights":1}']);

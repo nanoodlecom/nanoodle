@@ -1519,6 +1519,14 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,
     linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }
   .body .two.crop-focus:not(:has(> :not([hidden]))){ display:none }
+  /* Fit to view measures the card before its local module arrives. Keep room for the tiles and preview. */
+  .node:has([data-qr-preview]){ width:340px }
+  .body:has(> [data-qr-preview]){ container:qr / inline-size }
+  .body:has(> [data-qr-preview]:empty) [data-f=look]{ margin-bottom:48px }
+  .body [data-qr-preview]:empty{ height:min(50cqi,148px) }
+  @container qr (max-width:250px){
+    .body:has(> [data-qr-preview]:empty) [data-f=look]{ margin-bottom:148px }
+  }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
@@ -11280,9 +11288,25 @@ function refreshQrCards(){
 const QR_TEXTURES = [["plain","Plain color"],["hedge","Hedge","#384d22"],["grass","Grass","#5a7431"],["moss","Moss","#5f592b"],["snow","Snow","#d4e3f2"],["ice","Ice","#ccdbea"],["sand","Sand","#9b876d"],["slate","Slate","#444b52"],["blackMarble","Black marble","#33393f"],["whiteMarble","White marble","#dbd1c2"],["paving","Paving","#dcd8d0"],["concrete","Concrete","#7e7e81"],["brick","Brick","#893f2e"],["terracotta","Terracotta","#935532"],["plaster","White plaster","#dfdede"],["walnut","Walnut","#412919"],["oak","Oak","#98551b"],["paleWood","Pale wood","#d3ae84"],["cork","Cork","#b8894f"],["velvet","Velvet","#411e1a"],["linen","Linen","#ccb59b"],["cotton","Blue cotton","#40465a"],["denim","Denim","#465a7f"],["wool","Green wool","#336434"],["leather","Grey leather","#5d595e"],["rust","Rust","#5b3c31"]];
 const QR_LOOKS = { snow:["hedge","snow"], lawn:["grass","paving"], marble:["blackMarble","whiteMarble"], walnut:["walnut","paleWood"], velvet:["velvet","linen"], cotton:["cotton","linen"], plain:["plain","plain"] };
 const QR_SIDES = [["code","Code","material","#000000"],["back","Background","background","#ffffff"]];
+// Like sureText, null keeps the typed field and undefined means it is too early to tell.
+// A generated answer can preview only while its completed result still matches the graph.
+function qrWireValue(n, port){
+  const links = graph.links.filter(l=>l.to.node===n.id && l.to.port===port && !quietWire(l));
+  if(!links.length) return null;
+  if(links.length!==1) return;
+  const [wire] = links, live = sureText(wire, graph.links, byId);
+  if(live!==undefined) return live;
+  const src = byId(wire.from.node);
+  if(src?.el?.dataset.status==="done" && resultStands(src)) return wireOutput(src.out, wire.from.port);
+}
+function qrLook(n){
+  const look = qrWireValue(n, "look") ?? n.fields.look;
+  return Object.hasOwn(QR_LOOKS, look) ? look : "snow";
+}
 // What a side shows: its own texture and color, or the look's.
 function qrSide(n, i){
-  const [key,,,plain] = QR_SIDES[i], usual = (QR_LOOKS[n.fields.look] || QR_LOOKS.snow)[i], own = n.fields[key+"Texture"] || usual, color = n.fields[key+"Color"] || "";
+  const [key,,,plain] = QR_SIDES[i], usual = QR_LOOKS[qrLook(n)][i], choice = n.fields[key+"Texture"], color = n.fields[key+"Color"] || "";
+  const own = choice && (typeof choice==="object" || QR_TEXTURES.some(([id])=>id===choice)) ? choice : usual;
   return { key, usual, own, color, natural:typeof own==="object" ? own.color || "#888888" : own==="plain" ? plain : QR_TEXTURES.find(m=>m[0]===own)?.[2] || plain };
 }
 const qrIsCustom = (n)=> QR_SIDES.some(([key])=> n.fields[key+"Texture"] || n.fields[key+"Color"]);
@@ -11296,15 +11320,36 @@ function qrSideHTML(n, i){
 function mountQr(n){
   const el = n.el, side = (i)=> ({ id:n.id, card:n, fields:{ texture:n.fields[QR_SIDES[i][0]+"Texture"] } });
   const set = (i, what, v)=>{ const f = QR_SIDES[i][0]+what; if(v) n.fields[f] = v; else delete n.fields[f]; };
-  const sync = ()=>{ save();
-    el.querySelector('[data-f="look"]').value = qrIsCustom(n) ? "custom" : n.fields.look || "snow";
-    QR_SIDES.forEach((_,i)=>{ const old = el.querySelectorAll(".qrside")[i], hidden = old.hidden, held = [...old.children].indexOf(document.activeElement);
-      old.outerHTML = qrSideHTML(n, i); const now = el.querySelectorAll(".qrside")[i]; now.hidden = hidden; translateTree(now); if(held>0) (now.children[held].hidden ? now.children[1] : now.children[held]).focus({preventScroll:true}); });
+  const look = el.querySelector('[data-f="look"]'), preview = el.querySelector("[data-qr-preview]");
+  let update;
+  const refresh = ()=>{
+    look.disabled = qrWireValue(n, "look") !== null;
+    look.value = qrIsCustom(n) ? "custom" : qrLook(n);
+    QR_SIDES.forEach((_,i)=>{
+      const s = qrSide(n,i), select = el.querySelector(`[data-qr-texture="${i}"]`);
+      if(typeof s.own==="object" && !select.querySelector('[value="own"]')) select.add(new Option(t("Your texture"), "own"), 0);
+      if(typeof s.own!=="object") select.querySelector('[value="own"]')?.remove();
+      select.value = typeof s.own==="object" ? "own" : s.own;
+      const reset = el.querySelector(`[data-qr-reset="${i}"]`);
+      if(!s.color && document.activeElement===reset) select.focus({preventScroll:true});
+      reset.hidden = !s.color;
+      el.querySelector(`[data-qr-color="${i}"]`).value = s.color || s.natural;
+    });
+    el.querySelector("[data-qr-hint]").textContent = t("Scan it with your phone before you print it.");
+    update?.();
   };
+  const sync = ()=>{ save(); refresh(); };
+  const controls = ()=>({ look, codeTexture:el.querySelector('[data-qr-texture="0"]'), backTexture:el.querySelector('[data-qr-texture="1"]') });
+  el.querySelector('[data-f="text"]').addEventListener("input", refresh);
+  import("./vendor/qr/preview.mjs").then(Q=>{
+    if(!el.isConnected || n.el!==el) return;
+    update = Q.mountPreview(preview, { n, controls, t, input:previewMediaInput, value:qrWireValue });
+    watchMediaPreview(n, ["text","look","material","background"], refresh);
+  }).catch(()=>{ preview.hidden = false; preview.textContent = t("Couldn’t load the QR preview."); });
   let texture = null;                                      // the side the Texture maker is open for
   n._stopCam = ()=>{ if(textureMaker && textureMaker.n===texture) closeTextureMaker(); };
   el.addEventListener("pointerdown", e=>{ if(e.target.closest(".qrside :is(select,input,button)")) e.stopPropagation(); });
-  el.querySelector('[data-f="look"]').addEventListener("change", sync);
+  look.addEventListener("change", refresh);
   el.addEventListener("change", e=>{
     const i = e.target.dataset?.qrTexture; if(i===undefined) return;
     const v = e.target.value, s = qrSide(n, +i);
@@ -11321,8 +11366,7 @@ function mountQr(n){
   el.addEventListener("input", e=>{
     const i = e.target.dataset?.qrColor; if(i===undefined) return;
     if(!picking){ pushUndo(); picking = true; }
-    set(+i, "Color", e.target.value); save();
-    el.querySelector('[data-f="look"]').value = "custom"; el.querySelector(`[data-qr-reset="${i}"]`).hidden = false;
+    set(+i, "Color", e.target.value); sync();
   });
   el.addEventListener("focusout", e=>{ if(e.target.dataset?.qrColor!==undefined) picking = false; });
   el.addEventListener("click", e=>{
@@ -12038,6 +12082,7 @@ const NODE_TYPES = {
       <div><label>Look</label><select data-f="look">${optsHTML([["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], qrIsCustom(n) ? "" : n.fields.look||"snow")}<option value="custom" hidden disabled${qrIsCustom(n) ? " selected" : ""}>Custom</option></select></div>
       ${qrSideHTML(n,0)}${qrSideHTML(n,1)}
       <div data-qr-place hidden><label>Place on the picture</label><select data-f="place">${optsHTML([["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], n.fields.place||"bottom right")}</select></div>
+      <div data-qr-preview></div>
       <div class="fhint" data-qr-hint>Scan it with your phone before you print it.</div>`,
     mount:(n)=> mountQr(n),
     async run(n, inp){

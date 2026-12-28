@@ -27659,6 +27659,17 @@ window.NoodleApp = (function () {
   "Top right":{es:"Arriba a la derecha",fr:"En haut à droite",de:"Oben rechts",pt:"No alto à direita",ja:"右上"},
   "Top left":{es:"Arriba a la izquierda",fr:"En haut à gauche",de:"Oben links",pt:"No alto à esquerda",ja:"左上"},
   "Center":{es:"En el centro",fr:"Au centre",de:"In der Mitte",pt:"No centro",ja:"中央"},
+  "QR styles":{es:"Estilos QR",fr:"Styles de code QR",de:"QR-Stile",pt:"Estilos de QR",ja:"QRコードのスタイル"},
+  "Browse textures":{es:"Ver texturas",fr:"Parcourir les textures",de:"Texturen anzeigen",pt:"Ver texturas",ja:"質感を選ぶ"},
+  "QR preview":{es:"Vista previa del QR",fr:"Aperçu du code QR",de:"QR-Vorschau",pt:"Prévia do QR",ja:"QRコードのプレビュー"},
+  "Waiting for a connected input.":{es:"Esperando los datos del paso conectado.",fr:"En attente des données de l’étape connectée.",de:"Warte auf die Eingabe aus dem verbundenen Schritt.",pt:"Aguardando os dados da etapa conectada.",ja:"接続したステップからの入力を待っています。"},
+  "Run to see your custom texture.":{es:"Pulsa Ejecutar para ver tu textura.",fr:"Cliquez sur Exécuter pour voir votre texture.",de:"Klicke auf Ausführen, um deine Textur zu sehen.",pt:"Clique em Executar para ver sua textura.",ja:"作成した質感を見るには「実行」を押してください。"},
+  "Textures are approximate.":{es:"Las texturas son aproximadas.",fr:"Les textures sont approximatives.",de:"Texturen können abweichen.",pt:"As texturas são aproximadas.",ja:"実際の質感とは異なる場合があります。"},
+  "Couldn’t scan this preview. Try Black and white.":{es:"No se pudo escanear la vista previa. Prueba Blanco y negro.",fr:"Lecture de l’aperçu impossible. Essayez Noir et blanc.",de:"Vorschau nicht lesbar. Probiere Schwarz-Weiß.",pt:"Não foi possível ler a prévia. Tente Preto e branco.",ja:"プレビューを読み取れませんでした。「白黒」をお試しください。"},
+  "This browser read the preview.":{es:"Este navegador leyó la vista previa.",fr:"Le navigateur a lu l’aperçu.",de:"Der Browser konnte die Vorschau lesen.",pt:"O navegador leu a prévia.",ja:"このブラウザでプレビューを読み取れました。"},
+  "Low contrast. Try Black and white.":{es:"Poco contraste. Prueba Blanco y negro.",fr:"Contraste faible. Essayez Noir et blanc.",de:"Wenig Kontrast. Probiere Schwarz-Weiß.",pt:"Pouco contraste. Tente Preto e branco.",ja:"コントラストが低いため、「白黒」をお試しください。"},
+  "Scan check unavailable.":{es:"No se puede comprobar la lectura.",fr:"Test de lecture indisponible.",de:"Scantest nicht verfügbar.",pt:"Teste de leitura indisponível.",ja:"読み取りの確認はできません。"},
+  "Couldn’t load the QR preview.":{es:"No se pudo cargar la vista previa del QR.",fr:"Impossible de charger l’aperçu du code QR.",de:"Die QR-Vorschau konnte nicht geladen werden.",pt:"Não foi possível carregar a prévia do QR.",ja:"QRコードのプレビューを読み込めませんでした。"},
   "Type a link or some text for the QR code.":{es:"Escribe un enlace o un texto para el código QR.",fr:"Saisissez un lien ou un texte pour le code QR.",de:"Gib einen Link oder Text für den QR-Code ein.",pt:"Digite um link ou texto para o código QR.",ja:"QRコードにするリンクかテキストを入力してください。"},
   "That’s too long for a QR code. Use a shorter link.":{es:"Es demasiado largo para un código QR. Usa un enlace más corto.",fr:"C’est trop long pour un code QR. Utilisez un lien plus court.",de:"Das ist zu lang für einen QR-Code. Nimm einen kürzeren Link.",pt:"É longo demais para um código QR. Use um link mais curto.",ja:"QRコードには長すぎます。もっと短いリンクを使ってください。"},
   "Couldn’t read the picture for the QR code.":{es:"No se pudo leer la imagen para el código QR.",fr:"Impossible de lire l’image pour le code QR.",de:"Das Bild für den QR-Code konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem para o código QR.",ja:"QRコードを載せる画像を読み込めませんでした。"},
@@ -38134,6 +38145,30 @@ const PROMPT_CAPS = {
       watchPlayerPreview(n, ["image","width","height"], refresh);
     }
   }
+  // Enhance only the QR fields the author exposed. Recipes and wired settings stay fixed.
+  function wireQrPreviews(){
+    const mount = window.NoodleQr?.mountPreview;
+    if(!mount) return;
+    const cards = new Map(), { links, byId } = STATE.graph;
+    const value = (n, port)=>{
+      const wire = links.find(l=>l.to.node===n.id && l.to.port===port);
+      return wire ? sureText(wire, links, byId) : null;
+    };
+    for(const it of [...STATE.inputs, ...STATE.settings]){
+      if(it.node.type!=="qr") continue;
+      if(!cards.has(it.node)) cards.set(it.node,{});
+      cards.get(it.node)[it.field] = inputControl(it);
+    }
+    for(const [n,fields] of cards){
+      const anchor = fields.text || Object.values(fields)[0];
+      if(!anchor) continue;
+      const host = document.createElement("div");
+      host.dataset.qrPreview = ""; host.hidden = true;
+      anchor.closest(".field").append(host);
+      const update = mount(host, { n, controls:()=>fields, t, input:playerPreviewInput, value });
+      watchPlayerPreview(n, ["text","look","material","background"], update);
+    }
+  }
   function renderInputs(){
     if(typeof playerWatches!=="undefined") playerWatches.clear();
     const box = $("app-inputs"); if(!box) return;
@@ -38297,6 +38332,7 @@ const PROMPT_CAPS = {
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
     box.querySelectorAll("[data-motion-preview]").forEach(mountMotionPreview);
     wireResizePreviews(settings);
+    wireQrPreviews();
     box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
     fillDimLists();   // rewrite size/resolution/aspect/duration options from each model's live catalog
@@ -41216,7 +41252,7 @@ function qrExportNetworks(codes, links){
 }
 // A sandbox or a file on disk can't import these modules. Both get one plain script and a plain worker.
 // A preview asks the parent for weights when the renderer selects a network. An export carries its own.
-function packQr([qr, texture, ...weights]){
+function packQr([qr, texture, ...weights], preview){
   function forQr(T, weights){
     const pending = new Map();
     function request(net){
@@ -41259,7 +41295,18 @@ function packQr([qr, texture, ...weights]){
     + texture.replace(start, 'new Worker(URL.createObjectURL(new Blob([SOURCE], { type:"text/javascript" })), { name:WORKER_NAME })')
     + "\nreturn { load, render, expect, isReady, unlessStopped };\n})(), " + JSON.stringify(weights) + ");\n"
     + plain(qr).replace(/import\("\.\.\/texture\/texture\.mjs"\)/, "T")
-    + "\nreturn { code, texture:async ()=>T };\n})();";
+    + (preview ? "\n" + plain(preview) : "")
+    + "\nreturn { code, texture:async ()=>T" + (preview ? ", mountPreview" : "") + " };\n})();";
+}
+// Bundle the same lightweight swatches for the sandbox and for offline copies. The preview uses
+// the code writer in the enclosing scope. The weight loader above is only for actual runs.
+async function loadQrPreview(){
+  const [source, sheet] = await Promise.all([
+    loadRotoscopePlayerScript("./vendor/qr/preview.mjs"), fetch("./vendor/qr/shelf.webp", { credentials:"omit", redirect:"error" })
+  ]);
+  if(!sheet.ok) throw new Error("Couldn’t load the QR preview.");
+  const data = btoa(Array.from(new Uint8Array(await sheet.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
+  return source.replace(/^import .+;$/gm, "").replace('new URL("./shelf.webp", import.meta.url).href', JSON.stringify("data:image/webp;base64," + data));
 }
 // vendor/lettering is one module without imports. Dropping its export words makes it a script that a sandboxed or
 // downloaded app can hold, with the fonts inside it.
@@ -41326,7 +41373,7 @@ function packRotoscopePlayer(graph, { preview=false }={}){
       const nets = qrExportNetworks(codes, graph.links);
       for(const net of [1,2]) files.push(nets.has(net) ? playerTextureWeights(net) : null);
     }
-    parts.push(Promise.all(files).then(packQr));
+    parts.push(Promise.all([Promise.all(files), loadQrPreview().catch(()=>null)]).then(([code, ui])=>packQr(code, ui)));
   }
   if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack());
   if(nodes.some(n=>n?.type==="vlettering")) parts.push(loadFilmPack(graph));
