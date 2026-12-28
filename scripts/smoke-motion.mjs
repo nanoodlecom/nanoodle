@@ -471,6 +471,13 @@ async function journey(paid, particles = false, transition) {
   };
   try {
     const page = await context.newPage(), art = await sheet(page);
+    const exportApp = async filename=>{
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      const saved = join(temp,filename);
+      await download.saveAs(saved);
+      return saved;
+    };
+    let checkMorphDownload;
     if(!paid && !particles && !transition) await checkAnimateControls(page, url, art);
     if (transition === "particle-morph") {
       await connectedArtwork(page,url);
@@ -502,24 +509,54 @@ async function journey(paid, particles = false, transition) {
       assert.equal(await editorAction.locator("option:disabled").count(),0);
       await card.getByRole("button",{name:"Play preview"}).waitFor();
       await page.goto(url("/play", alternate));
-      const app = page.frameLocator("#appframe");
-      await app.locator("#app-inputs details.opt > summary").click();
-      const row = label => app.locator("#app-inputs .field").filter({hasText:label});
-      const action = app.locator('select:has(option[value="gather"])');
-      await row("End word").waitFor();
-      assert.ok(await row("Scatter (%)").isHidden());
-      await app.locator('select[data-ns="in"]').selectOption(plans[1]);
-      assert.ok(await row("Hold each end").isHidden());
-      assert.ok(await row("Scatter (%)").isVisible());
-      await action.selectOption("scatter");
-      assert.ok(await row("End word").isHidden());
-      await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
-      await app.locator('.file-prev img').waitFor();
-      await verifyEnd(action,app);
-      await action.selectOption("morph");
-      assert.equal(await action.getAttribute("aria-invalid"),null);
-      assert.ok(await row("End word").isHidden(), "a picture overrides the word");
-      assert.equal(asked.length,0);
+      const checkUpload = async app=>{
+        await app.locator("#app-inputs details.opt > summary").click();
+        const row = label => app.locator("#app-inputs .field").filter({hasText:label});
+        const action = app.locator('select:has(option[value="gather"])');
+        await row("End word").waitFor();
+        assert.ok(await row("Scatter (%)").isHidden());
+        await app.locator('select[data-ns="in"]').selectOption(plans[1]);
+        assert.ok(await row("Hold each end").isHidden());
+        assert.ok(await row("Scatter (%)").isVisible());
+        await action.selectOption("scatter");
+        assert.ok(await row("End word").isHidden());
+        await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
+        await app.locator('.file-prev img').waitFor();
+        await verifyEnd(action,app);
+        await action.selectOption("morph");
+        assert.equal(await action.getAttribute("aria-invalid"),null);
+        assert.ok(await row("End word").isHidden(), "a picture overrides the word");
+        assert.equal(asked.length,0);
+        const view = app.locator('[data-motion-preview="film"]');
+        const play = view.getByRole("button",{name:"Play preview"});
+        await view.locator("[data-morph-end]").waitFor();
+        // The uploaded sprite has a red and a blue circle. A sample word
+        // or the butterfly cannot stand in for this destination.
+        const [red,blue,playing,stopped] = await play.evaluate(button=>{
+          const end = button.querySelector("[data-morph-end]");
+          const pixels = end.getContext("2d").getImageData(0,0,end.width,end.height).data;
+          let red=0,blue=0;
+          for(let i=0;i<pixels.length;i+=4){
+            if(pixels[i]>190 && pixels[i+1]<60 && pixels[i+2]<60) red++;
+            if(pixels[i+2]>190 && pixels[i+1]<60 && pixels[i]<60) blue++;
+          }
+          button.click();
+          const playing = button.getAttribute("aria-label");
+          button.click();
+          return [red,blue,playing,button.getAttribute("aria-label")];
+        });
+        assert.ok(red>500 && blue>500,"the player previews the uploaded end image");
+        assert.deepEqual([playing,stopped],["Stop preview","Play preview"]);
+        checkRequests();
+      };
+      await checkUpload(page.frameLocator("#appframe"));
+      const uploadApp = await exportApp("upload-morph.html");
+      checkMorphDownload = async ()=>{
+        const copy = await context.newPage();
+        await copy.goto(pathToFileURL(uploadApp).href);
+        await checkUpload(copy);
+        await copy.close();
+      };
     }
     if (particles) {
       const named = {v:1,links:[],nodes:[
@@ -668,7 +705,13 @@ async function journey(paid, particles = false, transition) {
       if(!paid){
         const menu = app.locator("#app-inputs details.opt > summary");
         await menu.click();
-        await app.locator('[data-motion-preview="film"]').getByRole("button",{name:"Play preview"}).waitFor();
+        const view = app.locator('[data-motion-preview="film"]');
+        if(transition==="particle-morph"){
+          // This example generates the destination during Run. Until then
+          // the player must name the pending step and keep the sample hidden.
+          await view.locator("[data-motion-hint]").filter({hasText:"Run the app to use the result from “Lettering”."}).waitFor();
+          assert.ok(await view.locator("[data-play-particles]").isHidden());
+        }else await view.getByRole("button",{name:"Play preview"}).waitFor();
         await menu.click();
       }
       if (paid) await app.locator('#app-inputs input[type="file"]').first().setInputFiles(art);
@@ -690,13 +733,12 @@ async function journey(paid, particles = false, transition) {
     };
     if (paid) for (const [bad, reason] of invalid) await player(directed(bad), reason);
     await player(expected);
-    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-    const saved = join(temp, "motion.html");
-    await download.saveAs(saved);
+    const saved = await exportApp("motion.html");
     const html = await readFile(saved, "utf8");
     assert.ok(!html.includes("nano-offline-fixture"), "the file includes no saved key");
     file = true;
     await context.setOffline(true);
+    if(checkMorphDownload) await checkMorphDownload();
     const copy = await context.newPage();
     await copy.goto(pathToFileURL(saved).href);
     assert.equal(await copy.evaluate(() => typeof window.NoodleMotion?.animate), "function");

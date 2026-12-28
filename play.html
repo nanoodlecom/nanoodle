@@ -27423,6 +27423,7 @@ window.NoodleApp = (function () {
   "Size {n}%":{es:"Tamaño {n} %",fr:"Taille {n} %",de:"Größe {n} %",pt:"Tamanho {n}%",ja:"大きさ {n}%"},
   "Travel {n}%":{es:"Desplazamiento {n} %",fr:"Déplacement {n} %",de:"Bewegungsradius {n} %",pt:"Deslocamento {n}%",ja:"移動幅 {n}%"},
   "Choose a local picture to preview.":{es:"Elige una imagen de tu dispositivo para ver la vista previa.",fr:"Choisissez une image de votre appareil pour voir l’aperçu.",de:"Wähle für die Vorschau ein Bild auf deinem Gerät.",pt:"Escolha uma imagem do dispositivo para ver a prévia.",ja:"プレビューするには端末の画像を選んでください。"},
+  "Run the app to use the result from “{name}”.":{es:"Ejecuta la app para usar el resultado de «{name}».",fr:"Exécutez l’application pour utiliser le résultat de « {name} ».",de:"Führe die App aus, um das Ergebnis von „{name}“ zu verwenden.",pt:"Execute o app para usar o resultado de “{name}”.",ja:"「{name}」の結果を使うにはアプリを実行してください。"},
   "Run to see the result with the connected inputs.":{es:"Pulsa Ejecutar para ver el resultado con las entradas conectadas.",fr:"Cliquez sur Exécuter pour voir le résultat avec les entrées connectées.",de:"Klicke auf Ausführen, um das Ergebnis mit den verbundenen Eingaben zu sehen.",pt:"Clique em Executar para ver o resultado com as entradas conectadas.",ja:"接続された入力を使った結果を見るには、実行してください。"},
   "Play preview":{es:"Reproducir vista previa",fr:"Lire l’aperçu",de:"Vorschau abspielen",pt:"Reproduzir prévia",ja:"プレビューを再生"},
   "Stop preview":{es:"Detener vista previa",fr:"Arrêter l’aperçu",de:"Vorschau anhalten",pt:"Parar prévia",ja:"プレビューを停止"},
@@ -38356,6 +38357,9 @@ const PROMPT_CAPS = {
     const controls = {};
     STATE.settings.forEach((it, i)=>{ if(it.node===n) controls[it.field] = document.getElementById("set_"+i); });
     const panel = root.closest("details.opt"), field = name=>controls[name];
+    const fromStep = source=>source
+      ? t("Run the app to use the result from “{name}”.").replace("{name}", ()=>String(source.name || "").trim() || t(displayName(source)))
+      : t("Run to see the result with the connected inputs.");
     async function update(){
       if(!panel.open){
         root.querySelector("[data-playing]")?.click();
@@ -38373,7 +38377,7 @@ const PROMPT_CAPS = {
       for(const port of pictures){
         const {status, src, source} = playerPreviewInput(n, port);
         if(status==="ready") inp[port] = src;
-        else if(status!=="empty") hint ||= t(source?.type==="upload" ? "Choose a local picture to preview." : "Run to see the result with the connected inputs.");
+        else if(status!=="empty") hint ||= source?.type==="upload" ? t("Choose a local picture to preview.") : fromStep(source);
       }
       for(const port of texts){
         if(port==="word" && (inp.image2 || (n.fields.mode || "morph")!=="morph")) continue;
@@ -38383,7 +38387,7 @@ const PROMPT_CAPS = {
           inp[port] = source.type==="text" ? source.fields.text ?? "" : wiredFieldValuePlay(n, port);
         }else{
           if(port==="plan") planPending = true;
-          hint ||= t("Run to see the result with the connected inputs.");
+          hint ||= fromStep(source);
         }
       }
       const picture = (_, src)=>fullPicture(src);
