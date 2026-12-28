@@ -157,8 +157,10 @@
         doesn’t have is ignored. A switch takes <code>yes</code> or <code>no</code>, also written <code>on</code> or
         <code>off</code>, <code>true</code> or <code>false</code>, <code>1</code> or <code>0</code>. The <code>yes</code> and
         <code>no</code> outputs of Compare and of a Decide with branches can’t turn a switch. They only decide whether a step
-        runs, so connect them to <a href="#run-only-if"><code>runIf</code></a>. A free text or a name that no model has stops the run before it starts. These wires work in the editor and in apps. The command-line runners don’t
-        read them this way yet.</li>
+        runs, so connect them to <a href="#run-only-if"><code>runIf</code></a>. The editor, apps and current command-line runners
+        accept <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#text-wires-into-settings">text wires into settings</a>.
+        For a complete Motion director plan, connect <code>text</code> to <code>plan</code>.
+        Individual controls such as <code>size</code> take a single value.</li>
         <li><strong>Run only if.</strong> Every step that runs also has an input named <code>runIf</code>. It decides
         whether the step runs, and nothing else. <a href="#run-only-if">See how to use it</a>.</li>
       </ul>
@@ -169,8 +171,22 @@
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
       <p><a href="#transitions">Transition image</a> and <a href="#video-transitions">Transition video</a> run in the editor, apps
-      and current JavaScript, Python and Rust executors. The executors also support Animate 2D, Particle backdrop and Motion director.</p>
-      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Overlay video, Document input, Split text, Compare, Split song and Sound for video run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound. They know Speech but not its voice sample, Music but not its picture or video, Transcribe but not times from Elevenlabs-STT, and Image, Edit and Inpaint but not the outputs <code>picture1</code>, <code>picture2</code> and so on, nor <code>variations</code> on Edit and Inpaint. They can’t send a mask to Ideogram 4.5 Edit, Ideogram 4.6 or FIBO 2 either. They don’t know <a href="#run-only-if"><code>runIf</code></a> either. A recording or text that is too long for one request goes in parts in the editor and in apps only. Avatar with a model that also makes ordinary clips, such as Seedance 2.6, runs in the editor and in apps only. Its <code>modelOpts</code> name the mode: <code>{"mode":"talking-avatar"}</code>, or <code>generation_mode</code> for P-Video 2 Pro. These run there only, too: the lipsync mode on Video edit, a <code>multi_prompt</code> wire that replaces the prompt (Kling 3.0 Turbo), the <code>layout-to-render</code> mode with its input <code>look</code>, the inputs <code>keyframe2</code>, <code>keyframe3</code> and so on, <code>middle1</code>, <code>middle2</code> and so on on Image→Video, and <code>background_music</code>, which takes a public link. The command-line runners stop at an Edit step with a blank <code>prompt</code>, unless its model is an upscaler. In the editor and in apps, background removers and models with an optional prompt run without one.</p>
+      and current JavaScript, Python and Rust executors. The executors also support Animate 2D, Particle backdrop and Motion director.
+      See <a href="/guide/run-headless#patchling">how to run Game, Draw 2D and Build 3D</a> and which steps need a local browser.</p>
+      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Overlay video,
+      Document input, Split text, Compare, Split song and Sound for video also run in all three executors.
+      Use <code>layer</code> on Composite images to place one picture over another, or
+      <code>keepSound</code> on Soundtrack to mix in the original audio.</p>
+      <p>Model features vary. Check the selected model before using a voice sample, adding a picture or
+      video to Music, asking for timestamps or requesting several images. With multiple results,
+      connect <code>picture1</code>, <code>picture2</code> and so on to use specific pictures.
+      An Edit model that works from the image alone can run without a prompt.</p>
+      <p>For video, check the model’s
+      <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#the-extra-inputs-of-a-video-step">supported inputs and modes</a>.
+      A shot list uses <code>multi_prompt</code>. Video edit can take timed pictures on
+      <code>keyframe</code>, <code>keyframe2</code> and so on, or a <code>look</code> picture in
+      <code>layout-to-render</code> mode. Image→Video takes middle pictures on <code>middle1</code>,
+      <code>middle2</code> and so on. A <code>background_music</code> input takes a public link.</p>
       <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
       connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
       feeds the <code>sheet</code> input of Sprite stack render.</p>

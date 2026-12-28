@@ -2,7 +2,9 @@
 
 Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge.
 
-All six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or the local MCP server 0.13.0+ over stdio. With hosted MCP, use **Motion director** to edit the plan and render the video locally.
+All six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or the local MCP server 0.13.0+ over stdio.
+
+Hosted MCP 0.14.0+ can edit a plan with **Motion director**. End the hosted graph at that step, then use the returned JSON as the [motion plan](#direct-a-motion-plan) when you render the video locally.
 
 | Workflow | First change | What to check |
 | --- | --- | --- |
