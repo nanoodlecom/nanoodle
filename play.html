@@ -27785,6 +27785,16 @@ window.NoodleApp = (function () {
   "Choose a 3D file up to 32 MB.":{es:"Elige un archivo 3D de hasta 32 MB.",fr:"Choisissez un fichier 3D de 32 Mo maximum.",de:"Wähle eine 3D-Datei mit maximal 32 MB.",pt:"Escolha um arquivo 3D de até 32 MB.",ja:"32 MB 以下の 3D ファイルを選択してください。"},
   "Drawing the texture…":{es:"Dibujando la textura…",fr:"Dessin de la texture…",de:"Die Textur wird gezeichnet …",pt:"Desenhando a textura…",ja:"テクスチャを描画中…"},
   "Couldn’t draw the texture. Press Run to try again, or choose an image.":{es:"No se pudo dibujar la textura. Pulsa Ejecutar para volver a intentarlo o elige una imagen.",fr:"Impossible de dessiner la texture. Appuyez sur Exécuter pour réessayer ou choisissez une image.",de:"Die Textur konnte nicht gezeichnet werden. Drücke Ausführen, um es erneut zu versuchen, oder wähle ein Bild.",pt:"Não foi possível desenhar a textura. Pressione Executar para tentar de novo ou escolha uma imagem.",ja:"テクスチャを描画できませんでした。「実行」でもう一度試すか、画像を選択してください。"},
+  "Drag the frame to choose what stays.":{es:"Arrastra el marco para elegir qué conservar.",fr:"Faites glisser le cadre pour choisir la partie à garder.",de:"Zieh den Rahmen auf den gewünschten Ausschnitt.",pt:"Arraste a moldura para escolher o que manter.",ja:"枠をドラッグして残す範囲を選びます。"},
+  "Set a width or height.":{es:"Indica una anchura o una altura.",fr:"Indiquez une largeur ou une hauteur.",de:"Gib eine Breite oder Höhe an.",pt:"Defina a largura ou a altura.",ja:"幅か高さを指定してください。"},
+  "Waiting for the size from another step.":{es:"Esperando el tamaño de otro paso.",fr:"En attente des dimensions fournies par une autre étape.",de:"Warte auf die Größe aus einem anderen Schritt.",pt:"Aguardando o tamanho de outra etapa.",ja:"別のステップからのサイズを待っています。"},
+  "The preview needs a local image.":{es:"La vista previa necesita una imagen local.",fr:"L’aperçu nécessite une image locale.",de:"Für die Vorschau wird ein lokales Bild benötigt.",pt:"A prévia precisa de uma imagem local.",ja:"プレビューには端末上の画像が必要です。"},
+  "Couldn’t read the picture.":{es:"No se pudo leer la imagen.",fr:"Impossible de lire l’image.",de:"Das Bild konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem.",ja:"画像を読み込めませんでした。"},
+  "fit within":{es:"encajar dentro",fr:"ajuster à l’intérieur",de:"einpassen",pt:"caber dentro",ja:"内側に収める"},
+  "fill & crop":{es:"llenar y recortar",fr:"remplir et rogner",de:"füllen & zuschneiden",pt:"preencher e cortar",ja:"埋めて切り抜き"},
+  "exact (stretch)":{es:"exacto (estirar)",fr:"exact (étirer)",de:"exakt (verzerren)",pt:"exato (esticar)",ja:"指定どおり（引き伸ばし）"},
+  "Width (px)":{es:"Anchura (px)",fr:"Largeur (px)",de:"Breite (px)",pt:"Largura (px)",ja:"幅 (px)"},
+  "Height (px)":{es:"Altura (px)",fr:"Hauteur (px)",de:"Höhe (px)",pt:"Altura (px)",ja:"高さ (px)"},
   "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
   "Separator between the two texts":{es:"Separador entre los dos textos",fr:"Séparateur entre les deux textes",de:"Trennzeichen zwischen den beiden Texten",pt:"Separador entre os dois textos",ja:"2つのテキストの区切り文字"},
   "No separator":{es:"Sin separador",fr:"Aucun séparateur",de:"Kein Trennzeichen",pt:"Sem separador",ja:"区切りなし"},
@@ -30254,6 +30264,116 @@ window.NoodleApp = (function () {
       all.times *= c.times; all.plus += c.plus; all.more = all.more || c.more;
     }
     return all;
+  }
+  // Resize / crop. The editable frame covers the part of the source that the
+  // renderer actually keeps. Both the editor and the standalone app use this.
+  function resizeTargetSize(fields){
+    const px = v=> Math.max(0, parseInt(v, 10) || 0);
+    return [px(fields.width), px(fields.height)];
+  }
+  function resizePreview(box, n, controls, { media, settings, beforeEdit, onVisibility }){
+    box.innerHTML = '<div data-crop-stage hidden><i data-crop-window hidden></i></div>'
+      + '<div role="status"><span></span><strong data-resize-size></strong></div><div data-crop-hint></div>';
+    const stage = box.firstChild, frame = stage.firstChild, size = box.querySelector("strong");
+    const source = box.querySelector("span"), hint = box.lastChild;
+    let last, image, axis, drag;
+    // Uploads can have a larger copy on this device. Use the one Run will see,
+    // and never replace a newer picture when an older one finishes decoding.
+    async function load(src, upload){
+      const img = image = new Image();
+      img.alt = ""; img.draggable = false;
+      try{
+        const url = upload ? await fullPicture(src) : src;
+        if(img!==image || !box.isConnected) return;
+        img.src = url;
+        await img.decode();
+        if(img!==image || !box.isConnected) return;
+        stage.replaceChildren(img, frame);
+      }catch(_){
+        if(img!==image || !box.isConnected) return;
+        image = null;
+      }
+      refresh();
+    }
+    function refresh(){
+      const { src, message, upload } = media();
+      if(src!==last){
+        image = null; last = src;
+        stage.replaceChildren(frame);
+        if(src) load(src, upload);
+      }
+      const fields = { ...n.fields }, { known, waiting } = settings(n);
+      const bad = fillWiredSettings("resize", fields, known, { base:()=>[], known:true }).bad;
+      const problem = Object.values(bad)[0] || (waiting.length ? t("Waiting for the size from another step.") : "");
+      const [w,h] = resizeTargetSize(fields), mode = fields.mode || "fit";
+      const ready = !problem && image && image.parentElement===stage;
+      const p = ready && resizePlan(image.naturalWidth, image.naturalHeight, mode, w, h, fields.focusX, fields.focusY);
+      const result = p || (!problem && mode!=="fit" && w && h && { cw:w, ch:h });
+      source.textContent = ready ? image.naturalWidth+" × "+image.naturalHeight+(result ? " → " : " px") : "";
+      size.textContent = result ? t("Output")+" "+result.cw+" × "+result.ch+" px" : "";
+      stage.hidden = !ready;
+      axis = p && w && h && (p.dw-p.cw>1e-6 ? "focusX" : p.dh-p.ch>1e-6 ? "focusY" : null);
+      const unknown = !ready && mode!=="fit" && mode!=="exact" && (w && h || problem);
+      if(drag){ drag.control.value = drag.was; drag = null; }
+      let changed = false;
+      for(const key of ["focusX","focusY"]){
+        const row = controls[key].parentElement, hidden = !unknown && key!==axis;
+        if(row.hidden!==hidden){ row.hidden = hidden; changed = true; }
+      }
+      if(changed) onVisibility?.();
+      frame.hidden = !axis;
+      stage.toggleAttribute("data-movable", !!axis);
+      hint.textContent = problem || (!ready ? message || (src && !image ? t("Couldn’t read the picture.") : "")
+        : !p ? t("Set a width or height.") : axis ? t("Drag the frame to choose what stays.") : "");
+      if(!ready) return;
+      const ratio = p ? p.dw/p.dh : image.naturalWidth/image.naturalHeight;
+      stage.style.width = "min(100%, "+(180*ratio)+"px)";
+      stage.style.aspectRatio = String(ratio);
+      if(!axis) return;
+      frame.style.width = 100*p.cw/p.dw+"%"; frame.style.height = 100*p.ch/p.dh+"%";
+      frame.style.left = -100*p.dx/p.dw+"%"; frame.style.top = -100*p.dy/p.dh+"%";
+    }
+    // A blank value centers the frame. Keep the number in sync with the renderer
+    // after a typed edit, without rewriting partial numbers as the user types.
+    for(const field of [controls.focusX, controls.focusY]) field.addEventListener("change", ()=>{
+      const pos = Number.isFinite(field.valueAsNumber) ? Math.max(0,Math.min(100,field.valueAsNumber)) : 50;
+      if(pos===field.valueAsNumber) return;
+      field.value = pos;
+      field.dispatchEvent(new Event("input", { bubbles:true }));
+    });
+    // Work in screen coordinates so zooming the editor never changes the grab
+    // point. Grabbing outside the crop moves its center to that point.
+    function move(e){
+      if(e.pointerId!==drag?.id) return;
+      const pos = (drag.x ? e.clientX : e.clientY)-drag.start-drag.grab;
+      const value = Math.min(100, Math.max(0, Math.round(10000*pos/drag.travel)/100));
+      frame.style[drag.x ? "left" : "top"] = value*drag.travel/drag.length+"%";
+      drag.control.value = value;
+    }
+    stage.addEventListener("pointerdown", e=>{
+      if(!axis || drag || e.button!==0 || !e.isPrimary) return;
+      e.stopPropagation(); e.preventDefault();
+      const x = axis==="focusX", rect = stage.getBoundingClientRect(), cut = frame.getBoundingClientRect();
+      const length = x ? rect.width : rect.height, span = x ? cut.width : cut.height;
+      if(length<=span) return;
+      const grab = x ? e.clientX-cut.left : e.clientY-cut.top, control = controls[axis];
+      drag = { id:e.pointerId, x, start:x ? rect.left : rect.top, length, travel:length-span,
+        control, was:control.value, grab:grab<0 || grab>span ? span/2 : grab };
+      stage.setPointerCapture(e.pointerId);
+      if(grab<0 || grab>span) move(e);
+    });
+    stage.addEventListener("pointermove", move);
+    // A gesture is one field edit and one undo, no saves while dragging.
+    function finish(e){
+      if(e.pointerId!==drag?.id) return;
+      const { control, was } = drag; drag = null;
+      if(e.type!=="pointerup"){ control.value = was; refresh(); return; }
+      if(control.value===was) return;
+      beforeEdit?.();
+      control.dispatchEvent(new Event("input", { bubbles:true }));
+    }
+    for(const event of ["pointerup","pointercancel","lostpointercapture"]) stage.addEventListener(event, finish);
+    return refresh;
   }
   /* === VIDEO-REFERENCE-END === */
   function inputVideoSecondRate(pricing, fields, ctx){
@@ -33057,7 +33177,7 @@ return "image/png";
 
   // 📐 Resize/crop geometry — verbatim from index.html resizePlan (keep in sync). Pure math, no DOM,
   // NO backticks (RUNTIME_JS). Returns dest canvas size + draw rect, or null when no target is set.
-  function resizePlan(sw, sh, mode, tw, th){
+  function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
     if(!(tw>0) && !(th>0)) return null;
     if(mode==="fit"){
       let scale;
@@ -33071,16 +33191,18 @@ return "image/png";
     const bw = tw>0 ? tw : Math.max(1, Math.round(th * sw/sh));
     const bh = th>0 ? th : Math.max(1, Math.round(tw * sh/sw));
     if(mode==="exact") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };
-    const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover, centered
+    const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
     const dw = sw*scale, dh = sh*scale;
-    return { cw:bw, ch:bh, dx:(bw-dw)/2, dy:(bh-dh)/2, dw, dh };
+    // Percent of the available travel. Legacy graphs and blank fields stay centered.
+    const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+    return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
   }
-  function resizeCropImage(dataUrl, mode, tw, th){
+  function resizeCropImage(dataUrl, mode, tw, th, focusX, focusY){
     return new Promise((res, rej)=>{
       const img = new Image();
       img.onload = ()=>{
         try{
-          const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th);
+          const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th, focusX, focusY);
           if(!p){ rej(new Error("set a width or height to resize to")); return; }
           const c = document.createElement("canvas"); c.width=p.cw; c.height=p.ch;
           const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
@@ -34352,10 +34474,9 @@ const STEP_SYMBOLS = {
       async run(n, inp){
         if(!inp.image) throw new Error("no image input");
         const mode = n.fields.mode || "fit";
-        const w = Math.max(0, parseInt(n.fields.width,10)  || 0);
-        const h = Math.max(0, parseInt(n.fields.height,10) || 0);
+        const [w,h] = resizeTargetSize(n.fields);
         if(!w && !h) throw new Error("set a width or height to resize to");
-        return { image: await resizeCropImage(inp.image, mode, w, h) };
+        return { image: await resizeCropImage(inp.image, mode, w, h, n.fields.focusX, n.fields.focusY) };
       }
     },
     game: {
@@ -36067,7 +36188,9 @@ const PROMPT_CAPS = {
               { f:"place", label:"Place on the picture", kind:"select", options:[["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], def:"bottom right", needs:"image" }],
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
-              { f:"height", label:"Height (px)", kind:"number", min:1 }],
+              { f:"height", label:"Height (px)", kind:"number", min:1 },
+              { f:"focusX", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", def:"50", when:["mode","fill"] },
+              { f:"focusY", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", def:"50", when:["mode","fill"] }],
     mask:    [{ f:"from", label:"White is", kind:"select", options:[["transparency","What is solid"],["brightness","What is bright"]], def:"transparency" },
               { f:"level", label:"Cut-off (%)", kind:"number", min:1, max:100, step:"any", def:"50" },
               { f:"grow", label:"Grow the white (px)", kind:"number", step:"1", def:"0" },
@@ -37241,6 +37364,7 @@ const PROMPT_CAPS = {
         return document.getElementById("set_"+i).closest(".field").hidden = voiceSampleSources(it.node, STATE.graph.links, STATE.graph.byId).length>0;
       if(/^(image|edit)$/.test(it.node.type) && /^(aspect|variations)$/.test(it.field)) return document.getElementById("set_"+i).closest(".field").hidden;   // not every model has them (fillDimLists)
       if(!it.when) return false;
+      if(it.node.type==="resize") return document.getElementById("set_"+i).closest(".field").hidden;
       const field = it.when[0], want = it.when[1], now = it.node.fields[field];
       const wired = STATE.graph.links.some(l=> l.to.node===it.nodeId && l.to.port===field);   // known only when it runs
       const row = document.getElementById("set_"+i).closest(".field");
@@ -37635,6 +37759,7 @@ const PROMPT_CAPS = {
   function fieldHtml(it, i, ns, grouped, labelHtml){
     const id = ns+"_"+i, di = 'data-ns="'+ns+'" data-i="'+i+'"';
     let cur = it.node.fields[it.field];
+    if(it.node.type==="resize" && it.field==="mode" && cur==="crop") cur = "fill";
     // Optional fields / settings ship pre-filled with a sensible default so they
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
@@ -37699,7 +37824,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d|motiondirector|particlemorph|inktransition)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|resize|v?lettering|mask|composite|mixaudio|trimvideo|overlayvideo|compare|particles|animate2d|motiondirector|particlemorph|inktransition)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -37885,6 +38010,28 @@ const PROMPT_CAPS = {
       }
     });
   }
+  function wireResizePreviews(settings){
+    const groups = new Map();
+    settings.forEach((it,i)=>{
+      if(it.node.type!=="resize") return;
+      if(!groups.has(it.node)) groups.set(it.node, {});
+      groups.get(it.node)[it.field] = $("set_"+i);
+    });
+    for(const [n, controls] of groups){
+      if(!controls.focusX || !controls.focusY) continue;
+      const box = document.createElement("div"); box.dataset.resizePreview = "";
+      controls.focusX.closest(".field").before(box);
+      const refresh = resizePreview(box, n, controls, {
+        settings:wiredSettingsPlay, onVisibility:refreshWhenRows,
+        media:()=>{
+          const { src, source } = playerPreviewInput(n, "image");
+          const message = src ? "" : source?.type==="upload" && !source.fields.url ? t("Choose an image.") : t("The preview needs a local image.");
+          return { src, message, upload:true };
+        }
+      });
+      watchPlayerPreview(n, ["image","width","height"], refresh);
+    }
+  }
   function renderInputs(){
     if(typeof playerWatches!=="undefined") playerWatches.clear();
     const box = $("app-inputs"); if(!box) return;
@@ -38027,6 +38174,7 @@ const PROMPT_CAPS = {
     box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
     box.querySelectorAll("[data-motion-preview]").forEach(mountMotionPreview);
+    wireResizePreviews(settings);
     box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
     fillDimLists();   // rewrite size/resolution/aspect/duration options from each model's live catalog
@@ -40386,6 +40534,17 @@ const RUNTIME_WIDGET_CSS =
 `/* inpaint brush knobs hide until a source image renders; old apps' frozen app.css has a plain
    display:flex on .brushrow, so this [hidden] guard needs the higher specificity to win. */
 .field .brushrow[hidden]{ display:none; }
+[data-resize-preview]{ text-align:center; font-size:.78rem; line-height:1.45; color:var(--dim); overflow-wrap:anywhere }
+[data-resize-preview] strong{ color:var(--ink); font-weight:600 }
+[data-crop-stage]{ position:relative; overflow:hidden; margin:0 auto .35rem; border-radius:.25rem; user-select:none;
+  background:repeating-conic-gradient(#363941 0 25%,#434752 0 50%) 0/12px 12px }
+[data-crop-stage] img{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; object-fit:fill }
+[data-crop-stage][data-movable]{ cursor:grab; touch-action:none; -webkit-touch-callout:none }
+[data-crop-stage][data-movable]:active{ cursor:grabbing }
+[data-crop-window]{ position:absolute; pointer-events:none; box-shadow:0 0 0 100vmax #06091292, inset 0 0 0 2px white, inset 0 0 0 3px #0007 }
+[data-crop-stage][data-movable]:is(:hover,:active) [data-crop-window]{ background:
+  linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,
+  linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }
 /* per-setting disclosure the RUNTIME renders (fillDimLists' "always returns 4 images"), plus the
    disabled look of the control it pins. Both must ride with the runtime: every app exported before
    the fixed_image_count disclosure existed has a frozen app.css with no .fhint rule at all, and

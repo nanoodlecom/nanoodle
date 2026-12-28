@@ -173,6 +173,27 @@ for (const [sw, sh, mode, tw, th, exp, note] of TABLE) {
   }
 }
 
+// Fill & crop uses a percentage of the space a frame can travel. Exercise the
+// actual edge-subject example, both axes, and the plain, unfocused modes.
+for (const engine of ENGINES) {
+  for (const [args, expected] of [
+    [[900, 300, "fill", 300, 300], [-300, 0]],
+    [[900, 300, "fill", 300, 300, "0", 50], [0, 0]],
+    [[900, 300, "fill", 300, 300, "100", 0], [-600, 0]],
+    [[300, 900, "fill", 300, 300, 0, "12.5"], [0, -75]],
+    [[300, 900, "fill", 300, 300, 0, 200], [0, -600]],
+    [[900, 300, "fill", 300, 300, -3], [0, 0]],
+    [[900, 300, "fill", 300, 300, ""], [-300, 0]],
+    [[900, 300, "fill", 300, 300, "bad"], [-300, 0]],
+    [[900, 300, "fit", 300, 300, 100, 100], [0, 0]],
+    [[900, 300, "exact", 300, 300, 100, 100], [0, 0]],
+  ]) {
+    const { dx, dy } = engine.fn(...args);
+    if (dx !== expected[0] || dy !== expected[1])
+      fail(`${engine.file} crop offset ${args}: expected ${expected}, got ${dx},${dy}`);
+  }
+}
+
 // 1b. Functional parity — both engines must return byte-identical plans over the FULL table
 //     (including the degenerate rows below). This is the primary drift guard: same code ⇒ same
 //     output on every input, even the garbage ones.

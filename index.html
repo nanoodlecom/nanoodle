@@ -1505,6 +1505,18 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   /* Keep the pair's footprint while the animation plays over it. */
   .body [data-play-particles][data-pair][data-playing] :is([data-morph-end],small){ visibility:hidden }
   .body [data-play-particles][data-pair][data-playing] [data-particle-preview]{ position:absolute; inset:0; margin:auto; max-height:100% }
+  [data-resize-preview]{ text-align:center; font-size:.78rem; line-height:1.45; color:var(--dim); overflow-wrap:anywhere }
+  [data-resize-preview] strong{ color:var(--ink); font-weight:600 }
+  [data-crop-stage]{ position:relative; overflow:hidden; margin:0 auto .35rem; border-radius:.25rem; user-select:none;
+    background:repeating-conic-gradient(#363941 0 25%,#434752 0 50%) 0/12px 12px }
+  [data-crop-stage] img{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; object-fit:fill }
+  [data-crop-stage][data-movable]{ cursor:grab; touch-action:none; -webkit-touch-callout:none }
+  [data-crop-stage][data-movable]:active{ cursor:grabbing }
+  [data-crop-window]{ position:absolute; pointer-events:none; box-shadow:0 0 0 100vmax #06091292, inset 0 0 0 2px white, inset 0 0 0 3px #0007 }
+  [data-crop-stage][data-movable]:is(:hover,:active) [data-crop-window]{ background:
+    linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,
+    linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }
+  .body .two.crop-focus:not(:has(> :not([hidden]))){ display:none }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
@@ -8596,6 +8608,116 @@ function imageSettingCost(id, opts){
   }
   return all;
 }
+// Resize / crop. The editable frame covers the part of the source that the
+// renderer actually keeps. Both the editor and the standalone app use this.
+function resizeTargetSize(fields){
+  const px = v=> Math.max(0, parseInt(v, 10) || 0);
+  return [px(fields.width), px(fields.height)];
+}
+function resizePreview(box, n, controls, { media, settings, beforeEdit, onVisibility }){
+  box.innerHTML = '<div data-crop-stage hidden><i data-crop-window hidden></i></div>'
+    + '<div role="status"><span></span><strong data-resize-size></strong></div><div data-crop-hint></div>';
+  const stage = box.firstChild, frame = stage.firstChild, size = box.querySelector("strong");
+  const source = box.querySelector("span"), hint = box.lastChild;
+  let last, image, axis, drag;
+  // Uploads can have a larger copy on this device. Use the one Run will see,
+  // and never replace a newer picture when an older one finishes decoding.
+  async function load(src, upload){
+    const img = image = new Image();
+    img.alt = ""; img.draggable = false;
+    try{
+      const url = upload ? await fullPicture(src) : src;
+      if(img!==image || !box.isConnected) return;
+      img.src = url;
+      await img.decode();
+      if(img!==image || !box.isConnected) return;
+      stage.replaceChildren(img, frame);
+    }catch(_){
+      if(img!==image || !box.isConnected) return;
+      image = null;
+    }
+    refresh();
+  }
+  function refresh(){
+    const { src, message, upload } = media();
+    if(src!==last){
+      image = null; last = src;
+      stage.replaceChildren(frame);
+      if(src) load(src, upload);
+    }
+    const fields = { ...n.fields }, { known, waiting } = settings(n);
+    const bad = fillWiredSettings("resize", fields, known, { base:()=>[], known:true }).bad;
+    const problem = Object.values(bad)[0] || (waiting.length ? t("Waiting for the size from another step.") : "");
+    const [w,h] = resizeTargetSize(fields), mode = fields.mode || "fit";
+    const ready = !problem && image && image.parentElement===stage;
+    const p = ready && resizePlan(image.naturalWidth, image.naturalHeight, mode, w, h, fields.focusX, fields.focusY);
+    const result = p || (!problem && mode!=="fit" && w && h && { cw:w, ch:h });
+    source.textContent = ready ? image.naturalWidth+" × "+image.naturalHeight+(result ? " → " : " px") : "";
+    size.textContent = result ? t("Output")+" "+result.cw+" × "+result.ch+" px" : "";
+    stage.hidden = !ready;
+    axis = p && w && h && (p.dw-p.cw>1e-6 ? "focusX" : p.dh-p.ch>1e-6 ? "focusY" : null);
+    const unknown = !ready && mode!=="fit" && mode!=="exact" && (w && h || problem);
+    if(drag){ drag.control.value = drag.was; drag = null; }
+    let changed = false;
+    for(const key of ["focusX","focusY"]){
+      const row = controls[key].parentElement, hidden = !unknown && key!==axis;
+      if(row.hidden!==hidden){ row.hidden = hidden; changed = true; }
+    }
+    if(changed) onVisibility?.();
+    frame.hidden = !axis;
+    stage.toggleAttribute("data-movable", !!axis);
+    hint.textContent = problem || (!ready ? message || (src && !image ? t("Couldn’t read the picture.") : "")
+      : !p ? t("Set a width or height.") : axis ? t("Drag the frame to choose what stays.") : "");
+    if(!ready) return;
+    const ratio = p ? p.dw/p.dh : image.naturalWidth/image.naturalHeight;
+    stage.style.width = "min(100%, "+(180*ratio)+"px)";
+    stage.style.aspectRatio = String(ratio);
+    if(!axis) return;
+    frame.style.width = 100*p.cw/p.dw+"%"; frame.style.height = 100*p.ch/p.dh+"%";
+    frame.style.left = -100*p.dx/p.dw+"%"; frame.style.top = -100*p.dy/p.dh+"%";
+  }
+  // A blank value centers the frame. Keep the number in sync with the renderer
+  // after a typed edit, without rewriting partial numbers as the user types.
+  for(const field of [controls.focusX, controls.focusY]) field.addEventListener("change", ()=>{
+    const pos = Number.isFinite(field.valueAsNumber) ? Math.max(0,Math.min(100,field.valueAsNumber)) : 50;
+    if(pos===field.valueAsNumber) return;
+    field.value = pos;
+    field.dispatchEvent(new Event("input", { bubbles:true }));
+  });
+  // Work in screen coordinates so zooming the editor never changes the grab
+  // point. Grabbing outside the crop moves its center to that point.
+  function move(e){
+    if(e.pointerId!==drag?.id) return;
+    const pos = (drag.x ? e.clientX : e.clientY)-drag.start-drag.grab;
+    const value = Math.min(100, Math.max(0, Math.round(10000*pos/drag.travel)/100));
+    frame.style[drag.x ? "left" : "top"] = value*drag.travel/drag.length+"%";
+    drag.control.value = value;
+  }
+  stage.addEventListener("pointerdown", e=>{
+    if(!axis || drag || e.button!==0 || !e.isPrimary) return;
+    e.stopPropagation(); e.preventDefault();
+    const x = axis==="focusX", rect = stage.getBoundingClientRect(), cut = frame.getBoundingClientRect();
+    const length = x ? rect.width : rect.height, span = x ? cut.width : cut.height;
+    if(length<=span) return;
+    const grab = x ? e.clientX-cut.left : e.clientY-cut.top, control = controls[axis];
+    drag = { id:e.pointerId, x, start:x ? rect.left : rect.top, length, travel:length-span,
+      control, was:control.value, grab:grab<0 || grab>span ? span/2 : grab };
+    stage.setPointerCapture(e.pointerId);
+    if(grab<0 || grab>span) move(e);
+  });
+  stage.addEventListener("pointermove", move);
+  // A gesture is one field edit and one undo, no saves while dragging.
+  function finish(e){
+    if(e.pointerId!==drag?.id) return;
+    const { control, was } = drag; drag = null;
+    if(e.type!=="pointerup"){ control.value = was; refresh(); return; }
+    if(control.value===was) return;
+    beforeEdit?.();
+    control.dispatchEvent(new Event("input", { bubbles:true }));
+  }
+  for(const event of ["pointerup","pointercancel","lostpointercapture"]) stage.addEventListener(event, finish);
+  return refresh;
+}
 /* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
   const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
@@ -11887,19 +12009,24 @@ const NODE_TYPES = {
     inputs:[{name:"image", type:"image"}],
     outputs:[{name:"image", type:"image"}], preview:"image",
     body:(n)=>`
-      <div><label>mode</label><select data-f="mode">${optsHTML([["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], n.fields.mode||"fit")}</select></div>
+      <div><label>mode</label><select aria-label="mode" data-f="mode">${optsHTML([["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], n.fields.mode==="crop" ? "fill" : n.fields.mode||"fit")}</select></div>
       <div class="two">
-        <div><label>width (px)</label><input type="number" min="1" data-f="width" placeholder="1024" value="${esc(n.fields.width ?? "")}"/></div>
-        <div><label>height (px)</label><input type="number" min="1" data-f="height" placeholder="auto" value="${esc(n.fields.height ?? "")}"/></div>
+        <div><label>width (px)</label><input type="number" min="1" aria-label="width (px)" data-f="width" placeholder="auto" value="${esc(n.fields.width ?? "")}"/></div>
+        <div><label>height (px)</label><input type="number" min="1" aria-label="height (px)" data-f="height" placeholder="auto" value="${esc(n.fields.height ?? "")}"/></div>
+      </div>
+      <div data-resize-preview></div>
+      <div class="two crop-focus">
+        <div hidden><label>Left to right (%)</label><input type="number" min="0" max="100" step="any" data-f="focusX" aria-label="Left to right (%)" value="${esc(n.fields.focusX ?? 50)}" /></div>
+        <div hidden><label>Top to bottom (%)</label><input type="number" min="0" max="100" step="any" data-f="focusY" aria-label="Top to bottom (%)" value="${esc(n.fields.focusY ?? 50)}" /></div>
       </div>
       <div class="dim" style="font-size:.8em;margin-top:.3rem">Set width, height, or both — a blank side keeps the image’s aspect. fit within never upscales. Free · runs on your device.</div>`,
+    mount:(n)=> mountResize(n),
     async run(n, inp){
       if(!inp.image) throw new Error("no image — wire an image into the image port");
       const mode = n.fields.mode || "fit";
-      const w = Math.max(0, parseInt(n.fields.width,10)  || 0);
-      const h = Math.max(0, parseInt(n.fields.height,10) || 0);
+      const [w,h] = resizeTargetSize(n.fields);
       if(!w && !h) throw new Error("set a width or height to resize to");
-      return { image: await resizeCropImage(inp.image, mode, w, h) };
+      return { image: await resizeCropImage(inp.image, mode, w, h, n.fields.focusX, n.fields.focusY) };
     }
   },
 
@@ -13984,14 +14111,30 @@ function canvasHasAlpha(ctx, w, h){
   return false;
 }
 
+function mountResize(n){
+  const el = n.el, controls = { focusX:el.querySelector('[data-f="focusX"]'), focusY:el.querySelector('[data-f="focusY"]') };
+  const refresh = resizePreview(el.querySelector("[data-resize-preview]"), n, controls, {
+    settings:wiredSettings, beforeEdit:()=> pushUndo(),
+    media:()=>{
+      const { status, src, source } = previewMediaInput(n, "image");
+      const message = status==="ready" ? "" : status==="empty" ? t("Connect a picture.")
+        : status==="stale" ? t("Update the previous step to preview the new picture.")
+        : source?.fields.url ? t("The preview needs a local image.") : t("Waiting for the picture.");
+      return { src, message, upload:source?.type==="upload" };
+    }
+  });
+  el.querySelectorAll("[data-f]").forEach(control=> control.addEventListener(control.tagName==="SELECT" ? "change" : "input", refresh));
+  watchMediaPreview(n, ["image","width","height"], refresh);
+}
+
 // Geometry for the 📐 Resize/crop node. Given a source w×h and a target box (tw,th; 0 = blank),
 // return the destination canvas size + draw rect, or null when no target was set.
 //   fit   — scale down to fit inside the box, keep aspect, NEVER upscale, no crop
-//   fill  — cover the box (scale to the larger ratio) then center-crop the overflow
+//   fill  — cover the box (scale to the larger ratio) then crop at the chosen position
 //   exact — stretch to the box exactly
 // A blank side derives from the source aspect (in fit, from whichever side was given).
 // Pure math (no DOM) so index.html + play.html stay identical — keep it backtick-free for RUNTIME_JS.
-function resizePlan(sw, sh, mode, tw, th){
+function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
   if(!(tw>0) && !(th>0)) return null;
   if(mode==="fit"){
     let scale;
@@ -14005,18 +14148,20 @@ function resizePlan(sw, sh, mode, tw, th){
   const bw = tw>0 ? tw : Math.max(1, Math.round(th * sw/sh));   // blank side ← source aspect
   const bh = th>0 ? th : Math.max(1, Math.round(tw * sh/sw));
   if(mode==="exact") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };
-  const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover, centered
+  const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
   const dw = sw*scale, dh = sh*scale;
-  return { cw:bw, ch:bh, dx:(bw-dw)/2, dy:(bh-dh)/2, dw, dh };
+  // Percent of the available travel. Legacy graphs and blank fields stay centered.
+  const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+  return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
 }
 // Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),
 // else re-encodes JPEG 0.92. Resolves to a data URL. Free, on-device, no upload.
-function resizeCropImage(dataUrl, mode, tw, th){
+function resizeCropImage(dataUrl, mode, tw, th, focusX, focusY){
   return new Promise((res, rej)=>{
     const img = new Image();
     img.onload = ()=>{
       try{
-        const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th);
+        const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th, focusX, focusY);
         if(!p){ rej(new Error("set a width or height to resize to")); return; }
         const c = document.createElement("canvas"); c.width=p.cw; c.height=p.ch;
         const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
@@ -32182,7 +32327,7 @@ $("signout").onclick = ()=> setKey(null);
       duration:"0.25–30 seconds", fps:"1–60", yawStart:"degrees", yawEnd:"degrees" }, note:"Wire slice-3d.sheet into sheet. An animated sheet produces a fixed-yaw MP4 by default. Enable turntable to rotate while the poses play." },
     qr:{ main:"text", fields:{ text:"the link, wallet address or words to put in the code", look:"snow (hedges in snow, default) | lawn | marble | walnut | velvet | cotton | plain (black and white)", place:"with image wired: bottom right (default) | bottom left | top right | top left | center" },
       note:"Free, on the device. Without image the result is a 1024 px code. With image the code is set on that picture and still scans, so put this step last, after image or edit: a picture model that redraws the code can break it." },
-    resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
+    resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)", focusX:"fill crop left to right, 0–100%, default 50", focusY:"fill crop top to bottom, 0–100%, default 50" } },
     lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", x:"where the middle of the words goes, in % of the picture: 0 left edge, 50 middle (default), 100 right edge", y:"0 top edge, 50 middle (default), 100 bottom edge; the words stay inside the picture and get smaller near an edge", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired", backing:"with background unwired: color (default) | transparent (only the words and their shadow, for composite's layer layout)", shape:"with background wired: square (default) | background (keeps the whole picture, for words sewn on a photo)" },
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
     mask:{ fields:{ from:"transparency (white where the picture is solid, default) | brightness", level:"cut-off in % (default 50)", invert:"true swaps black and white, to repaint around the subject", grow:"widens the white by this many pixels; less than 0 narrows it" }, note:"Free, on the device. Wire a cutout into image and the result into an inpaint's mask port, with the original picture in its image port." },
