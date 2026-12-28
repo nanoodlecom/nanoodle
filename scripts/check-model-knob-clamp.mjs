@@ -573,8 +573,8 @@ function builderSpecs(src) {
   throw new Error("unbalanced builder SETTING_SPECS");
 }
 const playerCode = PLAY.slice(PLAY.indexOf("NJS-ENGINE:END"));
-const videoEffects = playerCode.match(/^[ \t]*const VIDEO_TRANSITIONS = \[.*\];$/m)?.[0];
-if (!videoEffects) throw new Error("player runtime VIDEO_TRANSITIONS not found after NJS-ENGINE:END");
+const effects = playerCode.match(/^[ \t]*const (?:IMAGE|VIDEO)_TRANSITIONS = \[.*\];$/gm);
+if (effects?.length !== 2) throw new Error("player transition options missing after NJS-ENGINE:END");
 const frameCapDeclaration = playerCode.match(/^[ 	]*const MAX_FRAMES = \d+;$/m)?.[0];
 if (!frameCapDeclaration) throw new Error("player runtime MAX_FRAMES not found after NJS-ENGINE:END");
 const __specsCtx = { console, Math };
@@ -587,7 +587,7 @@ vm.runInContext([
   "var SIZES = [['1024x1024','1024x1024']];",
   "var TRANSCRIPT_OUTPUTS = [['text','Text']];",
   frameCapDeclaration,
-  videoEffects,
+  ...effects,
   block(playerCode, "function transitionSettings("),
   builderSpecs(PLAY),
   "globalThis.__specs = SETTING_SPECS;",

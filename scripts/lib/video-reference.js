@@ -924,6 +924,7 @@ function updateMorphActions(action, hint, paired){
   hint.hidden = !paired;
   if(paired) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
 }
+const IMAGE_TRANSITIONS = [["particlemorph","Particle morph"],["inktransition","Ink transition"]];
 const VIDEO_TRANSITIONS = [["crossfade","Crossfade"],["wipeleft","Wipe left"],["wiperight","Wipe right"],["wipeup","Wipe up"],["wipedown","Wipe down"]];
 // A preview must use the same settings as Run. Wait for any missing wire
 // rather than accidentally showing a result for the disconnected value.

@@ -39,6 +39,26 @@ export async function imagePicker(page, url) {
   assert.equal(film.fields.direction,"down");
   assert.equal(film.fields.scatter,"31");
   assert.equal(film.fields.effect,"inktransition");
+  // An effect name must open its own card, even though the same words
+  // appear in Motion director, its description and the search keywords.
+  for(const [query, effect] of [["Particle morph","particlemorph"],["Ink transition","inktransition"]]){
+    await page.locator("#addbtn").click();
+    await page.locator("#addsearch").fill(query);
+    assert.equal(await page.locator("#addlist button.sel").getAttribute("data-type"),"transitionimage");
+    await page.locator("#addsearch").press("Enter");
+    const last = await page.evaluate(()=>serializeGraph().nodes.at(-1));
+    assert.equal(last.type,"transitionimage");
+    assert.equal(last.fields.effect,effect);
+    assert.equal(last.fields.morphFit,"auto");
+  }
+  await page.evaluate(()=>openQuickAdd(200,240,null));
+  const quick = page.locator("#quickadd input");
+  await quick.fill("Wipe up");
+  await quick.press("Enter");
+  const join = await page.evaluate(()=>serializeGraph().nodes.at(-1));
+  assert.equal(join.type,"transitionvideo");
+  assert.equal(join.fields.effect,"wipeup");
+  console.log("✓ Add node and quick-add find a single card and select the requested effect");
   await page.goto(url("/play",saved));
   const app = page.frameLocator("#appframe");
   await app.locator("#app-inputs details.opt > summary").click();

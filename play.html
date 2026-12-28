@@ -30840,6 +30840,7 @@ window.NoodleApp = (function () {
     hint.hidden = !paired;
     if(paired) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
   }
+  const IMAGE_TRANSITIONS = [["particlemorph","Particle morph"],["inktransition","Ink transition"]];
   const VIDEO_TRANSITIONS = [["crossfade","Crossfade"],["wipeleft","Wipe left"],["wiperight","Wipe right"],["wipeup","Wipe up"],["wipedown","Wipe down"]];
   // A preview must use the same settings as Run. Wait for any missing wire
   // rather than accidentally showing a result for the disconnected value.
@@ -37869,7 +37870,7 @@ const PROMPT_CAPS = {
       { f:"effect", label:"Effect", kind:"select", options:VIDEO_TRANSITIONS, def:"crossfade" },
       { f:"duration", label:"Overlap (s)", kind:"number", min:0.1, max:10, step:"0.1", def:"1" }],
     transitionimage: [
-      { f:"effect", label:"Effect", kind:"select", options:[["particlemorph","Particle morph"],["inktransition","Ink transition"]], def:"particlemorph" },
+      { f:"effect", label:"Effect", kind:"select", options:IMAGE_TRANSITIONS, def:"particlemorph" },
       { f:"mode", label:"Action", kind:"select", options:[["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], def:"morph" },
       { f:"morphFit", label:"Picture fit", kind:"select", options:[["auto","Auto-fit both"],["original","Original"]], def:"original", needs:"image2" },
       { f:"word", label:"End word", kind:"text", def:"BLOOM", when:["mode","morph"] },

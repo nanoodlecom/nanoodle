@@ -81,6 +81,9 @@ vm.runInContext(runRules, ctx);
 const bundle =
   extractFn(SRC, "slicePresetValues") + "\n" +
   extractFn(SRC, "particleOptions") + "\n" +
+  SRC.match(/^const IMAGE_TRANSITIONS = \[.*\];$/m)[0] + "\n" +
+  SRC.match(/^const VIDEO_TRANSITIONS = \[.*\];$/m)[0] + "\n" +
+  extractFn(SRC, "transitionSearch") + "\n" +
   extractFn(SRC, "transitionFields") + "\n" +
   extractFn(SRC, "particleFields") + "\n" +
   extractFn(SRC, "spriteNumber") + "\n" +
@@ -281,7 +284,9 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
     style:{}, classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},
     set innerHTML(html){
       rows.length=0;
-      for(const m of html.matchAll(/data-type="([^"]+)"/g)) rows.push({dataset:{type:m[1]},hidden:false,click(){this.onclick();}});
+      for(const m of html.matchAll(/data-type="([^"]+)"/g)) rows.push({
+        dataset:{type:m[1]}, hidden:false, desc:{}, querySelector(s){return s===".d"?this.desc:null;}, click(){this.onclick();}
+      });
     },
     querySelector:s=>s==="input"?filter:rows.find(r=>!r.hidden),
     querySelectorAll:s=>s===".grp"?headers:s==="button.branch"?[]:rows,
@@ -308,6 +313,17 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   filter.value="vid";filter.oninput();
   const hits=rows.filter(r=>!r.hidden);
   passed(hits.length>0 && hits.every(r=>/video/i.test(ctx.__qa.NODE_TYPES[r.dataset.type].title+" "+ctx.__qa.NODE_TYPES[r.dataset.type].group)),"vid filters to video matches");
+  for(const [query, kind, effect, title] of [
+    ["Ink transition","transitionimage","inktransition","Ink transition"],
+    ["particlemorph","transitionimage","particlemorph","Particle morph"],
+    ["wipe right","transitionvideo","wiperight","Wipe right"],
+    ["wipe","transitionvideo",undefined,ctx.__qa.NODE_TYPES.transitionvideo.desc],
+    ["transition image","transitionimage",undefined,ctx.__qa.NODE_TYPES.transitionimage.desc]
+  ]){
+    filter.value=query; filter.oninput();
+    const row=rows.find(r=>r.dataset.type===kind);
+    passed(!row.hidden && row.dataset.effect===effect && row.desc.textContent===title,"quick-add shows the matching choice for "+query);
+  }
   passed(svg.innerHTML.includes('class="temp"'),"ghost wire exists while open");
   const r=pop.getBoundingClientRect();
   passed(r.right<=owner.left || r.left>=owner.right || r.top>=owner.bottom || r.bottom<=owner.top,"menu clears origin node");

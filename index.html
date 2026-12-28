@@ -7995,6 +7995,7 @@ function updateMorphActions(action, hint, paired){
   hint.hidden = !paired;
   if(paired) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
 }
+const IMAGE_TRANSITIONS = [["particlemorph","Particle morph"],["inktransition","Ink transition"]];
 const VIDEO_TRANSITIONS = [["crossfade","Crossfade"],["wipeleft","Wipe left"],["wiperight","Wipe right"],["wipeup","Wipe up"],["wipedown","Wipe down"]];
 // A preview must use the same settings as Run. Wait for any missing wire
 // rather than accidentally showing a result for the disconnected value.
@@ -11380,10 +11381,24 @@ async function loadFilmTools(){
 function particleOptions(){
   return [["fireflies","Fireflies"],["current","Silk current"],["stars","Star trails"],["aurora","Aurora lake"],["petals","Cherry blossoms"],["galaxy","Spiral galaxy"],["rain","Neon rain"]];
 }
+// Keep old effect names searchable in every language. A query such as
+// "wipe" finds the card. Only a single matching effect selects a preset.
+function transitionSearch(choices, query){
+  const key = s=>s.toLowerCase().replace(/[\s’'-]+/g,"");
+  const q = key(query);
+  if(!q || "transition".startsWith(q)) return null;
+  const matches = choices.filter(([id,label])=>[id,label,t(label)].some(name=>{
+    const text = key(name);
+    return text===q || (q.length>=3 && (text.startsWith(q) || name.toLowerCase().endsWith(" "+q)));
+  }));
+  if(matches.length!==1) return matches.length ? {} : null;
+  const [effect,label] = matches[0];
+  return {effect,label};
+}
 function transitionFields(n){
   const f = n.fields, ink = f.effect==="inktransition";
   return `
-    <div data-transition><label>Effect</label><select data-f="effect" aria-label="Effect">${optsHTML([["particlemorph","Particle morph"],["inktransition","Ink transition"]], f.effect||"particlemorph")}</select></div>
+    <div data-transition><label>Effect</label><select data-f="effect" aria-label="Effect">${optsHTML(IMAGE_TRANSITIONS, f.effect||"particlemorph")}</select></div>
     <div data-motion-preview>
       <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
       <div class="fhint" data-motion-hint role="status" data-no-i18n></div>
@@ -13036,7 +13051,7 @@ const NODE_TYPES = {
     inputs:[], outputs:[{name:"text",type:"text",label:"motion plan"}], preview:"text",
     body:(n)=>`
       ${modelFieldHTML(n)}
-      <div><label>Animation or effect</label><select data-f="target">${optsHTML([["animate2d","Animate 2D"],["particlemorph","Particle morph"],["inktransition","Ink transition"]], n.fields.target||"animate2d")}</select></div>
+      <div><label>Animation or effect</label><select data-f="target">${optsHTML([["animate2d","Animate 2D"],...IMAGE_TRANSITIONS], n.fields.target||"animate2d")}</select></div>
       <div><label>How should it move?</label><textarea data-f="prompt" placeholder="Orbit through fireflies and leave a short trail.">${esc(n.fields.prompt||"")}</textarea></div>
       <div><label>Starting plan (optional)</label><textarea data-f="plan" style="min-height:44px" placeholder='{"path":"drift","size":42}'>${esc(n.fields.plan && typeof n.fields.plan==="object" ? JSON.stringify(n.fields.plan) : n.fields.plan||"")}</textarea></div>
       <div class="fhint">Connect to Motion plan on Animate 2D or Transition image. Match the effect before running. Each edit uses one chat call.</div>`,
@@ -13076,8 +13091,9 @@ const NODE_TYPES = {
 
   transitionimage: {
     em:"🦋", title:"Transition image", desc:"Turn images into a video with Particle morph or Ink transition", group:"Video",
+    searchEffect:q=>transitionSearch(IMAGE_TRANSITIONS, q),
     fresh:{ morphFit:"auto" },
-    kw:"particle morph ink transition scatter gather disintegrate reveal logo text word butterfly image dissolve wipe paper liquid photos pictures local mp4 loop",
+    kw:"image transition particle morph ink transition scatter gather disintegrate reveal logo text word butterfly image dissolve wipe paper liquid photos pictures local mp4 loop",
     inputs:[{name:"image",type:"image",label:"Start image"},{name:"image2",type:"image",label:"End image"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
     body:n=>transitionFields(n),
@@ -13087,7 +13103,8 @@ const NODE_TYPES = {
 
   transitionvideo: {
     em:"🎞️", title:"Transition video", desc:"Blend two clips with a crossfade or a wipe", group:"Video",
-    kw:"cross fade crossfade dissolve wipe left right up down video overlap clips blend join transition local mp4",
+    searchEffect:q=>transitionSearch(VIDEO_TRANSITIONS, q),
+    kw:"video transition cross fade crossfade dissolve wipe left right up down video overlap clips blend join transition local mp4",
     inputs:[{name:"video",type:"video",label:"First clip"},{name:"video2",type:"video",label:"Second clip"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
     body:n=>`
@@ -18634,6 +18651,14 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     const nodes = [...pop.querySelectorAll("button[data-type]")], typeOf = row=> NODE_TYPES[row.dataset.type];
     const named = nodes.filter(row=>{
       const type = typeOf(row);
+      if(type.searchEffect){
+        const hit = type.searchEffect(query);
+        const directed = dir==="out" && originPort && byId(originPort.dataset.node)?.type==="motiondirector";
+        const choice = !directed && hit?.effect;
+        if(choice) row.dataset.effect = hit.effect; else delete row.dataset.effect;
+        row.querySelector(".d").textContent = t(choice ? hit.label : type.desc);
+        if(hit) return true;
+      }
       return [type.title,type.group,t(type.title),t(type.group||"")].some(label=>String(label||"").toLowerCase().includes(query));
     });
     const shown = named.length ? named : nodes.filter(row=>addMatchRank(typeOf(row), query)>=0);   // no such name: try the search words, as Add node does
@@ -18658,7 +18683,9 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     if(b.dataset.type) try{ window.__nextAction?.noteChoice?.("add:"+b.dataset.type, shownAdds(pop)); }catch(_){}
     const row = branches[b.dataset.branch];
     if(row){ closeQuickAdd(); insertBranch(row, {x:wx, y:wy}); return; }
-    quickSpawn(b.dataset.type, wx, wy, dir, type, originPort); closeQuickAdd();
+    const { effect } = b.dataset;
+    const preset = effect ? { ...NODE_TYPES[b.dataset.type].fresh, effect } : undefined;
+    quickSpawn(b.dataset.type, wx, wy, dir, type, originPort, preset); closeQuickAdd();
   });
   // show, then clamp to the viewport
   pop.classList.add("open");
@@ -24843,16 +24870,17 @@ function recentTypeMap(base){
     return order.length ? { order, byType } : base;
   }catch(_){ return base; }
 }
-function nodeRow(k,t,sug){
-  if(!sug) return `<button data-type="${k}"><span class="k" aria-hidden="true">${t.icon || t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(t.desc)}</div></span></button>`;
-  const why = sug.reason ? ` title="${esc(sug.reason)}"` : "";
-  return `<button class="suggested" data-type="${k}"${why}><span class="k" aria-hidden="true">${t.icon || t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(t.desc)}</div></span><span class="sug">suggested</span></button>`;
+function nodeRow(k,t,sug,choice){
+  const effect = choice?.effect ? ` data-effect="${esc(choice.effect)}"` : "";
+  const why = sug?.reason ? ` title="${esc(sug.reason)}"` : "";
+  return `<button${sug?' class="suggested"':""} data-type="${k}"${effect}${why}><span class="k" aria-hidden="true">${t.icon || t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(choice?.label || t.desc)}</div></span>${sug?'<span class="sug">suggested</span>':""}</button>`;
 }
 // Rank a query hit: title-prefix(0) beats title-substring(1) beats desc/keyword-substring(2); -1 = no match.
 function addMatchRank(t, q){
   const title = t.title.toLowerCase();
   if(title.startsWith(q)) return 0;
   if(title.includes(q)) return 1;
+  if(t.searchEffect?.(q)) return 1;
   if((t.desc+" "+(t.kw||"")).toLowerCase().includes(q)) return 2;
   // In a non-English UI the list shows translated titles/descs (translateTree), so users search
   // for what they SEE ("imagen"/"画像"). Match those too, mirroring the tiers above; i18nLookup
@@ -24951,7 +24979,7 @@ function renderAddList(q){
       }
     }
     const sugFor = (k)=> (recipeType && k===recipeType && map && map.byType[k]) ? map.byType[k] : ((lift && lift.type===k) ? lift : (map&&map.byType[k]));
-    html = hits.length ? hits.map(([k,t])=>nodeRow(k,t,sugFor(k))).join("")
+    html = hits.length ? hits.map(([k,t])=>nodeRow(k,t,sugFor(k),t.searchEffect?.(q))).join("")
                        : `<div class="nomatch">${esc(t("no nodes match “{q}”")).replace("{q}", ()=>esc(q))}</div>`;
   }
   list.innerHTML = html;
@@ -24987,7 +25015,7 @@ function buildAddMenu(){
     if(b.dataset.type) try{ window.__nextAction?.noteChoice?.("add:"+b.dataset.type, shownAdds($("addlist"))); }catch(_){}
     const row = addBranches[b.dataset.branch];
     pop.classList.remove("open");
-    if(row) insertBranch(row); else spawnCenter(b.dataset.type);
+    if(row) insertBranch(row); else spawnCenter(b.dataset.type, b.dataset.effect);
   });
 }
 let spawnN = 0;
@@ -25101,7 +25129,7 @@ function spawnFirstSeat(){
   if(typeof geoOn!=="function" || !geoOn() || !firstNodeSeatFn) return null;
   return firstNodeSeatFn({ viewW:editor.clientWidth, viewH:editor.clientHeight, panX, panY, scale, nodeW:210, nodeH:120 });
 }
-function spawnCenter(type){
+function spawnCenter(type, effect){
   // One menu choice includes placement and its unambiguous automatic wire.
   // Claim before muting: addNode skips the claim while undo is muted, and this
   // click is what a blank first paint must not lose to the starter still loading.
@@ -25116,7 +25144,8 @@ function spawnCenter(type){
     const cy = placeAnchor ? placeAnchor.y : seat ? seat.y : (editor.clientHeight/2 - panY)/scale - 60  + (spawnN%5)*step;
     spawnN++;
     dismissHint();
-    const n = addNode(type, Math.round(cx), Math.round(cy));
+    const fields = effect ? { ...NODE_TYPES[type].fresh, effect } : undefined;
+    const n = addNode(type, Math.round(cx), Math.round(cy), fields);
     separateOnAdd(n);
     rememberAdd(type);
     select(n);
