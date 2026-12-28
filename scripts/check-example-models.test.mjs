@@ -306,9 +306,9 @@ test('archived downloads retain their original settings independently of current
   assert.equal(avatar.resolution, '480p');
 });
 
-test('all four contenders and both edits are checked independently, with no extra animation', () => {
+test('all four hosted poster models and both gallery edits are checked independently, with no extra animation', () => {
   const pins = reviewedPins();
-  const arena = 'image-model-arena', looks = 'same-shot-three-looks';
+  const arena = 'MCP image-model-arena.json', looks = 'same-shot-three-looks';
   const position = (slug, node) => pins.find(p => p.slug === slug && p.node === node);
   position(arena, 'n6').id = position(arena, 'n3').id;
   position(looks, 'n4').fields.size = '1:1';
@@ -317,7 +317,7 @@ test('all four contenders and both edits are checked independently, with no extr
   assert.equal(issues.length, 4);
   const reason = (slug, node) => issues.find(p => p.slug === slug && p.node === node).reason;
   assert.match(reason(arena, 'n5'), /node missing/);
-  assert.match(reason(arena, 'n6'), /expected model recraft\//);
+  assert.match(reason(arena, 'n6'), /expected model recraft-v4/);
   assert.match(reason(looks, 'n4'), /expected size 3:4/);
   assert.match(reason(looks, 'n5'), /unexpected model node/);
 });

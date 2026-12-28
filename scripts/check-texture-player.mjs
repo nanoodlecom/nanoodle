@@ -41,12 +41,13 @@ const red = { v: 1, a: 50, b: -1, mix: 0.5, seed: 1, size: 256 };
 { // every version of the recipe that the editor can read, drawn the same way
   const block = editorSource.slice(editorSource.indexOf("\nconst textureCanvas"), editorSource.indexOf("\n// A shared or imported workflow carries the recipe"));
   const editor = vm.runInNewContext(block + ";({ textureRecipe, drawTexture })", { document: { createElement: canvas }, window: {}, navigator: {} });
-  for (const recipe of [red, { ...red, b: 906 }, { v: 2, a: 50, b: 906, pattern: 0.2, surface: 0.9, wear: 2, seed: 3, size: 512 }]) {
+  for (const recipe of [red, { ...red, b: 906 }, { v: 2, a: 50, b: 906, pattern: 0.2, surface: 0.9, wear: 2, seed: 3, size: 512 }, { v: 3, a: 491, b: 520, pattern: 0.2, surface: 0.9, wear: 2, seed: 3, size: 256 }]) {
     const read = editor.textureRecipe(recipe), from = rendered.length, picture = await recipePicture({ ...recipe, seed: 9 });
     ok(!!read === !!picture, "the editor and the player read the same recipes: " + JSON.stringify(recipe));
     if (!read) continue;
     await editor.drawTexture(module, read); await drawTexture(module, read);
     ok(JSON.stringify(rendered[from + 1]) === JSON.stringify(rendered[from + 2]), "and ask for the same picture: " + JSON.stringify(recipe));
+    ok((rendered[from + 1].net ?? 1) === (recipe.v === 3 ? 2 : 1), "drawn by the network it was made with: " + JSON.stringify(rendered[from + 1]));
   }
 }
 

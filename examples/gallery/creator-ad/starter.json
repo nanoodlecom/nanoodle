@@ -1,0 +1,106 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Make a product video from one photo\n\nAnimate a portrait of a consenting speaker holding your product. Use a synthetic voice to read your approved script.\n\nCheck every word, the product and the hand holding it. Label the clip as AI-generated when sharing.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "photo",
+      "type": "upload",
+      "name": "Product portrait",
+      "x": 40,
+      "y": 370,
+      "w": 320,
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "id": "script",
+      "type": "text",
+      "name": "Approved script",
+      "x": 40,
+      "y": 805,
+      "w": 320,
+      "fields": {
+        "text": "Here’s a closer look at our canvas bag. Which color would you choose for the handles?"
+      },
+      "sizes": {
+        "text": 92
+      }
+    },
+    {
+      "id": "voice",
+      "type": "tts",
+      "name": "Read the script",
+      "x": 450,
+      "y": 650,
+      "w": 320,
+      "fields": {
+        "model": "Minimax-Speech-2.8-HD",
+        "voice": "Lively_Girl",
+        "response_format": "mp3"
+      }
+    },
+    {
+      "id": "ad",
+      "type": "lipsync",
+      "name": "Product video",
+      "x": 860,
+      "y": 320,
+      "w": 320,
+      "fields": {
+        "model": "longcat-avatar-1.5",
+        "resolution": "480p",
+        "prompt": "Speak naturally to the camera with small head movements. Keep the mouth clear and the product steady in the same hand. Preserve the product shape, markings and background. Fixed camera, one continuous shot, no added text."
+      },
+      "sizes": {
+        "prompt": 160
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "script",
+        "port": "text"
+      },
+      "to": {
+        "node": "voice",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "photo",
+        "port": "image"
+      },
+      "to": {
+        "node": "ad",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "voice",
+        "port": "audio"
+      },
+      "to": {
+        "node": "ad",
+        "port": "audio"
+      }
+    }
+  ]
+}

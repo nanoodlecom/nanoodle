@@ -1,0 +1,199 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Design a bilingual poster\n\nUse approved Chinese and English wording for the event name, date, time and venue.\n\nCompare all six lines with your approved copy before printing. Check every character, number and punctuation mark.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "event",
+      "type": "text",
+      "name": "Event name",
+      "x": 40,
+      "y": 365,
+      "w": 320,
+      "fields": {
+        "text": "春日书市\nSpring Book Fair"
+      },
+      "sizes": {
+        "text": 74
+      }
+    },
+    {
+      "id": "when",
+      "type": "text",
+      "name": "Date and time",
+      "x": 40,
+      "y": 615,
+      "w": 320,
+      "fields": {
+        "text": "5月16日 10:00–16:00\n16 May 10:00–16:00"
+      },
+      "sizes": {
+        "text": 74
+      }
+    },
+    {
+      "id": "venue",
+      "type": "text",
+      "name": "Venue",
+      "x": 40,
+      "y": 865,
+      "w": 320,
+      "fields": {
+        "text": "河畔图书馆\nRiverside Library"
+      },
+      "sizes": {
+        "text": 74
+      }
+    },
+    {
+      "id": "details",
+      "type": "join",
+      "name": "Name and schedule",
+      "x": 430,
+      "y": 480,
+      "w": 320,
+      "fields": {
+        "sep": "\n"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "join",
+      "name": "Add the venue",
+      "x": 820,
+      "y": 640,
+      "w": 320,
+      "fields": {
+        "sep": "\n"
+      }
+    },
+    {
+      "id": "design",
+      "type": "text",
+      "name": "Poster layout",
+      "x": 820,
+      "y": 75,
+      "w": 320,
+      "fields": {
+        "text": "Vertical event poster on warm cream paper. Use bold navy lettering, a vermilion border and one small wordless illustration inspired by the event. Print only the six lines below, exactly once, in order. Set the name pair large at the top, the date and time pair in the middle and the venue pair at the bottom. Preserve line breaks, spelling, numbers and punctuation. No extra text, translations or logos."
+      },
+      "sizes": {
+        "text": 212
+      }
+    },
+    {
+      "id": "assemble",
+      "type": "join",
+      "name": "Layout and approved copy",
+      "x": 1210,
+      "y": 390,
+      "w": 320,
+      "fields": {
+        "sep": "\n\n"
+      }
+    },
+    {
+      "id": "poster",
+      "type": "image",
+      "name": "Event poster",
+      "x": 1600,
+      "y": 250,
+      "w": 320,
+      "fields": {
+        "model": "moss-image",
+        "size": "1024x1536",
+        "variations": "1",
+        "negativePrompt": "misspelled words, extra text, watermark, blurry letters"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "event",
+        "port": "text"
+      },
+      "to": {
+        "node": "details",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "when",
+        "port": "text"
+      },
+      "to": {
+        "node": "details",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "details",
+        "port": "text"
+      },
+      "to": {
+        "node": "lines",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "venue",
+        "port": "text"
+      },
+      "to": {
+        "node": "lines",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "design",
+        "port": "text"
+      },
+      "to": {
+        "node": "assemble",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "lines",
+        "port": "text"
+      },
+      "to": {
+        "node": "assemble",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "assemble",
+        "port": "text"
+      },
+      "to": {
+        "node": "poster",
+        "port": "prompt"
+      }
+    }
+  ]
+}

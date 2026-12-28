@@ -43,7 +43,7 @@ const entries = samples.map(({slug, workflow}) => ({
 }));
 const rebuilt = buildRecipes(entries);
 assert(rebuilt.exampleCount === samples.length, "each current sample supplies one recipe");
-for (const slug of ["creator-ad", "composer-watches-your-film", "character-sprites", "photo-to-video"]) {
+for (const slug of ["creator-ad", "idea-to-playable-game", "character-sprites", "photo-to-video"]) {
   assert(rebuilt.recipes.some((r) => r.slug === slug), `missing ${slug}`);
 }
 
@@ -80,10 +80,13 @@ function partialRecipes(sketch) {
 {
   const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
   const rec = partialRecipes(sketch);
-  const score = rec.find((r) => r.slug === "composer-watches-your-film");
+  const game = rec.find((r) => r.slug === "idea-to-playable-game");
+  const board = rec.find((r) => r.slug === "storyboard-relay");
   const sprites = rec.find((r) => r.slug === "character-sprites");
-  assert(score?.remaining.filter(t => t === "music").length === 2 && score.remaining.at(-1) === "soundtrack",
-    "both music choices and the final mix survive a partial match");
+  assert(game?.remaining.join(",") === "music,game" && game.actions.join(",") === "add:music,add:game",
+    "the game still needs its music and the playable build");
+  assert(board?.remaining.filter(t => t === "edit").length === 2 && board.remaining.at(-1) === "resize",
+    "the storyboard keeps both edits and its final resize");
   assert(sprites && (sprites.actions.includes("add:image") || sprites.actions.includes("add:resize") || sprites.actions.includes("add:edit")), "sprites partial");
 }
 

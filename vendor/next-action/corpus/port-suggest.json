@@ -1,50 +1,44 @@
 {
   "schemaVersion": 1,
   "source": "examples-gallery",
-  "graphCount": 32,
-  "edgeCount": 209,
+  "graphCount": 24,
+  "edgeCount": 145,
   "typeToType": {
-    "text→image": 23,
-    "image→ivideo": 5,
-    "text→ivideo": 7,
-    "ivideo→vedit": 3,
+    "text→image": 12,
+    "image→ivideo": 4,
+    "text→ivideo": 5,
+    "ivideo→vedit": 2,
     "text→vedit": 1,
-    "text→llm": 9,
+    "text→llm": 7,
     "llm→image": 2,
-    "text→edit": 10,
-    "image→edit": 14,
-    "edit→ivideo": 4,
+    "text→edit": 7,
+    "image→edit": 9,
+    "edit→ivideo": 2,
     "build3d→game": 2,
-    "edit→edit": 6,
     "image→resize": 3,
-    "text→tvideo": 4,
-    "tvideo→vframes": 1,
-    "vframes→llm": 10,
-    "llm→music": 2,
-    "tvideo→soundtrack": 2,
-    "music→soundtrack": 2,
-    "text→music": 1,
     "llm→tts": 1,
     "edit→lipsync": 1,
     "tts→lipsync": 1,
     "text→lipsync": 1,
-    "upload→vision": 6,
-    "upload→edit": 14,
-    "edit→vision": 2,
-    "text→join": 14,
-    "vision→join": 4,
+    "upload→vision": 5,
+    "upload→edit": 13,
+    "edit→vision": 1,
+    "text→join": 12,
+    "vision→join": 2,
     "join→join": 6,
-    "join→llm": 5,
+    "join→llm": 4,
     "llm→join": 4,
     "join→image": 1,
     "image→model3d": 1,
+    "llm→music": 1,
     "text→game": 1,
     "music→game": 1,
     "upload→model3d": 2,
     "model3d→model3d": 1,
     "vision→llm": 4,
-    "join→edit": 6,
+    "join→edit": 5,
     "join→tts": 1,
+    "edit→edit": 4,
     "upload→llm": 1,
     "edit→llm": 3,
     "llm→llm": 1,
@@ -54,74 +48,52 @@
     "slice-3d→sprite-stack-render": 1,
     "llm→edit": 2,
     "image→llm": 2,
-    "edit→resize": 2,
-    "image→vedit": 1,
-    "upload→lipsync": 1,
-    "text→tts": 1,
-    "tts→trim": 1,
-    "trim→lipsync": 1
+    "edit→resize": 2
   },
   "portPair": {
-    "text.text→image.prompt": 23,
-    "image.image→ivideo.image": 5,
-    "text.text→ivideo.prompt": 7,
-    "ivideo.video→vedit.video": 3,
+    "text.text→image.prompt": 12,
+    "image.image→ivideo.image": 4,
+    "text.text→ivideo.prompt": 5,
+    "ivideo.video→vedit.video": 2,
     "text.text→vedit.prompt": 1,
-    "text.text→llm.prompt": 9,
+    "text.text→llm.prompt": 7,
     "llm.text→image.prompt": 2,
-    "text.text→edit.prompt": 10,
-    "image.image→edit.image": 9,
-    "edit.image→ivideo.image": 2,
+    "text.text→edit.prompt": 7,
+    "image.image→edit.image": 7,
+    "edit.image→ivideo.image": 1,
     "build3d.model→game.mesh": 1,
     "build3d.model→game.mesh2": 1,
-    "edit.image→edit.image": 6,
-    "edit.image→ivideo.endframe": 2,
     "image.image→resize.image": 3,
-    "text.text→tvideo.prompt": 4,
-    "tvideo.video→vframes.video": 1,
-    "vframes.frame1→llm.img1": 1,
-    "vframes.frame2→llm.img2": 1,
-    "vframes.frame3→llm.img3": 1,
-    "vframes.frame4→llm.img4": 1,
-    "vframes.frame5→llm.img5": 1,
-    "vframes.frame6→llm.img6": 1,
-    "vframes.frame7→llm.img7": 1,
-    "vframes.frame8→llm.img8": 1,
-    "vframes.frame9→llm.img9": 1,
-    "vframes.frame10→llm.img10": 1,
-    "llm.text→music.prompt": 2,
-    "tvideo.video→soundtrack.video": 2,
-    "music.audio→soundtrack.audio": 2,
-    "text.text→music.prompt": 1,
-    "image.image→edit.image2": 3,
+    "image.image→edit.image2": 2,
     "llm.text→tts.prompt": 1,
     "edit.image→lipsync.image": 1,
     "tts.audio→lipsync.audio": 1,
     "text.text→lipsync.prompt": 1,
-    "upload.image→vision.image": 6,
-    "upload.image→edit.image": 8,
+    "edit.image→ivideo.endframe": 1,
+    "upload.image→vision.image": 5,
+    "upload.image→edit.image": 7,
     "upload.image→edit.image2": 3,
     "upload.image→edit.image3": 2,
     "upload.image→edit.image4": 1,
-    "edit.image→vision.image": 2,
-    "text.text→join.a": 6,
-    "vision.text→join.b": 3,
+    "edit.image→vision.image": 1,
+    "text.text→join.a": 5,
+    "vision.text→join.b": 2,
     "join.text→join.a": 6,
-    "join.text→llm.prompt": 5,
+    "join.text→llm.prompt": 4,
     "llm.text→join.a": 1,
-    "text.text→join.b": 8,
+    "text.text→join.b": 7,
     "join.text→image.prompt": 1,
     "image.image→model3d.image": 1,
+    "llm.text→music.prompt": 1,
     "text.text→game.prompt": 1,
     "music.audio→game.audio": 1,
     "upload.image→model3d.image": 2,
     "model3d.model→model3d.model": 1,
     "vision.text→llm.prompt": 4,
-    "image.image→edit.image3": 1,
-    "image.image→edit.image4": 1,
-    "join.text→edit.prompt": 6,
+    "join.text→edit.prompt": 5,
     "llm.text→join.b": 3,
     "join.text→tts.prompt": 1,
+    "edit.image→edit.image": 4,
     "upload.image→llm.img1": 1,
     "edit.image→llm.img2": 3,
     "llm.text→llm.prompt": 1,
@@ -132,59 +104,47 @@
     "slice-3d.sheet→sprite-stack-render.sheet": 1,
     "llm.text→edit.prompt": 2,
     "image.image→llm.img1": 2,
-    "edit.image→resize.image": 2,
-    "vision.text→join.a": 1,
-    "image.image→vedit.image": 1,
-    "upload.image→lipsync.image": 1,
-    "text.text→tts.prompt": 1,
-    "tts.audio→trim.audio": 1,
-    "trim.audio→lipsync.audio": 1
+    "edit.image→resize.image": 2
   },
   "topTargets": {
     "text|text": {
-      "image|prompt": 23,
-      "ivideo|prompt": 7,
+      "image|prompt": 12,
+      "ivideo|prompt": 5,
       "vedit|prompt": 1,
-      "llm|prompt": 9,
-      "edit|prompt": 10,
-      "tvideo|prompt": 4,
-      "music|prompt": 1,
+      "llm|prompt": 7,
+      "edit|prompt": 7,
       "lipsync|prompt": 1,
-      "join|a": 6,
-      "join|b": 8,
-      "game|prompt": 1,
-      "tts|prompt": 1
+      "join|a": 5,
+      "join|b": 7,
+      "game|prompt": 1
     },
     "image|image": {
-      "ivideo|image": 5,
-      "edit|image": 9,
+      "ivideo|image": 4,
+      "edit|image": 7,
       "resize|image": 3,
-      "edit|image2": 3,
+      "edit|image2": 2,
       "model3d|image": 1,
-      "edit|image3": 1,
-      "edit|image4": 1,
       "composite|image": 1,
-      "llm|img1": 2,
-      "vedit|image": 1
+      "llm|img1": 2
     },
     "ivideo|video": {
-      "vedit|video": 3
+      "vedit|video": 2
     },
     "llm|text": {
       "image|prompt": 2,
-      "music|prompt": 2,
       "tts|prompt": 1,
       "join|a": 1,
+      "music|prompt": 1,
       "join|b": 3,
       "llm|prompt": 1,
       "edit|prompt": 2
     },
     "edit|image": {
-      "ivideo|image": 2,
-      "edit|image": 6,
-      "ivideo|endframe": 2,
+      "ivideo|image": 1,
       "lipsync|image": 1,
-      "vision|image": 2,
+      "ivideo|endframe": 1,
+      "vision|image": 1,
+      "edit|image": 4,
       "llm|img2": 3,
       "composite|image2": 1,
       "composite|image3": 1,
@@ -194,69 +154,31 @@
       "game|mesh": 1,
       "game|mesh2": 1
     },
-    "tvideo|video": {
-      "vframes|video": 1,
-      "soundtrack|video": 2
-    },
-    "vframes|frame1": {
-      "llm|img1": 1
-    },
-    "vframes|frame2": {
-      "llm|img2": 1
-    },
-    "vframes|frame3": {
-      "llm|img3": 1
-    },
-    "vframes|frame4": {
-      "llm|img4": 1
-    },
-    "vframes|frame5": {
-      "llm|img5": 1
-    },
-    "vframes|frame6": {
-      "llm|img6": 1
-    },
-    "vframes|frame7": {
-      "llm|img7": 1
-    },
-    "vframes|frame8": {
-      "llm|img8": 1
-    },
-    "vframes|frame9": {
-      "llm|img9": 1
-    },
-    "vframes|frame10": {
-      "llm|img10": 1
-    },
-    "music|audio": {
-      "soundtrack|audio": 2,
-      "game|audio": 1
-    },
     "tts|audio": {
-      "lipsync|audio": 1,
-      "trim|audio": 1
+      "lipsync|audio": 1
     },
     "upload|image": {
-      "vision|image": 6,
-      "edit|image": 8,
+      "vision|image": 5,
+      "edit|image": 7,
       "edit|image2": 3,
       "edit|image3": 2,
       "edit|image4": 1,
       "model3d|image": 2,
-      "llm|img1": 1,
-      "lipsync|image": 1
+      "llm|img1": 1
     },
     "vision|text": {
-      "join|b": 3,
-      "llm|prompt": 4,
-      "join|a": 1
+      "join|b": 2,
+      "llm|prompt": 4
     },
     "join|text": {
       "join|a": 6,
-      "llm|prompt": 5,
+      "llm|prompt": 4,
       "image|prompt": 1,
-      "edit|prompt": 6,
+      "edit|prompt": 5,
       "tts|prompt": 1
+    },
+    "music|audio": {
+      "game|audio": 1
     },
     "model3d|model": {
       "model3d|model": 1
@@ -266,9 +188,6 @@
     },
     "slice-3d|sheet": {
       "sprite-stack-render|sheet": 1
-    },
-    "trim|audio": {
-      "lipsync|audio": 1
     }
   },
   "portCatalog": {
@@ -298,7 +217,6 @@
     },
     "vedit": {
       "inputs": [
-        "image",
         "prompt",
         "video"
       ],
@@ -307,15 +225,7 @@
     "llm": {
       "inputs": [
         "img1",
-        "img10",
         "img2",
-        "img3",
-        "img4",
-        "img5",
-        "img6",
-        "img7",
-        "img8",
-        "img9",
         "prompt"
       ],
       "outputs": [
@@ -352,46 +262,6 @@
     "resize": {
       "inputs": [
         "image"
-      ],
-      "outputs": []
-    },
-    "tvideo": {
-      "inputs": [
-        "prompt"
-      ],
-      "outputs": [
-        "video"
-      ]
-    },
-    "vframes": {
-      "inputs": [
-        "video"
-      ],
-      "outputs": [
-        "frame1",
-        "frame10",
-        "frame2",
-        "frame3",
-        "frame4",
-        "frame5",
-        "frame6",
-        "frame7",
-        "frame8",
-        "frame9"
-      ]
-    },
-    "music": {
-      "inputs": [
-        "prompt"
-      ],
-      "outputs": [
-        "audio"
-      ]
-    },
-    "soundtrack": {
-      "inputs": [
-        "audio",
-        "video"
       ],
       "outputs": []
     },
@@ -443,6 +313,14 @@
         "model"
       ]
     },
+    "music": {
+      "inputs": [
+        "prompt"
+      ],
+      "outputs": [
+        "audio"
+      ]
+    },
     "composite": {
       "inputs": [
         "image",
@@ -470,14 +348,6 @@
         "sheet"
       ],
       "outputs": []
-    },
-    "trim": {
-      "inputs": [
-        "audio"
-      ],
-      "outputs": [
-        "audio"
-      ]
     }
   }
 }

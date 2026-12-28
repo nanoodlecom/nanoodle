@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Animate one detail in a photo\n\nTurn a landscape photo and a short motion brief into a three-second clip.\n\nCompare the edges with your photo for cropping. Check that only the chosen detail moves.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "photo",
+      "type": "upload",
+      "name": "Your photo",
+      "x": 405,
+      "y": 40,
+      "w": 270,
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "id": "n8",
+      "type": "text",
+      "name": "Motion brief",
+      "x": 40,
+      "y": 495,
+      "w": 320,
+      "fields": {
+        "text": "A light breeze gently moves the leaves nearest the camera. Keep everything else still. One continuous shot with a fixed camera."
+      },
+      "sizes": {
+        "text": 124
+      }
+    },
+    {
+      "id": "n3",
+      "type": "ivideo",
+      "x": 775,
+      "y": 215,
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "3",
+        "modelOpts": {},
+        "loras": []
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Animated photo",
+      "w": 320
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "photo",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n8",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    }
+  ]
+}

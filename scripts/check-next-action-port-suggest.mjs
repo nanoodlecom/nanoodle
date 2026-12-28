@@ -133,13 +133,12 @@ assert(!tables.weightsUrl, "port corpus must not carry a weightsUrl");
 }
 
 {
-  // Weak-edge fixture: tts.audio→trim.audio is the gallery's remaining
-  // single-occurrence edge (text→tts.prompt reached two with talking-photo).
+  assert(pairCount(tables, "tts", "audio", "lipsync", "audio") === 1, "test a real single-occurrence edge");
   const weak = rankDropTypes(tables, {
     dir: "out",
     srcType: "tts",
     srcPort: "audio",
-    candidates: [{ type: "trim", ports: [{ name: "audio" }] }],
+    candidates: [{ type: "lipsync", ports: [{ name: "audio" }] }],
   });
   assert(weak === null, "a single gallery edge is not confident enough to rank");
 }

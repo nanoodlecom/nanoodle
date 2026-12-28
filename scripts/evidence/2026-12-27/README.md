@@ -1,8 +1,10 @@
 # Gallery review · 27 December 2026
 
+This report records the [first review at 55f8f665](https://github.com/nanoodlecom/nanoodle/tree/55f8f66539c935cea82a7a81c70a38cd3d752171/scripts/evidence/2026-12-27). Use that checkout for the replay below. A [second review of practical utility](utility/README.md) narrowed the gallery from 32 to 24.
+
 We kept **32 of 44** saved examples. Each one scored at least 3 out of 4 for fun or usefulness. Start with [the robot jump](https://nanoodle.com/examples/gallery/#blockout-to-shot) to see what a rough pose can control, [Millguard](https://nanoodle.com/examples/gallery/#build-a-3d-game) to play a game, or [the pixel fox](https://nanoodle.com/examples/gallery/#slice-3d) for a free edit.
 
-[Explore the 32 current examples](https://nanoodle.com/examples/gallery/ranking/) · [Download all 44 reviews as CSV](ranking.csv) · [See both sets of ratings](ratings.json)
+[Explore the current examples](https://nanoodle.com/examples/gallery/ranking/?sort=utility&order=desc) · [Download all 44 reviews as CSV](ranking.csv) · [See both sets of ratings](ratings.json)
 
 ## What we removed
 

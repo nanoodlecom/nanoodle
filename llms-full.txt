@@ -516,10 +516,10 @@ in a row, add `--set frames.stride=1`.
 
 #### Use the selected video settings
 
-Each video model has its own names for length, resolution and frame rate. Save
-[NanoGPT’s list](https://nano-gpt.com/api/v1/video-models) as `video-models.json` and
-pass it along. Without it the resolution and the frame rate are left out, and the provider
-may use a more expensive one. Inspecting is free, running is not.
+Each video model has its own names for length, resolution and frame rate. A run that has
+to know them asks NanoGPT for its public list first, which is free. To see before the run
+what is sent, or to ask for nothing, save [the list](https://nano-gpt.com/api/v1/video-models)
+as `video-models.json` and pass it along. Inspecting is free, running is not.
 
 ```sh
 npx nanoodle inspect film.json --catalog video-models.json
@@ -569,13 +569,14 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
 | local 3D rendering | slice-3d, sprite-stack-render, render3d |
 | local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶ |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, motiondirector (changes the plan of a movement) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
 code, also on a picture), **depthshift** (a picture with a depth map into a moving video),
-**lettering** (words cut from cloth or any picture) and **vlettering** (words that move, alone
-or over a clip) are local too. They need no key.
+**lettering** (words cut from cloth or any picture), **vlettering** (words that move, alone
+or over a clip), **particles** (a loop of moving lights) and **animate2d** (a picture or a sprite
+sheet that moves along a path) are local too. They need no key.
 
 **compare** answers yes or no without a model: is the number in a text high enough, or is a
 word in it. Wire its `yes` or `no` into `runIf`, a port of almost every step, and that step
@@ -700,6 +701,29 @@ npx nanoodle run sign.json --set sign.finish=neon --set sign.duration=3 --out ./
 
 Glowing letters take their time to draw: this film about a minute. An empty line starts a new page,
 and `[0:12]` before a line shows it at that moment. `x` and `y` work here too. [All settings](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#video-lettering).
+
+#### Move a picture
+
+`animate2d` moves a cutout along a path and gives a silent film without a model. Save this as `swim.json`:
+
+```json
+{
+  "nodes": [
+    { "id": "pic", "type": "upload", "name": "Cutout", "fields": {} },
+    { "id": "film", "type": "animate2d", "fields": { "path": "figure8", "backdrop": "sea" } }
+  ],
+  "links": [{ "id": "1", "from": { "node": "pic", "port": "image" }, "to": { "node": "film", "port": "image" } }]
+}
+```
+
+```sh
+npx nanoodle run swim.json --input Cutout=@fish.png --set film.duration=3 --out ./swim
+```
+
+It needs Chromium and FFmpeg. An `llm` can write the path: wire its text to `plan`. `draw2d` can draw the
+character: wire its `sheet` to `image` and its `layout` to `layout`. `particles` makes the lights alone,
+such as `"effect": "aurora"`, and `animate2d` puts them behind the picture.
+[All settings and the plan](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#particle-backdrops-and-animate-2d).
 
 #### Make a sprite animation
 
@@ -919,12 +943,12 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 | runs | node types |
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, endpoint (POST to a URL in the graph; no NanoGPT key) |
-| local media† | resize, vframes, combine, soundtrack, trim, trimvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo, model3d‡, vedit, lipsync, music, remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶ |
+| local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶ |
 
-These are the steps that the editor had on 2026-12-25. Newer ones, such as Overlay video,
-are not in this version yet. One more step is not in the editor: **depthshift** makes
-a moving video out of a picture and its depth map. It is local and needs FFmpeg.
+These are all steps of the editor but its three newest, Particle backdrop, Animate 2D
+and Motion director, which are not in this version. One more step is not in the editor: **depthshift**
+makes a moving video out of a picture and its depth map. It is local and needs FFmpeg.
 [Every step with its ports, fields and needs](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-format.md#node-types-and-ports).
 
 - † **FFmpeg:** these steps need `ffmpeg` and `ffprobe` on your `PATH`. Without them only `resize`,
@@ -937,8 +961,8 @@ a moving video out of a picture and its depth map. It is local and needs FFmpeg.
   word in it. Wire its `yes` or `no` into `runIf`, a port of almost every step, and that step
   [only runs](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#run-only-if)
   for that answer.
-- \* **inpaint:** white in the mask is painted, black is kept. A cutout, a picture without its
-  background, is painted over in its shape.
+- \* **inpaint:** white in the mask is painted, black is kept, whatever the model expects. A
+  cutout, a picture without its background, is painted over in its shape.
 - **decide:** picks a picture, chooses a label, scores, or answers yes or no. With
   pictures it needs FFmpeg.
 - ‡ **model3d:** turns pictures or a prompt into a 3D file, or works on a file you have.
@@ -1048,7 +1072,9 @@ when it runs. That needs Chromium too.
 
 `lettering` sews words onto cloth. Wire a picture to `material` or `background` to make the
 letters or the ground from it. `"backing": "transparent"` gives the words alone, as a PNG, and
-`"shape": "background"` a picture in the shape of the wired background. Save this as `sign.json`:
+`"shape": "background"` a picture in the shape of the wired background. `x` and `y` put the
+middle of the words somewhere else, in percent of the picture: `"x": 30, "y": 80` is left of the
+middle and low. Save this as `sign.json`:
 
 ```json
 {
@@ -1070,7 +1096,7 @@ nanoodle-py run sign.json --set sign.finish=neon --set sign.duration=3 --out ./s
 ```
 
 Glowing letters take their time to draw: this film about a minute. An empty line starts a new
-page, and `[0:12]` before a line shows it at that moment.
+page, and `[0:12]` before a line shows it at that moment. `x` and `y` work here too.
 [All settings](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#video-lettering).
 
 #### Make a sprite animation

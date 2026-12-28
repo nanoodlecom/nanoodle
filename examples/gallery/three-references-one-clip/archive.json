@@ -1,8 +1,8 @@
 {
   "reason": "The camera crops the hedgehog just as it lifts the lantern. The stream has already left the frame before the glow can reach it.",
   "tryNext": {
-    "slug": "mix-the-references",
-    "label": "Find the three coat toggles in a paper fox scene built from four references"
+    "slug": "edit-with-references",
+    "label": "Dress a portrait with your own references"
   },
   "card": {
     "em": "🧩",

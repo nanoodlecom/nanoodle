@@ -1,0 +1,98 @@
+{
+  "restore-the-photo": [
+    "remove photo scratches",
+    "Can you fix the marks on this old portrait?"
+  ],
+  "slice-3d": [
+    "pixel walk cycle",
+    "I want my 3D fox running in pixel art"
+  ],
+  "photo-to-editable-layers": [
+    "extract PNG layers",
+    "Let me move each object in this picture separately"
+  ],
+  "mesh-diet": [
+    "reduce polygon count",
+    "I need fewer triangles on my textured model"
+  ],
+  "photo-to-game-ready-mesh": [
+    "photo to GLB",
+    "Can I get a 3D prop from one picture?"
+  ],
+  "one-photo-whole-campaign": [
+    "product campaign graphics",
+    "I need my sale in three different ad sizes"
+  ],
+  "edit-with-references": [
+    "portrait outfit swap",
+    "Put this jacket and these glasses on my portrait"
+  ],
+  "storyboard-relay": [
+    "storyboard continuity check",
+    "Keep the same details in the next shot"
+  ],
+  "tiny-world-film": [
+    "diorama sound effects",
+    "Bring a tiny village to life with matching sounds"
+  ],
+  "character-sprites": [
+    "cutout animation sprites",
+    "Split my character into pieces so I can animate"
+  ],
+  "photo-to-video": [
+    "model railway video",
+    "Film the little train crossing without moving the camera"
+  ],
+  "idea-to-3d-model": [
+    "text to 3D",
+    "Can I describe a chair and download the model?"
+  ],
+  "blockout-to-shot": [
+    "robot jump animation",
+    "Show a little robot leaping between two rooftops"
+  ],
+  "same-shot-three-looks": [
+    "watercolor triptych",
+    "I want three art styles together on one print"
+  ],
+  "day-to-night": [
+    "sunset time lapse",
+    "Show the lights coming on as it gets dark"
+  ],
+  "bilingual-tea-poster": [
+    "Chinese English flyer",
+    "Advertise our festival in both English and Chinese"
+  ],
+  "build-a-3d-game": [
+    "3D adventure game",
+    "I want a playable quest with custom 3D characters"
+  ],
+  "idea-to-playable-game": [
+    "playable game prototype",
+    "Can you turn my story into a little game?"
+  ],
+  "stitched-holiday-cards": [
+    "fabric holiday greetings",
+    "Make matching festive cards for my family from cloth"
+  ],
+  "add-snow-to-a-clip": [
+    "falling snow effect",
+    "Can you add snowflakes to a short street video?"
+  ],
+  "radio-play": [
+    "audio drama dialogue",
+    "Have two actors read my scene out loud"
+  ],
+  "sketch-to-svg": [
+    "vector sticker design",
+    "I need my illustration as shapes I can recolor"
+  ],
+  "creator-ad": [
+    "product pitch video",
+    "Show someone holding my product and explaining its benefits"
+  ],
+  "one-prompt-looping-gif": [
+    "looping reaction GIF",
+    "Make two versions of a kitten popping into view"
+  ]
+}

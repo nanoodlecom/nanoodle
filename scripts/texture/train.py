@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""Train vendor/texture/texture-net.json with ParticleGAN's published recipe.
+"""Train vendor/texture/texture-net-2.json with ParticleGAN's published recipe.
 
 The part that matters:
 
-    rec = pg.get_recipe("unified_v21", z_dim=32, batch_size=64, total_steps=200_000)
+    rec = pg.get_recipe("unified_v22", z_dim=32, batch_size=256, total_steps=200_000)
     prior = pg.init.deterministic_orthogonal_(rec.make_prior())      # 20,000 learned particles
     trainer = pg.GANTrainer(rec, g, d, prior=prior, seed=0)
     trainer.step(real(), generator_real=real)                        # 200,000 times
 
 Those three settings are the only ones that differ from the published recipe (2, 2048 and 7,000). 32 numbers per
-particle is the row length texture.mjs reads; the other two suit an image network. Everything else, the losses,
+particle is the row length texture.mjs reads; the other two suit an image network. The first network,
+texture-net.json, came from the same recipe of ParticleGAN 0.19.1 with batches of 64 and without the finer waves
+(Generator(net=1)). Everything else, the losses,
 penalties, learning rates and precision, is ParticleGAN's. The live weights are kept, as the recipe serves them.
 
     python scripts/texture/build-data.py
-    python scripts/texture/train.py                  # the shipped run: about 11 hours on an RTX A6000
+    python scripts/texture/train.py                  # the shipped run: about 33 hours on a shared RTX A6000
     python scripts/texture/train.py --resume         # carry on after a stop
     python scripts/texture/train.py --smoke          # synthetic pictures, a few steps on a CPU
     python scripts/texture/choose-rows.py texture-runs/tex.pt texture-runs/rows
+    python scripts/texture/regular.py texture-runs/tex.pt
     python scripts/texture/export.py texture-runs/tex.pt
 
-Needs particlegan==0.19.1, torch and numpy. The same seed on a GPU does not give the same bytes twice.
+Needs particlegan==0.20.0, torch and numpy. The same seed on a GPU does not give the same bytes twice.
 """
 import argparse
 import os
@@ -90,7 +93,7 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int, default=200_000)
-    ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--save-every", type=float, default=900, help="seconds")
     ap.add_argument("--keep-every", type=int, default=10_000, help="also keep the weights every N steps, to compare")
     ap.add_argument("--log-every", type=int, default=500)
@@ -125,7 +128,7 @@ def main():
         return inputs, named
     g.register_forward_pre_hook(give_noise, with_kwargs=True)
 
-    rec = pg.get_recipe("unified_v21", z_dim=CODE, batch_size=args.batch, total_steps=args.steps)
+    rec = pg.get_recipe("unified_v22", z_dim=CODE, batch_size=args.batch, total_steps=args.steps)
     prior = pg.init.deterministic_orthogonal_(rec.make_prior()).to(device)
     trainer = pg.GANTrainer(rec, g, d, prior=prior, seed=args.seed)
 

@@ -18,7 +18,7 @@
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { resolve, dirname, join } from "node:path";
+import { resolve, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -59,11 +59,20 @@ if (!existsSync(join(SRC, ENTRY))) {
 
 /* ---- ESM → registry transform ------------------------------------------- */
 
-function stripLocalImports(code, deps) {
+// Resolve relative to the importer. Registry keys use forward slashes on
+// every platform and stay inside the entry's source tree.
+function moduleKey(from, specifier) {
+  const key = posix.join(posix.dirname(from), specifier);
+  if (key === '..' || key.startsWith('../')) throw new Error(`${from}: import outside bundle: ${specifier}`);
+  return key;
+}
+
+function stripLocalImports(name, code, deps) {
   // import { a, b as c } from "./x.mjs";  (possibly multiline)
   return code.replace(
-    /^import\s*\{([^}]*)\}\s*from\s*["']\.\/([\w./-]+)["'];?/gm,
-    (_, names, mod) => {
+    /^import\s*\{([^}]*)\}\s*from\s*["'](\.\.?\/[\w./-]+)["'];?/gm,
+    (_, names, file) => {
+      const mod = moduleKey(name, file);
       deps.add(mod);
       const bind = names.replace(/\s+as\s+/g, ": ").replace(/\s+/g, " ").trim().replace(/,\s*$/, "");
       return `const { ${bind} } = __req("${mod}");`;
@@ -73,18 +82,23 @@ function stripLocalImports(code, deps) {
 function transformModule(name, code) {
   const deps = new Set();
   const exportNames = [];
-  let out = stripLocalImports(code, deps);
+  let out = stripLocalImports(name, code, deps);
   // import x from "./x.js";
-  out = out.replace(/^import\s+([\w$]+)\s+from\s*["']\.\/([\w./-]+)["'];?/gm, (_, id, mod) => { deps.add(mod); return `const ${id} = __req("${mod}").default;`; });
+  out = out.replace(/^import\s+([\w$]+)\s+from\s*["'](\.\.?\/[\w./-]+)["'];?/gm, (_, id, file) => {
+    const mod = moduleKey(name, file);
+    deps.add(mod);
+    return `const ${id} = __req("${mod}").default;`;
+  });
 
-  if (/^import\s/m.test(out.replace(/^\s*\/\/.*$/gm, "")) && /from\s*["']\.\//m.test(out)) {
+  if (/^import\s/m.test(out.replace(/^\s*\/\/.*$/gm, "")) && /from\s*["']\.\.?\//m.test(out)) {
     throw new Error(`${name}: unhandled import form — extend gen-js-engine.mjs`);
   }
 
   // export { a, b as c } from "./x.mjs";
   out = out.replace(
-    /^export\s*\{([^}]*)\}\s*from\s*["']\.\/([\w.-]+)["'];?/gm,
-    (_, names, mod) => {
+    /^export\s*\{([^}]*)\}\s*from\s*["'](\.\.?\/[\w./-]+)["'];?/gm,
+    (_, names, file) => {
+      const mod = moduleKey(name, file);
       deps.add(mod);
       const assigns = names.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
         const m = /^([\w$]+)(?:\s+as\s+([\w$]+))?$/.exec(s);

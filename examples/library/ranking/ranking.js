@@ -69,6 +69,11 @@ function mount() {
     }
   }
   function restore() {
+    const saved = byId(location.hash.slice(1));
+    if (saved?.matches('a.archived-result')) {
+      location.replace(saved.href);
+      return;
+    }
     // A bookmark to a retired row still has its original review and graph.
     if (current && list.dataset.retired.split(' ').includes(location.hash.slice(1))) {
       location.replace('../' + location.hash);

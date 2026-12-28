@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { LOOKS, MATERIALS, NOTES, PLACES, QUIET, code, contents, finish, qr, readBack, shortfall, sideOf, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
+import { networkOf, LOOKS, MATERIALS, NOTES, PLACES, QUIET, code, contents, finish, qr, readBack, shortfall, sideOf, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
 import * as texture from "../vendor/texture/texture.mjs";
 import { loadEngine } from "./play-engine.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
@@ -108,6 +108,17 @@ ok(/\n  qr: \{\n    em:"[^"]+", title:"QR code"/.test(editor) && /\n    qr: \{\n
 ok([editor, player].every((h) => h.includes('qr:"text look place"')), "both accept the same wires");
 const options = (html, key) => [...html.matchAll(/\[\["[^\n]*?\]\]/g)].map((m) => { try { return JSON.parse(m[0]); } catch { return []; } }).filter((l) => l[0]?.[0] === key);
 for (const [key, names] of [["snow", Object.keys(LOOKS)], ["bottom right", [...PLACES]]]) for (const html of [editor, player]) { assert.deepEqual(options(html, key).map((l) => l.map((o) => o[0])), [names]); n++; }
+{ // beside a texture made with network 2: the named side gives way to its like there, and an older texture goes in as a picture
+  const W2 = await texture.decodeWeights(JSON.parse(read("vendor/texture/texture-net-2.json"))), mean = (w, row) => { const g = texture.generateJS(w, texture.code(w, { particle: row }), 1, 8, 8); let s; while (!(s = g.next()).done); return [0, 1, 2].map((c) => { let v = 0; for (let i = c; i < s.value.length; i += 4) v += s.value[i]; return v / (s.value.length / 4); }); };
+  for (const [name, [one, , two]] of Object.entries(MATERIALS)) { const a = mean(w, one), b = mean(W2, two), light = (c) => (.299 * c[0] + .587 * c[1] + .114 * c[2]) / 255; ok(two >= 0 && two < texture.PARTICLES && Math.abs(light(a) - light(b)) < .13 && Math.hypot(...a.map((v, c) => v - b[c])) < 75, `${name} looks alike in both networks (${a.map(Math.round)} and ${b.map(Math.round)})`); }
+  const made = { v: 3, a: 491, b: -1, pattern: .5, surface: .5, wear: 1, seed: 1, size: 512 }, older = { v: 2, a: 5, b: 9, pattern: .2, surface: .9, wear: 2, seed: 1, size: 512 };
+  assert.deepEqual([networkOf({ codeTexture: made }), networkOf({ backTexture: made }), networkOf({ codeTexture: older }), networkOf({ look: "snow" }), networkOf()], [2, 2, 1, 1, 1]); assert.equal(sideOf(1, { codeTexture: made }).net, 2); n += 2;
+  const asks = async (fields) => { const seen = []; globalThis.document = { createElement: () => ({ getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(1024 * 1024 * 4) }) }) }) };
+    await code({ text: "hello", look: "snow", ...fields, texture: () => ({ render: async (o) => { seen.push(o); if (o.grow) throw new Error("enough"); return document.createElement(); } }) }).catch((e) => { if (e.message !== "enough") throw e; }); delete globalThis.document; return seen; };
+  const [one] = await asks({ codeTexture: made }); ok(one.net === 2 && one.grow.dark.a === 491 && one.grow.light === MATERIALS.snow[2], "a named background comes from network 2 beside a texture of network 2");
+  const [first, both] = await asks({ codeTexture: made, backTexture: older }); ok(first.net === undefined && first.mix.a === 5 && first.wear === 2 && both.net === 2 && both.grow.light < texture.PARTICLES, "a texture of network 1 is drawn by its own network first");
+  const [old] = await asks({ codeTexture: older }); ok(old.net === 1 && old.grow.light === LOOKS.snow.light, "without one, all stays with network 1");
+}
 const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 7, "found the card's messages: " + spoken.length);
 ok(Object.values(NOTES).every((s) => spoken.includes(s) && inAllLanguages(s)), "two of them notes, in six languages");
 for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Couldn’t load the QR code maker. Check your connection and run it again.", "Link or text", "Look", "Place on the picture", ...options(editor, "snow")[0].map((o) => o[1]), ...options(editor, "bottom right")[0].map((o) => o[1])]) {
@@ -133,9 +144,9 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   const out = [], heard = (...keys) => new Promise((done) => { const look = () => { const m = out.find((m) => keys.some((k) => m[k])); m ? done(m) : setTimeout(look, 10); }; look(); });
   const scope = { WorkerGlobalScope: { [Symbol.hasInstance]: () => true }, name: workers[0][1].name, postMessage: (m) => out.push(m), setTimeout, performance, MessageChannel, TextDecoder, TextEncoder, DecompressionStream, Response, Blob, atob, btoa, URL, DOMException, console, fetch: async () => { throw new Error("offline"); } };
   scope.self = scope; vm.runInNewContext(await blobs[0].text(), scope);
-  scope.onmessage({ data: { load: "x", path: "js", bytes: new TextEncoder().encode(read("vendor/texture/texture-net.json")).buffer } });
+  scope.onmessage({ data: { load: "x", net: 1, path: "js", bytes: new TextEncoder().encode(read("vendor/texture/texture-net.json")).buffer } });
   ok(!(await heard("ready", "failed")).failed, "which starts with the weights it is handed: " + JSON.stringify(out[0]));
-  scope.onmessage({ data: { id: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
+  scope.onmessage({ data: { id: 1, net: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
   const drawn = await heard("pixels", "error"); ok(drawn.pixels?.length === 32 * 32 * 4, "and draws: " + drawn.error);
 }
 { // the app: what it asks for and what it lets people change
