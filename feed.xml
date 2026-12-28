@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-27T00:00:00Z</updated>
+  <updated>2026-12-28T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-f0e4c366d99b</id>
+    <title type="text">Two new video steps turn one picture into another. Press Open workflow, then Run: a butterfly scatters into sparks that spell a name, and ink turns one landscape into the next. Type your own name in Lettering, or add two of your pictures. Find Particle morph and Ink transition under Video.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-28-f0e4c366d99b"/>
+    <updated>2026-12-28T00:00:00Z</updated>
+    <content type="html">Two new video steps turn one picture into another. Press Open workflow, then Run: a butterfly scatters into sparks that spell a name, and ink turns one landscape into the next. Type your own name in Lettering, or add two of your pictures. Find Particle morph and Ink transition under Video. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#g=H4sIAAAAAAACA6VUwW7bMAz9FYG7CkXSpmmr2y4DBvRQrLutPSg2XQuRSYOSmwZF_n2g49Q22g4odrIlUY-P75F6hWdwSwvEJSZwf14hlOCAOCNYyPsWwUHBTYOUwQL5Rjfus5dsahQNegG3urSwP3524C5WCwtVwFgmcK-Q8SWDgzsvORQRTcPS1sZTaX7S1mTxlEIOTA_0QHeCKZlfHZ2Z72bT5YxSxb1JhdffZAJlNqn1sk0m1z6b1GKM5rYjb3vIoJCdUDJFjSJ7s4mcEjfDVWLJNQqZGJ7qnM405-8ayWilZs-dGN6R0TJNIHOLmjbQkzUsxpelyTs2bShyJ5gMV-OVDUbencHhYAcJGy_bUcJ4QjoJNlfs-vwDxbQqsFAx6SoVElr1oAoUUg0Oci3oS7BQcGQBB9-qqsD1CixsfLHVZA56fVsv6t-EnHowsmsHb07bg81zy47MbxZz5uvLKfOyE69egoNrsOBTi4WSX67dDVhoo98rNRWEuQULg7Maf6FLRKW3BAsNlzhhWnPsTxaTKpK24VhF10bu9Rjo_wiS8smtue5X14sj_YsZfW6VvI_gsnQ4JkIqP09zjwVT-XGe5fLqS4kCTXom0HacjjHffGrmrrzV9Z-2lJh9iODgajW6sjrXkyBYDFiiQ9R3ZO5fiWeU0ak1HA6PFmKg7eRhOc5B0kvCjXKjwefjuLQsihUa_4RwsJB5GjP0wjTofNIPPeQ75FOX_BP6KPw85A0383vUY0t8EVPJPh7-AuET9KF0BQAA&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-27:changelog/2026-12-27-8c449f4cd4a9</id>
     <title type="text">One still, one leap, in 1080p</title>
