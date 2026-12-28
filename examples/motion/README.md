@@ -6,7 +6,7 @@ All five files also run locally with Chromium and FFmpeg. Use Nanoodle for JavaS
 
 | Workflow | First change | What to check |
 | --- | --- | --- |
-| [Moon jelly](moon-jelly.noodle-graph.json) runs on your device without a key | Choose **Orbit** in Path and press **Run**. Add an Image input to replace the jellyfish. | The subject makes one circuit in five seconds. The water and the bell return to their starting positions. |
+| [Moon jelly](moon-jelly.noodle-graph.json) runs on your device without a key | Choose `orbit` in the **Path** choice. Set **Size (%)** to 30 and **Travel (%)** to 12 in **Moon jelly**, then press **Run**. | A smaller jellyfish makes one tighter circuit in five seconds. The water and the bell return to their starting positions. |
 | [Particle backdrop](particle-backdrop.noodle-graph.json) runs on your device without a key | Pick one of seven scenes and click its preview to watch one loop. Press **Run** for an MP4. | An empty picture input gives you a whole scene. With a picture, the particles move over your own scenery. |
 | [Particle morph](particle-morph.noodle-graph.json) runs on your device without a key | Change “Luna” to your name in **Lettering**. Leave the background see-through. | A butterfly breaks into sparks, spells the name in gold thread and reforms. |
 | [Ink transition](ink-transition.noodle-graph.json) runs on your device without a key | Try **From center** and **One way**. Leave both pictures empty on the first run. | The ink spreads over the cherry blossoms until the lake fills the frame. |
@@ -50,6 +50,8 @@ For a title card, connect **Particle backdrop → video** to **Video lettering �
 
 **Particle morph** starts with a butterfly. Replace it with a cutout on `image`. The particles follow the visible part of the picture, so a transparent background helps. With **Morph**, type an **End word** (one line, up to 64 characters, blank gives BLOOM) or wire text into `word`. A picture on `image2` takes priority. The example connects **Lettering** here for exact control over the lettering. For just the first picture breaking apart or coming together, disconnect the second picture and choose **Scatter** or **Gather**.
 
+With an end picture connected, try **Picture fit → Auto-fit both** to center each subject and ignore transparent margins. New cards use this setting. The Luna example omits `fit`, so it opens with **Original** and keeps the padding. Set `fields.fit` on the Particle morph step to `auto` or `original`. Framing stays outside the motion plan.
+
 **Ink transition** reveals the second picture through a moving ink edge. Replace either example scene with an **Image input**. **Fill frame** crops the edges. **Fit picture** shows the whole picture against your background color.
 
 Both steps default to eight seconds **There and back**. Choose **One way** to end on the second picture. A 10% hold in an eight-second one-way shot keeps the first and last pictures still for 0.8 seconds each. Keep the seed to repeat the pattern.
@@ -81,9 +83,11 @@ Supply settings you want to keep in **Starting plan**. Motion director sends the
 - **Draw 2D** supplies two wires. Connect `sheet → image` and `layout → layout`. Set **Clip name** to a name in the layout or leave it blank for the first clip. A clip marked `loop: false` holds its last frame. Match the movie length to a whole number of clip cycles for a seamless loop.
 - For a **single cutout**, connect the picture to `image` and leave the layout and clip blank. Transparent PNGs work well. A picture on `background` fills the frame and is cropped at the edges.
 - To edit a plan again, connect **Motion director** to a second director’s starting plan. Choose the same target on both. Each edit uses one chat request. The renderer accepts data only. It never executes model code.
-- In **Animate 2D**, a **Choice**, **Text** or ordinary **LLM** step can feed `plan` directly. Use one preset name or a JSON object. A supplied plan replaces the Path menu. Unspecified properties use the defaults below.
+- In **Animate 2D**, a **Choice**, **Text** or ordinary **LLM** step can feed `plan` directly.
 
 ## Write a motion plan
+
+A path name like `orbit` overrides only **Path**. A JSON plan like `{"size":30}` overrides only **Size (%)**. Any missing `path`, `size` or `travel` comes from the step’s controls. Motion director supplies all three. If a control says **From plan**, edit that value in the plan.
 
 To try a regular **LLM** step, wire its text output into **Motion plan** and give it this prompt.
 
@@ -106,7 +110,7 @@ For example, send this to the **plan** input to move a subject between three pos
 | `path` | `drift` | `drift`, `orbit`, `figure8`, `bounce`, `still` or `custom`. Still leaves the subject in place while its clip plays. |
 | `x`, `y` | 50, 50 | Center in percentages from the left and top edges, each 0–100. |
 | `size` | 42 | Long side of the subject as a percentage of the shorter frame side, 1–100. |
-| `travel` | 18 | Distance from the center as a percentage of each frame dimension, 0–45. |
+| `travel` | 18 | Distance from the center as a percentage of each frame dimension, 0–45. The `still` and `custom` paths ignore this setting. |
 | `tilt` | 0 | Clockwise degrees, −360 to 360. Drift and figure eight add a small bank. |
 | `cycles` | 1 | Whole path repetitions per movie, 1–6. |
 | `trail` | 0 | Number of fading copies behind the subject, 0–8. |
