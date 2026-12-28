@@ -9292,7 +9292,7 @@ function backfillModel(n){   // once a catalog arrives, give model nodes a sensi
 /* ---------- Input limits in the model picker and on the card ----------
    Display only. A token window is shared across the conversation. A character limit
    concerns one field. Keep the latter separate from the caps we actually fit to. */
-function modelInputLimits(kind, m, mode){
+function modelInputLimits(kind, m, mode, filter){
   const pos = n=> Number.isSafeInteger(n) && n>0 ? n : null;
   const p = m.params || {}, di = m.decisionInput || {}, img = m.imageLimit || {};
   const limits = { kind, images:pos(img.count) || pos(di.image_limits?.maxImages) };
@@ -9339,7 +9339,9 @@ function modelInputLimits(kind, m, mode){
     limits.seconds = pos(p.max_duration_seconds);
     limits.bytes = pos(p.max_input_bytes);
     limits.speech = m.tts && !/voice-design/i.test(m.id);
-    rule = ace || { min:p.min_prompt_characters, max:p.max_chars, trim:true };
+    // Some sound effects entries describe the prompt itself, separately from the output duration.
+    rule = ace || { min:pos(p.min_prompt_characters) || p.prompt?.min_length,
+      max:pos(p.max_chars) || p.prompt?.max_length, unit:p.prompt?.unit, trim:true };
     const lyrics = ace?.lyrics || p.lyrics;
     if(pos(lyrics?.max_length)) limits.lyrics = { min:pos(lyrics.min_length), max:lyrics.max_length,
       optional:lyrics.required===false, trim:!!ace, unit:"unicode_code_points" };
@@ -9348,6 +9350,11 @@ function modelInputLimits(kind, m, mode){
   if(!limits.none && !limits.file){
     const fit = (kind==="image" || kind==="video") && (learnedCaps[kind+":"+m.id] || PROMPT_CAPS[kind]?.[m.id]);
     const modes = Object.entries(rule.modes || {}).filter(([,v])=>pos(v));
+    // With no mode control and only these two jobs, the step determines the bound
+    // (e.g. PixVerse V6 Max). A selectable auto mode can still depend on references.
+    if(!mode && !p.mode && !p.generation_mode && modes.length===2 &&
+       modes.every(([key])=>key==="text-to-video" || key==="image-to-video"))
+      mode = filter==="i2v" ? "image-to-video" : filter==="t2v" ? "text-to-video" : null;
     const picked = modes.find(([key])=> key===mode);
     const max = picked?.[1] || pos(rule.max) || pos(fit);
     limits.prompt = { min:pos(rule.min), max, trim:rule.trim===true, unit:rule.unit };
@@ -9377,7 +9384,7 @@ function inputLimitSize(text, rule){
 // Compare like units in each column. For example, a file size breaks a duration tie,
 // but a 500 MB upload never competes with a 120 second recording on the same scale.
 function inputLimitRank(kind, m, filter){
-  const l = modelInputLimits(kind, m);
+  const l = modelInputLimits(kind, m, undefined, filter);
   if(kind==="chat" || kind==="decision") return [l.textTokens || l.questionTokens || l.context || 0, l.images || 0];
   if(kind==="audio" && l.file) return [l.seconds || 0, l.fileMB || 0];
   const chars = l.modes ? Math.max(...l.modes.map(([,max])=>max)) : l.prompt?.unit==="bytes" ? 0 : l.prompt?.max || 0;
@@ -9423,18 +9430,33 @@ function limitFieldValue(n, port){
   const text = wire && sureText(wire, graph.links, byId);
   return !wire || text===null ? n.fields[port] ?? "" : text;
 }
+// Advanced audio JSON is merged after the card fields. Mirror genAudio's text key:
+// a blank prompt/style falls back to the card, whereas input and lyrics replace it verbatim.
+function audioLimitOverrides(n, id){
+  const extra = musicTextOverrides(limitFieldValue(n,"extraJson"));
+  if(!extra) return extra;
+  const key = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i.test(id) ? "prompt"
+    : /yue2-3b\/(?:text|music)-to-music$/i.test(id) ? "style" : "input";
+  const out = {};
+  if(Object.hasOwn(extra,key) && (key==="input" || String(extra[key] ?? "").trim())) out.prompt = extra[key] ?? "";
+  if(Object.hasOwn(extra,"lyrics")) out.lyrics = extra.lyrics ?? "";
+  return out;
+}
 function showInputLimits(n, shots){
   const el = n.el.querySelector("[data-limits]"); if(!el) return n;
-  const kind = NODE_TYPES[n.type].modelKind, modelId = limitFieldValue(n,"model");
+  const { modelKind:kind, modelFilter:filter } = NODE_TYPES[n.type], modelId = limitFieldValue(n,"model");
   const id = modelId==null ? undefined : String(modelId).trim();
   const m = id && catItem(kind,id);
   // For auto mode or a mode set during the run, leave the different maxima visible.
-  let mode = n.fields.modelOpts?.mode || n.fields.modelOpts?.generation_mode;
+  let mode;
   if(m?.textLimit?.modes){
+    // A wired reference can switch the job without changing the mode saved in the graph.
+    const opts = effectiveModelFields(n).modelOpts;
+    mode = videoMode(n.type,m,opts)?.value || opts?.generation_mode || opts?.mode;
     const wired = graph.links.find(l=> l.to.node===n.id && /^modelOpts\.(generation_mode|mode)$/.test(l.to.port) && !quietWire(l));
-    if(wired) mode = sureText(wired, graph.links, byId);
+    if(wired && sureText(wired, graph.links, byId)===undefined) mode = "auto";
   }
-  const limits = id && modelInputLimits(kind,m || {id},mode);
+  const limits = id && modelInputLimits(kind,m || {id},mode,filter);
   let summary = limits ? inputLimitText(limits) : id===undefined ? t("Input limits known at run time") : "";
   if(m && catalogIsStale(kind)) summary += " · "+t("cached");
   if(!el.id) el.id = "node-limits-"+(++nodeCaptionId);
@@ -9458,6 +9480,7 @@ function showInputLimits(n, shots){
     if(field && field.getAttribute("aria-describedby")!==ids) field.setAttribute("aria-describedby",ids);
   };
   describe(n.el.querySelector(".modelpick"),el.id);
+  const extra = kind==="audio" && (limits?.prompt?.max || limits?.lyrics) ? audioLimitOverrides(n,id) : null;
   for(const port of ["prompt","lyrics"]){
     const field = n.el.querySelector(port==="prompt" ? 'textarea[data-f="prompt"]' : 'textarea[data-pf="lyrics"]');
     const label = field?.parentElement.querySelector("label"); if(!label) continue;
@@ -9474,19 +9497,24 @@ function showInputLimits(n, shots){
       label.before(count);
     }
     describe(field,el.id+" "+count.id);
-    let value = limitFieldValue(n,port), source = "";
-    if(id===ACE_TURBO_LIMITS.model){
-      const extra = musicTextOverrides(limitFieldValue(n,"extraJson")), key = port==="prompt" ? "input" : port;
-      if(extra===undefined) value = undefined;
-      else if(extra && Object.hasOwn(extra,key)){ value = extra[key] ?? ""; source = "JSON "; }
-    }
-    const size = value===undefined ? null : inputLimitSize(String(value),rule);
-    const low = size>0 && size<rule.min, high = size>(byMode ? Math.max(...byMode.map(([,v])=>v)) : rule.max);
-    const info = size===null ? t("Count at run time") : (low || high ? "⚠ " : "") + source + size.toLocaleString(LANG)
+    const overridden = extra && Object.hasOwn(extra,port);
+    let value = extra===undefined ? undefined : overridden ? extra[port] : limitFieldValue(n,port);
+    // collectAudioParams omits blank lyrics before merging JSON, preserving spaces in other lyrics.
+    if(port==="lyrics" && !overridden && typeof value==="string" && !value.trim()) value = "";
+    // audioRun trims the typed prompt before merging JSON. Only ACE's validator
+    // also trims the replacement before checking its size.
+    const measure = overridden && id!==ACE_TURBO_LIMITS.model ? { ...rule, trim:false } : rule;
+    const size = value===undefined ? null : inputLimitSize(String(value),measure);
+    const low = size!==null && size<rule.min && (size>0 ||
+      (port==="lyrics" ? !rule.optional : kind==="audio" || missingRequiredPrompt(n)==="prompt"));
+    const high = size>(byMode ? Math.max(...byMode.map(([,v])=>v)) : rule.max);
+    const info = size===null ? t("Count at run time") : (low || high ? "⚠ " : "") + (overridden ? "JSON " : "") + size.toLocaleString(LANG)
       + (byMode ? "" : " / "+rule.max.toLocaleString(LANG));
     if(count.textContent!==info) count.textContent = info;
     count.classList.toggle("over",low || high);
   }
+  // Fitting happens before the JSON merge. Don't say it trims the replacement.
+  if(extra && Object.hasOwn(extra,"prompt") && !limits.speech) return null;
   // The existing trim and speech-splitting notes also belong to the model on the wire.
   return id && id!==n.fields.model ? { ...n, fields:{ ...n.fields, model:id } } : id ? n : null;
 }
@@ -9784,7 +9812,7 @@ function renderPicker(){
     if(label !== String(m.id||"")) b.title = String(m.id||"");
     const pill = badge==="recent" ? `<span class="sug">${esc(t("recent"))}</span>`
                : sug ? `<span class="sug" title="${esc(t(sugTitle))}">${esc(t("suggested"))}</span>` : "";
-    const limits = inputLimitText(modelInputLimits(picker.kind,m));
+    const limits = inputLimitText(modelInputLimits(picker.kind,m,undefined,picker.filter));
     b.innerHTML = `<span class="mname">${esc(label)} ${tags}${pill}</span><span class="mlimit" data-no-i18n>${esc(limits)}</span><span class="price">${esc(pickerRowPrice(m))}</span>`;
     b.onclick = ()=>{ recordModelRecent(picker.kind, m.id); picker.onPick(m.id); closePicker(); };
     return b;
