@@ -10,9 +10,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
-import { beforeRunning } from "./lib/workflow-catalog.mjs";
+import { allSamples, archivedGallery, archiveBySlug, beforeRunning, displayedSamples as samples, galleryStarters } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
-import { previousGallery } from "./lib/earlier-guides.mjs";
+import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -173,12 +173,11 @@ if (upstream) {
   assert.deepEqual(readdirSync(upstream).filter(name => name.endsWith(".json")).sort(), expected);
   sync(join(LIB, "catalog.json"), JSON.stringify(source, null, 2) + "\n");
 }
-// The 16 unlisted downloads keep their original paths for existing bookmarks.
+// Unlisted downloads keep their original paths for existing bookmarks.
 // For a replaced workflow only its new digest may be fetched by name. An old
 // file or portable share gets its own instructions and charge warning.
-const previous = json(join(ROOT, "scripts/fixtures/previous-library.json"));
 for (const [slug, saved] of Object.entries(previous)) {
-  const { digest, first, also, edit, worked, archived } = saved;
+  const { digest, first, also, edit, worked, archived, recipeRef } = saved;
   assert(validSlug(slug) && library.has(slug) === !archived, slug + " review the previous version");
   assert(/^[0-9a-f]{64}$/.test(digest) && !exampleLinks[digest], slug + " invalid or repeated digest");
   if (archived) {
@@ -186,7 +185,7 @@ for (const [slug, saved] of Object.entries(previous)) {
     assert.equal(sha(JSON.stringify(graph)), digest, slug + " archived download changed");
     for (const id of [first, ...(also || [])]) assert(graph.nodes.some(n => n.id === id), slug + " missing input " + id);
   }
-  exampleLinks[digest] = { kind: archived ? "library" : "previous", slug, previous: true,
+  exampleLinks[digest] = { kind: archived ? "library" : "previous", slug, previous: true, recipeRef,
     first, also, earlierFirst: first, edit, worked, caution: beforeRunning(saved) };
 }
 if (existsSync(LIB)) {
@@ -196,10 +195,22 @@ if (existsSync(LIB)) {
   }
 }
 
-const samples = json(join(EX, "gallery", "samples.json"));
+function samplePhotos(slug, sample, graph) {
+  const photos = {};
+  for (const input of sample?.inputs || []) {
+    if (!input.src) continue;
+    const node = graph.nodes.find(n => n.type === "upload" && n.name === input.label);
+    assert(node && !photos[node.id], slug + " cannot match the saved photo " + input.label);
+    const path = "examples/gallery/" + input.src;
+    assert(!path.includes("..") && existsSync(join(ROOT, path)), path);
+    photos[node.id] = path;
+  }
+  return photos;
+}
+
 const bySlug = new Map(samples.map(s => [s.slug, s]));
 const cards = json(join(EX, "cards.json"));
-assert.deepEqual(Object.keys(alternateEdits).sort(), samples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
+assert.deepEqual(Object.keys(alternateEdits).sort(), allSamples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
   "Each saved variation needs its own edit");
 assert.deepEqual(Object.keys(cards).sort(), [...samples.map(s => s.slug), ...LOCAL_ONLY_EXAMPLE_SLUGS].sort());
 const built = [], recipes = [];
@@ -215,6 +226,17 @@ for (const items of Object.values(json(join(EX, "field-notes/catalog.json")))) {
     registerGuide(graph, slug, copy, "field");
   }
 }
+// A gallery card can leave the shelf while its library recipe stays active.
+// Check both copies even when they differ only in layout or JSON formatting.
+function pairedRecipe(slug, graph, copy) {
+  const recipe = library.get(slug);
+  if (!recipe) return;
+  assert.deepEqual(behavior(graph), behavior(recipe.graph), slug + " disagrees with the reviewed library workflow");
+  for (const field of ["title", "task", "first", "also", "edit", "check"]) {
+    assert.deepEqual(copy[field], recipe.copy[field], slug + " card disagrees with the recipe on " + field);
+  }
+  return recipe;
+}
 let shared = 0;
 for (const [slug, copy] of Object.entries(cards)) {
   const { em, title, task, first, thumb, edit, check: inspect } = copy;
@@ -227,14 +249,8 @@ for (const [slug, copy] of Object.entries(cards)) {
   const graph = JSON.parse(bytes);
   checkGraph(slug, graph, copy);
   if (teaching) register(graph, { slug });
-  const recipe = library.get(slug);
-  if (recipe) {
-    assert.deepEqual(behavior(graph), behavior(recipe.graph), slug + " disagrees with the reviewed library workflow");
-    for (const field of ["title", "task", "first", "also", "edit", "check"]) {
-      assert.deepEqual(copy[field], recipe.copy[field], slug + " card disagrees with the recipe on " + field);
-    }
-    shared++;
-  }
+  const recipe = pairedRecipe(slug, graph, copy);
+  if (recipe) shared++;
   if (sample) {
     if (sample.workflow !== slug + "/graph.json") checkStartNote(slug, graph, copy);
     recipes.push({ slug, title, graph });
@@ -254,15 +270,7 @@ for (const [slug, copy] of Object.entries(cards)) {
       }
     }
   }
-  const photos = {};
-  for (const input of sample?.inputs || []) {
-    if (!input.src) continue;
-    const node = graph.nodes.find(n => n.type === "upload" && n.name === input.label);
-    assert(node && !photos[node.id], slug + " cannot match the saved photo " + input.label);
-    const path = "examples/gallery/" + input.src;
-    assert(!path.includes("..") && existsSync(join(ROOT, path)), path);
-    photos[node.id] = path;
-  }
+  const photos = samplePhotos(slug, sample, graph);
   // Do not allow a literal </script> in a user-editable prompt to close the
   // enclosing script. Keep one node per line to make prompt changes reviewable.
   const j = value => JSON.stringify(value).replaceAll("<", "\\u003c");
@@ -284,9 +292,59 @@ function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;
 }
+// Pasted graphs and downloaded JSON keep their original instructions. Only
+// the public workflow download can also be opened by its old #example name.
+for (const { sample, card } of archivedGallery) {
+  const { slug, workflow, workflowSha256, graphSha256 } = sample;
+  assert(validSlug(slug) && !cards[slug] && !bySlug.has(slug), slug + " still listed");
+  const { title, task, first, also, edit, check, thumb } = card;
+  const guide = { slug, title, task, first, also, edit, check, thumb };
+  assert(thumb.startsWith("examples/gallery/" + slug + "/") && !thumb.includes("..") && existsSync(join(ROOT, thumb)), thumb);
+  const save = (path, hash, copy, named = false) => {
+    const bytes = read(join(EX, "gallery", path));
+    assert.equal(sha(bytes), hash, path + " archived graph changed");
+    const graph = JSON.parse(bytes);
+    checkGraph(slug, graph, copy);
+    const key = sha(JSON.stringify(graph));
+    const record = { slug, ...copy };
+    const photos = samplePhotos(slug, sample, graph);
+    if (Object.keys(photos).length) record.photos = photos;
+    if (named) {
+      assert(path.startsWith(slug + "/") && /^(?:[a-z0-9-]+\/)+workflow\.json$/.test(path), path);
+      checkStartNote(slug, graph, copy);
+      record.unlisted = path;
+      const recipe = pairedRecipe(slug, graph, card);
+      if (recipe) {
+        const recipeKey = sha(JSON.stringify(recipe.graph));
+        const current = exampleLinks[recipeKey];
+        assert(current?.kind === "library" && current.slug === slug && !current.unlisted, slug + " invalid paired recipe");
+        current.thumb = thumb;
+        if (record.photos) current.photos = record.photos;
+        record.worked = recipe.copy.worked;
+        // The composer has two valid named downloads of the same graph.
+        // Keep the library registration and add the old #example route.
+        if (key === recipeKey) {
+          Object.assign(current, record);
+          return;
+        }
+      }
+    }
+    remember(key, record);
+  };
+  save(workflow, workflowSha256, guide, true);
+  // Keep the original bicycle and ramen instructions with their captures.
+  save(slug + "/graph.json", graphSha256, previousGallery.get(slug)?.copy || guide);
+  for (const alt of sample.alternates || []) {
+    const variation = { ...guide, title: alt.title, edit: alternateEdits[alt.id], thumb: "examples/gallery/" + alt.preview };
+    assert(variation.edit?.trim() && variation.edit !== guide.edit && existsSync(join(ROOT, variation.thumb)), alt.id);
+    save(alt.workflow, alt.workflowSha256, variation);
+    save(alt.graph, alt.graphSha256, previousGallery.get(slug + "--" + alt.id)?.copy || variation);
+  }
+}
+assert.equal(previousGallery.size, 10, 'Keep all earlier gallery downloads and their instructions');
 // Match retained downloads by the parsed graph, so a share link with
 // different whitespace gets the same guidance. Never resolve these by name.
-for (const [name, { graph, copy }] of previousGallery) {
+for (const [name, { graph, copy, previous: sharedRecipe }] of previousGallery) {
   const [slug, id] = name.split("--");
   checkGraph(slug, graph, copy);
   const first = graph.nodes.find(n => n.id === copy.first);
@@ -294,7 +352,13 @@ for (const [name, { graph, copy }] of previousGallery) {
   const prefix = id ? "" : "Start with " + first.name + ". ";
   assert.equal(note?.fields.text, [copy.title, copy.task, prefix + copy.check].join("\n\n"), name + " changed earlier guidance");
   assert(copy.edit?.trim(), name + " missing original edit");
-  remember(sha(JSON.stringify(graph)), { slug, ...copy });
+  const key = sha(JSON.stringify(graph));
+  if (sharedRecipe) {
+    const registered = exampleLinks[key];
+    assert(registered?.kind === "previous" && registered.slug === name, name + " shared download lost its recipe");
+  } else {
+    remember(key, { slug, ...copy });
+  }
 }
 for (const [slug, saved] of Object.entries(earlier.library)) {
   const predecessor = previous[slug]?.digest;
@@ -307,14 +371,33 @@ for (const [slug, saved] of Object.entries(earlier.library)) {
 }
 for (const [name, key] of Object.entries(earlier.gallery)) {
   const [slug, id] = name.split("--");
-  assert(bySlug.has(slug), name);
+  const archived = archiveBySlug.get(slug);
+  assert(bySlug.has(slug) || archived, name);
   const prior = previousGallery.get(name);
   if (prior) {
     remember(key, { slug, ...prior.copy });
     continue;
   }
+  if (archived) {
+    assert(!id, name);
+    const { title, task, first, also, edit, check, thumb } = archived.card;
+    remember(key, { slug, title, task, first, also, edit, check, thumb });
+    continue;
+  }
   const alt = id && bySlug.get(slug).alternates.find(a => a.id === id);
   remember(key, id ? { slug, title: alt.title, edit: alternateEdits[id] } : { slug });
+}
+
+// A starter skips the recorded demo's setup. Recognize only its exact file
+// and portable link. The named routes must keep opening their full workflows.
+for (const { slug, graph, copy, file, href } of galleryStarters) {
+  assert(bySlug.has(slug) && file === "gallery/" + slug + "/starter.json", file);
+  checkGraph(slug, graph, copy);
+  const key = sha(JSON.stringify(graph));
+  assert(!exampleLinks[key], slug + " starter duplicates another workflow");
+  assert.equal(sha(gunzipSync(Buffer.from(href.slice(4), "base64url"))), sha(read(join(EX, file))), file);
+  registerGuide(graph, slug, copy, "starter");
+  assert.equal(exampleLinks[key].kind, "starter", slug + " missing starter guide");
 }
 
 // Suggestions in the add menu use the same names and steps as the chooser.
@@ -397,7 +480,17 @@ for (const { slug, graph, copy } of tutorialWorkflows()) {
 // The public MCP links and JSON downloads contain the same data. Recognize
 // only an exact file, outside the current named-download allowlist.
 for (const { slug, graph, copy } of mcpWorkflows) {
-  remember(sha(JSON.stringify(graph)), { slug, ...copy });
+  const key = sha(JSON.stringify(graph));
+  // The published MCP duel is also the exact original gallery capture.
+  // Keep its earlier-version notice for both ways of opening those bytes.
+  const existing = exampleLinks[key];
+  if (existing) {
+    assert(!existing.kind && !existing.unlisted && existing.slug === slug, "Ambiguous public download " + slug);
+    for (const field of ["title", "task", "first", "also", "edit", "check"]) {
+      assert.deepEqual(existing[field], copy[field], slug + " MCP instructions changed");
+    }
+    Object.assign(existing, copy);
+  } else remember(key, { slug, ...copy });
 }
 const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
 register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });

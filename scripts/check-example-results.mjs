@@ -7,22 +7,25 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { gunzipSync } from 'node:zlib';
 import vm from 'node:vm';
 import { nodeKinds, parseExamples } from './check-example-models.mjs';
+import { editorLookup } from './check-example-alternates.mjs';
+import { previousGallery } from './lib/earlier-guides.mjs';
 import { loadEngine, recordingFetch } from './play-engine.mjs';
+import { allSamples, archivedGallery, samples } from './lib/workflow-catalog.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const idx = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const examples = parseExamples(idx);
 const kinds = nodeKinds(idx);
-const samples = JSON.parse(readFileSync(join(ROOT, 'examples/gallery/samples.json'), 'utf8'));
 const gallery = readFileSync(join(ROOT, 'examples/gallery/index.html'), 'utf8');
-const bySlug = new Map(samples.map(s => [s.slug, s]));
-assert.equal(bySlug.size, samples.length, 'duplicate saved sample');
+const bySlug = new Map(allSamples.map(s => [s.slug, s]));
+assert.equal(bySlug.size, allSamples.length, 'duplicate saved sample');
 const localOnlyMatch = idx.match(/const LOCAL_ONLY_EXAMPLE_SLUGS = new Set\(\[([^\]]*)\]\)/);
 assert.ok(localOnlyMatch, 'LOCAL_ONLY_EXAMPLE_SLUGS missing — teaching cards need an explicit list');
 const LOCAL_ONLY = new Set([...localOnlyMatch[1].matchAll(/"([^"]+)"/g)].map(m => m[1]));
-assert.ok(LOCAL_ONLY.has('custom-endpoint'), 'custom-endpoint must stay a teaching-only card');
+assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'product-shot-to-3d'], 'teaching-only cards changed');
 // #574 had to edit both lists when culling choice-model. sync-examples.mjs
 // treats a card in only one list as extra (or refuses to sync it), so a stale
 // slug here hides See result in the editor while --check still walks it.
@@ -37,10 +40,24 @@ const slugs = new Set(examples.map(e => e.slug));
 assert.equal(slugs.size, examples.length, 'duplicate example card');
 const curated = examples.filter(e => !LOCAL_ONLY.has(e.slug));
 const curatedSlugs = new Set(curated.map(e => e.slug));
-assert.deepEqual([...curatedSlugs].sort(), ['character-sprites', 'storyboard-relay', 'tiny-world-film', 'image-model-arena', 'flux3-seedream-ideogram-arena', 'grok-heygen-minimax-video-arena', 'carve-a-pumpkin', 'song-to-music-video', 'composer-watches-your-film', 'sketch-to-svg', 'creator-ad', 'one-prompt-looping-gif', 'swap-the-character', 'radio-play', 'logo-pile', 'add-snow-to-a-clip', 'seamless-loop', 'three-references-one-clip', 'product-photo-to-hero-ad', 'bilingual-tea-poster', 'stitched-holiday-cards', 'build-a-3d-game', 'idea-to-playable-game', 'day-to-night', 'color-to-manga', 'mix-the-references', 'same-shot-three-looks', 'orbit-the-character', 'story-to-shot', 'blockout-to-shot', 'idea-to-3d-model', 'photo-to-video', 'sing', 'talking-avatar', 'neon-shrine-duel', 'subject-anywhere', 'photo-to-3d-splat', 'edit-with-references', 'one-photo-whole-campaign', 'photo-to-game-ready-mesh', 'mesh-diet', 'talking-photo', 'photo-to-editable-layers', 'slice-3d', 'restore-the-photo'].sort(),
+assert.deepEqual([...curatedSlugs].sort(), [
+  'character-sprites', 'storyboard-relay', 'tiny-world-film', 'sketch-to-svg', 'creator-ad', 'one-prompt-looping-gif',
+  'radio-play', 'add-snow-to-a-clip', 'bilingual-tea-poster', 'stitched-holiday-cards',
+  'build-a-3d-game', 'idea-to-playable-game', 'day-to-night', 'same-shot-three-looks',
+  'blockout-to-shot', 'idea-to-3d-model', 'photo-to-video', 'edit-with-references',
+  'one-photo-whole-campaign', 'photo-to-game-ready-mesh', 'mesh-diet', 'photo-to-editable-layers',
+  'slice-3d', 'restore-the-photo',
+].sort(),
   'curated shelf changed: review the workflow and its saved evidence before featuring it');
-assert.deepEqual([...bySlug.keys()].sort(), [...curatedSlugs].sort());
-assert.deepEqual([...gallery.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]).sort(), [...bySlug.keys()].sort());
+assert.deepEqual(archivedGallery.map(row => row.sample.slug).sort(), [
+  'story-to-shot', 'neon-shrine-duel', 'sing', 'logo-pile', 'talking-avatar', 'product-photo-to-hero-ad',
+  'flux3-seedream-ideogram-arena', 'three-references-one-clip', 'color-to-manga', 'song-to-music-video',
+  'orbit-the-character', 'photo-to-3d-splat', 'seamless-loop',
+  'image-model-arena', 'carve-a-pumpkin', 'swap-the-character', 'talking-photo', 'mix-the-references',
+  'composer-watches-your-film', 'subject-anywhere', 'grok-heygen-minimax-video-arena',
+].sort(), 'review the saved runs before changing the archive');
+assert.deepEqual(samples.map(s => s.slug).sort(), [...curatedSlugs].sort());
+assert.deepEqual([...gallery.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]).sort(), [...curatedSlugs].sort());
 for (const s of LOCAL_ONLY) assert.ok(slugs.has(s), `teaching slug ${s} is not an EXAMPLES card`);
 
 const fn = idx.slice(idx.indexOf('function openExamples()'), idx.indexOf('function closeExamples()'));
@@ -62,8 +79,36 @@ const semanticGraph = graph => ({
   links: graph.links,
 });
 
-for (const ex of examples) {
-  const result = vm.runInNewContext(resultExpr, { ex, encodeURIComponent, LOCAL_ONLY_EXAMPLE_SLUGS: LOCAL_ONLY });
+// Check the editor's digest lookup separately for each generation. A bicycle
+// poster and a duck parade can share a slug and even the same first node.
+const editorCopy = editorLookup(idx);
+const earlier = JSON.parse(file('scripts/fixtures/earlier-guides.json')).gallery;
+function checkArchiveCopy(slug, graphOrKey, expected, path) {
+  // Only the digest remains here for files from the earliest release.
+  const graph = typeof graphOrKey === 'string' ? undefined : graphOrKey;
+  const key = graph ? createHash('sha256').update(JSON.stringify(graph)).digest('hex') : graphOrKey;
+  const copy = editorCopy(key, graph);
+  assert.equal(copy?.slug, slug, slug + ' missing archived editor guide');
+  assert.equal(copy.unlisted, path, slug + ' incorrect named download');
+  assert.equal(copy.title, expected.title, slug + ' incorrect guide title');
+  assert.equal(copy.edit, expected.edit, slug + ' incorrect edit instructions');
+  const controls = [copy.first, ...(copy.also || [])];
+  assert.deepEqual(controls, [expected.first, ...(expected.also || [])], slug + ' incorrect controls');
+  if (graph) for (const id of controls) assert(graph.nodes.some(n => n.id === id), slug + ' missing control ' + id);
+}
+
+// Unlisted workflows still open from their guides. Exercise the actual published
+// link so comparing it with the download below catches a stale or swapped preset.
+const archivedExamples = archivedGallery.map(({ sample: { slug }, card }) => {
+  const page = file('guide/examples/' + slug + '.html').toString('utf8');
+  const links = [...page.matchAll(/<a class="primary" href="https:\/\/nanoodle\.com\/#g=([\w-]+)"/g)];
+  assert.equal(links.length, 1, slug + ': expected one primary Open workflow link');
+  const graph = JSON.parse(gunzipSync(Buffer.from(links[0][1], 'base64url')));
+  return { ...card, slug, graph };
+});
+for (const ex of [...examples, ...archivedExamples]) {
+  const listed = slugs.has(ex.slug);
+  const result = listed && vm.runInNewContext(resultExpr, { ex, encodeURIComponent, LOCAL_ONLY_EXAMPLE_SLUGS: LOCAL_ONLY });
   if (LOCAL_ONLY.has(ex.slug)) {
     assert.equal(result, '', `${ex.slug}: teaching-only card must hide See result`);
     const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
@@ -106,7 +151,7 @@ for (const ex of examples) {
     }
     continue;
   }
-  file(vm.runInNewContext(thumbExpr, { ex, encodeURIComponent, LOCAL_ONLY_EXAMPLE_SLUGS: LOCAL_ONLY }));
+  file(listed ? vm.runInNewContext(thumbExpr, { ex, encodeURIComponent, LOCAL_ONLY_EXAMPLE_SLUGS: LOCAL_ONLY }) : ex.thumb);
   const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
   const isSpriteStack = ex.slug === 'slice-3d';
   if (!isSpriteStack) assert.ok(models.length >= 2, `${ex.slug}: a single model call belongs in the editor, not the workflow shelf`);
@@ -127,13 +172,44 @@ for (const ex of examples) {
     assert.equal(render.fields.turntable, false, 'The motion must come from the clip');
     const wires = Array.from(ex.graph.links, l => [l.from.node, l.from.port, l.to.node, l.to.port]);
     assert.deepEqual(wires, [[source.id, 'model', slice.id, 'model'], [slice.id, 'sheet', render.id, 'sheet']]);
-  } else if (!dependent) {
-    const arenaWidth = { 'image-model-arena': 4, 'flux3-seedream-ideogram-arena': 5, 'grok-heygen-minimax-video-arena': 3 };
+  } else if (ex.slug === 'one-photo-whole-campaign') {
+    // The three ads vary the layout while keeping the product and brief fixed.
+    assert.ok(!dependent && models.length === 3 && models.every(n => n.type === 'edit'),
+      'campaign needs three parallel photo edits');
+    assert.deepEqual(new Set(models.map(n => n.fields.size)), new Set(['1:1', '16:9', '2:3']),
+      'campaign needs a banner, square post and portrait poster');
+    const photos = ex.graph.nodes.filter(n => n.type === 'upload');
+    assert.deepEqual(Array.from(photos, n => n.name), ['Product photo']);
+    const saved = JSON.parse(file('examples/gallery/reruns.json'))[ex.slug]?.uploads?.[photos[0].id];
+    assert.ok(saved?.src && ex.photos?.[photos[0].id] === 'examples/gallery/' + saved.src,
+      'Use sample must load the current campaign photo');
+    const brief = ex.graph.nodes.filter(n => n.type === 'text');
+    assert.ok(brief.length === 3 && brief.every(n => n.fields.text?.trim()),
+      'campaign needs editable set design, props and copy');
+    for (const edit of models) {
+      const input = port => ex.graph.links.find(l => l.to.node === edit.id && l.to.port === port)?.from;
+      const photo = input('image'), prompt = input('prompt');
+      assert.ok(photo?.node === photos[0].id && photo.port === 'image', 'every ad needs the original photo');
+      assert.ok(prompt?.port === 'text' && brief.every(n => canReach(n.id, prompt.node)),
+        'every ad prompt needs the same set design, props and copy');
+    }
+  } else if (!dependent || ex.slug === 'one-prompt-looping-gif') {
+    const arenaWidth = {
+      'image-model-arena': 4, 'flux3-seedream-ideogram-arena': 5,
+      'grok-heygen-minimax-video-arena': 3, 'one-prompt-looping-gif': 2,
+    };
     assert.ok(ex.slug in arenaWidth, 'independent calls need a meaningful comparison');
     assert.equal(models.length, arenaWidth[ex.slug]);
     assert.equal(new Set(models.map(n => n.fields.model)).size, arenaWidth[ex.slug], 'arena must compare different models');
     const sources = models.map(n => ex.graph.links.find(l => l.to.node === n.id && l.to.port === 'prompt')?.from.node);
     assert.ok(sources.every(Boolean) && new Set(sources).size === 1, 'arena must compare the same brief');
+    if (ex.slug === 'one-prompt-looping-gif') {
+      const idea = ex.graph.nodes.find(n => n.id === sources[0]);
+      assert.ok(!dependent && idea?.type === 'text' && idea.fields.text?.trim(),
+        'both GIFs must use the same editable prompt directly');
+      assert.ok(models.every(n => n.type === 'image' && n.fields.modelOpts?.output_format === 'gif'),
+        'both GIF models must output animations');
+    }
   }
   const sample = bySlug.get(ex.slug);
   assert.ok(sample?.outputs?.length, `${ex.slug}: cover art is not a workflow result`);
@@ -155,9 +231,17 @@ for (const ex of examples) {
     assert.ok(originalGraph.nodes.some(n => [n.fields?.text, n.fields?.prompt].includes(input.text)), `${ex.slug}: displayed input does not match the sampled graph`);
   }
   assert.deepEqual(sample.models, [...new Set(originalGraph.nodes.filter(n => n.type !== 'mupload').map(n => n.fields?.model).filter(Boolean))], `${ex.slug}: sampled models mislabeled`);
-  assert.equal(JSON.stringify(semanticGraph(ex.graph)), JSON.stringify(semanticGraph(currentGraph)), `${ex.slug}: gallery download differs from the editor workflow`);
+  assert.equal(JSON.stringify(semanticGraph(ex.graph)), JSON.stringify(semanticGraph(currentGraph)), `${ex.slug}: download differs from the Open workflow`);
   if (JSON.stringify(semanticGraph(originalGraph)) !== JSON.stringify(semanticGraph(currentGraph))) {
     assert.ok(sample.workflowNote, `${ex.slug}: changed workflow must explain how it differs from the saved run`);
+  }
+  if (!listed) {
+    const prior = previousGallery.get(ex.slug);
+    checkArchiveCopy(ex.slug, currentGraph, ex, sample.workflow);
+    checkArchiveCopy(ex.slug, originalGraph, prior?.copy || ex);
+    if (prior) checkArchiveCopy(ex.slug, prior.graph, prior.copy);
+    if (earlier[ex.slug]) checkArchiveCopy(ex.slug, earlier[ex.slug], prior?.copy || ex);
+    continue;
   }
   if (ex.slug === 'character-sprites') {
     assert.equal(result, 'examples/iron-verdict/');
@@ -171,7 +255,7 @@ for (const ex of examples) {
 // Exercise the actual Sing graph: the musical references must influence the
 // writing, and both generated style branches must reach a supported music field.
 // This catches the former flattening and a cosmetic negative_prompt connection.
-const sing = JSON.parse(JSON.stringify(examples.find(e => e.slug === 'sing').graph));
+const sing = structuredClone(archivedExamples.find(e => e.slug === 'sing').graph);
 const idea = 'A song about waiting for the last ferry.';
 const bands = 'Björk, DJ Shadow';
 sing.nodes.find(n => n.name === 'Song idea').fields.text = idea;
@@ -242,4 +326,4 @@ for (const useLibrary of [false, true]) {
 const generated = spawnSync(process.execPath, ['scripts/sync-gallery-samples.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
 assert.ifError(generated.error);
 assert.equal(generated.status, 0, generated.stdout + generated.stderr);
-console.log(`✓ ${curated.length} curated workflows (+${LOCAL_ONLY.size} teaching): useful stages, reachable results, matching inputs and preserved sample provenance`);
+console.log(`✓ ${curated.length} curated workflows, ${LOCAL_ONLY.size} lessons and ${archivedExamples.length} unlisted guides: useful stages, reachable results, matching inputs and preserved sample provenance`);

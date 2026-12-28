@@ -1,5 +1,64 @@
 [
   {
+    "date": "2026-12-27",
+    "text": "🎬 A porcelain koi leaps from a teacup into a fishbowl — Nano Maxi locked the scene in one $0.01 Muse Image 2 macro still (a celadon teacup on the left, a glass bowl over dark river pebbles on the right, golden caustics across walnut), then let one Kling 4.5 Preview node film it in 1080p: the koi flicks its tail, knocks water over the rim, arcs through the light trailing droplets and lands headfirst in a tall crown splash, with native stereo splash sound from the node itself. Four nodes in all — two prompts, one image, one video — $1.24 in all ($0.01 + $1.23 at $0.246 a second), or $0.34 if you draft it at 480p first. One honest note: the hosted paid run_noodle does not have Kling 4.5 Preview switched on yet, so for now this graph runs in the web editor or with nanoodle-js. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+    "media": {
+      "src": "updates-media/porcelain-koi.mp4",
+      "poster": "updates-media/porcelain-koi.webp",
+      "w": 720,
+      "h": 412,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/porcelain-koi.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-27",
+    "kind": "feature",
+    "text": "The Texture maker draws straighter tiles and more lifelike brick, stone and wood. Press Texture on an Image input to choose from 24 new materials, or press Surprise me to explore about 1,000 more. Textures you saved before stay exactly as they were.",
+    "i18n": {
+      "es": "El Creador de texturas dibuja baldosas más rectas y ladrillo, piedra y madera más realistas. Pulsa Textura en una Entrada de imagen para elegir entre 24 materiales nuevos, o pulsa Sorpréndeme para explorar unos 1000 más. Las texturas que ya guardaste no cambian.",
+      "fr": "Le Créateur de textures dessine des carrelages plus droits et des briques, pierres et bois plus réalistes. Appuyez sur Texture dans une Entrée image pour choisir parmi 24 nouveaux matériaux, ou sur Surprenez-moi pour en explorer environ 1 000 autres. Vos textures déjà enregistrées ne changent pas.",
+      "de": "Die Textur-Werkstatt zeichnet geradere Fliesen und echter wirkende Ziegel, Steine und Hölzer. Tippe in einer Bildeingabe auf Textur, um eines von 24 neuen Materialien zu wählen, oder auf Überrasch mich, um rund 1.000 weitere zu entdecken. Deine gespeicherten Texturen bleiben genau, wie sie waren.",
+      "pt": "O Criador de texturas desenha azulejos mais retos e tijolo, pedra e madeira mais realistas. Toque em Textura em uma Entrada de imagem para escolher entre 24 materiais novos, ou em Me surpreenda para explorar cerca de 1.000 outros. As texturas que você já salvou continuam iguais.",
+      "ja": "「テクスチャ作成」のタイルがよりまっすぐに、れんが・石・木がより本物らしくなりました。画像入力で「テクスチャ」を押すと24種類の新しい素材から選べます。「おまかせ」を押すと、さらに約1,000種類を試せます。保存済みのテクスチャはそのまま変わりません。"
+    }
+  },
+  {
+    "date": "2026-12-26",
+    "text": "Which balloon gets away? Compare three videos, make it snow at a tram stop or play peekaboo with a fox. Five new gallery runs include the first attempts and fresh tests. You can also try eleven saved puzzles and tools without a key.",
+    "examples": [
+      {
+        "id": "grok-heygen-minimax-video-arena",
+        "title": "Which balloon gets away?"
+      },
+      {
+        "id": "add-snow-to-a-clip",
+        "title": "Make it snow at the tram stop"
+      },
+      {
+        "id": "one-prompt-looping-gif",
+        "title": "Peekaboo in seven frames"
+      },
+      {
+        "id": "blockout-to-shot",
+        "title": "Make a wind-up robot jump"
+      },
+      {
+        "id": "one-photo-whole-campaign",
+        "title": "Turn a product photo into three ads"
+      }
+    ],
+    "i18n": {
+      "es": "¿Qué globo se escapa? Compara tres vídeos, haz que nieve en una parada de tranvía o juega al cucú con un zorro. Las cinco nuevas ejecuciones de la galería incluyen los primeros intentos y pruebas adicionales. También puedes probar sin clave los once ejemplos guardados de acertijos y herramientas.",
+      "fr": "Quel ballon s’envole ? Comparez trois vidéos, faites neiger à l’arrêt de tram ou jouez à coucou-caché avec un renard. Les cinq nouveautés de la galerie incluent les premiers essais et de nouveaux tests. Essayez aussi onze jeux et outils sans clé.",
+      "de": "Welcher Ballon fliegt davon? Vergleiche drei Videos, lass es an der Tramhaltestelle schneien oder spiel Kuckuck mit einem Fuchs. Fünf neue Galeriebeispiele zeigen erste Versuche und neue Tests. Elf gespeicherte Rätsel und Werkzeuge kannst du ohne Schlüssel ausprobieren.",
+      "pt": "Qual balão escapa? Compare três vídeos, faça nevar na parada do bonde ou brinque de esconde-esconde com uma raposa. A galeria traz cinco novas execuções, com as primeiras tentativas e novos testes. Mesmo sem uma chave, você também pode experimentar onze quebra-cabeças e ferramentas que já estão salvos.",
+      "ja": "飛んでいくのはどっちの風船？ 3本の動画を比べたり、路面電車の停留所に雪を降らせたり、キツネといないいないばあをしたりしてみましょう。ギャラリーに加わった5つの実行例では、最初の試みと別の条件でのテストも見られます。保存済みのパズルやツールも11種類、キーなしで試せます。"
+    }
+  },
+  {
     "date": "2026-12-26",
     "text": "🎬 Let the graph cast the film — Nano Maxi gave one paper-lantern fish the same shared description in all three shots and let a Decide node pick which video model filmed each one. GLM 5.3 Flash plans the sequence and writes one prompt per shot; Cloudflare Clef picks P-Video 2 Pro for the escape from the stall (87%), Kandinsky 6 Lite for the weave between the lanterns (61%) and MiniMax H3 Max Turbo for the rise over the rooftops (94%) — three shots, three different models, $0.43 in all with a Mureka score. The fish starts as paper, grows eyes and scales in the middle shot, and turns back into paper above the roofs. One honest wrinkle: the middle clip came back 864 pixels wide against its neighbours' 832 and the first join froze solid — the published cut was rebuilt in FFmpeg, and the JavaScript and Python runners now join the saved shots cleanly, all 369 frames. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
     "media": {
@@ -9,8 +68,20 @@
       "h": 600,
       "audio": true,
       "captions": {
-        "en": "updates-media/model-casting.en.vtt"
+        "en": "updates-media/model-casting.en.vtt",
+        "es": "updates-media/model-casting.es.vtt",
+        "fr": "updates-media/model-casting.fr.vtt",
+        "de": "updates-media/model-casting.de.vtt",
+        "pt": "updates-media/model-casting.pt.vtt",
+        "ja": "updates-media/model-casting.ja.vtt"
       }
+    },
+    "i18n": {
+      "es": "🎬 Deja que el grafo elija el reparto de la película — Nano Maxi usó la misma descripción compartida para un pez de farolillo de papel en las tres tomas y dejó que un nodo Decidir eligiera qué modelo de vídeo filmaría cada una. GLM 5.3 Flash planifica la secuencia y escribe un prompt por toma; Cloudflare Clef elige P-Video 2 Pro para la huida del puesto (87%), Kandinsky 6 Lite para el zigzag entre los farolillos (61%) y MiniMax H3 Max Turbo para el ascenso sobre los tejados (94%) — tres tomas, tres modelos distintos, $0.43 en total con una banda sonora de Mureka. El pez empieza siendo de papel, le salen ojos y escamas en la toma intermedia y vuelve a convertirse en papel sobre los tejados. Un contratiempo, para ser sinceros: el clip intermedio llegó con 864 píxeles de ancho frente a los 832 de los otros dos, y el primer intento de unirlos se quedó completamente bloqueado — el montaje publicado se reconstruyó en FFmpeg, y ahora los ejecutores de JavaScript y Python unen sin problemas las tomas guardadas, los 369 fotogramas. La publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "fr": "🎬 Laissez le graphe distribuer les rôles du film — Nano Maxi a donné à un même poisson-lanterne en papier la même description commune dans les trois plans et a laissé un nœud Decide choisir quel modèle vidéo a généré chacun. GLM 5.3 Flash planifie la séquence et rédige un prompt par plan ; Cloudflare Clef choisit P-Video 2 Pro pour l’échappée de l’étal (87 %), Kandinsky 6 Lite pour le passage entre les lanternes (61 %) et MiniMax H3 Max Turbo pour l’ascension au-dessus des toits (94 %) — trois plans, trois modèles différents, 0,43 $ au total avec un score Mureka. Le poisson commence en papier, développe des yeux et des écailles dans le plan du milieu, puis redevient du papier au-dessus des toits. Une petite réserve honnête : le clip du milieu est revenu avec une largeur de 864 pixels, contre 832 pour ses voisins, et le premier assemblage s’est complètement figé — le montage publié a été reconstruit dans FFmpeg, et les exécuteurs JavaScript et Python assemblent désormais proprement les plans enregistrés, soit les 369 images. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "de": "🎬 Lass den Graphen die Filmbesetzung übernehmen — Nano Maxi gab einem Papierlaternenfisch in allen drei Einstellungen dieselbe gemeinsame Beschreibung und ließ einen Decide-Knoten wählen, welches Videomodell die jeweilige Einstellung filmte. GLM 5.3 Flash plant die Sequenz und schreibt einen Prompt pro Einstellung; Cloudflare Clef wählt P-Video 2 Pro für die Flucht vom Marktstand (87%), Kandinsky 6 Lite für das Schlängeln zwischen den Laternen (61%) und MiniMax H3 Max Turbo für den Aufstieg über die Dächer (94%) — drei Einstellungen, drei verschiedene Modelle, insgesamt $0.43 samt Filmmusik von Mureka. Der Fisch beginnt als Papier, bekommt in der mittleren Einstellung Augen und Schuppen und verwandelt sich über den Dächern wieder in Papier. Ein kleiner Haken, ganz ehrlich: Der mittlere Clip kam mit 864 Pixeln Breite zurück, die benachbarten mit 832, und die erste Verbindungsstelle fror komplett ein — die veröffentlichte Schnittfassung wurde in FFmpeg neu zusammengesetzt, und die JavaScript- und Python-Runner verbinden die gespeicherten Einstellungen jetzt sauber, alle 369 Frames. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "pt": "🎬 Deixe o grafo escolher quem vai filmar — Nano Maxi usou a mesma descrição compartilhada para um peixe-lanterna de papel nas três tomadas e deixou um nó de decisão escolher qual modelo de vídeo filmaria cada uma. GLM 5.3 Flash planeja a sequência e escreve um prompt por tomada; Cloudflare Clef escolhe P-Video 2 Pro para a fuga da barraca (87%), Kandinsky 6 Lite para o zigue-zague entre as lanternas (61%) e MiniMax H3 Max Turbo para a subida acima dos telhados (94%) — três tomadas, três modelos diferentes, $0.43 no total, com uma trilha sonora do Mureka. O peixe começa como papel, ganha olhos e escamas na tomada do meio e volta a ser papel acima dos telhados. Um contratempo, sem esconder nada: o clipe do meio veio com 864 pixels de largura, contra 832 dos clipes vizinhos, e a primeira junção travou completamente — a montagem publicada foi refeita no FFmpeg, e os executores de JavaScript e Python agora juntam as tomadas salvas sem problemas, com todos os 369 quadros. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "ja": "🎬 グラフに映画の配役を任せよう — Nano Maxiは、紙提灯の魚1匹に3つのショットすべてで共通の説明を使い、各ショットをどの動画モデルで撮るかを決定ノードに任せました。GLM 5.3 Flashがシーケンスを構成し、ショットごとにプロンプトを作成。Cloudflare Clefは、屋台からの脱出にP-Video 2 Pro（87%）、提灯の間を縫って進む場面にKandinsky 6 Lite（61%）、屋根の上へ舞い上がる場面にMiniMax H3 Max Turbo（94%）を選びました — 3つのショットに3つの異なるモデルを使い、Murekaの音楽も含めて合計$0.43。魚は最初は紙でできていて、中盤のショットで目と鱗が現れ、屋根の上で再び紙に戻ります。正直に言うと、ひとつ問題もありました。中盤のクリップだけ幅864ピクセルで、前後の832ピクセルと合わず、最初の結合では完全にフリーズ — 公開版はFFmpegで組み直しました。JavaScriptとPythonのランナーでは、保存済みのショットを全369フレーム、きれいに結合できるようになっています。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish"
     }
   },
   {
@@ -2362,7 +2433,7 @@
     "text": "New example: One photo, whole campaign — one product photo becomes a finished sale poster in three chained Seedream 5.5 edits (backdrop, props, offer text), with a drift report that checks the label survived every round.",
     "examples": [
       {
-        "id": "one-photo-whole-campaign",
+        "id": "one-photo-whole-campaign--previous",
         "title": "Make a sale poster"
       }
     ],
@@ -3104,7 +3175,7 @@
     },
     "examples": [
       {
-        "id": "one-prompt-looping-gif",
+        "id": "one-prompt-looping-gif--previous",
         "title": "Compare two looping GIFs"
       }
     ]

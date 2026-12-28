@@ -8,9 +8,10 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { imageDimensions } from './lib/image-dimensions.mjs';
 import { recordingNotes } from './lib/recording-notes.mjs';
 import { alternateEditorial, alternateEdits, editorial, mediaLabels as types, leadKind, sampleType } from './lib/gallery-editorial.mjs';
+import { modelCount, sources, tasks } from './lib/gallery-tasks.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
-import { displayedSamples as samples, cards } from './lib/workflow-catalog.mjs';
+import { displayedSamples as samples, cards, galleryStarters, archivedGallery, reruns } from './lib/workflow-catalog.mjs';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 // Preserve the generated text, including Markdown hard-break spaces, without
 // introducing trailing whitespace into generated HTML source.
@@ -66,7 +67,12 @@ function renderOutput(s, o, { square = false, portrait = false, leadCaption } = 
   } else if (o.kind === 'game') {
     // A model wrote it: the frame has no origin of its own to reach, and _headers gives the file the same sandbox.
     const poster = local(o.src.replace(/\.html$/, '.jpg'));
-    media = `<details class="playable"><summary><img src="${poster}" alt="${name}" ${imageDimensions(join(root, poster))} loading="lazy"><span>Play the game</span></summary><iframe src="${src}" title="${name}" sandbox="allow-scripts" allow="fullscreen" loading="lazy"></iframe></details>`;
+    media = `<div class="playable"${s.slug === 'build-a-3d-game' ? ' data-requires-webgl' : ''}>
+<img src="${poster}" alt="${name}" ${imageDimensions(join(root, poster))} loading="lazy">
+<button type="button" hidden>Play the game</button>
+<template><iframe src="${src}" title="${name}" sandbox="allow-scripts" allow="fullscreen"></iframe></template>
+<p role="status"></p>
+</div>`;
   } else {
     throw Error('Unsupported sample output: ' + o.kind);
   }
@@ -132,6 +138,30 @@ function partitionOutputs(s, copy) {
   return [featured, s.outputs.filter(o => !featured.includes(o))];
 }
 
+function renderStarter(slug, workflow) {
+  const starter = galleryStarters.find(s => s.slug === slug);
+  if (!starter) return '';
+  const { copy, graph, href } = starter;
+  const steps = modelCount(graph);
+  return `<aside class="task-starter" aria-labelledby="${slug}-starter">
+<p class="technical">Starter · ${steps} model step${steps === 1 ? '' : 's'} instead of ${modelCount(JSON.parse(workflow))}</p>
+<h3 id="${slug}-starter">${esc(copy.title)}</h3>
+<p>${esc(copy.edit)}</p>
+<div class="actions"><a class="button starter-open" href="https://nanoodle.com${esc(href)}">Open starter <span aria-hidden="true">↗</span></a><a class="button quiet" href="${local(slug + '/starter.json')}" download>Download starter</a></div>
+</aside>`;
+}
+
+function renderAssets(slug, asset) {
+  const link = (file, label) => `<a class="button secondary" href="${local(file)}" download>${label} <span aria-hidden="true">↓</span></a>`;
+  if (slug === 'build-a-3d-game') return link(asset, 'Knight GLB') + link(slug + '/windmill.glb', 'Windmill GLB');
+  if (slug === 'slice-3d') return link(asset, 'Fox GLB') + link(slug + '/walk.png', 'Slice sheet') +
+    link(slug + '/layout.json', 'Sheet layout') + `<a class="button quiet" href="${local(slug + '/credits.txt')}">Fox credits</a>`;
+  if (slug === 'photo-to-editable-layers') return `<button type="button" class="button secondary" id="download-layers" hidden>Download layered SVG <span aria-hidden="true">↓</span></button>` +
+    link(slug + '/layers.json', 'Layer positions') +
+    '<span role="status" id="layer-status" hidden>Four movable PNG layers in one Inkscape file.</span>';
+  return asset ? link(asset, 'Download GLB') : '';
+}
+
 const sections = samples.map(s => {
   const copy = editorial[s.slug], card = cards[s.slug];
   checkedGraph(s.slug + '/graph.json', s.graphSha256);
@@ -150,13 +180,13 @@ const sections = samples.map(s => {
 <div class="sample-meta">${port(sampleType(s))}<span>Saved sample</span>${date(s)}</div>
 <h2 id="${esc(s.slug)}-title"${copy.indexTitle ? ' class="long-title"' : ''}>${esc(card.title)}</h2>
 <p class="sample-summary">${esc(card.task)}</p>
-<p class="sample-edit"><strong>First edit</strong> ${esc(card.edit)}</p>
+${renderStarter(s.slug, workflow)}
+<p class="sample-edit"><strong>${galleryStarters.some(t => t.slug === s.slug) ? 'First edit in the full workflow' : 'First edit'}</strong> ${esc(card.edit)}</p>
 <div class="actions">
 <a class="button primary" href="${openLink(workflow)}">Open workflow <span aria-hidden="true">↗</span></a>
 <a class="button secondary" href="/guide/examples/${esc(s.slug)}">Step-by-step guide</a>${s.evidence ? `
 <a class="button quiet" href="${esc(s.evidence)}">Compare trials and scores</a>` : ''}
-${copy.asset ? `<a class="button secondary" href="${local(copy.asset)}" download>Download GLB <span aria-hidden="true">↓</span></a>` : ''}
-
+${renderAssets(s.slug, copy.asset)}
 </div>
 <p class="technical sample-cost">Saved run <strong>${cost(s)}</strong> <span>·</span> ${s.models.length ? 'Live prices vary' : 'Local processing'}</p>
 </header>
@@ -179,10 +209,10 @@ const mesh = samples.find(s => s.slug === 'photo-to-game-ready-mesh');
 const hero = `<div class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Workflow gallery</p>
-<h1>See what<br>each <span>step makes.</span></h1>
-<p class="lead">Compare a photo with its 3D model. Play a song or read the lyrics below the player. Open the workflow to try your own input.</p>
-<div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all workflows</a></div>
-<p class="billing">Viewing and opening samples is free. Generation uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
+<h1>What do you<br>want to <span>make?</span></h1>
+<p class="lead">Restore a photo, trace a sketch or add sound to a silent clip. See the result, then try your own files.</p>
+<div class="actions"><a class="button primary" href="#workflow-index">Browse ${samples.length} tasks <span aria-hidden="true">↓</span></a><a class="button secondary" href="#${esc(mesh.slug)}">Photo to 3D</a><a class="button quiet" href="/examples/gallery/ranking/?sort=utility&order=desc">See rankings</a></div>
+<p class="billing">Open for free. Running models uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
 <figure class="hero-feature">
 <figcaption><span>${port('model3d', 'Featured sample')}</span><strong>${esc(cards[mesh.slug].title)}</strong></figcaption>
@@ -194,27 +224,33 @@ const hero = `<div class="hero">
 </figure>
 </div>`;
 
-const showcase = `<nav class="showcase" aria-label="More featured workflows">${samples.filter(s => s.showcase).map(s =>
-  `<a class="showcase-card" href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" ${imageDimensions(join(root, s.preview))} loading="lazy"><span class="showcase-copy">${port(sampleType(s))}<strong>${esc(cards[s.slug].title)}</strong><span>${esc(s.showcase)}</span></span><span class="card-arrow" aria-hidden="true">↘</span></a>`
-).join('')}</nav>`;
-
 const searchTypes = Object.entries(types).filter(([type]) => samples.some(s => sampleType(s) === type));
-const directory = `<details class="directory" id="workflow-index">
-<summary>All workflows <span class="directory-count">${samples.length} samples</span></summary>
-<nav class="directory-body" aria-label="All workflows">
+const directory = `<nav class="directory" id="workflow-index" aria-label="All workflows" tabindex="-1">
 <div class="directory-tools" hidden>
-<label>Find a workflow <input type="search" id="workflow-search" placeholder="Title or model"></label>
-<label>Output type <select id="workflow-type"><option value="">All types</option>${searchTypes.map(([type, label]) => `<option value="${type}">${label}</option>`).join('')}</select></label>
+<label>Find a task <input type="search" id="workflow-search" placeholder="Task or model" maxlength="150"></label>
+<label>I have <select id="workflow-input"><option value="">Any input</option>${Object.entries(sources).map(([type, label]) => `<option value="${type}">${label}</option>`).join('')}</select></label>
+<label>I want <select id="workflow-type"><option value="">Any output</option>${searchTypes.map(([type, label]) => `<option value="${type}">${label}</option>`).join('')}</select></label>
+<button class="button secondary" id="workflow-clear" type="button">Reset</button>
 </div>
 <p class="directory-status" aria-live="polite" hidden></p>
 <ul class="directory-list">${samples.map(s => {
   const copy = editorial[s.slug];
-  const keywords = [s.title, cards[s.slug].title, cards[s.slug].task, copy?.summary, ...s.inputs.map(i => i.label), ...s.models].filter(Boolean).join(' ');
-  return `<li data-type="${esc(sampleType(s))}" data-search="${esc(keywords)}"><a href="#${esc(s.slug)}">${port(sampleType(s), cards[s.slug].title)}</a></li>`;
+  const { goal, from, material, result, terms } = tasks[s.slug];
+  const starter = galleryStarters.find(t => t.slug === s.slug);
+  const keywords = [s.slug, s.title, cards[s.slug].title, cards[s.slug].task, cards[s.slug].edit, copy?.summary, starter?.copy.title,
+    ...from.map(input => sources[input]), types[sampleType(s)], ...s.inputs.map(i => i.label), ...s.models].filter(Boolean).join(' ');
+  return `<li data-type="${esc(sampleType(s))}" data-from="${from.join(' ')}" data-terms="${esc(terms)}" data-search="${esc(keywords)}"><a href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" ${imageDimensions(join(root, s.preview))} loading="lazy"><span><strong>${esc(goal)}</strong>${port(sampleType(s), material + ' → ' + result)}</span></a></li>`;
 }).join('\n')}</ul>
 <div class="actions"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button quiet" href="/examples/library/">Full library</a><a class="button quiet" href="/guide/field-notes/">Field notes</a><a class="button quiet" href="../iron-verdict/">Play Iron Verdict <span aria-hidden="true">↗</span></a></div>
-</nav>
-</details>`;
+</nav>`;
+
+// Only a bookmarked fragment exposes one of these links. The script uses the
+// same href for navigation as a visitor with scripting disabled.
+const moved = archivedGallery.flatMap(({ sample: { slug, alternates } }) => {
+  const link = (id, target) => `<a class="archive-link" id="${esc(id)}" href="/guide/examples/${esc(slug)}#${esc(target)}">View this archived result in its guide <span aria-hidden="true">↗</span></a>`;
+  return [link(slug, 'result'), ...(reruns[slug] ? [link(slug + '--previous', 'previous')] : []),
+    ...(alternates || []).map(a => link(slug + '--' + a.id, slug + '--' + a.id))];
+}).join('\n');
 
 const html = `<!doctype html>
 <html lang="en">
@@ -222,7 +258,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workflow gallery · nanoodle</title>
-<meta name="description" content="Explore saved images, videos, songs, and 3D models made with nanoodle. See the inputs, inspect the results, and open any workflow in the editor.">
+<meta name="description" content="Find a workflow for your photo, clip, model or text. Inspect saved results, download the files and start with your own material in nanoodle.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="nanoodle">
 <meta property="og:title" content="Workflow gallery · nanoodle">
@@ -243,6 +279,7 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="gallery.css">
 <link rel="stylesheet" href="recording.css">
 <script src="gallery.js" defer></script>
+<script type="module" src="task-search.js"></script>
 <script src="recording.js" defer></script>
 </head>
 <body>
@@ -254,8 +291,8 @@ const html = `<!doctype html>
 </div>
 </header>
 <main id="main" tabindex="-1">
+${moved}
 ${hero}
-${showcase}
 ${directory}
 <div class="samples">
 ${sections}

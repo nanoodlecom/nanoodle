@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Leftover arena share-card edges after #695.
-// That PR shipped per-page og/twitter cards for the two live arenas
+// That PR shipped per-page og/twitter cards for two arenas
 // (flux3 poster + grok/heygen/H3 video) and a sync --check that the
 // generated HTML matches. This file pins the leftover router/validator
 // those pages never hit: unknown slugs (and the hub / Iron Verdict)
@@ -10,10 +10,12 @@
 // card. Offline, zero API spend. New file so it does not collide with
 // check-guide-examples / check-arena-example-edges.
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import vm from "node:vm";
+import { allSamples } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SRC = readFileSync(join(ROOT, "scripts", "sync-guide-examples.mjs"), "utf8");
@@ -69,23 +71,8 @@ const ARENA = {
   "idea-to-playable-game": "/examples/gallery/idea-to-playable-game/og.png",
 };
 const DEFAULT_IMG = "https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg";
-const GUIDE = [
-  "index",
-  "iron-verdict",
-  "character-sprites",
-  "storyboard-relay",
-  "tiny-world-film",
-  "image-model-arena",
-  "flux3-seedream-ideogram-arena",
-  "grok-heygen-minimax-video-arena",
-  "photo-to-video",
-  "sing",
-  "talking-avatar",
-  "neon-shrine-duel",
-  "stitched-holiday-cards",
-  "build-a-3d-game",
-  "idea-to-playable-game",
-];
+// Old guide links still unfurl, including the unlisted poster arena.
+const GUIDE = ["index", "iron-verdict", ...allSamples.map(s => s.slug)];
 
 {
   const ids = Object.keys(ctx.SHARE_CARDS).sort();
@@ -94,7 +81,29 @@ const GUIDE = [
     fail("SHARE_CARDS slugs drifted: " + ids.join(", "));
   else if (want.some((id) => ctx.SHARE_CARDS[id].path !== ARENA[id]))
     fail("SHARE_CARDS paths drifted: " + JSON.stringify(ctx.SHARE_CARDS));
-  else ok("SHARE_CARDS is only the two live arenas");
+  else if (want.some(slug => !GUIDE.includes(slug)))
+    fail("every custom share card needs an active or archived guide");
+  else ok("SHARE_CARDS keeps both arena guides, holiday cards and games");
+}
+
+{
+  // The share URL stays the same when the featured scene changes.
+  const slug = "grok-heygen-minimax-video-arena";
+  const image = readFileSync(join(ROOT, ARENA[slug]));
+  const oldRamen = "1bfd03ea1279a5f54643a72038115b52053755d845fdef5f8f9b8bbfdc130dfd";
+  if (createHash("sha256").update(image).digest("hex") === oldRamen)
+    fail("video arena still serves the previous ramen share card");
+  const { alt } = ctx.shareFor(slug);
+  if (!/balloon/i.test(alt) || /ramen|chopstick/i.test(alt))
+    fail("video arena share text must describe the balloon scene");
+  const page = readFileSync(join(ROOT, "guide", "examples", slug + ".html"), "utf8");
+  const escaped = alt.replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+  const og = page.match(/<meta property="og:image:alt" content="([^"]+)"/);
+  const twitter = page.match(/<meta name="twitter:image:alt" content="([^"]+)"/);
+  if (og?.[1] !== escaped || twitter?.[1] !== escaped)
+    fail("video arena Open Graph and Twitter descriptions must match the share card");
 }
 
 {

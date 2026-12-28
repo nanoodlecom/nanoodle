@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { runInNewContext } from 'node:vm';
-import { root, read, json, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
+import { root, read, json, allAlternates, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { loadEngine } from './play-engine.mjs';
 
@@ -232,7 +232,12 @@ for (const x of [...libraryWorkflows, ...articles]) {
   }
   if (x.file) continue;
   if (copy.variants) {
-    for (const id of copy.variants) assert(alternates.some(x => x.slug === id), id);
+    for (const id of copy.variants) {
+      const item = allAlternates.find(x => x.slug === id);
+      assert(item, id);
+      const path = alternates.includes(item) ? '/examples/gallery/' : '/guide/examples/' + item.sample.slug;
+      assert(page.includes('href="' + path + '#' + id + '"'), id + ' saved variation');
+    }
   } else if (href.startsWith('/#example=')) assert(Object.hasOwn(cards, href.split('=')[1]), href);
   else if (href.startsWith('/#library=')) assert(slugs.has('library/' + href.split('=')[1]), href);
   else assert.fail('Unknown article target ' + href);
@@ -254,6 +259,8 @@ const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1
 // A named library link must still identify a single verified file. Never
 // accept a replaced graph for the current slug, even when its guide survives.
 const prior = json('../scripts/fixtures/previous-library.json');
+assert.deepEqual(libraryPage.match(/id="wf-archive"[^>]+data-retired="([^"]+)"/)[1].split(' '),
+  Object.keys(prior).filter(slug => prior[slug].archived), 'preserve every retired card bookmark');
 for (const [slug, row] of Object.entries(prior)) {
   const named = Object.entries(links).filter(([, r]) => r.kind === 'library' && r.slug === slug);
   assert.equal(named.length, 1, slug + ' ambiguous named download');

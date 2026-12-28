@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "source",
+      "type": "vupload",
+      "x": 40,
+      "y": 20,
+      "w": 300,
+      "name": "Exact original clip",
+      "fields": {}
+    },
+    {
+      "id": "p-fx",
+      "type": "text",
+      "name": "Weather edit",
+      "x": 40,
+      "y": 1050,
+      "w": 320,
+      "fields": {
+        "text": "It is snowing heavily. Fill the entire shot from the very first frame with hundreds of bright white snowflakes continuously falling from top to bottom against the dark background. Large soft flakes drift quickly past the camera and dozens of smaller distinct white specks fall in the distance. Constant snowfall in front of the buildings and across the foreground throughout. Add this layer of moving snow only. Keep the original light, camera, surfaces and motion underneath unchanged."
+      }
+    },
+    {
+      "id": "fx",
+      "type": "vedit",
+      "name": "After · FLUX.3 Edit Video",
+      "x": 1260,
+      "y": 530,
+      "w": 300,
+      "fields": {
+        "model": "blackforestlabs/flux-3/edit-video",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l4",
+      "from": {
+        "node": "source",
+        "port": "video"
+      },
+      "to": {
+        "node": "fx",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "p-fx",
+        "port": "text"
+      },
+      "to": {
+        "node": "fx",
+        "port": "prompt"
+      }
+    }
+  ]
+}

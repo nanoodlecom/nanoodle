@@ -1,0 +1,108 @@
+{
+  "reason": "The extra saucer disappears, but the repair mask covers just 4.38% of this particular frame. A new composition can miss it, and the replacement video model has no saved result.",
+  "tryNext": {
+    "slug": "one-photo-whole-campaign",
+    "label": "Check one product label across three ad layouts"
+  },
+  "card": {
+    "em": "🛍️",
+    "title": "Make a product video ad",
+    "task": "Stage a product, repaint a selected area and animate the final image.",
+    "first": "p-pack",
+    "also": [
+      "p-place",
+      "mask"
+    ],
+    "edit": "Change the dripper and saucer from sage green to cobalt blue. Update Placement too. Check that the white part of the mask still covers the area to repaint.",
+    "check": "Compare the pictures inside and outside the mask. Watch the dripper’s rim and the bottom of the glass carafe as the camera moves.",
+    "thumb": "examples/gallery/product-photo-to-hero-ad/preview.webp"
+  },
+  "sample": {
+    "slug": "product-photo-to-hero-ad",
+    "title": "Product photo to a hero ad",
+    "date": "2026-10-20",
+    "review": "A plain packshot becomes a placed, retouched, orbiting ad shot",
+    "note": "Muse paints a stand-in product packshot: a handmade sage-green speckled ceramic pour-over dripper with a ribbed inside, a thumb tab and a matching saucer, on white. Muse Edit places that exact dripper on a travertine kitchen counter, standing on a glass carafe of coffee next to a kraft bag of beans and a linen towel, in morning window light. The cone, glaze, speckles and tab come through. But the placement also invented a second sage saucer under the carafe, so the product shows up twice. The Inpaint node fixes only that: a brushed mask over the extra saucer, and Nano Banana Edit paints the carafe's glass bottom straight onto the stone. Seedance 1.5 Pro (720p, 5 s, no audio) then does one slow orbit: the camera arcs around the dripper, the bean bag slides behind it, the window drifts past, and it settles closer on the dripper over the carafe. Video → frames keeps that last frame as a hero still. Flaws: the placement turned the saucer into the dripper's base plate and then added the duplicate. Outside the mask the fix is close but not pixel-identical (mean change about 6/255): it also turned the single drip into a thin running stream and came back smaller (1344×768). Around 2 s a coffee drop falls into the dripper from above the frame, because the motion prompt asked for a falling drop and Seedance placed it wrong. The steam is heavier than a real pour-over. A retake with a reworded motion prompt was worse (an invisible pour from above and a smaller orbit), so the first take is the one shown. Swap the packshot Image node for a 📷 Image input to use your own product photo, then re-brush the mask on your scene. Every image and sampled video frame was checked and is SFW (a ceramic product in a kitchen, no people, no logos). Inspired by @Genflickmovies' \"one product photo into a hero ad in three nodes\" (https://x.com/Genflickmovies/status/2112318819133702620). No media from that post is used.",
+    "layout": "sequence",
+    "costUsd": 0.191,
+    "costExact": true,
+    "models": [
+      "meta/muse-image/text-to-image",
+      "meta/muse-image/edit",
+      "nano-banana-edit",
+      "bytedance-seedance-v1.5-pro"
+    ],
+    "graphSha256": "1dcd297b3d7320a81ed6760a0c96b3569da9a1e175f5208a17133164a17ec16b",
+    "inputs": [
+      {
+        "label": "Product photo · prompt",
+        "text": "Studio product packshot of a handmade ceramic pour-over coffee dripper: a cone-shaped dripper with a matte sage-green glaze, fine dark iron speckles, thin ribbed lines inside the rim, one small rounded thumb tab on the side, sitting on a matching round sage-green saucer. Centered on a plain white seamless background, soft even softbox light, a faint contact shadow, sharp focus, true-to-life color. No text, no logos, no labels, no people, no hands."
+      },
+      {
+        "label": "Placement · instruction",
+        "text": "Place this exact coffee dripper into a lifestyle scene for a hero ad. Keep the product identical: the same cone shape, the same matte sage-green glaze and dark speckles, the same thumb tab and the same saucer, at the same proportions. Stand it slightly right of center on a pale travertine kitchen counter, with a clear glass carafe under it half full of coffee, a folded oatmeal linen towel and a small plain kraft paper bag of whole beans behind it on the left, soft warm morning window light from the left with long gentle shadows, a softly blurred cream-colored kitchen behind. Photographic, calm, premium. No text, no logos, no labels, no people, no hands."
+      },
+      {
+        "label": "Fix · what goes in the mask",
+        "text": "The clear glass carafe's rounded glass bottom resting directly on the pale travertine counter, with a soft natural contact shadow and warm morning light on the stone. No saucer, no plate, no coaster under the carafe."
+      },
+      {
+        "label": "Hero move · look + motion",
+        "text": "Look: a calm premium product commercial, warm morning window light, shallow depth of field, photographic, the same travertine counter and cream kitchen throughout. Motion: one slow, smooth orbit. The camera glides in a gentle 30-degree arc around the ceramic coffee dripper from left to right at counter height, easing slightly closer, and settles on a centered hero frame of the dripper on the glass carafe. A single drop of coffee falls from the dripper into the carafe and a thin wisp of steam rises. Nothing else moves. The dripper keeps its exact cone shape, matte sage-green glaze, dark speckles and thumb tab. No people, no hands, no text."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "product-photo-to-hero-ad/packshot.webp",
+        "kind": "image",
+        "label": "1. Product packshot: Muse 1:1 (stand-in for your photo) · reported $0.011",
+        "costUsd": 0.011,
+        "sha256": "37a5eb5550e9dfad5b25628d9da16939647ff0c634346df10d3c89592ab9f0a2"
+      },
+      {
+        "src": "product-photo-to-hero-ad/placed.webp",
+        "kind": "image",
+        "label": "2. Placed in scene: Muse Edit 16:9 keeps the dripper, but adds a second saucer under the carafe · reported $0.011",
+        "costUsd": 0.011,
+        "sha256": "25b70bfd0bfa9692ef3f2768272ebffaa12e8c6f41292fc3b16918a03f13d7f8"
+      },
+      {
+        "src": "product-photo-to-hero-ad/retouched.webp",
+        "kind": "image",
+        "label": "3. Targeted fix: Inpaint (Nano Banana Edit) repaints only the masked saucer · reported $0.039",
+        "costUsd": 0.039,
+        "sha256": "ae82139982da05dd508771f76bc72aed41ed8e3800bc55b50d69ac38c4635a6a"
+      },
+      {
+        "src": "product-photo-to-hero-ad/hero-ad.mp4",
+        "kind": "video",
+        "label": "4. Hero orbit: Seedance 1.5 Pro, 720p 5 s, no audio · reported $0.13",
+        "costUsd": 0.13,
+        "sha256": "0845fb99a0d1c1307f4b8d19d393a6c7252ebc0774c736fa41b8780a36ebe590"
+      },
+      {
+        "src": "product-photo-to-hero-ad/hero-frame.webp",
+        "kind": "image",
+        "label": "5. Hero frame: the clip's last frame (Video → frames) · $0",
+        "costUsd": 0,
+        "sha256": "b41515600d955ffffbbcd2dce280cf220734fcec6c9b194bafe3e7244485eb9a"
+      }
+    ],
+    "preview": "product-photo-to-hero-ad/preview.webp",
+    "workflow": "product-photo-to-hero-ad/workflow.json",
+    "workflowSha256": "d6cb3503adca28f4a296b96566649dbfaa0a377ef3332714e0b31e99131ca6ce",
+    "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
+  },
+  "editorial": {
+    "type": "video",
+    "lead": 3,
+    "summary": "Place a product in a scene, clean up a local error, and turn it into a short ad. This sample orbits a ceramic coffee dripper.",
+    "workflow": "Muse Edit places the packshot. Mask a duplicate saucer and remove it with Nano Banana Edit. Seedance makes the orbit, and Video → frames saves its last frame.",
+    "review": "Compare the inpaint with the placed photo. The spare saucer is gone, and the drip changes into a thin stream. The orbit adds a stray drop and heavier steam."
+  },
+  "how": {
+    "tip": "The sample mask fits one composition. If the new placement moves an object, repaint the mask before running the repair. White covers the area to replace.",
+    "costHow": "The two stills cost $0.011 each, the masked edit cost $0.039 and the original animation cost $0.13. Extracting the last frame was local."
+  },
+  "runSha256": "768fa26eaa1ba512a1c055dadff6889dbad8738c91895c76a5cfe5161dbad992"
+}

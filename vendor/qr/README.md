@@ -13,7 +13,7 @@ const poster = await code({ text, look: "marble", picture, place: "bottom right"
   Wi-Fi details, plain words. Up to 666 bytes.
 - `look`: `snow` (the default), `lawn`, `marble`, `walnut`, `velvet`, `cotton` or `plain`.
 - `codeTexture` and `backTexture` change a side of the look: a key of `MATERIALS`, `"plain"` for a color without a texture,
-  or a Texture maker recipe, which reaches all 1,024 materials and their mixes.
+  or a Texture maker recipe, which reaches all 1,024 materials of its network and their mixes.
 - `codeColor` and `backColor`: `#rrggbb`. A material keeps its pattern and takes the color.
 - `material` and `background`: pictures the code is made of, and behind it. Each is cut to a square.
 - `onNote` gets one of `NOTES` when the colors had to be moved apart, or when the code came out light on dark.
@@ -43,6 +43,13 @@ A look without changes skips all of this and draws as it always has.
 
 Codes use the smallest size that fits at repair level M, then as much repair as that size has room for. Large squares
 matter more to these looks than repair: hedges need about 20 px to grow in.
+
+### Two networks
+
+The looks belong to the texture maker's first network, where they were chosen and measured. One network draws both sides
+at once, so a texture from the second (`v: 3`) needs a partner there: `MATERIALS` names, for each material, the row of
+the second network that looks most like it. When both sides are recipes, one from each network, the older one is drawn
+first and used as a picture. A look without such a texture never loads the second network.
 
 ## How well they scan
 
@@ -75,9 +82,9 @@ card is registered; `scripts/smoke-qr.mjs` draws in a browser.
 
 A picture model that redraws a code can break it, so put the code on after the model, not before.
 
-## If the texture weights change
+## If a texture network is added
 
-Every row then holds another material. Choose new pairs for `LOOKS`: a dark row (every patch of it under about .36 of
+Its rows hold other materials. Give each of `MATERIALS` its row there. To move the looks to it, choose new pairs for `LOOKS`: a dark row (every patch of it under about .36 of
 full brightness) with a light one (over .68). Then draw each pair, because not every pair joins well.
 
 The QR code writer is derived from Project Nayuki's QR Code generator library, MIT License. The notice is in the source.

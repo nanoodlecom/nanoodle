@@ -5,6 +5,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { nodeKinds } from "./check-example-models.mjs";
 import { rankModelSuggestions, liftChangedModels } from "../vendor/next-action/model-suggest.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,6 +25,26 @@ function assert(cond, msg) {
 }
 assert(existsSync(join(NA, "model-suggest.mjs")), "missing helper");
 assert(priors.byNodeType && priors.byNodeType.llm, "llm priors");
+
+// Use the editor's actual picker kinds to audit the entire model table.
+// Neither a saved run nor an archived download should count as a vote.
+const gallery = join(ROOT, "examples", "gallery");
+const samples = JSON.parse(readFileSync(join(gallery, "samples.json"), "utf8"));
+const kinds = nodeKinds(index);
+const byNodeType = {}, byKind = {};
+for (const { workflow } of samples) {
+  const { nodes } = JSON.parse(readFileSync(join(gallery, workflow), "utf8"));
+  for (const { type, fields } of nodes) {
+    const kind = kinds[type === "decide-branch" ? "decide" : type]?.kind;
+    if (!kind || !fields?.model) continue;
+    assert(priors.typeToKind[type] === kind, `model picker kind drifted for ${type}`);
+    for (const counts of [byNodeType[type] ??= {}, byKind[kind] ??= {}]) {
+      counts[fields.model] = (counts[fields.model] || 0) + 1;
+    }
+  }
+}
+assert(priors.graphCount === samples.length && isDeepStrictEqual(priors.byNodeType, byNodeType) &&
+  isDeepStrictEqual(priors.byKind, byKind), "model counts differ from the current gallery. Run scripts/bake-next-action.mjs");
 
 const toys = [];
 function toy(name, ok, detail) {

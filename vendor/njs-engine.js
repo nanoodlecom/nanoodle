@@ -1,5 +1,5 @@
-/* data-hash=8aac349b32fa9474 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-0e577b4d0bf3 (126 modules) */
+/* data-hash=cf998fc4591a3363 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-b9bf8d3d0026 (147 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -51,14 +51,16 @@ __def("browser.mjs", function (__x, __req) {
 __def("workflow.mjs", function (__x, __req) {
 const { NanoodleError, RunError, UnsupportedNodeError, fileErrorCode } = __req("errors.mjs");
 const { enforceDeadline, normalizeTimeoutMs, reportedAbort, startDeadline } = __req("deadline.mjs");
-const { NODE_TYPES, assertNodeRecord, displayName, isFieldWire, lockedNode, materialize, optionalNode, topoSort, wireIssue } = __req("graph.mjs");
-const { canOmitOutput, COMPETING_INPUT_WIRES, conditionalNodes, linksBy, staticCompetingInputIssues } = __req("input-wires.mjs");
+const { NODE_TYPES, assertNodeRecord, displayName, isFieldWire, lockedNode, materialize, optionalNode, sourcesOf, topoSort, wireIssue } = __req("graph.mjs");
+const { absoluteLink } = __req("content-url.mjs");
+const { canOmitOutput, COMPETING_INPUT_WIRES, conditionalNodes, linksBy } = __req("input-wires.mjs");
 const { deriveInputs, deriveOutputs, deriveSettings, inputLookup, mainPort, resolveInputKey, resolveSettingKey, settingLookup } = __req("io.mjs");
 const { MODEL_KINDS, modelOpts } = __req("catalog.mjs");
 const { NanoClient } = __req("client.mjs");
-const { DEFAULT_MAX_CONCURRENCY, executeGraph, TEXT_PORT } = __req("engine.mjs");
+const { DEFAULT_MAX_CONCURRENCY, executeGraph, isMediaValue, noFile, TEXT_PORT, withWiredFrames } = __req("engine.mjs");
 const { missingTool, neededTools } = __req("tools.mjs");
 const { headless } = __req("ffmpeg.mjs");
+const { MOTION_STEPS } = __req("io-specs.mjs");
 const { hasTimes } = __req("lettering.mjs");
 const { isLocalLink } = __req("local-link.mjs");
 const { sureLinks } = __req("link-only.mjs");
@@ -68,11 +70,12 @@ const { limitsMatter } = __req("long-recording.mjs");
 const { checkStillRender, isStillRender } = __req("missing-outputs.mjs");
 const { withModelLists } = __req("model-lists.mjs");
 const { SVG_MODELS } = __req("model-rules.mjs");
-const { isMeshLink, moveViews, wiredMeshes } = __req("model3d-request.mjs");
+const { isMeshLink, moveViews, needsModel3dEntry, wiredMeshes } = __req("model3d-request.mjs");
 const { checkWrittenLink, LINKED_SOUND_STEPS } = __req("own-links.mjs");
 const { PaidParts } = __req("paid-parts.mjs");
 const { SHORTEST_SPEECH } = __req("prompt-caps.mjs");
-const { checkPicturesPlanned, countsPictures, pictureNumber, plannedList } = __req("picture-sets.mjs");
+const { takesList } = __req("picture-lists.mjs");
+const { checkPicturesPlanned, countsPictures, listAskedFor, pictureNumber, plannedList } = __req("picture-sets.mjs");
 const { textsToSpeak } = __req("speech-parts.mjs");
 const { checkRequirements, meshSource, REQUIRED_MEDIA_FIELD, soundTooLong } = __req("requirements.mjs");
 const { broughtTo, lacksList, plannedModel, plannedSettings, refuseAnswers, refuseUnread, sureText } = __req("planned-settings.mjs");
@@ -81,10 +84,12 @@ const { knownPicture } = __req("known-picture.mjs");
 const { opensRunIf } = __req("run-only-if.mjs");
 const { RunResult } = __req("run-result.mjs");
 const { decodeShareUrl, isShareRef } = __req("share.mjs");
+const { needsEntry } = __req("saved-settings.mjs");
 const { isSettingPort } = __req("setting-ports.mjs");
+const { staticCompetingInputIssues } = __req("shared-inputs.mjs");
 const { isAnswer, isRunIf, planBranches } = __req("branches.mjs");
 const { savedFields } = __req("texture-recipe.mjs");
-const { coerceInput, coerceSetting, normalizeFields, settingValueProblem, storedFieldValue, wiredFieldValue } = __req("values.mjs");
+const { coerceInput, coerceSetting, mayMisread, normalizeFields, settingValueProblem, storedFieldValue, wiredFieldValue } = __req("values.mjs");
 const { needsVideoList } = __req("video-jobs.mjs");
 const { JSON_PORTS } = __req("video-reference.mjs");
 
@@ -220,8 +225,8 @@ function broughtFields(node, wires, textOf, own, defaults) {
     const text = isSettingPort(node.type, port) ? undefined : broughtTo(port, wires, textOf);
     if (text === undefined) continue;
     brought[port] = text === null ? storedFieldValue(node, port, own[port], { defaults }) : wiredFieldValue(node, port, text);
-    if (port === "timeoutMs") normalizeTimeoutMs(brought[port], `node ${node.id} timeoutMs`);
   }
+  normalizeTimeoutMs(brought.timeoutMs, `node ${node.id} timeoutMs`); // what is wrong with the other wires is said first
   return brought;
 }
 
@@ -520,7 +525,8 @@ class Workflow {
     }
     // A list of shots can take the place of the prompt. Whether it does, the entry of the model says (requirements.mjs).
     const hasShots = (id) => inbound.get(id).some(({ to }) => to.port === "multi_prompt");
-    const lacking = blank.find(({ nodeId, field }) => !conditional.has(nodeId) && !(field === "prompt" && hasShots(nodeId)));
+    // A picture that is given for the run can stand in for the prompt of a 3D step, and its check says what is missing.
+    const lacking = blank.find(({ nodeId, field }) => !conditional.has(nodeId) && !(field === "prompt" && (hasShots(nodeId) || byId.get(nodeId).type === "model3d")));
     if (lacking) throw new NanoodleError(`missing required input "${lacking.key}" (${lacking.nodeId}.${lacking.field})`, { code: "missing-input", nodeId: lacking.nodeId });
 
     // A wired timeout is read when it arrives.
@@ -554,9 +560,23 @@ class Workflow {
       const heard = n.type === "transcribe" && inbound.get(n.id).filter((l) => l.to.port === "audio").map((l) => heldMedia(l, byId, fields, pending)).find(isDataUrl);
       return !!heard && limitsMatter(modelOf(n) ?? "", heard.length * 3 / 4);
     };
-    // Only the entry of a model says how to ask for some jobs of a video, and what becomes of the prompt beside a list of shots.
-    const isListedJob = (n) => needsVideoList(n.type, modelOf(n), modelOpts({ fields: fields.get(n.id) })) || inbound.get(n.id).some((l) => l.to.port === "multi_prompt" && brings(l));
-    const isUnlisted = (n) => lacksList(n.type, modelOf(n), inbound.get(n.id).filter(brings), catalog, countsPictures({ ...n, fields: fields.get(n.id) }, outbound.get(n.id)) || isLong(n) || isListedJob(n));
+    // Only the entry of a model says how to ask for some jobs of a video, what becomes of the prompt beside a list of shots, and
+    // how a 3D model takes more than one picture.
+    const isListedJob = (n) => needsVideoList(n.type, modelOf(n), modelOpts({ fields: plannedFields(n) }))
+      || (MODEL_KINDS[n.type] === "video" && broughtTo("modelOpts", fieldWires(n), textOf) === undefined)
+      || inbound.get(n.id).some((l) => (l.to.port === "multi_prompt" || (n.type === "model3d" && needsModel3dEntry(l))) && brings(l));
+    // Not every text is a number, a color or JSON, so a known one that is none is found before the run. The editor looks at
+    // the other fields for a film, which may stand behind steps that cost money. The other steps named here are free, and
+    // what they cannot do is certain. So is a blank text for every step.
+    const bringsEarly = (n) => {
+      const wires = fieldWires(n), looksAhead = ["vlettering", ...MOTION_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
+      const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port) || broughtTo(port, wires, textOf)?.trim() === "");
+      const brought = forNode(n.id, () => broughtFields(n, early, textOf, fields.get(n.id), defaults));
+      return Object.hasOwn(brought, "frames") ? withWiredFrames(n, brought, outbound.get(n.id)) : brought; // a "0" beside a wire from frame5 is 5
+    };
+    const plannedFields = (n) => { try { return { ...fields.get(n.id), ...bringsEarly(n) }; } catch { return fields.get(n.id); } }; // settle says what is wrong
+    const isUnlisted = (n) => lacksList(n.type, modelOf(n), inbound.get(n.id).filter(brings), catalog, countsPictures({ ...n, fields: fields.get(n.id) }, outbound.get(n.id)) || isLong(n) || isListedJob(n)
+      || needsEntry({ type: n.type, fields: plannedFields(n) }, modelOf(n), fieldWires(n), textOf));
     const isJoined = (n) => n.type === "tts" && textsToSpeak({ type: n.type, fields: { model: modelOf(n) } }, spokenText(n), { catalog }).length > 1;
     // A game can lack each of its pictures.
     const isSure = ({ from: { node, port } }) => { const source = byId.get(node); return isCertain(source) && source.type !== "game" && !canOmitOutput(source, port); };
@@ -566,24 +586,30 @@ class Workflow {
       if (text !== undefined) return text !== null;
       return !["decide", "compare", "endpoint"].includes(source.type) && !optionalNode(source) && fields.get(source.id).onError !== "skip";
     };
+    // A file that an input step holds is no text for a setting, which its base64 or its link tells before the run.
+    const settingText = (wire) => {
+      if (!brings(wire)) return null;
+      const text = textOf(wire), held = text === undefined ? heldMedia(wire, byId, fields, pending) : text;
+      return held == null ? undefined : String(held);
+    };
     const missingLists = [...new Set(graph.nodes.filter(isUnlisted).map((n) => MODEL_KINDS[n.type]))];
     for (const n of graph.nodes) {
       const answers = inbound.get(n.id).filter((l) => isAnswer(l, byId.get(l.from.node))), model = modelOf(n);
       if (answers.length && model !== undefined) forNode(n.id, () => refuseAnswers(n.type, fields.get(n.id), model, answers, catalog));
     }
-    // The settings of all steps first: what one step needs can depend on what another one makes.
-    for (const n of certain) {
-      // The editor looks this far ahead for a film, which may stand behind steps that cost money. The others are free,
-      // and what they cannot do is certain.
-      const looksAhead = ["vlettering", "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
-      const brought = looksAhead ? forNode(n.id, () => broughtFields(n, fieldWires(n), textOf, fields.get(n.id), defaults)) : {};
-      const model = modelOf(n), stored = fields.get(n.id), unlisted = isUnlisted(n), isWaiting = unlisted && !isLast;
+    const settle = (n) => {
+      const brought = bringsEarly(n), model = modelOf(n), stored = { ...fields.get(n.id), ...brought }, unlisted = isUnlisted(n), isWaiting = unlisted && !isLast;
       let set = { fields: stored, known: new Set() };
       if (unlisted && isLast) forNode(n.id, () => refuseUnread(n.type, fieldWires(n), bringsText));
-      if (model !== undefined && !isWaiting) set = forNode(n.id, () => plannedSettings(n, stored, model, fieldWires(n), textOf, catalog));
+      if (model !== undefined && !isWaiting) set = forNode(n.id, () => plannedSettings(n, stored, model, fieldWires(n), settingText, catalog));
       const later = new Set([...pending.get(n.id)].filter((port) => !Object.hasOwn(brought, port) && !set.known.has(port) && broughtTo(port, fieldWires(n), textOf) !== null));
       if (isWaiting) later.add("model"); // its list is asked for next, and then all this is checked again
       settled.set(n.id, { node: { ...n, fields: { ...set.fields, ...brought } }, pending: later });
+    };
+    // The settings of all steps first: what one step needs can depend on what another one makes. What is wrong with a
+    // step that may never run is said at its turn.
+    for (const n of graph.nodes) {
+      try { settle(n); } catch (e) { if (isCertain(n)) throw e; }
     }
     const linkAt = sureLinks(order, { fieldsOf: (id) => settled.get(id).node.fields, isPending: (id, field) => settled.get(id).pending.has(field), wiresTo: planned.wiresTo,
       isOpened: (link) => !opensAll && isLocalLink(link), isJoined, isSure });
@@ -592,20 +618,22 @@ class Workflow {
     for (const n of certain) {
       const { node, pending: later } = settled.get(n.id), own = node.fields;
       const wires = inbound.get(n.id).filter((l) => !isField(n, l));
-      const ports = new Map(wires.map((l) => [l.to.port, brings(l)]));
+      const asFile = (l) => (TEXT_PORT.test(l.to.port) ? undefined : textOf(l)?.trim()); // a text where a file belongs
+      const ports = new Map(wires.map((l) => [l.to.port, brings(l) && asFile(l) !== ""]));
       const heldBy = { split: textOf, compare: textOf, music: (l) => broughtTo(l.to.port, wires, textOf) }[n.type] ?? ((l) => heldMedia(l, byId, fields, pending));
       const media = new Map(wires.map((l) => [l.to.port, heldBy(l)]));
       const svg = new Map(wires.map((l) => [l.to.port, svgFrom(l, byId, fields, pending)]).filter(([, from]) => from));
       const lists = new Map();
       for (const { from, to } of wires) {
         // Two sides of a Decide can share the port: then one that nobody knows leaves it open.
-        if (from.port === "images" && lists.get(to.port) !== 0) lists.set(to.port, plannedList(settled.get(from.node), catalog));
+        if (from.port === "images" && takesList(node, to.port, catalog) && lists.get(to.port) !== 0) lists.set(to.port, (n.type === "model3d" ? listAskedFor : plannedList)(settled.get(from.node), catalog));
       }
       // The ports of a 3D step show the sides of the saved model.
       const sides = n.type === "model3d" && forNode(n.id, () => moveViews(Object.fromEntries(ports), fields.get(n.id).model, own.model, catalog));
       const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: (port) => linkAt(n.id, port),
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
-        spoken: spokenBy(n), taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text") };
+        spoken: spokenBy(n), taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
+        sources: (port) => sourcesOf(inbound.get(n.id), port, (id) => byId.get(id)) };
       try {
         if (NODE_TYPES[n.type].network && !opensAll) {
           for (const port of ports.keys()) if (!TEXT_PORT.test(port)) checkWrittenLink(writtenTo(port, wires), steps);
@@ -613,6 +641,9 @@ class Workflow {
           if (sound && LINKED_SOUND_STEPS[n.type].test(sound)) checkWrittenLink(sound, steps);
         }
         checkRequirements(n.type, node, given);
+        // A link without a host belongs to the provider.
+        const words = n.type === "endpoint" ? undefined : wires.find((l) => asFile(l) && !isMediaValue(absoluteLink(asFile(l), this.client.baseUrl)));
+        if (words) throw noFile(words.to.port, displayName(byId.get(words.from.node)));
         checkStillRender(inbound.get(n.id), stillOf, () => true);
       } catch (e) {
         throw atNode(e, n);
@@ -620,7 +651,7 @@ class Workflow {
       if (n.type === "vlettering" && !later.has("text") && hasTimes(own.text)) {
         films.push({ node: n, fields: Object.fromEntries(Object.entries(own).filter(([f]) => !later.has(f))), wired: [...ports.keys(), ...later] });
       }
-      const step = { type: n.type, fields: own }, held = later.has("model") || later.has("extraJson") ? null : heldTooLarge(step, media, catalog);
+      const step = { type: n.type, fields: own }, held = ["model", "modelOpts", "extraJson"].some((field) => later.has(field)) ? null : heldTooLarge(step, media, catalog);
       if (held) sounds.push({ node: n, step, held, catalog });
       for (const tool of neededTools(n.type, own, { ...given, shrinks: !!held })) tools.push({ node: n, tool, byLook: n.type === "qr" && !ownSides(own, (port) => ports.get(port)) });
     }
@@ -1220,7 +1251,7 @@ async function mediaFromFile(path, mime) {
 }
 
 const TOO_LARGE = {
-  model: (length) => `this 3D file is too large to send (${(length * 0.75 / 1048576).toFixed(1)} MB, and about 3 MB fits) — use a smaller file, or give the 3D input a public link to it`,
+  model: (length) => `This 3D file is too large to send: ${(length * 0.75 / 1048576).toFixed(1)} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.`,
   video: () => "this video is too large to send (~4 MB limit of one request) — make it smaller with a Trim video step, or use a public link to it",
   audio: () => "this audio is too large to send (~4 MB limit of one request) — cut it with a Trim audio step, or use a public link to it",
   image: () => "these pictures are too large to send (~4 MB limit of one request) — use fewer or smaller pictures",
@@ -1306,7 +1337,7 @@ const { isChatStream, readChatStream } = __req("chat-stream.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { answerError, discard, fetchAtHome, isNode, isPassingStatus, networkError, patientOptions, sleep, submitRefused, SUBMIT_TIMEOUT_MS, Trip, withinLimit } = __req("http.mjs");
 const { imageModelOpts } = __req("image-options.mjs");
-const { limitsMatter, transcribeInParts } = __req("long-recording.mjs");
+const { limitsMatter, soundType, transcribeInParts } = __req("long-recording.mjs");
 const { askedPause, failureReason, jobStage, parseStatusAssets, statusOf } = __req("job-status.mjs");
 const { model3dResult } = __req("model3d-result.mjs");
 const { b64ImageMime, bytesToDataUrl, dataUrlBytes, downloadMedia, inlineSizes, isDataUrl, isJsonType, isPageType, mediaTypeOf, MEDIA_INLINE_MAX, requestTooLarge } = __req("media.mjs");
@@ -1314,6 +1345,7 @@ const { AUDIO_PROMPT_MODEL_RE, AUDIO_STYLE_MODEL_RE, FIXED_SAMPLING_MODELS, rule
 const { stringifyInOrder } = __req("ordered-json.mjs");
 const { nameMask, ownMask } = __req("own-mask.mjs");
 const { inParts, withPart } = __req("paid-parts.mjs");
+const { firstLink, replyText } = __req("reply.mjs");
 const { transcriptJob, transcriptText } = __req("transcript.mjs");
 const { isUnset } = __req("unset.mjs");
 const { jsNumber } = __req("values.mjs");
@@ -1392,17 +1424,6 @@ function overInlineMax(text) {
   if (text.length > MEDIA_INLINE_MAX) return true;
   return text.length * 3 > MEDIA_INLINE_MAX && new TextEncoder().encode(text).length > MEDIA_INLINE_MAX;
 }
-
-/** The text of a chat reply: a string, or the text parts of a list. Null when there is none. */
-function replyText(content) {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return null;
-  return content.map((part) => (typeof part?.text === "string" ? part.text : "")).join("");
-}
-
-/** What the model thought, as text. Some providers send it as a list. */
-const thinkingText = (reasoning) =>
-  replyText(Array.isArray(reasoning) ? reasoning.map((part) => (typeof part === "string" ? { text: part } : part)) : reasoning);
 
 /** The upload of a transcription. The file MUST be the field "file". */
 function soundForm(params, bytes, type) {
@@ -1849,7 +1870,7 @@ class NanoClient {
     // empty-string content is a billed-but-empty reply, not a protocol failure
     const out = replyText(msg.content);
     if (out == null) throw emptyResult("no text in response");
-    const thinking = thinkingText(msg.reasoning);
+    const thinking = replyText(msg.reasoning);
     if (thinking) opts.onThinking?.(thinking);
     return out;
   }
@@ -1882,7 +1903,7 @@ class NanoClient {
       .map((d) => {
         const inline = typeof d.b64_json === "string" && BASE64_START.test(d.b64_json) && d.b64_json;
         const url = inline ? "data:" + b64ImageMime(inline) + ";base64," + inline : d.url;
-        return typeof url === "string" && url ? { url, layer: d.layer != null ? d.layer : null } : null;
+        return firstLink(url) ? { url, layer: d.layer != null ? d.layer : null } : null;
       })
       .filter(Boolean);
     const urls = pairs.map((p) => p.url);
@@ -1899,9 +1920,10 @@ class NanoClient {
   // io.onRunId(runId) fires the moment a FRESH submit returns its job id — a caller
   // keeping a resume registry (play's PENDING_VIDEO) records it before any await.
   // io.resume (a runId) skips the submit — and its charge — and goes straight to
-  // polling: how a timed-out job is picked back up without paying twice.
+  // polling: how a timed-out job is picked back up without paying twice. A 3D step that
+  // only picks a job up says so in opts (ctx.resume), so no host can send it by mistake.
   async video(model, prompt, opts = {}, imageDataUrl, io = {}) {
-    const { onPoll, onRunId, resume, signal } = io;
+    const { onPoll, onRunId, resume = opts.resume, signal } = io;
     const is3d = opts.mediaKind === "model3d";
     const body = { model };
     // 3D omits an empty prompt (image-only models). Video still sends a blank prompt.
@@ -1965,7 +1987,7 @@ class NanoClient {
         if (!result) throw emptyResult("completed but no model url, other file or report");
         return opts.wantAssets ? result : result.url || result.assets[0]?.url || result.text;
       }
-      const url = out.video?.url || out.url || (Array.isArray(out.video) ? out.video[0]?.url : null);
+      const url = firstLink(out.video?.url, out.url, Array.isArray(out.video) ? out.video[0]?.url : null);
       if (!url) throw emptyResult("completed but no video url");
       // S1: callers that ask (opts.wantAssets) get the payload's labeled companion assets alongside
       // the primary URL; everyone else keeps the standing string contract.
@@ -2006,7 +2028,7 @@ class NanoClient {
     let mime = mediaTypeOf(r);
     if (isJsonType(mime)) {
       const j = await this._billedJson(r, io);
-      const url = j.url || j.audioUrl || j.data?.url || j.data?.audioUrl;
+      const url = firstLink(j.url, j.audioUrl, j.data?.url, j.data?.audioUrl);
       if (url) return { url };
       if (!j.runId && !j.id) throw emptyResult("no audio url in response");
       return { job: j };
@@ -2034,7 +2056,7 @@ class NanoClient {
         every: this.pollIntervals.audio, cap: this.timeouts.audio,
         report: onPoll && ((status, elapsedMs, { queuePosition }) => onPoll({ status: status.toLowerCase(), elapsedMs, runId, queuePosition })),
       });
-      const url = s.audioUrl || s.url || s.data?.audioUrl || s.data?.url;
+      const url = firstLink(s.audioUrl, s.url, s.data?.audioUrl, s.data?.url);
       const files = wantAssets && Array.isArray(s.audioOutputs) ? s.audioOutputs : [];
       if (!url && !files.length) throw emptyResult("completed but no audio url");
       return wantAssets ? { url, files } : url;
@@ -2105,10 +2127,10 @@ class NanoClient {
   async _soundFile(source, { signal } = {}) {
     if (isDataUrl(source)) {
       const { bytes, mime } = dataUrlBytes(source);
-      return { bytes, type: mime || "", url: source };
+      return { bytes, type: soundType(bytes, mime), url: source };
     }
     const { bytes, response } = await downloadMedia(source, { fetch: this.fetch, signal, what: "the audio to transcribe", noPage: true, maxBytes: RECORDING_MAX_BYTES });
-    return { bytes, type: response.headers?.get?.("content-type")?.split(";")[0] || "audio/mpeg", url: source };
+    return { bytes, type: soundType(bytes, response.headers?.get?.("content-type")?.split(";")[0]), url: source };
   }
 
   /**
@@ -2453,11 +2475,15 @@ function failedPart(e, i, count) {
 }
 
 /** The io of a step with the hooks of one part. The part hears first, because the step's own hooks can throw once it has ended. */
-const withPart = (io, part) => (part ? {
-  ...io, signal: part.signal, resume: part.resume,
-  onSend: (neverLeft) => { part.onSend(neverLeft); return io.onSend?.(neverLeft); },
-  onRunId: (job) => { part.onRunId(job); return io.onRunId?.(job); },
-} : io);
+function withPart(io, part) {
+  if (!part) return io;
+  if (part.resume) io.onRunId?.(part.resume); // the job of an earlier run is now the one that this step waits for
+  return {
+    ...io, signal: part.signal, resume: part.resume,
+    onSend: (neverLeft) => { part.onSend(neverLeft); return io.onSend?.(neverLeft); },
+    onRunId: (job) => { part.onRunId(job); return io.onRunId?.(job); },
+  };
+}
 
 /** A name for bytes or a text that costs little: the same ones get the same. */
 function mark(data) {
@@ -2477,9 +2503,12 @@ const { NanoodleError } = __req("errors.mjs");
 const { INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
 const { RUN_IF, planBranches, takesRunIf } = __req("branches.mjs");
 const { modelId } = __req("catalog.mjs");
-const { COMPETING_INPUT_WIRES, competingInputIssues, staticCompetingInputIssues } = __req("input-wires.mjs");
+const { COMPETING_INPUT_WIRES, competingInputIssues } = __req("input-wires.mjs");
+const { planAsText, wrongMotionWire } = __req("motion-wires.mjs");
+const { isDeep, TOO_DEEP } = __req("json-depth.mjs");
 const { pictureNumber } = __req("picture-sets.mjs");
 const { isSettingPort } = __req("setting-ports.mjs");
+const { staticCompetingInputIssues } = __req("shared-inputs.mjs");
 const { splitNames } = __req("split-text.mjs");
 
 /* Dynamic input-port families also used by the runners to collect their values. */
@@ -2550,6 +2579,7 @@ const EXTRA_WIRED_FIELDS = new Map([
   ["remix", AUDIO_FIELDS],
   ["tts", AUDIO_FIELDS],
   ["endpoint", ["system", "size"]],
+  ["animate2d", ["plan", "layout", "clip"]],
 ]);
 
 /**
@@ -2611,6 +2641,9 @@ const NODE_TYPES = {
   mask:    { title: "Mask",            inputs: ["image"], outputs: [{ name: "image", type: "image" }], local: true },
   qr:      { title: "QR code",         inputs: ["image", "material", "background"], outputs: [{ name: "image", type: "image" }], local: true },
   lettering: { title: "Lettering",     inputs: ["material", "background"], outputs: [{ name: "image", type: "image" }], local: true },
+  particles: { title: "Particle backdrop", inputs: ["background"], outputs: [{ name: "video", type: "video" }], local: true },
+  animate2d: { title: "Animate 2D",    inputs: ["image", "background"], outputs: [{ name: "video", type: "video" }], local: true },
+  motiondirector: { title: "Motion director", inputs: [], outputs: [{ name: "text", type: "text" }], network: true },
   vlettering: { title: "Video lettering", inputs: ["video", "background", "audio", "material"], outputs: [{ name: "video", type: "video" }], local: true },
   soundtrack: { title: "Soundtrack",   inputs: ["video", "audio"], outputs: [{ name: "video", type: "video" }], local: true },
   depthshift: { title: "Depth Shift",   inputs: ["image", "depth"], outputs: [{ name: "video", type: "video" }], local: true },
@@ -2691,6 +2724,9 @@ function isSourcePort(source, port) {
     (type?.framesOut && FRAME_PORT_RE.test(port) && Number(port.slice(5)) <= MAX_FRAMES);
 }
 
+/** The outputs that are wired to a port, as { node, port, type }: the step, its output and the type of the step. */
+const sourcesOf = (links, port, stepOf) => links.filter(({ to }) => to.port === port).map(({ from }) => ({ ...from, type: stepOf(from.node).type }));
+
 function isTargetPort(target, port) {
   if (target.type === "compare" && port === "op") return false; // a text that names none of the ways would count as "at least"
   return isInputPort(target, port) ||
@@ -2704,23 +2740,25 @@ function isTargetPort(target, port) {
 function wireIssue({ from, to }, byId) {
   const source = byId.get(from.node);
   const target = byId.get(to.node);
-  const wire = `wire ${from.node ?? "(missing)"}.${from.port} → ${to.node ?? "(missing)"}.${to.port}`;
-  if (!source) return { code: "missing-wire-node", message: `${wire} references missing source node "${from.node ?? ""}"` };
-  if (!target) return { code: "missing-wire-node", message: `${wire} references missing target node "${to.node ?? ""}"` };
+  const src = from.node ?? "(missing)", dst = to.node ?? "(missing)", wire = `wire ${src}.${from.port} → ${dst}.${to.port}`;
+  if (!source) return { code: "missing-wire-node", message: `Wire to node "${dst}" references missing source node "${src}". Reconnect or remove the wire.` };
+  if (!target) return { code: "missing-wire-node", message: `Wire from node "${src}" references missing target node "${dst}". Reconnect or remove the wire.` };
   if (!source.unknown && !isSourcePort(source, from.port)) {
-    return { code: "invalid-source-port", message: `${wire} uses undeclared source port "${from.port}" on ${displayName(source)}` };
+    return { code: "invalid-source-port", message: `Node "${src}" has no output port "${from.port || "(missing)"}". Reconnect its wire to node "${dst}".` };
   }
   // Both decide how the run is planned, before any wire has delivered.
   if (!target.unknown && (to.port === "onError" || (to.port === "branch" && target.type === "decide"))) {
     return { code: "unsupported-target-port", message: `${wire} uses unsupported target port "${to.port}" — it has to be fixed in the graph and cannot come from a wire` };
   }
   if (!target.unknown && !isTargetPort(target, to.port)) {
-    return { code: "invalid-target-port", message: `${wire} uses undeclared target port "${to.port}" on ${displayName(target)}` };
+    return { code: "invalid-target-port", message: `Node "${dst}" has no input port "${to.port || "(missing)"}". Reconnect its wire from node "${src}".` };
   }
+  const wrong = !source.unknown && !target.unknown && wrongMotionWire({ from, to }, source, target, outputPorts(source));
+  if (wrong) return { code: "invalid-target-port", message: `${wire}: ${wrong}` };
   // Anywhere else the file would go out as megabytes of base64 in a paid prompt.
   const brings = source.type === "dupload" && from.port === "document", takes = target.type === "llm" && to.port === "document";
   if (!source.unknown && !target.unknown && (brings ? to.port !== "document" : takes)) {
-    return { code: "invalid-target-port", message: brings ? `${wire}: a document goes only into the “document” port of an LLM step — wire “text” to ${displayName(target)}`
+    return { code: "invalid-target-port", message: brings ? `Node "${src}" gives a document, and "${to.port}" of node "${dst}" takes none. Use its text output, or a "document" port.`
       : `${wire}: the “document” port takes only the “document” output of a Document input` };
   }
 }
@@ -2798,6 +2836,7 @@ function assertNodeRecord(node, index) {
  *   as reasons of their own, and run() already refuses the graph for it.
  */
 function materialize(data) {
+  if (isDeep(data)) throw new NanoodleError(`not a nanoodle graph: ${TOO_DEEP}`, { code: "invalid-json" });
   if (!data || typeof data !== "object" || !Array.isArray(data.nodes)) {
     throw new NanoodleError("not a nanoodle graph: expected an object with a nodes array (the noodle-graph.json save)", { code: "invalid-graph" });
   }
@@ -2825,6 +2864,7 @@ function materialize(data) {
       warn("unknown-node-type", `unknown node type "${raw.type}" (node ${n.id}) — kept, but running this workflow will fail; you may need a newer nanoodle library`, n.id);
     } else {
       scrubMediaPlaceholders(n, warn);
+      planAsText(n);
     }
     nodes.push(n);
   }
@@ -2894,7 +2934,7 @@ function topoSort(graph) {
   return order;
 }
 
-__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.MESH_PORT_RE = MESH_PORT_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.REF_VIDEO_PORT_RE = REF_VIDEO_PORT_RE; __x.REF_AUDIO_PORT_RE = REF_AUDIO_PORT_RE; __x.KEYFRAME_PORT_RE = KEYFRAME_PORT_RE; __x.MIDDLE_PORT_RE = MIDDLE_PORT_RE; __x.SOUND_PORT_RE = SOUND_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.portIdx = portIdx; __x.soundPorts = soundPorts; __x.keyframePorts = keyframePorts; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.outputPorts = outputPorts; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
+__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.MESH_PORT_RE = MESH_PORT_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.REF_VIDEO_PORT_RE = REF_VIDEO_PORT_RE; __x.REF_AUDIO_PORT_RE = REF_AUDIO_PORT_RE; __x.KEYFRAME_PORT_RE = KEYFRAME_PORT_RE; __x.MIDDLE_PORT_RE = MIDDLE_PORT_RE; __x.SOUND_PORT_RE = SOUND_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.portIdx = portIdx; __x.soundPorts = soundPorts; __x.keyframePorts = keyframePorts; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.outputPorts = outputPorts; __x.sourcesOf = sourcesOf; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
 });
 __def("nodes.mjs", function (__x, __req) {
 const { slice3d, renderSpriteStack } = __req("sprite-stack.mjs");
@@ -2905,8 +2945,7 @@ const { airParams } = __req("air.mjs");
 const { audioParams, filledText, remixTrack } = __req("audio-params.mjs");
 const { catItem, chatModelCan, modelId: mdl, modelOpts, model3dInputMods, model3dReturns, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
 const { loraParams } = __req("lora.mjs");
-const { MESH_MODE_MODELS } = __req("model-rules.mjs");
-const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, unopenedMesh } = __req("model3d-request.mjs");
+const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, settingsInUse, unopenedMesh } = __req("model3d-request.mjs");
 const { withKinds } = __req("model3d-result.mjs");
 const { chatSettings, imageSettings, notSentMessage, videoSettings } = __req("model-settings.mjs");
 const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, CLIP_PORT_RE, VID_PORT_RE, portIdx, soundPorts } = __req("graph.mjs");
@@ -2939,7 +2978,8 @@ const { withMusicFiles } = __req("music-files.mjs");
 const { ownMask } = __req("own-mask.mjs");
 const { inputMedia } = __req("public-link.mjs");
 const { orPlain, ownSides, plainQr } = __req("qr-code.mjs");
-const { picturesAsked } = __req("picture-sets.mjs");
+const { takesList } = __req("picture-lists.mjs");
+const { firstOfEach, picturesAsked } = __req("picture-sets.mjs");
 const { textureRecipe } = __req("texture-recipe.mjs");
 const { transcriptFields, transcriptSource, transcriptText } = __req("transcript.mjs");
 const { jobOptions, soundJobOpts, videoJobRow } = __req("video-jobs.mjs");
@@ -2948,6 +2988,7 @@ const { withVoiceSample } = __req("voice-sample.mjs");
 const { framePlayer } = __req("game-frame.mjs");
 const { GAME_REPAIR_MODEL } = __req("game.mjs");
 const { make } = __req("makers.mjs");
+const { runDirector } = __req("motion-director.mjs");
 const { browserStills } = __req("browser-media.mjs");
 
 { const __m = __req("model-rules.mjs"); __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; }
@@ -3168,6 +3209,9 @@ function ownSettings(n, ctx, { send, notSent }) {
   return send;
 }
 
+/** A host that cannot import modules, such as a downloaded app, brings its own. */
+const loadPatchling = (ctx) => ctx.patchling || (() => import("./patchling/index.js"));
+
 /** The ports of these steps that bring a file. */
 const MAKER_PORTS = /^(?:image|mesh|vid)\d*$|^(?:audio|game|drawing)$/;
 
@@ -3196,7 +3240,7 @@ function makerJob(type, n, inp, ctx) {
         : ctx.chat(messages, model, { ...opts, ...(effort && { reasoning_effort: effort }) }, onText)),
       progress: (message) => ctx.progress?.(message),
       live: (info) => ctx.live?.(info),
-      patchling: ctx.patchling || (() => import("./patchling/index.js")),
+      patchling: loadPatchling(ctx),
       signal: ctx.signal,
     },
   };
@@ -3340,6 +3384,23 @@ function articleMedia(value) {
 /** An option as the drawing modules spell it. */
 const word = (value) => String(value ?? "").trim().toLowerCase();
 
+/** The outputs of a finished 3D job. `returns` and `picture`: what its model gives back (model3d-result.mjs). */
+async function model3dFiles(result, ctx, returns, picture) {
+  if (typeof result === "string") return { model: result };
+  const report = returns?.includes("json");
+  const { url, assets, text } = await withKinds(result, async (link, opts) => ctx.fileKind?.(link, { json: !returns || report, ...opts }));
+  const out = { ...(url ? { model: url } : {}), ...assetOutputs(assets, url, "model3d", { picture, report }), ...(text ? { text } : {}) };
+  if (Object.keys(out).every((port) => port === "assets")) {
+    noteChanged(ctx, "output-missing", "the job returned no 3D model. The assets output lists what it did return");
+  }
+  return out;
+}
+
+async function motionFilm(n, inp, ctx) {
+  const { drawMotion } = await headless(() => import("./motion-film.mjs"));
+  return { video: await drawMotion(n.type, n.fields, inp, { ...mediaOpts(ctx), onProgress: ctx?.progress }) };
+}
+
 const STEPS = {
   "slice-3d": slice3d,
   "sprite-stack-render": renderSpriteStack,
@@ -3432,6 +3493,9 @@ const STEPS = {
     const { drawFilm } = await headless(() => import("./vlettering.mjs"));
     return { video: await drawFilm(n.fields, inp, { ...mediaOpts(ctx), onProgress: ctx?.progress }) };
   },
+
+  particles: motionFilm,
+  animate2d: motionFilm,
 
   async qr(n, inp, ctx) {
     const { text, look, codeTexture, codeColor, backTexture, backColor, place, seed } = n.fields, { image, material, background } = inp;
@@ -3531,6 +3595,11 @@ const STEPS = {
   /** A model builds an animated 3D model as code, or adds to a wired one, sees it, and improves it. */
   build3d: (n, inp, ctx) => runMaker("build3d", n, inp, ctx),
 
+  async motiondirector(n, inp, ctx) {
+    const { prompt, plan } = n.fields;
+    return { text: await runDirector({ prompt: inp.prompt ?? prompt, plan: inp.plan ?? plan, model: mdl(n) }, { chat: ctx.chat, patchling: loadPatchling(ctx), signal: ctx.signal }) };
+  },
+
   async vision(n, inp, ctx) {
     const q = String(n.fields.q ?? "").trim() || "Describe this image.";
     const text = await sendPictures(n, [{ url: inp.image, what: "image" }], { text: textLength(q) }, ctx, ([url]) => ctx.chat([{
@@ -3557,7 +3626,7 @@ const STEPS = {
   },
 
   async edit(n, inp, ctx) {
-    let imgs = collectPorts(inp, EDIT_IMG_RE);
+    let imgs = collectPorts(takesList(n, "image", ctx.catalog) ? inp : firstOfEach(inp), EDIT_IMG_RE);
     // cap to the model's max_input_images (item present but silent → 1; absent → no cap):
     // a baked graph can carry more refs than a later-swapped model composites
     const m = catItem(ctx.catalog, "image", mdl(n));
@@ -3729,22 +3798,22 @@ const STEPS = {
     const model = String((n.fields && n.fields.model) || "").trim() || MODEL3D_IMAGE_DEFAULT;
     const catalog = ctx?.catalog;
     const mods = model3dInputMods(catalog, model);
-    const { returns, picture } = model3dReturns(catalog, model);
+    const { returns, picture } = model3dReturns(catalog, model), job = { mediaKind: "model3d", wantAssets: true, returns };
+    if (ctx?.resume) return model3dFiles(await ctx.video(model, "", { ...job, resume: ctx.resume }, null), ctx, returns, picture);
     const prompt = promptOf(n, inp);
     const mesh = meshFor(model, inp.model || "");
     if (prompt && !mods.text && ctx && ctx.progress) {
       ctx.progress("This model takes an image only — the prompt stays, but this run ignores it.");
     }
     if (inp.image && !mods.image) noteDropped(ctx, "This model takes a 3D file only — the image wire stays, but this run ignores it.");
-    const wired = { image: n.fields.image, ...inp }; // a blank wire counts as no picture
-    const ports = Object.keys(wired).filter((port) => EDIT_IMG_RE.test(port) && filledText(wired[port])).map(portIdx).sort((a, b) => a - b);
-    const plan = planPictures({ catalog, model, wired: ports, mesh: !!mesh, reference: !!inp.reference });
-    if (plan.left) noteDropped(ctx, `${plan.left} view image(s) left out — without a model catalog nanoodle cannot tell how this model takes them`);
-    const settings = { ...modelOpts(n) };
-    if (mesh) {
-      settings.model_url = mesh; // the wire wins over a static modelOpts copy
-      if (MESH_MODE_MODELS.has(model)) settings.input_mode = "mesh";
-    }
+    // The pictures at each port. A blank wire counts as none, and one from `images` can bring several.
+    const wired = new Map(Object.entries({ image: n.fields.image, ...inp }).filter(([port]) => EDIT_IMG_RE.test(port))
+      .map(([port, value]) => [portIdx(port), [value].flat().filter(filledText)]).filter(([, list]) => list.length));
+    const plan = planPictures({ catalog, model, counts: new Map([...wired].map(([port, list]) => [port, list.length])), mesh: !!mesh, reference: !!inp.reference });
+    if (plan.left) noteDropped(ctx, `dropped ${plan.left} reference image(s) over this model's limit of ${plan.views.length}`);
+    const { settings, idle } = settingsInUse(modelOpts(n), { catalog, model, mesh: !!mesh });
+    for (const entry of idle) noteChanged(ctx, "setting-dropped", notSentMessage(entry, model));
+    if (mesh) settings.model_url = mesh; // the wire wins over a static modelOpts copy
     const readers = ctx?.meshReaders ?? [], unopened = unopenedMesh(settings, model, readers), glb = glbSetting(settings, catalog, model, readers);
     if (unopened) noteChanged(ctx, "file-not-opened", unopened);
     if (glb) {
@@ -3754,23 +3823,14 @@ const STEPS = {
     }
     checkJsonSettings(placePictures(settings, plan, () => null, null), catalog, model);
     // The wired pictures go out in this order: the single one or the views, then the reference.
-    const sent = [...new Set([...(plan.image == null ? [] : [plan.image]), ...plan.views.map((v) => v.port)])];
-    const pictures = sent.map((port) => ({ url: wired[port === 1 ? "image" : "image" + port], what: plan.views.length ? "view image" : "source image" }));
+    const sent = [...(plan.image == null ? [] : [{ port: plan.image, nth: 0 }]), ...plan.views];
+    const pictures = sent.map(({ port, nth }) => ({ url: wired.get(port)[nth], what: plan.views.length ? "view image" : "source image" }));
     if (plan.reference) pictures.push({ url: inp.reference, what: "reference image" });
     const result = await sendPictures(n, pictures, { model: inlineLength(mesh), text: textLength(prompt) }, ctx, (urls) => ctx.video(model, mods.text ? prompt : "", {
-      extra: placePictures(settings, plan, (port) => urls[sent.indexOf(port)], urls[sent.length]),
-      mediaKind: "model3d",
-      wantAssets: true,
-      returns,
-    }, plan.image == null ? null : urls[sent.indexOf(plan.image)]));
-    if (typeof result === "string") return { model: result };
-    const report = returns?.includes("json");
-    const { url, assets, text } = await withKinds(result, async (link, opts) => ctx.fileKind?.(link, { json: !returns || report, ...opts }));
-    const out = { ...(url ? { model: url } : {}), ...assetOutputs(assets, url, "model3d", { picture, report }), ...(text ? { text } : {}) };
-    if (Object.keys(out).every((port) => port === "assets")) {
-      noteChanged(ctx, "output-missing", "the job returned no 3D model. The assets output lists what it did return");
-    }
-    return out;
+      ...job,
+      extra: placePictures(settings, plan, (picture) => urls[sent.indexOf(picture)], urls[sent.length]),
+    }, plan.image == null ? null : urls[0]));
+    return model3dFiles(result, ctx, returns, picture);
   },
 
   // 🔌 Custom endpoint: POST to the graph's own URL. ctx.fetch so tests can point it at a mock.
@@ -3786,7 +3846,9 @@ const STEPS = {
  * Every runner checks its requirements first, so callers that drive one directly are covered too.
  */
 const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [type, async (n, inp = {}, ctx) => {
-  checkRequirements(type, n, { ports: deliveredPorts(inp), lists: deliveredLists(inp), link: (port) => linkKind(inp[port]), meshes: ctx?.heldMeshes, catalog: ctx?.catalog, textWired: ctx?.textWired });
+  // A job that is only picked up was checked when it was sent, and a page that was opened again has no more than its id.
+  if (type === "model3d" && ctx?.resume) return run(n, inp, ctx);
+  checkRequirements(type, n, { ports: deliveredPorts(inp), lists: deliveredLists(inp), link: (port) => linkKind(inp[port]), meshes: ctx?.heldMeshes, catalog: ctx?.catalog, textWired: ctx?.textWired, sources: ctx?.sources });
   if (NODE_TYPES[type].network || type === "endpoint") {
     await checkSoundLength(n, inp, ctx?.catalog, mediaOpts(ctx));
     return run(n, await withFittedSounds(n, inp, ctx, (message) => noteChanged(ctx, "sound-reduced", message)), ctx);
@@ -3946,13 +4008,14 @@ const LORA_FAMILIES = [
   [["z-image"], "zimage"],
   [["ltx"], "ltx"],
   [["minimax-h3"], "h3"],
+  [["moss-image/text-to-image-lora"], "moss"],
   [["anima", "lora"], "anima"],
   [["qwen-image-2.1", "lora"], "qwen21"],
   [["lora", "krea"], "krea"],
   [["lora"], "flux"],
 ];
 /** Families that take several, as lora_url_1, lora_scale_1, … The others take one. */
-const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3 };
+const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3, moss: 3 };
 /**
  * A video model of a known family takes LoRAs. An image model must also be one of these: some of a
  * family's edit and base models refuse the parameters.
@@ -4229,7 +4292,7 @@ function catItem(catalog, kind, id) {
  * not here is a free local step, or one that no run takes, such as the `draw` of older graphs.
  */
 const MODEL_KINDS = {
-  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", decide: "decision", "decide-branch": "decision",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio", transcribe: "audio", cleanvoice: "audio", splitsong: "audio", videosound: "audio",
@@ -4328,7 +4391,7 @@ __def("io.mjs", function (__x, __req) {
 const { isAnswer, isRunIf } = __req("branches.mjs");
 const { model3dInputMods, modelId, modelOpts, takesNoPrompt } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { displayName, lockedNode, nodeName, optionalNode, outputPorts, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
+const { displayName, EDIT_IMG_RE, lockedNode, nodeName, optionalNode, outputPorts, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
 const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
 const { INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
@@ -4401,7 +4464,7 @@ function wireIndex(graph) {
  * @returns [{ key, nodeId, field, kind, label, optional, def, options?, title }]
  */
 function deriveInputs(graph, catalog = null) {
-  const { fed } = wireIndex(graph);
+  const { fed, ports } = wireIndex(graph);
   const entries = [];
   const mk = (n, field, label, kind, optional, specDef) => {
     const cur = savedFields(n)[field];
@@ -4417,11 +4480,12 @@ function deriveInputs(graph, catalog = null) {
     // so runs use the stored values.
     if (lockedNode(n)) continue;
     if (n.type === "model3d") {
-      const mods = model3dInputMods(catalog, n.fields.model), wired = fed(n.id, "model"); // a wire may name a model that needs something else
+      const mods = model3dInputMods(catalog, n.fields.model), wired = fed(n.id, "model"); // a 3D file, or the name of a model that needs something else
+      const pictureWired = ports(n.id).some((port) => EDIT_IMG_RE.test(port)), pictured = pictureWired || !!String(n.fields.image ?? "").trim();
       if (mods.image && !fed(n.id, "image") && (mods.mesh || !mods.text || catalog || n.fields.image)) {
-        entries.push(mk(n, "image", "Image", "image", mods.text || mods.mesh || wired));
+        entries.push(mk(n, "image", "Image", "image", mods.text || mods.mesh || wired || pictureWired));
       }
-      if (mods.text && !fed(n.id, "prompt")) entries.push(mk(n, "prompt", "Prompt", "textarea", mods.image || wired));
+      if (mods.text && !fed(n.id, "prompt")) entries.push(mk(n, "prompt", "Prompt", "textarea", (mods.image && pictured) || wired));
       continue;
     }
     if (n.type === "inpaint") {
@@ -4803,6 +4867,8 @@ function planBranches(graph, order) {
   const skipped = new Map();
   return {
     isRouted: id => selectors.has(id),
+    /** The sets of wires of a step that each need an open one. */
+    selectorsOf: id => selectors.get(id) ?? [],
     // Of a step that activeLinks passed over: was it "run only if" that said no, and not its branch?
     byRunIf: id => skipped.get(id) === true,
     // Call after this node's upstreams have settled. A failed router is left
@@ -6136,14 +6202,11 @@ function scanForBox(u8, type){
   return null;
 }
 
-// The part of a track that plays, in its own ticks: { start, end }, null without an edit list, or
+// The part of a track that plays, in its own ticks: { start, end }, null without an edit list (`list`), or
 // { complex: true } for edits this file does not carry over (a pause before the track, cuts, speed).
-function readEdit(dv, trakBoxes, moovBoxes, timescale){
-  const edts = find(trakBoxes, "edts");
-  const list = edts && find(walk(dv, edts.body, edts.end), "elst");
+function readEdit(dv, list, mvhd, timescale){
   if(!list) return null;
   const v = dv.getUint8(list.body);
-  const mvhd = find(moovBoxes, "mvhd");
   const movieScale = mvhd && dv.getUint32(mvhd.body + (dv.getUint8(mvhd.body) === 1 ? 20 : 12));
   if(v > 1 || dv.getUint32(list.body + 4) !== 1 || !movieScale) return { complex: true };
   const duration = v ? Number(dv.getBigUint64(list.body + 8)) : dv.getUint32(list.body + 8);
@@ -6276,7 +6339,8 @@ function parseMp4(u8, indexed){
     if(samples.length !== sampleCount) throw new Error("sample count mismatch " + samples.length + "/" + sampleCount);
     tracks.push({ kind, timescale, stsdRaw, codecCfg, samples, width, height, channels, sampleRate, transformed });
     const track = tracks.at(-1);
-    track.edit = readEdit(dv, tb, moovBoxes, timescale);
+    const edts = find(tb, "edts");
+    track.edit = readEdit(dv, edts && find(walk(dv, edts.body, edts.end), "elst"), find(moovBoxes, "mvhd"), timescale);
     if(indexed){
       const { start, end } = simpleEdit(track);
       track.editStart = start; track.editEnd = end;
@@ -6498,7 +6562,7 @@ function muxAvc(samples, width, height, seconds, sps, pps) {
   return muxTracks(buffers, [{kind:"video", width, height, timescale,
     stsdRaw:fullbox("stsd", 0, 0, u32(1), avc1), samples:entries}], true);
 }
-  return { concatMp4, isMp4, mp4ParamsMatch, parseMp4, muxAvc,
+  return { concatMp4, isMp4, mp4ParamsMatch, parseMp4, readEdit, muxAvc,
     writer:{ box, fullbox, u16, u32, writeMp4:muxTracks } };
 })();
 
@@ -6593,8 +6657,149 @@ function breather(signal) {
 
 __x.normalizeTimeoutMs = normalizeTimeoutMs; __x.startDeadline = startDeadline; __x.enforceDeadline = enforceDeadline; __x.abortReason = abortReason; __x.reportedAbort = reportedAbort; __x.throwIfAborted = throwIfAborted; __x.orAborted = orAborted; __x.breather = breather;
 });
+__def("content-url.mjs", function (__x, __req) {
+/**
+ * Links to results: which are fetched with the key, and which are handed on as they are.
+ *
+ * The provider answers with four kinds. A content path on its own host needs the key, so nobody
+ * else can open it: it is fetched here and either leads to a file host, whose link is handed on, or
+ * answers with the file. A content path with a signature that is still valid opens without the key
+ * and is handed on. Any other API address is refused, because its answer would be fetched with the
+ * caller's key and end up in an output. Every other link is public and is not touched.
+ */
+const { throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { discard, download, isPassingStatus, MAX_HOPS, redirectTarget, retryGet } = __req("http.mjs");
+const { bytesToDataUrl, isNoFile, mediaTypeOf, redactUrl } = __req("media.mjs");
+
+/** The exact paths that answer with a file. A prefix is not enough. */
+const CONTENT_PATHS = new Set([
+  "/api/generate-video/content",
+  "/api/images/content",
+  "/v1/audio/content",
+  "/v1/media/content",
+]);
+
+/** Drop the API key, bearer tokens, and query strings from text that may be shown. */
+function scrubSecrets(text, apiKey) {
+  let s = String(text || "").slice(0, 500);
+  if (apiKey && String(apiKey).length >= 4) s = s.split(String(apiKey)).join("[redacted]");
+  s = s.replace(/bearer\s+\S+/gi, "Bearer [redacted]");
+  s = s.replace(/[?#][^\s)"']*/g, "");
+  s = s.replace(/(?:X-Amz-[A-Za-z-]*|Signature|sig|token|api_key|apikey)\s*[:=]\s*\S+/gi, (m) => m.split(/[:=]/)[0] + "=[redacted]");
+  return s.replace(/\s+/g, " ").trim().slice(0, 160);
+}
+
+/** Which file a content link names, from its id alone: the rest of the query may be a signature. */
+function fileId(url) {
+  if (!CONTENT_PATHS.has(url.pathname)) return null;
+  const id = url.searchParams.get("id");
+  return id && /^[\w.-]{1,128}$/.test(id) ? id : null;
+}
+
+/** A result's link as an address anybody can place: a relative one belongs to the provider. */
+function absoluteLink(link, baseUrl) {
+  return parseLink(String(link).trim(), baseUrl)?.href ?? String(link);
+}
+
+/** Does the link's own signature open the file, until `expires` (in seconds)? Picture links always need the key. */
+function isSigned(url) {
+  return /\/content\/?$/.test(url.pathname) && !/\/images\//.test(url.pathname)
+    && !!url.searchParams.get("sig") && Number(url.searchParams.get("expires")) * 1000 > Date.now();
+}
+
+/** True for a content path, false for a public or signed link. Throws for the rest of the provider's API. */
+function needsKey(url, origin) {
+  if (url.origin !== origin || !/^\/(?:api|v1)(?:\/|$)/.test(url.pathname) || isSigned(url)) return false;
+  if (CONTENT_PATHS.has(url.pathname)) return true;
+  throw new NanoodleError(`${redactUrl(url)} is not a provider content file, so it was not fetched`, { code: "download" });
+}
+
+/** The link as a browser on the provider's site reads it, or null when it is no web link at all. */
+function parseLink(link, baseUrl) {
+  if (!/^(?:https?:|\/)/i.test(link)) return null;
+  try { return new URL(link, baseUrl + "/"); } catch { return null; }
+}
+
+/**
+ * Turn a provider link into one anybody can open, or into a data: URL with the file. data:, blob:
+ * and public links come back unchanged; a path outside the API becomes an absolute URL.
+ *
+ * The file may be JSON only with `json`: otherwise that is what a server says when it has none.
+ *
+ * The file's size does not matter here: only a request body has a limit, and the client checks it.
+ * Errors have code "download", name the address without its query, and the job when `runId` is
+ * given, so a result that was paid for can still be found. The whole link, which may be signed, is
+ * only in their `url`.
+ */
+async function resolveProviderMediaUrl(url, { baseUrl, fetch: fetchFn = globalThis.fetch, authHeaders, apiKey, signal, runId, json, idleMs } = {}) {
+  if (typeof url !== "string") return url;
+  const link = url.trim();
+  if (!link || /^(?:data|blob):/i.test(link)) return link;
+  const base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
+  const start = parseLink(link, base);
+  if (!start) return link;
+  const { origin } = new URL(base);
+
+  const read = (current) => download(async (get) => {
+    let response;
+    try {
+      response = await fetchFn(current.href, { method: "GET", headers: { ...authHeaders }, redirect: "manual", signal: get.signal, ...get.options });
+      if (response.ok && !redirectTarget(response, current.href)) {
+        // The body is part of the attempt: a connection can drop halfway.
+        return { response, bytes: await get.read(response) };
+      }
+    } catch (e) {
+      throwIfAborted(signal);
+      if (e instanceof NanoodleError || e?.name === "AbortError") throw e;
+      const detail = scrubSecrets(e?.message, apiKey);
+      throw new NanoodleError(`couldn't fetch ${redactUrl(current)}${detail ? ` (${detail})` : ""}`, { code: "network", cause: e });
+    }
+    if (isPassingStatus(response.status)) throw await refused(response, current);
+    return { response };
+  }, { fetch: fetchFn, signal, what: redactUrl(current), idleMs });
+  const refused = async (response, current) => {
+    const said = scrubSecrets(await response.text().catch(() => ""), apiKey);
+    return new NanoodleError(`couldn't fetch ${redactUrl(current)} (HTTP ${response.status})${said ? ": " + said : ""}`,
+      { code: "download", status: response.status });
+  };
+
+  try {
+    if (!needsKey(start, origin)) return /^https?:/i.test(link) ? link : start.href;
+    let current = start;
+    for (let hop = 0; hop < MAX_HOPS; hop++) {
+      const { response, bytes } = await retryGet(() => read(current), signal);
+      if (bytes) {
+        const type = mediaTypeOf(response);
+        if (isNoFile(bytes, type, json)) {
+          throw new NanoodleError(`${redactUrl(current)} answered with ${bytes.length ? type : "nothing"} instead of a file`, { code: "download" });
+        }
+        return bytesToDataUrl(bytes, type || undefined);
+      }
+      const next = redirectTarget(response, current.href);
+      if (!next) throw await refused(response, current);
+      await discard(response);
+      if (!/^https?:$/.test(next.protocol) || next.username || next.password) {
+        throw new NanoodleError(`${redactUrl(current)} redirects to no usable location`, { code: "download" });
+      }
+      // The file host's link keeps its signature, which the next reader needs. It is not opened here.
+      if (!needsKey(next, origin)) return next.href;
+      current = next;
+    }
+    throw new NanoodleError(`${redactUrl(start)} keeps redirecting and did not lead to a file`, { code: "download" });
+  } catch (e) {
+    if (!(e instanceof NanoodleError) || signal?.aborted) throw e;
+    const file = runId == null ? fileId(start) : null;
+    const where = runId != null ? ` — the finished result is NanoGPT job ${runId}` : file ? ` — NanoGPT file id ${file}` : "";
+    throw new NanoodleError(e.message + where,
+      { code: "download", url: start.href, ...(e.status ? { status: e.status } : {}), cause: e });
+  }
+}
+
+__x.absoluteLink = absoluteLink; __x.resolveProviderMediaUrl = resolveProviderMediaUrl;
+});
 __def("input-wires.mjs", function (__x, __req) {
-const { answersYesNo, isAnswer, isRunIf, planBranches } = __req("branches.mjs");
+const { answersYesNo, isAnswer, isRunIf } = __req("branches.mjs");
 const { fieldValue } = __req("values.mjs");
 
 const COMPETING_INPUT_WIRES = "competing-input-wires";
@@ -6627,29 +6832,29 @@ function canOmitOutput(node, port) {
   return port === "layers" && (node.type === "edit" || node.type === "inpaint");
 }
 
+/** Can this step close a gate behind it? `links`: the wires into it. */
+function isGate(node, links, fieldsFor) {
+  if (node.type !== "decide" || answersYesNo(node)) return false;
+  const fields = fieldsFor(node), isWired = port => links.some(({ to }) => to.port === port);
+  return (fields.gate === true || fields.gate === "true" || isWired("gate")) && (fieldValue(node, "mode", fields.mode) === "yesno" || isWired("mode"));
+}
+
 /**
  * Steps a run may never reach, because a closed gate, an unchosen branch or a blank wire into "run only if" can
  * switch them off. The step that does the switching always runs, so it is not one of them.
- * @param {{ fieldsFor?: (node: object) => object, brings?: (link: object) => boolean | undefined, activeFor?: (id: string) => object[] | null }} [known]
- *   brings: whether a wire that is no yes or no opens "run only if", undefined when only the run can tell.
- *   activeFor: when every yes or no is given, the wires into a step that deliver then
+ * @param {{ fieldsFor?: (node: object) => object, brings?: (link: object) => boolean | undefined }} [known]
+ *   brings: whether a wire that is no yes or no opens "run only if", undefined when only the run can tell. It is there
+ *   as soon as the inputs of the run have been read
  */
-function conditionalNodes(graph, order, { fieldsFor = node => node.fields, brings = () => undefined, activeFor } = {}) {
+function conditionalNodes(graph, order, { fieldsFor = node => node.fields, brings = () => undefined } = {}) {
   const inbound = linksBy("to", graph, order), byId = new Map(order.map(node => [node.id, node]));
   const answers = link => isAnswer(link, byId.get(link.from.node));
   const conditional = new Set(), gates = new Set();
   for (const node of order) {
-    const links = activeFor ? activeFor(node.id) ?? [] : inbound.get(node.id), opens = links.filter(isRunIf);
-    const isAsked = opens.length > 0 && !opens.some(link => (answers(link) ? activeFor : brings(link)));
-    if (isAsked || (!activeFor && links.some(link => !isRunIf(link) && answers(link))) || links.some(({ from }) => gates.has(from.node) || conditional.has(from.node))) {
-      conditional.add(node.id);
-      continue;
-    }
-    if (node.type !== "decide" || answersYesNo(node)) continue;
-    const fields = fieldsFor(node);
-    const canEnable = fields.gate === true || fields.gate === "true" || links.some(link => link.to.port === "gate");
-    const canBeYesNo = fieldValue(node, "mode", fields.mode) === "yesno" || links.some(link => link.to.port === "mode");
-    if (canEnable && canBeYesNo) gates.add(node.id);
+    const links = inbound.get(node.id), opens = links.filter(isRunIf);
+    const isAsked = opens.length > 0 && !opens.some(link => !answers(link) && brings(link));
+    if (isAsked || links.some(link => !isRunIf(link) && answers(link)) || links.some(({ from }) => gates.has(from.node) || conditional.has(from.node))) conditional.add(node.id);
+    else if (isGate(node, links, fieldsFor)) gates.add(node.id);
   }
   return conditional;
 }
@@ -6661,51 +6866,7 @@ function linksBy(end, graph, nodes = graph.nodes) {
   return byNode;
 }
 
-/** With more steps that answer yes or no than this, a broken join is only found when the run gets there. */
-const MAX_ROUTERS = 8;
-
-/**
- * Two wires may share an input when a yes or no runs only one of them. Steps where both are active whatever is
- * answered stop with "competing wires" once the steps before them are paid for. Each set of answers is tried the
- * way a run reads it. Steps behind a gate are left alone, because they may not run at all, and so are those that
- * only a wire that can turn out blank opens.
- */
-function brokenJoins(graph, order, links, known) {
-  const routers = order.filter(answersYesNo).map(node => node.id);
-  if (routers.length > MAX_ROUTERS || !competingInputIssues(links).length) return [];
-  const ids = order.map(node => node.id), sure = new Set(links);
-  const blank = new Set(graph.links.filter(link => isRunIf(link) && known.brings?.(link) === false).map(link => link.from.node));
-  const stuck = new Map(), fine = new Set();
-  for (let set = 0; set < 1 << routers.length; set++) {
-    const branches = planBranches(graph, ids);
-    const answer = id => {
-      if (!routers.includes(id)) return blank.has(id) ? {} : null;
-      return { decision: { branch: (set >> routers.indexOf(id)) & 1 ? "yes" : "no" } };
-    };
-    const activeFor = new Map(ids.map(id => [id, branches.activeLinks(id, answer)]));
-    const unsure = conditionalNodes(graph, order, { ...known, activeFor: id => activeFor.get(id) });
-    for (const [id, active] of activeFor) {
-      if (!active || !branches.isRouted(id)) continue;
-      const [issue] = competingInputIssues(active.filter(link => sure.has(link)));
-      if (!issue) fine.add(id); else if (!unsure.has(id)) stuck.set(id, issue);
-    }
-  }
-  return [...stuck].filter(([id]) => !fine.has(id)).map(([, issue]) => issue);
-}
-
-/** Defer to the run when an upstream output or the consumer can be inactive. `known`: see conditionalNodes. */
-function staticCompetingInputIssues(graph, order, branches, known = {}, conditional = conditionalNodes(graph, order, known)) {
-  const { fieldsFor = node => node.fields } = known, byId = new Map(order.map(node => [node.id, node]));
-  const sure = graph.links.filter(link => {
-    const supplier = byId.get(link.from.node);
-    return byId.has(link.to.node) && supplier && !supplier.unknown
-      && fieldsFor(supplier).onError !== "skip" && !canOmitOutput(supplier, link.from.port);
-  });
-  const issues = competingInputIssues(sure.filter(link => !conditional.has(link.to.node)));
-  return branches ? [...issues, ...brokenJoins(graph, order, sure, known)].sort() : issues;
-}
-
-__x.COMPETING_INPUT_WIRES = COMPETING_INPUT_WIRES; __x.competingInputIssues = competingInputIssues; __x.canOmitOutput = canOmitOutput; __x.conditionalNodes = conditionalNodes; __x.linksBy = linksBy; __x.staticCompetingInputIssues = staticCompetingInputIssues;
+__x.COMPETING_INPUT_WIRES = COMPETING_INPUT_WIRES; __x.competingInputIssues = competingInputIssues; __x.canOmitOutput = canOmitOutput; __x.isGate = isGate; __x.conditionalNodes = conditionalNodes; __x.linksBy = linksBy;
 });
 __def("engine.mjs", function (__x, __req) {
 /**
@@ -6715,10 +6876,11 @@ __def("engine.mjs", function (__x, __req) {
  */
 const { answersYesNo, isRunIf } = __req("branches.mjs");
 const { catItem, modelId, MODEL_KINDS } = __req("catalog.mjs");
+const { holdsFile } = __req("data-url.mjs");
 const { abortReason, enforceDeadline, normalizeTimeoutMs, reportedAbort, startDeadline, throwIfAborted } = __req("deadline.mjs");
 const { endpointResolveTarget } = __req("endpoint.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { EDIT_IMG_RE, IMG_PORT_RE, NODE_TYPES, MAX_FRAMES, displayName, isFieldWire, wiredFramesFloor } = __req("graph.mjs");
+const { NODE_TYPES, MAX_FRAMES, displayName, isFieldWire, sourcesOf, wiredFramesFloor } = __req("graph.mjs");
 const { COMPETING_INPUT_WIRES, competingInputIssues } = __req("input-wires.mjs");
 const { isLocalLink } = __req("local-link.mjs");
 const { soundFor } = __req("local-media.mjs");
@@ -6730,6 +6892,7 @@ const { notSentMessage } = __req("model-settings.mjs");
 const { RUNNERS } = __req("nodes.mjs");
 const { closedLink, isUsersLink, LINKED_SOUND_STEPS, writtenLink } = __req("own-links.mjs");
 const { inParts, withPart } = __req("paid-parts.mjs");
+const { takesList } = __req("picture-lists.mjs");
 const { outputOf } = __req("picture-sets.mjs");
 const { storedSettings } = __req("planned-settings.mjs");
 const { learnPromptCap, withFittedPrompt } = __req("prompt-caps.mjs");
@@ -6746,11 +6909,18 @@ const DEFAULT_MAX_CONCURRENCY = 32;
 
 /** The data inputs that take text, with the address and the kind of result of a custom endpoint, or a document, which is never a link. All others take media, whose links must be checked, so a port that is missing here is refused and not let through. */
 const TEXT_PORT = /^(?:a|b|text|document|url|mode|multi_prompt|keyframes|element_list)$/;
+/** The error for a value on such an input that is neither a link nor a file. `from`: the name of the step that brings it. */
+const noFile = (port, from) => new NanoodleError(`the ${port} port needs a link to a file or the file itself, but ${from} gave something else`, { code: "invalid-input" });
 /** What a file has to be for a port that takes one: the first part of its type. */
 const kindOfPort = (port) => (/audio|music/.test(port) ? "audio" : /vid|^top$/.test(port) ? "video" : /^(?:model|mesh\d*)$/.test(port) ? "model" : port === "game" ? "text" : "image");
-/** The ports that take a whole list of pictures. */
-const LIST_PORTS = { edit: EDIT_IMG_RE, llm: IMG_PORT_RE, decide: IMG_PORT_RE };
 const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d", "game"]);
+
+/** A wire from a later frame raises the number of frames, also one that a wire brings. The step still uses its stride and range. */
+function withWiredFrames(node, fields, links) {
+  if (node.type !== "vframes") return fields;
+  const floor = wiredFramesFloor({ links }, node.id), count = Math.max(1, Math.min(MAX_FRAMES, wholeNumber(fields.frames, 1)));
+  return floor > count ? { ...fields, frames: String(floor) } : fields;
+}
 
 function mediaOutputKeys(node, out) {
   const keys = [];
@@ -6848,7 +7018,7 @@ const strangersLink = (url) => new NanoodleError(`${redactUrl(url)} is on your o
 
 /** Text such as "http://" starts like a link and is none. */
 const isAddress = (value) => { try { return !!new URL(value).host; } catch { return false; } };
-const isMediaValue = (value) => /^(?:data|blob):/i.test(value) || (/^https?:/i.test(value) && isAddress(value));
+const isMediaValue = (value) => holdsFile(value) || /^blob:\S/i.test(value) || (/^https?:/i.test(value) && isAddress(value));
 
 /**
  * Does this wire bring an input, and not a value for a field? The url and mode of a custom endpoint are inputs too:
@@ -7013,7 +7183,7 @@ class GraphRun {
     for (const link of active) {
       const source = this.nodes[link.from.node];
       if (source.status === "done") {
-        const value = isRunIf(link) ? null : this.valueOf(link);
+        const value = isRunIf(link) ? null : this.oneForText(n, link, this.valueOf(link));
         if (value != null) supplied.push({ link, value });
       } else if (source.skipReason === "error") skipped.push(link.from.node);
       else if (source.status === "gated") gatedBy ??= link.from.node;
@@ -7080,6 +7250,12 @@ class GraphRun {
       && !inbound.some((link) => (link.from.node === from.node || link.to.port === to.port) && this.carries(link)));
   }
 
+  /** An input that reads a text gets the first picture of a list. A media input takes the list to wiredMedia. */
+  oneForText(n, link, value) {
+    const isText = link.from.port === "images" && Array.isArray(value) && (TEXT_PORT.test(link.to.port) || !isInput(n, link, this.byId.get(link.from.node), value));
+    return isText ? value.find((item) => !isBlank(item)) : value;
+  }
+
   /** The fields of a step with what its wires bring for them, and what its model does not take: `notSent`. */
   wiredFields(n, supplied) {
     let fields = this.fields.get(n.id);
@@ -7097,13 +7273,7 @@ class GraphRun {
     const own = this.fields.get(n.id), fitted = brought.has("model") ? fitWiredModel(n, fields, { catalog: this.catalog, saved: own, wired: brought }) : null;
     if (fitted) ({ fields } = fitted);
     if (texts.size) fields = fillWiredSettings(n.type, fields, texts, settingKit({ type: n.type, fields }, this.catalog));
-    // The floor applies to the resolved frame count, which a wire can override.
-    // The extractor still uses the requested stride and range.
-    if (n.type === "vframes") {
-      const floor = wiredFramesFloor({ links: this.outbound.get(n.id) }, n.id);
-      const count = Math.max(1, Math.min(MAX_FRAMES, wholeNumber(fields.frames, 1)));
-      if (floor > count) fields = { ...fields, frames: String(floor) };
-    }
+    fields = withWiredFrames(n, fields, this.outbound.get(n.id));
     // Whether a Decide routes is fixed by the graph: the plan was built on it.
     if (n.type === "decide" && fields.branch !== n.fields.branch) fields = { ...fields, branch: n.fields.branch };
     return { fields, notSent: fitted?.notSent ?? [] };
@@ -7114,7 +7284,7 @@ class GraphRun {
     let inp = {};
     for (const { link, value } of supplied) {
       const { port } = link.to;
-      if (isInput(n, link, this.byId.get(link.from.node), value)) inp[port] = TEXT_PORT.test(port) ? wiredText(value) : await this.wiredMedia(n, link, isMeshLink(n, link, () => value) ? value.trim() : value, signal);
+      if (isInput(n, link, this.byId.get(link.from.node), value)) inp[port] = TEXT_PORT.test(port) ? wiredText(value) : await this.wiredMedia({ ...n, fields }, link, isMeshLink(n, link, () => value) ? value.trim() : value, signal);
     }
     const saved = this.fields.get(n.id).model;
     if (n.type === "model3d" && fields.model !== saved) inp = moveViews(inp, saved, fields.model, this.catalog);
@@ -7130,8 +7300,8 @@ class GraphRun {
   }
 
   /**
-   * The media a wire brings. A list of pictures (`images`) goes on whole to the steps that take
-   * several pictures; the others get the first.
+   * The media a wire brings. A list of pictures (`images`) goes on whole to the inputs that take
+   * several (picture-lists.mjs); the others get the first.
    */
   async wiredMedia(n, link, value, signal) {
     const read = async (item) => {
@@ -7141,12 +7311,14 @@ class GraphRun {
         : this.foreign.has(link.from.node) ? foreignLink(item)
         : await withSignal(() => this.client.resolveContentUrl(item, { signal }), signal);
       if (media != null && isMediaValue(media)) return this.openLink(n, link, media);
-      throw new NanoodleError(`the ${link.to.port} port needs a link to a file or the file itself, but ${this.nameOf(link.from.node)} gave something else`, { code: "invalid-input" });
+      // A server of its own can know the file by a name.
+      if (media != null && n.type === "endpoint") return media;
+      throw noFile(link.to.port, this.nameOf(link.from.node));
     };
     if (!Array.isArray(value)) return read(value);
     const list = value.filter((item) => !isBlank(item));
-    const takesList = n.type === "endpoint" || LIST_PORTS[n.type]?.test(link.to.port);
-    if (!takesList || list.length < 2) return read(list[0]);
+    const isWhole = n.type === "endpoint" ? list.length > 0 : list.length > 1; // a server of its own always gets the list as one
+    if (!isWhole || !takesList(n, link.to.port, this.catalog)) return read(list[0]);
     const media = [];
     for (const item of list) media.push(await read(item));
     return media;
@@ -7220,7 +7392,7 @@ class GraphRun {
     const nodeForRun = step.node = { ...n, fields };
     step.files = new ResultFiles(this.client, { network: NODE_TYPES[n.type].network, signal: step.signal, runId: () => rec.runId });
     const out = await withSignal(async () => {
-      const rawOut = await RUNNERS[n.type](nodeForRun, inp, this.contextFor(step));
+      const rawOut = await RUNNERS[n.type](nodeForRun, inp, this.contextFor(step, supplied));
       throwIfAborted(step.signal);
       return publishNodeMedia(step.files, nodeForRun, rawOut, { foreign: this.foreign.has(n.id),
         leftOut: (message, url, port) => {
@@ -7286,7 +7458,7 @@ class GraphRun {
   }
 
   /** What a runner may use: the provider calls, wired to this step's cost, job id, events and signal. */
-  contextFor(step) {
+  contextFor(step, supplied) {
     const { n, rec, name, signal } = step;
     const { client } = this;
     const frozen = () => this.over || step.final;
@@ -7362,6 +7534,7 @@ class GraphRun {
       // How good a cut sound must be for the steps that take it.
       sound: soundFor(this.outbound.get(n.id).filter((link) => !isRunIf(link)).map((link) => this.byId.get(link.to.node)?.type)),
       textWired: this.outbound.get(n.id).some((link) => link.from.port === "text"),
+      sources: (port) => sourcesOf(supplied.map(({ link }) => link), port, (id) => this.byId.get(id)),
       meshReaders: meshReaders(this.outbound.get(n.id), (id) => this.byId.get(id)),
       heldMeshes: (port) => wiredMeshes(this.inbound.get(n.id).filter(({ to }) => to.port === port), (id) => this.byId.get(id), (id) => (this.inbound.get(id).length ? null : this.fields.get(id))),
       // The inputs whose sound was cut here. A request gets a smaller copy of it.
@@ -7473,7 +7646,7 @@ async function executeGraph(options) {
   return run;
 }
 
-__x.DEFAULT_MAX_CONCURRENCY = DEFAULT_MAX_CONCURRENCY; __x.TEXT_PORT = TEXT_PORT; __x.mediaOutputKeys = mediaOutputKeys; __x.executeGraph = executeGraph;
+__x.DEFAULT_MAX_CONCURRENCY = DEFAULT_MAX_CONCURRENCY; __x.TEXT_PORT = TEXT_PORT; __x.noFile = noFile; __x.withWiredFrames = withWiredFrames; __x.mediaOutputKeys = mediaOutputKeys; __x.isMediaValue = isMediaValue; __x.executeGraph = executeGraph;
 });
 __def("tools.mjs", function (__x, __req) {
 /** Which programs a local step needs on this computer, and whether they are there. */
@@ -7504,6 +7677,8 @@ const NEEDS = {
   render3d: (f, { known }) => [CHROMIUM, ...(known("mode") && f.mode === "video" ? ["ffmpeg", H264] : [])],
   lettering: () => [CHROMIUM],
   vlettering: (f, { ports }) => [CHROMIUM, "ffmpeg", H264, ...(ports.get("video") ? ["ffprobe"] : [])],
+  particles: () => [CHROMIUM, "ffmpeg", H264],
+  animate2d: () => [CHROMIUM, "ffmpeg", H264],
   qr: (f, { known, ports }) => ((known("look") && f.look !== "plain") || ownSides(f, (port) => ports.get(port)) ? [CHROMIUM] : []),
   upload: (f, { known }) => (known("image") && textureRecipe(f.image) ? [CHROMIUM] : []),
   // The model and the playtest see still pictures of a video.
@@ -7836,6 +8011,396 @@ async function h264Args(want = {}, { signal } = {}) {
 
 __x.withTemp = withTemp; __x.seekTo = seekTo; __x.writeInput = writeInput; __x.writeList = writeList; __x.readOutput = readOutput; __x.fileSize = fileSize; __x.openOutput = openOutput; __x.headless = headless; __x.findProgram = findProgram; __x.missingProgram = missingProgram; __x.runProgram = runProgram; __x.ffmpeg = ffmpeg; __x.ffprobe = ffprobe; __x.isFinal = isFinal; __x.h264Args = h264Args;
 });
+__def("io-specs.mjs", function (__x, __req) {
+const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_ROUNDS } = __req("model-rules.mjs");
+
+/** Which node types contribute user inputs, and with what fields (mirrors play.html INPUT_SPECS). */
+const INPUT_SPECS = {
+  text:    [{ f: "text",   label: "Text",  kind: "textarea" }],
+  upload:  [{ f: "image",  label: "Image", kind: "image" }],
+  aupload: [{ f: "audio",  label: "Audio", kind: "audio" }],
+  vupload: [{ f: "video",  label: "Video", kind: "video" }],
+  mupload: [{ f: "model",  label: "3D file", kind: "model3d" }],
+  dupload: [{ f: "document", label: "Document", kind: "document" }],
+  llm:     [{ f: "prompt", label: "Prompt", kind: "textarea" },
+            { f: "system", label: "System prompt", kind: "textarea", optional: true, def: "You are a helpful, concise assistant." }],
+  game:    [{ f: "prompt", label: "Game idea", kind: "textarea" },
+            { f: "game", label: "Game to change", kind: "textarea", optional: true }],
+  draw2d:  [{ f: "prompt", label: "Drawing", kind: "textarea" }],
+  build3d: [{ f: "prompt", label: "3D model", kind: "textarea" }],
+  motiondirector: [{ f: "prompt", label: "How should it move?", kind: "textarea" }],
+  image:   [{ f: "prompt", label: "Image prompt", kind: "textarea" }],
+  tvideo:  [{ f: "prompt", label: "Video prompt", kind: "textarea" }],
+  music:   [{ f: "prompt", label: "Style / prompt", kind: "textarea" }],
+  remix:   [{ f: "prompt", label: "Style / direction", kind: "textarea" }],
+  tts:     [{ f: "prompt", label: "Text to speak", kind: "textarea" }],
+  videosound: [{ f: "prompt", label: "What you want to hear", kind: "textarea" }],
+  // Optional: image-only 3D models run with a photo and no prompt.
+  model3d: [{ f: "prompt", label: "3D prompt", kind: "textarea", optional: true }],
+  endpoint:[{ f: "prompt", label: "Prompt", kind: "textarea" }],
+  lettering: [{ f: "text", label: "Words", kind: "textarea" }],
+  vlettering: [{ f: "text", label: "Words", kind: "textarea" }],
+  qr: [{ f: "text", label: "Link or text", kind: "textarea" }],
+};
+
+// Option lists verbatim from play.html (SIZES line 897, DURATIONS line 3232).
+// Sizes, aspect ratios and durations depend on the chosen model ("2k", "8"…), so
+// those lists are suggestions (open: true), as are provider-defined reasoning efforts
+// and endpoint modes that may carry a route. Every other select accepts only its options.
+const SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"];
+const DURATIONS = ["5", "10"];
+
+/** The materials of vendor/qr. "plain" is a color with no texture. */
+const QR_TEXTURES = ["plain", "hedge", "grass", "moss", "snow", "ice", "sand", "slate", "blackMarble", "whiteMarble", "paving", "concrete", "brick", "terracotta", "plaster",
+  "walnut", "oak", "paleWood", "cork", "velvet", "linen", "cotton", "denim", "wool", "leather", "rust"];
+
+/** The films of vendor/motion. Their module reads the settings as they were saved, and refuses what it can't read (motion.mjs). */
+const MOTION_FILMS = ["particles", "animate2d"];
+const MOTION_STEPS = [...MOTION_FILMS, "motiondirector"];
+const SCENES = ["fireflies", "current", "stars", "aurora", "petals", "galaxy", "rain"];
+const MOTION_LENGTH = { f: "duration", label: "Length (s)", kind: "number", min: 1, max: 30, def: "5" };
+const MOTION_SHAPE = { f: "aspect", label: "Shape", kind: "select", options: ["16:9", "9:16", "1:1"], def: "16:9" };
+const SCENE_SETTINGS = [
+  { f: "density", label: "Density", kind: "select", options: ["light", "medium", "dense"], def: "medium" },
+  { f: "cycles", label: "Particle loops", kind: "number", min: 1, max: 4, def: "1" },
+  { f: "seed", label: "Pattern seed", kind: "number", min: 0, max: 9999, def: "1" },
+];
+
+const CRAFT_SETTINGS = [
+  { f: "model", label: "Model", kind: "model" },
+  { f: "rounds", label: "Improvements at most", kind: "number", def: String(CRAFT_ROUNDS) },
+  { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: CRAFT_EFFORT },
+];
+
+/**
+ * Per-node knobs that are not part of the IO shape (mirrors play.html SETTING_SPECS).
+ * `when: [field, value]`: it counts only while that field has that value. A form can hide it otherwise. `always`: with a wire into this port it counts anyway.
+ * `onlySet`: listed only when the workflow holds a value. `unlessSet`: not listed when each of those fields holds one or is wired.
+ */
+const SETTING_SPECS = {
+  llm: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "temperature", label: "Temperature", kind: "number", def: "0.8" },
+    { f: "maxTokens", label: "Max tokens", kind: "number" },
+    { f: "format", label: "Output format", kind: "select", options: ["Text", "JSON"], def: "Text" },
+    { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
+    { f: "showThinking", label: "Show thinking", kind: "boolean" },
+  ],
+  game: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "rounds", label: "Repairs at most", kind: "number", def: String(GAME_ROUNDS) },
+    { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
+  ],
+  draw2d: CRAFT_SETTINGS,
+  build3d: CRAFT_SETTINGS,
+  motiondirector: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "plan", label: "Starting plan", kind: "textarea" },
+  ],
+  vision: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "q", label: "Question", kind: "textarea", def: "Describe this image." },
+  ],
+  decide: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "mode", label: "Decide", kind: "select", options: ["pick", "choose", "score", "yesno"], def: "pick" },
+    { f: "question", label: "Question", kind: "textarea" },
+    { f: "options", label: "Labels (one per line)", kind: "textarea" },
+    { f: "levels", label: "Scale (worst → best, one per line)", kind: "textarea", def: "poor\nokay\ngood\ngreat" },
+    { f: "gate", label: "Gate: stop downstream on no", kind: "boolean" },
+  ],
+  image: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "size", label: "Image size", kind: "select", options: SIZES, open: true, def: "1024x1024" },
+    { f: "aspect", label: "Aspect ratio", kind: "select", def: "" },
+    { f: "variations", label: "Variations", kind: "number", def: "1" },
+    { f: "seed", label: "Seed", kind: "number" },
+    { f: "negativePrompt", label: "Negative prompt", kind: "textarea" },
+    { f: "steps", label: "Steps", kind: "number" },
+    { f: "guidance", label: "Guidance", kind: "number" },
+    { f: "promptExpansion", label: "Prompt expansion", kind: "boolean" },
+  ],
+  edit: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "prompt", label: "Edit instruction", kind: "textarea" },
+    { f: "size", label: "Image size", kind: "select", options: SIZES, open: true, def: "1024x1024" },
+    { f: "aspect", label: "Aspect ratio", kind: "select", def: "" },
+    { f: "variations", label: "Variations", kind: "number", def: "1" },
+    { f: "seed", label: "Seed", kind: "number" },
+  ],
+  tvideo: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "size", label: "Size", kind: "select", def: "" },
+    { f: "resolution", label: "Resolution", kind: "select", def: "" },
+    { f: "aspect", label: "Aspect ratio", kind: "select", options: ["16:9", "9:16", "1:1", "4:3", "3:4"], open: true, def: "16:9" },
+    { f: "duration", label: "Duration", kind: "select", options: DURATIONS, open: true, def: "5" },
+    { f: "fps", label: "Frames per second", kind: "select", def: "" },
+    { f: "num_samples", label: "Samples", kind: "number" },
+  ],
+  ivideo: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "prompt", label: "Motion prompt", kind: "textarea" },
+    { f: "size", label: "Size", kind: "select", def: "" },
+    { f: "resolution", label: "Resolution", kind: "select", def: "" },
+    { f: "aspect", label: "Aspect ratio", kind: "select", options: ["16:9", "9:16", "1:1", "4:3", "3:4"], open: true, def: "16:9" },
+    { f: "duration", label: "Duration", kind: "select", options: DURATIONS, open: true, def: "5" },
+    { f: "fps", label: "Frames per second", kind: "select", def: "" },
+    { f: "num_samples", label: "Samples", kind: "number" },
+  ],
+  vedit: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "prompt", label: "Edit instruction", kind: "textarea" },
+    { f: "resolution", label: "Resolution", kind: "select", def: "" },
+    { f: "fps", label: "Frames per second", kind: "select", def: "" },
+    { f: "num_samples", label: "Samples", kind: "number" },
+  ],
+  lipsync: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "prompt", label: "Guidance prompt", kind: "textarea" },
+    { f: "resolution", label: "Resolution", kind: "select", def: "" },
+    { f: "fps", label: "Frames per second", kind: "select", def: "" },
+    { f: "num_samples", label: "Samples", kind: "number" },
+  ],
+  music: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "lyrics", label: "Lyrics", kind: "textarea" },
+    { f: "instrumental", label: "Instrumental", kind: "boolean" },
+    { f: "duration", label: "Duration (s)", kind: "number" },
+    { f: "num_samples", label: "Samples", kind: "number" },
+    { f: "negative_prompt", label: "Negative prompt", kind: "textarea" },
+    { f: "seed", label: "Seed", kind: "number" },
+  ],
+  remix: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "lyrics", label: "Lyrics", kind: "textarea" },
+    { f: "duration", label: "Duration (s)", kind: "number" },
+    // Only for models that list them, and in the ranges that they list.
+    { f: "music_mode", label: "What to do with the track", kind: "select", def: "" },
+    { f: "strength", label: "Strength", kind: "number" },
+    { f: "repainting_start", label: "Repaint or extend from (s)", kind: "number" },
+    { f: "repainting_end", label: "Repaint or extend to (s)", kind: "number" },
+  ],
+  tts: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "voice", label: "Voice", kind: "text" },
+    { f: "language", label: "Language", kind: "text" },
+    { f: "speed", label: "Speed", kind: "number", def: "1" },
+    { f: "instructions", label: "Voice instructions", kind: "textarea" },
+  ],
+  transcribe: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "language", label: "Language", kind: "text", def: "auto" },
+    { f: "output", label: "Output", kind: "select", options: ["text", "times", "srt", "speakers"], def: "text" },
+    { f: "url", label: "Public link (when nothing is wired)", kind: "text" },
+  ],
+  cleanvoice: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "url", label: "Public link (when nothing is wired)", kind: "text" },
+  ],
+  splitsong: [
+    { f: "model", label: "Model", kind: "model" },
+  ],
+  videosound: [
+    { f: "model", label: "Model", kind: "model" },
+  ],
+  model3d: [
+    { f: "model", label: "Model", kind: "model" },
+  ],
+  endpoint: [
+    { f: "url", label: "URL", kind: "text", def: "http://127.0.0.1:8787/v1/chat/completions" },
+    { f: "mode", label: "Mode", kind: "select", options: ["chat", "image", "video", "audio", "json"], open: true, def: "chat" },
+    { f: "model", label: "Model", kind: "text", def: "local" },
+    { f: "auth", label: "Authorization (optional)", kind: "text", def: "" },
+  ],
+  // Its names are no setting: they are the outputs that the wires start from.
+  split: [{ f: "missing", label: "If one is missing", kind: "select", options: ["stop", "empty"], def: "stop" }],
+  compare: [
+    { f: "op", label: "Yes, if the text", kind: "select", options: ["at least", "at most", "equals", "contains"], def: "at least" },
+    { f: "value", label: "This number or word", kind: "text" },
+  ],
+  join: [{ f: "sep", label: "Separator (use \\n for a line break)", kind: "text", def: " " }],
+  inpaint: [
+    { f: "model", label: "Model", kind: "model" },
+    { f: "size", label: "Image size", kind: "select", options: SIZES, open: true, def: "1024x1024" },
+    { f: "aspect", label: "Aspect ratio", kind: "select", def: "" },
+    { f: "variations", label: "Variations", kind: "number", def: "1" },
+    { f: "seed", label: "Seed", kind: "number" },
+  ],
+  // local media knobs (play.html SETTING_SPECS) — shape-affecting fields for vframes/combine
+  "slice-3d": [
+    { f: "preset", label: "Preset", kind: "select", options: ["default", "character"], def: "default" },
+    { f: "clip", label: "Animation clip", kind: "text", def: "" },
+    { f: "frames", label: "Pose frames", kind: "number", min: 1, max: 64, def: "1" },
+    { f: "slices", label: "Slices", kind: "number", min: 8, max: 128, def: "48" },
+    { f: "resolution", label: "Tile resolution", kind: "number", min: 16, max: 128, def: "48" },
+    { f: "palette", label: "Palette colors", kind: "number", min: 0, max: 64, def: "16" },
+    { f: "outline", label: "Outline", kind: "boolean", def: true },
+    { f: "upAxis", label: "Up axis", kind: "select", options: ["auto", "x", "y", "z"], def: "auto" },
+  ],
+  "sprite-stack-render": [
+    { f: "yaw", label: "Yaw (degrees)", kind: "number", def: "35" },
+    { f: "pitch", label: "Pitch (degrees)", kind: "number", min: 0, max: 90, def: "30" },
+    { f: "spacing", label: "Layer spacing", kind: "number", min: 0, max: 4, def: "1" },
+    { f: "scale", label: "Pixel scale", kind: "number", min: 1, max: 8, def: "3" },
+    { f: "turntable", label: "Record turntable", kind: "boolean", def: false },
+    { f: "duration", label: "Duration (s)", kind: "number", min: 0.25, max: 30, def: "3" },
+    { f: "fps", label: "Frames per second", kind: "number", min: 1, max: 60, def: "24" },
+    { f: "yawStart", label: "Start yaw", kind: "number", def: "0" },
+    { f: "yawEnd", label: "End yaw", kind: "number", def: "360" },
+  ],
+  resize: [
+    { f: "mode", label: "Mode", kind: "select", options: ["fit", "fill", "exact"], def: "fit" },
+    { f: "width", label: "Width", kind: "number" },
+    { f: "height", label: "Height", kind: "number" },
+  ],
+  vframes: [
+    { f: "dir", label: "Start from", kind: "select", options: ["end", "start"], def: "end" },
+    { f: "frames", label: "Frames", kind: "number", def: "1", min: 1, max: 48 },
+    { f: "gap", label: "Gap (s)", kind: "number", def: "0.5" },
+    // Unset uses gap in seconds. An explicit 1 selects consecutive frames.
+    { f: "stride", label: "Stride (every Nth frame)", kind: "number", min: 1 },
+    { f: "startSec", label: "Range start (s)", kind: "number" },
+    { f: "endSec", label: "Range end (s)", kind: "number" },
+  ],
+  render3d: [
+    { f: "mode", label: "Output", kind: "select", options: ["image", "video"], def: "image" },
+    { f: "azimuth", label: "Azimuth (deg)", kind: "number", def: "35" },
+    { f: "elevation", label: "Elevation (deg)", kind: "number", def: "18" },
+    { f: "distance", label: "Distance (× size)", kind: "number", def: "1.9" },
+    { f: "width", label: "Width", kind: "number", def: "800" },
+    { f: "height", label: "Height", kind: "number", def: "600" },
+    { f: "background", label: "Background", kind: "select", options: ["dark", "light", "transparent"], def: "dark" },
+    { f: "clipAxis", label: "Slice axis", kind: "select", options: ["none", "x", "y", "z"], def: "none" },
+    { f: "clipPos", label: "Slice position (-1..1)", kind: "number", def: "0" },
+    { f: "clipSweep", label: "Video: sweep the slice", kind: "boolean" },
+    { f: "explode", label: "Explode parts (0..1)", kind: "number", def: "0" },
+    { f: "isolate", label: "Isolate part (index, name, or largest)", kind: "text" },
+    { f: "animClip", label: "Animation clip (name or index)", kind: "text" },
+    { f: "animTime", label: "Animation time (s)", kind: "number", def: "0" },
+    { f: "turntable", label: "Video: turntable (deg)", kind: "number", def: "360" },
+    { f: "duration", label: "Video: duration (s)", kind: "number", def: "2" },
+    { f: "fps", label: "Video: fps", kind: "number", def: "24" },
+  ],
+  combine: [
+    { f: "dedup", label: "Trim duplicate seam frame", kind: "boolean", def: true },
+  ],
+  composite: [
+    { f: "layout", label: "Layout", kind: "select", options: ["layer", "over", "row", "grid"], def: "over" },
+    // Out of range is moved into it, so there are no limits to refuse by.
+    { f: "scale", label: "Size (%)", kind: "number", def: "50", when: ["layout", "layer"] },
+    { f: "x", label: "Left to right (%)", kind: "number", def: "50", when: ["layout", "layer"] },
+    { f: "y", label: "Top to bottom (%)", kind: "number", def: "50", when: ["layout", "layer"] },
+    { f: "gap", label: "Gap (px)", kind: "number", def: "0" },
+    { f: "background", label: "Background", kind: "select", options: ["transparent", "dark", "light"], def: "transparent" },
+  ],
+  mask: [
+    { f: "from", label: "White is", kind: "select", options: ["transparency", "brightness"], def: "transparency" },
+    { f: "level", label: "Cut-off (%)", kind: "number", def: "50" },
+    { f: "grow", label: "Grow the white (px)", kind: "number", def: "0" },
+    { f: "invert", label: "Swap black and white", kind: "boolean", def: false },
+  ],
+  qr: [
+    { f: "look", label: "Look", kind: "select", options: ["snow", "lawn", "marble", "walnut", "velvet", "cotton", "plain"], def: "snow" },
+    { f: "codeTexture", label: "Code texture (instead of the look’s, when no material is wired)", kind: "select", options: QR_TEXTURES, def: "" },
+    { f: "codeColor", label: "Code color (instead of the texture’s, when no material is wired)", kind: "color", def: "" },
+    { f: "backTexture", label: "Background texture (instead of the look’s, when no background is wired)", kind: "select", options: QR_TEXTURES, def: "" },
+    { f: "backColor", label: "Background color (instead of the texture’s, when no background is wired)", kind: "color", def: "" },
+    { f: "place", label: "Place on the picture", kind: "select", options: ["bottom right", "bottom left", "top right", "top left", "center"], def: "bottom right" },
+  ],
+  lettering: [
+    { f: "font", label: "Font", kind: "select", options: ["rounded", "varsity", "slab", "serif", "script", "western", "blackletter", "retro"], def: "rounded" },
+    { f: "finish", label: "Finish", kind: "select", options: ["patch", "thread", "inlay"], def: "patch" },
+    // The middle of the words. Out of range is moved into it, so there are no limits to refuse by. A see-through picture is cut to its words.
+    { f: "x", label: "Left to right (%)", kind: "number", def: "50", when: ["backing", "color"], always: "background" },
+    { f: "y", label: "Top to bottom (%)", kind: "number", def: "50", when: ["backing", "color"], always: "background" },
+    { f: "color", label: "Letter color (when no material is wired)", kind: "color", def: "#efe6d2" },
+    { f: "backing", label: "Background (when none is wired)", kind: "select", options: ["color", "transparent"], def: "color" },
+    { f: "backgroundColor", label: "Background color (when no background is wired)", kind: "color", def: "#27456b", when: ["backing", "color"] },
+    { f: "shape", label: "Shape (when a background is wired)", kind: "select", options: ["background", "square"], def: "square" },
+  ],
+  // A scene may be written as on the card, such as "Neon rain".
+  particles: [{ f: "effect", label: "Particles", kind: "select", open: true, options: SCENES, def: "fireflies" }, ...SCENE_SETTINGS, MOTION_SHAPE, MOTION_LENGTH],
+  animate2d: [
+    { f: "path", label: "Path", kind: "select", options: ["drift", "orbit", "figure8", "bounce", "still"], def: "drift", unlessSet: ["plan"] },
+    MOTION_LENGTH, MOTION_SHAPE,
+    { f: "backdrop", label: "Background (when none is wired)", kind: "select", options: ["auto", "sea", "solid"], def: "auto" },
+    { f: "color", label: "Background color (when nothing else is behind the picture)", kind: "color", def: "#101522" },
+    { f: "effect", label: "Particles", kind: "select", open: true, options: ["plan", "none", ...SCENES], def: "plan" },
+    ...SCENE_SETTINGS,
+  ],
+  vlettering: [
+    // People may write a finish as they read it, such as "Candy cane". Others are refused before the run (lettering.mjs).
+    { f: "finish", label: "Finish", kind: "select", open: true, options: ["patch", "thread", "inlay", "neon", "marquee", "lightpen", "fireflies", "fire", "fireworks",
+      "stardust", "aurora", "cloud", "snow", "koi", "petals", "train", "candycane", "swings", "tiles", "chrome", "gold", "glitch"], def: "patch" },
+    { f: "font", label: "Font", kind: "select", options: ["rounded", "varsity", "slab", "serif", "script", "western", "blackletter", "retro"], def: "" },
+    { f: "place", label: "Place", kind: "select", options: ["top", "middle", "bottom"], def: "middle", unlessSet: ["y"] },
+    { f: "ending", label: "At the end", kind: "select", options: ["leave", "stay", "loop"], def: "leave" },
+    { f: "size", label: "Letter size", kind: "select", options: ["large", "medium", "small"], def: "medium" },
+    { f: "start", label: "Start", kind: "select", options: ["arrive", "there"], def: "arrive" },
+    { f: "x", label: "Left to right (%)", kind: "number", def: "50" },
+    { f: "y", label: "Top to bottom (%)", kind: "number" }, // takes over from the place
+    { f: "aspect", label: "Shape", kind: "select", options: ["16:9", "9:16", "1:1", "4:5"], def: "" },
+    { f: "duration", label: "Length (s, when no video is wired)", kind: "number" },
+    { f: "color", label: "Letter color (cloth finishes, when no material is wired)", kind: "color", def: "#efe6d2" },
+    { f: "backgroundColor", label: "Background color (when no video or background is wired)", kind: "color", def: "#101522" },
+  ],
+  soundtrack: [
+    { f: "loop", label: "Loop audio to fill video", kind: "boolean", def: false },
+    { f: "keepSound", label: "Keep the video’s own sound", kind: "boolean", def: false },
+    { f: "videoVolume", label: "Video volume (%)", kind: "number", def: "100", when: ["keepSound", true] },
+    { f: "audioVolume", label: "New audio volume (%)", kind: "number", def: "100", when: ["keepSound", true] },
+  ],
+  depthshift: [
+    { f: "shiftX", label: "Horizontal shift (px at nearest depth)", kind: "number", def: "24" },
+    { f: "shiftY", label: "Vertical shift (px at nearest depth)", kind: "number", def: "0" },
+    { f: "frames", label: "Frames (one seamless loop)", kind: "number", def: "24" },
+    { f: "fps", label: "FPS", kind: "number", def: "24" },
+  ],
+  mixaudio: [ // the volumes and starts of its sounds are listed by mixSettings below
+    { f: "mode", label: "Play them", kind: "select", options: ["together", "sequence"], def: "together" },
+  ],
+  trimvideo: [
+    { f: "start", label: "Start (s)", kind: "number", def: "0" },
+    { f: "length", label: "Length (s)", kind: "number" },
+    { f: "size", label: "Size", kind: "select", options: ["send", "keep", "1920", "1280", "854", "640"], def: "send" },
+  ],
+  overlayvideo: [
+    // An exact position takes over from the place. Out of range is moved into it, so there are no limits to refuse by.
+    { f: "place", label: "Place", kind: "select", options: ["top left", "top", "top right", "left", "middle", "right", "bottom left", "bottom", "bottom right"], def: "bottom right", unlessSet: ["x", "y"] },
+    { f: "x", label: "Left to right (%)", kind: "number", onlySet: true },
+    { f: "y", label: "Top to bottom (%)", kind: "number", onlySet: true },
+    { f: "scale", label: "Size (%)", kind: "number", def: "30" },
+    { f: "start", label: "Start (s)", kind: "number", def: "0" },
+    { f: "ending", label: "When it ends", kind: "select", options: ["stay", "loop", "leave"], def: "stay" },
+    { f: "sound", label: "Sound", kind: "select", options: ["below", "top", "both"], def: "below" },
+  ],
+  trim: [
+    { f: "start", label: "Start (s)", kind: "number", def: "0" },
+    { f: "length", label: "Length (s)", kind: "number", def: "30" },
+  ],
+  extractaudio: [
+    { f: "start", label: "Start (s)", kind: "number", def: "0" },
+    { f: "length", label: "Length (s)", kind: "number" },
+  ],
+};
+
+/** The time of a keyframe of a Video edit step. The first one starts at 0, the others need one. */
+function keyframeSetting(port) {
+  const i = +port.slice("keyframe".length), n = i > 1 ? i : "";
+  return { f: `keyframeTime${n}`, label: `Keyframe ${n || 1} at (s)`, kind: "number", ...(n ? {} : { def: "0" }) };
+}
+
+/** The settings of a Mix audio step for the sound on one port. The number of the port is in their names. */
+function mixSettings(port) {
+  const n = port.slice("audio".length);
+  return [
+    { f: `volume${n}`, label: `Volume ${n || 1} (%)`, kind: "number", def: "100" },
+    { f: `start${n}`, label: `Start ${n || 1} (s)`, kind: "number", def: "0", when: ["mode", "together"] },
+  ];
+}
+
+__x.INPUT_SPECS = INPUT_SPECS; __x.MOTION_FILMS = MOTION_FILMS; __x.MOTION_STEPS = MOTION_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
+});
 __def("lettering.mjs", function (__x, __req) {
 /**
  * What is known about a Lettering or Video lettering step without a browser. The website's own modules draw them
@@ -7946,10 +8511,12 @@ const { videoPortWithFile } = __req("video-reference.mjs");
 /** Input step → the field that holds its file. */
 const HOLDS = { upload: "image", aupload: "audio", vupload: "video", mupload: "model" };
 /** Steps that always make a new file here. What a model makes can be a link or a file, which shows only when it has run. */
-const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "overlayvideo", "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
+const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "overlayvideo", "animate2d", "particles", "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
   "draw2d", "build3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
-/** Steps whose model mostly answers with the picture itself. A few send a link. */
+/** Steps whose model answers with the picture itself. */
 const DRAWS = new Set(["image", "edit", "inpaint"]);
+/** Some of these models answer with a link. */
+const LINKS_RE = /^recraft-ai\//i;
 /** What a wire can bring. An input that takes one of these takes every later one too. undefined: only the run can tell. */
 const KINDS = ["file", "http", "drawn", "https", undefined];
 /** The best that one of several wires brings. */
@@ -7990,7 +8557,7 @@ function sureLinks(order, { fieldsOf, isPending, wiresTo, isOpened, isJoined, is
   for (const step of order) {
     const { id, type } = step, fields = fieldsOf(id), field = HOLDS[type];
     if (MAKES_FILE.has(type) || isJoined(step)) made.set(id, "file");
-    else if (DRAWS.has(type)) made.set(id, "drawn");
+    else if (DRAWS.has(type)) made.set(id, isPending(id, "model") || LINKS_RE.test(modelId({ type, fields })) ? undefined : "drawn");
     else if (type === "decide") made.set(id, best(handedOn(id)));
     // A small MP4 that needs no cut goes on as it came, link included.
     else if (type === "trimvideo") {
@@ -8020,7 +8587,7 @@ function checkLinks(type, node, { has, known, link, catalog }) {
 function checkVideoLinks(type, it, opts, wired, link) {
   if (type === "vedit" && wired.includes("background")) {
     if ((opts.output_format || "mp4") !== "mp4") throw refusal("Choose MP4 to use a background image.", "invalid-setting");
-    if (/^(?:file|http)$/.test(link("background"))) throw refusal("Use the sample background or connect an image with a public HTTPS URL.");
+    if (/^(?:file|http|drawn)$/.test(link("background"))) throw refusal("Use the sample background or connect an image with a public HTTPS URL.");
   }
   const name = videoPortWithFile(type, it, opts, wired, (port) => link(port) === "file");
   if (name) throw refusal(`“${name}” only takes a file with a public web link. Connect one made by another step, or pick another model.`);
@@ -8034,7 +8601,7 @@ __def("fitted-sound.mjs", function (__x, __req) {
  * step that hears speech gets a copy in mono at 16 kHz. All other steps get the best copies that fit into one request
  * together, next to their pictures.
  */
-const { cutInPage, parseWav, soundCopies, soundSeconds, soundThatFits, SPEECH_RATE, trimAudioToWav } = __req("audio-ops.mjs");
+const { cutInPage, soundCopies, soundSeconds, soundThatFits, SPEECH_RATE, trimAudioToWav } = __req("audio-ops.mjs");
 const { remixTrack } = __req("audio-params.mjs");
 const { catItem, modelId, modelOpts } = __req("catalog.mjs");
 const { isNode } = __req("http.mjs");
@@ -8042,6 +8609,7 @@ const { INLINE_IMAGE_BUDGET } = __req("image-fit.mjs");
 const { checkHeldRecording } = __req("long-recording.mjs");
 const { dataUrlBytes, isDataUrl, MEDIA_INLINE_MAX, requestTooLarge, sniffMime, TRANSCRIBE_MAX_BYTES } = __req("media.mjs");
 const { fitsAlone, leastSound, LONGEST_SOUND } = __req("sound-files.mjs");
+const { parseWav } = __req("sound-length.mjs");
 const { videoEntry, videoFilled, videoJobOpts, videoWires } = __req("video-reference.mjs");
 
 const HEARS_SPEECH = /^(?:transcribe|llm|lipsync)$/, SENDS_SOUND = /^(?:remix|tvideo|ivideo|vedit|endpoint)$/;
@@ -8168,14 +8736,14 @@ __def("long-recording.mjs", function (__x, __req) {
  * A recording that cannot go to a Transcribe model in one request goes in parts, cut where it is quiet, one paid request
  * each: 15 minutes of Opus in an OGG file for the models that read it, else under two minutes of 16 kHz WAV.
  */
-const { cutWav, emptyWav, parseWav, soundSeconds, SPEECH_RATE } = __req("audio-ops.mjs");
+const { cutWav, emptyWav, soundSeconds, SPEECH_RATE } = __req("audio-ops.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { ffmpeg, findProgram, isFinal, openOutput, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { isNode } = __req("http.mjs");
 const { dataUrlBytes, isDataUrl, sniffMime, TRANSCRIBE_MAX_BYTES } = __req("media.mjs");
 const { mark, MOST_PARTS } = __req("paid-parts.mjs");
-const { statedSeconds } = __req("sound-files.mjs");
+const { parseWav, statedSeconds } = __req("sound-length.mjs");
 
 /** Models that were tried with Opus in an OGG file and read it. */
 const READS_OGG = /^(?:nvidia\/parakeet-tdt|gemini-transcribe-1$|voxtral-mini-transcribe|qwen\/qwen3-asr-|elevenlabs\/scribe-v3$|Whisper-Large-V3$|whisper-1$|microsoft\/mai-transcribe-2\.5$)/;
@@ -8195,6 +8763,12 @@ const KINDS = { mpeg: "MP3", mp4: "M4A", opus: "OGG" };
 function kindOf(type) {
   const [found] = /wav|mpeg|mp3|ogg|opus|flac|webm|aac|m4a|mp4/.exec(type ?? "") ?? [""];
   return KINDS[found] ?? found.toUpperCase();
+}
+
+/** The media type of a sound to send: the one it comes with, or else what its first bytes show. "" when neither tells. */
+function soundType(bytes, type = "") {
+  const both = [type, sniffMime(bytes)];
+  return both.find(kindOf) ?? both.find((one) => /^(?:audio|video)\/./.test(one)) ?? "";
 }
 
 const longest = (row) => +row?.supported_parameters?.max_duration_seconds || Infinity;
@@ -8257,7 +8831,7 @@ async function decodedByFfmpeg(bytes, url, dir, signal) {
   catch (e) { throw isFinal(e) ? e : unread(e); }
   const handle = await openOutput(raw), { size } = await handle.stat();
   return {
-    seconds: size / 2 / SPEECH_RATE,
+    seconds: Math.min(size / 2 / SPEECH_RATE, statedSeconds(bytes, { onlySound: true }) ?? Infinity), // without the silence that fills the last packet
     async read(from, count) {
       const { bytesRead, buffer } = await handle.read(new Uint8Array(count * 2), 0, count * 2, from * 2);
       return new Int16Array(buffer.buffer, 0, bytesRead >> 1);
@@ -8326,7 +8900,7 @@ const withFolder = (work) => (isNode() ? withTemp(work) : work(null));
 async function transcribeInParts({ bytes, type, url = "" }, { model, row, fields, ask, run, progress, signal }) {
   const measured = bytes.length > TRANSCRIBE_MAX_BYTES || (bytes.length > MEASURED_BYTES && longest(row) < Infinity);
   const seconds = measured ? await soundSeconds(bytes, url, signal) : null;
-  if (!goesInParts({ model, row, type: kindOf(type) ? type : sniffMime(bytes), bytes: bytes.length, seconds })) return null;
+  if (!goesInParts({ model, row, type, bytes: bytes.length, seconds })) return null;
   return withFolder(async (dir) => {
     const sound = await openRecording(bytes, url, dir, signal);
     try {
@@ -8361,7 +8935,7 @@ async function transcribeInParts({ bytes, type, url = "" }, { model, row, fields
   });
 }
 
-__x.partsOf = partsOf; __x.goesInParts = goesInParts; __x.limitsMatter = limitsMatter; __x.checkCount = checkCount; __x.checkHeldRecording = checkHeldRecording; __x.transcribeInParts = transcribeInParts;
+__x.soundType = soundType; __x.partsOf = partsOf; __x.goesInParts = goesInParts; __x.limitsMatter = limitsMatter; __x.checkCount = checkCount; __x.checkHeldRecording = checkHeldRecording; __x.transcribeInParts = transcribeInParts;
 });
 __def("missing-outputs.mjs", function (__x, __req) {
 /**
@@ -8441,13 +9015,20 @@ __x.isStillRender = isStillRender; __x.checkStillRender = checkStillRender; __x.
 __def("model-lists.mjs", function (__x, __req) {
 /**
  * The provider's lists of models. A run asks for one only when no catalog was given that has the model of a step, and a text
- * wire goes into a setting of it, which cannot be read without the list (wired-settings.mjs), or it is to make several pictures
- * (picture-sets.mjs), or a long text or recording goes out in parts, which the list says how long they may be.
+ * wire goes into a setting of it, which cannot be read without the list (wired-settings.mjs), or it has a saved setting that
+ * only the entry can place (saved-settings.mjs), or it is to make several pictures (picture-sets.mjs), or a long text or
+ * recording goes out in parts, which the list says how long they may be, or only the entry of the model says how to ask for a job.
  */
+const { NanoodleError } = __req("errors.mjs");
 const { answerError, fetchAtHome, retryGet, withinLimit } = __req("http.mjs");
 
-const PATHS = { image: "/api/v1/image-models", video: "/api/v1/video-models", audio: "/api/v1/audio-models" };
+const PATHS = { image: "/api/v1/image-models", video: "/api/v1/video-models", audio: "/api/v1/audio-models", model3d: "/api/v1/3d-models" };
 const LIST_TIMEOUT_MS = 30_000;
+
+/** The error for a step that only the entry of its model can explain, when no list has it. `what`: how the website calls the list. */
+const noEntry = (what, rows, model) => new NanoodleError(rows?.length
+  ? `The ${what} model list has no “${model}”, so nothing says how to ask it for this. Pick another model.`
+  : `The ${what} model list is unavailable. Check your connection and try again once it loads.`, { code: "unsupported-model-input" });
 
 /** The models of one kind. The list is public, so the key stays at home. */
 const loadList = ({ fetch, baseUrl }, kind, signal) => withinLimit((limit) => retryGet(async () => {
@@ -8464,7 +9045,7 @@ async function withModelLists(client, catalog, kinds, signal) {
   return { ...catalog, ...Object.fromEntries(kinds.map((kind, i) => [kind, [...(catalog?.[kind] ?? []), ...lists[i]]])) };
 }
 
-__x.withModelLists = withModelLists;
+__x.noEntry = noEntry; __x.withModelLists = withModelLists;
 });
 __def("model3d-request.mjs", function (__x, __req) {
 /**
@@ -8473,10 +9054,11 @@ __def("model3d-request.mjs", function (__x, __req) {
  */
 const { catItem, model3dInputMods } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { displayName } = __req("graph.mjs");
+const { displayName, EDIT_IMG_RE, portIdx } = __req("graph.mjs");
 const { heldMesh, written } = __req("mesh-file.mjs");
-const { MESH_KINDS, ONE_MESH_FORMAT, QUAD_FBX_RE, ruleFor } = __req("model-rules.mjs");
-const { paramsOf } = __req("video-jobs.mjs");
+const { noEntry } = __req("model-lists.mjs");
+const { MESH_KINDS, MESH_MODE_MODELS, ONE_MESH_FORMAT, QUAD_FBX_RE, ruleFor } = __req("model-rules.mjs");
+const { isSet, paramsOf, showWhenOK } = __req("video-jobs.mjs");
 const { isLinkOnly } = __req("video-reference.mjs");
 
 const VIEW_KEYS = ["images", "image_urls", "view_images", "multiview_image_urls"];
@@ -8508,60 +9090,81 @@ function model3dViews(row) {
   return { key, min: named || !Number.isSafeInteger(minItems) ? 1 : minItems, max, named, sides };
 }
 
+/** Do all pictures of a list go to this model, one after the other? Without its entry nobody knows, and planPictures refuses them. */
+const inAnyOrder = (row) => !row || model3dViews(row)?.sides === null;
+
 const view = (side) => `${side.replaceAll("_", " ")} view`;
+
+/** Can only the entry of its model say how to send what this wire brings to a 3D step? A single picture at `image` has one name everywhere. */
+const needsModel3dEntry = ({ from, to: { port } }) => port === "reference" || (EDIT_IMG_RE.test(port) && (portIdx(port) > 1 || from.port === "images"));
 
 /**
  * Which picture goes where. Throws when the model cannot take the pictures as they are wired: it would be paid for a
  * result that lacks one.
- * @param {{ catalog, model: string, wired: number[], mesh: boolean, reference: boolean }} given `wired`: the numbers of
- *   the image ports that bring a picture, in order; `mesh` and `reference`: whether those are wired
- * @returns {{ image: number | null, key: string | null, views: { port: number, side?: string }[], reference: string | null, left: number }}
+ * @param {{ catalog, model: string, counts: Map<number, number>, mesh: boolean, reference: boolean }} given `counts`: how many
+ *   pictures come at each image port, by its number, and 0 when only the run can tell; `mesh` and `reference`: whether those are wired
+ * @returns {{ image: number | null, key: string | null, views: { port: number, nth: number, side?: string }[], reference: string | null, left: number }}
  *   `image` is the port of the single picture, `views` go into the list `key`, `reference` is the key for the reference
- *   picture, and `left` counts the pictures that stay here because nothing is known about the model
+ *   picture, and `left` counts the pictures of lists that are too many
  */
-function planPictures({ catalog, model, wired, mesh, reference }) {
+function planPictures({ catalog, model, counts, mesh, reference }) {
   const row = catItem(catalog, "model3d", model), params = paramsOf(row), takes = model3dInputMods(catalog, model);
+  const wired = [...counts.keys()].sort((a, b) => a - b);
   // The website leaves out the picture at `image` for such a model and says so. It refuses the others, and so do we.
   if (!takes.image && wired.some((port) => port > 1)) throw unsupported("this 3D model takes no pictures — remove the image wires, or pick a model that does");
   if (mesh && takes.mesh === false) throw unsupported("Choose a model that accepts a 3D file.");
   const ports = takes.image ? wired : [];
+  if (!row && (reference || ports.some((port) => port > 1 || counts.get(port) !== 1))) throw noEntry("3D", catalog?.model3d, model);
   const plan = { image: ports[0] ?? null, key: null, views: [], reference: null, left: 0 };
   const spec = model3dViews(row);
   if (reference) {
     plan.reference = REFERENCE_KEYS.find((key) => params[key]) ?? null;
-    if (!plan.reference) {
-      throw unsupported(row ? "this 3D model takes no reference picture — remove that wire, or pick a model that does"
-        : "without a model catalog nanoodle cannot tell how this 3D model takes a reference picture — give one, or remove that wire");
-    }
+    if (!plan.reference) throw unsupported("this 3D model takes no reference picture — remove that wire, or pick a model that does");
   }
-  if (ports.length && ports[0] !== 1 && (!row || spec?.sides)) {
-    throw missing(spec?.sides ? `connect the ${view(spec.sides[0])} to the image port too — the other views cannot be sent without it`
-      : "connect the first view to the image port before adding other views");
-  }
-  if (ports.length < 2) return plan;
-  if (!row) return { ...plan, left: ports.length - 1 };
+  if (ports.length && ports[0] !== 1 && spec?.sides) throw missing(`connect the ${view(spec.sides[0])} to the image port too — the other views cannot be sent without it`);
+  // Of a list, only the first picture goes to a port that stands for one side, or for the only picture.
+  const pictures = ports.flatMap((port) => Array.from({ length: inAnyOrder(row) ? counts.get(port) || 1 : 1 }, (_, nth) => ({ port, nth })));
+  if (pictures.length < 2) return plan;
   if (mesh && spec?.key !== "multiview_image_urls") throw unsupported("this model takes a 3D file or several pictures, not both — remove one of them");
   if (!spec) throw unsupported(`this 3D model takes one picture, and ${ports.length} are wired — remove the others, or pick a model that takes several`);
   const tooMany = () => unsupported(`this 3D model takes at most ${spec.max} pictures — remove the others, or pick a model that takes more`);
   if (plan.reference === "texture_image_url" && params.texture_image_urls) plan.reference = "texture_image_urls";
   if (spec.named) {
     if (ports.at(-1) > spec.max) throw tooMany();
-    return { ...plan, key: spec.key, views: ports.slice(1).map((port) => ({ port, side: spec.sides[port - 1] })) };
+    return { ...plan, key: spec.key, views: pictures.slice(1).map((picture) => ({ ...picture, side: spec.sides[picture.port - 1] })) };
   }
   if (ports.length > spec.max) throw tooMany();
   const gap = spec.sides?.find((_, i) => i < ports.length && !ports.includes(i + 1));
   if (gap) throw missing(`connect the ${view(gap)} too — this model takes the views in a fixed order`);
-  if (ports.length < spec.min) throw missing(`this 3D model needs at least ${spec.min} pictures, or a single one`);
-  return { ...plan, image: null, key: spec.key, views: ports.map((port) => ({ port })) };
+  if (pictures.length < spec.min && ports.every((port) => counts.get(port))) throw missing(`this 3D model needs at least ${spec.min} pictures, or a single one`);
+  return { ...plan, image: null, key: spec.key, views: pictures.slice(0, spec.max), left: Math.max(0, pictures.length - spec.max) };
 }
 
-/** The settings of a request: without what the views replace, and with the pictures `urlOf(port)` in their places. */
+/**
+ * What a step has set, without the settings that only count beside another one that is set differently. Its card does not
+ * show those, and the model may refuse them. A 3D file decides the mode of the models that have one for it.
+ * @returns {{ settings: object, idle: { field: string, value: *, when: object }[] }} `idle`: what is left out
+ */
+function settingsInUse(opts, { catalog, model, mesh = false }) {
+  const row = catItem(catalog, "model3d", model), it = { params: paramsOf(row), defaults: row?.supported_parameters?.defaults ?? {} };
+  const settings = { ...opts, ...(mesh && MESH_MODE_MODELS.has(model) ? { input_mode: "mesh" } : {}) }, idle = [];
+  for (const [key, value] of Object.entries(opts)) {
+    const { requires, showWhen } = (Object.hasOwn(it.params, key) && it.params[key]) || {};
+    const when = { ...(typeof requires === "string" ? { [requires]: true } : {}), ...showWhen };
+    if (showWhenOK(when, settings, it)) continue;
+    delete settings[key];
+    if (isSet(value) && String(value) !== String(it.defaults[key] ?? it.params[key].default ?? "")) idle.push({ field: key, value, when });
+  }
+  return { settings, idle };
+}
+
+/** The settings of a request: without what the views replace, and with the pictures `urlOf(view)` in their places. */
 function placePictures(settings, plan, urlOf, reference) {
   const extra = { ...settings };
   if (plan.views.length) {
     for (const key of SINGLE_PICTURE_KEYS) delete extra[key];
     for (const { side } of plan.views) if (side) delete extra["view_" + side];
-    extra[plan.key] = plan.views.map(({ port, side }) => (side ? { view: side, image_url: urlOf(port) } : urlOf(port)));
+    extra[plan.key] = plan.views.map((picture) => (picture.side ? { view: picture.side, image_url: urlOf(picture) } : urlOf(picture)));
   }
   if (plan.reference) extra[plan.reference] = plan.reference === "texture_image_urls" ? [reference] : reference;
   return extra;
@@ -8677,7 +9280,7 @@ function glbSetting(settings, catalog, model, readers) {
   return null;
 }
 
-__x.SINGLE_PICTURE_KEYS = SINGLE_PICTURE_KEYS; __x.meshFor = meshFor; __x.model3dViews = model3dViews; __x.planPictures = planPictures; __x.placePictures = placePictures; __x.checkJsonSettings = checkJsonSettings; __x.moveViews = moveViews; __x.isMeshLink = isMeshLink; __x.checkPaintModel = checkPaintModel; __x.wiredMeshes = wiredMeshes; __x.checkMeshes = checkMeshes; __x.meshReaders = meshReaders; __x.unopenedMesh = unopenedMesh; __x.glbSetting = glbSetting;
+__x.SINGLE_PICTURE_KEYS = SINGLE_PICTURE_KEYS; __x.meshFor = meshFor; __x.model3dViews = model3dViews; __x.inAnyOrder = inAnyOrder; __x.needsModel3dEntry = needsModel3dEntry; __x.planPictures = planPictures; __x.settingsInUse = settingsInUse; __x.placePictures = placePictures; __x.checkJsonSettings = checkJsonSettings; __x.moveViews = moveViews; __x.isMeshLink = isMeshLink; __x.checkPaintModel = checkPaintModel; __x.wiredMeshes = wiredMeshes; __x.checkMeshes = checkMeshes; __x.meshReaders = meshReaders; __x.unopenedMesh = unopenedMesh; __x.glbSetting = glbSetting;
 });
 __def("own-links.mjs", function (__x, __req) {
 /**
@@ -8890,6 +9493,34 @@ function learnPromptCap(learned, node, msg) {
 
 __x.PROMPT_CAPS = PROMPT_CAPS; __x.promptCap = promptCap; __x.fitPromptText = fitPromptText; __x.SHORTEST_SPEECH = SHORTEST_SPEECH; __x.speaksInParts = speaksInParts; __x.withFittedPrompt = withFittedPrompt; __x.isPromptTooLong = isPromptTooLong; __x.promptCapFromError = promptCapFromError; __x.learnPromptCap = learnPromptCap;
 });
+__def("picture-lists.mjs", function (__x, __req) {
+/**
+ * All the pictures of a step at once: a wire from its output `images` brings them as a list. Which inputs take the whole
+ * list. Every other input takes the first picture.
+ */
+const { catItem, modelId } = __req("catalog.mjs");
+const { EDIT_IMG_RE, IMG_PORT_RE } = __req("graph.mjs");
+const { inAnyOrder } = __req("model3d-request.mjs");
+const { IMG_INPUT_ROLES, ruleFor } = __req("model-rules.mjs");
+
+/** The steps that work with every picture that comes, and their ports for them. */
+const TAKES_ALL = { edit: EDIT_IMG_RE, composite: EDIT_IMG_RE, game: EDIT_IMG_RE, draw2d: EDIT_IMG_RE, build3d: EDIT_IMG_RE, llm: IMG_PORT_RE, decide: IMG_PORT_RE };
+/** The extra inputs of a video step that go out as one list. A keyframe is a single picture with its time. */
+const VIDEO_LIST_RE = /^(?:ref|refvideo|refaudio|middle)\d*$/;
+
+/**
+ * Does this input take a whole list? Not where each place has a meaning of its own: a picture too many would push the
+ * next one into the wrong place.
+ * @param {object} step its `type`, and its `fields` as they run
+ */
+function takesList(step, port, catalog) {
+  if (step.type === "endpoint" || VIDEO_LIST_RE.test(port)) return true;
+  if (step.type === "model3d") return EDIT_IMG_RE.test(port) && inAnyOrder(catItem(catalog, "model3d", modelId(step)));
+  return !!TAKES_ALL[step.type]?.test(port) && !(step.type === "edit" && ruleFor(IMG_INPUT_ROLES, modelId(step)));
+}
+
+__x.takesList = takesList;
+});
 __def("picture-sets.mjs", function (__x, __req) {
 /**
  * Picture sets: an Image, Edit or Inpaint step can make several pictures at once. `image` is the chosen one, `images` all of
@@ -8903,6 +9534,8 @@ const { wholeNumber } = __req("values.mjs");
 
 const PICTURE_STEPS = new Set(["image", "edit", "inpaint"]);
 const PICTURE_PORT_RE = /^picture([1-9]\d?)$/;
+/** The most pictures in a set. */
+const MAX_PICTURES = 99;
 
 /** Which picture of the set this output is: 1 to 99, or 0 for another output. */
 const pictureNumber = (type, port) => (PICTURE_STEPS.has(type) ? Number(PICTURE_PORT_RE.exec(port)?.[1] ?? 0) : 0);
@@ -8942,7 +9575,22 @@ const countsPictures = (node, wires) => PICTURE_STEPS.has(node.type)
   && (variationsOf(node) > 1 || wires.some(({ from }) => pictureNumber(node.type, from.port) > 1));
 
 /** How many pictures the list `images` will bring: 1, or 0 when it can be more. An edit can bring more than it was asked for. */
-const plannedList = (settled, catalog) => (settled.node.type === "image" && picturesPlanned(settled, catalog) === 1 ? 1 : 0);
+const plannedList = (settled, catalog) => (listAskedFor(settled, catalog) === 1 ? 1 : 0);
+
+/** The number that an Image step asks for, or 0. A model that takes no list is not worth a set of pictures. */
+const listAskedFor = (settled, catalog) => (settled.node.type === "image" ? picturesPlanned(settled, catalog) : 0);
+
+/** The inputs with one value each: the first of a list. */
+const firstOfEach = (inp) => Object.fromEntries(Object.entries(inp).map(([port, value]) => [port, [value].flat()[0]]));
+
+/**
+ * How many pictures these ports bring when some of them bring a list. `lists`: port → how many, 0 as long as nobody knows.
+ * @returns {{ least: number, likely: number }} likely: a list that nobody has counted yet can be enough for two
+ */
+function countPictures(ports, lists) {
+  const counts = [...lists.values()], least = counts.reduce((sum, count) => sum + Math.max(1, count) - 1, ports);
+  return { least, likely: counts.includes(0) ? Math.max(2, least) : least };
+}
 
 /**
  * Throw for a wire that is sure to stay empty.
@@ -8972,7 +9620,7 @@ function outputOf(type, out, port, isLost = () => false) {
   return (out.images ?? [out.image])[place];
 }
 
-__x.pictureNumber = pictureNumber; __x.picturesAsked = picturesAsked; __x.countsPictures = countsPictures; __x.plannedList = plannedList; __x.checkPicturesPlanned = checkPicturesPlanned; __x.outputOf = outputOf;
+__x.MAX_PICTURES = MAX_PICTURES; __x.pictureNumber = pictureNumber; __x.picturesAsked = picturesAsked; __x.picturesPlanned = picturesPlanned; __x.countsPictures = countsPictures; __x.plannedList = plannedList; __x.listAskedFor = listAskedFor; __x.firstOfEach = firstOfEach; __x.countPictures = countPictures; __x.checkPicturesPlanned = checkPicturesPlanned; __x.outputOf = outputOf;
 });
 __def("speech-parts.mjs", function (__x, __req) {
 /** A text that is longer than a Speech model takes: it is spoken in parts, one paid request each, and the sounds become one. */
@@ -8994,7 +9642,7 @@ function speechTexts(text, cap) {
   while (cap > 0 && rest.length > cap) {
     const head = rest.slice(0, cap + 1);
     const at = ENDS.map((re) => [...head.matchAll(re)].map((m) => m.index + m[0].length).filter((end) => end <= cap).pop()).find((end) => end >= cap * LEAST)
-      ?? (Math.max(1, cap - (/[\ud800-\udbff]/.test(rest[cap - 1]) ? 1 : 0))); // not between the two halves of an emoji
+      ?? (/[\ud800-\udbff]/.test(rest[cap - 1]) ? cap - 1 || 2 : cap); // not between the two halves of an emoji
     parts.push(rest.slice(0, at).trim());
     rest = rest.slice(at).trim();
   }
@@ -9063,7 +9711,7 @@ const { decideImageLimits, decideQuestionFor, decideMode } = __req("decide.mjs")
 const { checkDocument, checkKnownRequest } = __req("documents.mjs");
 const { endpointResolveTarget, endpointUrlOk } = __req("endpoint.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { EDIT_IMG_RE, CLIP_PORT_RE, IMG_PORT_RE, NODE_TYPES, SOUND_PORT_RE, VID_PORT_RE, optionalNode } = __req("graph.mjs");
+const { EDIT_IMG_RE, CLIP_PORT_RE, IMG_PORT_RE, NODE_TYPES, SOUND_PORT_RE, VID_PORT_RE, optionalNode, portIdx } = __req("graph.mjs");
 const { checkFilmWords, checkFinish, checkWords } = __req("lettering.mjs");
 const { NO_CLIP, NO_SONG, NO_WISH } = __req("linked-sound.mjs");
 const { checkHeldRecording } = __req("long-recording.mjs");
@@ -9071,16 +9719,20 @@ const { loraParams } = __req("lora.mjs");
 const { INLINE_IMAGE_BUDGET, smallestInline } = __req("image-fit.mjs");
 const { checkLinks, checkVideoLinks, textKind } = __req("link-only.mjs");
 const { checkInlineClip, isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
-const { checkJsonSettings, checkMeshes, checkPaintModel, placePictures, planPictures } = __req("model3d-request.mjs");
+const { checkJsonSettings, checkMeshes, checkPaintModel, placePictures, planPictures, settingsInUse } = __req("model3d-request.mjs");
+const { noEntry } = __req("model-lists.mjs");
 const { checkNeeds, checkPortCap } = __req("model-needs.mjs");
 const { AUDIO_LYRICS_MODEL_RE, IMG_INPUT_ROLES, MESH_MODE_MODELS, PROMPT_OPTIONAL_RE, ruleFor } = __req("model-rules.mjs");
+const { checkMotion } = __req("motion.mjs");
+const { checkDirector } = __req("motion-director.mjs");
 const { checkMusicFiles } = __req("music-files.mjs");
 const { checkMaskSource } = __req("mask.mjs");
-const { checkEachOption } = __req("open-options.mjs");
+const { checkEachJob, checkEachOption } = __req("open-options.mjs");
+const { countPictures } = __req("picture-sets.mjs");
 const { inputMedia } = __req("public-link.mjs");
 const { checkQrPicture, checkSides, qrContents } = __req("qr-code.mjs");
 const { resizeTarget } = __req("image-ops.mjs");
-const { SETTING_SPECS } = __req("io-specs.mjs");
+const { MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
 const { checkHeldLength } = __req("sound-limit.mjs");
 const { render3dPlan, RENDER3D_CHECKED } = __req("render3d-plan.mjs");
 const { leastSound } = __req("sound-files.mjs");
@@ -9091,7 +9743,7 @@ const { transcriptFields, transcriptSource } = __req("transcript.mjs");
 const { savedDrawing } = __req("saved-drawing.mjs");
 const { choiceOptions, jsNumber } = __req("values.mjs");
 const { depthShiftPlan, frameRequest } = __req("video-ops.mjs");
-const { needsVideoList, noVideoList } = __req("video-jobs.mjs");
+const { needsVideoList } = __req("video-jobs.mjs");
 const { checkOverlayStart, NO_LOWER, NO_UPPER } = __req("video-overlay.mjs");
 const { checkQuote, checkVideoPorts, checkVideoWires, shotsForPrompt, videoEntry } = __req("video-reference.mjs");
 const { checkVoiceSample } = __req("voice-sample.mjs");
@@ -9231,18 +9883,19 @@ function deliveredLists(inp) {
  * Throw when a step cannot work with what it has.
  * @param {string} type node type
  * @param {object} node its `fields` as they will run
- * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, meshes?: (port: string) => string[], picture?: () => object, spoken?: string, pending?: Set<string>, catalog?: object, textWired?: boolean }} given
+ * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, meshes?: (port: string) => string[], picture?: () => object, spoken?: string, pending?: Set<string>, catalog?: object, textWired?: boolean, sources?: (port: string) => object[] }} given
  *   media: what a port will carry, where the graph already holds it.
  *   link: whether a port brings a "file", a "drawn" picture, an "http" or an "https" link or "words", where that is known (link-only.mjs).
  *   meshes: the kinds of 3D file that input steps bring to a port, "" where nobody knows.
  *   picture: what is known of the picture on the port `image` (known-picture.mjs).
  *   spoken: the text of a Speech step that is known although a wire brings it.
  *   textWired: whether a wire takes the text of a Document input.
+ *   sources: the outputs that bring something to a port, before the run all that are wired to it (sourcesOf in graph.mjs).
  *   lists: the ports that bring a list of pictures, with their number, or 0 as long as nobody knows it.
  *   ports: which data ports carry a value. pending: fields a wire will decide later, so nothing
  *   about them is known yet.
  */
-function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, meshes = () => [], picture = () => ({}), spoken, pending = new Set(), catalog = null, textWired = false }) {
+function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, meshes = () => [], picture = () => ({}), spoken, pending = new Set(), catalog = null, textWired = false, sources = () => [] }) {
   const f = node.fields || {};
   const known = (...fields) => fields.every((field) => !pending.has(field));
   const has = (port) => ports.get(port) === true;
@@ -9250,6 +9903,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   // A wire decides the value even when it delivers a blank; only an unwired port falls back to the field.
   const hasPortOrField = (name) => !known(name) || (ports.get(name) ?? filled(f[name]));
 
+  if (type === "motiondirector") checkDirector(f, (field) => known(field) && !ports.has(field));
   const spec = NODE_TYPES[type];
   if (spec?.network && !spec.defaultModel && known("model") && !filled(f.model)) {
     throw new NanoodleError(`pick a model first (node ${node.id})`, { code: "no-model" });
@@ -9274,14 +9928,15 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   if (type === "lipsync" && known("model") && avatarNeedsPortrait(catalog, f.model) && !has("image")) throw missing(IMAGE);
   const row = known("model") && (IMAGE_STEPS.has(type) || VIDEO_STEPS.has(type)) ? catItem(catalog, VIDEO_STEPS.has(type) ? "video" : "image", modelId(node)) : null;
   if (row && type === "image") checkNeeds(type, row);
-  if (type === "edit") checkEditImages(node, { known, has, ports, lists, pending, catalog, row });
+  if (type === "edit") checkEditImages(node, { known, has, ports, pending, catalog, row });
   for (const [port, message] of Object.entries(REQUIRED_PORTS[type] || {})) if (!has(port)) throw missing(message);
   let shots = type === "tvideo" && has("multi_prompt"); // some models take them in place of the prompt
-  if (VIDEO_STEPS.has(type) && known("model", "modelOpts")) {
-    const entry = videoEntry(catalog, modelId(node)), wired = [...ports.keys()].filter(has);
+  const entry = VIDEO_STEPS.has(type) && known("model") ? videoEntry(catalog, modelId(node)) : null, wired = entry ? [...ports.keys()].filter(has) : [];
+  if (entry && !known("modelOpts")) checkEachJob(entry, (opts) => checkVideoPorts(type, entry, opts, wired));
+  if (entry && known("modelOpts")) {
     shots &&= shotsForPrompt(type, entry, modelOpts(node), wired);
     checkEachOption(node, pending, catalog, (opts) => {
-      if (!row && needsVideoList(type, modelId(node), opts)) throw noVideoList(catalog, modelId(node));
+      if (!row && needsVideoList(type, modelId(node), opts)) throw noEntry("video", catalog?.video, modelId(node));
       checkVideoPorts(type, entry, opts, wired);
       if (row) checkNeeds(type, row);
       checkQuote(entry, opts);
@@ -9297,7 +9952,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     checkSpeechTexts(textsToSpeak({ ...node, type }, String(text ?? ""), { catalog }));
     checkVoiceSample(modelId(node), { wired: has("audio"), link: link("audio"), fields: known("extraJson") ? f : undefined, catalog });
   }
-  if (type === "composite" && count(EDIT_IMG_RE) < 2) throw missing("composite: wire at least two images");
+  if (type === "composite" && countPictures(count(EDIT_IMG_RE), lists).likely < 2) throw missing("Connect at least two pictures.");
   if (type === "combine" && count(CLIP_PORT_RE, VID_PORT_RE) < 2) throw missing("wire at least two clips to combine");
   if (type === "mixaudio") {
     if (!count(SOUND_PORT_RE)) throw missing(NO_SOUND);
@@ -9324,8 +9979,8 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   }
   checkHeldMedia(type, f, { media, ports, known, catalog });
   if (type === "mask" && known("from")) checkMaskSource(picture(), f.from);
-  if (type === "decide") checkDecide(f, { known, has, images: count(IMG_PORT_RE), lists, limits: decideLimits(catalog, modelId({ type, fields: f })) });
-  if (type === "model3d" && known("model")) checkModel3d(f, { known, has, ports, count, hasPortOrField, catalog });
+  if (type === "decide") checkDecide(f, { known, has, images: countPictures(count(IMG_PORT_RE), lists), limits: decideLimits(catalog, modelId({ type, fields: f })) });
+  if (type === "model3d" && known("model")) checkModel3d(f, { known, has, ports, lists, count, hasPortOrField, catalog });
   const alone = shots || (type === "inpaint" && known("model") && takesNoPrompt(catalog, f.model));
   if (PROMPT_STEPS.has(type) && !alone && !hasPortOrField("prompt")) throw missing(NO_PROMPT[type] || "no prompt");
 
@@ -9357,7 +10012,8 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     if (known("text")) checkFilmWords(f.text);
     if (known("finish")) checkFinish(f.finish);
   }
-  checkLimits(type, f, known);
+  if (MOTION_FILMS.includes(type)) checkMotion(type, f, { known, has, sources });
+  else checkLimits(type, f, known);
   const [fields, check] = SETTINGS_CHECK[type] || [];
   if (check && known(...fields)) check(f);
   if (type === "qr") {
@@ -9420,7 +10076,7 @@ function checkLimits(type, f, known) {
   }
 }
 
-function checkEditImages(node, { known, has, ports, lists, pending, catalog, row }) {
+function checkEditImages(node, { known, has, ports, pending, catalog, row }) {
   const f = node.fields, wired = [...ports.keys()].filter((port) => EDIT_IMG_RE.test(port) && has(port));
   const cap = row?.supported_parameters?.max_input_images > 0 ? row.supported_parameters.max_input_images : 1;
   if (row) checkPortCap(wired, { cap, model: row.name || row.id, nameOf: (port) => port.replace(/(?=\d)/, " "), kind: "image" });
@@ -9434,12 +10090,6 @@ function checkEditImages(node, { known, has, ports, lists, pending, catalog, row
       const slots = roles.map((role, i) => `${role} (${imgSlot(i + 1)})`).join(", ");
       throw missing(`${f.model} needs ${roles.length} images: ${slots} — ${roles.length - holes.length} wired (missing: ${holes.join(", ")})`);
     }
-    // A list would push the pictures after it into the wrong place.
-    const crowded = roles.findIndex((_, i) => lists.get(imgSlot(i + 1)) > 1);
-    if (crowded >= 0) {
-      const port = imgSlot(crowded + 1);
-      throw new NanoodleError(`${f.model} takes one picture as the ${roles[crowded]} (${port}), but its wire brings ${lists.get(port)} — wire a single picture there`, { code: "invalid-input" });
-    }
   }
   if (!wired.length) throw missing(IMAGE);
   const optional = !known("model", "modelOpts", "prompt") || has("prompt") || filled(f.prompt) || takesNoPrompt(catalog, modelId(node)) || PROMPT_OPTIONAL_RE.test(modelId(node));
@@ -9448,29 +10098,29 @@ function checkEditImages(node, { known, has, ports, lists, pending, catalog, row
   });
 }
 
-function checkDecide(f, { known, has, images: ports, lists, limits }) {
-  const images = [...lists.values()].reduce((sum, several) => sum + Math.max(1, several) - 1, ports);
+function checkDecide(f, { known, has, images: { least: images, likely }, limits }) {
   if (images && known("model")) {
     if (!limits) throw unsupported("this decision model can’t see images — pick one that can (e.g. PPLX Decider or Clef)");
     if (images > limits.maxImages) throw unsupported("this decision model takes at most " + limits.maxImages + " images — unwire the extras");
   }
   // The question builder already knows which setups cannot be asked.
   const mode = decideMode(f), reads = { choose: "options", score: "levels" }[mode];
-  if (known("mode", "branch", ...(reads ? [reads] : []))) decideQuestionFor(mode, f, [...lists.values()].includes(0) ? Math.max(2, images) : images);
+  if (known("mode", "branch", ...(reads ? [reads] : []))) decideQuestionFor(mode, f, likely);
   if (known("question") && !has("text") && !images && !filled(f.question)) {
     throw missing("nothing to judge — wire text or an image into Decide");
   }
 }
 
-function checkModel3d(f, { known, has, ports, count, hasPortOrField, catalog }) {
+function checkModel3d(f, { known, has, ports, lists, count, hasPortOrField, catalog }) {
   const model = String(f.model || "").trim() || MODEL3D_IMAGE_DEFAULT;
-  const takes = model3dInputMods(catalog, model), opts = modelOpts({ fields: f });
+  const takes = model3dInputMods(catalog, model), opts = settingsInUse(modelOpts({ fields: f }), { catalog, model, mesh: has("model") }).settings;
   if (!takes.image && !takes.mesh && count(EDIT_IMG_RE)) {
     throw unsupported("this 3D model takes text only — remove the image wire, or pick a model that takes pictures");
   }
-  const wired = [...ports.keys()].filter((port) => EDIT_IMG_RE.test(port) && has(port)).map((port) => +port.slice(5) || 1);
+  const wired = [...ports.keys()].filter((port) => EDIT_IMG_RE.test(port) && has(port)).map(portIdx);
   if (!ports.has("image") && filled(f.image)) wired.push(1);
-  const plan = planPictures({ catalog, model, wired: wired.sort((a, b) => a - b), mesh: has("model"), reference: has("reference") });
+  const counts = new Map(wired.map((port) => [port, lists.get(port === 1 ? "image" : `image${port}`) ?? 1]));
+  const plan = planPictures({ catalog, model, counts, mesh: has("model"), reference: has("reference") });
   if (known("modelOpts")) {
     checkJsonSettings(placePictures(opts, plan, () => null, null), catalog, model);
     checkPaintModel(opts, wired.length > 0 || has("reference"), catalog, model);
@@ -9492,7 +10142,7 @@ __def("planned-settings.mjs", function (__x, __req) {
  * inputs that no other step fills. So a wire that is sure to fail stops the run before anything is paid, and the estimate
  * knows the length that a Choice sets.
  */
-const { catItem, MODEL_KINDS } = __req("catalog.mjs");
+const { catItem, MODEL3D_IMAGE_DEFAULT, MODEL_KINDS } = __req("catalog.mjs");
 const { documentText } = __req("documents.mjs");
 const { isFieldWire } = __req("graph.mjs");
 const { isMeshLink } = __req("model3d-request.mjs");
@@ -9521,7 +10171,7 @@ function sureText(source, port, fields, isFilled) {
 
 /** What all wires into this port bring, as sureText says it. Which of two texts comes, only the run can tell. */
 function broughtTo(port, wires, textOf) {
-  const texts = wires.filter(({ to }) => to.port === port).map(textOf).filter((text) => text !== null);
+  const texts = [...new Set(wires.filter(({ to }) => to.port === port).map(textOf).filter((text) => text !== null))]; // two wires can bring the same one
   return texts.length > 1 ? undefined : texts.length ? texts[0] : null;
 }
 
@@ -9547,12 +10197,15 @@ const settingWires = (type, wires) => wires.filter(({ to }) => isSettingPort(typ
 /**
  * Does this step wait for the list with its model? Without it nothing says how to read a text for a setting, or whether
  * the model takes a voice sample, a picture or a video. The settings of a chat model are always the same. `counts`: something else of the list
- * matters: how many pictures the model makes (picture-sets.mjs), or how long the parts of a text or a recording may be.
+ * matters: how many pictures the model makes (picture-sets.mjs), how long the parts of a text or a recording may be, or how to
+ * ask for a job.
  */
 function lacksList(type, model, wires, catalog, counts) {
   const kind = MODEL_KINDS[type], hasSample = type === "tts" && wires.some(({ to }) => to.port === "audio");
   if (!kind || type === "llm" || !(counts || settingWires(type, wires).length || (hasSample && isUnknownSampler(model, catalog)) || bringsMusicFile(type, wires))) return false;
-  return model === undefined ? !catalog?.[kind]?.length : model !== "" && !catItem(catalog, kind, model);
+  if (model === undefined) return !catalog?.[kind]?.length;
+  const id = model || (type === "model3d" ? MODEL3D_IMAGE_DEFAULT : "");
+  return id !== "" && !catItem(catalog, kind, id);
 }
 
 /**
@@ -9908,6 +10561,65 @@ class RunResult {
 
 __x.RunResult = RunResult;
 });
+__def("saved-settings.mjs", function (__x, __req) {
+/**
+ * What a paid step holds that only the entry of its model can place: whether the model takes a saved setting, and under
+ * which name. Without the entry they are left out, or go out under a name that the model may not read. The provider then
+ * uses its own default, often a larger picture that costs more. So a run asks for the list first (planned-settings.mjs).
+ */
+const { audioParams, extraParams, opensTrack } = __req("audio-params.mjs");
+const { MODEL_KINDS, modelId, modelOpts } = __req("catalog.mjs");
+const { imageModelOpts } = __req("image-options.mjs");
+const { imageSettings, nothingSays, videoSettings } = __req("model-settings.mjs");
+const { broughtTo } = __req("planned-settings.mjs");
+const { isSettingPort } = __req("setting-ports.mjs");
+const { TRANSCRIPT_OUTPUTS } = __req("transcript.mjs");
+const { isUnset } = __req("unset.mjs");
+const { NAMED_JOB_MODELS, SOUND_SWITCHES } = __req("video-jobs.mjs");
+
+/** What stands for a text that an earlier step still has to write. */
+const ANY_TEXT = { steps: "1", guidance: "1", negativePrompt: "any", promptExpansion: "true", output: "times" };
+
+const UNPLACED = {
+  // A shape in modelOpts gives way to the one of the step where the entry lists shapes.
+  image(node) {
+    const { aspect_ratio: copy, ...taken } = imageModelOpts(modelOpts(node));
+    return imageSettings(node, null, taken).notSent.some(nothingSays);
+  },
+  // Text→Video and Image→Video send a shape and a length under their usual names, which some models do not read. The switch
+  // for the sound has two names.
+  video: (node) => NAMED_JOB_MODELS.test(modelId(node)) || ["aspect", "duration"].some((field) => !isUnset(node.fields[field])) || videoSettings(node, null, {}).notSent.some(nothingSays)
+    || SOUND_SWITCHES.some((key) => modelOpts(node)[key] != null),
+  audio(node) {
+    if (node.type === "transcribe") return TRANSCRIPT_OUTPUTS.slice(1).includes(String(node.fields.output ?? "").trim());
+    if (node.type === "remix" && !opensTrack(node)) return true; // its track goes out as `audio` or as `audio_url`
+    const { send, notSent } = audioParams(node);
+    return notSent.some(nothingSays) || (Object.hasOwn(send, "response_format") && !Object.hasOwn(extraParams(node.fields), "response_format"));
+  },
+};
+
+/** What was saved for another model than the one that a wire names is fitted to that one (wired-model.mjs), which takes its entry. */
+const needsFitting = (kind, node) => ["image", "video", "model3d"].includes(kind) && [kind === "image" ? node.fields.size : null, ...Object.values(modelOpts(node))].some((value) => !isUnset(value));
+
+/**
+ * Does this step hold such a thing, saved or on a wire?
+ * @param {string|undefined} model the one that will run, undefined as long as a wire still has to name it
+ * @param {object[]} wires those into its fields. The settings that a text is read for ask for the list anyway.
+ */
+function needsEntry({ type, fields }, model, wires, textOf) {
+  const kind = MODEL_KINDS[type], isUnplaced = Object.hasOwn(UNPLACED, kind) && UNPLACED[kind], own = { ...fields, model: model ?? "" };
+  if (model !== modelId({ fields }) && needsFitting(kind, { fields })) return true;
+  if (!isUnplaced) return false;
+  for (const { to: { port } } of wires) {
+    if (!Object.hasOwn(ANY_TEXT, port) || isSettingPort(type, port)) continue;
+    const text = broughtTo(port, wires, textOf);
+    if (text !== null) own[port] = text ?? ANY_TEXT[port];
+  }
+  try { return isUnplaced({ type, fields: own }); } catch { return false; } // its check says what is wrong with extraJson
+}
+
+__x.needsEntry = needsEntry;
+});
 __def("setting-ports.mjs", function (__x, __req) {
 /**
  * The settings that a text wire can fill, by step type. A Choice, a Text, a Decide or a chat model sets a length, a
@@ -9941,6 +10653,130 @@ function isSettingPort(type, port) {
 
 __x.OPTION_STEPS = OPTION_STEPS; __x.optionKey = optionKey; __x.isSettingPort = isSettingPort;
 });
+__def("shared-inputs.mjs", function (__x, __req) {
+/**
+ * Two wires into one input, before a run. They may share it when a yes or no, or "run only if", lets only one of them
+ * through. A step where two are open whatever is answered would stop once the steps before it are paid for.
+ */
+const { isAnswer, isRunIf } = __req("branches.mjs");
+const { canOmitOutput, competingInputIssues, conditionalNodes, isGate, linksBy } = __req("input-wires.mjs");
+
+/** With more open answers than this before a step, they are not tried in all their combinations. */
+const MAX_ASKED = 8;
+/** What a step or a wire does for one set of answers. MAYBE: a gate, or a wire that nobody has read yet, can still switch it off. */
+const OFF = 0, ON = 1, MAYBE = 2;
+
+/**
+ * The messages for the inputs that are sure to get two values. `known`: see conditionalNodes. A wire that may bring
+ * nothing and a step that a gate may switch off are left to the run.
+ */
+function staticCompetingInputIssues(graph, order, branches, known = {}, conditional = conditionalNodes(graph, order, known)) {
+  const { fieldsFor = node => node.fields, brings } = known, byId = new Map(order.map(node => [node.id, node]));
+  const isSure = link => {
+    const supplier = byId.get(link.from.node);
+    return byId.has(link.to.node) && supplier && !supplier.unknown
+      && fieldsFor(supplier).onError !== "skip" && !canOmitOutput(supplier, link.from.port);
+  };
+  const sure = graph.links.filter(isSure), issues = competingInputIssues(sure.filter(link => !conditional.has(link.to.node)));
+  if (!branches || !competingInputIssues(sure).length) return issues;
+  return [...issues, ...neverOneWire(graph, order, branches, { byId, isSure, conditional, fieldsFor, brings })].sort();
+}
+
+/**
+ * The same for the steps on a route: two wires into one input for every set of answers with which the step runs. Only
+ * the open answers before a step count, so the work is 2 ** MAX_ASKED looks at each wire at most, however large the graph.
+ */
+function neverOneWire(graph, order, branches, { byId, isSure, conditional, fieldsFor, brings }) {
+  const inbound = linksBy("to", graph, order), answers = link => isAnswer(link, byId.get(link.from.node));
+  const numbers = openAnswers(order, linksBy("from", graph, order), answers, brings);
+  const plans = new Map(), issues = [];
+  for (const node of order) {
+    const links = inbound.get(node.id), plan = planStep(links, branches.selectorsOf(node.id), { plans, numbers, answers, brings });
+    plans.set(node.id, { ...plan, isGate: isGate(node, links, fieldsFor) });
+    if (!branches.isRouted(node.id) || !conditional.has(node.id)) continue;
+    const sure = links.filter(isSure);
+    const issue = plan.does ? clashOf(sure, plan)
+      : !plan.isUnsure && competingInputIssues(sure.filter(link => !answers(link) && !conditional.has(link.from.node)))[0];
+    if (issue) issues.push(issue);
+  }
+  return issues;
+}
+
+/**
+ * What only the run can tell: the side that a step answers, and whether a wire that is no yes or no opens "run only if".
+ * link → the number of its answer.
+ */
+function openAnswers(order, outbound, answers, brings) {
+  const numbers = new Map(), byKey = new Map();
+  for (const { id } of order) {
+    for (const link of outbound.get(id)) {
+      if (!answers(link) && !(brings && isRunIf(link) && brings(link) === undefined)) continue;
+      const key = JSON.stringify(answers(link) ? [id] : [id, link.from.port]);
+      if (!byKey.has(key)) byKey.set(key, byKey.size);
+      numbers.set(link, byKey.get(key));
+    }
+  }
+  return numbers;
+}
+
+/**
+ * What a step does for every set of the open answers before it: `does[set]`, and `wires.get(link)[set]` for its wires.
+ * Bit i of `set` is the answer number `asked[i]`: 1 for yes, or for a wire that opens "run only if". With too many
+ * answers there is only `isUnsure`: whether something that is no answer can switch the step off.
+ */
+function planStep(links, selectors, { plans, numbers, answers, brings }) {
+  const isUnread = link => !brings && isRunIf(link) && !answers(link);
+  const before = links.map(link => plans.get(link.from.node)), all = new Set();
+  for (const [i, link] of links.entries()) {
+    if (numbers.has(link)) all.add(numbers.get(link));
+    for (const number of before[i].asked ?? []) all.add(number);
+    if (before[i].does && all.size <= MAX_ASKED) continue;
+    return { isUnsure: links.some(isUnread) || before.some(plan => plan.isGate || (plan.does?.includes(MAYBE) ?? plan.isUnsure)) };
+  }
+  const asked = [...all].sort((a, b) => a - b), sets = 1 << asked.length, does = new Uint8Array(sets).fill(ON), wires = new Map();
+  for (const [i, link] of links.entries()) {
+    const { asked: own, does: done, isGate: isClosable } = before[i], bits = asked.map(number => (own.includes(number) ? 1 << own.indexOf(number) : 0));
+    const wire = new Uint8Array(sets), same = new Uint8Array(sets); // same[set]: these answers, as the step before counts them
+    const place = asked.indexOf(numbers.get(link)), opens = answers(link) && link.from.port === "no" ? 0 : 1;
+    const isShut = isRunIf(link) && !answers(link) && brings?.(link) === false;
+    for (let set = 0; set < sets; set++) {
+      if (set) same[set] = same[set & (set - 1)] | bits[31 - Math.clz32(set & -set)];
+      if (isShut || !done[same[set]] || (place >= 0 && ((set >> place) & 1) !== opens)) continue;
+      wire[set] = isClosable ? MAYBE : done[same[set]];
+      if (wire[set] === MAYBE) does[set] = MAYBE;
+    }
+    wires.set(link, wire);
+  }
+  for (const some of selectors) {
+    const lets = new Uint8Array(sets), isRead = new Uint8Array(sets);
+    for (const link of some) {
+      const wire = wires.get(link), read = isUnread(link) ? 0 : 1;
+      for (let set = 0; set < sets; set++) if (wire[set]) { lets[set] = 1; isRead[set] |= read; }
+    }
+    for (let set = 0; set < sets; set++) if (!lets[set]) does[set] = OFF; else if (!isRead[set] && does[set]) does[set] = MAYBE;
+  }
+  return { asked, does, wires };
+}
+
+/** The message for a step that never runs with one open wire into each input, or undefined. */
+function clashOf(links, { does, wires }) {
+  const inputs = new Map(), clashes = new Uint8Array(does.length);
+  for (const link of links) {
+    if (isRunIf(link)) continue;
+    if (!inputs.has(link.to.port)) inputs.set(link.to.port, new Map());
+    inputs.get(link.to.port).set(JSON.stringify([link.from.node, link.from.port]), wires.get(link));
+  }
+  for (const suppliers of inputs.values()) {
+    const taken = new Uint8Array(does.length);
+    for (const wire of suppliers.values()) for (let set = 0; set < does.length; set++) if (wire[set]) { clashes[set] |= taken[set]; taken[set] = 1; }
+  }
+  if (does.some((state, set) => state !== OFF && !clashes[set])) return undefined;
+  const last = does.lastIndexOf(ON);
+  return last < 0 ? undefined : competingInputIssues(links.filter(link => wires.get(link)[last]))[0];
+}
+
+__x.staticCompetingInputIssues = staticCompetingInputIssues;
+});
 __def("texture-recipe.mjs", function (__x, __req) {
 /** Texture maker recipes. The editor keeps one beside the picture of an Image input, and a share link carries only the recipe. */
 const { savedLink } = __req("public-link.mjs");
@@ -9957,7 +10793,7 @@ function textureMix({ a, b = -1, mix, pattern, surface, wear }) {
 /** The same check as in page-assets/texture/recipe.mjs, which can't be asked before a browser runs. */
 function textureRecipe(r) {
   const first = r?.v === 1, known = first ? row : end;
-  if (!first && r?.v !== 2) return null;
+  if (!first && r?.v !== 2 && r?.v !== 3) return null;
   if (!known(r.a) || !(r.b === -1 || known(r.b))) return null;
   if (!(first ? part(r.mix) : part(r.pattern) && part(r.surface) && part(r.wear, 3))) return null;
   if (!Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff || ![256, 512, 1024].includes(r.size)) return null;
@@ -9987,7 +10823,8 @@ __def("values.mjs", function (__x, __req) {
 const { normalizeTimeoutMs } = __req("deadline.mjs");
 const { coerceDocument } = __req("documents.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
+const { INPUT_SPECS, MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
+const { safeJson } = __req("json-depth.mjs");
 const { coerceMediaInput } = __req("media.mjs");
 
 const MEDIA_INPUT_KINDS = new Set(["image", "audio", "video", "model3d", "document", "inpaint"]);
@@ -10018,6 +10855,7 @@ function knownWord(words, value) {
 /** type → Map(field → "text" | "number" | "color" | the words it knows). Other kinds keep whatever the graph stores. */
 const FIELD_KINDS = new Map();
 for (const type of new Set([...Object.keys(INPUT_SPECS), ...Object.keys(SETTING_SPECS), ...Object.keys(UNLISTED_TEXT)])) {
+  if (MOTION_FILMS.includes(type)) continue; // motion.mjs reads what was saved, and says what it can't read
   const kinds = new Map((UNLISTED_TEXT[type] || []).map((field) => [field, "text"]));
   for (const spec of [...(INPUT_SPECS[type] || []), ...(SETTING_SPECS[type] || [])]) {
     const { f, kind } = spec, words = wordsOf(spec);
@@ -10112,7 +10950,7 @@ function fieldValue(node, field, value = node.fields?.[field]) {
 
 const jsonText = (fits) => (text) => {
   try {
-    const value = JSON.parse(text);
+    const value = safeJson(text);
     return fits(value) ? value : null;
   } catch { return null; }
 };
@@ -10140,6 +10978,9 @@ function wiredFieldValue(node, field, value) {
   }
   return result;
 }
+
+/** Can a text on a wire into this field be one that the step cannot use? The last three are read elsewhere. For an endpoint a url can be the path alone. */
+const mayMisread = (type, field) => !!(READERS[FIELD_KINDS.get(type)?.get(field)] || WIRED_JSON[field]) || ["extraJson", "timeoutMs"].includes(field) || (field === "url" && type !== "endpoint");
 
 /** Text ports carry strings, so an object such as a Decide's `decision` arrives as compact JSON. */
 function wiredText(value) {
@@ -10191,6 +11032,7 @@ function settingValueProblem(entry, value, node) {
 function coerceSetting(entry, value) {
   if (value == null) return value;
   const s = String(value), words = wordsOf(entry);
+  if (entry.kind === "color") return hexColor(s) ?? s;
   return s.trim() !== "" && words ? knownWord(words, s) : s;
 }
 
@@ -10218,7 +11060,7 @@ function coerceInput(entry, value, mediaOpts) {
   return value == null ? value : String(value);
 }
 
-__x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS; __x.scalarText = scalarText; __x.jsNumber = jsNumber; __x.wholeNumber = wholeNumber; __x.choiceOptions = choiceOptions; __x.normalizeFields = normalizeFields; __x.storedFieldValue = storedFieldValue; __x.fieldValue = fieldValue; __x.wiredFieldValue = wiredFieldValue; __x.wiredText = wiredText; __x.yesNo = yesNo; __x.chosenOption = chosenOption; __x.settingValueProblem = settingValueProblem; __x.coerceSetting = coerceSetting; __x.coerceInput = coerceInput;
+__x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS; __x.scalarText = scalarText; __x.jsNumber = jsNumber; __x.wholeNumber = wholeNumber; __x.choiceOptions = choiceOptions; __x.normalizeFields = normalizeFields; __x.storedFieldValue = storedFieldValue; __x.fieldValue = fieldValue; __x.wiredFieldValue = wiredFieldValue; __x.mayMisread = mayMisread; __x.wiredText = wiredText; __x.yesNo = yesNo; __x.chosenOption = chosenOption; __x.settingValueProblem = settingValueProblem; __x.coerceSetting = coerceSetting; __x.coerceInput = coerceInput;
 });
 __def("video-jobs.mjs", function (__x, __req) {
 /**
@@ -10228,8 +11070,6 @@ __def("video-jobs.mjs", function (__x, __req) {
  *
  * Twin of the website's scripts/lib/video-reference.js, as video-reference.mjs is: the functions keep its names.
  */
-const { NanoodleError } = __req("errors.mjs");
-
 const isSet = (value) => value != null && value !== "";
 /** Is `name` another name for this parameter? */
 const isAlias = (it, key, name) => key === name || !!(it.params[key]?.aliases || []).includes(name);
@@ -10253,6 +11093,19 @@ function showWhenOK(showWhen, opts, it) {
   });
 }
 
+/** Two names of the same switch. The catalog uses either, and a graph can hold the other one. */
+const SOUND_SWITCHES = ["generate_audio", "generateAudio"];
+
+/** The options with that switch under the name of the model, when its entry has only one of them. */
+function withNamedSwitch(it, opts) {
+  for (const [key, other] of [SOUND_SWITCHES, SOUND_SWITCHES.toReversed()]) {
+    if (!/^(?:switch|boolean)$/.test(it?.params?.[key]?.type) || it.params[other] || opts?.[other] == null) continue;
+    const { [other]: saved, ...rest } = opts;
+    return { ...rest, [key]: rest[key] ?? saved };
+  }
+  return opts;
+}
+
 /** The mode that these options ask for: the saved one, else the default of the entry. */
 const modeOf = (it, opts) => opts?.mode ?? it.defaults.mode ?? it.params.mode?.default;
 
@@ -10270,14 +11123,12 @@ const isLayoutJob = (opts) => opts?.mode === LAYOUT;
 /** Models that make plain clips and can make a portrait talk. A step saved without the mode is known by these while there is no list. */
 const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
 
+/** These make a clip from a picture unless another job is named, and their entry says how. */
+const NAMED_JOB_MODELS = /^(?:kling-4\.0|vidu-q4)$/;
+
 /** Can only the entry of the model tell how to ask for what this step wants? `model`: undefined as long as a wire still has to name it. */
 const needsVideoList = (type, model, opts) => /^(?:tvideo|ivideo|vedit|lipsync)$/.test(type)
   && (isSoundJob(opts) || isLayoutJob(opts) || (type === "lipsync" && (model === undefined || TALK_MODELS.test(model))));
-
-/** The error for such a step when no list has its model. */
-const noVideoList = (catalog, model) => new NanoodleError(catalog?.video?.length
-  ? `The video model list has no “${model}”, so nothing says how to ask it for this. Pick another model.`
-  : "The video model list is unavailable. Check your connection and try again once it loads.", { code: "unsupported-model-input" });
 
 /* ---- the entry for one job ---- */
 
@@ -10348,7 +11199,7 @@ function soundJobOpts(it, opts) {
   return out;
 }
 
-__x.isSet = isSet; __x.isAlias = isAlias; __x.optionValues = optionValues; __x.showWhenOK = showWhenOK; __x.modeOf = modeOf; __x.talkKey = talkKey; __x.isOtherTalk = isOtherTalk; __x.isSoundJob = isSoundJob; __x.isLayoutJob = isLayoutJob; __x.needsVideoList = needsVideoList; __x.noVideoList = noVideoList; __x.paramsOf = paramsOf; __x.videoJobRow = videoJobRow; __x.jobOptions = jobOptions; __x.soundJobOpts = soundJobOpts;
+__x.isSet = isSet; __x.isAlias = isAlias; __x.optionValues = optionValues; __x.showWhenOK = showWhenOK; __x.SOUND_SWITCHES = SOUND_SWITCHES; __x.withNamedSwitch = withNamedSwitch; __x.modeOf = modeOf; __x.talkKey = talkKey; __x.isOtherTalk = isOtherTalk; __x.isSoundJob = isSoundJob; __x.isLayoutJob = isLayoutJob; __x.NAMED_JOB_MODELS = NAMED_JOB_MODELS; __x.needsVideoList = needsVideoList; __x.paramsOf = paramsOf; __x.videoJobRow = videoJobRow; __x.jobOptions = jobOptions; __x.soundJobOpts = soundJobOpts;
 });
 __def("video-reference.mjs", function (__x, __req) {
 /**
@@ -10369,7 +11220,7 @@ const { isDataUrl, MEDIA_INLINE_MAX, requestTooLarge } = __req("media.mjs");
 const { checkPortCap } = __req("model-needs.mjs");
 const { checkShots, insteadOfPrompt, jsonList, makesClip, shotsSecs } = __req("shot-list.mjs");
 const { leastSound } = __req("sound-files.mjs");
-const { isAlias, isLayoutJob, isOtherTalk, isSet, isSoundJob, modeOf, optionValues, paramsOf, showWhenOK, soundJobOpts, talkKey } = __req("video-jobs.mjs");
+const { isAlias, isLayoutJob, isOtherTalk, isSet, isSoundJob, modeOf, optionValues, paramsOf, showWhenOK, soundJobOpts, talkKey, withNamedSwitch } = __req("video-jobs.mjs");
 
 /** The names under which entries list their references, by the word a port starts with. */
 const REF_KEYS = {
@@ -10616,9 +11467,11 @@ const videoFilled = (inp) => Object.keys(inp).filter((port) => isSet(inp[port]))
 
 /** Does Video edit take a picture of whoever takes over the clip? Models do that read a picture and a clip but no text. */
 const videoTakesPicture = (it) => it.mods.includes("image") && it.mods.includes("video") && !it.mods.includes("text");
+/** The names under which a saved picture can stand in for it. */
+const SAVED_PICTURES = ["image", "images", "imageUrl", "image_url", "imageDataUrl"];
 /** They cannot do without it, except when they change an object, or take their references as they come. */
 const videoNeedsPicture = (it, opts) => videoTakesPicture(it) && !/reference-to-video/i.test(it.id) && String(opts?.swap_type ?? "") !== "object"
-  && !["image", "images", "imageUrl", "image_url", "imageDataUrl"].some((key) => opts?.[key]);
+  && !SAVED_PICTURES.some((key) => opts?.[key]);
 
 /** How many ports of this kind the model takes, for those that come and go with it. */
 function videoPortCap(type, it, opts, port) {
@@ -10631,10 +11484,11 @@ function videoPortCap(type, it, opts, port) {
 /**
  * The model options to send. They name the job when the catalog's default is one this step cannot feed, or when
  * wired references need another one. A task that was saved on Video edit is left out on the other steps, which make
- * a new clip. Otherwise they are the saved options, untouched.
+ * a new clip, and so is a saved picture where a wire brings the character. The switch for the sound gets the name that the model has for it. Otherwise they are the saved options, untouched.
  * @param {string[]} wired the ports that bring something
  */
 function videoJobOpts(type, it, opts, wired) {
+  opts = withNamedSwitch(it, opts);
   if (it.params && opts?.task && !videoModeOK(type, it, "task", opts.task)) {
     const { task, ...rest } = opts;
     opts = rest;
@@ -10643,6 +11497,9 @@ function videoJobOpts(type, it, opts, wired) {
     if (!it.params || !isOtherTalk(it, key, opts?.[key])) continue;
     const { [key]: another, ...rest } = opts;
     opts = rest;
+  }
+  if (type === "vedit" && it.params && videoTakesPicture(it) && wired.includes("image")) {
+    opts = Object.fromEntries(Object.entries(opts ?? {}).filter(([key]) => !SAVED_PICTURES.includes(key)));
   }
   const jobOpts = (refs) => {
     const job = videoMode(type, it, opts, refs);
@@ -10890,6 +11747,9 @@ function isDataUrl(value) {
   return typeof value === "string" && /^data:/i.test(value);
 }
 
+/** Is this text a file in an address, and not words such as "Data: 7, roughly"? */
+const holdsFile = (text) => /^data:[^\s,;]*(?:;[^,]*)?,/i.test(text);
+
 /** The bytes of a percent-encoded text. As in a browser, a percent sign that starts no escape stands for itself: width="50%". */
 function percentBytes(text) {
   const bytes = new TextEncoder().encode(text);
@@ -10918,7 +11778,7 @@ function dataUrlBytes(url) {
   return { bytes: percentBytes(body), mime };
 }
 
-__x.bytesToBase64 = bytesToBase64; __x.base64ToBytes = base64ToBytes; __x.isDataUrl = isDataUrl; __x.dataUrlBytes = dataUrlBytes;
+__x.bytesToBase64 = bytesToBase64; __x.base64ToBytes = base64ToBytes; __x.isDataUrl = isDataUrl; __x.holdsFile = holdsFile; __x.dataUrlBytes = dataUrlBytes;
 });
 __def("http.mjs", function (__x, __req) {
 /**
@@ -11362,147 +12222,6 @@ function sleep(ms, signal) {
 
 __x.isNode = isNode; __x.neverSent = neverSent; __x.networkError = networkError; __x.apiMessage = apiMessage; __x.httpError = httpError; __x.answerError = answerError; __x.submitRefused = submitRefused; __x.withoutKey = withoutKey; __x.fetchExplained = fetchExplained; __x.MAX_HOPS = MAX_HOPS; __x.redirectTarget = redirectTarget; __x.discard = discard; __x.Trip = Trip; __x.fetchAtHome = fetchAtHome; __x.SUBMIT_TIMEOUT_MS = SUBMIT_TIMEOUT_MS; __x.withinLimit = withinLimit; __x.patientOptions = patientOptions; __x.fetchDownload = fetchDownload; __x.DOWNLOAD_IDLE_MS = DOWNLOAD_IDLE_MS; __x.download = download; __x.isPassingStatus = isPassingStatus; __x.retryGet = retryGet; __x.sleep = sleep;
 });
-__def("content-url.mjs", function (__x, __req) {
-/**
- * Links to results: which are fetched with the key, and which are handed on as they are.
- *
- * The provider answers with four kinds. A content path on its own host needs the key, so nobody
- * else can open it: it is fetched here and either leads to a file host, whose link is handed on, or
- * answers with the file. A content path with a signature that is still valid opens without the key
- * and is handed on. Any other API address is refused, because its answer would be fetched with the
- * caller's key and end up in an output. Every other link is public and is not touched.
- */
-const { throwIfAborted } = __req("deadline.mjs");
-const { NanoodleError } = __req("errors.mjs");
-const { discard, download, isPassingStatus, MAX_HOPS, redirectTarget, retryGet } = __req("http.mjs");
-const { bytesToDataUrl, isNoFile, mediaTypeOf, redactUrl } = __req("media.mjs");
-
-/** The exact paths that answer with a file. A prefix is not enough. */
-const CONTENT_PATHS = new Set([
-  "/api/generate-video/content",
-  "/api/images/content",
-  "/v1/audio/content",
-  "/v1/media/content",
-]);
-
-/** Drop the API key, bearer tokens, and query strings from text that may be shown. */
-function scrubSecrets(text, apiKey) {
-  let s = String(text || "").slice(0, 500);
-  if (apiKey && String(apiKey).length >= 4) s = s.split(String(apiKey)).join("[redacted]");
-  s = s.replace(/bearer\s+\S+/gi, "Bearer [redacted]");
-  s = s.replace(/[?#][^\s)"']*/g, "");
-  s = s.replace(/(?:X-Amz-[A-Za-z-]*|Signature|sig|token|api_key|apikey)\s*[:=]\s*\S+/gi, (m) => m.split(/[:=]/)[0] + "=[redacted]");
-  return s.replace(/\s+/g, " ").trim().slice(0, 160);
-}
-
-/** Which file a content link names, from its id alone: the rest of the query may be a signature. */
-function fileId(url) {
-  if (!CONTENT_PATHS.has(url.pathname)) return null;
-  const id = url.searchParams.get("id");
-  return id && /^[\w.-]{1,128}$/.test(id) ? id : null;
-}
-
-/** A result's link as an address anybody can place: a relative one belongs to the provider. */
-function absoluteLink(link, baseUrl) {
-  return parseLink(String(link).trim(), baseUrl)?.href ?? String(link);
-}
-
-/** Does the link's own signature open the file, until `expires` (in seconds)? Picture links always need the key. */
-function isSigned(url) {
-  return /\/content\/?$/.test(url.pathname) && !/\/images\//.test(url.pathname)
-    && !!url.searchParams.get("sig") && Number(url.searchParams.get("expires")) * 1000 > Date.now();
-}
-
-/** True for a content path, false for a public or signed link. Throws for the rest of the provider's API. */
-function needsKey(url, origin) {
-  if (url.origin !== origin || !/^\/(?:api|v1)(?:\/|$)/.test(url.pathname) || isSigned(url)) return false;
-  if (CONTENT_PATHS.has(url.pathname)) return true;
-  throw new NanoodleError(`${redactUrl(url)} is not a provider content file, so it was not fetched`, { code: "download" });
-}
-
-/** The link as a browser on the provider's site reads it, or null when it is no web link at all. */
-function parseLink(link, baseUrl) {
-  if (!/^https?:/i.test(link) && !(link.startsWith("/") && !link.startsWith("//"))) return null;
-  try { return new URL(link, baseUrl + "/"); } catch { return null; }
-}
-
-/**
- * Turn a provider link into one anybody can open, or into a data: URL with the file. data:, blob:
- * and public links come back unchanged; a path outside the API becomes an absolute URL.
- *
- * The file may be JSON only with `json`: otherwise that is what a server says when it has none.
- *
- * The file's size does not matter here: only a request body has a limit, and the client checks it.
- * Errors have code "download", name the address without its query, and the job when `runId` is
- * given, so a result that was paid for can still be found. The whole link, which may be signed, is
- * only in their `url`.
- */
-async function resolveProviderMediaUrl(url, { baseUrl, fetch: fetchFn = globalThis.fetch, authHeaders, apiKey, signal, runId, json, idleMs } = {}) {
-  if (typeof url !== "string") return url;
-  const link = url.trim();
-  if (!link || /^(?:data|blob):/i.test(link)) return link;
-  const base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
-  const start = parseLink(link, base);
-  if (!start) return link;
-  const { origin } = new URL(base);
-
-  const read = (current) => download(async (get) => {
-    let response;
-    try {
-      response = await fetchFn(current.href, { method: "GET", headers: { ...authHeaders }, redirect: "manual", signal: get.signal, ...get.options });
-      if (response.ok && !redirectTarget(response, current.href)) {
-        // The body is part of the attempt: a connection can drop halfway.
-        return { response, bytes: await get.read(response) };
-      }
-    } catch (e) {
-      throwIfAborted(signal);
-      if (e instanceof NanoodleError || e?.name === "AbortError") throw e;
-      const detail = scrubSecrets(e?.message, apiKey);
-      throw new NanoodleError(`couldn't fetch ${redactUrl(current)}${detail ? ` (${detail})` : ""}`, { code: "network", cause: e });
-    }
-    if (isPassingStatus(response.status)) throw await refused(response, current);
-    return { response };
-  }, { fetch: fetchFn, signal, what: redactUrl(current), idleMs });
-  const refused = async (response, current) => {
-    const said = scrubSecrets(await response.text().catch(() => ""), apiKey);
-    return new NanoodleError(`couldn't fetch ${redactUrl(current)} (HTTP ${response.status})${said ? ": " + said : ""}`,
-      { code: "download", status: response.status });
-  };
-
-  try {
-    if (!needsKey(start, origin)) return /^https?:/i.test(link) ? link : start.href;
-    let current = start;
-    for (let hop = 0; hop < MAX_HOPS; hop++) {
-      const { response, bytes } = await retryGet(() => read(current), signal);
-      if (bytes) {
-        const type = mediaTypeOf(response);
-        if (isNoFile(bytes, type, json)) {
-          throw new NanoodleError(`${redactUrl(current)} answered with ${bytes.length ? type : "nothing"} instead of a file`, { code: "download" });
-        }
-        return bytesToDataUrl(bytes, type || undefined);
-      }
-      const next = redirectTarget(response, current.href);
-      if (!next) throw await refused(response, current);
-      await discard(response);
-      if (!/^https?:$/.test(next.protocol) || next.username || next.password) {
-        throw new NanoodleError(`${redactUrl(current)} redirects to no usable location`, { code: "download" });
-      }
-      // The file host's link keeps its signature, which the next reader needs. It is not opened here.
-      if (!needsKey(next, origin)) return next.href;
-      current = next;
-    }
-    throw new NanoodleError(`${redactUrl(start)} keeps redirecting and did not lead to a file`, { code: "download" });
-  } catch (e) {
-    if (!(e instanceof NanoodleError) || signal?.aborted) throw e;
-    const file = runId == null ? fileId(start) : null;
-    const where = runId != null ? ` — the finished result is NanoGPT job ${runId}` : file ? ` — NanoGPT file id ${file}` : "";
-    throw new NanoodleError(e.message + where,
-      { code: "download", url: start.href, ...(e.status ? { status: e.status } : {}), cause: e });
-  }
-}
-
-__x.absoluteLink = absoluteLink; __x.resolveProviderMediaUrl = resolveProviderMediaUrl;
-});
 __def("cost.mjs", function (__x, __req) {
 /** What a provider answer says a request cost, and the balance left. */
 
@@ -11739,6 +12458,7 @@ __x.imageModelOpts = imageModelOpts; __x.rowOptions = rowOptions; __x.suitsStep 
 });
 __def("job-status.mjs", function (__x, __req) {
 /** Reading the status answers of the job queue (video, 3D and audio). */
+const { firstLink } = __req("reply.mjs");
 
 const DONE = new Set(["COMPLETED", "SUCCEEDED"]);
 const FAILED = new Set(["FAILED", "ERROR", "CANCELED", "CANCELLED", "CONTENT_POLICY_VIOLATION"]);
@@ -11787,11 +12507,9 @@ function model3dStatusUrl(s, model) {
   const kind = String(out.kind || "").toLowerCase();
   const format = String(out.format || "").toLowerCase();
   if (kind !== "3d" && format !== "glb") return "";
-  if (model === "speridlabs/idol") return (out.model_mesh && out.model_mesh.url) || "";
-  const list = Array.isArray(out.videoUrls) ? out.videoUrls : [];
-  const first = list.length ? list[0] : null;
-  const fromList = typeof first === "string" ? first : (first && first.url) || "";
-  return out.model_url || (out.model && out.model.url) || (out.video && out.video.url) || fromList || "";
+  if (model === "speridlabs/idol") return firstLink(out.model_mesh?.url) ?? "";
+  const first = Array.isArray(out.videoUrls) ? out.videoUrls[0] : null;
+  return firstLink(out.model_url, out.model?.url, out.video?.url, first, first?.url) ?? "";
 }
 
 /**
@@ -11890,7 +12608,7 @@ const { assetKindOf, model3dStatusUrl, parseStatusAssets } = __req("job-status.m
 
 const linkOf = (v) => {
   const url = typeof v === "string" ? v : v?.url;
-  return /^(?:https?:\/\/|\/(?:api|v1)\/)/i.test(url) ? url : "";
+  return /^(?:(?:https?:)?\/\/|\/(?:api|v1)\/)/i.test(url) ? url : "";
 };
 
 /** Fields of the reply that describe or name its files. They are no part of a report. */
@@ -12034,9 +12752,25 @@ function nameMask({ maskDataUrl, ...body }) {
 
 __x.ownMask = ownMask; __x.lostToMask = lostToMask; __x.nameMask = nameMask;
 });
+__def("reply.mjs", function (__x, __req) {
+/** What an answer holds that several models or servers write in different ways. */
+
+/** The text of a chat answer, or null when it has none. Some send it as a list of texts, or of parts with a text. */
+function replyText(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return null;
+  return content.map((part) => (typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "")).join("");
+}
+
+/** The first of these that can be a link: a text that is not blank. A number or an object is no result that could be opened. */
+const firstLink = (...values) => values.find((value) => typeof value === "string" && value.trim() !== "");
+
+__x.replyText = replyText; __x.firstLink = firstLink;
+});
 __def("transcript.mjs", function (__x, __req) {
 /** Transcribe: which sound goes out, what is asked for, and how the answer becomes text. The requests are in client.mjs. */
 const { NanoodleError } = __req("errors.mjs");
+const { isDeep } = __req("json-depth.mjs");
 const { wiredText } = __req("values.mjs");
 
 const TRANSCRIPT_OUTPUTS = ["text", "times", "srt", "speakers"];
@@ -12091,10 +12825,10 @@ function transcriptJob(answer, { diarize } = {}) {
   return job;
 }
 
-/** The text of an answer, or null when it has none. */
+/** The text of an answer, or null when it has none that can be written out. */
 function plainText(answer) {
   const text = answer.transcription ?? answer.text ?? answer.data?.transcription ?? answer.data?.text;
-  return text == null ? null : Array.isArray(text) ? text.join(",") : wiredText(text);
+  return text == null || isDeep(text) ? null : Array.isArray(text) ? text.join(",") : wiredText(text);
 }
 
 /** The texts of parts in a row. Japanese and Chinese are written without spaces. */
@@ -12124,14 +12858,14 @@ function transcriptText(answer, output, none = null) {
       return { text: wanted === "srt" ? subtitles(lines) : withTimes(lines) };
     }
   }
-  const text = wordsOf(answer) ?? none;
+  const own = wordsOf(answer), text = own ?? none;
   if (text == null) throw new NanoodleError("no transcription in response", { code: "empty-result" });
-  return wanted === "text" ? { text } : { text, missing: bySpeaker ? "speakers" : "times" };
+  return own == null || wanted === "text" ? { text } : { text, missing: bySpeaker ? "speakers" : "times" };
 }
 
 /** Segments or words in one shape, without the spaces and the empty ones among them. */
 function readPieces(list) {
-  return (Array.isArray(list) ? list : []).filter((item) => item && item.type !== "spacing").map((item) => ({
+  return (Array.isArray(list) ? list : []).filter((item) => item && item.type !== "spacing" && !isDeep(item)).map((item) => ({
     start: parseFloat(item.start), end: parseFloat(item.end),
     text: String(item.text ?? item.word ?? "").trim(),
     who: item.speaker ?? item.speaker_id ?? item.speaker_label ?? null,
@@ -12246,376 +12980,68 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.22.0";
+const VERSION = "0.25.0";
 
 __x.VERSION = VERSION;
 });
-__def("io-specs.mjs", function (__x, __req) {
-const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_ROUNDS } = __req("model-rules.mjs");
-
-/** Which node types contribute user inputs, and with what fields (mirrors play.html INPUT_SPECS). */
-const INPUT_SPECS = {
-  text:    [{ f: "text",   label: "Text",  kind: "textarea" }],
-  upload:  [{ f: "image",  label: "Image", kind: "image" }],
-  aupload: [{ f: "audio",  label: "Audio", kind: "audio" }],
-  vupload: [{ f: "video",  label: "Video", kind: "video" }],
-  mupload: [{ f: "model",  label: "3D file", kind: "model3d" }],
-  dupload: [{ f: "document", label: "Document", kind: "document" }],
-  llm:     [{ f: "prompt", label: "Prompt", kind: "textarea" },
-            { f: "system", label: "System prompt", kind: "textarea", optional: true, def: "You are a helpful, concise assistant." }],
-  game:    [{ f: "prompt", label: "Game idea", kind: "textarea" },
-            { f: "game", label: "Game to change", kind: "textarea", optional: true }],
-  draw2d:  [{ f: "prompt", label: "Drawing", kind: "textarea" }],
-  build3d: [{ f: "prompt", label: "3D model", kind: "textarea" }],
-  image:   [{ f: "prompt", label: "Image prompt", kind: "textarea" }],
-  tvideo:  [{ f: "prompt", label: "Video prompt", kind: "textarea" }],
-  music:   [{ f: "prompt", label: "Style / prompt", kind: "textarea" }],
-  remix:   [{ f: "prompt", label: "Style / direction", kind: "textarea" }],
-  tts:     [{ f: "prompt", label: "Text to speak", kind: "textarea" }],
-  videosound: [{ f: "prompt", label: "What you want to hear", kind: "textarea" }],
-  // Optional: image-only 3D models run with a photo and no prompt.
-  model3d: [{ f: "prompt", label: "3D prompt", kind: "textarea", optional: true }],
-  endpoint:[{ f: "prompt", label: "Prompt", kind: "textarea" }],
-  lettering: [{ f: "text", label: "Words", kind: "textarea" }],
-  vlettering: [{ f: "text", label: "Words", kind: "textarea" }],
-  qr: [{ f: "text", label: "Link or text", kind: "textarea" }],
-};
-
-// Option lists verbatim from play.html (SIZES line 897, DURATIONS line 3232).
-// Sizes, aspect ratios and durations depend on the chosen model ("2k", "8"…), so
-// those lists are suggestions (open: true), as are provider-defined reasoning efforts
-// and endpoint modes that may carry a route. Every other select accepts only its options.
-const SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"];
-const DURATIONS = ["5", "10"];
-
-/** The materials of vendor/qr. "plain" is a color with no texture. */
-const QR_TEXTURES = ["plain", "hedge", "grass", "moss", "snow", "ice", "sand", "slate", "blackMarble", "whiteMarble", "paving", "concrete", "brick", "terracotta", "plaster",
-  "walnut", "oak", "paleWood", "cork", "velvet", "linen", "cotton", "denim", "wool", "leather", "rust"];
-
-const CRAFT_SETTINGS = [
-  { f: "model", label: "Model", kind: "model" },
-  { f: "rounds", label: "Improvements at most", kind: "number", def: String(CRAFT_ROUNDS) },
-  { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: CRAFT_EFFORT },
-];
-
+__def("motion-wires.mjs", function (__x, __req) {
 /**
- * Per-node knobs that are not part of the IO shape (mirrors play.html SETTING_SPECS).
- * `when: [field, value]`: it counts only while that field has that value. A form can hide it otherwise. `always`: with a wire into this port it counts anyway.
- * `onlySet`: listed only when the workflow holds a value. `unlessSet`: not listed when each of those fields holds one or is wired.
+ * What enters Motion director, Animate 2D and Particle backdrop. A graph that was written by hand can wire a picture to a
+ * text, which would then be paid for as a prompt.
  */
-const SETTING_SPECS = {
-  llm: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "temperature", label: "Temperature", kind: "number", def: "0.8" },
-    { f: "maxTokens", label: "Max tokens", kind: "number" },
-    { f: "format", label: "Output format", kind: "select", options: ["Text", "JSON"], def: "Text" },
-    { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
-    { f: "showThinking", label: "Show thinking", kind: "boolean" },
-  ],
-  game: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "rounds", label: "Repairs at most", kind: "number", def: String(GAME_ROUNDS) },
-    { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
-  ],
-  draw2d: CRAFT_SETTINGS,
-  build3d: CRAFT_SETTINGS,
-  vision: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "q", label: "Question", kind: "textarea", def: "Describe this image." },
-  ],
-  decide: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "mode", label: "Decide", kind: "select", options: ["pick", "choose", "score", "yesno"], def: "pick" },
-    { f: "question", label: "Question", kind: "textarea" },
-    { f: "options", label: "Labels (one per line)", kind: "textarea" },
-    { f: "levels", label: "Scale (worst → best, one per line)", kind: "textarea", def: "poor\nokay\ngood\ngreat" },
-    { f: "gate", label: "Gate: stop downstream on no", kind: "boolean" },
-  ],
-  image: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "size", label: "Image size", kind: "select", options: SIZES, open: true, def: "1024x1024" },
-    { f: "aspect", label: "Aspect ratio", kind: "select", def: "" },
-    { f: "variations", label: "Variations", kind: "number", def: "1" },
-    { f: "seed", label: "Seed", kind: "number" },
-    { f: "negativePrompt", label: "Negative prompt", kind: "textarea" },
-    { f: "steps", label: "Steps", kind: "number" },
-    { f: "guidance", label: "Guidance", kind: "number" },
-    { f: "promptExpansion", label: "Prompt expansion", kind: "boolean" },
-  ],
-  edit: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "prompt", label: "Edit instruction", kind: "textarea" },
-    { f: "size", label: "Image size", kind: "select", options: SIZES, open: true, def: "1024x1024" },
-    { f: "aspect", label: "Aspect ratio", kind: "select", def: "" },
-    { f: "variations", label: "Variations", kind: "number", def: "1" },
-    { f: "seed", label: "Seed", kind: "number" },
-  ],
-  tvideo: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "size", label: "Size", kind: "select", def: "" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "aspect", label: "Aspect ratio", kind: "select", options: ["16:9", "9:16", "1:1", "4:3", "3:4"], open: true, def: "16:9" },
-    { f: "duration", label: "Duration", kind: "select", options: DURATIONS, open: true, def: "5" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
-  ],
-  ivideo: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "prompt", label: "Motion prompt", kind: "textarea" },
-    { f: "size", label: "Size", kind: "select", def: "" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "aspect", label: "Aspect ratio", kind: "select", options: ["16:9", "9:16", "1:1", "4:3", "3:4"], open: true, def: "16:9" },
-    { f: "duration", label: "Duration", kind: "select", options: DURATIONS, open: true, def: "5" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
-  ],
-  vedit: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "prompt", label: "Edit instruction", kind: "textarea" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
-  ],
-  lipsync: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "prompt", label: "Guidance prompt", kind: "textarea" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
-  ],
-  music: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "lyrics", label: "Lyrics", kind: "textarea" },
-    { f: "instrumental", label: "Instrumental", kind: "boolean" },
-    { f: "duration", label: "Duration (s)", kind: "number" },
-    { f: "num_samples", label: "Samples", kind: "number" },
-    { f: "negative_prompt", label: "Negative prompt", kind: "textarea" },
-    { f: "seed", label: "Seed", kind: "number" },
-  ],
-  remix: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "lyrics", label: "Lyrics", kind: "textarea" },
-    { f: "duration", label: "Duration (s)", kind: "number" },
-    // Only for models that list them, and in the ranges that they list.
-    { f: "music_mode", label: "What to do with the track", kind: "select", def: "" },
-    { f: "strength", label: "Strength", kind: "number" },
-    { f: "repainting_start", label: "Repaint or extend from (s)", kind: "number" },
-    { f: "repainting_end", label: "Repaint or extend to (s)", kind: "number" },
-  ],
-  tts: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "voice", label: "Voice", kind: "text" },
-    { f: "language", label: "Language", kind: "text" },
-    { f: "speed", label: "Speed", kind: "number", def: "1" },
-    { f: "instructions", label: "Voice instructions", kind: "textarea" },
-  ],
-  transcribe: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "language", label: "Language", kind: "text", def: "auto" },
-    { f: "output", label: "Output", kind: "select", options: ["text", "times", "srt", "speakers"], def: "text" },
-    { f: "url", label: "Public link (when nothing is wired)", kind: "text" },
-  ],
-  cleanvoice: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "url", label: "Public link (when nothing is wired)", kind: "text" },
-  ],
-  splitsong: [
-    { f: "model", label: "Model", kind: "model" },
-  ],
-  videosound: [
-    { f: "model", label: "Model", kind: "model" },
-  ],
-  model3d: [
-    { f: "model", label: "Model", kind: "model" },
-  ],
-  endpoint: [
-    { f: "url", label: "URL", kind: "text", def: "http://127.0.0.1:8787/v1/chat/completions" },
-    { f: "mode", label: "Mode", kind: "select", options: ["chat", "image", "video", "audio", "json"], open: true, def: "chat" },
-    { f: "model", label: "Model", kind: "text", def: "local" },
-    { f: "auth", label: "Authorization (optional)", kind: "text", def: "" },
-  ],
-  // Its names are no setting: they are the outputs that the wires start from.
-  split: [{ f: "missing", label: "If one is missing", kind: "select", options: ["stop", "empty"], def: "stop" }],
-  compare: [
-    { f: "op", label: "Yes, if the text", kind: "select", options: ["at least", "at most", "equals", "contains"], def: "at least" },
-    { f: "value", label: "This number or word", kind: "text" },
-  ],
-  join: [{ f: "sep", label: "Separator (use \\n for a line break)", kind: "text", def: " " }],
-  inpaint: [
-    { f: "model", label: "Model", kind: "model" },
-    { f: "size", label: "Image size", kind: "select", options: SIZES, open: true, def: "1024x1024" },
-    { f: "aspect", label: "Aspect ratio", kind: "select", def: "" },
-    { f: "variations", label: "Variations", kind: "number", def: "1" },
-    { f: "seed", label: "Seed", kind: "number" },
-  ],
-  // local media knobs (play.html SETTING_SPECS) — shape-affecting fields for vframes/combine
-  "slice-3d": [
-    { f: "preset", label: "Preset", kind: "select", options: ["default", "character"], def: "default" },
-    { f: "clip", label: "Animation clip", kind: "text", def: "" },
-    { f: "frames", label: "Pose frames", kind: "number", min: 1, max: 64, def: "1" },
-    { f: "slices", label: "Slices", kind: "number", min: 8, max: 128, def: "48" },
-    { f: "resolution", label: "Tile resolution", kind: "number", min: 16, max: 128, def: "48" },
-    { f: "palette", label: "Palette colors", kind: "number", min: 0, max: 64, def: "16" },
-    { f: "outline", label: "Outline", kind: "boolean", def: true },
-    { f: "upAxis", label: "Up axis", kind: "select", options: ["auto", "x", "y", "z"], def: "auto" },
-  ],
-  "sprite-stack-render": [
-    { f: "yaw", label: "Yaw (degrees)", kind: "number", def: "35" },
-    { f: "pitch", label: "Pitch (degrees)", kind: "number", min: 0, max: 90, def: "30" },
-    { f: "spacing", label: "Layer spacing", kind: "number", min: 0, max: 4, def: "1" },
-    { f: "scale", label: "Pixel scale", kind: "number", min: 1, max: 8, def: "3" },
-    { f: "turntable", label: "Record turntable", kind: "boolean", def: false },
-    { f: "duration", label: "Duration (s)", kind: "number", min: 0.25, max: 30, def: "3" },
-    { f: "fps", label: "Frames per second", kind: "number", min: 1, max: 60, def: "24" },
-    { f: "yawStart", label: "Start yaw", kind: "number", def: "0" },
-    { f: "yawEnd", label: "End yaw", kind: "number", def: "360" },
-  ],
-  resize: [
-    { f: "mode", label: "Mode", kind: "select", options: ["fit", "fill", "exact"], def: "fit" },
-    { f: "width", label: "Width", kind: "number" },
-    { f: "height", label: "Height", kind: "number" },
-  ],
-  vframes: [
-    { f: "dir", label: "Start from", kind: "select", options: ["end", "start"], def: "end" },
-    { f: "frames", label: "Frames", kind: "number", def: "1", min: 1, max: 48 },
-    { f: "gap", label: "Gap (s)", kind: "number", def: "0.5" },
-    // Unset uses gap in seconds. An explicit 1 selects consecutive frames.
-    { f: "stride", label: "Stride (every Nth frame)", kind: "number", min: 1 },
-    { f: "startSec", label: "Range start (s)", kind: "number" },
-    { f: "endSec", label: "Range end (s)", kind: "number" },
-  ],
-  render3d: [
-    { f: "mode", label: "Output", kind: "select", options: ["image", "video"], def: "image" },
-    { f: "azimuth", label: "Azimuth (deg)", kind: "number", def: "35" },
-    { f: "elevation", label: "Elevation (deg)", kind: "number", def: "18" },
-    { f: "distance", label: "Distance (× size)", kind: "number", def: "1.9" },
-    { f: "width", label: "Width", kind: "number", def: "800" },
-    { f: "height", label: "Height", kind: "number", def: "600" },
-    { f: "background", label: "Background", kind: "select", options: ["dark", "light", "transparent"], def: "dark" },
-    { f: "clipAxis", label: "Slice axis", kind: "select", options: ["none", "x", "y", "z"], def: "none" },
-    { f: "clipPos", label: "Slice position (-1..1)", kind: "number", def: "0" },
-    { f: "clipSweep", label: "Video: sweep the slice", kind: "boolean" },
-    { f: "explode", label: "Explode parts (0..1)", kind: "number", def: "0" },
-    { f: "isolate", label: "Isolate part (index, name, or largest)", kind: "text" },
-    { f: "animClip", label: "Animation clip (name or index)", kind: "text" },
-    { f: "animTime", label: "Animation time (s)", kind: "number", def: "0" },
-    { f: "turntable", label: "Video: turntable (deg)", kind: "number", def: "360" },
-    { f: "duration", label: "Video: duration (s)", kind: "number", def: "2" },
-    { f: "fps", label: "Video: fps", kind: "number", def: "24" },
-  ],
-  combine: [
-    { f: "dedup", label: "Trim duplicate seam frame", kind: "boolean", def: true },
-  ],
-  composite: [
-    { f: "layout", label: "Layout", kind: "select", options: ["layer", "over", "row", "grid"], def: "over" },
-    // Out of range is moved into it, so there are no limits to refuse by.
-    { f: "scale", label: "Size (%)", kind: "number", def: "50", when: ["layout", "layer"] },
-    { f: "x", label: "Left to right (%)", kind: "number", def: "50", when: ["layout", "layer"] },
-    { f: "y", label: "Top to bottom (%)", kind: "number", def: "50", when: ["layout", "layer"] },
-    { f: "gap", label: "Gap (px)", kind: "number", def: "0" },
-    { f: "background", label: "Background", kind: "select", options: ["transparent", "dark", "light"], def: "transparent" },
-  ],
-  mask: [
-    { f: "from", label: "White is", kind: "select", options: ["transparency", "brightness"], def: "transparency" },
-    { f: "level", label: "Cut-off (%)", kind: "number", def: "50" },
-    { f: "grow", label: "Grow the white (px)", kind: "number", def: "0" },
-    { f: "invert", label: "Swap black and white", kind: "boolean", def: false },
-  ],
-  qr: [
-    { f: "look", label: "Look", kind: "select", options: ["snow", "lawn", "marble", "walnut", "velvet", "cotton", "plain"], def: "snow" },
-    { f: "codeTexture", label: "Code texture (instead of the look’s, when no material is wired)", kind: "select", options: QR_TEXTURES, def: "" },
-    { f: "codeColor", label: "Code color (instead of the texture’s, when no material is wired)", kind: "color", def: "" },
-    { f: "backTexture", label: "Background texture (instead of the look’s, when no background is wired)", kind: "select", options: QR_TEXTURES, def: "" },
-    { f: "backColor", label: "Background color (instead of the texture’s, when no background is wired)", kind: "color", def: "" },
-    { f: "place", label: "Place on the picture", kind: "select", options: ["bottom right", "bottom left", "top right", "top left", "center"], def: "bottom right" },
-  ],
-  lettering: [
-    { f: "font", label: "Font", kind: "select", options: ["rounded", "varsity", "slab", "serif", "script", "western", "blackletter", "retro"], def: "rounded" },
-    { f: "finish", label: "Finish", kind: "select", options: ["patch", "thread", "inlay"], def: "patch" },
-    // The middle of the words. Out of range is moved into it, so there are no limits to refuse by. A see-through picture is cut to its words.
-    { f: "x", label: "Left to right (%)", kind: "number", def: "50", when: ["backing", "color"], always: "background" },
-    { f: "y", label: "Top to bottom (%)", kind: "number", def: "50", when: ["backing", "color"], always: "background" },
-    { f: "color", label: "Letter color (when no material is wired)", kind: "color", def: "#efe6d2" },
-    { f: "backing", label: "Background (when none is wired)", kind: "select", options: ["color", "transparent"], def: "color" },
-    { f: "backgroundColor", label: "Background color (when no background is wired)", kind: "color", def: "#27456b", when: ["backing", "color"] },
-    { f: "shape", label: "Shape (when a background is wired)", kind: "select", options: ["background", "square"], def: "square" },
-  ],
-  vlettering: [
-    // People may write a finish as they read it, such as "Candy cane". Others are refused before the run (lettering.mjs).
-    { f: "finish", label: "Finish", kind: "select", open: true, options: ["patch", "thread", "inlay", "neon", "marquee", "lightpen", "fireflies", "fire", "fireworks",
-      "stardust", "aurora", "cloud", "snow", "koi", "petals", "train", "candycane", "swings", "tiles", "chrome", "gold", "glitch"], def: "patch" },
-    { f: "font", label: "Font", kind: "select", options: ["rounded", "varsity", "slab", "serif", "script", "western", "blackletter", "retro"], def: "" },
-    { f: "place", label: "Place", kind: "select", options: ["top", "middle", "bottom"], def: "middle", unlessSet: ["y"] },
-    { f: "ending", label: "At the end", kind: "select", options: ["leave", "stay", "loop"], def: "leave" },
-    { f: "size", label: "Letter size", kind: "select", options: ["large", "medium", "small"], def: "medium" },
-    { f: "start", label: "Start", kind: "select", options: ["arrive", "there"], def: "arrive" },
-    { f: "x", label: "Left to right (%)", kind: "number", def: "50" },
-    { f: "y", label: "Top to bottom (%)", kind: "number" }, // takes over from the place
-    { f: "aspect", label: "Shape", kind: "select", options: ["16:9", "9:16", "1:1", "4:5"], def: "" },
-    { f: "duration", label: "Length (s, when no video is wired)", kind: "number" },
-    { f: "color", label: "Letter color (cloth finishes, when no material is wired)", kind: "color", def: "#efe6d2" },
-    { f: "backgroundColor", label: "Background color (when no video or background is wired)", kind: "color", def: "#101522" },
-  ],
-  soundtrack: [
-    { f: "loop", label: "Loop audio to fill video", kind: "boolean", def: false },
-    { f: "keepSound", label: "Keep the video’s own sound", kind: "boolean", def: false },
-    { f: "videoVolume", label: "Video volume (%)", kind: "number", def: "100", when: ["keepSound", true] },
-    { f: "audioVolume", label: "New audio volume (%)", kind: "number", def: "100", when: ["keepSound", true] },
-  ],
-  depthshift: [
-    { f: "shiftX", label: "Horizontal shift (px at nearest depth)", kind: "number", def: "24" },
-    { f: "shiftY", label: "Vertical shift (px at nearest depth)", kind: "number", def: "0" },
-    { f: "frames", label: "Frames (one seamless loop)", kind: "number", def: "24" },
-    { f: "fps", label: "FPS", kind: "number", def: "24" },
-  ],
-  mixaudio: [ // the volumes and starts of its sounds are listed by mixSettings below
-    { f: "mode", label: "Play them", kind: "select", options: ["together", "sequence"], def: "together" },
-  ],
-  trimvideo: [
-    { f: "start", label: "Start (s)", kind: "number", def: "0" },
-    { f: "length", label: "Length (s)", kind: "number" },
-    { f: "size", label: "Size", kind: "select", options: ["send", "keep", "1920", "1280", "854", "640"], def: "send" },
-  ],
-  overlayvideo: [
-    // An exact position takes over from the place. Out of range is moved into it, so there are no limits to refuse by.
-    { f: "place", label: "Place", kind: "select", options: ["top left", "top", "top right", "left", "middle", "right", "bottom left", "bottom", "bottom right"], def: "bottom right", unlessSet: ["x", "y"] },
-    { f: "x", label: "Left to right (%)", kind: "number", onlySet: true },
-    { f: "y", label: "Top to bottom (%)", kind: "number", onlySet: true },
-    { f: "scale", label: "Size (%)", kind: "number", def: "30" },
-    { f: "start", label: "Start (s)", kind: "number", def: "0" },
-    { f: "ending", label: "When it ends", kind: "select", options: ["stay", "loop", "leave"], def: "stay" },
-    { f: "sound", label: "Sound", kind: "select", options: ["below", "top", "both"], def: "below" },
-  ],
-  trim: [
-    { f: "start", label: "Start (s)", kind: "number", def: "0" },
-    { f: "length", label: "Length (s)", kind: "number", def: "30" },
-  ],
-  extractaudio: [
-    { f: "start", label: "Start (s)", kind: "number", def: "0" },
-    { f: "length", label: "Length (s)", kind: "number" },
-  ],
-};
+const { RUN_IF } = __req("branches.mjs");
+const { MOTION_STEPS } = __req("io-specs.mjs");
 
-/** The time of a keyframe of a Video edit step. The first one starts at 0, the others need one. */
-function keyframeSetting(port) {
-  const i = +port.slice("keyframe".length), n = i > 1 ? i : "";
-  return { f: `keyframeTime${n}`, label: `Keyframe ${n || 1} at (s)`, kind: "number", ...(n ? {} : { def: "0" }) };
+const isMotionStep = ({ type }) => MOTION_STEPS.includes(type);
+
+/** What an output brings that the list of the step leaves out. */
+function unlistedKind(source, port) {
+  if (source.type === "endpoint") return port === "images" ? "image" : port;
+  if (/^(?:decision|yes|no)$/.test(port)) return "text";
+  return /^(?:images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(port) ? "image" : "";
 }
 
-/** The settings of a Mix audio step for the sound on one port. The number of the port is in their names. */
-function mixSettings(port) {
-  const n = port.slice("audio".length);
-  return [
-    { f: `volume${n}`, label: `Volume ${n || 1} (%)`, kind: "number", def: "100" },
-    { f: `start${n}`, label: `Start ${n || 1} (s)`, kind: "number", def: "0", when: ["mode", "together"] },
-  ];
+/** The website's words about a wire of the wrong kind into one of these steps, or undefined. `outputs`: those that the list of the source has. */
+function wrongMotionWire({ from, to }, source, target, outputs) {
+  if (!isMotionStep(target) || to.port === RUN_IF) return undefined;
+  const takesPicture = /^(?:image|background)$/.test(to.port), kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
+  if (kind === (takesPicture ? "image" : "text")) return undefined;
+  return takesPicture ? "Connect a picture to this animation input." : "Connect a text output to this motion setting.";
 }
 
-__x.INPUT_SPECS = INPUT_SPECS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
+/** A Motion director plan that was saved as an object, as the text of it. The films read both. */
+function planAsText({ type, fields }) {
+  const { plan } = fields;
+  if (type === "motiondirector" && plan && typeof plan === "object" && !Array.isArray(plan)) fields.plan = JSON.stringify(plan);
+}
+
+__x.wrongMotionWire = wrongMotionWire; __x.planAsText = planAsText;
+});
+__def("json-depth.mjs", function (__x, __req) {
+/** JSON whose lists and objects stand very deep inside each other. Whatever goes through it ends in a stack overflow somewhere. */
+
+/** Far deeper than any workflow. The Rust executor reads as much. */
+const DEEPEST = 512;
+
+/** Are there more than `levels` lists and objects inside each other? */
+const isDeep = (value, levels = DEEPEST) => value !== null && typeof value === "object"
+  && (levels === 0 || Object.values(value).some((item) => isDeep(item, levels - 1)));
+
+/** JSON.parse for a text that anybody wrote. One that is too deep counts as broken. */
+function safeJson(text) {
+  const value = JSON.parse(text);
+  if (isDeep(value)) throw new SyntaxError(TOO_DEEP);
+  return value;
+}
+
+const TOO_DEEP = `more than ${DEEPEST} lists and objects stand inside each other`;
+
+__x.isDeep = isDeep; __x.safeJson = safeJson; __x.TOO_DEEP = TOO_DEEP;
 });
 __def("split-text.mjs", function (__x, __req) {
 /** Split text: takes fields out of a JSON answer, or lines out of a list. The rules are in SPEC-engine, "Split text". */
 const { NanoodleError } = __req("errors.mjs");
+const { isDeep } = __req("json-depth.mjs");
 
 /** What a step takes when its file does not say, and how many things at most. */
 const SPLIT_NAMES = "title\nprompt";
@@ -12677,7 +13103,6 @@ function jsonEnd(text, i) {
 
 const JSON_START = /^[[\s]{0,99}(?:["']|\/[/*]|\{\s{0,99}(?:["']|\/[/*]|[\w$-]{1,99}\s{0,9}:))/;
 const isObject = (value) => value !== null && typeof value === "object";
-const isDeep = (value, levels = DEEPEST) => isObject(value) && (levels === 0 || Object.values(value).some((item) => isDeep(item, levels - 1)));
 const holdsData = (value) => (Array.isArray(value) ? value.some((item) => isObject(item) || typeof item === "string") : Object.keys(value).length > 0);
 
 function parsed(text) {
@@ -12693,12 +13118,12 @@ function parsed(text) {
  */
 function findJson(text) {
   const all = parsed(text);
-  if (all) return isDeep(all) ? { broken: true, ownLine: true } : { value: all, whole: true };
+  if (all) return isDeep(all, DEEPEST) ? { broken: true, ownLine: true } : { value: all, whole: true };
   const brackets = /[{[]/g;
   for (let tries = 0, at = brackets.exec(text); at && tries < MAX_TRIES; tries++, at = brackets.exec(text)) {
     const i = at.index, end = jsonEnd(text, i), value = end ? parsed(text.slice(i, end)) : null;
     const ownLine = !text.slice(text.lastIndexOf("\n", i) + 1, i).trim();
-    if (value ? isDeep(value) : JSON_START.test(text.slice(i, i + 400))) return { broken: true, ownLine };
+    if (value ? isDeep(value, DEEPEST) : JSON_START.test(text.slice(i, i + 400))) return { broken: true, ownLine };
     if (value && holdsData(value)) return { value, ownLine };
   }
   return null;
@@ -13025,6 +13450,7 @@ __def("audio-params.mjs", function (__x, __req) {
 /** The settings of a Music, Speech or Remix step as request keys. */
 const { modelId } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
+const { safeJson } = __req("json-depth.mjs");
 const { MEDIA_INLINE_MAX } = __req("media.mjs");
 const { AUDIO_FORMAT_MODELS, AUDIO_LANGUAGE_RE, AUDIO_URL_MODELS, FILLED_IN_LANGUAGES, SONG_COUNT_RE, SOUND_EFFECT_RE } = __req("model-rules.mjs");
 const { clamp, isSame, samplesOf } = __req("model-settings.mjs");
@@ -13039,7 +13465,7 @@ function extraParams(f) {
   let extra = f.extraJson;
   if (!extra || String(extra).trim() === "") return {};
   if (typeof extra === "string") {
-    try { extra = JSON.parse(extra); }
+    try { extra = safeJson(extra); }
     catch { throw new NanoodleError("advanced params: invalid JSON in extraJson", { code: "invalid-setting" }); }
   }
   if (extra === null || typeof extra !== "object" || Array.isArray(extra)) {
@@ -13283,7 +13709,8 @@ __def("model-settings.mjs", function (__x, __req) {
  * not use as it is, for a warning. { field, value } was left out because nothing says that the model
  * takes the setting; { field, value, used } gave way to a value that the model offers. With `copy`
  * the value stood in modelOpts and gave way to the step's own; with `filledIn` nobody chose it; with
- * `opens` it gave way because the next step opens only that kind of file (model3d-request.mjs).
+ * `opens` it gave way because the next step opens only that kind of file, and `when` names the settings that it only counts
+ * beside (model3d-request.mjs).
  * What a step saved for another model than the one a wire names is taken out first: wired-model.mjs.
  */
 const { isAirModel } = __req("air.mjs");
@@ -13451,8 +13878,9 @@ function imageSettings(node, row, taken = {}, source) {
   } else if (own && !copied) send.aspect_ratio = isUnset(f.aspect) ? own : String(f.aspect);
   else if (!sp && !own && !mask && !isUnset(f.aspect) && isUnset(taken.aspect_ratio)) notSent.push({ field: "aspect", value: f.aspect });
 
-  const [field, key, listed] = shapes ? ["aspect", "aspect_ratio", shapes] : ["size", "size", sizes];
-  const match = f.matchSource === true && node.type !== "image" ? sourceShape(listed, send[key] ?? taken[key], source) : null;
+  const [field, key, listed] = shapes ? ["aspect", "aspect_ratio", shapes] : ["size", "size", sizes], follows = f.matchSource === true && node.type !== "image";
+  const match = follows ? sourceShape(listed, send[key] ?? taken[key], source) : null;
+  if (follows && !sp && !mask) notSent.push({ field: "matchSource", value: true });
   if (match?.value) {
     send[key] = match.value;
     notSent = notSent.filter((entry) => entry.field !== field);
@@ -13555,19 +13983,24 @@ function samplesOf(node, row) {
 
 /* ---- the warning ---- */
 
+/** Was this entry of notSent left out only because no list has the model? */
+const nothingSays = ({ used, filledIn, opens, when }) => used === undefined && !filledIn && !opens && !when;
+
 /** The warning for one entry of notSent. A `used` that is null is the model's own default, which the catalog does not name. */
-function notSentMessage({ field, value, used, copy, filledIn, opens }, model) {
+function notSentMessage(entry, model) {
+  const { field, value, used, copy, filledIn, opens, when } = entry;
   const shown = JSON.stringify(String(value).slice(0, 60));
   // A step has no field that sends a language against the list.
   const byHand = field === "language" ? ` To ask for it all the same, put {"language": ${JSON.stringify(value)}} into extraJson.` : "";
   if (filledIn) return `${field} ${shown} was not sent, because the editor used to fill it in by itself. ${model} detects the language.${byHand}`;
   if (opens) return `${field} ${shown} was not sent, because the next step opens only ${opens}. Remove its wire to get ${shown}.`;
-  if (used === undefined) return `${field} was not sent, because nothing says that ${model} takes it. Pass a model catalog that has this model with --catalog.${byHand}`;
+  if (when) return `${field} was not sent, because ${model} takes it only with ${Object.entries(when).map(([key, value]) => `${key} ${[value].flat().join(" or ")}`).join(" and ")}. Set that too, or clear ${field}.`;
+  if (nothingSays(entry)) return `${field} was not sent, because nothing says that ${model} takes it. Pass a model catalog that has this model with --catalog.${byHand}`;
   if (copy) return `${field} ${shown} in modelOpts gave way to ${JSON.stringify(String(used))}, the step's own value. Remove it there, or change the step.`;
   return `${field} ${shown} is not offered by ${model}, so ${used === null ? "its default" : JSON.stringify(String(used))} is used. Change or clear the setting.${byHand}`;
 }
 
-__x.clamp = clamp; __x.rangeOf = rangeOf; __x.isSame = isSame; __x.fromList = fromList; __x.choicesOf = choicesOf; __x.rangeValues = rangeValues; __x.chatSettings = chatSettings; __x.imageLists = imageLists; __x.shapeField = shapeField; __x.imageSettings = imageSettings; __x.videoSettings = videoSettings; __x.sampleRule = sampleRule; __x.samplesOf = samplesOf; __x.notSentMessage = notSentMessage;
+__x.clamp = clamp; __x.rangeOf = rangeOf; __x.isSame = isSame; __x.fromList = fromList; __x.choicesOf = choicesOf; __x.rangeValues = rangeValues; __x.chatSettings = chatSettings; __x.imageLists = imageLists; __x.shapeField = shapeField; __x.imageSettings = imageSettings; __x.videoSettings = videoSettings; __x.sampleRule = sampleRule; __x.samplesOf = samplesOf; __x.nothingSays = nothingSays; __x.notSentMessage = notSentMessage;
 });
 __def("image-fit.mjs", function (__x, __req) {
 /**
@@ -13948,6 +14381,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { ffmpeg, isFinal, openOutput, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
 const { MP4CAT } = __req("mp4cat.mjs");
+const { statedSeconds } = __req("sound-length.mjs");
 const { jsNumber } = __req("values.mjs");
 
 /** Most seconds a mix can last. */
@@ -13974,14 +14408,8 @@ function soundTrack(bytes) {
   catch { return null; }
 }
 
-/** How many seconds an MP4 says that its sound lasts. ffmpeg also decodes the silence that fills the last packet. */
-function statedLength(bytes) {
-  const track = soundTrack(bytes);
-  if (!track || track.edit?.complex) return Infinity;
-  const ticks = track.samples.reduce((sum, s) => sum + s.dur, 0);
-  const seconds = (Math.min(ticks, track.edit?.end ?? Infinity) - (track.edit?.start ?? 0)) / track.timescale;
-  return seconds > 0 ? seconds : Infinity;
-}
+/** The seconds of a file that are sound. ffmpeg also decodes the silence that fills the last packet. */
+const heardSeconds = (bytes) => statedSeconds(bytes, { onlySound: true }) ?? Infinity;
 
 /**
  * The first sound in a file as 32-bit samples: { channels, frames, read(first, count) }. One channel
@@ -14079,7 +14507,7 @@ async function mixSounds(sounds, sequence, { fetch, onProgress, signal } = {}) {
       const file = await writeInput(dir, `sound${i + 1}`, bytes, String(url?.url ?? url));
       let sound;
       try {
-        sound = await decode(file, { rate: MIX_RATE, seconds: Math.min(LONGEST_MIX + 1, statedLength(bytes)) }, opened, signal);
+        sound = await decode(file, { rate: MIX_RATE, seconds: Math.min(LONGEST_MIX + 1, heardSeconds(bytes)) }, opened, signal);
         if (!sound.frames) throw failed("the file is empty");
       } catch (e) { throw isFinal(e) ? e : failed("Couldn’t read one of the sounds. Use an MP3 or WAV file.", e); }
       const from = sequence ? frames : Math.round(start * MIX_RATE);
@@ -14111,7 +14539,7 @@ async function mixSoundtrack(video, audio, { seconds, loop, volumes }, dir, sign
       if (!silent(e)) throw failed("Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.", e);
     }
     const frames = Math.max(1, Math.round(seconds * VIDEO_RATE)), noSound = (cause) => failed("the audio input has no sound in it", cause);
-    const added = await decode(audio, { rate: VIDEO_RATE, seconds: Math.min(seconds, statedLength(await readOutput(audio))) }, opened, signal).catch((e) => {
+    const added = await decode(audio, { rate: VIDEO_RATE, seconds: Math.min(seconds, heardSeconds(await readOutput(audio))) }, opened, signal).catch((e) => {
       throw !isFinal(e) && silent(e) ? noSound(e) : e;
     });
     if (!added.frames) throw noSound();
@@ -15109,7 +15537,7 @@ const { throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { isNode } = __req("http.mjs");
 const { bytesToDataUrl, dataUrlBytes, downloadMedia, isDataUrl } = __req("media.mjs");
-const { statedSeconds } = __req("sound-files.mjs");
+const { firstLink } = __req("reply.mjs");
 
 /** The other model that takes a song apart gives a ZIP. */
 const SONG_SPLITTER = "demucs";
@@ -15133,7 +15561,7 @@ async function linkedSeconds(url, isVideo, message, { fetch, signal }) {
   if (!isNode()) seconds = await cleanVoiceMediaSeconds(url, isVideo);
   else try {
     const { bytes } = await downloadMedia(url, { fetch, signal, what: isVideo ? "the video" : "the song", noPage: true });
-    seconds = statedSeconds(bytes) || await soundSeconds(bytes, url, signal);
+    seconds = await soundSeconds(bytes, url, signal);
   } catch (e) { cause = e; }
   throwIfAborted(signal);
   if (!(seconds > 0)) throw refused(message, cause && { code: "download", url, cause });
@@ -15150,9 +15578,10 @@ async function splitSong(url, send, io) {
   const { url: first, files } = await send({ audio: url, duration: songSeconds(seconds) }).catch((e) => { throw cleanVoiceError(e); });
   const out = {};
   for (const part of SONG_PARTS) {
-    const link = (Array.isArray(files) ? files : []).find((file) => file?.stem === part)?.url;
-    if (link && typeof link === "string") out[part] = link;
+    const link = firstLink((Array.isArray(files) ? files : []).find((file) => file?.stem === part)?.url);
+    if (link) out[part] = link;
   }
+  if (!Object.keys(out).length && !first) throw new NanoodleError("completed but no audio url", { code: "empty-result" });
   return Object.keys(out).length ? out : { vocals: first }; // the job's own link is the voice
 }
 
@@ -15191,7 +15620,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { soundPorts } = __req("fitted-sound.mjs");
 const { linkedSeconds } = __req("linked-sound.mjs");
 const { dataUrlBytes, isDataUrl } = __req("media.mjs");
-const { statedSeconds } = __req("sound-files.mjs");
+const { statedSeconds } = __req("sound-length.mjs");
 const { isSoundJob, paramsOf, videoJobRow } = __req("video-jobs.mjs");
 
 /** Encoders round a length up a little. */
@@ -15205,10 +15634,10 @@ const lengthsIn = (text) => [...String(text || "").matchAll(/(?:up to|at most|\d
  * The limit in seconds that a catalog row states, or null. maximum_billable_duration is none for a plain avatar: a longer
  * sound runs and costs no more. A model that also makes plain clips refuses it.
  */
-function longestSound(type, row) {
+function longestSound(row) {
   if (!row?.capabilities?.audio_input) return null;
-  const listed = row.supported_parameters || {}, params = paramsOf(row), job = videoJobRow(type, row);
-  if (type === "lipsync" && job !== row && job.pricing.maximum_billable_duration > 0) return +job.pricing.maximum_billable_duration;
+  const listed = row.supported_parameters || {}, params = paramsOf(row), job = videoJobRow("lipsync", row);
+  if (job !== row && job.pricing.maximum_billable_duration > 0) return +job.pricing.maximum_billable_duration;
   for (const [key, value] of [row.pricing, listed].flatMap((list) => Object.entries(list || {}))) {
     if (/^max(?:imum)?_.*audio.*(?:seconds|duration)$/i.test(key) && +value > 0) return +value;
   }
@@ -15224,7 +15653,7 @@ function longestSound(type, row) {
  */
 function limited(n, inp, catalog) {
   const row = /^(?:tvideo|ivideo|vedit|lipsync)$/.test(n.type) ? catItem(catalog, "video", modelId(n)) : null;
-  const max = row && !(n.type === "vedit" && isSoundJob(modelOpts(n), { params: paramsOf(row) })) ? longestSound(n.type, row) : null;
+  const max = row && !(n.type === "vedit" && isSoundJob(modelOpts(n), { params: paramsOf(row) })) ? longestSound(row) : null;
   if (!max) return { sounds: [] };
   const ports = new Set([...(n.type === "lipsync" ? ["audio"] : []), ...soundPorts(n, inp, catalog)]);
   return { max, sounds: [...ports].filter((port) => /^audio2?$/.test(port) && inp[port]).map((port) => inp[port]) };
@@ -15244,8 +15673,7 @@ function checkHeldLength(n, media, catalog) {
 
 async function secondsOf(url, io) {
   if (!isDataUrl(url)) return linkedSeconds(url, false, "", io);
-  const { bytes } = dataUrlBytes(url);
-  return statedSeconds(bytes) || soundSeconds(bytes, url, io.signal);
+  return soundSeconds(dataUrlBytes(url).bytes, url, io.signal);
 }
 
 /** In the step: all of them. One that cannot be measured goes out, and the provider decides. */
@@ -15273,6 +15701,7 @@ const { throwIfAborted } = __req("deadline.mjs");
 const { apiMessage, fetchAtHome, patientOptions, SUBMIT_TIMEOUT_MS, withinLimit } = __req("http.mjs");
 const { isLocalLink, isLoopbackHost, isPrivateIPv4 } = __req("local-link.mjs");
 const { b64ImageMime, bytesToDataUrl, downloadMedia, isPageType, mediaTypeOf, sniffMime, soundFormat } = __req("media.mjs");
+const { firstLink, replyText } = __req("reply.mjs");
 const { wiredText } = __req("values.mjs");
 
 const ENDPOINT_DEF_URL = "http://127.0.0.1:8787/v1/chat/completions";
@@ -15517,7 +15946,7 @@ function endpointParseChat(j) {
   const msg = (j && j.choices && j.choices[0] && j.choices[0].message) || {};
   const txt = msg.content;
   if (txt == null) throw noResult("no text in response — return " + endpointShapeHint("chat"));
-  return { text: Array.isArray(txt) ? txt.map((p) => p?.text || "").join("") : wiredText(txt) };
+  return { text: replyText(txt) ?? wiredText(txt) };
 }
 
 /**
@@ -15536,7 +15965,7 @@ function endpointParseImage(j, base) {
   const items = Array.isArray(j?.data) ? j.data : [];
   const urls = items.map((d) => {
     if (d?.b64_json) return "data:" + b64ImageMime(d.b64_json) + ";base64," + d.b64_json;
-    return d?.url ? endpointLink(d.url, base) : null;
+    return firstLink(d?.url) ? endpointLink(d.url, base) : null;
   }).filter(Boolean);
   if (!urls.length) throw noResult("no image in response — return " + endpointShapeHint("image"));
   return { image: urls[0], images: urls };
@@ -15544,17 +15973,13 @@ function endpointParseImage(j, base) {
 
 function endpointParseVideo(j, base) {
   const out = (j && j.data && j.data.output) || (j && j.output) || {};
-  const url = (j && (j.url || j.videoUrl))
-    || (out.video && out.video.url)
-    || out.url
-    || (Array.isArray(out.video) ? (out.video[0] && out.video[0].url) : null)
-    || (j && j.data && j.data.url);
+  const url = firstLink(j?.url, j?.videoUrl, out.video?.url, out.url, Array.isArray(out.video) ? out.video[0]?.url : null, j?.data?.url);
   if (!url) throw noResult('no video url in response — return { "url" } or NanoGPT { output: { video: { url } } }');
   return { video: endpointLink(url, base) };
 }
 
 function endpointParseAudioJson(j, base) {
-  const url = (j && (j.url || j.audioUrl)) || (j && j.data && (j.data.url || j.data.audioUrl));
+  const url = firstLink(j?.url, j?.audioUrl, j?.data?.url, j?.data?.audioUrl);
   if (!url) throw noResult('no audio url in response — return { "url" } or a binary audio body');
   return { audio: endpointLink(url, base) };
 }
@@ -16630,6 +17055,46 @@ async function makeCraft(job, host) {
 const make = (job, host) => (job.type === "game" ? makeGame : makeCraft)(job, host);
 
 __x.pickedEffort = pickedEffort; __x.chatLimit = chatLimit; __x.make = make;
+});
+__def("motion-director.mjs", function (__x, __req) {
+/**
+ * Motion director: one chat request changes the plan of an Animate 2D step. What it asks, and how it reads the answer, is the
+ * website's own code (page-assets/motion/director.mjs). docs/SPEC-motion-diff.md describes it for the ports.
+ */
+const { NanoodleError } = __req("errors.mjs");
+const { checkDirection, directMotion } = __req("page-assets/motion/director.mjs");
+const { readPlan } = __req("page-assets/motion/plan.mjs");
+
+function refuse(check, code) {
+  try { check(); } catch (e) { throw new NanoodleError(e.message, { code }); }
+}
+
+const filled = (value) => String(value ?? "").trim() !== "";
+
+/** Throw for what the step is sure to refuse, before it or an earlier step is paid for. `known`: is the value of this field decided? */
+function checkDirector({ plan, prompt, model }, known) {
+  if (known("plan")) refuse(() => readPlan(plan), "invalid-setting");
+  if (known("prompt")) refuse(() => checkDirection(prompt ?? ""), filled(prompt) ? "invalid-input" : "missing-input");
+  if (known("model")) refuse(() => checkDirection(undefined, model ?? ""), filled(model) ? "invalid-setting" : "no-model");
+}
+
+/** The new plan as text. `chat(messages, model, options)` sends the one request, and `patchling()` loads what applies the answer. */
+async function runDirector({ plan, prompt, model }, { chat, patchling, signal }) {
+  let isPaid = false;
+  try {
+    return await directMotion({ plan, prompt, model, signal, patchling: await patchling(), chat: async (messages, id, { temperature }) => {
+      const answer = await chat(messages, id, { temperature });
+      isPaid = true;
+      return answer;
+    } });
+  } catch (e) {
+    signal?.throwIfAborted(); // Patchling has an error of its own for a stop
+    if (!isPaid) throw e;
+    throw new NanoodleError(e.message, { code: "empty-result", cause: e });
+  }
+}
+
+__x.checkDirector = checkDirector; __x.runDirector = runDirector;
 });
 __def("live.mjs", function (__x, __req) {
 /**
@@ -18315,7 +18780,7 @@ function compositeBackground(background) {
  * boards, before/after stacks. Source-over alpha compositing.
  */
 async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent", ...place } = {}, { fetch, signal } = {}) {
-  if (!urls || urls.length < 2) throw new NanoodleError("composite: wire at least two images", { code: "missing-input" });
+  if (!urls || urls.length < 2) throw new NanoodleError("Connect at least two pictures.", { code: "missing-input" });
   throwIfAborted(signal);
   const tooLarge = () => unreadable("composite: result would exceed the max image dimension");
   const breathe = breather(signal);
@@ -18362,6 +18827,7 @@ const { ffmpeg, ffprobe, fileSize, isFinal, openOutput, readOutput, seekTo, with
 const { isNode } = __req("http.mjs");
 const { INLINE_IMAGE_BUDGET } = __req("image-fit.mjs");
 const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
+const { parseWav, statedSeconds } = __req("sound-length.mjs");
 const { jsNumber } = __req("values.mjs");
 
 const DEFAULT_TRIM_SECONDS = 30;
@@ -18431,42 +18897,6 @@ function encodeWavMono(samples, sampleRate, channels = 1) {
   return wav.bytes;
 }
 
-/** Sample readers by "format/bits": 1 is integer PCM, 3 is floating point. */
-const SAMPLES = {
-  "1/8": { bytes: 1, read: (dv, at) => (dv.getUint8(at) - 128) / 128 },
-  "1/16": { bytes: 2, read: (dv, at) => dv.getInt16(at, true) / 0x8000 },
-  "1/32": { bytes: 4, read: (dv, at) => dv.getInt32(at, true) / 0x80000000 },
-  "3/32": { bytes: 4, read: (dv, at) => dv.getFloat32(at, true) },
-  "3/64": { bytes: 8, read: (dv, at) => dv.getFloat64(at, true) },
-};
-
-/**
- * Find the sound in a WAV → { sampleRate, channels, count, sample(i, c): sample i of channel c }, or null
- * when ffmpeg must read it. Samples are read when they are asked for, so a long file costs nothing extra.
- */
-function parseWav(u8) {
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  const id = (at) => String.fromCharCode(...u8.subarray(at, at + 4));
-  let sampleRate = 0, channels = 0, format = null;
-  for (let p = 12; p + 8 <= u8.length;) {
-    const size = dv.getUint32(p + 4, true), body = p + 8;
-    if (id(p) === "fmt ") {
-      if (size < 16 || body + 16 > u8.length) return null;
-      channels = dv.getUint16(body + 2, true);
-      sampleRate = dv.getUint32(body + 4, true);
-      format = SAMPLES[`${dv.getUint16(body, true)}/${dv.getUint16(body + 14, true)}`];
-    } else if (id(p) === "data") {
-      if (!format || !(sampleRate > 0) || !(channels > 0)) return null;
-      // A header may claim more than the file holds.
-      const width = format.bytes * channels;
-      const sample = (i, c) => format.read(dv, body + i * width + c * format.bytes);
-      return { sampleRate, channels, count: Math.floor(Math.min(size, u8.length - body) / width), sample };
-    }
-    p = body + size + (size & 1); // word-align
-  }
-  return null;
-}
-
 /**
  * Which part to take: { start, seconds }. A start before 0 is 0. Without a length above 0 it is
  * `fallback` seconds, or all the rest when that is null; `seconds` is then null while the clip's
@@ -18512,14 +18942,17 @@ async function cutWav({ sampleRate, channels, count, sample }, start, length, so
   return encodeWavMono(out, rate, width);
 }
 
-/** How long a file says it is, in seconds. NaN without ffprobe, and for one that does not say. */
-async function secondsOf(file, signal) {
+/**
+ * What ffprobe says about a file: { seconds, late: how long after the picture the sound begins }. Without ffprobe, and
+ * for a file that does not say, `seconds` is NaN and `late` is 0.
+ */
+async function probed(file, signal) {
   try {
-    const { format } = await ffprobe(["-show_entries", "format=duration"], file, { signal });
-    return parseFloat(format?.duration);
+    const { format, streams: [sound] } = await ffprobe(["-select_streams", "a:0", "-show_entries", "format=duration,start_time:stream=start_time"], file, { signal });
+    return { seconds: parseFloat(format?.duration), late: Math.max(0, parseFloat(sound?.start_time) - parseFloat(format?.start_time)) || 0 };
   } catch (e) {
     if (isFinal(e) && e.code !== "missing-tool") throw e;
-    return NaN;
+    return { seconds: NaN, late: 0 };
   }
 }
 
@@ -18535,10 +18968,11 @@ async function wavHead(file) {
 async function cutWithFfmpeg(bytes, url, start, length, sound, fallback, { signal, onReduced }) {
   return withTemp(async (dir) => {
     const file = await writeInput(dir, "sound", bytes, url);
-    const duration = await secondsOf(file, signal); // unknown: ffmpeg still cuts what there is
-    const { start: at, seconds } = slice(start, length, duration, fallback);
-    const out = file + ".out.wav", early = Math.min(at, RUN_UP);
-    const write = (quality, most = Infinity) => ffmpeg([...seekTo(at - early), "-i", file, "-ss", early.toFixed(6), ...(seconds == null ? [] : ["-t", String(seconds)]),
+    const probe = await probed(file, signal), whole = statedSeconds(bytes, { onlySound: true }) ?? probe.seconds; // unknown: ffmpeg still cuts what there is
+    const { start: at, seconds } = slice(start, length, whole, fallback);
+    // A place in the sound, which can begin later than the picture.
+    const out = file + ".out.wav", place = at + probe.late, early = Math.min(at, RUN_UP);
+    const write = (quality, most = Infinity) => ffmpeg([...seekTo(place - early), "-i", file, "-ss", early.toFixed(6), ...(seconds == null ? [] : ["-t", String(seconds)]),
       "-vn", ...quality, ...(most < Infinity ? ["-fs", String(most + WAV_HEADER_ROOM)] : []), "-c:a", "pcm_s16le", "-f", "wav", out], { signal, timeoutMs: CUT_MS });
     const mono = (rate, most) => write(["-ac", "1", "-ar", String(rate)], most);
     try {
@@ -18606,10 +19040,10 @@ const SPARE_SECONDS = 0.5;
 
 /** The length of a sound in seconds, NaN when nothing here can tell. */
 async function soundSeconds(bytes, url, signal) {
-  const wav = sniffMime(bytes) === "audio/wav" ? parseWav(bytes) : null;
-  if (wav) return wav.count / wav.sampleRate;
+  const stated = statedSeconds(bytes);
+  if (stated != null) return stated;
   if (!isNode()) return (await cleanVoiceMediaSeconds(url, false)) ?? NaN;
-  return withTemp(async (dir) => secondsOf(await writeInput(dir, "sound", bytes, url), signal));
+  return withTemp(async (dir) => (await probed(await writeInput(dir, "sound", bytes, url), signal)).seconds);
 }
 
 /** AAC in a bare stream starts almost like an MP3, but names no layer. */
@@ -18644,7 +19078,7 @@ async function sampleFile(url, { seconds, most, onCut, trim = isNode() ? trimAud
   return piece;
 }
 
-__x.SPEECH_RATE = SPEECH_RATE; __x.soundFor = soundFor; __x.soundCopies = soundCopies; __x.soundThatFits = soundThatFits; __x.emptyWav = emptyWav; __x.encodeWavMono = encodeWavMono; __x.parseWav = parseWav; __x.cutLength = cutLength; __x.cutWav = cutWav; __x.trimAudioToWav = trimAudioToWav; __x.extractAudioToWav = extractAudioToWav; __x.soundSeconds = soundSeconds; __x.cutInPage = cutInPage; __x.sampleFile = sampleFile;
+__x.SPEECH_RATE = SPEECH_RATE; __x.soundFor = soundFor; __x.soundCopies = soundCopies; __x.soundThatFits = soundThatFits; __x.emptyWav = emptyWav; __x.encodeWavMono = encodeWavMono; __x.cutLength = cutLength; __x.cutWav = cutWav; __x.trimAudioToWav = trimAudioToWav; __x.extractAudioToWav = extractAudioToWav; __x.soundSeconds = soundSeconds; __x.cutInPage = cutInPage; __x.sampleFile = sampleFile;
 });
 __def("video-overlay.mjs", function (__x, __req) {
 /**
@@ -18660,7 +19094,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { isFinal, withTemp, writeInput, writeList } = __req("ffmpeg.mjs");
 const { bytesToDataUrl, dataUrlBytes, mediaBytes } = __req("media.mjs");
 const { MP4CAT } = __req("mp4cat.mjs");
-const { statedSeconds } = __req("sound-files.mjs");
+const { statedSeconds } = __req("sound-length.mjs");
 const { jsNumber } = __req("values.mjs");
 const { endOf, isWebm, noClearReader, probeClip, readPictures, SLACK, SQUARE } = __req("video-ops.mjs");
 const { encodedSound, encodeFilm, keptColors, keptSound, LONGEST, TICKS, trimPlan, writeMp4 } = __req("video-trim.mjs");
@@ -19688,7 +20122,7 @@ const { TEMPERATURE_LOCKED_RE } = __req("model-rules.mjs");
 const { chatSettings, choicesOf, fromList, shapeField } = __req("model-settings.mjs");
 const { isAutomatic } = __req("source-shape.mjs");
 const { isUnset } = __req("unset.mjs");
-const { isOtherTalk, paramsOf, showWhenOK } = __req("video-jobs.mjs");
+const { isOtherTalk, paramsOf, showWhenOK, withNamedSwitch } = __req("video-jobs.mjs");
 const { videoEntry, videoLostMode, videoModeOK } = __req("video-reference.mjs");
 
 /**
@@ -19732,7 +20166,7 @@ function forPictures(type, fields, row, { savedRow, wired }) {
  */
 function forEntry(type, saved, entry, clips) {
   const opts = {};
-  for (const [key, value] of Object.entries(saved)) {
+  for (const [key, value] of Object.entries(clips ? withNamedSwitch(entry, saved) : saved)) {
     const d = Object.hasOwn(entry.params, key) ? entry.params[key] : null;
     if (!d || typeof d !== "object" || value == null || value === "" || (clips && isOtherTalk(entry, key, value))) continue;
     // Several of a list, such as the file types of a 3D model.
@@ -19762,6 +20196,7 @@ __def("wired-settings.mjs", function (__x, __req) {
  * was made to be slow, and no name in them is looked up in a plain object.
  */
 const { modelOpts } = __req("catalog.mjs");
+const { holdsFile } = __req("data-url.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { suitsStep } = __req("image-options.mjs");
 const { choicesOf } = __req("model-settings.mjs");
@@ -19774,6 +20209,13 @@ const unread = () => refusal("This model’s settings are not known, so the valu
 
 /* ---- what a text says ---- */
 
+/** Where the number ends that begins at `i`: digits, with one point or comma between them. A pattern for this runs out of stack in a long text. */
+function numberEnd(s, i) {
+  const isDigit = (at) => s[at] >= "0" && s[at] <= "9";
+  while (isDigit(i) || ((s[i] === "." || s[i] === ",") && isDigit(i + 1))) i++;
+  return i;
+}
+
 /**
  * The one number in a text: "8", "8 seconds", "about 8s", ".5". With `time`, minutes count too ("1:30", "2 min").
  * null when there is none, more than one, or one of something else: "3 shots" is no length. "30%" counts with `percent` only.
@@ -19781,12 +20223,11 @@ const unread = () => refusal("This model’s settings are not known, so the valu
 function numberIn(text, time, percent) {
   const s = text.toLowerCase(), clock = time && /^\s?(\d{1,2})(?::([0-5]\d)|\s?m(?:in[a-z]*)?\.?\s?(\d+)\s?s?(?:ec[a-z]*)?\.?)\s?$/.exec(s);
   if (clock) return clock[1] * 60 + +(clock[2] ?? clock[3]);
-  const [found, second] = s.matchAll(/\d+(?:[.,]\d+)*/g);
-  if (!found || second) return null;
-  const [digits] = found, rest = s.slice(found.index + digits.length);
+  const from = s.search(/\d/), to = numberEnd(s, from), digits = s.slice(from, to), rest = s.slice(to);
+  if (from < 0 || /\d/.test(rest)) return null;
   // What stands right before the digits. Three characters hold a point, a sign, and what is before those.
-  const before = s.slice(Math.max(0, found.index - 3), found.index), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
-  const size = +(head !== before ? `.${digits}` : /^\d{1,3}(?:,\d{3})+$/.test(digits) ? digits.replaceAll(",", "") : digits.replace(",", "."));
+  const before = s.slice(Math.max(0, from - 3), from), head = before.replace(/(^|[^\w.,])[.,]$/, "$1");
+  const size = +(head !== before ? `.${digits}` : /^\d{1,3},/.test(digits) && !/\.|,(?!\d{3}(?:,|$))/.test(digits) ? digits.replaceAll(",", "") : digits.replace(",", "."));
   const x = /(?:^|[^\w.])[-−–]$/.test(head) ? -size : size;
   if (!Number.isFinite(x)) return null;
   if (/^\s?%/.test(rest)) return percent ? x : null;
@@ -19989,6 +20430,7 @@ function fillWiredSettings(type, saved, texts, kit) {
       if (other && (!own || !fromSource || other.match != null)) [d, step] = [other, own ? choiceFor(text, own) : null];
     }
     if (!d || d.locked) continue;
+    if (holdsFile(raw)) throw misfit(d, raw); // a file is no text, but its base64 can hold a number or a shape by chance
     if (d.match != null && fromSource) {
       fields.matchSource = true;
       if (d.match) fields[d.port] = d.match;
@@ -20026,21 +20468,15 @@ __def("sound-files.mjs", function (__x, __req) {
  * Sound files as they are on disk: the samples of a WAV and the frames of an MP3, and several files as one, without
  * another round of compression where they are alike.
  */
-const { emptyWav, parseWav, soundCopies, SPEECH_RATE } = __req("audio-ops.mjs");
+const { emptyWav, soundCopies, SPEECH_RATE } = __req("audio-ops.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
 const { ffmpeg, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { isNode } = __req("http.mjs");
 const { INLINE_IMAGE_BUDGET } = __req("image-fit.mjs");
-const { dataUrlBytes, isDataUrl, sniffMime } = __req("media.mjs");
-const { MP4CAT } = __req("mp4cat.mjs");
+const { dataUrlBytes, isDataUrl } = __req("media.mjs");
+const { mp3Frame, openMp3, statedSeconds, tagPlace } = __req("sound-length.mjs");
 
 const JOIN_RATE = 48000;
-const MP3_KBPS = [
-  [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
-  [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-];
-/** How far to look for the first frame, and past something that is none. */
-const MP3_SEARCH = 65536;
 
 const textAt = (u8, at, length = 4) => String.fromCharCode(...u8.subarray(at, at + length));
 const total = (chunks) => chunks.reduce((sum, chunk) => sum + chunk.length, 0);
@@ -20052,85 +20488,10 @@ function joined(chunks) {
   return out;
 }
 
-/** What an MP3 frame says about itself, or null when none begins here. `first`: MPEG 1, whose frames are twice as long. */
-function mp3Frame(u8, at) {
-  if (at + 4 > u8.length || u8[at] !== 0xff || (u8[at + 1] & 0xe6) !== 0xe2) return null; // the marker of an MPEG frame, Layer III
-  const version = (u8[at + 1] >> 3) & 3, first = version === 3;
-  const kbps = MP3_KBPS[first ? 0 : 1][u8[at + 2] >> 4], hz = [44100, 48000, 32000][(u8[at + 2] >> 2) & 3];
-  if (version === 1 || !kbps || !hz) return null;
-  const rate = first ? hz : version === 2 ? hz / 2 : hz / 4, samples = first ? 1152 : 576;
-  return { rate, samples, first, mono: u8[at + 3] >> 6 === 3, size: Math.floor((samples / 8) * kbps * 1000 / rate) + ((u8[at + 2] >> 1) & 1) };
-}
-
-/** Where the frame that describes a file has its mark. */
-const tagPlace = ({ first, mono }) => 4 + (first ? (mono ? 17 : 32) : mono ? 9 : 17);
-
-/** The samples that an encoder put around the sound, as the frame that describes the file has them behind its own fields. */
-function mp3Silence(u8, mark) {
-  const flags = u8[mark + 7], own = mark + 8 + (flags & 1 ? 4 : 0) + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0) + (flags & 8 ? 4 : 0);
-  if (!/^L[Aa]/.test(textAt(u8, own))) return 0; // LAME, or Lavf and Lavc of ffmpeg
-  const [a, b, c] = u8.subarray(own + 21, own + 24);
-  return ((a << 4) | (b >> 4)) + (((b & 15) << 8) | c);
-}
-
-/** The frames of an MP3: { rate, samples (in each), silence (samples around the sound), first, mono, frames }, or null. A first frame that only describes the file is left out. */
+/** An MP3 as openMp3 gives it, with the bytes of each of its frames, or null. */
 function mp3Frames(u8) {
-  let at = textAt(u8, 0, 3) === "ID3" ? 10 + ((u8[6] << 21) | (u8[7] << 14) | (u8[8] << 7) | u8[9]) + (u8[5] & 16 ? 10 : 0) : 0;
-  const same = (a, b) => a && b && a.rate === b.rate && a.first === b.first, end = Math.min(u8.length, at + MP3_SEARCH);
-  let head = null;
-  for (; at < end && !head; at += head ? 0 : 1) {
-    const found = mp3Frame(u8, at);
-    if (found && same(found, mp3Frame(u8, at + found.size))) head = found;
-  }
-  if (!head) return null;
-  const mark = at + tagPlace(head), isTagged = /^(?:Xing|Info)$/.test(textAt(u8, mark)), silence = isTagged ? mp3Silence(u8, mark) : 0;
-  if (isTagged || textAt(u8, at + 36) === "VBRI") at += head.size;
-  const frames = [];
-  for (let lost = 0; at < u8.length && lost < MP3_SEARCH;) {
-    const frame = mp3Frame(u8, at);
-    if (!same(head, frame) || at + frame.size > u8.length) { at++; lost++; continue; }
-    frames.push(u8.subarray(at, at += frame.size));
-    lost = 0;
-  }
-  const { rate, samples, first, mono } = head;
-  return frames.length ? { rate, samples, silence, first, mono, frames } : null;
-}
-
-/** How long a track of an MP4 plays. Its edit list leaves out what the encoder put in front of the sound. */
-function playedSeconds({ samples, timescale, edit }) {
-  const all = samples.reduce((sum, { dur }) => sum + dur, 0), { start = 0, end = all } = edit ?? {};
-  return (Math.min(all, end) - start) / timescale;
-}
-
-/** How long an OGG file with Opus or Vorbis plays: its last page counts the samples. */
-function oggSeconds(u8) {
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), at = 27 + u8[26]; // the first packet, behind the header of its page
-  const isOpus = textAt(u8, at, 8) === "OpusHead";
-  if (at + 19 > u8.length || (!isOpus && textAt(u8, at + 1, 6) !== "vorbis")) return null;
-  let last = u8.length - 27;
-  while (last > 0 && textAt(u8, last) !== "OggS") last--;
-  const samples = Number(dv.getBigInt64(last + 6, true)) - (isOpus ? dv.getUint16(at + 10, true) : 0);
-  return samples > 0 ? samples / (isOpus ? 48000 : dv.getUint32(at + 12, true)) || null : null;
-}
-
-/** How long a WAV, an MP3, an MP4, a FLAC or an OGG plays, as its own bytes say. null when they do not, and for any other file. */
-function statedSeconds(u8) {
-  const kind = sniffMime(u8);
-  if (kind === "audio/wav") {
-    const wav = parseWav(u8);
-    return wav && wav.count / wav.sampleRate;
-  }
-  if (MP4CAT.isMp4(u8)) {
-    try { return Math.max(...MP4CAT.parseMp4(u8).tracks.map(playedSeconds)); }
-    catch { return null; }
-  }
-  if (kind === "audio/flac" && u8.length >= 26) {
-    const dv = new DataView(u8.buffer, u8.byteOffset, 26), rate = dv.getUint32(18) >>> 12;
-    return rate ? ((dv.getUint8(21) & 15) * 2 ** 32 + dv.getUint32(22)) / rate || null : null;
-  }
-  if (textAt(u8, 0) === "OggS") return oggSeconds(u8);
-  const mp3 = mp3Frames(u8);
-  return mp3 && Math.max(1, mp3.frames.length * mp3.samples - mp3.silence) / mp3.rate;
+  const mp3 = openMp3(u8), frames = mp3 ? Array.from(mp3.frames(), ([from, to]) => u8.subarray(from, to)) : [];
+  return frames.length ? { ...mp3, frames } : null;
 }
 
 /** The longest sound that fits into a request at all. */
@@ -20246,7 +20607,228 @@ async function joinSounds(files, { signal } = {}) {
   }
 }
 
-__x.mp3Frames = mp3Frames; __x.statedSeconds = statedSeconds; __x.LONGEST_SOUND = LONGEST_SOUND; __x.fitsAlone = fitsAlone; __x.leastSound = leastSound; __x.joinSounds = joinSounds;
+__x.mp3Frames = mp3Frames; __x.LONGEST_SOUND = LONGEST_SOUND; __x.fitsAlone = fitsAlone; __x.leastSound = leastSound; __x.joinSounds = joinSounds;
+});
+__def("sound-length.mjs", function (__x, __req) {
+/**
+ * How long a sound file plays, by its own bytes: without what an encoder put in front of it and behind it, which
+ * ffprobe counts and a player does not play. The files come from anybody, so nothing here makes a list of their parts.
+ */
+const { sniffMime } = __req("media.mjs");
+const { MP4CAT } = __req("mp4cat.mjs");
+
+const MP3_KBPS = [
+  [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+  [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+];
+const AAC_HZ = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+/** How far to look for the first frame of an MP3, and past something that is none. */
+const MP3_SEARCH = 65536;
+/** The most bytes that a page of an OGG file has. */
+const OGG_PAGE = 27 + 255 + 255 * 255;
+
+const textAt = (u8, at, length = 4) => String.fromCharCode(...u8.subarray(at, at + length));
+/** Four letters as the number that a DataView reads. */
+const name = (letters) => [...letters].reduce((sum, letter) => sum * 256 + letter.charCodeAt(0), 0);
+const FMT = name("fmt "), DATA = name("data"), OGGS = name("OggS");
+const viewOf = (u8) => new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+
+/** Sample readers by "format/bits": 1 is integer PCM, 3 is floating point. */
+const SAMPLES = {
+  "1/8": { bytes: 1, read: (dv, at) => (dv.getUint8(at) - 128) / 128 },
+  "1/16": { bytes: 2, read: (dv, at) => dv.getInt16(at, true) / 0x8000 },
+  "1/32": { bytes: 4, read: (dv, at) => dv.getInt32(at, true) / 0x80000000 },
+  "3/32": { bytes: 4, read: (dv, at) => dv.getFloat32(at, true) },
+  "3/64": { bytes: 8, read: (dv, at) => dv.getFloat64(at, true) },
+};
+
+/**
+ * Find the sound in a WAV → { sampleRate, channels, count, sample(i, c): sample i of channel c }, or null
+ * when ffmpeg must read it. Samples are read when they are asked for, so a long file costs nothing extra.
+ */
+function parseWav(u8) {
+  const dv = viewOf(u8);
+  let sampleRate = 0, channels = 0, format = null;
+  for (let p = 12; p + 8 <= u8.length;) {
+    const id = dv.getUint32(p), size = dv.getUint32(p + 4, true), body = p + 8;
+    if (id === FMT) {
+      if (size < 16 || body + 16 > u8.length) return null;
+      channels = dv.getUint16(body + 2, true);
+      sampleRate = dv.getUint32(body + 4, true);
+      format = SAMPLES[`${dv.getUint16(body, true)}/${dv.getUint16(body + 14, true)}`];
+    } else if (id === DATA) {
+      if (!format || !(sampleRate > 0) || !(channels > 0)) return null;
+      // A header may claim more than the file holds, and one that was streamed says 0.
+      const width = format.bytes * channels;
+      const sample = (i, c) => format.read(dv, body + i * width + c * format.bytes);
+      return { sampleRate, channels, count: Math.floor(Math.min(size || Infinity, u8.length - body) / width), sample };
+    }
+    p = body + size + (size & 1); // word-align
+  }
+  return null;
+}
+
+/** What an MP3 frame says about itself, or null when none begins here. `first`: MPEG 1, whose frames are twice as long. */
+function mp3Frame(u8, at) {
+  if (at + 4 > u8.length || u8[at] !== 0xff || (u8[at + 1] & 0xe6) !== 0xe2) return null; // the marker of an MPEG frame, Layer III
+  const version = (u8[at + 1] >> 3) & 3, first = version === 3;
+  const kbps = MP3_KBPS[first ? 0 : 1][u8[at + 2] >> 4], hz = [44100, 48000, 32000][(u8[at + 2] >> 2) & 3];
+  if (version === 1 || !kbps || !hz) return null;
+  const rate = first ? hz : version === 2 ? hz / 2 : hz / 4, samples = first ? 1152 : 576;
+  return { rate, samples, first, mono: u8[at + 3] >> 6 === 3, size: Math.floor((samples / 8) * kbps * 1000 / rate) + ((u8[at + 2] >> 1) & 1) };
+}
+
+/** Where the frame that describes a file has its mark. */
+const tagPlace = ({ first, mono }) => 4 + (first ? (mono ? 17 : 32) : mono ? 9 : 17);
+
+/** The samples that an encoder put around the sound, as the frame that describes the file has them behind its own fields. */
+function mp3Silence(u8, mark) {
+  const flags = u8[mark + 7], own = mark + 8 + (flags & 1 ? 4 : 0) + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0) + (flags & 8 ? 4 : 0);
+  if (!/^(?:LAME|Lav[cf])$/.test(textAt(u8, own))) return 0;
+  const [a, b, c] = u8.subarray(own + 21, own + 24);
+  return ((a << 4) | (b >> 4)) + (((b & 15) << 8) | c);
+}
+
+/** Where the sound begins behind a tag with the title and the pictures. */
+const behindTag = (u8) => (textAt(u8, 0, 3) === "ID3" ? 10 + ((u8[6] << 21) | (u8[7] << 14) | (u8[8] << 7) | u8[9]) + (u8[5] & 16 ? 10 : 0) : 0);
+
+/**
+ * An MP3: { rate, samples (in each frame), silence (samples around the sound), first, mono, frames() }, or null. A first
+ * frame that only describes the file is left out. frames() gives [from, to] of one after another.
+ */
+function openMp3(u8) {
+  let at = behindTag(u8);
+  const same = (a, b) => a && b && a.rate === b.rate && a.first === b.first, end = Math.min(u8.length, at + MP3_SEARCH);
+  let head = null;
+  for (; at < end && !head; at += head ? 0 : 1) {
+    const found = mp3Frame(u8, at);
+    if (found && same(found, mp3Frame(u8, at + found.size))) head = found;
+  }
+  if (!head) return null;
+  const mark = at + tagPlace(head), isTagged = /^(?:Xing|Info)$/.test(textAt(u8, mark)), silence = isTagged ? mp3Silence(u8, mark) : 0;
+  if (isTagged || textAt(u8, at + 36) === "VBRI") at += head.size;
+  const { rate, samples, first, mono } = head;
+  return {
+    rate, samples, silence, first, mono,
+    * frames() {
+      for (let from = at, lost = 0; from < u8.length && lost < MP3_SEARCH;) {
+        const frame = mp3Frame(u8, from);
+        if (!same(head, frame) || from + frame.size > u8.length) { from++; lost++; continue; }
+        yield [from, from += frame.size];
+        lost = 0;
+      }
+    },
+  };
+}
+
+/** null for a file with something long behind the last frame, which can hold more sound. */
+function mp3Seconds(u8) {
+  const mp3 = openMp3(u8);
+  let count = 0, end = 0;
+  if (mp3) for (const [, to] of mp3.frames()) { count++; end = to; }
+  return end && u8.length - end < MP3_SEARCH ? Math.max(1, count * mp3.samples - mp3.silence) / mp3.rate : null;
+}
+
+/** AAC in a bare stream: each of its frames says how many samples it has. null when something else is among them. */
+function aacSeconds(u8) {
+  let at = behindTag(u8), blocks = 0;
+  const hz = AAC_HZ[(u8[at + 2] >> 2) & 15];
+  while (at + 7 <= u8.length) {
+    const size = ((u8[at + 3] & 3) << 11) | (u8[at + 4] << 3) | (u8[at + 5] >> 5);
+    if (u8[at] !== 0xff || (u8[at + 1] & 0xf6) !== 0xf0 || AAC_HZ[(u8[at + 2] >> 2) & 15] !== hz || size < 7) return null;
+    if ((at += size) <= u8.length) blocks += (u8[at - size + 6] & 3) + 1;
+  }
+  return blocks * 1024 / hz || null;
+}
+
+/** The boxes in a part of an MP4. */
+function* boxes(dv, { body: at, end }) {
+  while (at + 8 <= end) {
+    const long = dv.getUint32(at) === 1, body = at + (long ? 16 : 8), size = long ? Number(dv.getBigUint64(at + 8)) : dv.getUint32(at) || end - at;
+    if (size < body - at || at + size > end) return;
+    yield { type: dv.getUint32(at + 4), body, end: at + size };
+    at += size;
+  }
+}
+
+function boxIn(dv, parent, ...path) {
+  for (const letters of path) {
+    const type = name(letters);
+    let found;
+    for (const box of boxes(dv, parent)) if (box.type === type) { found = box; break; }
+    if (!found) return undefined;
+    parent = found;
+  }
+  return parent;
+}
+
+/** How long a track plays. Its edit list leaves out what the encoder put in front of the sound and behind it. */
+function trackSeconds(dv, trak, movie) {
+  const media = boxIn(dv, trak, "mdia"), head = boxIn(dv, media, "mdhd"), times = boxIn(dv, media, "minf", "stbl", "stts");
+  const scale = dv.getUint32(head.body + (dv.getUint8(head.body) === 1 ? 20 : 12)), last = Math.min(times.end - 8, times.body + dv.getUint32(times.body + 4) * 8);
+  let all = 0;
+  for (let at = times.body + 8; at <= last; at += 8) all += dv.getUint32(at) * dv.getUint32(at + 4);
+  const { start = 0, end = all } = MP4CAT.readEdit(dv, boxIn(dv, trak, "edts", "elst"), movie, scale) ?? {};
+  return (Math.min(all, end) - start) / scale;
+}
+
+function mp4Seconds(u8, onlySound) {
+  const dv = viewOf(u8);
+  let movie = null, longest = 0;
+  for (const box of boxes(dv, { body: 0, end: u8.length })) {
+    if (box.type === name("moof")) return null; // its times stand in many places
+    if (box.type === name("moov")) movie ??= box;
+  }
+  const clock = boxIn(dv, movie, "mvhd");
+  for (const trak of boxes(dv, movie)) {
+    if (trak.type !== name("trak")) continue;
+    const kind = boxIn(dv, trak, "mdia", "hdlr"), isSound = kind && dv.getUint32(kind.body + 8) === name("soun");
+    if (!kind || (onlySound && !isSound)) continue;
+    longest = Math.max(longest, trackSeconds(dv, trak, clock));
+    if (onlySound) break;
+  }
+  return longest || null;
+}
+
+/** How long an OGG file with Opus or Vorbis plays: its last page counts the samples. */
+function oggSeconds(u8) {
+  const dv = viewOf(u8), at = 27 + u8[26]; // the first packet, behind the header of its page
+  const isOpus = textAt(u8, at, 8) === "OpusHead";
+  if (at + 19 > u8.length || (!isOpus && textAt(u8, at + 1, 6) !== "vorbis")) return null;
+  let last = u8.length - 27;
+  for (const first = Math.max(0, u8.length - OGG_PAGE); dv.getUint32(last) !== OGGS || dv.getUint8(last + 4);) if (--last < first) return null;
+  const samples = Number(dv.getBigInt64(last + 6, true)) - (isOpus ? dv.getUint16(at + 10, true) : 0);
+  return samples > 0 ? samples / (isOpus ? 48000 : dv.getUint32(at + 12, true)) || null : null;
+}
+
+function flacSeconds(u8) {
+  if (u8.length < 26) return null;
+  const dv = viewOf(u8), rate = dv.getUint32(18) >>> 12;
+  return rate ? ((dv.getUint8(21) & 15) * 2 ** 32 + dv.getUint32(22)) / rate || null : null;
+}
+
+/**
+ * How long a WAV, an MP3, an MP4, a FLAC, an OGG or a bare AAC plays, as its own bytes say. null when they do not, and for
+ * any other file. An MP4 plays as long as its longest track; `onlySound`: its first sound, however long the picture is.
+ */
+function statedSeconds(u8, { onlySound = false } = {}) {
+  const seconds = countedSeconds(u8, onlySound);
+  return Number.isFinite(seconds) ? seconds : null; // a broken file can name a rate of 0
+}
+
+function countedSeconds(u8, onlySound) {
+  const kind = sniffMime(u8);
+  try {
+    if (MP4CAT.isMp4(u8)) return mp4Seconds(u8, onlySound);
+    if (kind === "audio/flac") return flacSeconds(u8);
+    if (kind === "audio/ogg") return oggSeconds(u8);
+    if (kind === "audio/mpeg" || kind === "application/octet-stream") return mp3Seconds(u8) ?? aacSeconds(u8); // a few other bytes can come first
+    const wav = kind === "audio/wav" ? parseWav(u8) : null;
+    return wav && wav.count / wav.sampleRate;
+  } catch { return null; } // it ends in the middle of what it says
+}
+
+__x.parseWav = parseWav; __x.mp3Frame = mp3Frame; __x.tagPlace = tagPlace; __x.openMp3 = openMp3; __x.statedSeconds = statedSeconds;
 });
 __def("sprite-projection.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -20575,15 +21157,58 @@ function checkPortCap(wired, { cap, model, nameOf, kind }) {
 
 __x.checkNeeds = checkNeeds; __x.checkPortCap = checkPortCap;
 });
+__def("motion.mjs", function (__x, __req) {
+/**
+ * What a Particle backdrop or Animate 2D step refuses, in the website's words. Its own modules, which draw the film later
+ * (motion-film.mjs), read the settings here too.
+ */
+const { NanoodleError } = __req("errors.mjs");
+const { particlePreview } = __req("page-assets/motion/card.mjs");
+const { readParticles } = __req("page-assets/motion/particles.mjs");
+const { readLayout, readPlan } = __req("page-assets/motion/plan.mjs");
+
+/**
+ * Throw when the film of a step can't be made, as far as that is known.
+ * @param {"particles"|"animate2d"} type
+ * @param {object} fields as they were saved or brought by a wire
+ * @param {{ known: (field: string) => boolean, has: (port: string) => boolean, sources: (port: string) => { node: string, port: string, type: string }[] }} given
+ *   known: whether the value is known by now. sources: the outputs that are wired to a port, and the types of their steps
+ */
+function checkMotion(type, fields, given) {
+  try { check(type, fields, given); }
+  catch ({ message }) { throw new NanoodleError(message, { code: message.startsWith("Connect ") ? "missing-input" : "invalid-setting" }); }
+}
+
+function check(type, fields, { known, has, sources }) {
+  const { plan, path, layout, clip, aspect, duration, backdrop, color, ...f } = Object.fromEntries(Object.entries(fields).filter(([field]) => known(field)));
+  const isAlone = type === "particles";
+  // As long as a plan or an effect can still bring particles, their other settings have to be right.
+  const planned = isAlone || !known("plan") ? "fireflies" : readPlan(typeof plan === "string" ? plan.trim() || path : plan ?? path).effect;
+  readParticles(f, known("effect") ? undefined : "fireflies", isAlone, planned);
+  particlePreview({ aspect, duration, backdrop, color }, "fireflies"); // it reads the shape, the length and the background first
+  if (isAlone) return;
+
+  const drawn = (port) => sources("image").find((source) => source.type === "draw2d" && source.port === port), still = drawn("image");
+  if (still && sources("layout").some(({ node }) => node === still.node)) {
+    throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
+  }
+  if (!known("layout") || readLayout(layout, clip)) {
+    if (!has("image")) throw new Error("Connect a sprite sheet with its layout.");
+  } else if (drawn("sheet")) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+}
+
+__x.checkMotion = checkMotion;
+});
 __def("open-options.mjs", function (__x, __req) {
 /**
- * Options of a model whose text an earlier step still has to write, on wires into modelOpts.<key>. What a step needs can
- * depend on them. So such a step is refused only when it would fail with the saved value and with every choice there is.
- * Its real texts are checked when its turn comes.
+ * Options of a model whose text an earlier step still has to write, on wires into modelOpts.<key> or modelOpts. What a step
+ * needs can depend on them. So such a step is refused only when it would fail with the saved value and with every choice
+ * there is. Its real texts are checked when its turn comes.
  */
 const { modelOpts } = __req("catalog.mjs");
 const { settingKit } = __req("setting-kit.mjs");
 const { optionKey } = __req("setting-ports.mjs");
+const { optionValues } = __req("video-jobs.mjs");
 const { fillWiredSettings, optionChoices } = __req("wired-settings.mjs");
 
 /** More combinations than this are left to the turn of the step. */
@@ -20603,15 +21228,30 @@ function checkEachOption(node, pending, catalog, check) {
     tries = tries.flatMap((texts) => [texts, ...choices.map((text) => new Map(texts).set(port, text))]);
     if (tries.length > MOST_TRIES) return;
   }
+  passesOnce(tries, (texts) => check(modelOpts({ fields: fillWiredSettings(node.type, node.fields, texts, kit) })));
+}
+
+/** The same for a video model when all of its options are still to come. `entry`: see videoEntry. */
+function checkEachJob({ params = {} }, check) {
+  const deciding = new Set(["generation_mode", "mode", "people", "task", ...Object.values(params).flatMap((d) => Object.keys(d?.showWhen ?? {}))]);
+  let tries = [{}];
+  for (const key of deciding) {
+    const values = /^(?:switch|boolean)$/.test(params[key]?.type) ? [true, false] : optionValues(params[key]);
+    tries = tries.flatMap((opts) => [opts, ...values.map((value) => ({ ...opts, [key]: value }))]);
+    if (tries.length > MOST_TRIES) return;
+  }
+  passesOnce(tries, check);
+}
+
+function passesOnce(tries, check) {
   let first = null;
-  for (const texts of tries) {
-    try { return check(modelOpts({ fields: fillWiredSettings(node.type, node.fields, texts, kit) })); }
-    catch (e) { first ??= e; }
+  for (const one of tries) {
+    try { return check(one); } catch (e) { first ??= e; }
   }
   throw first;
 }
 
-__x.checkEachOption = checkEachOption;
+__x.checkEachOption = checkEachOption; __x.checkEachJob = checkEachJob;
 });
 __def("render3d-plan.mjs", function (__x, __req) {
 /**
@@ -20705,12 +21345,13 @@ __def("shot-list.mjs", function (__x, __req) {
  * shots that say how long they are make a clip as long as all of them together.
  */
 const { NanoodleError } = __req("errors.mjs");
+const { safeJson } = __req("json-depth.mjs");
 const { optionValues } = __req("video-jobs.mjs");
 
 /** The list in a JSON text, or null. An LLM may fence its answer. */
 function jsonList(text) {
   let list = null;
-  try { list = JSON.parse(String(text).trim().replace(/^```\w*|```$/g, "").trim()); } catch { /* not JSON */ }
+  try { list = safeJson(String(text).trim().replace(/^```\w*|```$/g, "").trim()); } catch { /* not JSON */ }
   return Array.isArray(list) && list.length ? list : null;
 }
 
@@ -22001,8 +22642,8 @@ async function decodePngPixels(bytes, { maxDim, allowSpriteStrip, firstAnimation
       at += chunk.length;
     }
   }
-  const raw = await inflate(compressed, expected);
-  check(raw.length === expected, "unexpected decompressed length");
+  const raw = await inflate(compressed, expected).catch(() => null);
+  check(raw?.length === expected, "damaged image data");
   const rgba = new Uint8ClampedArray(w * h * 4);
   const max = (1 << depth) - 1;
   // Like browsers, keep the high byte of 16 bits.
@@ -22856,6 +23497,209 @@ function unpackGlb(bytes) {
 
 __x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGlb = unpackGlb;
 });
+__def("page-assets/motion/director.mjs", function (__x, __req) {
+const { readPlan } = __req("page-assets/motion/plan.mjs");
+
+const motionFile = "motion.json";
+const motionBrief = `Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.
+
+path is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.
+x and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.
+travel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.
+effect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.
+For custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].`;
+
+// Check the envelope before applying. A deleted extra file would be absent
+// from the returned map. Only allow one file header followed by hunk rows.
+function motionPatch(diff) {
+  const lines = diff.trim().split(/\r?\n/);
+  if (lines[0] === "diff --git a/motion.json b/motion.json") lines.shift();
+  if (/^index [a-f0-9]+\.\.[a-f0-9]+(?: [0-7]+)?$/i.test(lines[0])) lines.shift();
+  if (!/^--- (?:a\/)?motion\.json$/.test(lines.shift()) || !/^\+\+\+ (?:b\/)?motion\.json$/.test(lines.shift()) ||
+      !lines[0]?.startsWith("@@") || lines.some(line => !/^(?:@@|[+-](?![+-])| |$|\\ No newline at end of file$)/.test(line))) {
+    throw new Error("Motion director needs a diff for motion.json alone.");
+  }
+}
+
+// A malformed graph or a passthrough text step must never send an inline file as a prompt.
+function checkDirection(prompt, model) {
+  if (prompt !== undefined && (typeof prompt !== "string" || !prompt.trim())) throw new Error("Describe how the subject should move.");
+  if (model !== undefined && (typeof model !== "string" || !model.trim())) throw new Error("Choose a chat model for Motion director.");
+  // Join can concatenate a file directly to a word, with no intervening space.
+  if ([prompt, model].some((v) => typeof v === "string" && /data:[^:,\s]*,|blob:/i.test(v)))
+    throw new Error("Motion director takes text. Connect the picture to Animate 2D.");
+}
+
+/** One chat request through the host's normal billing and cancellation path.
+ * Patchling applies the reply in memory. It never calls a repair model. */
+async function directMotion({ prompt, plan, model, chat, patchling, signal } = {}) {
+  signal?.throwIfAborted();
+  checkDirection(prompt ?? "", model ?? "");
+  if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
+    throw new Error("Could not load Motion director. Reopen the app and try again.");
+  const original = readPlan(plan), before = JSON.stringify(original, null, 2);
+  const files = { [motionFile]: before };
+  const options = { model: model.trim(), apiKey: "host", signal };
+  let called = false;
+  const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
+    ...options, prepend: motionBrief, temperature: 0,
+    callLlm: async ({ messages }) => {
+      signal?.throwIfAborted();
+      if (called) throw new Error("Motion director can make only one request.");
+      called = true;
+      let content = await chat(messages, options.model, { temperature: 0, signal });
+      if (typeof content !== "string" || content.length > 16384)
+        throw new Error("Motion director needs a text reply of at most 16,384 characters. Try a smaller change.");
+      // Some chat providers omit Markdown fences around a complete diff.
+      if (/^(diff --git |--- )/.test(content.trimStart()) && !content.includes("```"))
+        content = "```diff\n" + content.trim() + "\n```";
+      return { choices: [{ message: { content } }] };
+    },
+  });
+  signal?.throwIfAborted();
+  if (!diff.trim()) throw new Error("Motion director returned no diff. Ask for a specific change.");
+  motionPatch(diff);
+  let result;
+  try {
+    result = await patchling.smartapply(diff, files, {
+      ...options, anchoredContext: true,
+      callLlmForApply: async () => { throw new Error("The diff does not fit."); },
+    });
+  } catch {
+    signal?.throwIfAborted();
+    throw new Error("Motion director could not apply this edit. Try a smaller change.");
+  }
+  signal?.throwIfAborted();
+  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, motionFile))
+    throw new Error("Motion director must edit motion.json alone.");
+  let changed;
+  try { changed = JSON.parse(result[motionFile]); }
+  catch { throw new Error("Motion director returned invalid JSON. Try a smaller change."); }
+  // readPlan fills missing fields on manual inputs. A patch must never lose
+  // an existing setting by silently replacing it with the default.
+  if (!changed || Object.keys(original).some(k => !Object.hasOwn(changed, k)))
+    throw new Error("Motion director removed a setting. Try a smaller change.");
+  const after = JSON.stringify(readPlan(changed), null, 2);
+  // JSON.parse silently picks the last value of a repeated setting. In a
+  // validated plan only the top-level key delimiters can contain a colon.
+  if (result[motionFile].match(/:/g)?.length !== Object.keys(changed).length)
+    throw new Error("Motion director repeated a setting. Try a smaller change.");
+  if (after === before) throw new Error("The motion plan did not change. Ask for a specific change.");
+  return after;
+}
+
+__x.checkDirection = checkDirection; __x.directMotion = directMotion;
+});
+__def("page-assets/motion/plan.mjs", function (__x, __req) {
+// The director and the renderer use the same small data format. Nothing from a plan runs as code.
+const { particleScenes } = __req("page-assets/motion/particles.mjs");
+
+const defaults = { path: "drift", x: 50, y: 50, size: 42, travel: 18, tilt: 0, cycles: 1, trail: 0, effect: "none", points: [] };
+const paths = ["drift", "orbit", "figure8", "bounce", "still", "custom"];
+const inRange = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
+const record = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
+function json(text, what) {
+  if (text.length > 16384) throw new Error(what + " is too long. Keep it under 16 KB.");
+  const raw = text.match(/^```(?:json)?([\s\S]*)```$/i)?.[1] ?? text;
+  try { return JSON.parse(raw); }
+  catch { throw new Error(what + " needs valid JSON."); }
+}
+
+// A Choice can supply just a path. An LLM can supply a subset of the fields.
+function readPlan(value) {
+  const raw = typeof value === "string" ? value.trim() : "", key = raw.toLowerCase();
+  if (value != null && typeof value !== "string" && !record(value)) throw new Error("Use a motion plan or a path name.");
+  const input = record(value) ? value : !raw ? {} : paths.includes(key) ? { path: key } : json(raw, "The motion plan");
+  if (!record(input) || Object.keys(input).some((k) => !Object.hasOwn(defaults, k)))
+    throw new Error("Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.");
+  const plan = { ...defaults, points: [], ...input };
+  if (!paths.includes(plan.path)) throw new Error("Choose drift, orbit, figure8, bounce, still or custom.");
+  if (plan.effect !== "none" && (typeof plan.effect !== "string" || !Object.hasOwn(particleScenes, plan.effect)))
+    throw new Error("Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.");
+  for (const [name, min, max, whole] of [["x", 0, 100], ["y", 0, 100], ["size", 1, 100], ["travel", 0, 45],
+    ["tilt", -360, 360], ["cycles", 1, 6, true], ["trail", 0, 8, true]]) {
+    if (!inRange(plan[name], min, max) || (whole && !Number.isInteger(plan[name])))
+      throw new Error("Set " + name + " to a " + (whole ? "whole " : "") + "number from " + min + " to " + max + ".");
+  }
+  const p = plan.points;
+  if (!Array.isArray(p) || (plan.path !== "custom" && p.length))
+    throw new Error("Only a custom path takes a list of points.");
+  if (plan.path === "custom" && (p.length < 2 || p.length > 16 || p.some((a, i) =>
+    !Array.isArray(a) || a.length !== 3 || !inRange(a[0], 0, 100) || a[0] === 100 ||
+    (i ? a[0] <= p[i - 1][0] : a[0] !== 0) || !inRange(a[1], 0, 100) || !inRange(a[2], 0, 100))))
+    throw new Error("Use 2 to 16 [time %, x %, y %] points. Start at 0 and increase time to less than 100. The last part returns to the start.");
+  return plan;
+}
+
+// Percentages keep the choreography intact across aspect ratios. The last frame of a loop
+// is at (N - 1) / N. Sampling phase 1 here would double the first frame at the join.
+function poseAt(plan, phase) {
+  const t = phase * plan.cycles - Math.floor(phase * plan.cycles);
+  const a = 2 * Math.PI * t, d = plan.travel, s = Math.sin(a), c = Math.cos(a);
+  let { x, y, tilt } = plan;
+  switch (plan.path) {
+    case "drift":
+      x += d * s; y += d * (.32 * c + .08 * Math.sin(3 * a)); tilt += .45 * d * c;
+      break;
+    case "orbit":
+      x += d * c; y += d * s;
+      break;
+    case "figure8":
+      x += d * s; y += d * s * c; tilt += .6 * d * c;
+      break;
+    case "bounce":
+      y += d * (2 * (2 * t - 1) ** 2 - 1);
+      break;
+    case "custom": {
+      const p = plan.points, time = t * 100;
+      let i = 1;
+      while (i < p.length && time >= p[i][0]) i++;
+      const left = p[i - 1], right = p[i % p.length];
+      const u = (time - left[0]) / ((i === p.length ? 100 : right[0]) - left[0]);
+      const ease = u * u * (3 - 2 * u);
+      x = left[1] + (right[1] - left[1]) * ease;
+      y = left[2] + (right[2] - left[2]) * ease;
+      break;
+    }
+  }
+  return { x, y, tilt };
+}
+
+// Draw 2D exports one horizontal row per clip, padded to the widest row.
+// A non-looping clip holds its final frame while the path continues.
+function readLayout(value, name, image) {
+  const raw = record(value) ? JSON.stringify(value) : String(value ?? "").trim(), clip = String(name ?? "").trim();
+  if (!raw) {
+    if (clip) throw new Error("Connect the Draw 2D layout to choose a clip.");
+    return null;
+  }
+  const { cell, clips } = json(raw, "The sprite layout") ?? {};
+  if (!Array.isArray(cell) || cell.length !== 2 || !cell.every((n) => Number.isInteger(n) && inRange(n, 1, 8192)) ||
+      !record(clips) || !Object.keys(clips).length || Object.keys(clips).length > 16)
+    throw new Error("Use the layout output from Draw 2D with its sprite sheet.");
+  const [w, h] = cell;
+  for (const c of Object.values(clips)) {
+    if (!record(c) || !Number.isInteger(c.row) || !inRange(c.row, 0, 15) || !Number.isInteger(c.frames) || !inRange(c.frames, 1, 32)
+      || !Number.isFinite(c.seconds) || c.seconds < .05 || (c.loop !== undefined && typeof c.loop !== "boolean"))
+      throw new Error("Check the row, frames, seconds and loop values in the sprite layout.");
+    const width = w * c.frames, height = (c.row + 1) * h;
+    if (width > 8192 || height > 8192 || (image && (image.naturalWidth < width || image.naturalHeight < height)))
+      throw new Error("The layout doesn’t fit the picture. Connect the sprite sheet and layout from the same Draw 2D step.");
+  }
+  const chosen = clip || Object.keys(clips).sort((a, b) => clips[a].row - clips[b].row)[0];
+  if (!Object.hasOwn(clips, chosen)) throw new Error("Clip not found. Use a clip name from the layout or leave it blank for the first row.");
+  const { row, frames, seconds, loop } = clips[chosen];
+  return { w, h, row, frames, seconds, loop: loop !== false };
+}
+
+function frameAt(clip, seconds) {
+  const frame = Math.floor(Math.max(0, seconds) * clip.frames / clip.seconds + 1e-8);
+  return clip.loop ? frame % clip.frames : Math.min(clip.frames - 1, frame);
+}
+
+__x.readPlan = readPlan; __x.poseAt = poseAt; __x.readLayout = readLayout; __x.frameAt = frameAt;
+});
 __def("price-tables.mjs", function (__x, __req) {
 /**
  * Reading the price tables of a catalog, and the notes on where that took a guess.
@@ -22934,6 +23778,241 @@ function videoLoraOn(fields) {
 }
 
 __x._num = _num; __x.guess = guess; __x.quietly = quietly; __x.probed = probed; __x.tierEntry = tierEntry; __x.pickByRes = pickByRes; __x.pickObjByRes = pickObjByRes; __x.videoLoraOn = videoLoraOn;
+});
+__def("page-assets/motion/card.mjs", function (__x, __req) {
+// The motion steps share this preflight in the editor, player and saved app.
+const { readPlan, readLayout, poseAt, frameAt } = __req("page-assets/motion/plan.mjs");
+const { drawSea, drawJelly } = __req("page-assets/motion/sea.mjs");
+const { readParticles, makeParticles } = __req("page-assets/motion/particles.mjs");
+const { checkDirection, directMotion } = __req("page-assets/motion/director.mjs");
+__x.directMotion = directMotion;
+
+function movie(fields) {
+  const shape = fields.aspect || "16:9", seconds = Number(fields.duration === "" ? 5 : fields.duration ?? 5);
+  if (!["16:9", "9:16", "1:1"].includes(shape)) throw new Error("Choose a landscape, portrait or square frame.");
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 30) throw new Error("Set the animation length from 1 to 30 seconds.");
+  const [width, height] = shape === "1:1" ? [960, 960] : shape === "9:16" ? [720, 1280] : [1280, 720];
+  if (!["auto", "sea", "solid"].includes(fields.backdrop || "auto")) throw new Error("Choose Auto, Sea or Solid for the background.");
+  if (fields.color && !/^#[0-9a-f]{6}$/i.test(fields.color)) throw new Error("Choose a six-digit background color.");
+  return { width, height, seconds: Math.round(seconds * 24) / 24, fps: 24 };
+}
+
+const unknown = Symbol("not known before the run");
+function incoming(graph, id, port) {
+  return graph.links?.find((l) => l.to?.node === id && (!port || l.to.port === port))?.from;
+}
+
+// A generated value is checked when it arrives. Never use the old typed value underneath its wire.
+function known(graph, n, port) {
+  const wire = incoming(graph, n.id, port);
+  if (!wire) return n.fields?.[port] ?? "";
+  const from = graph.nodes.find((m) => m.id === wire.node), f = from?.fields || {};
+  if (!from || incoming(graph, from.id)) return unknown;
+  if (from.type === "text") return f.text ?? "";
+  if (from.type !== "choice") return unknown;
+  const choices = String(f.options ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+  return choices.includes(f.selected) ? f.selected : choices[0] ?? "";
+}
+
+function planFor(value, path) {
+  return readPlan(typeof value === "string" ? value.trim() || path : value ?? path);
+}
+
+async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
+  // An optional source left blank doesn't replace the receiving card's own setting.
+  const node = new Map(graph.nodes.map((n) => [n.id, n]));
+  if (leftEmpty) {
+    // An imported graph may fill the blank Text card itself from another wire.
+    const fed = new Set((graph.links || []).filter(l => l.to.port !== "runIf").map(l => l.to.node));
+    graph = { ...graph, links: (graph.links || []).filter(l => fed.has(l.from.node) || !leftEmpty(node.get(l.from.node))) };
+  }
+  for (const n of graph.nodes) {
+    if (!ids.has(n.id) || !["motiondirector", "animate2d", "particles"].includes(n.type)) continue;
+    try {
+      const value = (port) => known(graph, n, port), raw = value("plan");
+      const plan = n.type === "particles" || raw === unknown ? null : planFor(raw, n.type === "animate2d" ? n.fields?.path : "");
+      if (n.type === "motiondirector") {
+        const prompt = value("prompt"), model = value("model");
+        checkDirection(prompt === unknown ? undefined : prompt, model === unknown ? undefined : model);
+        await loadPatchling();
+        continue;
+      }
+      const effect = value("effect");
+      // A generated choice may replace even a broken saved effect. Validate the
+      // numeric settings now and check the actual choice again at render time.
+      readParticles(n.fields || {}, effect === unknown ? "fireflies" : effect, n.type === "particles", plan?.effect ?? "fireflies");
+      const size = movie(n.fields || {});
+      if (n.type === "animate2d") {
+        const image = incoming(graph, n.id, "image"), layout = value("layout"), clip = value("clip");
+        const rows = incoming(graph, n.id, "layout");
+        if (rows && image?.node === rows.node && image.port === "image" && node.get(image.node)?.type === "draw2d")
+          throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
+        if (layout !== unknown) {
+          if (readLayout(layout, clip === unknown ? "" : clip) && !image)
+            throw new Error("Connect a sprite sheet with its layout.");
+          if (!String(layout).trim() && image?.port === "sheet" && node.get(image.node)?.type === "draw2d")
+            throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+        } else if (!image) throw new Error("Connect a sprite sheet with its layout.");
+      }
+      const { media } = await loadMedia();
+      await media.animationReady(size);
+    } catch (e) { return { id: n.id, message: e.message }; }
+  }
+  return null;
+}
+
+function paint(ctx, phase, time, scene) {
+  const { plan, size, image, background, clip, sea, color, particles, overlay } = scene;
+  const { width, height, seconds } = size;
+  if (sea) drawSea(ctx, width, height, phase);
+  else if (!particles || overlay) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, width, height);
+    if (background) {
+      const scale = Math.max(width / background.naturalWidth, height / background.naturalHeight);
+      const w = scale * background.naturalWidth, h = scale * background.naturalHeight;
+      ctx.drawImage(background, (width - w) / 2, (height - h) / 2, w, h);
+    }
+  }
+  if (particles) {
+    // Build the scene only on the first frame of a cache miss.
+    scene.draw ??= makeParticles(width, height, particles, overlay);
+    scene.draw(ctx, phase);
+  }
+  if (!plan) return;
+  const extent = Math.min(width, height) * plan.size / 100;
+  for (let i = plan.trail; i >= 0; i--) {
+    const age = i / 24, at = phase - age / seconds, { x, y, tilt } = poseAt(plan, at);
+    if (clip && !clip.loop && age > time) continue;
+    ctx.save();
+    ctx.globalAlpha = i ? .32 * (1 - i / (plan.trail + 1)) : 1;
+    ctx.translate(width * x / 100, height * y / 100);
+    ctx.rotate(tilt * Math.PI / 180);
+    if (image) {
+      const w = clip ? clip.w : image.naturalWidth, h = clip ? clip.h : image.naturalHeight;
+      const scale = extent / Math.max(w, h);
+      const frame = clip ? frameAt(clip, time - age < 0 ? time - age + seconds : time - age) : 0;
+      ctx.drawImage(image, w * frame, h * (clip?.row || 0), w, h, -w * scale / 2, -h * scale / 2, w * scale, h * scale);
+    } else {
+      const pulse = at * Math.max(1, Math.round(seconds * .65));
+      drawJelly(ctx, extent, pulse - Math.floor(pulse));
+    }
+    ctx.restore();
+  }
+}
+
+// Use the movie's timing, crop and painter at card resolution. Each play
+// gets a fresh painter so an idle preview needn't retain the scene buffers.
+function particlePreview(fields, effect, background) {
+  const size = movie(fields);
+  const particles = readParticles(fields, effect, true);
+  const height = size.width < size.height ? 320 : 324;
+  size.width = Math.round(height * size.width / size.height);
+  size.height = height;
+  return { size, build() {
+    const scene = { size, particles, background, overlay: !!background, color: fields.color || "#101522" };
+    return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
+  } };
+}
+
+// Both hosts pass their own billing, file access and cancellation hooks.
+async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPatchling, toData, progress }) {
+  signal?.throwIfAborted();
+  if (n.type === "motiondirector") {
+    const patchling = await loadPatchling();
+    const text = await directMotion({ prompt: inp.prompt ?? n.fields.prompt, plan: inp.plan ?? n.fields.plan, model, patchling, signal,
+      chat: (messages, id, opts) => ctx.genChat(messages, id, { ...opts, motionDiff: true }) });
+    return { text };
+  }
+  return animate(n, inp, { ...await loadMedia(), toData, signal, progress });
+}
+
+async function animate(n, inp, { media, mp4, toData, signal, progress }) {
+  const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
+  const plan = standalone ? null : planFor(inp.plan ?? fields.plan, fields.path);
+  const particles = readParticles(fields, inp.effect, standalone, plan?.effect);
+  const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
+  const atlas = readLayout(layout, name);
+  if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
+  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  signal?.throwIfAborted();
+  await media.animationReady(size);
+  const open = (src) => src ? media.readPicture(src, toData, signal) : null;
+  const [image, background] = await Promise.all([standalone ? null : open(inp.image), open(inp.background)]);
+  const clip = readLayout(layout, name, image);
+  const base = standalone ? "auto" : fields.backdrop || "auto";
+  const sea = !background && (base === "sea" || (!image && !particles && base === "auto"));
+  const overlay = !!background || base !== "auto";
+  const recipe = { plan, clip, sea, particles, overlay, color: fields.color || "#101522", image: !!image, background: !!background };
+  const scene = { ...recipe, size, image, background };
+  const video = await media.animateFrames(size, (ctx, phase, time) => paint(ctx, phase, time, scene),
+    { mp4, signal, recipe, pictures: [image, background].filter(Boolean), progress: (fraction) => progress?.(Math.round(fraction * 100) + "%") });
+  return { video };
+}
+
+__x.blocked = blocked; __x.particlePreview = particlePreview; __x.runMotion = runMotion; __x.animate = animate;
+});
+__def("page-assets/motion/particles.mjs", function (__x, __req) {
+// Effects are data, never code. Choice and Text can override the menu.
+const { makeMeadow } = __req("page-assets/motion/meadow.mjs");
+const { makeCurrent } = __req("page-assets/motion/current.mjs");
+const { makeStars } = __req("page-assets/motion/stars.mjs");
+const { makeAurora } = __req("page-assets/motion/aurora.mjs");
+const { makePetals } = __req("page-assets/motion/petals.mjs");
+const { makeGalaxy } = __req("page-assets/motion/galaxy.mjs");
+const { makeRain } = __req("page-assets/motion/rain.mjs");
+
+const particleScenes = {
+  fireflies: { label:"Fireflies", make:makeMeadow },
+  current: { label:"Silk current", make:makeCurrent },
+  stars: { label:"Star trails", make:makeStars },
+  aurora: { label:"Aurora lake", make:makeAurora },
+  petals: { label:"Cherry blossoms", make:makePetals },
+  galaxy: { label:"Spiral galaxy", make:makeGalaxy },
+  rain: { label:"Neon rain", make:makeRain }
+};
+const particleAmounts = { light: .55, medium: 1, dense: 1.7 };
+
+function readParticles(fields, override, standalone, planned = "none") {
+  // The host omits optional blank wires. An explicit empty value replaces
+  // the menu and selects the default, just as it does on the running card.
+  const key = override ?? fields.effect;
+  const choice = key != null && typeof key !== "string" ? null : (key?.trim().toLowerCase() || (standalone ? "fireflies" : "plan"));
+  // A wire wins over the menu. An explicit None lets the user turn off a
+  // director's particles without making another request.
+  const effect = choice === "plan" && !standalone ? planned
+    : Object.keys(particleScenes).find(id => particleScenes[id].label.toLowerCase() === choice) ?? choice;
+  if (effect === "none" && !standalone) return null;
+  if (typeof effect !== "string" || !Object.hasOwn(particleScenes, effect)) throw new Error("Choose fireflies, current, stars, aurora, petals, galaxy or rain for the particles.");
+  const density = fields.density === "" ? "medium" : fields.density ?? "medium";
+  if (typeof density !== "string" || !Object.hasOwn(particleAmounts, density)) throw new Error("Choose light, medium or dense for the particles.");
+  const integer = (v, min, max, error) => {
+    if (v == null || v === "") return 1;
+    if (!["number", "string"].includes(typeof v) || !String(v).trim() || !Number.isInteger(+v) || +v < min || +v > max)
+      throw new Error(error);
+    return +v;
+  };
+  const seed = integer(fields.seed, 0, 9999, "Set the pattern seed to a whole number from 0 to 9999.");
+  const cycles = integer(fields.cycles, 1, 4, "Choose 1 to 4 whole particle loops.");
+  return { effect, density, seed, cycles };
+}
+
+// Each clip gets its own generator. Artists sample it during construction only.
+// Seeking, retrying and rendering in a different tab all give the same poses.
+function makeParticles(width, height, { effect, density, seed, cycles }, overlay) {
+  let state = Math.imul(seed + 1, 0x9e3779b1) >>> 0;
+  function random() {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  }
+  const draw = particleScenes[effect].make(width, height, { seed, density: particleAmounts[density], random, overlay });
+  return (ctx, phase) => {
+    const at = phase * cycles;
+    draw(ctx, at - Math.floor(at));
+  };
+}
+
+__x.particleScenes = particleScenes; __x.readParticles = readParticles; __x.makeParticles = makeParticles;
 });
 __def("png-note.mjs", function (__x, __req) {
 /** Text kept inside a PNG file, in an iTXt chunk. Programs that do not know it leave it alone or drop it. */
@@ -23258,6 +24337,1748 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
+__def("page-assets/motion/sea.mjs", function (__x, __req) {
+// A whole turn of the current brings every blade and speck back to its start.
+function drawSea(ctx, width, height, phase) {
+  const { sin, cos, PI } = Math, t = 2 * PI * (phase - Math.floor(phase));
+  const s = Math.min(width, height) / 1000, w = width / s, h = height / s;
+  const part = n => n - Math.floor(n);
+  ctx.save();
+  ctx.scale(s, s);
+  const water = ctx.createLinearGradient(0, 0, 0, h);
+  water.addColorStop(0, '#11647b');
+  water.addColorStop(.48, '#073350');
+  water.addColorStop(1, '#030c25');
+  ctx.fillStyle = water;
+  ctx.fillRect(0, 0, w, h);
+  const sun = ctx.createRadialGradient(.29*w, -.08*h, 0, .29*w, -.08*h, .73*h);
+  sun.addColorStop(0, '#85ffe8bc');
+  sun.addColorStop(.35, '#18d2c450');
+  sun.addColorStop(1, '#06a8cb00');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, w, h);
+
+  // Shafts of refracted light fan out from just above the surface.
+  for (let i = 0; i < 20; i++) {
+    const x = (.06 + .57 * part(i * .618) + .012 * sin(t + i)) * w;
+    const reach = .44 + .52 * part(i * .417), spread = 17 + 79 * part(i * .338);
+    ctx.save();
+    ctx.transform(spread, 0, (x - .17*w + .025*h*sin(t + i)) * reach, h*reach, x, 0);
+    const shaft = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shaft.addColorStop(0, '#99fff12a');
+    shaft.addColorStop(.55, '#8affed0b');
+    shaft.addColorStop(1, '#8affed00');
+    ctx.fillStyle = shaft;
+    ctx.fillRect(-1, 0, 2, 1);
+    ctx.restore();
+  }
+
+  // A few silhouettes overlap at the edges, leaving the middle open.
+  for (const side of [-1, 1]) {
+    ctx.save();
+    if (side < 0) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    for (let i = 0; i < 28; i++) {
+      const d = part((i + side) * .7549), x = d * w * .39;
+      const rise = (1 - d) ** 2 * h * (.12 + .34 * part(i * .21 + side * .12)) + 17;
+      const lean = rise * (.13 + .13 * sin(i + t)), bend = rise * .26 * sin(i*4 + t);
+      ctx.fillStyle = i < 14 ? '#082b43a3' : '#03142cce';
+      ctx.beginPath();
+      ctx.moveTo(x - 12, h);
+      ctx.bezierCurveTo(x + bend, h - rise*.5, x + lean - bend - 28, h - rise*.75, x + lean, h - rise);
+      ctx.bezierCurveTo(x + lean - bend + 12, h - rise*.74, x + bend + 25, h - rise*.5, x + 12, h);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < 290; i++) {
+    const z = part(i * .41421), r = .55 + 2.7 * z ** 5;
+    const x = w * part(i * .618034) + 29 * z * sin(t + i);
+    const y = h * part(i * .324718 + .07 * sin(i*2.3)) + 44 * z * cos(t + i * 13);
+    ctx.fillStyle = '#b5fff3';
+    ctx.globalAlpha = alpha * (.16 + .43 * z) * (.72 + .28 * cos(2*t + i));
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2*PI);
+    ctx.fill();
+    if (z > .92) {
+      const light = ctx.createRadialGradient(x, y, 0, x, y, 6*r);
+      light.addColorStop(0, '#b8fff780');
+      light.addColorStop(1, '#a7eaea00');
+      ctx.fillStyle = light;
+      ctx.fillRect(x-6*r, y-6*r, 12*r, 12*r);
+    }
+  }
+  ctx.restore();
+}
+
+// Jelly seen slightly from above. The filaments follow the rim with a delay
+// that grows towards the tips, carrying the contraction through the water.
+function drawJelly(ctx, size, phase) {
+  const { sin, cos, PI } = Math, turn = 2*PI, t = turn * (phase - Math.floor(phase));
+  const squeeze = a => (.5 - .5*cos(a + .56*(1-cos(a)))) ** 1.4;
+  const radius = a => 396 - 97 * squeeze(a);
+  const p = squeeze(t), r = radius(t), lip = -104 + 19*p, top = -399 - 94*p;
+  const rim = a => lip + r * .215 * sin(a) + 6 * cos(24*a) + 3 * sin(5*a + t);
+  ctx.save();
+  ctx.scale(size / 1000, size / 1000);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  function stroke(path, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke(path);
+  }
+  // Faint trail copies keep the silhouette and omit the finer anatomy.
+  const trail = ctx.globalAlpha < .35;
+  if (!trail) {
+    const glow = ctx.createRadialGradient(0, lip, r*.2, 0, lip, r*1.48);
+    glow.addColorStop(0, '#a4eaff48');
+    glow.addColorStop(.56, '#5ac9ff36');
+    glow.addColorStop(1, '#468cff00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-610, -720, 1220, 1230);
+  }
+
+  for (let i = 0; i < 58; i += trail ? 3 : 1) {
+    const a = turn*i/58, length = 301 + 208 * cos(i * 5.21);
+    const strand = new Path2D(), base = rim(a), along = cos(a);
+    for (let j = 0; j <= 24; j += trail ? 3 : 1) {
+      const u = j/24, d = length*u, q = t - .006*d;
+      const x = (radius(q)*.55 + r*.45)*along*(1 - .31*u) + d*(.14*sin(q+a) + .055*cos(q*2+i) + .018*sin(q*5+i));
+      strand.lineTo(x, base + d);
+    }
+    stroke(strand, i%3 ? '#9cedff87' : '#f6caffbc', i%3 ? 1.35 : 2.8);
+  }
+
+  // Four folded oral arms. Follow both sides of the rippled membrane.
+  const veil = ctx.createLinearGradient(0, lip-36, 0, 484);
+  veil.addColorStop(0, '#d2fffb00');
+  veil.addColorStop(.2, '#d2fffba1');
+  veil.addColorStop(.44, '#88cfff79');
+  veil.addColorStop(.83, '#e2aeff70');
+  veil.addColorStop(1, '#a9e6ff00');
+  for (let i = 0; i < 4; i++) {
+    const arm = new Path2D(), a = turn*i/4 + .36, length = 565 + 47*sin(a);
+    for (let j = 0; j <= 144; j += trail ? 3 : 1) {
+      const u = 1 - Math.abs(j/72-1), q = t - u*5 + a, fold = 2*t - 17*u + 5*a;
+      const x = cos(a)*(48 + u*85) + 27*sin(q) + 13*sin(2*q) + 52*u*sin(t-3*u);
+      const wide = (24 + 11*sin(fold) + 7*cos(fold*3)) * (1 - u**3) * Math.min(1, u*10);
+      arm.lineTo(x + (j <= 72 ? 1 : -1)*wide, lip - 32 + u*length + 8*sin(fold*2));
+    }
+    ctx.fillStyle = veil;
+    ctx.fill(arm);
+    if (!trail) stroke(arm, veil, 5);
+    stroke(arm, '#e0fbffbb', 1.5);
+  }
+
+  const bell = new Path2D();
+  bell.moveTo(-r, rim(PI));
+  bell.bezierCurveTo(-r*1.05, lip - 211, -r*.59, top, 0, top);
+  bell.bezierCurveTo(r*.59, top, r*1.05, lip - 211, r, rim(0));
+  const fringe = new Path2D();
+  for (let i = 0; i <= 240; i++) {
+    const a = turn*i/240, x = r*cos(a), y = rim(a);
+    fringe.lineTo(x, y);
+    if (i <= 120) bell.lineTo(x, y);
+  }
+  if (trail) {
+    ctx.fillStyle = '#7bbff4aa';
+    ctx.fill(bell);
+    stroke(bell, '#ddfffc', 4);
+    ctx.restore();
+    return;
+  }
+  ctx.save();
+  ctx.clip(bell);
+  ctx.translate(0, lip);
+  ctx.scale(r, lip - top);
+  const skin = ctx.createRadialGradient(-.13, -.2, 0, 0, 0, 1.06);
+  skin.addColorStop(0, '#645dc074');
+  skin.addColorStop(.62, '#7bbff4aa');
+  skin.addColorStop(.91, '#7be9e6c7');
+  skin.addColorStop(1, '#d0fff9eb');
+  ctx.fillStyle = skin;
+  ctx.fillRect(-1.1, -1.1, 2.2, 1.5);
+  ctx.restore();
+  stroke(bell, '#79eeff32', 21);
+  stroke(bell, '#ddfffc', 4);
+  stroke(fringe, '#a6fcff36', 19);
+  stroke(fringe, '#dafffcce', 4);
+
+  const hub = lip + .44 * (top - lip);
+  for (let i = 0; i < 48; i++) {
+    const a = turn*i/48, x = r*cos(a), y = rim(a), canal = new Path2D();
+    canal.moveTo(x*.075, hub + 16*sin(a));
+    const arch = .35 * (lip-top) * (1-sin(a));
+    canal.bezierCurveTo(x*.57, hub + 56*sin(a) - arch, x*.93, y - arch*.6, x, y);
+    stroke(canal, i%3 ? '#dafaff55' : '#eafff699', i%3 ? 1.65 : 3.1);
+    ctx.beginPath();
+    ctx.arc(x, y, i%3 ? 3 : 6, 0, turn);
+    ctx.fillStyle = '#ecffffdd';
+    ctx.fill();
+  }
+  ctx.translate(0, hub);
+  ctx.scale(r/396, .77 - .12*p);
+  ctx.rotate(.45 + .08*sin(t));
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(PI/2);
+    const petal = new Path2D();
+    petal.moveTo(-14,-34);
+    petal.bezierCurveTo(-83,-63,-64,-149,-8,-152);
+    petal.bezierCurveTo(55,-159,73,-73,15,-32);
+    stroke(petal, '#d79bf62c', 48);
+    stroke(petal, '#ffc7fcbe', 22);
+    stroke(petal, '#fff6e9', 6);
+  }
+  ctx.restore();
+}
+
+__x.drawSea = drawSea; __x.drawJelly = drawJelly;
+});
+__def("page-assets/motion/meadow.mjs", function (__x, __req) {
+// Dusk in a valley. The landscape stays still, the grass bends at its roots,
+// and each insect follows its own closed path through the same breeze.
+function makeMeadow(width, height, { seed, density, random, overlay }) {
+  const { PI, sin, cos } = Math, turn = 2 * PI;
+  const scale = Math.min(width, height) / 720, w = width / scale, h = height / scale;
+  const wind = turn * (seed % 97) / 97;
+  const sky = overlay ? null : new OffscreenCanvas(width, height);
+  const grasses = [];
+
+  function lantern(blur) {
+    const sprite = new OffscreenCanvas(96, 96), g = sprite.getContext("2d");
+    const glow = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    glow.addColorStop(0, blur ? "#ffef6aed" : "#ffffe1");
+    glow.addColorStop(.065, blur ? "#ffea49cf" : "#ffff93");
+    glow.addColorStop(.12, blur ? "#ffcb457f" : "#ffdb38b0");
+    glow.addColorStop(.19, blur ? "#ffb23749" : "#ffac1474");
+    glow.addColorStop(.4, "#ff940b30");
+    glow.addColorStop(1, "#ff841000");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, 96, 96);
+    return sprite;
+  }
+  const clear = lantern(false), soft = lantern(true);
+  // Consume a fixed number of samples so density leaves the landscape alone.
+  const count = 151;
+  const lights = Array.from({ length: Math.round(count*1.7) }, () => {
+    const z = random()**2, near = z > .9;
+    const x = w*(.5 + (random() < .5 ? -.5 : .5)*random()**.72);
+    const y = h*(random() < .84 ? .59+.39*random() : .21+.44*random());
+    return { x, y, z, r: near ? 53 : 10+30*z, sprite: near ? soft : clear,
+      a: turn*random(), b: turn*random(), rate: 1+Math.floor(3*random()), drift: 16+49*random() };
+  }).slice(0, Math.round(count*density));
+
+  function clump(reach, side, edge) {
+    const path = new Path2D();
+    function blade(x0, y0, dx, dy, weight, tip = 0) {
+      path.moveTo(x0, y0);
+      path.quadraticCurveTo(x0+dx*.27-weight, y0+dy*.68, x0+dx-tip, y0+dy);
+      if (tip) path.lineTo(x0+dx+tip, y0+dy);
+      path.quadraticCurveTo(x0+dx*.27+weight, y0+dy*.68, x0, y0);
+    }
+    for (let b = 0; b < 11; b++)
+      blade(30*random()-15, 0, (random()-.49)*reach*.93, -reach*(.2+.66*random()), 1+4*random());
+    if (edge > .52 && random() < .58) {
+      const dx = reach*(.45*random() - .22 - side*.16), dy = -reach*1.19;
+      blade(0, 0, dx, dy, 1.72, .55);
+      if (random() < .4) {
+        for (let j = -5; j <= 5; j++) {
+          const tx = dx + 4.3*j, ty = dy-21 + .42*j*j + random()*4;
+          blade(dx, dy, tx-dx, ty-dy, .92);
+          path.moveTo(tx+3, ty);
+          path.ellipse(tx, ty, 3, 1.8, j*.09, 0, turn);
+        }
+      } else {
+        blade(dx, dy, 38*dx/reach, -47, 1.6);
+        for (let j = 0; j < 14; j++) {
+          const sign = j % 2 ? 1 : -1, tx = dx + dx/reach*j*3, ty = dy-j*3;
+          blade(tx, ty, sign*(11-.5*j) + dx/reach*5, -16, 2.8);
+        }
+      }
+    }
+    return path;
+  }
+
+  if (sky) {
+    const g = sky.getContext("2d");
+    g.scale(scale, scale);
+    const dusk = g.createLinearGradient(0, 0, 0, h);
+    for (const [at, color] of [[0,"#0a1238"],[.28,"#283e72"],[.5,"#735988"],[.68,"#eb8479"],[1,"#392c52"]])
+      dusk.addColorStop(at, color);
+    g.fillStyle = dusk;
+    g.fillRect(0, 0, w, h);
+    function haze(x, y, rx, ry, color) {
+      g.save();
+      g.translate(x, y);
+      g.scale(rx, ry);
+      const light = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      light.addColorStop(0, color);
+      light.addColorStop(1, color.slice(0, 7) + "00");
+      g.fillStyle = light;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
+    haze(.29*w, .68*h, .56*w, .31*h, "#ffcb80ed");
+    for (let j = 0; j < 9; j++) {
+      const x = random()*w, y = h*(.43 + .2*random());
+      for (let k = -4; k <= 4; k++) {
+        const u = k*.024*w, v = 9*random() + .7*k;
+        haze(x+u, y+v, .126*w, 10+.4*v, "#ffbe990c");
+        haze(x+u, y+v-6, .09*w, 10+v, "#3932670a");
+      }
+    }
+    for (let j = 0; j < 165; j++) {
+      const x = random()*w, y = random()*.47;
+      const size = .35 + 1.6*random()**4;
+      g.fillStyle = "rgba(239,244,255," + (.45-y*.83) + ")";
+      g.fillRect(x, y*h, size, size);
+    }
+    // The crescent sits outside the subject's flight path.
+    g.save();
+    g.translate(.823*w, .162*h);
+    haze(0, 0, 90, 90, "#ccbfff23");
+    haze(0, 0, 31, 31, "#ffe2b733");
+    g.rotate(-.53);
+    g.fillStyle = "#fff2d9";
+    g.beginPath();
+    g.arc(0, 0, 14, -.5*PI, .5*PI);
+    g.bezierCurveTo(8, 10, 8, -10, 0, -14);
+    g.fill();
+    g.restore();
+
+    // Receding tree lines and pools of valley mist.
+    for (const [i, color] of ["#95577a","#593c6b","#302950","#151c3a","#0b132b"].entries()) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w+1; x++) {
+        const u = x/w, edge = (2*u-1)**2;
+        const ridge = .675 + .063*i - .12*edge + .028*sin(8*u+4*i) + .012*sin(19*u-3*i);
+        const trees = sin(x*.05+i) + .45*sin(x*.138) + .31*cos(x*.231+i) + .41*random();
+        g.lineTo(x, h*ridge - (1+i)*(.38+2.3*edge)*trees);
+      }
+      g.lineTo(w, h);
+      g.fill();
+      if (i < 3) haze(.34*w, (.7 + .06*i)*h, .56*w, .105*h, i ? "#bf7b933e" : "#ffac829f");
+    }
+
+    // Paint the low cover into the hills. Each taller foreground bank sways
+    // around its roots, with extra room beyond the frame for the wind.
+    for (const side of [-1, 1]) {
+      const bank = new OffscreenCanvas(Math.ceil(width*.26 + height*.15), Math.ceil(height*.71));
+      const anchor = side < 0 ? -.034*h : w + .034*h - bank.width/scale;
+      const blades = bank.getContext("2d");
+      blades.scale(scale, scale);
+      blades.translate(-anchor, bank.height/scale);
+      grasses.push({ bank, anchor, side, blades });
+    }
+    for (let layer = 0; layer < 2; layer++) {
+      for (const { side, blades } of grasses) {
+        for (let x = -24; x < w*.5; x += 11 + 14*random()) {
+          const edge = Math.min(1, 1 - 2*x/w);
+          const reach = h*(.045 + .32*edge**3) * (.51 + .75*random()) + 22;
+          const brush = layer && x < .2*w ? blades : g;
+          brush.save();
+          brush.fillStyle = layer ? "#050b20" : "#15142f";
+          brush.translate(side < 0 ? x : w-x, brush === g ? h+8 : 0);
+          brush.fill(clump(reach, side, edge));
+          brush.restore();
+        }
+      }
+    }
+  }
+
+  return (ctx, phase) => {
+    const t = turn*(phase - Math.floor(phase));
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    if (sky) ctx.drawImage(sky, 0, 0);
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "low";
+    for (const { bank, anchor, side } of grasses) {
+      const wave = t + wind + side;
+      ctx.save();
+      ctx.translate(anchor, h + 8);
+      ctx.transform(1, 0, .034*sin(wave) + .011*sin(2*wave+side), 1, 0, 0);
+      ctx.drawImage(bank, 0, -bank.height/scale, bank.width/scale, bank.height/scale);
+      ctx.restore();
+    }
+    for (const { x, y, z, r, sprite, a, b, rate, drift } of lights) {
+      const u = x + drift*(.68*cos(t+a) + .24*sin(2*t+b) + .18*sin(t+wind));
+      const v = y + drift*(.43*sin(t+b) + .19*cos(2*t+a));
+      const pulse = .5 + .5*sin(rate*t + a);
+      ctx.globalAlpha = (.1 + .9*pulse**1.4)*(.81+.19*z);
+      ctx.drawImage(sprite, u-r, v-r, 2*r, 2*r);
+    }
+    ctx.restore();
+  };
+}
+
+__x.makeMeadow = makeMeadow;
+});
+__def("page-assets/motion/current.mjs", function (__x, __req) {
+// A stream of illuminated threads. A particle travels along a particular
+// thread, so its trail follows the moving current even at a bend.
+function makeCurrent(width, height, { density, random, overlay }) {
+  const turn = 2 * Math.PI, { sin, cos } = Math;
+  const s = Math.min(width, height) / 720;
+  const between = (a, b) => a + (b - a) * random();
+  // Keeping each group’s random sequence fixed preserves the pattern at lower densities.
+  const sequence = (n, sample) => Array.from({ length: Math.round(n * 1.7) }, sample).slice(0, Math.round(n * density));
+  const offset = between(-1, 1), bend = between(.1, 2.5);
+  const filaments = sequence(86, () => ({
+    layer: random() < .21 ? 1 : 0, z: between(-1, 1), weight: between(.28, 1.15), glint: between(0, turn)
+  }));
+  const motes = sequence(450, () => ({
+    layer: random() < .21 ? 1 : 0, z: between(-1, 1), start: random(), laps: random() < .78 ? 1 : 2,
+    glint: between(0, turn), radius: .45 + 1.65 * random() ** 3, tail: between(.004, .028), lift: random() ** 3
+  }));
+  const dust = sequence(157, () => ({ x:random(), y:random(), r:.4 + 1.2 * random() ** 3, angle:between(0, turn) }));
+  const colors = ["#17acae", "#57f5e8", "#74b9ff", "#ae81ff", "#ff95ba"];
+  // Small soft sprites keep both the glow and the number of gradients bounded.
+  const spots = colors.map(color => {
+    const canvas = new OffscreenCanvas(64, 64), g = canvas.getContext("2d");
+    const light = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    light.addColorStop(0, "#edffff");
+    light.addColorStop(.1, color);
+    light.addColorStop(.35, color + "6b");
+    light.addColorStop(1, color + "00");
+    g.fillStyle = light;
+    g.fillRect(0, 0, 64, 64);
+    return canvas;
+  });
+  const sky = overlay ? null : new OffscreenCanvas(width, height);
+  if (sky) {
+    const g = sky.getContext("2d");
+    const night = g.createLinearGradient(0, 0, width, height);
+    night.addColorStop(0, "#041d2e");
+    night.addColorStop(.43, "#070f24");
+    night.addColorStop(1, "#210f32");
+    g.fillStyle = night;
+    g.fillRect(0, 0, width, height);
+    g.globalAlpha = .16;
+    g.drawImage(spots[0], -.69 * width, -.14 * height, width * 1.42, height * 1.65);
+    g.drawImage(spots[3], .2 * width, -.58 * height, width * 1.35, height * 1.68);
+  }
+
+  function level(x, z, layer, a) {
+    const sway = .5 * sin(a + bend);
+    if (layer) return .61 + .18 * sin(5.3*x + 2.8 + offset - sway) + .075 * cos(a - 5*x)
+      + z * (.075 + .062 * cos(8*x + a)) + .025 * sin(15*x + 3*z + a);
+    const k = 7.1*x + offset + sway;
+    const fan = .096 + .073 * sin(k + 1.3) + .034 * cos(11*x - a);
+    return .56 + .146 * sin(k) + .095 * cos(4*x + a + bend) + z * fan
+      + .045 * sin(11*x + 2*z - a) + .007 * sin(23*x - 5*z + a);
+  }
+  // Diffuse light has no fine edges. Blend its overlapping pools on a
+  // smaller canvas, leaving the individual strands and motes at full size.
+  const blend = overlay ? "screen" : "lighter";
+  const haze = new OffscreenCanvas(Math.ceil(width/4), Math.ceil(height/4)), glow = haze.getContext("2d");
+  glow.scale(haze.width/width, haze.height/height);
+  glow.globalCompositeOperation = blend;
+  glow.globalAlpha = overlay ? .064 : .14;
+
+  // All threads use the same gradient. Sample it once, then reuse a single
+  // transparent layer instead of stroking dozens of full-width paths.
+  const threads = new OffscreenCanvas(width, height), pen = threads.getContext("2d");
+  const gradient = (w, h) => {
+    const g = pen.createLinearGradient(0, 0, w, h);
+    colors.forEach((c,i) => g.addColorStop(i / 4, c));
+    return g;
+  };
+  const light = gradient(width, height * .08);
+  pen.fillStyle = gradient(width, 0);
+  pen.fillRect(0, 0, width, 1);
+  const ramp = new Uint32Array(pen.getImageData(0, 0, width, 1).data.buffer);
+  const angle = .08 * height / width, stretch = 1 / (1 + angle*angle);
+  const frame = pen.createImageData(width, height), rgba = new Uint32Array(frame.data.buffer);
+  // Both the long threads and short tails run from left to right. Cover
+  // one column at a time. A steeper strand intersects more rows; fractional
+  // coverage at its top and bottom keeps both edges smooth.
+  function strand(x0, y0, x1, y1, weight, opacity) {
+    const pixels = frame.data, slope = (y1 - y0) / (x1 - x0);
+    const radius = .5 * Math.max(1, weight) * Math.sqrt(1 + slope*slope);
+    const alpha = 255 * opacity * Math.min(1, weight), end = Math.min(width, Math.round(x1));
+    for (let x = Math.max(0, Math.round(x0)); x < end; x++) {
+      const y = y1 + (x + .5 - x1)*slope;
+      const color = ramp[Math.min(width - 1, Math.floor((x + angle*y)*stretch))];
+      const top = y - radius, bottom = Math.min(y + radius, height);
+      for (let row = Math.max(0, Math.floor(top)); row < bottom; row++) {
+        const index = row*width + x, k = 4*index + 3, previous = pixels[k];
+        const coverage = Math.min(row + 1, bottom) - Math.max(row, top);
+        rgba[index] = color;
+        // Screen has diminishing returns where bright strands overlap.
+        pixels[k] = previous + alpha * coverage * (overlay ? 1 - .85*previous/255 : 1);
+      }
+    }
+  }
+  return (ctx, phase) => {
+    const a = phase * turn;
+    ctx.save();
+    if (!overlay) ctx.drawImage(sky, 0, 0);
+    ctx.globalCompositeOperation = blend;
+    ctx.imageSmoothingQuality = "low";
+    ctx.fillStyle = light;
+    for (const d of dust) {
+      const x = d.x * width + 13*s * sin(d.angle + a), y = d.y * height + 19*s * cos(d.angle + a);
+      ctx.globalAlpha = .28 + .2 * sin(d.angle - a);
+      ctx.beginPath(); ctx.arc(x, y, s*d.r, 0, turn); ctx.fill();
+    }
+    // Broad pools of light under the narrow filaments.
+    glow.clearRect(0, 0, width, height);
+    for (let i = 0; i <= 26; i++) {
+      const u = i / 26, r = s * (116 + 38 * cos(12*u - a));
+      glow.drawImage(spots[Math.round(u*4)], u*width - r, height*level(u, 0, 0, a) - r, 2*r, 2*r);
+    }
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(haze, 0, 0, width, height);
+    ctx.imageSmoothingEnabled = true;
+    // Screen can only brighten. Paint the colored motes and strands directly
+    // so they still move over white paper or a bright area in a photograph.
+    if (overlay) ctx.globalCompositeOperation = "source-over";
+    rgba.fill(0);
+    for (const f of filaments) {
+      const opacity = (.16 + .10 * sin(a + f.glint)) * (f.layer ? .55 : 1) / Math.sqrt(density);
+      let y0 = height * level(0, f.z, f.layer, a);
+      for (let i = 1; i <= 112; i++) {
+        const y1 = height * level(i/112, f.z, f.layer, a);
+        strand(width*(i-1)/112, y0, width*i/112, y1, f.weight*s, opacity);
+        y0 = y1;
+      }
+    }
+    for (const p of motes) {
+      const u = p.start + p.laps * phase;
+      const x = 1.22 * (u - Math.floor(u)) - .11;
+      if (x < -.055 || x > 1.055) continue;
+      const drift = p.lift * .13 * sin(a + p.glint);
+      const y = height * (level(x, p.z, p.layer, a) + drift);
+      const r = s * p.radius, bright = .6 + .37 * cos(3*a + p.glint);
+      const tail = p.tail * (1 - p.lift);
+      strand(width*(x-tail), height * (level(x-tail, p.z, p.layer, a) + drift), width*x, y, .85*r, .54*bright);
+      ctx.globalAlpha = bright;
+      ctx.drawImage(spots[Math.round(x*4)], width*x - 5*r, y - 5*r, 10*r, 10*r);
+    }
+    pen.putImageData(frame, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(threads, 0, 0);
+    ctx.restore();
+  };
+}
+
+__x.makeCurrent = makeCurrent;
+});
+__def("page-assets/motion/stars.mjs", function (__x, __req) {
+// A long exposure above the mountains. The pole stays put while short arcs
+// pass through the sky, each at a different point in its exposure.
+function makeStars(width, height, { density, random, overlay }) {
+  const { PI, cos, sin, floor, max, min, exp } = Math;
+  const scale = min(width, height) / 800, w = width / scale, h = height / scale;
+  const cx = .29 * w, cy = .31 * h, turn = 2 * PI;
+  const unit = x => max(0, min(1, x));
+  const colors = ["#94baff", "#bbcaff", "#8cddff", "#e2eaff", "#dab7ff", "#ffc598"];
+  // Choose the landscape before the count, so changing density preserves it.
+  const grid = Float32Array.from({ length:4096 }, () => random() - .5);
+  const stars = Array.from({ length: Math.round(320 * density) }, (_, i) => {
+    const x = random() * w, y = random() * h, light = random() ** 3;
+    // Scatter extra arcs close to the pole, where a uniform field looks empty.
+    const near = i % 4 === 0, r = near ? 22 + random() * 198 : Math.hypot(x - cx, y - cy);
+    const angle = near ? random() * turn : Math.atan2(y - cy, x - cx);
+    const tail = min(.65, 220 / r) * (.075 + .8 * random() ** 2);
+    return { r, angle, tail, light, offset: random(), color: colors[floor(random() * colors.length)] };
+  });
+
+  const sky = overlay ? null : new OffscreenCanvas(width, height);
+  if (sky) {
+    const ctx = sky.getContext("2d");
+    ctx.scale(scale, scale);
+    const night = ctx.createLinearGradient(0, 0, 0, h);
+    for (const [at, color] of [[0,"#060921"],[.46,"#16183d"],[.72,"#39234e"],[.86,"#864565"],[.96,"#efa675"]])
+      night.addColorStop(at, color);
+    ctx.fillStyle = night;
+    ctx.fillRect(0, 0, w, h);
+
+    // Layer the same noise at several scales. The pale band and its dark
+    // central rift share the same bends. Only this soft layer is half size.
+    const smooth = t => t * t * (3 - 2 * t);
+    function noise(x, y) {
+      const a = floor(x), b = floor(y), k = a + b * 64;
+      const u = smooth(x - a), v = smooth(y - b);
+      return (1-v) * ((1-u) * grid[k & 4095] + u * grid[(k+1) & 4095])
+        + v * ((1-u) * grid[(k+64) & 4095] + u * grid[(k+65) & 4095]);
+    }
+    const cloud = new OffscreenCanvas(width / 2, height / 2), fog = cloud.getContext("2d");
+    const pixels = fog.createImageData(cloud.width, cloud.height);
+    for (let j = 0, i = 0; j < cloud.height; j++) {
+      const y = j / cloud.height;
+      for (let k = 0; k < cloud.width; k++) {
+        const x = k / cloud.width, a = k / 61, b = j / 61;
+        const f = noise(a,b) + .53 * noise(2*a,2*b) + .29 * noise(5*a,5*b) + .15 * noise(12*a,12*b) + .09 * noise(32*a,32*b);
+        const d = x - .63 - .39*y - .08*sin(4*y) + .12*f;
+        const band = exp(-34*d*d) + .85*exp(-260*d*d) - .83*exp(-2000*d*d);
+        const light = max(0, .57 + f) * (band + .32*exp(-9*((x-.18)**2 + (y-.28)**2)));
+        pixels.data[i++] = (36 + 66*y) * light;
+        pixels.data[i++] = (70 - 36*y) * light;
+        pixels.data[i++] = (139 - 61*y) * light;
+        pixels.data[i++] = 255;
+      }
+    }
+    fog.putImageData(pixels, 0, 0);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(cloud, 0, 0, w, h);
+    for (let i = 0; i < 1900 * density; i++) {
+      const x = random()*w, y = random()*h, size = .45 + random()**5 * 1.3;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = .12 + .54 * random();
+      ctx.fillRect(x, y, size, size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    for (const [i, color] of ["#48294a","#261c39","#110f25","#070a19"].entries()) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0,h);
+      for (let x = 0; x <= w+2; x += 2) {
+        const y = .86 + i*.045 - .38*(x/w-.54)**2;
+        const rise = 61*noise(x/101,i) + 23*noise(x/23,i+10) + 7*noise(x/5,i+20);
+        ctx.lineTo(x, y*h + rise);
+      }
+      ctx.lineTo(w,h);
+      ctx.fill();
+    }
+  }
+
+  return (ctx, phase) => {
+    ctx.save();
+    if (sky) ctx.drawImage(sky, 0, 0);
+    ctx.scale(scale, scale);
+    ctx.lineCap = "round";
+    const pulse = .75 + .25*cos(turn*phase);
+    const guide = ctx.createRadialGradient(cx,cy,0,cx,cy,23);
+    guide.addColorStop(0, "#fcfaff");
+    guide.addColorStop(.1, "#9edbffc8");
+    guide.addColorStop(.33, "#74aaff3c");
+    guide.addColorStop(1, "#568aff00");
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = guide;
+    ctx.fillRect(cx-23, cy-23, 46, 46);
+    ctx.fillStyle = "#f7fbff";
+    ctx.fillRect(cx-.47, cy-9*pulse, .94, 18*pulse);
+    ctx.fillRect(cx-6*pulse, cy-.47, 12*pulse, .94);
+    for (const { r, angle, offset, tail, light, color } of stars) {
+      // Let the shutter close before the head returns, rather than making
+      // the heavens turn a full circle in a few seconds.
+      const t = (phase + offset) % 1, a = angle + (t - .5)*.47;
+      const x = cx + r*cos(a), y = cy + r*sin(a);
+      const u = cx + r*cos(a-tail), v = cy + r*sin(a-tail);
+      const fade = sin(PI*t) ** 1.5 * (sky ? unit((.765 - max(y,v)/h)*9) : 1);
+      if (fade < .01) continue;
+      const tailColor = ctx.createLinearGradient(u,v,x,y);
+      tailColor.addColorStop(0, color + "00");
+      tailColor.addColorStop(.86, color + "b0");
+      tailColor.addColorStop(1, color);
+      ctx.globalAlpha = fade * (.53 + .47*light);
+      ctx.lineWidth = .62 + 1.09*light;
+      ctx.strokeStyle = tailColor;
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,a-tail,a);
+      ctx.stroke();
+      if (light > .63) {
+        const halo = ctx.createRadialGradient(x,y,0,x,y,11);
+        halo.addColorStop(0, color + "a2");
+        halo.addColorStop(.24, color + "33");
+        halo.addColorStop(1, color + "00");
+        ctx.fillStyle = halo;
+        ctx.fillRect(x-11,y-11,22,22);
+      }
+      ctx.fillStyle = "#f5faff";
+      ctx.beginPath();
+      ctx.arc(x,y,.68 + 1.14*light,0,turn);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+}
+
+__x.makeStars = makeStars;
+});
+__def("page-assets/motion/aurora.mjs", function (__x, __req) {
+// Project a pair of folded sheets of light into the sky. Rays can cross in
+// screen space, so the folds become brighter than the surrounding curtains.
+function makeAurora(width, height, { density, random, overlay }) {
+  const { sin, cos, PI, ceil, floor, min, max, abs } = Math, turn = PI*2;
+  const s = min(width, height)/720, shore = Math.round(height*.676), lake = height-shore;
+  const a = random()*turn, b = random()*turn;
+  const w = ceil(width*.77), h = ceil(shore*.52);
+  const sheet = new OffscreenCanvas(w,h), rays = sheet.getContext("2d");
+  const image = rays.createImageData(w,h), flux = new Float32Array(w*h*3);
+
+  // Emission along one field line, from the green lower rim up to the
+  // violet plume. The second sheet sits lower, behind the bright green arc.
+  function spectrum(stops) {
+    const colors = new Float32Array(3*257);
+    let k = 0;
+    for (let i = 0; i <= 256; i++) {
+      while (stops[k+1][0] < i) k++;
+      const lo = stops[k], hi = stops[k+1], f = (i-lo[0])/(hi[0]-lo[0]);
+      for (let j = 0; j < 3; j++) colors[3*i+j] = lo[j+1]*(1-f)+hi[j+1]*f;
+    }
+    return colors;
+  }
+  const green = spectrum([[0,0,0,0],[15,3,22,16],[25,8,69,42],[35,40,254,121],[51,31,199,129],
+    [75,10,110,85],[119,6,43,55],[170,23,11,50],[205,14,6,31],[256,0,0,0]]);
+  const violet = spectrum([[0,0,0,0],[20,19,9,35],[32,135,68,206],[52,74,55,149],
+    [72,30,61,130],[138,8,49,83],[201,3,9,29],[256,0,0,0]]);
+  const grains = Float32Array.from({ length: 1024 }, () => random()**3);
+  function noise(x) {
+    const i = floor(x), u = x-i;
+    return grains[i&1023]*(1-u) + grains[(i+1)&1023]*u;
+  }
+
+  // Integrate each projected segment across the pixels it covers. Partial
+  // coverage keeps the narrowest folds from popping as they change direction.
+  function curtain(t, far) {
+    const colors = far ? violet : green, shift = far ? b : a;
+    let end, hem, span;
+    for (let k = -64; k <= 448; k++) {
+      const u = k/384, p = u*12 + shift + .7*sin(t+shift);
+      const x = w*(u + .059*sin(p) + .023*cos(2.22*p-t) + .008*sin(4*p+t));
+      const y = h*((far ? .712-.186*u : .34+.26*u) + .121*cos(7*u+far*3.2+.74*cos(t+a))
+        + .079*sin(p+1.3) + .025*sin(2.7*p-t) + .011*cos(6*p+t));
+      const length = h*((far ? .56 : .94) + .16*sin(p+2*t) + .093*cos(2.6*p+b));
+      if (k !== -64 && end !== x) {
+        const left = max(0,min(x,end)), right = min(w,max(x,end));
+        for (let i = floor(left); i < right; i++) {
+          const low = max(i,left), high = min(i+1,right), f = ((low+high)/2-end)/(x-end);
+          const v = (k+f-1)/384, q = v*(570+350*density)+8*sin(t+v*8)+2*cos(2*t-v*11);
+          const bands = .66 + .23*sin(24*v+t+shift) + .14*cos(71*v-t) + .09*sin(137*v+3*t);
+          const glow = (high-low)*bands*(.58+.46*density)*(.8+.73*noise(q))*(far ? .71 : 1);
+          const edge = hem+(y-hem)*f, step = 256/(span+(length-span)*f);
+          let row = min(h-1,floor(edge)), z = (edge-row)*step, n = 3*(row*w+i);
+          for (; row >= 0 && z < 256; row--, n -= 3*w, z += step) {
+            const m = 3*floor(z);
+            flux[n] += glow*colors[m];
+            flux[n+1] += glow*colors[m+1];
+            flux[n+2] += glow*colors[m+2];
+          }
+        }
+      }
+      end = x; hem = y; span = length;
+    }
+  }
+
+  function skyLight(t) {
+    flux.fill(0);
+    curtain(t, 1);
+    curtain(t, 0);
+    const px = image.data;
+    // Fan the rays away from their vanishing point above the frame.
+    for (let row = 0, i = 0; row < h; row++) {
+      const stretch = 1/(1+.28*row/h);
+      for (let j = 0; j < w; j++, i+=4) {
+        const x = (j-.42*w)*stretch+.42*w, k = floor(x), f = x-k;
+        const n = 3*(row*w+k), m = k+1 < w ? n+3 : n;
+        const r = flux[n]*(1-f)+flux[m]*f;
+        const g = flux[n+1]*(1-f)+flux[m+1]*f;
+        const b = flux[n+2]*(1-f)+flux[m+2]*f;
+        const power = max(r,g,b), haze = min(97,max(0,.22*(power-130)));
+        const gain = (255-haze)/max(1,power);
+        px[i] = r*gain+haze;
+        px[i+1] = g*gain+haze;
+        px[i+2] = b*gain+haze;
+        px[i+3] = 354*power/(power+215);
+      }
+    }
+    rays.putImageData(image,0,0);
+  }
+
+  const sky = overlay ? null : new OffscreenCanvas(width,shore);
+  const ridge = overlay ? null : new OffscreenCanvas(width,shore);
+  const stars = [], waves = [], flecks = [];
+  if (sky) {
+    const g = sky.getContext("2d");
+    const dusk = g.createLinearGradient(0,0,0,shore);
+    for (const [at,color] of [[0,"#02081b"],[.43,"#071532"],[.7,"#153854"],[.89,"#589ba7"],[1,"#d1c9ce"]])
+      dusk.addColorStop(at,color);
+    g.fillStyle = dusk;
+    g.fillRect(0,0,width,shore);
+    for (let i=0; i<1500; i++) {
+      const x = width*random(), y = shore*random()**1.23;
+      const r = s*(.45+1.1*random()**5);
+      g.globalAlpha = .08+.62*random()**2;
+      g.fillStyle = i%5 ? "#dcf4ff" : "#ffdbc8";
+      g.fillRect(x,y,r,r);
+      if (i < 86*density) stars.push({ x,y,phase:turn*i*.382 });
+    }
+    // Stack two ridges of rock and two of fir. Snow collects on the lit
+    // faces of the high peaks and thins to exposed stone on the shaded side.
+    const land = ridge.getContext("2d");
+    for (const [l,color] of ["#203b64","#142745","#08182d","#030918"].entries()) {
+      const crest = new Float32Array(width+1);
+      const shade = land.createLinearGradient(0,shore*.57,0,shore);
+      shade.addColorStop(0,color);
+      shade.addColorStop(1,["#557993","#223e59","#102038","#040a16"][l]);
+      land.fillStyle = shade;
+      land.beginPath();
+      land.moveTo(0,shore);
+      for (let x=0; x<=width; x++) {
+        const u=x/width, edge=abs(u-.5)*2, v=u+2.9*l;
+        const stone = .076*noise(16*v)+.032*noise(48*v)+.017*noise(136*v)+.009*noise(363*v);
+        const peak = max(0, .163-abs(u-.215+.19*l)*1.31, .18-abs(u-.71-.25*l)*.91);
+        const line = l < 2 ? .916+.027*l - .117*edge - peak - stone
+          : .935+.032*(l-2) - .14*edge**3 - .028*sin(12*u+l*3)*edge - stone*.24;
+        crest[x] = line*shore;
+        land.lineTo(x,crest[x]);
+      }
+      land.lineTo(width,shore);
+      land.fill();
+      if (l < 2) {
+        land.save();
+        land.clip();
+        land.fillStyle = "#aeebff";
+        for (let x=1; x<width; x++) {
+          const y = crest[x], light = max(0,.854-y/shore);
+          const depth = shore*light*(.12+.65*noise(x*.029)+random()*.17);
+          const slope = crest[min(width,x+3)]-crest[max(0,x-3)];
+          const tint = max(0,.19-.04*slope)/(l+1);
+          for(let k=0; k<depth; k+=s) {
+            const n = noise(x*.08+k*.067)+.68*noise(x*.16-k*.18);
+            land.globalAlpha = min(.51,tint*(.44+n))*(1-k/depth);
+            land.fillRect(x-.4*k+n*2*s,y+k,1.24,s);
+          }
+        }
+        land.restore();
+      } else {
+        for (let x=0; x<width; x+=s*(1.4+4.8*random())) {
+          const y=crest[floor(x)]+s, edge=abs(2*x/width-1);
+          const size=s*(5+(l===2?15:76)*edge**5)*(.28+1.42*random());
+          land.beginPath();
+          for (const side of [-1,1]) {
+            land.moveTo(x,y-size);
+            for (let j=1; j<=12; j++) {
+              const v = y-size+j*size/12, dx = side*(2+j)*size*(.006+.009*random());
+              land.lineTo(x+dx,v);
+              land.lineTo(x+.33*dx,v-size*.08);
+            }
+            land.lineTo(x,y+size*.06);
+          }
+          land.fill();
+        }
+      }
+    }
+    // A distant scattering of warm pinpoints gives the shore its scale.
+    for (let i=0; i<14; i++) {
+      const x=width*(.57+.18*random()), y=shore-s*(4+7*random());
+      const light=land.createRadialGradient(x,y,0,x,y,4*s);
+      light.addColorStop(0,"#ffd49044");
+      light.addColorStop(1,"#f77b2100");
+      land.fillStyle=light;
+      land.fillRect(x-4*s,y-4*s,8*s,8*s);
+      land.fillStyle="#ffd99e";
+      land.fillRect(x,y,1.2*s,.86*s);
+    }
+    for(let i=0;i<650;i++) {
+      const d=random();
+      flecks.push({ x:width*random(), y:d*lake, len:s*(2+d*26*random()), phase:turn*random() });
+    }
+    for(let y=0; y<lake;) {
+      const step=min(lake-y,1+floor(y/lake*s*1.2));
+      waves.push({y, step, phase: turn*random()});
+      y+=step;
+    }
+  }
+  const stage = sky && new OffscreenCanvas(width,shore);
+  return (ctx, phase) => {
+    const t = turn*(phase-floor(phase));
+    skyLight(t);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "low";
+    if (overlay) ctx.drawImage(sheet,0,0,width,shore);
+    else {
+      const g=stage.getContext("2d");
+      g.globalAlpha=1;
+      g.drawImage(sky,0,0);
+      g.fillStyle="#edfdff";
+      for (const star of stars) {
+        g.globalAlpha=.48+.42*sin(2*t+star.phase);
+        g.fillRect(star.x+3*s*cos(t+star.phase),star.y+1.7*s*sin(t+star.phase),1.55*s,1.55*s);
+      }
+      g.globalAlpha=1;
+      g.globalCompositeOperation="lighter";
+      g.drawImage(sheet,0,0,width,shore);
+      g.globalCompositeOperation="source-over";
+      g.drawImage(ridge,0,0);
+      ctx.drawImage(stage,0,0);
+      ctx.fillStyle="#041029";
+      ctx.fillRect(0,shore,width,lake);
+      // Reflect the same frame, disturbing the sampled depth on each ripple.
+      ctx.translate(0,shore);
+      ctx.scale(1,-1);
+      for (const {y,step,phase} of waves) {
+        const d=y/lake, wave=sin(phase+2*t)+.7*cos(3*t+phase*3);
+        const src=shore*(1-.932*d) - (1+6*d)*s*wave;
+        const dx=width*(.014 + .008*d*wave);
+        ctx.globalAlpha=(.82-.2*d)*(.91+.09*sin(3*t+phase));
+        ctx.drawImage(stage,dx,src-2*step,width*.972,2*step,0,-y-step,width,step);
+      }
+      ctx.fillStyle = "#83cde8";
+      for (const {x,y,len,phase} of flecks) {
+        ctx.globalAlpha = .079*(.5+.5*sin(3*t+phase))**3;
+        ctx.fillRect(x+len*cos(t+phase),-y,len,s);
+      }
+    }
+    ctx.restore();
+  };
+}
+
+__x.makeAurora = makeAurora;
+});
+__def("page-assets/motion/petals.mjs", function (__x, __req) {
+// A spring wind across the lake. The landscape and flowering boughs are
+// painted once. Only a few flecks of light and the loose petals move.
+function makePetals(width, height, { density, random, overlay }) {
+  const { PI, cos, sin, abs, min, max } = Math, turn = 2 * PI;
+  const scale = min(width, height) / 800, w = width / scale, h = height / scale;
+  const between = (a, b) => a + (b - a) * random();
+  const garden = overlay ? null : new OffscreenCanvas(width, height);
+  const glints = [];
+
+  // A notched petal catches the light at the lip. The dark fold keeps its
+  // shape legible as it rolls edge-on, including over a white photograph.
+  const leaf = new Path2D("M0 0C-11 -5 -22 -38 -5 -35L0 -31L4 -36C22 -39 13 -4 0 0Z");
+  function petal(g, edge, heart) {
+    const blush = g.createLinearGradient(-9, -33, 8, -1);
+    blush.addColorStop(0, edge);
+    blush.addColorStop(.82, heart);
+    blush.addColorStop(1, "#bc355f");
+    g.fillStyle = blush;
+    g.fill(leaf);
+    g.fillStyle = "#fff4df88";
+    g.fill(new Path2D("M-9 -33Q-12 -21 -5 -11Q-10 -27 -4 -34Z"));
+    g.fillStyle = "#ba295b42";
+    g.fill(new Path2D("M0 0Q6 -10 5 -28Q10 -10 0 0Z"));
+  }
+  const dyes = [["#ffe6dc","#ed6183"],["#fff9ed","#ff95af"],["#ff97b4","#ce3b65"],["#fff5ee","#f490a4"]];
+  const sprites = dyes.map(([edge, heart]) => {
+    const cell = new OffscreenCanvas(64, 80), brush = cell.getContext("2d");
+    brush.translate(32, 76);
+    brush.scale(2, 2);
+    petal(brush, edge, heart);
+    return cell;
+  });
+  // Each layer has a fixed bank of seeds. Density reveals more of each
+  // bank without changing the scenery or the flights already in view.
+  const flights = [];
+  for (const [count, size, spread] of [[69, 5, 5], [54, 11, 10], [22, 21, 15], [5, 38, 19]]) {
+    const n = count * w * h / 960000;
+    for (let i = 0; i < n * 1.7; i++) {
+      const flight = {
+        x: random(), age: random(), gust: between(0, turn), drift: between(.26, .64),
+        size: between(size, size + spread), roll: between(0, turn), twist: between(0, turn),
+        spin: random() < .36 ? -1 : 1, rate: 2 + Math.floor(3 * random()),
+        cell: sprites[Math.floor(random() * sprites.length)]
+      };
+      if (i < n * density) flights.push(flight);
+    }
+  }
+
+  if (garden) {
+    const g = garden.getContext("2d");
+    g.scale(scale, scale);
+    const lake = .635 * h, sun = .706 * w, dawn = .337 * h;
+    function wash(top, bottom, colors) {
+      const brush = g.createLinearGradient(0, top, 0, bottom);
+      colors.forEach((color, i) => brush.addColorStop(i / (colors.length - 1), color));
+      return brush;
+    }
+    function polygon(color, ...points) {
+      g.beginPath();
+      points.forEach(([x, y]) => g.lineTo(x, y));
+      g.fillStyle = color;
+      g.fill();
+    }
+    function glow(x, y, rx, ry, color) {
+      g.save();
+      g.translate(x, y);
+      g.scale(rx, ry);
+      const haze = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      haze.addColorStop(0, color);
+      haze.addColorStop(1, color.slice(0, 7) + "00");
+      g.fillStyle = haze;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
+    function dab(color, x, y, r) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(x, y, r, 0, turn);
+      g.fill();
+    }
+
+    // Thin cloud banks, a low sun and a deep bank of morning mist.
+    g.fillStyle = wash(0, lake, ["#4397b5", "#92ced3", "#ffe9c5", "#ffbb94"]);
+    g.fillRect(0, 0, w, h);
+    glow(sun, dawn, 472, 405, "#fff1bcee");
+    glow(sun, dawn, 148, 148, "#ffdd7bff");
+    dab("#fffde5", sun, dawn, 44);
+    for (let i = 0; i < 21; i++) {
+      const x = random()*w, y = between(.16, .57)*h, r = between(17, 115);
+      if (abs(x-sun) < 126 && abs(y-dawn) < 38) continue;
+      for (let j = 0; j < 14; j++) {
+        g.fillStyle = j < 8 ? "#fff8da37" : "#ffecd628";
+        g.beginPath();
+        g.ellipse(x+between(-r,r), y+between(-7,7), r*between(.3,1), between(.6,4.4), 0, 0, turn);
+        g.fill();
+      }
+    }
+
+    // An asymmetric snow line and broken radial gullies on a volcanic cone.
+    const peak = .39*w, rise = min(.304*h, .423*w), summit = lake-rise;
+    g.save();
+    g.translate(peak, summit);
+    g.scale(rise, rise);
+    const outline = new Path2D();
+    for (let i = -130; i <= 130; i++) {
+      const y = abs(i/130), side = i < 0 ? -1 : 1;
+      const x = .095 + .89*y + 1.18*y*y + .011*sin(.28*i) + .005*sin(.74*i);
+      outline.lineTo(side*x, y);
+      if (!i) {
+        outline.lineTo(-.04,.004);
+        outline.lineTo(-.01,-.004);
+        outline.lineTo(.046,.006);
+      }
+    }
+    g.fillStyle = wash(0, 1, ["#7e7788","#708ca6","#a6c0c7"]);
+    g.fill(outline);
+    g.clip(outline);
+    polygon("#f4b395", [.04,0],[.72,1],[2.2,1],[1.9,.31],[.12,-.05]);
+    // Abundant snow on the sunlit side, long fingers on the shaded face.
+    g.beginPath();
+    g.moveTo(-.72,-.06);
+    g.lineTo(.72,-.06);
+    for (let i = 44; i >= -44; i--) {
+      const x = i*.014, y = .29 + .04*sin(22*x) + .122*abs(x) + between(-.037,.077);
+      g.lineTo(x*(.7+y), y);
+    }
+    g.fillStyle = "#fff6dd";
+    g.fill();
+    polygon("#a4bed0",[-.57,-.02],[-.024,.008],[-.061,.154],[-.126,.24],[-.17,.32],[-.55,.422]);
+    for (let i = 0; i < 72; i++) {
+      const v = between(-1.6,1.6), top = between(.025,.34), length = between(.15,.41);
+      const line = [];
+      for (let j = 0; j <= 5; j++) {
+        const y = top+j*length/5;
+        line.push([v*(.036+y*.56+.38*y*y) + between(-.011,.011), y]);
+      }
+      const [x,y] = line[3];
+      line.push([x+between(.01,.057),y], [line[1][0]+.012,line[1][1]]);
+      const color = v < -.38 ? (i%3 ? "#f7f3e290" : "#52778f58")
+        : (i%3 ? "#778ba255" : "#ffedd79a");
+      polygon(color,...line);
+    }
+    g.restore();
+
+    for (let layer = 0; layer < 4; layer++) {
+      const offset = between(0, turn);
+      g.fillStyle = ["#909cb2","#65899f","#477a86","#275866"][layer];
+      g.beginPath();
+      g.moveTo(-2, lake+1);
+      for (let x = -2; x <= w+2; x += 2) {
+        const u = x/w, edge = abs(2*u-1);
+        const y = (layer*.032-.117 + .021*cos(10*u+offset) + .011*sin(25*u+layer)
+          + .005*cos(52*u+offset) - .136*edge**2)*rise/.304;
+        g.lineTo(x, lake+y+between(-1,1)*(1+layer));
+      }
+      g.lineTo(w+2, lake+1);
+      g.fill();
+      glow(sun, lake-(3-layer)*26, w*.81, 78, "#ffedc984");
+    }
+    glow(peak, lake-.164*h, .41*w, 18, "#fff5da8e");
+    for (let i = 0; i < 5; i++) {
+      const x = w*(.559 + .019*i), y = h*.367 + 9*sin(i*2.2);
+      g.save();
+      g.translate(x, y);
+      const r = between(2.9, 5.6);
+      polygon("#675465", [-r,-2],[-r*.4,-1],[0,0],[r*.4,-2],[r,-2.7],[0,1.6]);
+      g.restore();
+    }
+
+    // The distant shore is mirrored in the water in short rippling strips.
+    const mirror = new OffscreenCanvas(width, height);
+    mirror.getContext("2d").drawImage(garden, 0, 0);
+    g.fillStyle = wash(lake, h, ["#d2e2d5","#6dafba","#186d82"]);
+    g.fillRect(0, lake, w, h-lake);
+    g.globalAlpha = .36;
+    for (let y = 0; y < h-lake; y+=3) {
+      const drift = between(-1,1)*(2+y*.061);
+      g.drawImage(mirror, 0, (lake-y-3)*scale, width, 3*scale, drift, lake+y, w, 3);
+    }
+    g.globalAlpha = 1;
+    glow(sun, lake, w*.36, h*.48, "#ffe1acdc");
+    g.fillStyle = "#fff6d4ca";
+    g.fillRect(0, lake, w, 1.5);
+
+    // Two low pine-covered points project in front of the mountain haze.
+    for (const side of [1,-1]) {
+      g.save();
+      g.translate(side < 0 ? w : 0, lake+(side < 0 ? .044 : .075)*h);
+      g.scale(side,1);
+      const length = w * (side < 0 ? .156 : .289);
+      for (let i = 0; i < length; i += 2) {
+        const z = (1-i/length)**.89, r = z*between(8,38);
+        const base = z*(47+12*cos(.047*i));
+        g.fillStyle = "#21505b";
+        g.fillRect(i,-base,3,base+1);
+        g.fillStyle = "#2e637064";
+        g.fillRect(i,1,2,base*.62);
+        for (let j = 0; j < 4; j++) {
+          const tip = -base-r + j*r*.16, wide = 1+r*(.08+.035*j);
+          polygon("#21505b",[i,tip],[i+wide,tip+r*.46],[i-wide,tip+r*.46]);
+        }
+        if (random() < .19) {
+          for (let j = 0; j < 14; j++) dab(j%3 ? "#de8888" : "#ffdac1",i+between(-12,12)*z,-base-r*.27+between(-7,6)*z,between(1,4)*z);
+        }
+      }
+      g.fillStyle = "#ffefc2";
+      g.fillRect(0,1,length,1.5);
+      g.restore();
+    }
+
+    // Lacquered beams and their reflection at the water's edge.
+    function gate() {
+      for (const side of [-1,1]) {
+        g.save();
+        g.scale(side, 1);
+        polygon("#b84235",[32,0],[43,0],[35,-95],[27,-95]);
+        polygon("#f5884e",[32,0],[35,0],[29,-95],[27,-95]);
+        polygon("#482f3c",[31,0],[44,0],[43,-12],[30,-12]);
+        g.restore();
+      }
+      g.fillStyle = "#b84431";
+      g.fillRect(-54,-73,108,6);
+      g.fillRect(-4,-95,8,24);
+      polygon("#df4e36",[-64,-96],[64,-96],[57,-84],[-57,-84]);
+      polygon("#492f40",[-72,-104],[-50,-99],[0,-97],[50,-99],[72,-104],[66,-95],[34,-92],[-34,-92],[-66,-95]);
+      g.fillStyle = "#ffd88c";
+      g.fillRect(-54,-73,108,1.5);
+    }
+    const bank = .786*h, arch = .759*w;
+    g.save();
+    g.translate(arch,bank);
+    gate();
+    g.restore();
+    mirror.getContext("2d").drawImage(garden, 0, 0);
+    g.globalAlpha = .49;
+    for (let i = 0; i < 93; i += 2) {
+      const x = arch - 74;
+      g.drawImage(mirror, x*scale,(bank-i/.88-2)*scale,148*scale,2.3*scale,x+between(-1,1)*(1+i*.078),bank+i,148,2);
+    }
+    g.globalAlpha = 1;
+
+    for (let i = 0; i < 1650; i++) {
+      const z = random(), x = random()*w, y = lake + (h-lake)*z;
+      if (abs(x-arch) < 64 && y < bank) continue;
+      const light = abs(x-sun) < between(13,52+z*92);
+      g.fillStyle = light ? "#fff4bcbb" : random() < .5 ? "#cff9ee80" : "#39778538";
+      g.fillRect(x, y, between(2,22)*(1+z), between(.42,1.5));
+      if (light && random() < .29) glints.push([x, y, random()*turn]);
+    }
+
+    // Frame the lake with dark foliage, then paint the cherries over it.
+    for (const side of [-1,1]) {
+      g.save();
+      g.translate(side < 0 ? 0 : w, h);
+      g.scale(-side, -1);
+      for (let j = 0; j < 4; j++) {
+        const r = w * (side < 0 ? .32 : .21) * (1 - .14*j);
+        const color = ["#427874","#266168","#194c5a","#1f3746"][j];
+        for (let i = 0; i < 210; i++) {
+          const x = random()*r;
+          const y = h*(.175-.038*j)*(1-x/r)**1.5;
+          const size = between(2,16);
+          g.fillStyle = color;
+          g.fillRect(x-size, 0, 2*size, y);
+          dab(color, x, y, size);
+          for (let k = 0; k < 5; k++)
+            dab(i%4 ? color : "#bedd9a58", x+between(-size,size), y+between(0,17), between(.4,3.1));
+        }
+      }
+      g.restore();
+    }
+
+    const flowers = dyes.map(([edge, heart]) => {
+      const flower = new OffscreenCanvas(104, 104), b = flower.getContext("2d");
+      b.translate(52,52);
+      b.scale(1.2,1.2);
+      for (let j = 0; j < 5; j++) {
+        petal(b, edge, heart);
+        b.rotate(turn/5);
+      }
+      for (let j = 0; j < 13; j++) {
+        b.rotate(turn/13);
+        const stem = j%2 ? 10 : 14;
+        b.fillStyle = "#a22847";
+        b.fillRect(0,0,.7,stem);
+        b.fillStyle = "#ffdf80";
+        b.fillRect(-.8,stem,2.2,2.2);
+      }
+      return flower;
+    });
+    const blossoms = [];
+    function spray(x, y, angle, size) {
+      const dx = x+size*cos(angle), dy = y+size*sin(angle);
+      g.strokeStyle = "#562d40";
+      g.lineWidth = 1.9;
+      g.beginPath();
+      g.moveTo(x,y);
+      g.quadraticCurveTo(.36*x+.64*dx,y*.62+dy*.38,dx,dy);
+      g.stroke();
+      for (let i = 0; i < 10; i++) {
+        const a = angle+between(-2.2,2.2), length = size*between(.07,.71);
+        const u = dx+cos(a)*length, v = dy+sin(a)*length;
+        g.lineWidth = .94;
+        g.strokeStyle = "#893850";
+        g.beginPath();
+        g.moveTo(dx,dy);
+        g.lineTo(u,v);
+        g.stroke();
+        if (i < 2) {
+          g.save();
+          g.translate(u,v);
+          g.rotate(a);
+          g.scale(size,size);
+          g.fillStyle = i ? "#24444b" : "#bc525d";
+          g.beginPath();
+          g.moveTo(-.31,0);
+          g.quadraticCurveTo(0,-.24,.41,-.04);
+          g.quadraticCurveTo(.08,.15,-.31,0);
+          g.fill();
+          g.restore();
+        } else if (i < 4) {
+          dab("#ad3153", u, v, size*.083);
+          dab("#ff9bab", u+1, v-1, size*.059);
+        } else {
+          const dye = i < 6 ? 2 : i < 8 ? 0 : random() < .55 ? 1 : 3;
+          blossoms.push({ u, v, cell: flowers[dye], a, size: size * between(.42,1.04), face:between(.56,1) });
+        }
+      }
+    }
+    function limb(points, width, size) {
+      const knots = points.map(([x,y])=>[x*w,y*h]), last = knots.length-1;
+      const bark = [], sprays = [];
+      for (let i = 0; i < last; i++) {
+        const a = knots[max(0,i-1)], b = knots[i], c = knots[i+1], d = knots[min(last,i+2)];
+        const point = t => b.map((v,k)=>v + t*t*(3-2*t)*(c[k]-v)
+          + .32*t*(1-t)*((1-t)*(c[k]-a[k])-t*(d[k]-v)));
+        for (let j = 0; j < (i === last - 1 ? 11 : 10); j++) {
+          const t = j/10, [x,y] = point(t), [u,v] = point(t+.01);
+          const angle = Math.atan2(v-y,u-x);
+          const thick = width*(1-(i+t)/knots.length)**1.3 * (1+.039*cos(4*j+i));
+          bark.push([x,y,thick*sin(angle),-thick*cos(angle)]);
+        }
+        const count = Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/43);
+        for (let j = 0; j < count; j++) {
+          const t = (j+random()) / count, side = (j+i)%2 ? -1 : 1;
+          const lean = Math.atan2(c[1]-b[1],c[0]-b[0]);
+          sprays.push([...point(t),lean+side*between(.36,1.41),size*between(.54,1.46)]);
+        }
+      }
+      const band = (a,b,color) => {
+        const edge = f => bark.map(([u,v,x,y])=>[u+x*f,v+y*f]);
+        polygon(color,...edge(a),...edge(b).reverse());
+      };
+      band(-1,1,"#362739");
+      band(.68,1,"#6a3945");
+      band(.91,1,"#bb6762");
+      for (const [x,y,dx,dy] of bark) {
+        if (abs(dx)+abs(dy) > 6) polygon("#693d4d",[x,y],[x+.63*dx+1,y+.63*dy],[x+.49*dx,y+.49*dy]);
+      }
+      for (const args of sprays) spray(...args);
+      const [x,y] = knots[0], [u,v] = knots[last];
+      spray(u,v,Math.atan2(v-y,u-x),size);
+    }
+    limb([[-.05,.37],[.033,.241],[.072,.205],[.114,.132],[.181,.098],[.227,.103],[.316,.052],[.411,.046],[.51,-.01]], 34, 39);
+    limb([[.013,.272],[.075,.262],[.138,.321],[.218,.348]], 10, 35);
+    limb([[.103,.157],[.161,.185],[.206,.167],[.253,.184],[.301,.17]], 12, 29);
+    limb([[.051,.23],[.021,.137],[.037,.047],[.091,-.03]], 17, 43);
+    limb([[.221,.104],[.285,.139],[.339,.105],[.44,.13]], 6, 25);
+    limb([[-.017,.814],[.045,.883],[.092,.921],[.137,.91]], 9, 35);
+    limb([[1.04,-.013],[.953,.071],[.861,.106],[.805,.103],[.739,.165]], 19, 34);
+    limb([[.928,.082],[.913,.168],[.94,.219],[.959,.32]], 9, 30);
+    limb([[1.011,.933],[.958,.921],[.878,.964],[.744,.987]], 8, 33);
+    for (const { u,v,cell,a,size,face } of blossoms) {
+      g.save();
+      g.translate(u,v);
+      g.rotate(a);
+      g.drawImage(cell,-size/2,-size*face/2,size,size*face);
+      g.restore();
+    }
+  }
+
+  return (ctx, phase) => {
+    const t = phase - Math.floor(phase), angle = t*turn;
+    ctx.save();
+    if (garden) ctx.drawImage(garden, 0, 0);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#fffde4";
+    for (const [x, y, a] of glints) {
+      ctx.globalAlpha = (.5+.5*cos(3*angle+a))**5;
+      const u = x+5*sin(angle+a);
+      ctx.fillRect(u-7,y-1,14,2);
+      ctx.fillRect(u-1,y-4,2,8);
+    }
+    // Wrap beyond the edges. Shared wind, independent flutter and a
+    // different falling speed across the turn keep each petal in flight.
+    for (const { x, age, gust, drift, size, roll, twist, spin, rate, cell } of flights) {
+      const life = (age+t)%1, sway = sin(2*angle+gust);
+      const px = x + drift*life + (.032*sin(angle)+.027*sway + .012*cos(4*angle+roll));
+      const py = life + .027*cos(angle+gust) + .023*sin(3*angle+roll);
+      const tilt = cos(roll+angle*rate), r = size*(overlay ? 1.56 : 1.02);
+      ctx.save();
+      ctx.translate((px-Math.floor(px))*(w+136)-68, py*(h+278)-139);
+      ctx.rotate(twist+spin*angle+.67*sway);
+      ctx.globalAlpha = .67+.32*abs(tilt);
+      ctx.transform(.17+.83*abs(tilt), 0, .17*sin(roll+rate*angle), 1, 0, 0);
+      ctx.drawImage(cell,-r*.4,-r*.5,r*.8,r);
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+}
+
+__x.makePetals = makePetals;
+});
+__def("page-assets/motion/galaxy.mjs", function (__x, __req) {
+// Two winding arms seen obliquely. The dust lanes trace the density wave,
+// while individual stars move through it, brightest at the crest.
+function makeGalaxy(width, height, { density, random, overlay }) {
+  const { sin, cos, PI, exp, log, min, max, floor } = Math;
+  const turn = 2 * PI, scale = min(width, height) / 720;
+  const cx = width * .49, cy = height * .47, radius = .545 * max(width, height);
+  const tilt = (width === height ? -.64 : width < height ? -1.14 : -.32) + .10 * (random() - .5);
+  const c = cos(tilt), s = sin(tilt), flat = width === height ? .68 : .57;
+  const origin = .28 + .47 * (random() - .5);
+  const arm = r => origin + 3.82 * log((r + .125) / .9);
+  const scatter = () => random() + random() + random() - 1.5;
+  const unit = x => max(0, min(1, x));
+
+  function project(r, a, z = 0) {
+    const x = r*cos(a), y = r*sin(a), k = radius / (1 - .16*y);
+    const b = flat*y + z;
+    return { px: cx + k*(x*c - b*s), py: cy + k*(x*s + b*c), k };
+  }
+
+  // Paint gas once. The inverse projection here matches the orbits below.
+  const sky = new OffscreenCanvas(width, height), g = sky.getContext("2d");
+  const cloud = new OffscreenCanvas(Math.ceil(width/2), Math.ceil(height/2)), fog = cloud.getContext("2d");
+  const grain = fog.createImageData(cloud.width, cloud.height);
+  const grid = Float32Array.from({ length:4096 }, () => random() - .5);
+  function noise(x, y) {
+    const a = floor(x), b = floor(y), j = a + 64*b;
+    let u = x-a, v = y-b;
+    u *= u*(3-2*u); v *= v*(3-2*v);
+    return (1-v) * ((1-u) * grid[j & 4095] + u * grid[(j+1) & 4095])
+      + v * ((1-u) * grid[(j+64) & 4095] + u * grid[(j+65) & 4095]);
+  }
+  for (let j = 0, p = 0; j < cloud.height; j++) {
+    const dy = ((j + .5) * height / cloud.height - cy) / radius;
+    for (let i = 0; i < cloud.width; i++) {
+      const dx = ((i + .5) * width / cloud.width - cx) / radius;
+      const v = (dy*c - dx*s) / flat, perspective = 1 + .16*v;
+      const x = (dx*c + dy*s) / perspective, y = v / perspective;
+      const r = Math.sqrt(x*x + y*y);
+      const f = noise(9*x,9*y) + .64*noise(22*x,22*y) + .42*noise(52*x,52*y)
+        + .27*noise(114*x,114*y) + .17*noise(261*x,261*y);
+      const theta = Math.atan2(y,x) - arm(r) + .4*f + .14*sin(14*r);
+      const line = cos(2*theta + .32*sin(theta + r*3)), edge = unit((1.18 - r)*2.8);
+      const dark = (.5 + .5*cos(2*theta+.7)) ** 21;
+      const lane = 1 - .86 * dark * unit((r-.04)*9);
+      const ribbon = (.5 + .5*line) ** 4 + .25 * (.5 + .5*cos(2*theta-1.35+f)) ** 12;
+      const dust = edge * lane * (.17 + .83*ribbon) * max(.04,.72 + 1.1*f) * (.16 + .84*unit(5*r));
+      const pink = max(0,noise(5*x,5*y) + .14) * ribbon * edge * (1 + f) * unit((r-.15)*5);
+      const core = (.96*exp(-126*r*r) + .39*exp(-13*r*r)) * lane;
+      const haze = 12*exp(-2*r*r) + 7*f;
+      grain.data[p++] = 4 + haze + 55*dust + 136*pink + 224*core;
+      grain.data[p++] = 6 + haze + 113*dust + 12*pink + 136*core;
+      grain.data[p++] = 22 + haze + 218*dust + 46*pink + 68*core;
+      grain.data[p++] = overlay ? 190*unit(1.7*dust + core + pink - .48) : 255;
+    }
+  }
+  fog.putImageData(grain, 0, 0);
+  g.drawImage(cloud, 0, 0, width, height);
+
+  const colors = ["#94d6ff", "#627ffe", "#d2eaff", "#ff71bc", "#ffcc8a"];
+  const lights = colors.map(color => {
+    const light = new OffscreenCanvas(48,48), pen = light.getContext("2d");
+    const halo = pen.createRadialGradient(24,24,0,24,24,24);
+    halo.addColorStop(0, "#fffbec");
+    halo.addColorStop(.085, color);
+    halo.addColorStop(.23, color + "4a");
+    halo.addColorStop(.56, color + "12");
+    halo.addColorStop(1, color + "00");
+    pen.fillStyle = halo;
+    pen.fillRect(0,0,48,48);
+    pen.fillStyle = "#fffbe0";
+    pen.beginPath(); pen.arc(24,24,1.8,0,turn); pen.fill();
+    return light;
+  });
+  const blend = overlay ? "source-over" : "lighter";
+  g.globalCompositeOperation = blend;
+  // Distant field and pinpoints embedded in each arm.
+  for (let i = 0; i < 24000; i++) {
+    const r = .04 + random() * .99;
+    const a = arm(r) + PI*(i%2) + .42*scatter();
+    const point = project(r, a, .036*scatter());
+    const px = i < 2350 ? random()*width : point.px;
+    const py = i < 2350 ? random()*height : point.py;
+    const size = (.48 + 1.16*random()**6)*scale;
+    g.globalAlpha = (.10 + .52*random()**2) * (i < 2350 ? 1 : unit((1.05-r)*3) * unit(.06 + (r-.08)*4));
+    g.fillStyle = colors[r < .33 ? 4 : i%4];
+    g.fillRect(px, py, size, size);
+  }
+  const knots = Array.from({ length:96 }, (_, i) => {
+    const r = .15 + .86*i/96, a = arm(r) + PI*(i%2);
+    const { px, py, k } = project(r, a);
+    return { px, py, size:k*(.07 + .052*r), delay:13*r - 1.8*(i%2), sprite:lights[i%5 < 2 ? 3 : 0] };
+  });
+  // Density extends this list without re-rolling any of the earlier stars.
+  const stars = Array.from({ length: Math.round(1400*density) }, (_, i) => {
+    const r = .022 + random()*.98, wide = i%5 === 0;
+    const a = arm(r) + PI*(i%2) + (wide ? .95 : .34)*scatter();
+    const z = (wide ? .19 : .038)*scatter(), start = random();
+    const color = r < .28 || random() < .1 ? 4 : floor(random()*4);
+    return { r, a, z, start, color, size: .8 + 2.7*random()**5, speed: .34 + .48*(1-r) };
+  });
+  return (ctx, phase) => {
+    ctx.save();
+    ctx.imageSmoothingQuality = "low";
+    ctx.drawImage(sky, 0, 0);
+    ctx.globalCompositeOperation = blend;
+    const core = 90*scale*(1 + .08*cos(turn*phase));
+    ctx.globalAlpha = .6;
+    ctx.drawImage(lights[4], cx-core, cy-core, 2*core, 2*core);
+    // A soft wave of newly lit knots moves out along both arms.
+    for (const { px, py, size, delay, sprite } of knots) {
+      const glow = (.5 + .5*cos(turn*phase-delay))**4 * (overlay ? .07 : .15);
+      if (glow < .001) continue;
+      ctx.globalAlpha = glow;
+      ctx.drawImage(sprite, px-size, py-size, 2*size, 2*size);
+    }
+    // A star fades fully at both ends of its arc so its reset is invisible.
+    for (const star of stars) {
+      const t = (phase + star.start) % 1, a = star.a + star.speed*(t-.5);
+      const { px, py, k } = project(star.r, a, star.z);
+      const size = star.size*scale*k/radius;
+      ctx.globalAlpha = sin(PI*t)**1.7 * (.25 + .75*unit(4*star.r));
+      if (star.size > 1.45) {
+        ctx.drawImage(lights[star.color], px-5*size, py-5*size, 10*size, 10*size);
+        if (star.size > 3.3) {
+          ctx.drawImage(lights[star.color], px-6*size, py-scale, 12*size, 2*scale);
+          ctx.drawImage(lights[star.color], px-scale, py-8*size, 2*scale, 16*size);
+        }
+      } else {
+        ctx.fillStyle = colors[star.color];
+        ctx.fillRect(px-size/2, py-size/2, size, size);
+      }
+    }
+    ctx.restore();
+  };
+}
+
+__x.makeGalaxy = makeGalaxy;
+});
+__def("page-assets/motion/rain.mjs", function (__x, __req) {
+// The last train across the harbour. Paint the skyline once, then sample it in
+// narrow strips for the water. On a photo only the rain and splashes remain.
+function makeRain(width, height, { density, random, overlay }) {
+  const scale = Math.min(width, height)/720, w = width/scale, h = height/scale;
+  const shore = Math.round(.645*height), y0 = shore/scale, tide = h - y0;
+  const turn = Math.PI*2, { sin, cos } = Math;
+  const rand = (a,b) => a + random()*(b-a);
+  const neon = ["#39ecff", "#ff467f", "#ffb662", "#9a96ff"];
+  const tower = w*rand(.55,.64);
+  const bridge = y0-43;
+  const skyline = overlay ? null : new OffscreenCanvas(width, shore);
+  const reflections = [];
+  function halo(g, x, y, rx, ry, color, strength) {
+    g.save();
+    g.translate(x,y); g.scale(rx,ry);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = strength;
+    const glow = g.createRadialGradient(0,0,0,0,0,1);
+    glow.addColorStop(0,color); glow.addColorStop(.34,color+"70"); glow.addColorStop(1,color+"00");
+    g.fillStyle = glow; g.fillRect(-1,-1,2,2);
+    g.restore();
+  }
+  function skylineAtDusk(g) {
+    g.scale(scale,scale);
+    const night = g.createLinearGradient(0,0,0,y0);
+    night.addColorStop(0,"#070c23"); night.addColorStop(.38,"#243463");
+    night.addColorStop(.74,"#b95687"); night.addColorStop(1,"#ff9279");
+    g.fillStyle = night; g.fillRect(0,0,w,y0);
+    halo(g, .35*w, .56*y0, .55*w, .57*y0,"#2886c8",.57);
+    for(let i=0;i<68;i++) {
+      const x=rand(0,w), y=rand(0,.65*y0);
+      halo(g, x, y, rand(80,320), rand(6,52), x<tower?"#476ed3":"#f57e9d",rand(.01,.07));
+    }
+    // Rows of offices recede into the mist. The brightest signs leave a
+    // longer coloured track than the windows below them.
+    function block(x, roof, b, depth) {
+      const face = ["#635688","#343664","#181d43","#080f27"][depth];
+      const pitch = [3,5,7,10][depth];
+      const tint = random()<.55 ? "#89e4ff" : "#ffb294";
+      const shade = x<w*.5 ? x : x+b*.69;
+      g.fillStyle = face; g.fillRect(x,roof,b,y0-roof);
+      g.fillRect(x+b*.14,roof-6,b*.55,8);
+      for(let j=0;j<5;j++) {
+        const length = rand(2,38);
+        g.fillRect(x+random()*b,roof-length,rand(.6,2),length+2);
+      }
+      g.fillStyle = "#01072466"; g.fillRect(shade,roof,b*.31,y0-roof);
+      if(depth>0 && roof<y0*.48){
+        g.fillStyle="#ff7086"; g.fillRect(x+b*.5,roof-7,2,2);
+        halo(g,x+b*.5,roof-6,8,8,"#ff2545",.6);
+      }
+      g.fillStyle = tint;
+      for(let y=roof+pitch;y<y0;y+=pitch){
+        const lit = rand(.02,.78);
+        for(let dx=pitch*.5;dx<b-pitch*.6;dx+=pitch*.8){
+          if(random()>lit) continue;
+          g.globalAlpha = rand(.12,.88)*(.23+depth*.21);
+          g.fillRect(x+dx,y,pitch*.48,pitch*rand(.08,.48));
+        }
+      }
+      g.globalAlpha = 1;
+      if(depth<2 || random()<.46) return;
+      const color = neon[Math.floor(random()*neon.length)], dx=x+(x<w*.5?b-5:5);
+      g.fillStyle=color;
+      g.fillRect(dx,roof+2,1.6,Math.min(b*2,y0-roof-5));
+      g.fillRect(x+4,roof+2,b-8,1.2);
+      halo(g,dx,roof+b,10,b*2,color,.41);
+      reflections.push({x:dx,color});
+    }
+    for (let layer=0; layer<3; layer++) {
+      for (let x=-30;x<w;) {
+        const b=rand(14,37)*(layer+1);
+        const side=Math.abs(x/w-.49)*2;
+        block(x, bridge-y0*(rand(.12,.42)+side**2*.41-layer*.066), b,layer);
+        x+=b*rand(.78,1);
+      }
+      halo(g,w*.48,bridge,w*.58,y0*.38,"#d563af",.35);
+    }
+    // Lattice transmitter, two observation decks, flashing beacon.
+    const peak = y0*.1, span=bridge-peak;
+    g.save(); g.translate(tower,peak); g.scale(1,span/360);
+    for(let i=0;i<90;i+=5) {
+      g.fillStyle = i%15===0 ? "#fd4360" : "#ffeddb";
+      const radius = 1 + i/40;
+      g.fillRect(-radius,i,radius*2,5);
+    }
+    const spanAt = y => 3+33*((y-90)/270)**2;
+    for(let top=90; top<360; top+=15) {
+      const r=spanAt(top), end=spanAt(top+15);
+      g.lineWidth=1.6;
+      g.strokeStyle=top%45 ? "#ff935a" : "#ffdfae";
+      g.beginPath(); g.moveTo(-r,top); g.lineTo(r,top);
+      for(const side of [-1,1]) {
+        g.moveTo(side*end,top+15); g.lineTo(side*r,top); g.lineTo(0,top+15);
+        g.moveTo(0,top); g.lineTo(side*end,top+15);
+      }
+      g.stroke();
+    }
+    for (const [top,r] of [[92,10],[196,20]]) {
+      g.fillStyle="#0f1639"; g.fillRect(-r,top,r*2,13);
+      g.fillStyle="#ffdb9d"; g.fillRect(-r,top+1,r*2,2);
+      g.fillStyle="#ff4060"; g.fillRect(-r,top+10,r*2,3);
+      halo(g,0,top+6,82,19,"#fa3256",.75);
+    }
+    halo(g,0,210,74,204,"#ff4273",.41);
+    g.restore();
+    reflections.push({x:tower,color:neon[1]});
+    // Near buildings frame the gap for the train.
+    for(const side of [-1,1]){
+      for(let d=0;d<3;d++){
+        const b=w*(.09+d*.015);
+        const x=side===-1 ? .18*w-d*.115*w:w*.82-b+d*.115*w;
+        const roof=y0*(.56-d*.244+rand(-.064,.05));
+        block(x,roof,b,3);
+        const dx=x+(side===-1?b-18:18), top=roof+rand(20,55), color=side===-1?neon[0]:neon[1];
+        g.strokeStyle=color; g.lineWidth=2;
+        if(d===0) {
+          // A crescent or a sun glows in a circular lightbox.
+          g.fillStyle="#101330"; g.beginPath(); g.arc(dx,top+30,24,0,turn); g.fill(); g.stroke();
+          g.fillStyle=color; g.beginPath(); g.arc(dx,top+30,15,0,turn); g.fill();
+          g.fillStyle="#101330";
+          if(side<0){ g.beginPath(); g.arc(dx+5,top+26,13,0,turn); g.fill(); }
+          else for(let row=0;row<5;row++) g.fillRect(dx-16,top+31+row*3,32,1);
+        } else if(d===1) {
+          g.fillStyle="#071124"; g.fillRect(dx-15,top-5,30,113);
+          g.strokeRect(dx-12,top,24,104);
+          for(let i=0;i<4;i++){
+            const y=top+15+i*24;
+            g.beginPath();
+            if(side<0) g.arc(dx,y,6,0,turn);
+            else { g.moveTo(dx,y-8); g.lineTo(dx-7,y); g.lineTo(dx,y+8); g.lineTo(dx+7,y); g.closePath(); }
+            g.stroke();
+          }
+        } else {
+          g.fillStyle=color;
+          for(let i=0;i<3;i++) g.fillRect(dx-6+i*6,top,2,100-i*16);
+        }
+        halo(g,dx,top+42,45,87,color,.58);
+        halo(g,dx,top+46,100,175,color,.22);
+        reflections.push({x:dx,color});
+      }
+    }
+    // Embankment, warm shop fronts and steel viaduct.
+    g.fillStyle="#0a0c26";
+    g.fillRect(0,bridge,w,9); g.fillRect(0,y0-12,w,12);
+    for(let x=0;x<w;x+=83) {
+      g.fillRect(x,bridge+6,10,40); g.fillRect(x-6,bridge+8,22,5);
+    }
+    for(let x=0;x<w;){
+      const color=random()<.6?"#ffb36c":"#72c8ff";
+      const b=rand(8,55);
+      g.fillStyle=color; g.fillRect(x,y0-14,b,2);
+      for(let i=x;i<x+b-4;i+=5) g.fillRect(i,y0-11,3,rand(1,7));
+      halo(g,x+b/2,y0-12,b*1.3,25,color,.42);
+      x+=b+rand(5,35);
+    }
+    for(const side of [-1,1]) {
+      g.save(); if(side>0){g.translate(w,0);g.scale(-1,1)}
+      // Covered platforms hide the train as it enters and exits the frame.
+      g.fillStyle="#080e25"; g.fillRect(0,bridge-25,.12*w,25);
+      g.fillStyle="#477097"; g.fillRect(0,bridge-25,.12*w,1);
+      for(let x=0;x<.12*w-10;x+=12) {
+        g.fillStyle=x%36 ? "#906793" : "#ffd888";
+        g.fillRect(x,bridge-15,8,6);
+      }
+      for(let i=0;i<4;i++) {
+        const x=20+i*49, base=y0-i*3;
+        g.fillStyle="#060e20"; g.fillRect(x,base-64,4,64); g.fillRect(x,base-64,22,2);
+        g.fillStyle="#fff0c0"; g.fillRect(x+14,base-62,9,4);
+        halo(g,x+19,base-60,25,25,"#ffac4d",.69);
+      }
+      g.restore();
+    }
+  }
+  // Each drop traverses an integer number of paths, ending in a ripple.
+  // A perspective projection puts the fastest, longest streaks nearest us.
+  const rain = Array.from({length:4},(_,i)=> {
+    const depth = (.5+i)/4, n=Math.round((420-85*i)*w*h/(1280*720));
+    return Array.from({length:Math.round(n*1.7)},()=>({
+      x:rand(-.21,1.21)*w, end:y0+tide*(i===3?rand(.52,1.1):random()**3*.94),
+      offset:random(), laps:Math.floor(rand(3,6)+depth*6),
+      length:rand(6,13)+depth**2*rand(10,38), slant:rand(.14,.21)
+    })).slice(0,Math.round(n*density));
+  });
+  if(skyline) skylineAtDusk(skyline.getContext("2d"));
+// Draw moving reflections with smooth spatial ripples and finer glints.
+  const ripples = Array.from({length:skyline?Math.round(tide*3):0},()=>({
+    x:random()*w, z:random(), spin:random()*turn, width:rand(3,33)
+  }));
+  const gleams = reflections.flatMap(({x,color})=>Array.from({length:34},()=>({
+    x, color, z:random(), offset:rand(-1,1), size:rand(2,16), start:random()*turn
+  })));
+  function harbour(g, phase) {
+    const a = turn*phase, trainX = phase*(w+350)-320;
+    g.drawImage(skyline,0,0,w,y0);
+    halo(g,tower,y0*.1,21,21,"#ff2845",.42+.37*cos(a*4));
+    g.fillStyle="#ff9578"; g.fillRect(tower-1,y0*.1,2,2);
+    g.save();
+    g.beginPath(); g.rect(w*.12,bridge-36,w*.76,36); g.clip();
+    for(let i=0;i<5;i++) {
+      const x=trainX+i*58;
+      g.fillStyle="#151b3f"; g.fillRect(x,bridge-14,56,14);
+      g.fillStyle="#ff9665"; g.fillRect(x,bridge-11,56,1);
+      g.fillStyle="#ffebc4";
+      for (let k=0;k<7;k++) g.fillRect(x+2+k*7.5,bridge-9,5,5);
+      halo(g,x+27,bridge-5,50,15,"#ff993f",.3);
+    }
+    halo(g,trainX+290,bridge-5,52,27,"#ffbd60",.91);
+
+    g.restore();
+
+    // Each band borrows a row of the city. A small walk along the shore
+    // breaks up the long lines while the reflections stay under their signs.
+    g.fillStyle="#080d25"; g.fillRect(0,y0,w,h-y0);
+    const bands=height-shore;
+    for(let j=0;j<bands;j++) {
+      const z=j/bands, dx=(4+36*z)*(sin(j*1.84+a)*.42+sin(j*.45+2*a)*.44+sin(j*9.28-2*a)*.55);
+      const row=1+Math.floor((z*.86+.06*(1+sin(j*2.8+a)))*shore);
+      g.globalAlpha=.77-.54*z;
+      g.drawImage(skyline,0,shore-row,width,1,dx-w*.05,y0+j/scale,w*1.1,1.2/scale);
+    }
+    g.fillStyle="#070f28";
+    for(const r of ripples) {
+      g.globalAlpha=.38+.33*cos(r.spin+a*3);
+      g.fillRect(r.x+8*cos(r.spin+a),y0+r.z*tide,r.width*(.4+r.z),.7+r.z*1.6);
+    }
+    g.globalCompositeOperation="lighter";
+    for(const p of gleams) {
+      const x=p.x+(p.offset*16+sin(a*2+p.start)*9)*(.55+p.z);
+      const k=.5+.5*sin(a*3+p.start);
+      g.globalAlpha=k*(.52-.34*p.z);
+      g.fillStyle=p.color;
+      g.fillRect(x,y0+tide*p.z**1.9,p.size*(.25+k),.5+k);
+    }
+    g.globalAlpha=1;
+    g.save();
+    g.beginPath(); g.rect(w*.12,y0,w*.76,tide); g.clip();
+    halo(g,trainX+140,y0+28,170,49,"#ffa965",.25);
+    g.fillStyle="#ffdfb4";
+    for(let j=0;j<18;j++) {
+      const y=5+j*3;
+      g.globalAlpha=(.4-.018*j)*(.6+.38*sin(a*4+j*7));
+      for(let i=0;i<5;i++)g.fillRect(trainX+i*58+10*cos(y+a),y0+y,22+18*sin(a*2+y+i),1);
+    }
+    g.restore();
+    g.globalCompositeOperation="source-over";
+  }
+
+  return (ctx,phase) => {
+    ctx.save();
+    ctx.scale(scale,scale);
+    if(skyline) harbour(ctx,phase);
+    for(const [i,layer] of rain.entries()) {
+      const wind = .038*sin(phase*turn+i*.15);
+      ctx.beginPath();
+      for(const drop of layer) {
+        const progress = (drop.offset+phase*drop.laps)%1;
+        if(progress>=.77) continue;
+        const dy=(1-progress/.77)*(drop.end+drop.length);
+        const x=drop.x+dy*(drop.slant+wind), y=drop.end-dy, len=Math.min(dy,drop.length);
+        ctx.moveTo(x,y);
+        ctx.lineTo(x-len*(drop.slant+wind),y+len);
+      }
+      ctx.lineWidth=.65+.23*i;
+      ctx.strokeStyle=overlay?"#79a9db":"#b1deff";
+      ctx.globalAlpha=overlay ? .5 : .18+.054*i;
+      ctx.stroke();
+      ctx.beginPath();
+      for(const drop of layer) {
+        const age=((drop.offset+phase*drop.laps)%1-.77)/.23;
+        if(age<0) continue;
+        const r=(2+age*12)*(drop.end-y0)/tide;
+        ctx.moveTo(drop.x+r,drop.end);
+        ctx.ellipse(drop.x,drop.end,r,r*.24,0,0,turn);
+      }
+      ctx.strokeStyle=overlay?"#67baff":"#a8e6ff";
+      ctx.lineWidth=.72;
+      ctx.globalAlpha=overlay ? .62 : .5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+}
+
+__x.makeRain = makeRain;
+});
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-0e577b4d0bf3";
+  window.NanoodleEngine.version = "src-b9bf8d3d0026";
 })();

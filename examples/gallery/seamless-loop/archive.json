@@ -1,0 +1,76 @@
+{
+  "reason": "The windmill almost stops before the island ticks back into place. The guide recommends muting the audio to make the repeat less obvious.",
+  "tryNext": {
+    "slug": "one-prompt-looping-gif",
+    "label": "Watch two foxes pop out of a mug and disappear again in seven frames"
+  },
+  "card": {
+    "em": "🔁",
+    "title": "Loop a still image",
+    "task": "Animate a scene with the same still at both ends of the clip.",
+    "first": "p-still",
+    "also": [
+      "p-move"
+    ],
+    "edit": "Give the windmill six sails. In Loop, ask all six to turn exactly once before the clip ends.",
+    "check": "Watch at least two repeats. Check for a pause or jump at the seam.",
+    "thumb": "examples/gallery/seamless-loop/preview.webp"
+  },
+  "sample": {
+    "slug": "seamless-loop",
+    "title": "One still, a seamless loop",
+    "date": "2026-10-22",
+    "review": "A clay windmill island that ends on its first frame, so it loops",
+    "note": "Muse paints one 16:9 still in a soft claymation look: a small floating clay island in a peach sky with a cream windmill, a teal waterfall pouring off its edge, mint-green trees and two puffy clouds. That one still is wired into the Image→Video node twice, on its image port (first frame) and on its endframe port (last frame), and MiniMax H3 Max Turbo (768p, 5 s) animates between them. Because the clip has to finish on the picture it began with, it plays back as a loop: the windmill's sails turn, the island rocks a few degrees side to side and bobs, the waterfall sways with it, and the clouds stay put. Measured on every frame, the last frame differs from the first by 1.2/255 on average, about the same as a normal step between two frames (0.9 on average, up to 2.4), and the most the picture ever moves away from the first frame is 7.4/255 around frame 85. The preview below is set to loop. Flaws: the model eases the motion down into the last frames and back up out of the first, so the step across the seam is about four times the tiny steps around it. On close watching there is a faint tick at the loop point, mostly in the sails and the island; at normal viewing it reads as continuous. The motion is gentle, more of a living picture than an action loop. The clip carries a quiet sound track from the model that isn't made to loop, so mute it for the cleanest loop. Swap the Image node for a 📷 Image input to loop your own picture. Every still and sampled video frame was checked and is SFW (clay scenery only; no people, animals, text or logos). Inspired by @PurzBeats sharing looping H3 videos by @_pxlpshr (https://x.com/PurzBeats/status/2113290714066944138). No media from that post is used.",
+    "layout": "sequence",
+    "costUsd": 0.211,
+    "costExact": true,
+    "models": [
+      "meta/muse-image/text-to-image",
+      "minimax/h3-max-turbo"
+    ],
+    "graphSha256": "0e9b0f97e8064aa5759f297c3cc38adfa150495773162c9f4e9803f3b0e6f5d3",
+    "inputs": [
+      {
+        "label": "Scene · prompt",
+        "text": "Look: a soft matte claymation miniature diorama, hand-sculpted plasticine with tiny fingerprint texture, pastel teal, peach and cream palette, gentle warm studio light, shallow depth of field. Scene: a small floating island of clay drifting in a pale peach sky, with a little cream windmill with four peach sails on top, a thin teal waterfall pouring off the island's edge into soft clay clouds below, a few round mint-green trees, and two puffy cream clouds beside it. Wide, centered, calm composition with empty sky around the island. No people, no animals, no text, no logos."
+      },
+      {
+        "label": "Loop · motion prompt",
+        "text": "Look: a soft matte claymation miniature diorama, hand-sculpted plasticine with tiny fingerprint texture, pastel teal, peach and cream palette, gentle warm studio light, shallow depth of field. A seamless loop. Locked-off camera, no zoom, no pan, no cuts. The windmill's four peach sails turn slowly and steadily, the teal clay waterfall keeps flowing over the edge into the clouds, and the floating island bobs gently up and then settles back down. The clay clouds barely drift and return to where they started. Nothing new enters the frame, nothing leaves it, and the last moment is exactly the same picture as the first."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "seamless-loop/still.webp",
+        "kind": "image",
+        "label": "1. The loop frame: Muse 16:9 · reported $0.011",
+        "costUsd": 0.011,
+        "sha256": "5e72c0b3e4a53f964fef4d7ee3d8487f52ff5ff5187e72602a4d984b91f98ca6"
+      },
+      {
+        "src": "seamless-loop/loop.mp4",
+        "kind": "video",
+        "loop": true,
+        "label": "2. Seamless loop: H3 Max Turbo, same still as first and last frame, 768p 5 s · reported $0.20",
+        "costUsd": 0.2,
+        "sha256": "0b7c2d4ef928f33657d0778f0004e9c3c61ea71471d135eb21abe2c27f148aab"
+      }
+    ],
+    "preview": "seamless-loop/preview.webp",
+    "workflow": "seamless-loop/workflow.json",
+    "workflowSha256": "957dff05fc51c15958a471c54a462c49f643c2f9a074974ebba9a0de1230e9ed"
+  },
+  "editorial": {
+    "type": "video",
+    "lead": 1,
+    "summary": "Animate a still so it comes back to its starting pose. The saved clay island rocks while its windmill turns and its waterfall sways.",
+    "workflow": "Make or upload a still. Feed the same image to the first and last frame ports on MiniMax H3 Max Turbo.",
+    "review": "The closing frame is visually close to the opening one. There’s a small tick in the windmill and island motion. Mute the generated sound for the cleanest repeat."
+  },
+  "how": {
+    "tip": "Use the same still at both ends and describe motion that can return to its starting position. Play three repeats. A nearly identical last frame can still produce a visible pause.",
+    "costHow": "The still cost $0.011. Five seconds of motion at 768p cost $0.20."
+  },
+  "runSha256": "bc8b857914b901e2f074606b1f043a6a9973badc06b4558a99529d13505c9608"
+}

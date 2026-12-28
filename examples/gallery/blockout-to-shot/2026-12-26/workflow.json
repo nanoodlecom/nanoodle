@@ -1,0 +1,167 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 28,
+      "y": 40,
+      "w": 306,
+      "name": "Start here",
+      "fields": {
+        "text": "Make a wind-up robot jump\n\nBlock out a crouching robot in gray, paint a tiny world around it and animate one jump across the gap.\n\nStart with Paint the set. Check the feet before takeoff, at the top of the jump and after landing. Watch the gap for camera movement.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "idea",
+      "type": "text",
+      "x": 380,
+      "y": 40,
+      "w": 346,
+      "name": "Gray layout",
+      "sizes": {
+        "text": 248
+      },
+      "fields": {
+        "text": "A 3D animation blockout, all matte gray clay with simple geometric shapes. Wide fixed side view. Two level rectangular platforms occupy the bottom third of the frame, one at each edge. A clear vertical gap one fifth of the picture wide separates them in the middle.\n\nOne cute little wind-up robot crouches low on the LEFT platform, facing right. Both flat boots rest firmly on the ledge just behind its edge. Knees deeply bent, arms swept back, leaning forward. Round helmet, single circular eye, two short hinged legs and a winding key on its back. The robot fills one third of the picture height. Empty right platform, plain light gray sky. No text."
+      }
+    },
+    {
+      "id": "palette",
+      "type": "text",
+      "x": 800,
+      "y": 40,
+      "w": 346,
+      "name": "Paint the set",
+      "sizes": {
+        "text": 248
+      },
+      "fields": {
+        "text": "Paint @Image1 as a handcrafted stop-motion toy set. Preserve the silhouettes and framing exactly, including the bent knees and both boots touching the left ledge. Give this little robot a glossy cherry-red helmet and body, one bright ivory eye, dark joints and a brass winding key.\n\nTurn the platforms into mint rooftops with pale turquoise tiles and deep teal walls. A few fluffy ivory clouds hang in a bright blue sky above a tiny city of muted blue spires far below. Sunlight from upper left. Keep the gap clear. Only the robot has red paint. No text."
+      }
+    },
+    {
+      "id": "motion",
+      "type": "text",
+      "x": 1220,
+      "y": 40,
+      "w": 346,
+      "name": "Motion brief",
+      "sizes": {
+        "text": 215
+      },
+      "fields": {
+        "text": "The little red wind-up robot jumps from the left roof to the right roof in one smooth arc. It lands on both feet and stands still. Keep the camera fixed. Silent shot."
+      }
+    },
+    {
+      "id": "blockout",
+      "type": "image",
+      "x": 380,
+      "y": 580,
+      "w": 320,
+      "name": "Gray model",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "look",
+      "type": "edit",
+      "x": 800,
+      "y": 580,
+      "w": 320,
+      "name": "Painted set",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "shot",
+      "type": "ivideo",
+      "x": 1220,
+      "y": 580,
+      "w": 320,
+      "name": "One jump",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "3",
+        "modelOpts": {},
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "blockout",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "palette",
+        "port": "text"
+      },
+      "to": {
+        "node": "look",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "blockout",
+        "port": "image"
+      },
+      "to": {
+        "node": "look",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "look",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot",
+        "port": "prompt"
+      }
+    }
+  ]
+}

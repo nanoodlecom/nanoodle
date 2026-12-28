@@ -1,0 +1,59 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "fields": {
+        "color": "yellow",
+        "text": "Turn an object photo into a GLB\n\nMake a textured 3D prop from one photo.\n\nRotate the prop and inspect the back, underside and thin edges. The model guesses details outside the photo."
+      },
+      "id": "c-intent",
+      "type": "comment",
+      "w": 320,
+      "x": 40,
+      "y": 40,
+      "name": "Start here"
+    },
+    {
+      "id": "src",
+      "type": "upload",
+      "name": "Object photo",
+      "x": 40,
+      "y": 410,
+      "w": 320,
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "fields": {
+        "model": "speridlabs/idol/max/turbo",
+        "modelOpts": {
+          "enable_pbr": true,
+          "image_type": "real"
+        },
+        "prompt": ""
+      },
+      "id": "mesh",
+      "name": "Build the mesh",
+      "type": "model3d",
+      "w": 380,
+      "x": 460,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "src",
+        "port": "image"
+      },
+      "to": {
+        "node": "mesh",
+        "port": "image"
+      }
+    }
+  ],
+  "nid": 4,
+  "lid": 2
+}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { earlierNotice, previousGallery } from './earlier-guides.mjs';
-import { cards, json, libraryWorkflows, samples } from './workflow-catalog.mjs';
+import { archiveBySlug, cards, json, libraryWorkflows, samples } from './workflow-catalog.mjs';
 
 const dir = '../scripts/fixtures/mcp/';
 const files = readdirSync(new URL('../fixtures/mcp/', import.meta.url)).filter(f => f.endsWith('.json')).sort();
@@ -16,8 +16,9 @@ export const mcpWorkflows = files.map(name => {
   const slug = name.replace(/^near-/, '').slice(0, -5);
   const library = libraryWorkflows.find(x => x.slug === slug);
   const prior = previousGallery.get(slug);
-  const copy = prior?.copy || cards[slug] || library?.copy;
-  const sample = samples.find(s => s.slug === slug);
+  const archived = archiveBySlug.get(slug);
+  const copy = prior?.copy || cards[slug] || archived?.card || library?.copy;
+  const sample = samples.find(s => s.slug === slug) || archived?.sample;
   const source = prior?.graph || (sample ? json('gallery/' + sample.workflow) : library?.graph);
   assert(copy && source, name + ' needs a reviewed example');
   assert.deepEqual(steps(graph), steps(source), name + ' changed steps');

@@ -1,4 +1,12 @@
 {
+  "add-snow-to-a-clip/2026-12-26/plain.mp4": {
+    "kind": "silent",
+    "description": "Warm windows shine beside a red shelter. Watch the scarf, the lamp and the dark paving before the weather changes."
+  },
+  "add-snow-to-a-clip/2026-12-26/snow.mp4": {
+    "kind": "silent",
+    "description": "Large flakes pass in front of the red roof. Look for smaller white flecks falling against the dark wall behind it."
+  },
   "add-snow-to-a-clip/plain.mp4": {
     "kind": "scene",
     "description": "A green boat sits beside a bare wooden jetty. Watch the reflection of the lantern as the camera moves closer.",
@@ -8,6 +16,10 @@
     "kind": "scene",
     "description": "The same boat and lantern stay in place. Look at the white boards on the jetty and the flakes crossing the light.",
     "captions": "add-snow-to-a-clip/plain.en.vtt"
+  },
+  "blockout-to-shot/2026-12-26/jump.mp4": {
+    "kind": "silent",
+    "description": "The red robot bends on the left ledge, crosses the gap and plants its boots on the right. Its head turns toward us."
   },
   "blockout-to-shot/shot.mp4": {
     "kind": "silent",
@@ -76,6 +88,18 @@
     "description": "The sun drops behind a paper village. As the sky darkens, watch the windows light up and a beam sweep from the lighthouse.",
     "captions": "day-to-night/day-to-night.en.vtt"
   },
+  "grok-heygen-minimax-video-arena/2026-12-26/grok.mp4": {
+    "kind": "silent",
+    "description": "Two small balloons hover above a tiny bench. The red one rises and its long string trails behind."
+  },
+  "grok-heygen-minimax-video-arena/2026-12-26/heygen.mp4": {
+    "kind": "silent",
+    "description": "The red balloon floats free while the blue one stays by the right arm. Pause at four seconds to see the last of the red."
+  },
+  "grok-heygen-minimax-video-arena/2026-12-26/minimax.mp4": {
+    "kind": "silent",
+    "description": "The red balloon rises first. Look for the red string lingering above the bench and the blue balloon remaining in place."
+  },
   "grok-heygen-minimax-video-arena/Contender_1.mp4": {
     "kind": "scene",
     "description": "Purple steam curls around noodles already held above a black bowl. Check whether the lift itself appears in the shot.",
@@ -140,6 +164,10 @@
   "photo-to-game-ready-mesh/turntable.mp4": {
     "kind": "silent",
     "description": "The dragon turns on a square pedestal. Pause at the narrow side view to see how much the wings overlap, then compare the tips from the front."
+  },
+  "photo-to-video/2026-12-26/train.mp4": {
+    "kind": "silent",
+    "description": "A red toy engine rolls right across a stone viaduct above turquoise water. Follow its front wheel as it slows near the last arch. The bridge stays still."
   },
   "photo-to-video/Animated_clip.mp4": {
     "kind": "scene",
@@ -244,9 +272,5 @@
   "tiny-world-film/silent.mp4": {
     "kind": "silent",
     "description": "A stream drives a wheel beside a tiny mill with a glowing window. Follow the paddles on the right-hand side before playing the version with sound."
-  },
-  "photo-to-video/2026-12-26/train.mp4": {
-    "kind": "silent",
-    "description": "A red toy engine rolls right across a stone viaduct above turquoise water. Follow its front wheel as it slows near the last arch. The bridge stays still."
   }
 }

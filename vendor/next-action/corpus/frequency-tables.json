@@ -1,108 +1,96 @@
 {
   "unigram": {
-    "add:text": 485,
-    "add:image": 223,
-    "set:model": 655,
-    "wire": 1179,
-    "add:ivideo": 55,
-    "add:vedit": 19,
-    "add:comment": 187,
-    "run": 181,
-    "add:llm": 127,
-    "add:join": 106,
-    "add:edit": 140,
+    "add:text": 216,
+    "add:image": 77,
+    "set:model": 291,
+    "wire": 656,
+    "add:ivideo": 25,
+    "add:vedit": 13,
+    "add:comment": 91,
+    "run": 83,
+    "add:llm": 60,
+    "add:edit": 89,
     "add:resize": 46,
-    "add:music": 37,
-    "add:tts": 23,
-    "add:lipsync": 31
+    "add:tts": 14,
+    "add:lipsync": 12,
+    "add:join": 71,
+    "add:music": 1
   },
   "bigram": {
     "add:text": {
-      "add:text": 227,
-      "add:image": 131,
-      "add:ivideo": 12,
-      "add:llm": 45,
-      "add:join": 30,
-      "add:edit": 18,
-      "add:music": 10,
-      "add:tts": 9,
-      "add:comment": 1,
-      "add:lipsync": 2
+      "add:text": 105,
+      "add:image": 58,
+      "add:ivideo": 4,
+      "add:llm": 17,
+      "add:edit": 10,
+      "add:tts": 2,
+      "add:join": 20
     },
     "add:image": {
-      "set:model": 223
+      "set:model": 77
     },
     "set:model": {
-      "wire": 640,
-      "add:comment": 5,
-      "add:text": 6,
-      "add:edit": 1,
-      "add:join": 3
+      "wire": 286,
+      "add:comment": 3,
+      "add:text": 1,
+      "add:edit": 1
     },
     "wire": {
-      "add:ivideo": 43,
-      "wire": 393,
-      "add:vedit": 19,
-      "add:comment": 173,
-      "add:text": 78,
-      "add:image": 92,
-      "add:join": 71,
-      "add:llm": 75,
-      "add:edit": 119,
+      "add:ivideo": 21,
+      "wire": 253,
+      "add:vedit": 13,
+      "add:comment": 80,
+      "add:text": 31,
+      "add:image": 19,
+      "add:edit": 77,
       "add:resize": 46,
-      "add:music": 27,
-      "add:lipsync": 27,
-      "add:tts": 14,
-      "run": 2
+      "add:lipsync": 12,
+      "add:tts": 12,
+      "add:llm": 40,
+      "add:join": 51,
+      "add:music": 1
     },
     "add:ivideo": {
-      "set:model": 55
+      "set:model": 25
     },
     "add:vedit": {
-      "set:model": 19
+      "set:model": 13
     },
     "add:comment": {
-      "run": 179,
+      "run": 83,
       "add:comment": 8
     },
     "add:llm": {
-      "set:model": 127
-    },
-    "add:join": {
-      "wire": 100,
-      "add:llm": 3,
-      "add:text": 2,
-      "add:join": 1
+      "set:model": 60
     },
     "add:edit": {
-      "set:model": 140
+      "set:model": 89
     },
     "add:resize": {
       "wire": 46
     },
-    "add:music": {
-      "set:model": 37
-    },
     "add:tts": {
-      "set:model": 23
+      "set:model": 14
     },
     "add:lipsync": {
-      "set:model": 31
+      "set:model": 12
+    },
+    "add:join": {
+      "wire": 71
+    },
+    "add:music": {
+      "set:model": 1
     }
   },
   "coldStart": {
-    "add:text": 172,
-    "add:llm": 4,
-    "add:edit": 2,
-    "add:join": 1,
-    "add:lipsync": 2
+    "add:text": 79,
+    "add:llm": 3,
+    "add:edit": 1
   },
   "firstNode": {
-    "add:text": 172,
-    "add:llm": 4,
-    "add:edit": 2,
-    "add:join": 1,
-    "add:lipsync": 2
+    "add:text": 79,
+    "add:llm": 3,
+    "add:edit": 1
   },
   "firstTrio": [
     {
@@ -111,29 +99,13 @@
         "add:text",
         "add:text"
       ],
-      "count": 68
+      "count": 35
     },
     {
       "actions": [
         "add:text",
         "add:text",
         "add:image"
-      ],
-      "count": 21
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:image",
-        "add:text"
-      ],
-      "count": 15
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:text",
-        "add:llm"
       ],
       "count": 13
     },
@@ -141,9 +113,17 @@
       "actions": [
         "add:text",
         "add:image",
-        "add:image"
+        "add:text"
       ],
-      "count": 11
+      "count": 7
+    },
+    {
+      "actions": [
+        "add:text",
+        "add:text",
+        "add:llm"
+      ],
+      "count": 4
     },
     {
       "actions": [
@@ -151,55 +131,7 @@
         "add:llm",
         "add:image"
       ],
-      "count": 6
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:text"
-      ],
-      "count": 5
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:music",
-        "add:text"
-      ],
-      "count": 4
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:text",
-        "add:join"
-      ],
-      "count": 4
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:text",
-        "add:edit"
-      ],
       "count": 3
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:text",
-        "add:tts"
-      ],
-      "count": 3
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:edit",
-        "add:text"
-      ],
-      "count": 2
     },
     {
       "actions": [
@@ -213,7 +145,7 @@
       "actions": [
         "add:text",
         "add:image",
-        "add:lipsync"
+        "add:image"
       ],
       "count": 2
     },
@@ -227,41 +159,25 @@
     },
     {
       "actions": [
-        "add:edit",
-        "add:edit",
-        "add:llm"
+        "add:text",
+        "add:llm",
+        "add:join"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "actions": [
-        "add:edit",
-        "add:join",
+        "add:text",
+        "add:llm",
         "add:text"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "actions": [
-        "add:join",
-        "add:text",
-        "add:edit"
-      ],
-      "count": 1
-    },
-    {
-      "actions": [
-        "add:lipsync",
-        "add:text",
+        "add:edit",
+        "add:edit",
         "add:llm"
-      ],
-      "count": 1
-    },
-    {
-      "actions": [
-        "add:lipsync",
-        "add:text",
-        "add:tts"
       ],
       "count": 1
     },
@@ -302,22 +218,6 @@
         "add:text",
         "add:llm",
         "add:edit"
-      ],
-      "count": 1
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:join"
-      ],
-      "count": 1
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:llm",
-        "add:llm"
       ],
       "count": 1
     },
@@ -328,15 +228,27 @@
         "add:music"
       ],
       "count": 1
-    },
-    {
-      "actions": [
-        "add:text",
-        "add:tts",
-        "add:llm"
-      ],
-      "count": 1
     }
   ],
-  "total": 3494
+  "total": 1745,
+  "repeatedStarts": {
+    "add:text/2": {
+      "add:text": 105,
+      "add:image": 58,
+      "add:ivideo": 1.3333333333333333,
+      "add:llm": 16.333333333333332,
+      "add:edit": 3.3333333333333335,
+      "add:tts": 0.6666666666666666,
+      "add:join": 6.666666666666667
+    },
+    "add:text/3": {
+      "add:text": 42.78378378378378,
+      "add:image": 104.95495495495494,
+      "add:ivideo": 1.3333333333333333,
+      "add:llm": 5.666666666666667,
+      "add:edit": 3.3333333333333335,
+      "add:tts": 0.6666666666666666,
+      "add:join": 57.26126126126126
+    }
+  }
 }

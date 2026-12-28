@@ -1,0 +1,105 @@
+{
+  "reason": "The coffee bag’s lettering changes while the automated review reports it preserved. A product listing needs the label to match the item.",
+  "tryNext": {
+    "slug": "one-photo-whole-campaign",
+    "label": "Lay out three ads from a product photo"
+  },
+  "card": {
+    "em": "✂️",
+    "title": "Move a product to a new scene",
+    "task": "Cut out a product and put it into a scene you describe.",
+    "first": "src",
+    "also": [
+      "scene"
+    ],
+    "edit": "Choose a product photo. In New scene, describe a different location and the direction of the light.",
+    "check": "Compare the smallest label text, shadows and reflections with the original.",
+    "thumb": "examples/gallery/subject-anywhere/preview.webp"
+  },
+  "sample": {
+    "slug": "subject-anywhere",
+    "title": "Subject anywhere",
+    "date": "2026-11-17",
+    "review": "The coffee bag moved to an alpine terrace with its headline label perfect — and the checker still caught the microprint",
+    "note": "Upload a product photo, name a scene, and the product is moved without being repainted. Gemini first writes a preservation spec of the original: subject, colours, silhouette, and every printed word transcribed line by line. BRIA RMBG-3.0 — new on NanoGPT today, a matting model built to hold product text, logos and fine hair — cuts the subject out on transparency, so its pixels are lifted rather than redrawn. Nano Banana Edit then builds the new scene around the untouched cut-out under an instruction not to alter it. A second Gemini, blind to the original, re-reads the placed subject, and a GLM checker holds the two reads against each other and rules on the label and the verdict. In the saved run the bag travels from a kitchen counter to a golden-hour alpine cafe terrace and the placement is beautiful: headline label NORTH PEAK / DARK ROAST / 250g letter-perfect at full resolution. The checker still ruled NEEDS WORK — the blind re-read's condition line flagged the bottom microprint ('ROASTED IN THE MOUNTAINS • 100% ARABICA') as warped, and at full size that line is indeed the softest on the bag. That catch is the point of the flow: placement tools usually ask whether a composite looks good; this one asks whether it is still the same product, and prints the answer. Flaws and limits: the placement is a generative edit, so 'untouched' is an instruction the audit verifies, not a pixel guarantee — a true alpha-composite step would make it exact. The audit compares two vision transcriptions, so microprint near reader resolution can be flagged on a soft-but-faithful rendering, as arguably happened here. The cut-out keeps the subject's original lighting; the editor harmonises the scene around it rather than relighting the subject. One subject per run. The demo photo was itself painted by Muse Image in a separate $0.011 run because the flow takes any upload — swap in a real product photo and it runs as saved.",
+    "layout": "sequence",
+    "costUsd": 0.0906,
+    "costExact": true,
+    "models": [
+      "google/gemini-3.8-flash",
+      "bria/rmbg-3",
+      "nano-banana-edit",
+      "z-ai/glm-5.3-flash"
+    ],
+    "graphSha256": "1f3b35af6d7b9441ec2d41cafe8ea21505da842b67a18108dfe330b75a403d90",
+    "inputs": [
+      {
+        "label": "Product photo",
+        "src": "subject-anywhere/product-photo.webp"
+      },
+      {
+        "label": "New scene",
+        "text": "A sunlit alpine cafe terrace at golden hour: the product standing on a weathered wooden table, a small cup beside it, high mountain meadows and peaks behind, warm evening light."
+      },
+      {
+        "label": "Placement brief",
+        "text": "Place the cut-out subject from the input image into the scene described after the line break. The input subject arrives on a transparent background: build the scene around it and set it down naturally, with light, shadow and perspective that match the scene. Do not redraw, restyle, resize or alter the subject itself in any way - its shape, colours and every printed word on it must stay exactly as they are. Photorealistic advertising photograph.\nSCENE:"
+      }
+    ],
+    "outputs": [
+      {
+        "src": "subject-anywhere/cutout.webp",
+        "kind": "image",
+        "label": "Cut out · BRIA RMBG-3.0 · reported $0.018",
+        "costUsd": 0.018,
+        "sha256": "a04dd16ca33bfae8451a21248ed4c0abdfa15c151346ea77a873ce3721907394"
+      },
+      {
+        "src": "subject-anywhere/placed.webp",
+        "kind": "image",
+        "label": "Placed on the alpine terrace · Nano Banana Edit · reported $0.039",
+        "costUsd": 0.039,
+        "sha256": "38be435507c37cda9678f86b02999e347f144817d26347eb0236ca5f9337eb7e"
+      },
+      {
+        "src": "subject-anywhere/preservation-spec.txt",
+        "kind": "text",
+        "label": "Preservation spec · Gemini reads the original · reported $0.0048",
+        "costUsd": 0.0048,
+        "sha256": "dfa915bb80f6e9ca28e33c6f3b95bd3ca64346957f75ef3c911026cede119da9",
+        "collapsed": true
+      },
+      {
+        "src": "subject-anywhere/re-read.txt",
+        "kind": "text",
+        "label": "Blind re-read · Gemini transcribes the placed subject · reported $0.0288",
+        "costUsd": 0.0288,
+        "sha256": "da5ac9e8963316a0f399425b9a94d71e03ca9b2d26781536b0d2207df70dfe83",
+        "collapsed": true
+      },
+      {
+        "src": "subject-anywhere/verdict.txt",
+        "kind": "text",
+        "label": "Preservation verdict · GLM compares spec and re-read",
+        "costUsd": 0,
+        "sha256": "7906a8105ed739f982055a3fbc1d018824869a11c089e896722d34267681f853",
+        "collapsed": true
+      }
+    ],
+    "preview": "subject-anywhere/preview.webp",
+    "workflow": "subject-anywhere/workflow.json",
+    "workflowSha256": "453efc8cb37acedef23ac0fbdd373141b5d3ab67052a621a3b6f4569f928a9a7"
+  },
+  "editorial": {
+    "type": "image",
+    "lead": 1,
+    "summary": "Move a product into a new scene and check what happened to its label. This coffee bag goes from a kitchen counter to an alpine café terrace.",
+    "workflow": "Upload one product photo and describe the destination. Gemini transcribes the label, BRIA removes the background, and Nano Banana Edit creates the new scene around the cutout. Gemini and GLM then check the lettering.",
+    "review": "The main label remains readable, but the bottom line is soft at full size. The placement step can change pixels, and the report compares two transcriptions, so inspect the lettering before publishing."
+  },
+  "how": {
+    "tip": "Read the label on the original and the final image at the same size. The text comparison can miss small letters and the placement step can redraw a logo.",
+    "costHow": "The cutout and placement cost $0.018 and $0.039. The two label readings added about $0.0336. Making the source bag image was a separate run."
+  },
+  "runSha256": "00e1e56c2f2a81189fd25de054c9ac1c89a49a7188dca15edb9370db44b46e4f"
+}

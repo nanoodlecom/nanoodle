@@ -1,0 +1,74 @@
+{
+  "reason": "The camera stops at a side view. The boat slides partly out of frame and a room appears behind the fox, making it hard to judge the camera move against a fixed scene.",
+  "tryNext": {
+    "slug": "slice-3d",
+    "label": "Animate a pixel fox with a fixed camera and compare its walk and run cycles"
+  },
+  "card": {
+    "em": "🔄",
+    "title": "Orbit a character",
+    "task": "Create a character portrait and move the camera around it.",
+    "first": "n1",
+    "edit": "Give the fox a blue patch on its left ear. Keep both ears in view in the first still.",
+    "check": "Follow that detail as the camera moves. Watch for flipped sides or changing proportions.",
+    "thumb": "examples/gallery/orbit-the-character/preview.webp"
+  },
+  "sample": {
+    "slug": "orbit-the-character",
+    "title": "Orbit the character",
+    "date": "2026-10-14",
+    "review": "Orbit holds identity through the turn",
+    "note": "A cream paper fox with a tiny red scarf stands on a sunny wooden windowsill next to a yellow paper boat. GLM 5.3 Flash writes one Muse still prompt; Muse paints the 1:1 still; MiniMax H3 Max Multi Angle (orbit-right 90°, 480p, 5 s) turns the camera around the same subject so you see new sides without rewriting identity. Flaws: the orbit ends closer to a side/three-quarter view than a hard back shot, the yellow boat drifts a little relative to the fox, the scarf sometimes reads as a bow, and the background invents a deeper room as the camera moves. Checked frames are SFW. Inspired by ComfyUI multi-angle character workflows shared via @ai_hakase_ (https://x.com/ai_hakase_/status/2110356121911283849); no media from that post is used.",
+    "layout": "sequence",
+    "costUsd": 0.2610771225,
+    "costExact": true,
+    "models": [
+      "z-ai/glm-5.3-flash",
+      "meta/muse-image/text-to-image",
+      "minimax/h3-max/multi-angle/image-to-video"
+    ],
+    "graphSha256": "a0c007929f94b1d9e959745df168e8bc79ef4aa33cb5f31d8ecfd6051bdaf295",
+    "inputs": [
+      {
+        "label": "Character seed",
+        "text": "A cream paper fox with ink-dot eyes, tiny red scarf, standing on a sunny wooden windowsill next to a yellow paper boat, soft daylight, full body, three-quarter front view, plain cream wall behind."
+      },
+      {
+        "label": "Still rules",
+        "text": "Write ONE still-image prompt for Muse text-to-image from the character seed above. Preserve the exact design and props; full body with margin; fixed three-quarter or front camera; soft natural light; NO motion words, NO camera moves, NO animate, NO multiple frames; family-friendly SFW paper craft only; no text overlays; ≤120 words; output ONLY the prompt text."
+      }
+    ],
+    "outputs": [
+      {
+        "src": "orbit-the-character/still.webp",
+        "kind": "image",
+        "label": "1. Character still: Muse from the GLM prompt · reported $0.011",
+        "costUsd": 0.011,
+        "sha256": "935fe976d87481761458cf58d1a3b7d9ff26c78cca8030c15e2f5b5fb1d6b459"
+      },
+      {
+        "src": "orbit-the-character/orbit.mp4",
+        "kind": "video",
+        "label": "2. Orbit clip: H3 Max Multi Angle, orbit-right 90°, 480p, 5 s · reported $0.25",
+        "costUsd": 0.25,
+        "sha256": "3f02bbf92cabfd0646458d91740150df199348eba369ce6a72b05e879a37c4db"
+      }
+    ],
+    "preview": "orbit-the-character/preview.webp",
+    "workflow": "orbit-the-character/workflow.json",
+    "workflowSha256": "123d790660b73e09830fbcb6740fb2f3799b3606a37592c1e8eee1e0afb5ab71",
+    "workflowNote": "Inspired by ComfyUI \"Múltiplos ângulos de personagens\" / multi-angle character workflows (https://x.com/ai_hakase_/status/2110356121911283849). Original media not copied."
+  },
+  "editorial": {
+    "type": "video",
+    "lead": 1,
+    "summary": "Move the camera around a character from one still. The sample turns around a paper fox on a windowsill.",
+    "workflow": "Describe the character. GLM turns the description into a still prompt, Muse draws the frame, and MiniMax H3 Max Multi Angle makes a rightward orbit.",
+    "review": "The fox stays recognisable. The orbit stops around a side view, the paper boat drifts, and the room grows behind the subject as the camera moves."
+  },
+  "how": {
+    "tip": "A camera orbit invents what was hidden in the first picture. Follow an asymmetric detail from the first frame to the last. A video alone cannot give you a 3D asset.",
+    "costHow": "The five-second orbit cost $0.25 at 480p. The still cost about $0.01 and the prompt cost a fraction of a cent."
+  },
+  "runSha256": "c8b8a49d4f1bc4a85394cb079dc2f84095d1b8ddcaf0c0ff2abdd0561edc8458"
+}

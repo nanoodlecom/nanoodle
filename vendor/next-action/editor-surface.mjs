@@ -154,7 +154,7 @@ export async function mount(api) {
       if (shallow) rows = applyAntiSlop(rows, past, sketch, { priors: slopPriors, tables, expand: true });
       let hints = chooseHints({ frequencyRows: rows, nodeTypes: known, sketch, coldStart: past.length === 0 });
       if (shallow) hints = rerankShallowAdds(hints, rows, sketch, slopPriors);
-      const recipe = recipes ? confidentRecipe(recipes, sketch, { nodeTypes: known }) : null;
+      const recipe = recipes ? confidentRecipe(recipes, sketch, { nodeTypes: known, suggested: hints.adds }) : null;
       publish(withVotes(mergeRecipeHint(hints, recipe), graph, sketch), quiet === true);
     } catch (e) {
       console.warn("[next-action] hint recompute failed", e);

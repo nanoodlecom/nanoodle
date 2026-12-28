@@ -502,13 +502,16 @@ call. They read what is on the canvas and send nothing anywhere.
 | Where | What it does | Network |
 | --- | --- | --- |
 | `vendor/next-action/` | Suggests the next node, and rows that add a few wired nodes | One small autoregressive network plus count tables, in `branch-data.mjs`. Not a GAN |
-| `vendor/texture/` | Draws seamless materials | A small GAN trained with ParticleGAN's published recipe, in `texture-net.json` |
+| `vendor/texture/` | Draws seamless materials | Two small GANs trained with ParticleGAN's published recipe: `texture-net-2.json` for new textures, `texture-net.json` for those saved before it |
 | `vendor/layout/` | Untangles wires after Describe changes | None. It is a geometry search |
 | `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
-The named materials are `shelf` in `vendor/texture/texture.mjs`, and `shelf.webp` holds their pictures. After
+The named materials are `shelves` in `vendor/texture/texture.mjs`, and `shelf-2.webp` holds their pictures. After
 changing the shelf or the weights, run `node scripts/draw-texture-shelf.mjs`; `check-texture-card.mjs` fails until
 you do. After a retrain, `scripts/texture-sheet.mjs` draws contact sheets for choosing the shelf.
+
+**A saved texture is a recipe, and share links carry only that.** So never change or remove a texture network that has
+shipped: new weights are a new file with a recipe version of their own, beside the ones there are.
 
 **Suggestions stay inside existing menus.** There is no separate panel and no
 ghost preview. The menus stay as they are when a network is unsure, missing or

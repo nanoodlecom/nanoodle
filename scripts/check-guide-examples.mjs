@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import vm from "node:vm";
+import { archivedGallery, archiveBySlug as archived, galleryStarters } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -21,8 +22,25 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 const decode = (value) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const sameSet = (actual, expected) => actual.length === expected.length
   && new Set(actual).size === actual.length && actual.every((value) => expected.includes(value));
-const savedSlugs = ["character-sprites", "storyboard-relay", "tiny-world-film", "image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena", "carve-a-pumpkin", "song-to-music-video", "composer-watches-your-film", "sketch-to-svg", "creator-ad", "one-prompt-looping-gif", "swap-the-character", "radio-play", "logo-pile", "add-snow-to-a-clip", "seamless-loop", "three-references-one-clip", "product-photo-to-hero-ad", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game", "idea-to-playable-game", "day-to-night", "color-to-manga", "mix-the-references", "same-shot-three-looks", "orbit-the-character", "story-to-shot", "blockout-to-shot", "idea-to-3d-model", "photo-to-video", "sing", "talking-avatar", "neon-shrine-duel", "subject-anywhere", "photo-to-3d-splat", "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet", "talking-photo", "photo-to-editable-layers", "slice-3d", "restore-the-photo"];
+const savedSlugs = [
+  "character-sprites", "storyboard-relay", "tiny-world-film", "sketch-to-svg",
+  "creator-ad", "one-prompt-looping-gif", "radio-play",
+  "add-snow-to-a-clip", "bilingual-tea-poster", "stitched-holiday-cards", "build-a-3d-game",
+  "idea-to-playable-game", "day-to-night", "same-shot-three-looks",
+  "blockout-to-shot", "idea-to-3d-model", "photo-to-video",
+  "edit-with-references", "one-photo-whole-campaign", "photo-to-game-ready-mesh", "mesh-diet",
+  "photo-to-editable-layers", "slice-3d", "restore-the-photo",
+];
 const guideSlugs = ["iron-verdict", ...savedSlugs];
+const ratings = JSON.parse(read("scripts/evidence/2026-12-27/ratings.json"));
+const utility = JSON.parse(read("scripts/evidence/2026-12-27/utility/reviews.json"));
+const slugs = rows => rows.map(r => r.slug);
+check(ratings.length === 44 && utility.length === 32 && sameSet(slugs(utility), slugs(ratings.filter(r => !r.retired))),
+  "the utility review must cover every example left after the first review");
+check(sameSet(slugs(utility.filter(r => !r.retired)), savedSlugs), "the guide list disagrees with the utility review");
+const retired = [...ratings, ...utility].filter(r => r.retired);
+check(archived.size === archivedGallery.length && sameSet([...archived.keys()], ["story-to-shot", ...retired.map(r => r.slug)]), "check the saved guide before changing archived links");
+for (const { slug, reason } of retired) check(archived.get(slug).reason === reason, slug + " retirement reason changed");
 
 for (const script of ["sync-gallery-samples.mjs", "sync-guide-examples.mjs"]) {
   execFileSync(process.execPath, [join(ROOT, "scripts", script), "--check"], { stdio: "inherit" });
@@ -30,11 +48,19 @@ for (const script of ["sync-gallery-samples.mjs", "sync-guide-examples.mjs"]) {
 
 const samples = JSON.parse(read("examples/gallery/samples.json"));
 const reruns = JSON.parse(read("examples/gallery/reruns.json"));
+const previous = JSON.parse(read("scripts/fixtures/previous-gallery.json"));
 const galleryPage = read("examples/gallery/index.html");
-for (const slug of Object.keys(reruns)) check(savedSlugs.includes(slug), slug + " is an unknown rerun");
+check(sameSet(Object.keys(reruns), [
+  "image-model-arena", "grok-heygen-minimax-video-arena", "same-shot-three-looks", "photo-to-video",
+  "add-snow-to-a-clip", "blockout-to-shot", "one-photo-whole-campaign", "one-prompt-looping-gif",
+]), "keep both the original and current captures for all eight reruns");
+check(sameSet(slugs(galleryStarters), [
+  "add-snow-to-a-clip", "bilingual-tea-poster", "creator-ad", "day-to-night", "mesh-diet",
+  "photo-to-game-ready-mesh", "photo-to-video", "radio-play", "sketch-to-svg", "tiny-world-film",
+]), "expected the ten practical starters");
 check(sameSet(samples.map((sample) => sample.slug), savedSlugs), "expected the approved saved gallery runs plus the separate playable Iron Verdict guide");
 check(sameSet(readdirSync(join(ROOT, "guide/examples")).filter((name) => name.endsWith(".html")),
-  ["index.html", ...guideSlugs.map((slug) => slug + ".html")]), "unexpected or missing generated guide page");
+  ["index.html", ...[...guideSlugs, ...archived.keys()].map((slug) => slug + ".html")]), "unexpected or missing generated guide page");
 
 const index = read("index.html");
 const examplesSource = index.match(/const EXAMPLES = \[[\s\S]*?\n\];/)?.[0];
@@ -87,6 +113,15 @@ function graphFromPage(page, label) {
   return { bytes, graph };
 }
 
+function checkExtraWorkflow(html, path, label) {
+  const links = [...html.matchAll(/href="https:\/\/nanoodle\.com\/#g=([\w-]+)"/g)];
+  check(links.length === 1, label + " needs one Open link");
+  const bytes = gunzipSync(Buffer.from(links[0][1], "base64url"));
+  check(bytes.equals(localAsset(path)) && html.includes(`href="/examples/gallery/${path}" download`),
+    label + " must open the same workflow it offers for download");
+  graphIsPortable(JSON.parse(bytes), label);
+}
+
 const recordingHash = "sha256-" + createHash("sha256").update(readFileSync(join(GALLERY, "recording.js"))).digest("base64");
 const player = `<script defer src="/examples/gallery/recording.js" integrity="${recordingHash}"></script>`;
 const policy = read("_headers").split("\n/guide/*\n")[1].split("\n")[0];
@@ -128,18 +163,40 @@ checkPageLinks(read("guide/local-edits.html"), "/guide/local-edits");
 const drawing = read("guide/check-a-drawing.html");
 checkPageLinks(drawing, "/guide/check-a-drawing");
 check(read("guide/index.html").includes('href="/guide/check-a-drawing"'), "guide must link the drawing exercise");
-for (const slug of ["bst-check", "dijkstra-check"]) {
-  check(drawing.includes('href="/#library=' + slug + '"'), "drawing exercise needs " + slug);
+const historical = JSON.parse(read("scripts/fixtures/previous-library.json"));
+for (const [slug, name, anchor] of [["bst-check", "tree", "#L18"], ["dijkstra-check", "map", ""]]) {
+  const graph = JSON.parse(read("examples/library/" + slug + ".json"));
+  const saved = historical[slug];
+  graphIsPortable(graph, "archived " + name);
+  check(saved?.archived && createHash("sha256").update(JSON.stringify(graph)).digest("hex") === saved.digest,
+    "the drawing exercise needs the archived " + name);
+  check(drawing.includes(`href="/#library=${slug}">Open the archived ${name} workflow</a>`) &&
+    drawing.includes(`href="https://github.com/nanoodlecom/awesome-noodles/blob/${saved.recipeRef}/graphs/${slug}.NOTE.txt${anchor}"`),
+    "identify the archived " + name + " and link the original drawing");
 }
-for (const sample of samples) {
+for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
   const page = read(`guide/examples/${sample.slug}.html`);
   const route = "/guide/examples/" + sample.slug;
   checkPageLinks(page, route);
   check(page.includes(`<link rel="canonical" href="https://nanoodle.com${route}"`), sample.slug + " has the wrong canonical URL");
   check(page.includes('class="input-list"') && page.includes("Make it yours"), sample.slug + " needs run instructions");
   check(page.includes("NanoGPT key") && page.includes("Reported saved run:"), sample.slug + " must explain BYO-key and saved costs");
-  const card = examples.find(e => e.slug === sample.slug);
-  for (const value of [card.title, card.desc, card.edit, card.check]) {
+  const archive = archived.get(sample.slug);
+  const card = archive?.card ?? examples.find(e => e.slug === sample.slug);
+  const starter = galleryStarters.find(s => s.slug === sample.slug);
+  const sections = [...page.matchAll(/<aside\b[^>]*id="starter"[^>]*>([\s\S]*?)<\/aside>/g)];
+  check(sections.length === (starter ? 1 : 0), sample.slug + " starter missing or unexpected");
+  if (starter) {
+    const { graph, copy } = starter;
+    const first = graph.nodes.find(n => n.id === copy.first)?.name;
+    const section = sections[0][1];
+    check(!archive && sections[0].index < page.indexOf('id="result"') &&
+      section.includes("The saved result below came from the full workflow."), sample.slug + " distinguish the shortcut from the saved run");
+    for (const value of [copy.title, copy.task, first, copy.edit, copy.check])
+      check(value && section.includes(esc(value)), sample.slug + " starter instructions drifted");
+    checkExtraWorkflow(section, sample.slug + "/starter.json", sample.slug + " starter");
+  }
+  for (const value of [card.title, card.desc ?? card.task, card.edit, card.check]) {
     check(value && page.includes(esc(value)), sample.slug + " instructions have drifted from the editor");
   }
   if (Object.keys(card.photos || {}).length) check(page.includes("Use sample"), sample.slug + " needs a path to the saved inputs");
@@ -151,6 +208,12 @@ for (const sample of samples) {
   for (const output of sample.outputs) {
     check(["image", "video", "audio", "text", "game"].includes(output.kind), sample.slug + " has an unknown output type");
     const bytes = localAsset(output.src);
+    // The first poster comparison shipped without a run.json or per-image
+    // hashes. Keep the original sample intact and pin those files separately.
+    if (sample.slug === "image-model-arena") {
+      check(createHash("sha256").update(bytes).digest("hex") === archive.originalOutputSha256[output.src],
+        "archived poster changed: " + output.src);
+    }
     check(!/NOTE\.txt$/i.test(output.src), sample.slug + " lists a note as an output");
     if (output.kind === "text") check(bytes.toString("utf8").trim() !== sample.note.trim(), sample.slug + " repeats its note as an output");
     check(page.includes('/examples/gallery/' + esc(output.src)), sample.slug + " hides a saved output");
@@ -165,11 +228,48 @@ for (const sample of samples) {
   const { bytes, graph } = graphFromPage(page, sample.slug);
   check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
   check(page.includes(`href="/examples/gallery/${sample.slug}/graph.json"`), sample.slug + " must retain its original sampled graph");
-  check(page.includes(`href="/examples/gallery/#${sample.slug}"`), sample.slug + " must link its saved result");
+  if (archive) {
+    // Old links can expose a single fallback anchor with scripting disabled.
+    // They must not turn into a sample, a directory result or a guide card.
+    const fallback = `<a class="archive-link" id="${sample.slug}" href="${route}#result">`;
+    check(galleryPage.includes(fallback) && !galleryPage.replace(fallback, "").includes(`id="${sample.slug}"`) &&
+      !galleryPage.includes(`href="#${sample.slug}"`) && !hub.includes(`href="${route}"`),
+      sample.slug + " must only appear at its archived bookmark");
+    check(page.includes('<meta name="robots" content="noindex"') && page.includes('id="result"') &&
+      page.includes("Archived example") && page.includes(esc(archive.reason)) && !page.includes('/examples/gallery/#' + sample.slug),
+      sample.slug + " must show the saved result without linking back to the redirect");
+    const { slug, label } = archive.tryNext;
+    const suggestion = `<a href="/examples/gallery/#${esc(slug)}">${esc(label)}</a>`;
+    check(savedSlugs.includes(slug) && page.slice(page.indexOf('id="result"')).includes(suggestion),
+      sample.slug + " needs a link from the saved result to a listed example");
+    // These early captures shipped without a standalone run record.
+    const run = sample.slug + "/run.json";
+    const standalone = ["talking-avatar", "neon-shrine-duel", "image-model-arena"].includes(sample.slug);
+    if (standalone) check(!archive.runSha256 && !existsSync(join(GALLERY, run)), run + " needs review");
+    else check(createHash("sha256").update(localAsset(run)).digest("hex") === archive.runSha256,
+      sample.slug + " archived run changed");
+  } else {
+    check(page.includes(`href="/examples/gallery/#${sample.slug}"`), sample.slug + " must link its saved result");
+  }
   const rerun = reruns[sample.slug];
   if (rerun) {
     check(page.includes('id="previous"') && page.includes(esc(rerun.note)), sample.slug + " needs the original and current runs");
     check(sample.workflowSha256 === rerun.workflowSha256 && rerun.outputs.length > 0, sample.slug + " mismatched rerun");
+    const [current, earlier] = page.split('id="previous">');
+    const old = previous[sample.slug];
+    if (archive) {
+      check(current.endsWith('<details class="run-note" open ') && earlier.includes(esc(old.card.title)),
+        sample.slug + " earlier bookmarks must land on an expanded result with the old title");
+      // Each recorded clip can have its own nested transcript disclosure.
+      checkExtraWorkflow(earlier, old.workflow, sample.slug + " earlier version");
+      check(createHash("sha256").update(localAsset(old.workflow)).digest("hex") === old.sha256,
+        sample.slug + " earlier workflow changed");
+    }
+    for (const output of sample.outputs) check(earlier.includes("/examples/gallery/" + esc(output.src)),
+      sample.slug + " lost an earlier output " + output.src);
+    for (const input of sample.inputs) if (input.text) check(earlier.includes(esc(input.text)),
+      sample.slug + " lost an earlier prompt " + input.label);
+    const listed = path => galleryPage.includes(esc(path)) === !archive;
     localAsset(rerun.preview);
     if (rerun.outputs.length === 1) {
       const result = page.split('id="result">')[1]?.split('id="previous">')[0];
@@ -177,10 +277,19 @@ for (const sample of samples) {
     }
     for (const output of rerun.outputs) {
       check(createHash("sha256").update(localAsset(output.src)).digest("hex") === output.sha256, "changed " + output.src);
-      check(page.includes('/examples/gallery/' + esc(output.src)) && galleryPage.includes(esc(output.src)), "missing " + output.src);
+      check(current.includes('/examples/gallery/' + esc(output.src)) && listed(output.src), "wrong result placement for " + output.src);
     }
-    for (const view of [page, galleryPage]) {
-      check(view.includes("$" + rerun.costUsd) && view.includes(esc(rerun.date)), sample.slug + " hides the rerun date or cost");
+    const uploads = graph.nodes.filter(n => n.type === "upload");
+    check(uploads.length === Object.keys(rerun.uploads || {}).length, sample.slug + " saved photo count changed");
+    for (const node of uploads) {
+      const file = rerun.uploads[node.id];
+      check(file && createHash("sha256").update(localAsset(file.src)).digest("hex") === file.sha256, sample.slug + " changed source photo");
+      check(page.includes('/examples/gallery/' + esc(file.src)) && listed(file.src), "wrong photo placement for " + file.src);
+      check(!sample.inputs.some(i => i.src === file.src), sample.slug + " reused an earlier upload without review");
+    }
+    for (const view of archive ? [page] : [page, galleryPage]) {
+      const price = Number(rerun.costUsd.toFixed(5));
+      check(view.includes("$" + price) && view.includes(esc(rerun.date)), sample.slug + " hides the rerun date or cost");
       for (const node of graph.nodes) {
         if (node.type === "text") check(view.includes(esc(node.fields.text)), sample.slug + " needs prompt " + node.name);
         if (node.fields?.model) check(view.includes(esc(node.fields.model)), sample.slug + " needs model " + node.fields.model);
@@ -189,12 +298,35 @@ for (const sample of samples) {
   }
   const recorded = rerun ? JSON.parse(graphBytes) : graph;
   for (const input of sample.inputs) {
-    if (input.src) localAsset(input.src);
+    if (input.src) {
+      localAsset(input.src);
+      if (rerun) check(page.split('id="previous">')[1]?.includes('/examples/gallery/' + esc(input.src)),
+        sample.slug + " lost the old source photo");
+    }
     if (input.text) {
       check(recorded.nodes.some((node) => node.name === input.label && [node.fields?.text, node.fields?.prompt].includes(input.text)), sample.slug + " saved input no longer matches its current workflow");
       check(page.includes(`<em>${esc(input.label)}</em>`), sample.slug + " instructions omit input " + input.label);
     }
   }
+}
+
+// The instructions below are measurements of these files, not defaults for a new run.
+const layers = read("guide/examples/photo-to-editable-layers.html");
+const positions = JSON.parse(localAsset("photo-to-editable-layers/layers.json"));
+const [x, y, right, bottom] = positions.find(row => row.name === "statue pedestal").bounding_box.absolute;
+check(layers.includes('href="/examples/gallery/photo-to-editable-layers/layers.json" download') &&
+  layers.includes(`${right - x} × ${bottom - y}`) && layers.includes(`x = ${x}, y = ${y}`), "check the pedestal size and position");
+const sprites = read("guide/examples/character-sprites.html");
+check(createHash("sha256").update(localAsset("character-sprites/Rig_parts.webp")).digest("hex") ===
+  "0bd3ca8e1c08e46252128be550f9fbc7a4fe281d81616da78e719b7a3d0a8536" &&
+  sprites.includes("x = 800") && sprites.includes("y = 930"), "check both cuts against the sheet’s magenta gaps");
+const game = read("guide/examples/build-a-3d-game.html");
+for (const [model, clips] of [["knight", ["idle", "walk", "attack", "cheer"]], ["windmill", ["turn"]]]) {
+  const file = "build-a-3d-game/" + model + ".glb";
+  const glb = localAsset(file);
+  const doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)));
+  check(game.includes(`href="/examples/gallery/${file}" download>Download ${model} GLB</a>`) &&
+    sameSet(doc.animations.map(a => a.name), clips), "check the " + model + " download and clip names");
 }
 
 const iron = read("guide/examples/iron-verdict.html");

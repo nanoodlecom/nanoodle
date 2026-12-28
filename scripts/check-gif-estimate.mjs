@@ -6,10 +6,15 @@
 // Presenting "$X.XXX/img" (or treating GIF as exact in workflowCost) is a false estimate.
 // This pins: imageOutputIsGif, nodeUnitUsd/livePrice (editor), nodeUnitUsdPlay (play),
 // and the pre-Run warnGifUnknownCost / play status twin.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+import { parseExamples } from "./check-example-models.mjs";
+import { previousGallery } from "./lib/earlier-guides.mjs";
+import { samples } from "./lib/workflow-catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -73,8 +78,9 @@ ok(/still-image catalog price is not the GIF bill/.test(GUIDE_SRC),
   "guide costHow: still catalog price is not the GIF bill");
 ok(/padded frame-sheet layouts/.test(GUIDE_SRC),
   "guide costHow: padded sheet limits include unused cells");
-ok(/modelOpts/.test(GUIDE_PAGE) && /exported or saved graph JSON/.test(GUIDE_PAGE),
-  "regenerated guide page carries the JSON-editing wording");
+ok(/modelOpts/.test(GUIDE_PAGE) && /exported or saved graph JSON/.test(GUIDE_PAGE)
+  && ["frame_count", "frame_duration_ms", "quality"].every(key => GUIDE_PAGE.includes("<em>" + key + "</em>")),
+  "regenerated guide page names all three settings in the JSON-editing instructions");
 
 console.log("\neditor behavioural");
 try {
@@ -231,42 +237,70 @@ try {
 
 console.log("\npadded-sheet-compatible preset");
 try {
-  const WF = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/gallery/one-prompt-looping-gif/workflow.json"), "utf8"));
-  const GRAPH = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/gallery/one-prompt-looping-gif/graph.json"), "utf8"));
+  const slug = "one-prompt-looping-gif";
+  const sample = samples.find(s => s.slug === slug);
+  const previous = previousGallery.get(slug);
+  const card = parseExamples(IDX).find(e => e.slug === slug);
   const BUDGET = 8294400;
-  const imgNodes = (g) => g.nodes.filter((n) => n.type === "image");
-  for (const n of imgNodes(WF)) {
-    const mo = n.fields.modelOpts || {};
-    const [w, h] = String(n.fields.size || "").split("x").map(Number);
-    const fc = +mo.frame_count || 0;
-    const sheets = [[4*w, 2*h], [2*w, 4*h]];
-    ok(String(mo.output_format || "").toLowerCase() === "gif", n.id + " workflow output_format=gif");
-    ok(n.fields.size === "960x960", n.id + " workflow keeps custom 960-square frames");
-    ok(fc === 7, n.id + " workflow keeps seven frames");
-    ok(sheets.every(([sw, sh]) => Math.max(sw, sh) <= 3840 && sw*sh <= BUDGET),
-      n.id + " both padded sheet orientations fit edge and pixel limits");
-    ok(sheets.every(([sw, sh]) => sw*sh === 7372800), n.id + " includes the unused eighth cell");
-    ok(mo.background === "opaque", n.id + " workflow background stays opaque");
+  function download(file, digest) {
+    const bytes = fs.readFileSync(path.join(ROOT, "examples/gallery", file));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), digest, file);
+    return JSON.parse(bytes);
   }
-  // Saved graph documents the real 512² × 12 run (within budget at 512).
-  for (const n of imgNodes(GRAPH)) {
-    const mo = n.fields.modelOpts || {};
-    const [w, h] = String(n.fields.size || "").split("x").map(Number);
-    const fc = +mo.frame_count || 0;
-    const px = fc * w * h;
-    ok(n.fields.size === "512x512", n.id + " graph.json keeps saved 512×512");
-    ok(fc === 12, n.id + " graph.json keeps saved 12 frames");
-    ok(px <= BUDGET, n.id + " graph pixels " + px + " ≤ budget");
+
+  // Require the actual two calls. A missing model used to pass an empty image loop.
+  function checkPair(graph, size, count, ms, source) {
+    const nodes = graph.nodes.filter(n => n.type !== "comment");
+    const expected = ["idea", "flare", "sunburst"];
+    const wires = ["flare", "sunburst"].map(id => source + ".text -> " + id + ".prompt");
+    if (source === "brief") {
+      expected.push("brief");
+      wires.push("idea.text -> brief.prompt");
+      const writer = nodes.find(n => n.id === "brief");
+      assert.equal(writer.type, "llm");
+      assert.equal(writer.fields.model, "z-ai/glm-5.3-flash");
+    }
+    assert.deepEqual(nodes.map(n => n.id).sort(), expected.sort(), "GIF steps");
+    const idea = nodes.find(n => n.id === "idea");
+    assert(idea.type === "text" && idea.fields.text.trim(), "GIF needs one editable idea");
+    assert.deepEqual(graph.links.map(({ from, to }) =>
+      from.node + "." + from.port + " -> " + to.node + "." + to.port).sort(),
+      wires.sort(), "both GIFs must get the same prompt");
+    for (const id of ["flare", "sunburst"]) {
+      const n = nodes.find(n => n.id === id);
+      assert.equal(n.type, "image", id);
+      assert.equal(n.fields.model, "gpt-image-2.6-" + id);
+      assert.equal(String(n.fields.variations ?? 1), "1");
+      assert.equal(n.fields.size, size + "x" + size);
+      assert.deepEqual(n.fields.modelOpts, {
+        output_format: "gif", frame_count: count, frame_duration_ms: ms,
+        background: "opaque", quality: "medium",
+      }, id + " GIF settings");
+      if (count === 12) {
+        assert(count * size * size <= BUDGET, "original GIF exceeded the pixel budget");
+      } else {
+        for (const [w, h] of [[4 * size, 2 * size], [2 * size, 4 * size]]) {
+          assert(Math.max(w, h) <= 3840 && w * h <= BUDGET, id + " padded sheet exceeds budget");
+          assert.equal(w * h, 7372800, id + " must include the unused eighth cell");
+        }
+      }
+    }
   }
-  // EXAMPLES card in index.html must match the compatible workflow numbers.
-  const ex = IDX.match(/slug:"one-prompt-looping-gif"[\s\S]*?graph:\{[\s\S]*?links:\[[\s\S]*?\] \} \}/);
-  if (!ex) fail("could not locate EXAMPLES card for one-prompt-looping-gif");
-  else {
-    ok(/"frame_count":7/.test(ex[0]) && !/"frame_count":12/.test(ex[0]),
-      "EXAMPLES card uses frame_count 7 (not 12)");
-    ok((ex[0].match(/"size":"960x960"/g) || []).length === 2, "both EXAMPLES models use 960x960");
-    ok(/7-frame looping/.test(ex[0]), "EXAMPLES desc mentions 7-frame");
-  }
+
+  checkPair(download(slug + "/graph.json", sample.graphSha256), 512, 12, 100, "brief");
+  assert.equal(previous.file, "gallery/" + slug + "/workflow.json");
+  checkPair(previous.graph, 960, 7, 100, "brief");
+  assert.match(previous.copy.task, /7-frame looping/);
+  console.log("  ✓ Original 12-frame run and the previous seven-frame writer workflow are intact");
+
+  assert.equal(sample.workflow, slug + "/2026-12-26/workflow.json");
+  const current = download(sample.workflow, sample.workflowSha256);
+  checkPair(current, 960, 7, 150, "idea");
+  assert.deepEqual(structuredClone(card.graph), current, "editor and current GIF download disagree");
+  assert.equal(card.first, "idea");
+  const prompt = current.nodes.find(n => n.id === "idea").fields.text;
+  assert.match([card.title, card.desc, prompt].join(" "), /\b(?:7|seven)[ -]frames?\b/i);
+  console.log("  ✓ Flare and Sunburst share one direct prompt and seven 960-square frames at 150 ms");
   // The former seven-frame area sum fit, but padding made its sheet invalid.
   ok(7 * 1024 * 1024 <= BUDGET && 8 * 1024 * 1024 > BUDGET && 4*1024 > 3840,
     "regression: seven 1024-square frames fail both padded area and edge limits");

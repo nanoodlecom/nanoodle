@@ -197,9 +197,23 @@ function toy(name, ok, detail) {
   const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
   const freq = recommendFrequency(tables, [], sketch, 18);
   const ranked = applyAntiSlop(freq, [], sketch, { priors, tables, expand: true });
-  const plain = chooseHints({ frequencyRows: freq, nodeTypes: new Set(NODE_TYPES), sketch, coldStart: true });
+  // With no history the leading add is masked and no alternative beats it.
   const hinted = rerankShallowAdds(
     chooseHints({ frequencyRows: ranked, nodeTypes: new Set(NODE_TYPES), sketch, coldStart: true }),
+    ranked, sketch, priors
+  );
+  toy("no-history-weak-adds-stay-quiet", !hinted.adds.length && hinted.wire?.reason === "often wired next",
+    JSON.stringify(hinted));
+}
+
+{
+  const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
+  const history = ["add:llm", "add:text"];
+  const freq = recommendFrequency(tables, history, sketch, 18);
+  const ranked = applyAntiSlop(freq, history, sketch, { priors, tables, expand: true });
+  const plain = chooseHints({ frequencyRows: freq, nodeTypes: new Set(NODE_TYPES), sketch });
+  const hinted = rerankShallowAdds(
+    chooseHints({ frequencyRows: ranked, nodeTypes: new Set(NODE_TYPES), sketch }),
     ranked,
     sketch,
     priors
@@ -211,7 +225,7 @@ function toy(name, ok, detail) {
       hinted.adds.every((a) => a.type !== "text" && a.type !== "llm"),
     `plain=${plain.adds.map((a) => a.type).join(",")} hinted=${hinted.adds.map((a) => a.type).join(",")}`
   );
-  toy("shallow-reason-is-existing-copy", hinted.adds[0].reason === "often added next", hinted.adds[0] && hinted.adds[0].reason);
+  toy("shallow-reason-is-existing-copy", hinted.adds[0]?.reason === "often added next", hinted.adds[0]?.reason);
 }
 
 {

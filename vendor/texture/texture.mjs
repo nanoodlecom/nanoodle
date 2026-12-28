@@ -1,47 +1,65 @@
 // Seamless material pictures from a small network, made in the browser. No key, no upload, no dependencies.
 //
 //   import * as texture from "./vendor/texture/texture.mjs";
-//   await texture.load();                                      // starts a worker and fetches texture-net.json once
-//   const canvas = await texture.render({ particle: 50, seed: 1, size: 512 });
-//   const blob = await texture.render({ blend: [50, 906, 0.4], seed: 1, size: 512, as: "blob" });
+//   await texture.load({ net: 2 });                            // starts a worker and fetches the network once
+//   const canvas = await texture.render({ net: 2, particle: 50, seed: 1, size: 512 });
+//   const blob = await texture.render({ net: 2, blend: [50, 906, 0.4], seed: 1, size: 512, as: "blob" });
 //   texture.dispose();                                         // ends the worker and frees its GPU memory
 //
-//   await texture.render({ mix: { a: 50, b: 906, pattern: 0.2, surface: 0.9 }, wear: 2, seed: 1, size: 256 });
-//   const codes = await texture.relatives(50, { seed: 1 });    // eight materials near row 50, as codes
+//   await texture.render({ net: 2, mix: { a: 50, b: 906, pattern: 0.2, surface: 0.9 }, wear: 2, seed: 1, size: 256 });
+//   const codes = await texture.relatives(50, { net: 2, seed: 1 });    // eight materials near row 50, as codes
 //   await texture.render({ grow: { dark: 361, light: 273, squares, cell: 31 }, seed: 1, size: 1024 }); // two in one picture
 //
-// Also: isEnd(), shelf (24 named materials), shelfPicture (their pictures, ready made) and anotherParticle().
+// Two networks: 2 draws new textures, and 1 draws those saved before it came, to the pixel. A row, a code and a mix belong
+// to one of them: row 50 is another material in the other. A call that names none means 1, as all did when it was alone.
+//
+// Also: isEnd(), shelves (per network, 24 named materials and their pictures, ready made) and anotherParticle().
 // An "end" is a material: a row of the table, 0 to 1023, or a code, its 32 numbers written as 43 characters. A code of
 // 86 characters is two of those, for the pattern and for the surface: what fuse() makes of a mix that had two amounts.
 //
-// The network was trained with ParticleGAN 0.19.1's published recipe (unified_v21): 200,000 steps on 3,804 materials,
-// seed 0. Each material is one of its learned particles, a row of 32 numbers. README.md says how.
+// Both were trained with ParticleGAN's published recipe (network 2: 0.20.0, unified_v22): 200,000 steps on 3,804
+// materials, seed 0. Each material is one of the learned particles, a row of 32 numbers. README.md says how.
 // Images: SOURCES.json, all CC0.
 //
 // All work runs in a worker: WebGL2 where there is a real GPU, otherwise plain JavaScript.
 // The same particle, seed and size give the same picture on the same path. The two paths may differ by a rounding step.
 // This file is both the page module and the worker. From the top: the network, its two ways of drawing it
 // (JavaScript, then WebGL2), the worker, and the page functions.
-// After a retrain: scripts/texture-sheet.mjs to look at rows, then scripts/draw-texture-shelf.mjs for shelf.webp.
+// After a retrain: scripts/texture-sheet.mjs to look at rows, then scripts/draw-texture-shelf.mjs for the shelf pictures.
 
-const WORKER_NAME = "nanoodle-texture";
-export const WEIGHTS_SHA256 = "c408f918c2cc56a5e7398b154a37d8ea1a03248e9d6f5125c4c2ec90329646cd";
+const WORKER_NAME = "nanoodle-texture", HERE = new URL("./", import.meta.url).href;
+// fine: the blocks that also get finer waves, with their cycles per 128 px. They give network 2 its straight lines.
+export const NETS = Object.freeze({
+  1: { file: "texture-net.json", sha256: "c408f918c2cc56a5e7398b154a37d8ea1a03248e9d6f5125c4c2ec90329646cd", drift: [[.15, .08], [.15, .08]], fine: {} },
+  2: { file: "texture-net-2.json", sha256: "a5601b5898617e2d0cbb8c9e80b2683be59052121af2bc542e66b78783ecab4d", drift: [[.1, .05], [.45, .28]],
+    fine: { 2: [3, 4, 5, 6], 4: [5, 6, 7, 8, 9, 10, 11, 12], 6: [10, 12, 14, 16, 18, 20, 22, 24] } },
+});
 // No version in the address: the service worker keeps only addresses without a query, and textures should work offline.
-const weightsUrl = () => new URL("./texture-net.json", import.meta.url);
+const weightsUrl = net => new URL(NETS[net].file, HERE);
 
 export const PARTICLES = 1024;
 export const MIN_SIZE = 32, MAX_SIZE = 1024, SIZE_STEP = 16;
-// Named rows of the particle table.
-export const shelf = Object.freeze([
+// Named rows of each table. picture has one small picture of each, in the same order: 6 columns, 4 rows, square cells.
+// It shows the shelf before anything is drawn.
+const shelfOf = (file, rows) => Object.freeze({ picture: HERE + file,
+  materials: Object.freeze(rows.map(([particle, name]) => Object.freeze({ particle, name, seed: 1 }))) });
+export const shelves = Object.freeze({ 1: shelfOf("shelf.webp", [
   [50, "Red brick"], [887, "Black marble"], [808, "Dry stone wall"], [73, "Mossy cobbles"],
   [961, "Blue tiles"], [906, "Hexagon tiles"], [550, "White tiles"], [434, "Light wood floor"],
   [170, "Wooden planks"], [172, "Basket weave"], [417, "Red woven cloth"], [694, "Blue corduroy"],
   [110, "Grey leather"], [782, "Quilted black leather"], [300, "Grass"], [160, "Mossy gravel"],
   [70, "Rusty painted metal"], [703, "Chipped yellow paint"], [921, "Concrete"], [837, "White plaster"],
   [919, "Terrazzo"], [603, "Carved waves"], [476, "Clay roof tiles"], [840, "Slate roof tiles"],
-].map(([particle, name]) => Object.freeze({ particle, name, seed: 1 })));
-// One small picture of each, in the same order: 6 columns, 4 rows, square cells. Shows the shelf before anything is drawn.
-export const shelfPicture = new URL("./shelf.webp", import.meta.url).href;
+]), 2: shelfOf("shelf-2.webp", [
+  [831, "Red brick"], [172, "Black marble"], [770, "Dry stone wall"], [815, "Mossy cobbles"],
+  [909, "Blue tiles"], [129, "Hexagon tiles"], [1018, "White tiles"], [676, "Light wood floor"],
+  [256, "Wooden planks"], [437, "Basket weave"], [107, "Red woven cloth"], [535, "Denim"],
+  [12, "Black leather"], [38, "Quilted brown leather"], [178, "Grass"], [410, "Mossy gravel"],
+  [921, "Rusty painted metal"], [339, "Chipped teal paint"], [860, "Concrete"], [1006, "White plaster"],
+  [1015, "Terrazzo"], [418, "Carved waves"], [400, "Clay roof tiles"], [520, "Slate roof tiles"],
+]) });
+// The same for a page from before network 2, still open while the site moved on.
+export const shelf = shelves[1].materials, shelfPicture = shelves[1].picture;
 
 // ---------------------------------------------------------------- network (shared by both paths)
 
@@ -50,14 +68,15 @@ const OUT = [112, 112, 104, 104, 80, 80, 56, 56, 32]; // channels after each blo
 const doubles = i => i > 0 && i % 2 === 0;
 
 export async function decodeWeights(file) {
-  if (file.format !== "nanoodle-texture-net-v1" || file.sha256 !== WEIGHTS_SHA256) throw new Error("The texture weights do not match this version");
+  const net = Object.values(NETS).find(n => n.sha256 === file.sha256);
+  if (file.format !== "nanoodle-texture-net-v1" || !net) throw new Error("The texture weights do not match this version");
   const text = atob(file.data), packed = new Uint8Array(text.length); // a loop: Uint8Array.from() takes 25 times as long
   for (let i = 0; i < text.length; i++) packed[i] = text.charCodeAt(i);
   const buf = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
   if (buf.byteLength !== file.bytes) throw new Error("The texture weights are incomplete");
   if (globalThis.crypto?.subtle) { // missing on plain http pages
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
-    if ([...hash].map(b => b.toString(16).padStart(2, "0")).join("") !== WEIGHTS_SHA256) throw new Error("The texture weights are damaged");
+    if ([...hash].map(b => b.toString(16).padStart(2, "0")).join("") !== net.sha256) throw new Error("The texture weights are damaged");
   }
   const w = {}, count = s => s.reduce((a, b) => a * b, 1);
   let f = 0;
@@ -68,7 +87,22 @@ export async function decodeWeights(file) {
     for (let i = 0; i < n; i++) v[i] = q[i] * scale[(i / row) | 0];
     w[name] = v; f += n;
   }
+  w.drift = net.drift;
+  w.fine = Object.fromEntries(Object.entries(net.fine).map(([i, cycles]) => [i, { cycles, taps: fineTaps(w, i, cycles.length * 4) }]));
   return w;
+}
+
+// The finer waves are the last inputs of a block's filter. Each runs along one side of the picture and is the same all the
+// way across, so of a 3x3 filter only its three column sums (or row sums) matter: [output * waves + wave][3]. That leaves
+// the filter with the inputs it has in network 1, and strips() with next to no work.
+function fineTaps(w, i, waves) {
+  const name = `b.${i}.c.weight`, m = w[name], co = OUT[i], ci = OUT[i - 1], step = (ci + waves) * 9, rest = new Float32Array(co * ci * 9), taps = new Float32Array(co * waves * 3);
+  for (let o = 0; o < co; o++) {
+    rest.set(m.subarray(o * step, o * step + ci * 9), o * ci * 9);
+    for (let k = 0; k < waves; k++) for (let t = 0; t < 9; t++) taps[(o * waves + k) * 3 + (k < waves / 2 ? t % 3 : (t / 3) | 0)] += m[o * step + (ci + k) * 9 + t];
+  }
+  w[name] = rest;
+  return taps;
 }
 
 // A code is 32 signed bytes in base64url, a byte of 127 standing for 4.5. No row of the table reaches that far.
@@ -130,10 +164,17 @@ export function seeded(seed) {
   } };
 }
 
-// The network learned on 128 px pictures, where its waves have 1 to 4 whole cycles. Side by side they would repeat
-// the whole pattern every 128 px. So above 128 px the two long waves, which place patches, drift slowly over the
-// picture by about this many cycles. The short ones stay put, and more drift than this bends brick rows and tiles.
-const DRIFT = [.15, .08, 0, 0];
+// The networks learned on 128 px pictures, where the waves have 1 to 4 whole cycles. Side by side they would repeat the
+// whole pattern every 128 px. So above 128 px the two long waves, which place patches, drift slowly over the picture by
+// about as many cycles as NETS says. The short ones stay put, and too much drift bends brick rows and tiles. Network 2
+// can tell how much a material takes: rust gets the most and bricks the least, by a small helper that knows from a code how
+// regular its pattern is, about 0 to 1 (scripts/texture/regular.py). Two materials in one picture get the lesser drift.
+function drifts(w, z, grown) {
+  const [least, most] = w.drift; if (!w["regular.0.weight"]) return least;
+  const regular = z => linear(w, "regular.2", linear(w, "regular.0", z).map(v => v < 0 ? v * .2 : v))[0];
+  const t = Math.min(1, Math.max(0, (.4 - Math.max(regular(z), grown ? regular(grown.z) : 0)) / .25));
+  return least.map((v, i) => v + (most[i] - v) * t);
+}
 
 // One smooth random field that also wraps: a sum of a few slow waves in all directions, average size 1.
 export function drift(rng, H, W) {
@@ -151,17 +192,31 @@ export function drift(rng, H, W) {
 }
 
 // Whole-number cycles across the canvas, so every size still wraps.
-function waves(shift, H, W, seed) {
+function waves(amounts, shift, H, W, seed) {
   const A = H * W, o = new Float32Array(4 * WAVES * A), rng = seeded(seed ^ 0x5EED), large = Math.max(H, W) > 8;
   let q = 0;
   for (let axis = 0; axis < 2; axis++) for (let k = 1; k <= WAVES; k++, q += 2) {
-    const n = axis ? H : W, c = Math.max(1, Math.floor(k * n / 8 + .5)), amount = large ? DRIFT[k - 1] : 0, d = amount && drift(rng, H, W);
+    const n = axis ? H : W, c = Math.max(1, Math.floor(k * n / 8 + .5)), amount = large && amounts[k - 1] || 0, d = amount && drift(rng, H, W);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const a = 2 * Math.PI * (c * (axis ? y : x) / n + k * shift[axis] + (d ? amount * d[y * W + x] : 0));
       o[q * A + y * W + x] = Math.sin(a); o[(q + 1) * A + y * W + x] = Math.cos(a);
     }
   }
   return o;
+}
+
+// What a block's finer waves add to each of its channels: [across: channel * W + x, down: channel * H + y]. They move with
+// the waves above and stay put where those drift. H and W are the block's size, for a picture of rows x columns cells.
+function strips(w, i, shift, H, W, rows, columns) {
+  const { cycles, taps } = w.fine[i], co = OUT[i], waves = cycles.length * 4;
+  return [[W, columns], [H, rows]].map(([n, cells], axis) => {
+    const o = new Float32Array(co * n);
+    cycles.forEach((k, j) => [Math.sin, Math.cos].forEach((f, s) => {
+      const c = Math.max(1, Math.floor(k * cells / 8 + .5)), v = Float64Array.from({ length: n + 2 }, (_, p) => f(2 * Math.PI * (c * (p - 1) / n + k * shift[axis])));
+      for (let a = 0, q = (axis * waves / 2 + j * 2 + s) * 3; a < co; a++, q += waves * 3) for (let p = 0, d = a * n; p < n; p++) o[d + p] += taps[q] * v[p] + taps[q + 1] * v[p + 1] + taps[q + 2] * v[p + 2];
+    }));
+    return o;
+  });
 }
 
 function linear(w, name, z) {
@@ -192,7 +247,7 @@ function firstLayer(w, z, rng, seed, H, W, grown) {
   for (let c = 0; c < START; c++) x.fill(a[c], c * A, c * A + A);
   if (grown) { const b = linear(w, "inp", grown.z), m = grown.level(H); for (let c = 0; c < START; c++) for (let p = 0, d = b[c] - a[c]; p < A; p++) x[c * A + p] += d * m[p]; }
   x.set(rng.noise(NOISE * A), START * A);
-  x.set(waves(rng.shift, H, W, seed), (START + NOISE) * A);
+  x.set(waves(drifts(w, z, grown), rng.shift, H, W, seed), (START + NOISE) * A);
   return x;
 }
 
@@ -316,12 +371,16 @@ const SURFACE = 4; // the first block that draws from the surface code
 
 // Generator: yields the work just done, returns RGBA bytes. H and W are the picture size / 16.
 export function* generateJS(w, z, seed, H, W, surface = z, wear = 1, grown = null) {
-  const rng = seeded(seed);
+  const rng = seeded(seed), cells = [H, W];
   let x = yield* conv(firstLayer(w, z, rng, seed, H, W, grown), START + 32, H, W, w, "mix"), ci = START;
   for (let i = 0; i < x.length; i++) if (x[i] < 0) x[i] *= .2;
   for (let i = 0; i < OUT.length; i++) {
     if (doubles(i)) { x = yield* doublingConv(x, ci, H, W, w, `b.${i}.c`); H *= 2; W *= 2; } else x = yield* conv(x, ci, H, W, w, `b.${i}.c`);
     const co = OUT[i], A = H * W, f = style(w, i, i < SURFACE ? z : surface, wear), n = rng.noise(A), m = new Float32Array(A);
+    if (w.fine[i]) {
+      const [across, down] = strips(w, i, rng.shift, H, W, ...cells);
+      for (let c = 0, q = 0; c < co; c++) for (let y = 0; y < H; y++) for (let p = 0, d = down[c * H + y]; p < W; p++, q++) x[q] += across[c * W + p] + d;
+    }
     for (let c = 0; c < co; c++) for (let p = 0, q = c * A; p < A; p++, q++) m[p] += x[q] * x[q];
     for (let p = 0; p < A; p++) m[p] = 1 / Math.sqrt(m[p] / co + 1e-4);
     if (grown) {
@@ -350,7 +409,7 @@ const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2((gl_VertexID & 1) * 4 - 1, (gl_VertexID >> 1) * 4 - 1), 0, 1); }`;
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2D;
-uniform sampler2DArray X; uniform sampler2D W, N, F, R; uniform int K, O; uniform ivec2 S; out vec4 o;
+uniform sampler2DArray X; uniform sampler2D W, N, F, R, V; uniform int K, O, C; uniform ivec2 S; out vec4 o;
 vec4 leaky(vec4 v) { return mix(v, v * .2, vec4(lessThan(v, vec4(0)))); }
 vec4 apply(vec4 x, int b) { return x.r * texelFetch(W, ivec2(b, O), 0) + x.g * texelFetch(W, ivec2(b + 1, O), 0) + x.b * texelFetch(W, ivec2(b + 2, O), 0) + x.a * texelFetch(W, ivec2(b + 3, O), 0); }
 `;
@@ -362,6 +421,7 @@ const SHADERS = {
   doubling: `void main() {
     ivec2 p = ivec2(gl_FragCoord.xy), e = p & 1, h = p >> 1; o = texelFetch(W, ivec2(K * 64, O), 0); int g = (e.y * 2 + e.x) * 4;
     for (int j = 0; j < 4; j++) { ivec2 q = (h + e - 1 + ivec2(j & 1, j >> 1) + S) % S; for (int k = 0; k < K; k++) o += apply(texelFetch(X, ivec3(q, k), 0), (k * 16 + g + j) * 4); }
+    if (C > 0) o += texelFetch(V, ivec2(p.x, O), 0) + texelFetch(V, ivec2(p.y, O + C), 0); // the finer waves, see strips()
   }`,
   leak: `void main() { o = leaky(texelFetch(X, ivec3(ivec2(gl_FragCoord.xy), O), 0)); }`,
   norm: `void main() {
@@ -386,7 +446,7 @@ const SHADERS = {
 
 class ContextLost extends Error {}
 
-function createGL(w, allowSoftware) {
+function createGL(allowSoftware) {
   if (typeof OffscreenCanvas === "undefined") return null;
   const canvas = new OffscreenCanvas(1, 1);
   const gl = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: !allowSoftware, antialias: false, depth: false, powerPreference: "high-performance" });
@@ -419,18 +479,25 @@ function createGL(w, allowSoftware) {
     return t;
   };
   const drop = t => { live.delete(t); gl.deleteTexture(t); };
-  const filters = (name, ci, two) => { // one row per four output channels
+  const filters = (w, name, ci, two) => { // one row per four output channels
     const b = w[name + ".bias"], m = two ? w["merged:" + name] ||= mergedFilters(w, name) : w[name + ".weight"], T = two ? 16 : 9, co = b.length, K = ci / 4, X = K * T * 4 + 1, d = new Float32Array(X * co);
     for (let o = 0; o < co; o++) { const y = (o >> 2) * X, r = o & 3; for (let i = 0; i < ci; i++) for (let j = 0; j < T; j++) d[(y + ((i >> 2) * T + j) * 4 + (i & 3)) * 4 + r] = m[(o * ci + i) * T + j]; d[(y + K * T * 4) * 4 + r] = b[o]; }
     const t = flat(X, co / 4, d); live.delete(t); return t;
   };
-  const M = filters("mix", START + 32), B = OUT.map((_, i) => filters(`b.${i}.c`, i ? OUT[i - 1] : START, doubles(i)));
+  const made = new Map(); // the filters of each network, on the card
+  const filtersOf = w => made.get(w) || made.set(w, { M: filters(w, "mix", START + 32), B: OUT.map((_, i) => filters(w, `b.${i}.c`, i ? OUT[i - 1] : START, doubles(i))) }).get(w);
+  // One row per four channels, all of the strips across and then all of those down.
+  const stripsOf = (w, i, shift, H, W, cells) => {
+    const [across, down] = strips(w, i, shift, H, W, ...cells), n = Math.max(H, W), C = OUT[i] / 4, d = new Float32Array(n * C * 8);
+    for (let c = 0; c < OUT[i]; c++) { for (let p = 0; p < W; p++) d[((c >> 2) * n + p) * 4 + (c & 3)] = across[c * W + p]; for (let p = 0; p < H; p++) d[(((c >> 2) + C) * n + p) * 4 + (c & 3)] = down[c * H + p]; }
+    return flat(n, C * 2, d);
+  };
 
-  function pass(name, x, H, W, K, n, extra, wrap = [W, H], bytes) {
+  function pass(name, x, H, W, K, n, extra, wrap = [W, H], bytes, C = 0) {
     const { p, at } = P[name], out = layers(W, H, n, null, bytes);
     gl.useProgram(p); gl.viewport(0, 0, W, H);
     [["X", gl.TEXTURE_2D_ARRAY, x], ...extra.map(([u, t]) => [u, gl.TEXTURE_2D, t])].forEach(([u, type, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(type, t); gl.uniform1i(at(u), i); });
-    gl.uniform1i(at("K"), K); gl.uniform2i(at("S"), ...wrap);
+    gl.uniform1i(at("K"), K); gl.uniform1i(at("C"), C); gl.uniform2i(at("S"), ...wrap);
     for (let o = 0; o < n; o++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, out, 0, o); gl.uniform1i(at("O"), o); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     drop(x); return out;
   }
@@ -447,17 +514,18 @@ function createGL(w, allowSoftware) {
   }
 
   // meanwhile: give the worker back while the card draws, also for a small picture.
-  return { renderer, free, async render(z, seed, H, W, stop, progress, surface = z, wear = 1, meanwhile = false, grown = null) {
+  return { renderer, free, async render(w, z, seed, H, W, stop, progress, surface = z, wear = 1, meanwhile = false, grown = null) {
     const total = workFor(H, W), big = H * W >= 1024;
     try {
       alive();
-      const rng = seeded(seed), A = H * W, x0 = firstLayer(w, z, rng, seed, H, W, grown), d = new Float32Array(x0.length);
+      const { M, B } = filtersOf(w), cells = [H, W], rng = seeded(seed), A = H * W, x0 = firstLayer(w, z, rng, seed, H, W, grown), d = new Float32Array(x0.length);
       for (let c = 0; c < x0.length / A; c++) for (let p = 0; p < A; p++) d[((c >> 2) * A + p) * 4 + (c & 3)] = x0[c * A + p];
       let x = layers(W, H, (START + 32) / 4, d), ci = START, done = (START + 32) * START * 9 * A;
       x = pass("conv", x, H, W, (START + 32) / 4, START / 4, [["W", M]]); x = pass("leak", x, H, W, START / 4, START / 4, []);
       for (let i = 0; i < OUT.length; i++) {
         const co = OUT[i], two = doubles(i), wrap = [W, H]; done += ci * co * H * W * (two ? 16 : 9); if (two) { H *= 2; W *= 2; }
-        x = pass(two ? "doubling" : "conv", x, H, W, ci / 4, co / 4, [["W", B[i]]], wrap);
+        const V = w.fine[i] && stripsOf(w, i, rng.shift, H, W, cells);
+        x = pass(two ? "doubling" : "conv", x, H, W, ci / 4, co / 4, [["W", B[i]], ...(two ? [["V", V || B[i]]] : [])], wrap, false, V ? co / 4 : 0); if (V) drop(V);
         const one = style(w, i, i < SURFACE ? z : surface, wear), n = flat(W, H, rng.noise(H * W), true);
         const f = grown ? flat(co / 4, 4, Float32Array.of(...one, ...style(w, i, i < SURFACE ? grown.z : grown.surface, grown.wear))) : flat(co / 4, 2, one), m = grown && flat(W, H, grown.level(H), true);
         x = pass(grown ? "normTwo" : "norm", x, H, W, co / 4, co / 4, [["N", n], ["F", f], ...(grown ? [["R", m]] : [])]); drop(f); drop(n); if (m) drop(m); ci = co;
@@ -491,33 +559,43 @@ async function runJS(w, z, seed, H, W, stop, progress, surface, wear, grown) {
   }
 }
 
-// Messages in: { load, path, bytes } (bytes: the weights file, if the page has it), { id, later, live, particle, blend, mix or grow, wear, seed, size } for one picture,
-// { id, end, amount, count, seed } for relatives, { id, fuse: mix } for one end, { cancel: id }.
-// Messages out: { ready, path, renderer } or { failed, name }, then for each picture { id, progress } along the way
+// Messages in: { load, net, path, bytes } (bytes: the weights file, if the page has it), { id, net, later, live, particle, blend, mix or grow, wear, seed, size } for one picture,
+// { id, net, end, amount, count, seed } for relatives, { id, net, fuse: mix } for one end, { cancel: id }.
+// Messages out: { ready: net, path, renderer } or { failed, net, name }, then for each picture { id, progress } along the way
 // and { id, pixels, path } or { id, error, name }, and { id, codes } for relatives and fuse. A stopped picture that had not
 // started gets no answer.
 function startWorker() {
-  let w, gl = null, losses = 0, failures = 0, want = "auto", running = null, pumping = false;
+  const nets = {}; // the networks that have arrived, by number
+  let gl = null, begun = false, losses = 0, failures = 0, want = "auto", running = null, pumping = false;
   const jobs = [], cancelled = new Set(), idle = () => {};
   const difference = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+  // Some drivers return black or noise without an error. Compare one tiny picture of each network with the JavaScript
+  // path, worked out while the card compiles its shaders and draws the same.
+  async function trial(w) {
+    const z = code(w, { particle: 50 }), [card, here] = await Promise.all([gl.render(w, z, 1, 2, 2, idle, idle, z, 1, true), runJS(w, z, 1, 2, 2, idle, idle)]);
+    if (difference(card, here) > 1) throw new Error("The graphics card gives wrong pictures");
+  }
+  const orJS = work => work.catch(e => { console.warn("Textures use the JavaScript path:", e.message); gl?.free(); gl = null; });
   async function openGL() {
     gl = null; if (want === "js") return;
-    try {
+    await orJS((async () => {
       // While the browser's graphics process is still starting, the first request can come back empty. Ask again.
-      for (let i = 0; i < 3 && gl === null; i++) { if (i) await new Promise(r => setTimeout(r, 150)); gl = createGL(w, want === "webgl"); }
-      if (!(gl ||= null)) return;
-      // Some drivers return black or noise without an error. Compare one tiny picture with the JavaScript path,
-      // worked out while the card compiles its shaders and draws the same.
-      const z = code(w, { particle: 50 }), [card, here] = await Promise.all([gl.render(z, 1, 2, 2, idle, idle, z, 1, true), runJS(w, z, 1, 2, 2, idle, idle)]);
-      if (difference(card, here) > 1) throw new Error("The graphics card gives wrong pictures");
-    } catch (e) { console.warn("Textures use the JavaScript path:", e.message); gl?.free(); gl = null; }
+      for (let i = 0; i < 3 && gl === null; i++) { if (i) await new Promise(r => setTimeout(r, 150)); gl = createGL(want === "webgl"); }
+      if (gl ||= null) for (const w of Object.values(nets)) await trial(w);
+    })());
+  }
+  // A network has arrived. It waits its turn like a picture, since the card draws one thing at a time.
+  async function opened(net) {
+    if (!begun) { begun = true; await openGL(); } else if (gl) await orJS(trial(nets[net]));
+    if (want === "webgl" && !gl) postMessage({ failed: "WebGL2 is not available for textures", net });
+    else postMessage({ ready: net, path: gl ? "webgl" : "js", renderer: gl?.renderer || "" });
   }
   async function make(job) {
     // A "later" picture also steps aside, to start again, when one that someone is waiting for comes in.
     const stop = () => { if (cancelled.has(job.id) || job.later && jobs.some(j => !j.later)) throw new DOMException("Stopped", "AbortError"); };
-    const progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job.grow ? side(job.grow.light) : job), n = job.size / 16, grown = job.grow && growing(w, job.grow, job.size);
+    const w = nets[job.net], progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job.grow ? side(job.grow.light) : job), n = job.size / 16, grown = job.grow && growing(w, job.grow, job.size);
     while (gl) {
-      try { const pixels = await gl.render(z, job.seed, n, n, stop, progress, surface, job.wear, false, grown); failures = 0; return pixels; }
+      try { const pixels = await gl.render(w, z, job.seed, n, n, stop, progress, surface, job.wear, false, grown); failures = 0; return pixels; }
       catch (e) {
         if (e.name === "AbortError") throw e;
         console.warn("Textures use the JavaScript path for this picture:", e.message); gl.free(); gl = null;
@@ -530,8 +608,8 @@ function startWorker() {
     }
     return runJS(w, z, job.seed, n, n, stop, progress, surface, job.wear, grown);
   }
-  // A dragged picture goes first, a `later` one last.
-  const rank = j => j.live ? 0 : j.later ? 2 : 1;
+  // A new network goes first, then a dragged picture. A `later` one is last.
+  const rank = j => j.open ? -1 : j.live ? 0 : j.later ? 2 : 1;
   async function pump() {
     if (pumping) return;
     pumping = true;
@@ -539,7 +617,7 @@ function startWorker() {
       // A small picture is drawn without a pause. Make one here, so that what was asked meanwhile is heard.
       await new Promise(r => setTimeout(r));
       const job = jobs.splice(jobs.indexOf(jobs.reduce((a, b) => rank(b) < rank(a) ? b : a)), 1)[0]; running = job;
-      if (!cancelled.has(job.id)) try {
+      if (job.open) await opened(job.open); else if (!cancelled.has(job.id)) try {
         const pixels = await make(job);
         postMessage({ id: job.id, pixels, path: gl ? "webgl" : "js" }, [pixels.buffer]);
       } catch (e) {
@@ -557,13 +635,11 @@ function startWorker() {
         const get = async cache => { const r = await fetch(m.load, { cache }); if (!r.ok) throw new Error(`Could not load the texture weights (${r.status})`); return decodeWeights(await r.json()); };
         const handed = async () => decodeWeights(JSON.parse(new TextDecoder().decode(m.bytes)));
         // An old or cut-off copy in the browser cache is asked for again. Without bytes from the page, fetch here.
-        w = await (m.bytes ? handed() : get("default")).catch(() => get("reload"));
-        await openGL();
-        if (want === "webgl" && !gl) throw new Error("WebGL2 is not available for textures");
-        postMessage({ ready: true, path: gl ? "webgl" : "js", renderer: gl?.renderer || "" });
-      } catch (e) { postMessage({ failed: e.message, name: e.name }); }
-    } else if (m.end !== undefined) postMessage({ id: m.id, codes: breed(w, m) }); // a moment's work, no queue
-    else if (m.fuse) postMessage({ id: m.id, codes: joined(codes(w, { mix: m.fuse })) });
+        nets[m.net] = await (m.bytes ? handed() : get("default")).catch(() => get("reload"));
+      } catch (e) { return postMessage({ failed: e.message, net: m.net, name: e.name }); }
+      jobs.push({ open: m.net }); pump();
+    } else if (m.end !== undefined) postMessage({ id: m.id, codes: breed(nets[m.net], m) }); // a moment's work, no queue
+    else if (m.fuse) postMessage({ id: m.id, codes: joined(codes(nets[m.net], { mix: m.fuse })) });
     else if (m.cancel) { if (running?.id === m.cancel || jobs.some(j => j.id === m.cancel)) cancelled.add(m.cancel); }
     else { jobs.push(m); pump(); }
   };
@@ -572,49 +648,64 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
 
 // ---------------------------------------------------------------- page
 
-let session = null, nextId = 1, expected = null;
+let session = null, nextId = 1;
+const expected = {}; // by network
 // The weights file as an ArrayBuffer, or null. It goes to the worker as it is.
-const download = signal => fetch(weightsUrl(), { signal }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
-// For a page that asked for texture-net.json before this module had arrived: bytes is a promise of the same,
-// for the next load(), and stop ends that download if the load is given up.
-export function expect(bytes, stop) { expected = { bytes, stop }; }
+const download = (net, signal) => fetch(weightsUrl(net), { signal }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+// For a page that asked for a network's file before this module had arrived: bytes is a promise of the same,
+// for the next load() of it, and stop ends that download if the load is given up.
+export function expect(bytes, stop, net = 1) { expected[net] = { bytes, stop }; }
 const stopped = () => new DOMException("Stopped", "AbortError");
 // The error the worker sent, under the name it had there.
 const failure = (message, name) => name === "AbortError" ? stopped() : Object.assign(new Error(message), name && { name });
 
-// Resolves to { path: "webgl" | "js", renderer }. Safe to call again. path "js" or "webgl" forces one, for tests.
+// Resolves to { path: "webgl" | "js", renderer } when that network can draw. Safe to call again. path "js" or "webgl"
+// forces one, for tests, and holds for the first network and those after it.
 // Rejects with an error named "UnsupportedError" in a browser that is too old, where trying again is no use.
-export function load({ path = "auto" } = {}) {
-  if (session) return session.ready;
+export function load({ path = "auto", net = 1 } = {}) {
+  if (!Object.hasOwn(NETS, net)) return Promise.reject(new RangeError("Network must be 1 or 2"));
+  if (session?.nets[net]) return session.nets[net].ready;
   // The weights are packed with deflate-raw. Some browsers from before 2023 cannot unpack it, and no retry will help.
   // Asked here and not in the worker: the oldest of them cannot even start a module worker.
   try { new DecompressionStream("deflate-raw"); } catch { return Promise.reject(failure("This browser is too old for the texture maker", "UnsupportedError")); }
-  const s = session = { jobs: new Map(), path: null, hand: null, waiting: null };
-  const early = expected, halt = early?.stop || new AbortController(); expected = null;
-  const end = e => { halt.abort(); s.waiting?.no(e); s.worker?.terminate(); for (const j of s.jobs.values()) j.fail(e); s.jobs.clear(); if (session === s) session = null; };
-  s.ready = new Promise((ok, no) => {
-    s.end = e => { no(e); end(e); };
-    try { s.worker = new Worker(import.meta.url, { type: "module", name: WORKER_NAME }); } catch (e) { return s.end(e); }
-    s.worker.onerror = e => { e.preventDefault?.(); s.end(new Error(e.message || "The texture worker could not start")); };
-    s.worker.onmessage = ({ data: m }) => {
-      if (m.ready) { s.path = m.path; return ok({ path: m.path, renderer: m.renderer }); }
-      if (m.failed) return s.end(failure(m.failed, m.name));
-      const j = s.jobs.get(m.id); if (!j) return;
-      if ("progress" in m) return j.progress?.(m.progress);
-      s.jobs.delete(m.id); if (m.pixels) s.path = m.path;
-      if (m.pixels || m.codes) j.done(m); else j.fail(failure(m.error, m.name));
-    };
-    // The weights are fetched from here, beside the worker's own script, so that neither waits for the other.
-    (early?.bytes || download(halt.signal)).then(bytes => { if (session === s) s.worker.postMessage({ load: weightsUrl().href, path, bytes }, bytes ? [bytes] : []); });
-  });
-  s.ready.catch(() => {});
-  return s.ready;
+  const s = session ||= start(path), mine = s.nets[net] = {}, early = expected[net]; delete expected[net];
+  mine.halt = early?.stop || new AbortController();
+  mine.ready = new Promise((ok, no) => { mine.ok = ok; mine.no = no; });
+  mine.ready.catch(() => {});
+  if (!s.worker) s.end(s.broken);
+  // The weights are fetched from here, beside the worker's own script, so that neither waits for the other.
+  else (early?.bytes || download(net, mine.halt.signal)).then(bytes => { if (session === s) s.worker.postMessage({ load: weightsUrl(net).href, net, path: s.want, bytes }, bytes ? [bytes] : []); });
+  return mine.ready;
+}
+
+// The worker and what the page knows of it. nets holds, by number, those asked for, and done those that can draw.
+function start(want) {
+  const s = { want, jobs: new Map(), nets: {}, done: new Set(), path: null, hand: null, waiting: null };
+  s.end = e => {
+    for (const n of Object.values(s.nets)) { n.no(e); n.halt.abort(); }
+    s.waiting?.no(e); s.worker?.terminate(); for (const j of s.jobs.values()) j.fail(e); s.jobs.clear(); if (session === s) session = null;
+  };
+  try { s.worker = new Worker(import.meta.url, { type: "module", name: WORKER_NAME }); } catch (e) { s.broken = e; return s; }
+  s.worker.onerror = e => { e.preventDefault?.(); s.end(new Error(e.message || "The texture worker could not start")); };
+  s.worker.onmessage = ({ data: m }) => {
+    if (m.ready) { s.path = m.path; s.done.add(m.ready); return s.nets[m.ready].ok({ path: m.path, renderer: m.renderer }); }
+    if (m.failed) {
+      const e = failure(m.failed, m.name); if (!s.done.size) return s.end(e);
+      s.nets[m.net].no(e); delete s.nets[m.net]; return; // the other one still draws, and this one can be asked for again
+    }
+    const j = s.jobs.get(m.id); if (!j) return;
+    if ("progress" in m) return j.progress?.(m.progress);
+    s.jobs.delete(m.id); if (m.pixels) s.path = m.path;
+    if (m.pixels || m.codes) j.done(m); else j.fail(failure(m.error, m.name));
+  };
+  return s;
 }
 
 const isRow = i => Number.isInteger(i) && i >= 0 && i < PARTICLES;
 const within = (v, max) => typeof v === "number" && v >= 0 && v <= max;
 const wholeSeed = seed => { if (!Number.isInteger(seed)) throw new RangeError("Seed must be a whole number"); };
-function checked({ particle, blend, mix, grow, wear = 1, seed = 1, size = 512 }) {
+const known = net => { if (!Object.hasOwn(NETS, net)) throw new RangeError("Network must be 1 or 2"); return +net; };
+function checked({ net = 1, particle, blend, mix, grow, wear = 1, seed = 1, size = 512 }) {
   const worn = v => { if (!within(v, 3)) throw new RangeError("Wear must be from 0 to 3"); return v; }, isSide = v => isRow(v) || !!v && typeof v === "object";
   const mixed = ({ a, b = -1, pattern, surface }) => {
     if (!isEnd(a) || b !== -1 && !(isEnd(b) && within(pattern, 1) && within(surface, 1))) throw new RangeError("Choose mix: { a, b, pattern, surface }, a and b rows or codes, pattern and surface from 0 to 1");
@@ -629,7 +720,7 @@ function checked({ particle, blend, mix, grow, wear = 1, seed = 1, size = 512 })
   worn(wear);
   if (!Number.isInteger(size) || size % SIZE_STEP || size < MIN_SIZE || size > MAX_SIZE) throw new RangeError(`Size must be ${MIN_SIZE} to ${MAX_SIZE} in steps of ${SIZE_STEP}`);
   wholeSeed(seed);
-  return { ...(grow ? { grow } : mix ? { mix } : blend ? { blend: blend.slice(0, 3) } : { particle }), wear, seed, size };
+  return { net: known(net), ...(grow ? { grow } : mix ? { mix } : blend ? { blend: blend.slice(0, 3) } : { particle }), wear, seed, size };
 }
 
 // The promise, unless the signal aborts first. The work behind it goes on: others may be waiting for it.
@@ -646,7 +737,7 @@ function unlessStopped(promise, signal) {
 async function ask(job, { signal, onProgress } = {}) {
   if (signal?.aborted) throw stopped();
   // Note the worker before waiting: after dispose() and load() there is a new one, and this job is not for it.
-  const ready = load(), s = session;
+  const ready = load({ net: job.net }), s = session;
   await unlessStopped(ready, signal);
   if (session !== s || signal?.aborted) throw stopped();
   const id = nextId++;
@@ -681,7 +772,7 @@ async function run(job, { signal, onProgress, later = false, live = false }) {
   let s, m;
   if (live) {
     if (signal?.aborted) throw stopped();
-    const ready = load(); s = session;
+    const ready = load({ net: job.net }); s = session;
     await unlessStopped(ready, signal);
     if (session !== s) throw stopped();
     await turn(s, signal);
@@ -702,18 +793,18 @@ export async function render(options) {
 }
 
 // Eight (or count) new materials like this end, as codes. The same end, seed, amount and count give the same codes.
-export async function relatives(end, { seed = 1, amount = .45, count = 8, signal } = {}) {
+export async function relatives(end, { net = 1, seed = 1, amount = .45, count = 8, signal } = {}) {
   if (!isEnd(end)) throw new RangeError("Choose a row from 0 to 1023, or a code");
   wholeSeed(seed);
   if (!within(amount, 2) || !Number.isInteger(count) || count < 1 || count > 64) throw new RangeError("Amount must be from 0 to 2, and count from 1 to 64");
-  return (await ask({ end, seed, amount, count }, { signal })).codes;
+  return (await ask({ net: known(net), end, seed, amount, count }, { signal })).codes;
 }
 
 // A mix of two amounts as one end, to mix or breed again. It draws as the mix did, to within a code's rounding.
-export async function fuse({ a, b = -1, pattern, surface }, { signal } = {}) {
+export async function fuse({ a, b = -1, pattern, surface }, { net = 1, signal } = {}) {
   const mix = checked({ mix: { a, b, pattern, surface } }).mix;
   if (b === -1 || pattern === surface && (pattern === 0 || pattern === 1)) return b !== -1 && pattern ? b : a;
-  return (await ask({ fuse: mix }, { signal })).codes;
+  return (await ask({ net: known(net), fuse: mix }, { signal })).codes;
 }
 
 // A random material. Every row was looked at when the 1,024 were chosen (scripts/texture/rows.json), so any row will do.
@@ -721,5 +812,7 @@ export function anotherParticle(random = Math.random) { return Math.floor(random
 
 // "webgl", "js", or null before load() has finished. Can change to "js" if the graphics card fails.
 export const activePath = () => session?.path ?? null;
+// Can this network draw at once, with nothing to fetch first?
+export const isReady = net => !!session?.done.has(net);
 
 export function dispose() { session?.end(stopped()); }

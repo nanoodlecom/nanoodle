@@ -3,7 +3,8 @@
  * Recipe completions re-rank the add menu and the Examples shelf.
  * Empty canvases and close disagreements stay quiet.
  */
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -33,8 +34,6 @@ function assert(cond, msg) {
   if (!cond) fail(msg);
 }
 
-const dirs = readdirSync(GALLERY).filter((d) => existsSync(join(GALLERY, d, "graph.json")));
-assert(dirs.length >= 4, `need gallery graphs, got ${dirs.length}`);
 const samples = JSON.parse(readFileSync(join(GALLERY, "samples.json"), "utf8"));
 const cards = JSON.parse(readFileSync(join(GALLERY, "..", "cards.json"), "utf8"));
 const entries = samples.map(({slug, workflow}) => ({
@@ -43,15 +42,15 @@ const entries = samples.map(({slug, workflow}) => ({
   graph: JSON.parse(readFileSync(join(GALLERY, workflow), "utf8")),
 }));
 const rebuilt = buildRecipes(entries);
-assert(rebuilt.exampleCount >= 4, `too few recipes: ${rebuilt.exampleCount}`);
-for (const slug of ["talking-avatar", "sing", "character-sprites", "photo-to-video"]) {
+assert(rebuilt.exampleCount === samples.length, "each current sample supplies one recipe");
+for (const slug of ["creator-ad", "idea-to-playable-game", "character-sprites", "photo-to-video"]) {
   assert(rebuilt.recipes.some((r) => r.slug === slug), `missing ${slug}`);
 }
 
 assert(existsSync(CORPUS), "corpus/recipes.json missing");
 const corpus = JSON.parse(readFileSync(CORPUS, "utf8"));
 assert(
-  JSON.stringify(rebuilt.recipes) === JSON.stringify(corpus.recipes),
+  isDeepStrictEqual(rebuilt, corpus),
   "corpus recipes drifted from a gallery rebuild"
 );
 
@@ -59,27 +58,35 @@ assert(recommendRecipes(corpus, { numNodes: 0, nodeTypeCounts: {} }, 3).length =
 assert(confidentRecipe(corpus, { numNodes: 0, nodeTypeCounts: {} }) === null, "empty canvas is not a completion");
 assert(confidentRecipe(corpus, { numNodes: 1, nodeTypeCounts: { text: 1 } }) === null, "one node is not confident");
 
+// A shorter gallery workflow can move a valid completion past an arbitrary
+// cutoff. Check eligibility across the corpus and the default shortlist.
+function partialRecipes(sketch) {
+  const matches = recommendRecipes(corpus, sketch, corpus.recipes.length);
+  const shortlist = recommendRecipes(corpus, sketch);
+  assert(matches.every((r, i) => !i || matches[i - 1].score >= r.score), "partial matches ordered by score");
+  assert(shortlist.length === 3 && shortlist.every((r, i) => r.slug === matches[i].slug), "default returns the top three partial matches");
+  return matches;
+}
+
 {
   const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, image: 1 } };
-  // Gallery growth keeps adding short text→image recipes (color-to-manga, mix-the-references…);
-  // keep k wide enough that talking-avatar still appears.
-  const rec = recommendRecipes(corpus, sketch, 16);
-  const ta = rec.find((r) => r.slug === "talking-avatar");
-  assert(ta && ta.actions.length >= 2 && ta.actions.every((a) => a.startsWith("add:")), "talking-avatar partial");
-  assert(
-    ta.actions.includes("add:tts") || ta.actions.includes("add:lipsync") || ta.remaining.includes("tts") || ta.remaining.includes("lipsync"),
-    "talking-avatar still leads toward speech"
-  );
+  const rec = partialRecipes(sketch);
+  const ad = rec.find((r) => r.slug === "creator-ad");
+  assert(ad?.actions.join(",") === "add:text,add:image,add:text", "presenter ad shows only its next three steps");
+  assert(ad.remaining.includes("tts") && ad.remaining.at(-1) === "lipsync", "the full ad still needs speech and lip sync");
   assert(confidentRecipe(corpus, sketch) === null, "text+image recipes disagree, so the menu stays put");
 }
 
 {
   const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
-  // Gallery growth added short text→llm recipes; keep k wide enough that sing still appears.
-  const rec = recommendRecipes(corpus, sketch, 14);
-  const sing = rec.find((r) => r.slug === "sing");
+  const rec = partialRecipes(sketch);
+  const game = rec.find((r) => r.slug === "idea-to-playable-game");
+  const board = rec.find((r) => r.slug === "storyboard-relay");
   const sprites = rec.find((r) => r.slug === "character-sprites");
-  assert(sing && sing.remaining.includes("music"), "sing partial keeps music");
+  assert(game?.remaining.join(",") === "music,game" && game.actions.join(",") === "add:music,add:game",
+    "the game still needs its music and the playable build");
+  assert(board?.remaining.filter(t => t === "edit").length === 2 && board.remaining.at(-1) === "resize",
+    "the storyboard keeps both edits and its final resize");
   assert(sprites && (sprites.actions.includes("add:image") || sprites.actions.includes("add:resize") || sprites.actions.includes("add:edit")), "sprites partial");
 }
 
@@ -91,9 +98,10 @@ assert(confidentRecipe(corpus, { numNodes: 1, nodeTypeCounts: { text: 1 } }) ===
 }
 
 {
-  const ta = corpus.recipes.find((r) => r.slug === "talking-avatar");
-  const full = recommendRecipes(corpus, { numNodes: ta.sequence.length, nodeTypeCounts: ta.multiset }, 5);
-  assert(!full.some((r) => r.slug === "talking-avatar"), "a finished recipe is not suggested again");
+  for (const recipe of corpus.recipes) {
+    const full = recommendRecipes(corpus, { numNodes: recipe.sequence.length, nodeTypeCounts: recipe.multiset }, corpus.recipes.length);
+    assert(!full.some((r) => r.slug === recipe.slug), `finished ${recipe.slug} must not be suggested again`);
+  }
 }
 
 {

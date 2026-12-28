@@ -1,7 +1,10 @@
 // The actual JS and Python commands run in awesome-noodles. Keep the
 // accepted edit syntax testable here without a sibling checkout.
 import assert from 'node:assert/strict';
-import { recipeCommands } from './lib/replay-recipes.mjs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkEditMarkers, recipeCommands } from './lib/replay-recipes.mjs';
 
 const file = 'graphs/demo.noodle-graph.json';
 const text = (id, text) => ({ id, type: 'text', fields: { text } });
@@ -66,4 +69,46 @@ for (const bad of [sample.replace('https:', 'http:'), sample.replace('githubuser
 }
 assert.throws(() => voiceRecipe(sample + sample), /Repeated media/);
 assert.throws(() => voiceRecipe(sample, { ...voice, links: [] }), /hosted voice/);
+
+// Join a private note to a public prompt, then append a model's answer.
+const dir = mkdtempSync(join(tmpdir(), 'recipe-inputs-'));
+try {
+  const wire = (node, target, port) => ({ from: { node, port: 'text' }, to: { node: target, port } });
+  const nodes = [...graph.nodes, { id: 'writer', type: 'llm' }, { id: 'reader', type: 'llm' },
+    { id: 'draft', type: 'join' }, { id: 'log', type: 'join' }];
+  const links = [wire('a', 'writer', 'prompt'), wire('a', 'draft', 'a'), wire('c', 'draft', 'b'),
+    wire('draft', 'log', 'a'), wire('writer', 'log', 'b')];
+  const workflow = { outputs: [{ nodeId: 'log', ports: [{ type: 'text' }] }] };
+  const check = (ids, received, edges = links, selected = ['writer', 'log']) =>
+    checkEditMarkers('CLI', { graph: { nodes, links: edges }, selected }, workflow,
+      new Map([['input.txt', { ids, text: 'marker', received }]]), dir);
+  const save = (folder, node, text) => writeFileSync(join(dir, folder, 'step-' + node + '.txt'), text);
+  for (const folder of ['out', 'second']) {
+    mkdirSync(join(dir, folder));
+    save(folder, 'writer', 'reply');
+    save(folder, 'log', 'prompt and note and reply');
+  }
+  save('second', 'writer', 'marker');
+  assert.throws(() => check(['c'], 0), /lost input.txt in step-log.txt/);
+  save('second', 'writer', 'reply');
+  save('second', 'log', 'prompt and marker and reply');
+  check(['c'], 0);
+  assert.throws(() => check(['c'], 1), /sent local input/);
+  assert.throws(() => check(['c'], 0, links, ['writer']), /Missing saved text result/);
+  assert.throws(() => check(['b'], 0), /Unused edit input/);
+  assert.throws(() => check(['a', 'b'], 2), /Unused edit input/);
+  assert.throws(() => check(['a'], 0), /expected at least 1/);
+  assert.throws(() => check(['c'], 0, [...links, wire('draft', 'writer', 'system')]), /expected at least 1/);
+  const shared = [...links, wire('b', 'reader', 'prompt')];
+  assert.throws(() => check(['a', 'b'], 1, shared), /expected at least 2/);
+  check(['a', 'b'], 2, shared);
+  const joined = [wire('b', 'draft', 'a'), ...links.slice(2)];
+  assert.throws(() => check(['b', 'c'], 0, joined), /lost input.txt/);
+  save('second', 'log', 'marker and marker and reply');
+  check(['b', 'c'], 0, joined);
+  save('out', 'writer', 'marker');
+  assert.throws(() => check(['c'], 0), /already in original/);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
 console.log('✓ Recipe commands keep related prompts together and retain uploaded files.');
