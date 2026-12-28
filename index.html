@@ -1715,17 +1715,33 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     #addpop.open, #quickadd.open, #selmenu.open, #langpop.open, #authpop.open, #keyrow.open, #morepop.open,
     #mpick.open, #mpickback.show, #sharemenu:not([hidden]){ animation:none }
   }
-  #mpick .mphead{ display:flex; align-items:center; gap:.5rem; padding:.6rem .7rem; border-bottom:1px solid var(--line) }
-  #mpick .mphead .spacer{ flex:1 }
-  #mpicksort{ background:var(--panel2); border:1px solid var(--line); color:var(--ink); border-radius:.5rem; padding:.25rem .4rem; font-size:.8rem; cursor:pointer }
+  #mpick .mphead{ display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; grid-template-areas:"title sort filter close" "count sort filter close";
+                  align-items:center; gap:.16rem .5rem; padding:.6rem .7rem; border-bottom:1px solid var(--line) }
+  #mpicktitle{ grid-area:title; overflow-wrap:anywhere }
+  #mpickcount{ grid-area:count; font-size:.73rem }
+  #mpicknsfw{ grid-area:filter; justify-self:end }
+  #mpickclose{ grid-area:close }
+  #mpicksort{ grid-area:sort; background:var(--panel2); border:1px solid var(--line); color:var(--ink); border-radius:.5rem; padding:.25rem .4rem; font-size:.8rem; cursor:pointer }
   #mpicksearch{ margin:.6rem .7rem .2rem; background:var(--panel2); border:1px solid var(--line); border-radius:.5rem; padding:.5rem .6rem }
   #mpicklist{ overflow:auto; padding:.4rem .5rem .6rem; display:flex; flex-direction:column; gap:.1rem }
-  #mpicklist button{ display:flex; justify-content:space-between; gap:1rem; width:100%; text-align:left;
+  #mpicklist button{ display:grid; grid-template-columns:minmax(0,1fr) fit-content(44%); gap:.14rem .55rem; width:100%; text-align:left;
                      border:none; background:none; padding:.4rem .55rem; border-radius:.45rem; font-size:.82rem }
   #mpicklist button:hover{ background:var(--panel2) }
   #mpicklist button.sel{ background:#7c8cff22; font-weight:600 }
-  #mpicklist .mname{ display:flex; align-items:center; gap:.4rem; min-width:0; word-break:break-all }
-  #mpicklist .price{ opacity:.6; white-space:nowrap; font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.74rem }
+  #mpicklist .mname{ display:flex; align-items:center; flex-wrap:wrap; gap:.25rem .4rem; overflow-wrap:anywhere }
+  #mpicklist .mlimit, .body .inputlimits{ display:block; font-size:.71rem; font-weight:400; line-height:1.4; color:var(--muted); overflow-wrap:anywhere }
+  #mpicklist .mlimit{ grid-column:1/-1 }
+  #mpicklist .price{ grid-area:1/2; opacity:.72; font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.74rem; text-align:right; overflow-wrap:anywhere }
+  .body .inputlimits{ margin-top:.24rem }
+  .body .inputlimits[hidden]{ display:none }
+  .body .inputlimits summary{ width:fit-content; cursor:pointer; color:var(--accent) }
+  .body .inputcount{ float:right; margin-left:.25rem; font: .68rem/1.3 var(--nano-font-mono,ui-monospace,monospace); color:var(--muted) }
+  .body .inputcount.over{ color:var(--warn); font-weight:700 }
+  @media(max-width:540px){
+    #mpick .mphead{ grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"title sort close" "count filter filter" }
+    #mpicksort{ max-width:40vw }
+    #mpicklist .price{ font-size:.68rem }
+  }
   .tag{ font-size:.62rem; padding:.02rem .35rem; border-radius:1rem; background:#7c8cff22; color:#aeb6ff; white-space:nowrap }
   .tag.edit{ background:#ff79c622; color:#ffb4e2 }
   .tag.nsfw{ background:#ff5e5e22; color:#ff9a9a; }
@@ -2342,12 +2358,12 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <div class="mphead">
     <b id="mpicktitle">model</b>
     <span id="mpickcount" class="dim"></span>
-    <div class="spacer"></div>
     <select id="mpicksort" title="Sort the model list" aria-label="Sort models">
       <option value="newest">Newest</option>
       <option value="cheapest">Cheapest</option>
       <option value="premium">Priciest</option>
       <option value="name">Name A→Z</option>
+      <option value="limit">Largest input</option>
     </select>
     <label id="mpicknsfw" style="display:none; font-size:.72rem; white-space:nowrap; user-select:none; align-items:center; gap:.2rem; margin-right:.25rem; color:var(--dim)"><input type="checkbox" id="mpicknsfwtog" style="vertical-align:middle; margin-right:.2rem"> NSFW only</label>
     <button id="mpickclose" class="hbtn" aria-label="Close model picker">✕</button>
@@ -3481,6 +3497,31 @@ function verDesc(a, b){                     // segment-wise numeric compare: 2.6
   }
   return 0;
 }
+// Keep the few limits the editor would otherwise lose when it normalizes a row. Audio and
+// 3D already retain their parameter descriptors. None of this changes what a run sends.
+function catalogEntry(kind, raw){
+  const m = CATALOG[kind].norm(raw), p = raw.supported_parameters || {};
+  if(kind==="chat" || kind==="decision") m.contextTokens = raw.context_length;
+  if(kind==="model3d" && !m.views && raw.capabilities?.max_images && m.modalities?.includes("image"))
+    m.imageLimit = { count:raw.capabilities.max_images };
+  if(kind==="image" || kind==="video"){
+    const rule = p.prompt_length || {};
+    if(rule.status==="not_applicable") m.textLimit = { none:true };
+    else if(p.max_prompt_characters || p.min_prompt_characters || rule.max_prompt_characters_by_mode)
+      m.textLimit = { min:p.min_prompt_characters, max:p.max_prompt_characters, unit:rule.unit,
+        trim:rule.trim_whitespace, modes:rule.max_prompt_characters_by_mode, note:rule.notes };
+    if(kind==="image"){
+      // maxIn has a fallback of one for the ports. A fallback isn't a published limit.
+      const image = p.input_image_constraints || {};
+      // Every reference must pass both the NanoGPT route and the model's own limits.
+      const bound = key=> [image.route?.[key], image.provider?.[key]].filter(n=>Number.isSafeInteger(n) && n>0)
+        .reduce((a,b)=>a ? Math.min(a,b) : b, undefined);
+      if(p.max_input_images || image.max_items) m.imageLimit = { count:p.max_input_images || image.max_items,
+        width:bound("max_width"), height:bound("max_height"), bytes:bound("max_bytes"), pixels:bound("max_total_pixels") };
+    }
+  }
+  return m;
+}
 async function fetchCatalog(kind){
   const cfg = CATALOG[kind];
   const headers={}; const k=kind==="decision" ? "" : getKey(); if(k) headers.Authorization=`Bearer ${k}`;
@@ -3491,7 +3532,7 @@ async function fetchCatalog(kind){
     raw = (await response.json()).data;
   }catch{ return null; }        // offline / error — caller keeps whatever it already had (cache or empty)
   if(!Array.isArray(raw)) return null;
-  const list = raw.filter(m=>m && typeof m.id==="string").map(cfg.norm).filter(m=>m.id);
+  const list = raw.filter(m=>m && typeof m.id==="string").map(m=>catalogEntry(kind,m)).filter(m=>m.id);
   // A 200 whose body lacks a usable model array (malformed / half-deployed proxy) normalizes to
   // []. Treat that exactly like the offline path (return null) so the caller keeps whatever it had
   // and NEVER persists an empty catalog — a cached [] would poison every future session until it
@@ -3734,11 +3775,10 @@ function modelDrifted(n){
    A cap we didn't know is learned from the live 400 (promptCapFromError) and
    remembered, so the same model states its limit up front next time.
 
-   The image/video catalogs advertise NO prompt limit (checked live
-   2026-07-26 — docs/NANOGPT-prompt-length-metadata.md is the upstream ask),
-   so those caps come from the probe table below, generated by
-   scripts/probe-prompt-caps.mjs. Audio's caps ARE catalog metadata
-   (supported_parameters.max_chars) and are read live — never listed here.
+   Catalogs now list some image and video limits (see modelInputLimits).
+   The table below lists the limits that actually trim prompts, verified
+   by scripts/probe-prompt-caps.mjs. A newly advertised limit by itself
+   never shortens a request. Audio uses supported_parameters.max_chars.
    ====================================================================== */
 /* === PROMPT-CAPS-BEGIN === */
 // Generated by scripts/probe-prompt-caps.mjs — do not hand-edit.
@@ -4250,6 +4290,8 @@ function modelFieldHTML(node){
   return `<div><div class="mhead"><label>model</label><span class="mprice" data-mp></span></div>
     <button class="modelpick" type="button">${esc(node.fields.model||t("pick a model…"))} ▾</button>
     <input type="hidden" data-f="model" value="${esc(node.fields.model||"")}"/>
+    <div class="inputlimits" data-limits data-no-i18n hidden><span data-limit-text></span>
+      <details hidden><summary>${esc(t("Limit details"))}</summary><div></div></details></div>
     <div class="modelwarn" data-mw hidden></div></div>`;
 }
 // Keep the picker label and its hidden data-f=model twin in lockstep whenever code sets the model.
@@ -7569,30 +7611,35 @@ function meshProblem(n, links, byId){
 }
 // NanoGPT lists only the duration for this model. Text outside Runware’s limits comes back as a generic 502
 // (invalidPrompt or invalidLyrics). https://runware.ai/docs/models/ace-step-v1-5-turbo
+const ACE_TURBO_LIMITS = { model:"ACE-Step-v1.5-Turbo", min:2, max:3000, unit:"unicode_code_points", trim:true,
+  lyrics:{ min_length:10, max_length:3000, required:false } };
+// An unknown wire or invalid JSON leaves the effective text unknown until the request is built.
+function musicTextOverrides(extra){
+  if(typeof extra!=="string" || !extra.trim()) return extra;
+  try{ return JSON.parse(extra); }catch{ return undefined; }
+}
 // Before the run, check only certain inputs. After the wires have filled the fields, check the actual text.
 function aceStepTextProblem(n, links = [], byId){
   const f = n.fields;
-  if(n.type!=="music" || f.model!=="ACE-Step-v1.5-Turbo") return "";
+  const limits = ACE_TURBO_LIMITS;
+  if(n.type!=="music" || f.model!==limits.model) return "";
   const known = (port)=>{
     const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
     const text = wire && sureText(wire, links, byId);
     return !wire || text===null ? f[port] ?? "" : text;   // an optional blank keeps the typed value
   };
-  let extra = known("extraJson");
-  if(extra===undefined) return "";   // an earlier step may still replace either field
-  if(typeof extra==="string" && extra.trim()){
-    try{ extra = JSON.parse(extra); }catch{ return ""; }   // the request builder reports malformed JSON
-  }
+  const extra = musicTextOverrides(known("extraJson"));
+  if(extra===undefined) return "";
   const length = (key, port)=>{
     const value = extra && Object.hasOwn(extra, key) ? extra[key] : known(port);
     if(value===undefined) return null;   // a wire whose text is still unknown
     let size = 0;
-    for(const ch of String(value ?? "").trim()) if(++size>3000) break;
+    for(const ch of String(value ?? "").trim()) if(++size>limits.max) break;
     return size;
   };
   const style = length("input", "prompt"), lyrics = length("lyrics", "lyrics");
-  if(style!=null && (style<2 || style>3000)) return t("Use 2–3,000 characters for the musical style.");
-  if(lyrics && (lyrics<10 || lyrics>3000)) return t("Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.");
+  if(style!=null && (style<limits.min || style>limits.max)) return t("Use 2–3,000 characters for the musical style.");
+  if(lyrics && (lyrics<limits.lyrics.min_length || lyrics>limits.lyrics.max_length)) return t("Use 10–3,000 characters for Lyrics, or leave it blank for an instrumental.");
   return "";
 }
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
@@ -9224,12 +9271,214 @@ function backfillModel(n){   // once a catalog arrives, give model nodes a sensi
   }
 }
 
+/* ---------- Input limits in the model picker and on the card ----------
+   Display only. A token window is shared across the conversation. A character limit
+   concerns one field. Keep the latter separate from the caps we actually fit to. */
+function modelInputLimits(kind, m, mode){
+  const pos = n=> Number.isSafeInteger(n) && n>0 ? n : null;
+  const p = m.params || {}, di = m.decisionInput || {}, img = m.imageLimit || {};
+  const limits = { kind, images:pos(img.count) || pos(di.image_limits?.maxImages) };
+  if(kind==="chat" || kind==="decision"){
+    // Some decision models put the per-question or text-only allowance in context_length too.
+    limits.textTokens = pos(di.max_text_tokens);
+    limits.questionTokens = pos(di.context_limits?.per_question_context);
+    const context = pos(m.contextTokens);
+    limits.context = pos(di.context_limits?.per_request_context) ||
+      (context===limits.textTokens || context===limits.questionTokens ? null : context);
+    limits.bodyBytes = pos(di.max_body_bytes);
+    limits.questionBytes = pos(di.max_question_text_bytes);
+    limits.choices = pos(di.max_choice_options);
+    const side = pos(di.image_limits?.maxDimension);
+    limits.image = { width:side, height:side, pixels:pos(di.image_limits?.maxPixels) };
+    return limits;
+  }
+  const listMax = (...keys)=> keys.map(k=>pos(p[k]?.max_items ?? p[k]?.maxItems)).find(Boolean);
+  let rule = m.textLimit || {};
+  if(kind==="model3d"){
+    // Named sides are additional views. The primary front image travels separately.
+    const several = listMax("images","image_urls","view_images","multiview_image_urls");
+    if(several) limits.images = m.views?.named ? Math.min(pos(m.views.max) || several+1,several+1) : several;
+    else limits.singleImage = limits.images>1 && !m.views;
+    rule = { min:p.prompt?.minLength, max:p.prompt?.maxLength, unit:"unicode_code_points", trim:true,
+      none:Array.isArray(m.modalities) && m.modalities.length>0 && !m.modalities.includes("text") };
+  }
+  if(kind==="video"){
+    limits.images = listMax("reference_images","reference_image_urls","images");
+    limits.videos = listMax("reference_videos","videos");
+    limits.tracks = listMax("reference_audios","reference_audio_urls","audios");
+    limits.keyframes = listMax("keyframes");
+    // Optional motion directions can have an explicit field bound even when the general prompt limit is absent.
+    if(!pos(rule.max) && p.prompt?.type==="string") rule = { ...rule, max:p.prompt.maxLength ?? p.prompt.max, trim:true };
+    // Only Avatar checks audioMax on its input. Other video descriptions can be about the output.
+    if(m.avatar || m.musicVideo || m.twoVoices || m.talk) limits.seconds = pos(m.audioMax);
+    limits.avatarMode = !!m.talk;
+  }
+  if(kind==="audio"){
+    const ace = m.id===ACE_TURBO_LIMITS.model ? ACE_TURBO_LIMITS : null;
+    limits.file = !!(m.stt || m.denoise || m.stems);
+    limits.fileMB = pos(p.max_file_size_mb);
+    limits.bodyMB = pos(p.max_request_body_mb);
+    limits.seconds = pos(p.max_duration_seconds);
+    limits.bytes = pos(p.max_input_bytes);
+    limits.speech = m.tts && !/voice-design/i.test(m.id);
+    rule = ace || { min:p.min_prompt_characters, max:p.max_chars, trim:true };
+    const lyrics = ace?.lyrics || p.lyrics;
+    if(pos(lyrics?.max_length)) limits.lyrics = { min:pos(lyrics.min_length), max:lyrics.max_length,
+      optional:lyrics.required===false, trim:!!ace, unit:"unicode_code_points" };
+  }
+  limits.none = rule.none || m.promptNA;
+  if(!limits.none && !limits.file){
+    const fit = (kind==="image" || kind==="video") && (learnedCaps[kind+":"+m.id] || PROMPT_CAPS[kind]?.[m.id]);
+    const modes = Object.entries(rule.modes || {}).filter(([,v])=>pos(v));
+    const picked = modes.find(([key])=> key===mode);
+    const max = picked?.[1] || pos(rule.max) || pos(fit);
+    limits.prompt = { min:pos(rule.min), max, trim:rule.trim===true, unit:rule.unit };
+    if(!max && limits.bytes) limits.prompt = { max:limits.bytes, unit:"bytes", trim:true };
+    if(!picked && modes.length){
+      limits.modes = modes;
+      // Without a definite mode, report the range of maxima. Don't promise a single limit.
+      limits.prompt.max = null;
+    }
+    limits.note = rule.note;
+    if(pos(fit)){
+      limits.fit = fit;
+      if(!pos(rule.max)) limits.local = true;
+    }
+  }
+  limits.image = img;
+  return limits;
+}
+function inputLimitSize(text, rule){
+  const value = rule.trim ? text.trim() : text;
+  if(rule.unit==="bytes") return new TextEncoder().encode(value).length;
+  if(rule.unit!=="unicode_code_points") return value.length;
+  let size = 0;
+  for(const ch of value) size++;
+  return size;
+}
+// Compare like units in each column. For example, a file size breaks a duration tie,
+// but a 500 MB upload never competes with a 120 second recording on the same scale.
+function inputLimitRank(kind, m, filter){
+  const l = modelInputLimits(kind, m);
+  if(kind==="chat" || kind==="decision") return [l.textTokens || l.questionTokens || l.context || 0, l.images || 0];
+  if(kind==="audio" && l.file) return [l.seconds || 0, l.fileMB || 0];
+  const chars = l.modes ? Math.max(...l.modes.map(([,max])=>max)) : l.prompt?.unit==="bytes" ? 0 : l.prompt?.max || 0;
+  if(kind==="video" && filter==="avatar") return [l.seconds || 0, chars];
+  return [chars, kind==="audio" ? l.bytes || 0 : l.images || 0];
+}
+function inputLimitText(l){
+  const fmt = n=> n.toLocaleString(LANG), parts = [];
+  const range = r=> (r.min && r.min>1 ? fmt(r.min)+"–" : "≤ ") + fmt(r.max);
+  const add = (value, label)=>{ if(value) parts.push(label.replace("{n}",fmt(value))); };
+  if(l.kind==="chat" || l.kind==="decision"){
+    add(l.context,t("Context {n} tokens total"));
+    add(l.textTokens,t("Text ≤ {n} tokens"));
+    add(l.questionTokens,t("Context ≤ {n} tokens per question"));
+    if(!parts.length) parts.push(t("Context size unknown"));
+  }else if(l.none) parts.push(t("No text prompt"));
+  else if(!l.file){
+    const rule = l.prompt;
+    if(l.modes){
+      const sizes = l.modes.map(([,max])=>max), min = Math.min(...sizes), max = Math.max(...sizes);
+      parts.push(t("Prompt max {n} chars by mode").replace("{n}", min===max ? fmt(max) : fmt(min)+"–"+fmt(max)));
+    }else if(rule.max && rule.unit!=="bytes"){
+      const label = l.speech ? t("{n} chars per request") : l.lyrics ? t("Style {n} chars") : t("Prompt {n} chars");
+      parts.push(label.replace("{n}",range(rule)) + (l.local ? " ("+t("observed")+")" : ""));
+    }else if(!l.bytes) parts.push(t("Prompt limit unknown"));
+    if(l.lyrics) parts.push((l.lyrics.optional ? t("Lyrics {n} chars if used") : t("Lyrics {n} chars")).replace("{n}",range(l.lyrics)));
+  }
+  add(l.bytes,t("Text ≤ {n} bytes"));
+  add(l.images,l.singleImage ? t("Model takes up to {n} images, editor takes one") : t("Images ≤ {n}"));
+  add(l.videos,t("Clips ≤ {n}"));
+  add(l.tracks,t("Audio tracks ≤ {n}"));
+  add(l.keyframes,t("Keyframes ≤ {n}"));
+  add(l.seconds,l.avatarMode ? t("Avatar audio ≤ {n} s") : t("Audio ≤ {n} s"));
+  add(l.fileMB,t("File ≤ {n} MB"));
+  add(l.bodyMB,t("Request ≤ {n} MB"));
+  return parts.join(" · ") || t("Input limits unknown");
+}
+// A Text or Choice with a fixed value can be counted. Generated and conditional wires
+// are unknown until Run, even if an earlier run left a result on their source card.
+function limitFieldValue(n, port){
+  const wire = graph.links.find(l=> l.to.node===n.id && l.to.port===port &&
+    !(port==="model" && n.type==="model3d" && meshSource(l)) && !quietWire(l));
+  const text = wire && sureText(wire, graph.links, byId);
+  return !wire || text===null ? n.fields[port] ?? "" : text;
+}
+function showInputLimits(n, shots){
+  const el = n.el.querySelector("[data-limits]"); if(!el) return n;
+  const kind = NODE_TYPES[n.type].modelKind, modelId = limitFieldValue(n,"model");
+  const id = modelId==null ? undefined : String(modelId).trim();
+  const m = id && catItem(kind,id);
+  // For auto mode or a mode set during the run, leave the different maxima visible.
+  let mode = n.fields.modelOpts?.mode || n.fields.modelOpts?.generation_mode;
+  if(m?.textLimit?.modes){
+    const wired = graph.links.find(l=> l.to.node===n.id && /^modelOpts\.(generation_mode|mode)$/.test(l.to.port) && !quietWire(l));
+    if(wired) mode = sureText(wired, graph.links, byId);
+  }
+  const limits = id && modelInputLimits(kind,m || {id},mode);
+  let summary = limits ? inputLimitText(limits) : id===undefined ? t("Input limits known at run time") : "";
+  if(m && catalogIsStale(kind)) summary += " · "+t("cached");
+  if(!el.id) el.id = "node-limits-"+(++nodeCaptionId);
+  const main = el.querySelector("[data-limit-text]"), more = el.querySelector("details");
+  if(main.textContent!==summary) main.textContent = summary;
+  el.hidden = !summary;
+  const details = [], image = limits?.image;
+  if(limits?.bodyBytes) details.push(t("Request ≤ {n} bytes").replace("{n}",limits.bodyBytes.toLocaleString(LANG)));
+  if(limits?.questionBytes) details.push(t("Question ≤ {n} bytes").replace("{n}",limits.questionBytes.toLocaleString(LANG)));
+  if(limits?.choices) details.push(t("Choices ≤ {n}").replace("{n}",limits.choices.toLocaleString(LANG)));
+  if(limits?.modes) details.push(limits.modes.map(([name,size])=> name+" "+size.toLocaleString(LANG)).join(" · "));
+  if(limits?.note) details.push(limits.note);
+  if(limits?.fit && limits.fit!==limits.prompt.max) details.push(t("The editor trims to {n} characters.").replace("{n}",limits.fit.toLocaleString(LANG)));
+  if(image?.width && image.height) details.push(t("Image ≤ {w} × {h} px").replace("{w}",image.width).replace("{h}",image.height));
+  if(image?.pixels) details.push(t("Image ≤ {n} pixels").replace("{n}",image.pixels.toLocaleString(LANG)));
+  if(image?.bytes) details.push(t("Image ≤ {n} bytes").replace("{n}",image.bytes.toLocaleString(LANG)));
+  const note = more.lastElementChild, text = details.join(" · ");
+  if(note.textContent!==text) note.textContent = text;
+  more.hidden = !text;
+  const describe = (field, ids)=>{
+    if(field && field.getAttribute("aria-describedby")!==ids) field.setAttribute("aria-describedby",ids);
+  };
+  describe(n.el.querySelector(".modelpick"),el.id);
+  for(const port of ["prompt","lyrics"]){
+    const field = n.el.querySelector(port==="prompt" ? 'textarea[data-f="prompt"]' : 'textarea[data-pf="lyrics"]');
+    const label = field?.parentElement.querySelector("label"); if(!label) continue;
+    let count = label.parentElement.querySelector(".inputcount");
+    const rule = limits?.[port];
+    const byMode = port==="prompt" && limits?.modes;
+    if((!rule?.max && !byMode) || (shots && port==="prompt")){
+      count?.remove();
+      describe(field,el.id);
+      continue;
+    }
+    if(!count){
+      count = document.createElement("span"); count.className = "inputcount"; count.id = el.id+"-"+port;
+      label.before(count);
+    }
+    describe(field,el.id+" "+count.id);
+    let value = limitFieldValue(n,port), source = "";
+    if(id===ACE_TURBO_LIMITS.model){
+      const extra = musicTextOverrides(limitFieldValue(n,"extraJson")), key = port==="prompt" ? "input" : port;
+      if(extra===undefined) value = undefined;
+      else if(extra && Object.hasOwn(extra,key)){ value = extra[key] ?? ""; source = "JSON "; }
+    }
+    const size = value===undefined ? null : inputLimitSize(String(value),rule);
+    const low = size>0 && size<rule.min, high = size>(byMode ? Math.max(...byMode.map(([,v])=>v)) : rule.max);
+    const info = size===null ? t("Count at run time") : (low || high ? "⚠ " : "") + source + size.toLocaleString(LANG)
+      + (byMode ? "" : " / "+rule.max.toLocaleString(LANG));
+    if(count.textContent!==info) count.textContent = info;
+    count.classList.toggle("over",low || high);
+  }
+  // The existing trim and speech-splitting notes also belong to the model on the wire.
+  return id && id!==n.fields.model ? { ...n, fields:{ ...n.fields, model:id } } : id ? n : null;
+}
+
 /* ---------- shared searchable model picker ---------- */
-// How the list is ordered. All four are derived from real catalog fields (no curated
+// How the list is ordered. Use catalog fields (no curated
 // "best" list to rot): created for recency, sortUsd (cost_estimate / resolved price) for
 // cost — priciest doubles as the honest "frontier/flagship" proxy since headline models
 // (Opus, Veo3, Sora, nano-banana-pro) sit at the top of the price range.
-const PICK_SORTS = { newest:"newest", cheapest:"cheapest", premium:"priciest", name:"A→Z" };
+const PICK_SORTS = { newest:"newest", cheapest:"cheapest", premium:"priciest", name:"A→Z", limit:"Largest input" };
 let pickerSort = (()=>{ try{ return PICK_SORTS[localStorage.getItem("nn_picksort")] ? localStorage.getItem("nn_picksort") : "newest"; }catch{ return "newest"; } })();
 function setPickerSort(s){
   if(!PICK_SORTS[s]) return;
@@ -9255,6 +9504,10 @@ function pickerModelLabel(m){
 // is the tiebreak everywhere, so equal prices still read newest-first.
 function sortMatches(list){
   const arr = list.slice();
+  if(pickerSort==="limit"){
+    const rank = new Map(arr.map(m=> [m,inputLimitRank(picker.kind,m,picker.filter)]));
+    return arr.sort((a,b)=> rank.get(b)[0]-rank.get(a)[0] || rank.get(b)[1]-rank.get(a)[1] || (b.created||0)-(a.created||0));
+  }
   if(pickerSort==="name") return arr.sort((a,b)=> pickerModelLabel(a).localeCompare(pickerModelLabel(b)) || String(a.id).localeCompare(String(b.id)));
   if(pickerSort==="cheapest" || pickerSort==="premium"){
     const dir = pickerSort==="cheapest" ? 1 : -1;
@@ -9452,9 +9705,10 @@ function renderPicker(){
       }
     }catch(_){}
   }
-  const pin = galleryTagged ? "" : modelHintId();
+  const pin = galleryTagged || pickerSort==="limit" ? "" : modelHintId();
   if(!galleryTagged) shown = pin ? liftPinnedModel(matches, pin) : matches;
-  $("mpickcount").textContent = `${matches.length} ${matches.length===1?t("model"):t("models")} · ${t(PICK_SORTS[pickerSort])}`;
+  const cached = catalogs[picker.kind]?.length && catalogIsStale(picker.kind);
+  $("mpickcount").textContent = `${matches.length} ${matches.length===1?t("model"):t("models")}` + (cached ? " · "+t("cached") : "");
   const nsfwtog = $("mpicknsfwtog");
   if(nsfwtog && (picker.kind==="image" || picker.kind==="video")) nsfwtog.checked = !!nsfwOnly;
   const frag = document.createDocumentFragment();
@@ -9485,7 +9739,7 @@ function renderPicker(){
   // query keeps the single flat list, exactly as before.
   const byId = new Map(matches.map(m=> [m.id, m]));
   let recentRows = [], suggestedRows = [], mainRows = shown;
-  if(!qNorm){
+  if(!qNorm && pickerSort!=="limit"){
     const sugIds = /^(game|draw2d|build3d)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
     const seen = new Set();
     recentRows = pickerShortlistRows(modelRecent(picker.kind), byId, seen, 5);
@@ -9510,9 +9764,10 @@ function renderPicker(){
     const sugTitle = galleryTagged ? "common in gallery" : "pick a model next";
     const label = pickerModelLabel(m);
     if(label !== String(m.id||"")) b.title = String(m.id||"");
-    const pill = badge==="recent" ? `<span class="sug">recent</span>`
-               : sug ? `<span class="sug" title="${sugTitle}">suggested</span>` : "";
-    b.innerHTML = `<span class="mname">${esc(label)} ${tags}</span>${pill}<span class="price">${esc(pickerRowPrice(m))}</span>`;
+    const pill = badge==="recent" ? `<span class="sug">${esc(t("recent"))}</span>`
+               : sug ? `<span class="sug" title="${esc(t(sugTitle))}">${esc(t("suggested"))}</span>` : "";
+    const limits = inputLimitText(modelInputLimits(picker.kind,m));
+    b.innerHTML = `<span class="mname">${esc(label)} ${tags}${pill}</span><span class="mlimit" data-no-i18n>${esc(limits)}</span><span class="price">${esc(pickerRowPrice(m))}</span>`;
     b.onclick = ()=>{ recordModelRecent(picker.kind, m.id); picker.onPick(m.id); closePicker(); };
     return b;
   };
@@ -9534,6 +9789,7 @@ function renderPicker(){
     rowCount++;
   }
   $("mpicklist").replaceChildren(frag);
+  if(pickerSort==="limit" && !picker.toCurrent) $("mpicklist").scrollTop = 0;
   translateTree($("mpicklist"));
   if(picker.toCurrent && rowCount){ picker.toCurrent = false; scrollPickerToCurrent($("mpicklist")); }   // first full render only — typing a filter keeps its own scroll
 }
@@ -16135,6 +16391,8 @@ function capNoteFor(n){
   if(wired) return { sel:'textarea[data-f="prompt"]',
     text: speaksInParts(n) ? t("A text over {cap} characters goes in parts, one paid request each.").replace("{cap}", String(cap)) : t("prompt limit {cap} characters — a longer wired prompt is trimmed to fit").replace("{cap}", String(cap)) };
   const len = String(n.fields.prompt||"").length;
+  if(n.el?.querySelector(".inputcount")) return len>cap && !speaksInParts(n)
+    ? { sel:'textarea[data-f="prompt"]', over:true, text:t("The editor trims to {n} characters.").replace("{n}",cap.toLocaleString(LANG)) } : null;
   if(len < cap*0.75) return null;                       // plenty of room left — don't clutter the node
   if(len>cap && speaksInParts(n)) return null;          // noteParts says it
   return { sel:'textarea[data-f="prompt"]', over: len>cap, text: len + " / " + cap };
@@ -16170,7 +16428,9 @@ function refreshPromptCaps(){
     }
     showShotLength(n);
     if(n.type==="vedit") n.el.querySelector('textarea[data-f="prompt"]').parentElement.querySelector("label").textContent = t(isLayoutJob(effectiveModelFields(n).modelOpts) ? "instruction" : "instruction (optional)");
-    const note = shotsReplacePrompt(n) ? { sel:'textarea[data-f="prompt"]', text:t("Not sent: the wired shots replace this prompt.") } : capNoteFor(n);
+    const shots = shotsReplacePrompt(n);
+    const shown = showInputLimits(n,shots);
+    const note = shots ? { sel:'textarea[data-f="prompt"]', text:t("Not sent: the wired shots replace this prompt.") } : shown && capNoteFor(shown);
     n.el.querySelectorAll(".capnote").forEach(el=> el.remove());   // reset-then-repopulate, like refreshPortFills
     if(!note) continue;
     const ta = n.el.querySelector(note.sel); const wrap = ta && ta.parentElement; if(!wrap) continue;
