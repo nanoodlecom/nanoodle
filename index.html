@@ -1608,12 +1608,17 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .docfile{ width:100%; padding:.6rem .7rem; line-height:1.4; overflow-wrap:anywhere }
   .body .docfile span{ color:var(--dim); white-space:nowrap }
   .body .docfile p{ margin:.35rem 0 0; max-height:5.6em; overflow:hidden; white-space:pre-wrap; color:var(--dim) }
-  .body .maskwrap{ position:relative; line-height:0; width:100%; min-height:90px; display:flex; align-items:center;
+  .body .maskwrap{ position:relative; line-height:0; width:100%; display:flex; align-items:center;
                    justify-content:center; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem;
                    overflow:hidden; font-size:.74rem; text-align:center }
-  .body .maskwrap:has(.dim){ padding:.5rem; line-height:1.35 }   /* pad + restore leading for the empty-state hint (the base line-height:0 keeps the canvas aligned but collapses the wrapping text) */
+  .body .maskwrap:has(.dim){ min-height:90px; padding:.5rem; line-height:1.35 }   /* pad + restore leading for the empty-state hint (the base line-height:0 keeps the canvas aligned but collapses the wrapping text) */
   .body .maskwrap img{ width:100%; display:block; border-radius:.45rem }
   .body .maskwrap canvas{ position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none }
+  .body .maskwrap canvas[data-readonly]{ pointer-events:none }
+  .body .maskview{ display:flex; align-items:center; justify-content:space-between; gap:.5rem }
+  .body .maskview:not(:has(> :not([hidden]))){ display:none }
+  .body .maskview .ubtn{ flex:none; min-height:32px }
+  .body .maskview .ubtn[aria-pressed=true]{ color:var(--accent); border-color:currentColor }
   .body .ubtn{ padding:.4rem .4rem; font-size:.78rem; background:var(--panel2); border:1px solid var(--line);
                border-radius:.45rem; cursor:pointer; color:var(--ink) }
   .body .ubtn:hover{ border-color:var(--accent) }
@@ -12316,53 +12321,32 @@ const NODE_TYPES = {
     // always overrides inline; resolved in run() as inp.image ?? fields.image, inp.mask ?? fields.mask.
     inputs:[{name:"image", type:"image"},{name:"mask", type:"image"}],
     outputs:[{name:"image", type:"image"}], preview:"image",
-    body:(n)=>{
-      const links = (typeof graph!=="undefined" && graph && graph.links) || [];   // defensive: body() may run outside the live graph
-      const imgWired  = links.some(l=> l.to.node===n.id && l.to.port==="image");
-      const maskWired = links.some(l=> l.to.node===n.id && l.to.port==="mask");
-      const wired    = imgWired ? inpaintWiredUpstream(n) : null;
-      const wiredSrc = wired ? inpaintWiredSource(n) : null;     // wired pixels available NOW (mount renders them, no run needed)
-      const srcNow   = !!(n.fields.image || wiredSrc);
-      const wiredHint = wired?.up?.type==="upload" && wired.up.fields.url
-        ? "the wired Image input holds a link — show the file there or run once, then brush"
-        : wired?.up?.type==="upload"
-        ? "the wired Image input is empty — add a photo there and it shows up here, ready to brush"
-        : "source comes from the wire — run once to load it here, then brush";
-      const canvasHTML = n.fields.image
-        ? `<img src="${esc(n.fields.image)}" alt="${t("source")}"/><canvas data-mcanvas></canvas>`
-        : `<span class="dim">${imgWired
-            ? (wiredSrc ? "" : wiredHint)
-            : "upload or capture an image, then brush the area to repaint"}</span>`;
-      const sourceCtrls = imgWired
-        // empty canvas already explains the wire — the chip only earns its row once pixels are showing
-        ? `<div class="fhint"${srcNow?"":" hidden"} data-wiredhint>🔌 source image ← wired</div>`
-        : `<div class="two">
-             <button class="ubtn" data-up="file">⬆ Upload</button>
-             <button class="ubtn" data-up="cam">📷 Webcam</button>
-           </div>
-           <input type="file" accept="image/*" hidden data-upfile/>
-           <div class="cambox" data-cambox hidden>
-             <video data-upvid autoplay playsinline muted></video>
-             <div class="two"><button class="ubtn" data-up="snap">● Capture</button><button class="ubtn" data-up="stop">✕ Cancel</button></div>
-           </div>`;
-      const maskCtrls = maskWired
-        ? `<div class="fhint">🔌 mask ← wired (white = repaint)</div>`
-        // nothing to brush yet → keep the brush knobs out of sight; mount un-hides them when a source renders
-        : `<div${srcNow?"":" hidden"} data-maskctrls><div class="two">
-             <div><label>brush size</label><input type="range" min="8" max="140" value="${+n.fields.brush||40}" data-f="brush"/></div>
-             <button class="ubtn" data-clearmask>Clear mask</button>
-           </div></div>`;
-      return `
+    body:(n)=>`
       ${modelFieldHTML(n)}
-      <div class="maskwrap" data-maskwrap>${canvasHTML}</div>
+      <div class="maskwrap" data-maskwrap aria-live="polite"><span class="dim">Loading…</span></div>
       ${pictureSizeLine()}
-      ${sourceCtrls}
-      ${maskCtrls}
+      <div class="fhint" data-wiredhint hidden>🔌 source image ← wired</div>
+      <div class="two" data-unwired="image" hidden>
+        <button class="ubtn" data-up="file">⬆ Upload</button>
+        <button class="ubtn" data-up="cam">📷 Webcam</button>
+      </div>
+      <input type="file" accept="image/*" hidden data-upfile/>
+      <div class="cambox" data-cambox hidden>
+        <video data-upvid autoplay playsinline muted></video>
+        <div class="two"><button class="ubtn" data-up="snap">● Capture</button><button class="ubtn" data-up="stop">✕ Cancel</button></div>
+      </div>
+      <div class="maskview">
+        <div class="fhint" role="status" data-masknote hidden></div>
+        <button class="ubtn" data-maskonly aria-pressed="false" hidden>Mask only</button>
+      </div>
+      <div data-maskctrls hidden><div class="two">
+        <div><label>brush size</label><input type="range" aria-label="brush size" min="8" max="140" value="${+n.fields.brush||40}" data-f="brush"/></div>
+        <button class="ubtn" data-clearmask>Clear mask</button>
+      </div></div>
       <div data-dims></div>
       <div data-instruction><label>what to paint in</label><textarea data-f="prompt" placeholder="a red coffee mug, a small bird…">${esc(n.fields.prompt||"")}</textarea></div>
       ${seedOptionsHtml(n)}
-      <div data-loraparams></div>`;   // 🎨 LoRA box (model-gated: only p-image/edit-lora carries lora_weights; strong style LoRAs restyle broadly, not just the brushed area)
-    },
+      <div data-loraparams></div>`,
     mount: mountInpaint,
     async run(n, inp, ctx){
       const source = inp.image ?? n.fields.image;       // wired source overrides the uploaded/captured one
@@ -15166,10 +15150,10 @@ const modelPictureLimit = async (n)=>{ const it = catItem(NODE_TYPES[n.type].mod
 const largePicture = async (small)=> isPicture(small) ? await (NEW_PICTURES.get(small) || pictureStore(small)) : null;
 async function fullPicture(small){ return (await largePicture(small))?.url || small; }
 // Under the picture of a card: the size a run will use.
-async function showPictureSize(n){
+async function showPictureSize(n, current){
   const line = n.el?.querySelector("[data-picsize]"), shown = ()=> n.fields.image || OPENED_LINKS.get(n.fields.url), small = shown(); if(!line) return;
   const full = small && await largePicture(small), size = full ? [full.w, full.h] : small && await pictureSize(small);
-  if(shown()!==small) return;
+  if(shown()!==small || (current && !current())) return;
   n._pictureSize = size;
   updateNodePrice(n);
   for(const l of graph.links){ const dn = l.from.node===n.id && byId(l.to.node); if(dn) updateNodePrice(dn); }   // some models bill by area
@@ -15435,7 +15419,6 @@ function refreshPicturePreviews(n, ready = true){
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   for(const l of (graph.links||[])){
     const dn = l.from.node===n.id ? byId(l.to.node) : null;
-    if(ready && dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
     if(dn?.type==="particles" && dn.el && l.to.port==="background") previewParticles(dn);
     if((dn?.type==="particlemorph" || dn?.type==="inktransition") && dn.el) refreshMotionCard(dn);
   }
@@ -16701,36 +16684,23 @@ function addFiles(files, e){
   if(bad) dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a 3D file (GLB, glTF, PLY, FBX, OBJ or STL).");
 }
 
-// Inpaint node: a source image (uploaded/captured inline, OR wired in) with a mask over it (brushed
-// inline, OR wired in as a B/W image). The visible overlay strokes translucent red so the selection is
-// obvious; an offscreen canvas at the source's pixel size accumulates the real white-on-transparent
-// mask, exported (composited onto black) only at run. Inline source+mask live on n.fields so they're
-// present synchronously and serialize for free. When the image port is wired, the source isn't known
-// until the upstream node runs — so we hydrate the brush canvas from its last output (n.out) when it
-// exists, or straight from an 🖼 Image-input upstream's fields (pixels exist before any run), and show
-// a "run once to load it" hint only when neither is available. When the mask port is wired, brushing is
-// disabled (the wire supplies the mask) and we just preview the source.
-function inpaintWiredUpstream(n){                          // the node feeding the image port, if any
-  const links = (typeof graph!=="undefined" && graph && graph.links) || [];
-  const from = links.filter(x=> x.to.node===n.id && x.to.port==="image" && graph.nodes).map(l=> ({ up:byId(l.from.node), port:l.from.port })).filter(w=> w.up);
-  return from.find(w=> wireOutput(w.up.out, w.port) && w.up.el?.dataset.status!=="skip") || from[0] || null;   // of a Decide's two sides, the one that ran
-}
-function inpaintWiredSource(n){                            // wired source pixels available without a run
-  const w = inpaintWiredUpstream(n); if(!w) return null;
-  return (w.up.type==="upload" && (w.up.fields.image || OPENED_LINKS.get(w.up.fields.url))) || wireOutput(w.up.out, w.port) || null;   // an input's small copy: the brush needs no more
-}
+// Preview the same pair as the run. A connected input may have no pixels yet. Never
+// substitute the saved photo or brushwork while waiting for its connected replacement.
 function mountInpaint(n){
-  const el = n.el;
-  const wrap = el.querySelector("[data-maskwrap]");
-  const fileInput = el.querySelector("[data-upfile]");
-  const cambox = el.querySelector("[data-cambox]");
-  const video = el.querySelector("[data-upvid]");
-  const imgWired  = (graph.links||[]).some(l=> l.to.node===n.id && l.to.port==="image");
-  const maskWired = (graph.links||[]).some(l=> l.to.node===n.id && l.to.port==="mask");
-  let stream = null, off = null, octx = null, drawing = false, last = null;
-
-  const stopCam = ()=>{ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } if(video) video.srcObject=null; if(cambox) cambox.hidden=true; };
-  n._stopCam = stopCam;                                    // so removeNode can release the camera
+  const el = n.el, wrap = el.querySelector("[data-maskwrap]");
+  const fileInput = el.querySelector("[data-upfile]"), cambox = el.querySelector("[data-cambox]"), video = el.querySelector("[data-upvid]");
+  const controls = el.querySelector("[data-maskctrls]"), note = el.querySelector("[data-masknote]");
+  const maskOnly = el.querySelector("[data-maskonly]");
+  let stream = null, off = null, octx = null, drawing = false, last = null, revision = 0, upload = 0, marked = false;
+  const wired = port=> graph.links.some(l=> l.to.node===n.id && l.to.port===port);
+  const input = port=> wired(port) ? previewMediaInput(n, port) : { src:n.fields[port] || "" };
+  const say = text=>{ note.textContent = t(text); note.hidden = !text; };
+  const placeholder = text=>{
+    const hint = document.createElement("span"); hint.className = "dim"; hint.textContent = t(text);
+    wrap.replaceChildren(hint);
+  };
+  const stopCam = ()=>{ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } video.srcObject=null; cambox.hidden=true; };
+  n._stopCam = stopCam;
 
   const initMask = (w,h)=>{                                // offscreen mask: white strokes on a transparent canvas
     off = document.createElement("canvas"); off.width=w; off.height=h;
@@ -16738,11 +16708,26 @@ function mountInpaint(n){
     octx.lineCap="round"; octx.lineJoin="round"; octx.strokeStyle="#fff"; octx.fillStyle="#fff";
   };
   const overlay = ()=> wrap.querySelector("[data-mcanvas]");
+  const maskView = ()=>{
+    const connected = wired("mask");
+    maskOnly.hidden = !connected && !n.fields.mask;
+    if(maskOnly.hidden){
+      maskOnly.setAttribute("aria-pressed", "false");
+      return say("Brush the area to repaint or connect a mask.");
+    }
+    if(!marked) return say("This mask selects no area.");
+    const white = maskOnly.getAttribute("aria-pressed")==="true";
+    if(connected) say(white ? "🔌 mask ← wired (white = repaint)" : "Connected mask · red marks the area to repaint");
+    else say(white ? "White marks the area to repaint." : "Red marks the area to repaint.");
+  };
   const tintOverlay = ()=>{                                // render the mask as translucent red over the image
     const cv = overlay(); if(!cv || !off) return;
     if(cv.width!==off.width || cv.height!==off.height){ cv.width=off.width; cv.height=off.height; }
     const c = cv.getContext("2d");
     c.globalCompositeOperation="source-over"; c.clearRect(0,0,cv.width,cv.height);
+    if(maskOnly.getAttribute("aria-pressed")==="true"){
+      c.fillStyle="#000"; c.fillRect(0,0,cv.width,cv.height); c.drawImage(off,0,0); return;
+    }
     c.drawImage(off,0,0);                                  // white strokes on transparent
     c.globalCompositeOperation="source-in"; c.fillStyle="rgba(255,59,48,.55)"; c.fillRect(0,0,cv.width,cv.height);
     c.globalCompositeOperation="source-over";
@@ -16751,38 +16736,85 @@ function mountInpaint(n){
     const sx=off.width/r.width, sy=off.height/r.height;
     return { x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy, s:Math.max(sx,sy) }; };
   const dab = (p)=>{ octx.beginPath(); octx.arc(p.x,p.y,((+n.fields.brush||40)*p.s)/2,0,7); octx.fill(); };
-  const onDown = (e)=>{ if(!off) return; e.stopPropagation(); e.preventDefault();
+  const onDown = (e)=>{ if(!off || e.currentTarget!==overlay() || wired("mask")) return;
+    e.stopPropagation(); e.preventDefault();
     overlay().setPointerCapture?.(e.pointerId); drawing=true; last=ptr(e); dab(last); tintOverlay(); };
   const onMove = (e)=>{ if(!drawing) return; e.stopPropagation(); const p=ptr(e);
     octx.lineWidth=(+n.fields.brush||40)*p.s; octx.beginPath(); octx.moveTo(last.x,last.y); octx.lineTo(p.x,p.y); octx.stroke();
     dab(p); last=p; tintOverlay(); };
-  const onUp = ()=>{ if(!drawing) return; drawing=false; n.fields.mask = off.toDataURL("image/png"); save(); };
-  const bindCanvas = ()=>{ const cv=overlay(); if(!cv) return;
-    cv.width=off.width; cv.height=off.height;
-    if(!maskWired){                                        // wired mask → preview only, no painting
-      cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove);
-      cv.addEventListener("pointerup", onUp); cv.addEventListener("pointerleave", onUp);
-    }
-    tintOverlay(); };
-
-  // Render a source image into the brush canvas. `store` writes it to n.fields.image (inline upload);
-  // a wired source passes store=false so the user's transient upstream image isn't serialized.
-  const render = (url, store)=>{
-    const img = new Image();
-    img.onload = ()=>{ wrap.innerHTML = `<img src="${esc(url)}" alt="${t("source")}"/><canvas data-mcanvas></canvas>`;
-      initMask(img.naturalWidth, img.naturalHeight);
-      if(n.fields.mask){ const m=new Image(); m.onload=()=>{ octx.drawImage(m,0,0,off.width,off.height); bindCanvas(); }; m.src=n.fields.mask; }
-      else bindCanvas();
-      // pixels are on screen → surface the brush knobs / wired chip the body kept hidden
-      el.querySelector("[data-maskctrls]")?.removeAttribute("hidden");
-      el.querySelector("[data-wiredhint]")?.removeAttribute("hidden");
-      if(url===n.fields.image) showPictureSize(n);
-      if(store) save();
-    };
-    img.onerror = ()=> flash("couldn’t read that image");
-    img.src = url;
+  const onUp = ()=>{
+    if(!drawing) return;
+    drawing=false;
+    if(n.el!==el || !el.isConnected || wired("mask")) return;
+    n.fields.mask = off.toDataURL("image/png"); marked = true; maskView(); save();
   };
-  const setImage = (url)=>{ n.fields.image = url; n.fields.mask = null; render(url, true); };   // new source → old mask no longer aligns
+  const sourceHint = (image, masked)=>{
+    if(!wired("image")) return masked ? "Upload or capture a source image." : "upload or capture an image, then brush the area to repaint";
+    if(image.source?.type==="upload"){
+      if(image.source.fields.url) return masked ? "Show the source file on the connected Image input." : "the wired Image input holds a link — show the file there or run once, then brush";
+      return masked ? "Add a source image to the connected Image input." : "the wired Image input is empty — add a photo there and it shows up here, ready to brush";
+    }
+    if(image.status==="ambiguous") return "The source image depends on which branch runs.";
+    if(image.source?.el?.dataset.status==="run") return "Loading source image…";
+    if(image.status==="pending" && image.source?.el?.dataset.status==="done") return "No source image to preview.";
+    return "Run the connected step to update the source image.";
+  };
+  const maskHint = mask=>{
+    if(mask.source?.type==="upload") return mask.source.fields.url ? "Show the mask file on the connected Image input." : "Add a mask to the connected Image input.";
+    if(mask.status==="ambiguous") return "The mask depends on which branch runs.";
+    if(mask.source?.el?.dataset.status==="run") return "Loading mask…";
+    if(mask.status==="pending" && mask.source?.el?.dataset.status==="done") return "No mask to preview.";
+    return "Run the connected step to update the mask.";
+  };
+
+  const render = async ()=>{
+    const version = ++revision, current = ()=> version===revision && n.el===el && el.isConnected;
+    const image = input("image"), mask = input("mask"), imgWired = wired("image"), maskWired = wired("mask");
+    // Drop old pixels immediately, including when a result became stale or a file was removed.
+    drawing = marked = false; off = octx = null; controls.hidden = maskOnly.hidden = true;
+    maskOnly.setAttribute("aria-pressed","false");
+    el.querySelector('[data-unwired="image"]').hidden = fileInput.disabled = imgWired;
+    if(imgWired){ upload++; stopCam(); }
+    const chip = el.querySelector("[data-wiredhint]");
+    chip.hidden = el.querySelector("[data-picsize]").hidden = true;
+    say(maskWired ? (mask.src ? "🔌 mask ← wired (white = repaint)" : maskHint(mask)) : "");
+    if(!image.src){ placeholder(sourceHint(image, maskWired || !!mask.src)); return; }
+    placeholder("Loading source image…");
+    const img = new Image(); img.alt = t("source"); img.src = image.src;
+    try{ await img.decode(); }
+    catch(_){ if(current()) placeholder("Couldn’t read the source image."); return; }
+    if(!current()) return;
+    chip.hidden = !imgWired;
+    if(!imgWired) showPictureSize(n, current);
+    wrap.replaceChildren(img);
+    if(maskWired && !mask.src) return;
+
+    initMask(img.naturalWidth, img.naturalHeight);
+    // Decode before exposing a paintable canvas. A slow decode must never overwrite a
+    // newer selection, a just-cleared mask, or a different workspace with the same id.
+    if(mask.src){
+      say("Loading mask…");
+      const m = new Image(); m.src = mask.src;
+      try{ await m.decode(); }
+      catch(_){ if(current()){ say("Couldn’t read the mask."); controls.hidden = maskWired; } return; }
+      if(!current()) return;
+      try{
+        // Tint the selection before model-specific black/white inversion.
+        marked = brushLayer(off, m);
+      }catch(_){ say("Couldn’t read the mask."); controls.hidden = maskWired; return; }
+    }
+    const cv = document.createElement("canvas"); cv.dataset.mcanvas = "";
+    if(maskWired) cv.dataset.readonly = "";
+    else{
+      cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove);
+      for(const type of ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"]) cv.addEventListener(type, onUp);
+    }
+    wrap.append(cv); tintOverlay(); maskView(); controls.hidden = maskWired;
+  };
+  const setImage = url=>{
+    if(n.el!==el || !el.isConnected || wired("image")) return;
+    n.fields.image = url; n.fields.mask = null; render(); save();
+  };
 
   el.querySelectorAll("[data-up]").forEach(b=>{
     b.addEventListener("pointerdown", e=> e.stopPropagation());   // don't start a node drag
@@ -16791,27 +16823,74 @@ function mountInpaint(n){
       const act = b.dataset.up;
       if(act==="file") fileInput?.click();
       else if(act==="cam"){
-        try{ stream = await navigator.mediaDevices.getUserMedia({video:true}); video.srcObject=stream; cambox.hidden=false; }
+        try{
+          stream = await navigator.mediaDevices.getUserMedia({video:true});
+          if(n.el!==el || !el.isConnected || wired("image")) return stopCam();
+          video.srcObject=stream; cambox.hidden=false;
+        }
         catch(err){ flash(t("webcam unavailable")+": "+err.message); }
       }
-      else if(act==="snap"){ if(video?.videoWidth){ setImage(cameraPicture(video)); } stopCam(); }
+      else if(act==="snap"){ if(video?.videoWidth){ upload++; setImage(cameraPicture(video)); } stopCam(); }
       else if(act==="stop") stopCam();
     };
   });
-  fileInput?.addEventListener("change", ()=>{ const f=fileInput.files?.[0]; if(f) fileToDataURL(f, setImage); fileInput.value=""; });
-  el.querySelector("[data-clearmask]")?.addEventListener("pointerdown", e=> e.stopPropagation());
-  el.querySelector("[data-clearmask]")?.addEventListener("click", (e)=>{ e.stopPropagation();
-    if(off) octx.clearRect(0,0,off.width,off.height);
-    n.fields.mask = null; tintOverlay(); save(); });
-
-  // Hydrate the canvas: inline source if present, else whatever the wire can supply right now — the
-  // upstream's last output, or an 🖼 Image-input's photo (brushable before any run, the common first
-  // wiring). The body already rendered the hint when neither is available.
-  if(n.fields.image){ render(n.fields.image, false); }
-  else if(imgWired){
-    const upstream = inpaintWiredSource(n);
-    if(upstream) render(upstream, false);
+  fileInput.addEventListener("change", ()=>{
+    const f=fileInput.files?.[0], ticket=++upload;
+    if(f) fileToDataURL(f, url=>{ if(ticket===upload) setImage(url); });
+    fileInput.value="";
+  });
+  maskOnly.addEventListener("click", ()=>{
+    maskOnly.setAttribute("aria-pressed", maskOnly.getAttribute("aria-pressed")!=="true");
+    tintOverlay(); maskView();
+  });
+  el.querySelector("[data-clearmask]").addEventListener("pointerdown", e=> e.stopPropagation());
+  el.querySelector("[data-clearmask]").addEventListener("click", e=>{
+    e.stopPropagation();
+    if(wired("mask")) return;
+    drawing = marked = false; n.fields.mask = null;
+    if(off && overlay()){ octx.clearRect(0,0,off.width,off.height); maskView(); tintOverlay(); }
+    else render();
+    save();
+  });
+  watchMediaPreview(n, ["image","mask"], render);
+}
+function maskPixels(c,m){
+  const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
+  // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
+  // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
+  ctx.drawImage(m, ...all);
+  const pixels = ctx.getImageData(...all);
+  const px = pixels.data;
+  let clear = false, white = true;
+  let seen=0, hued=0, dark=255, light=0;
+  for(let i=0; i<px.length; i+=4){
+    const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
+    if(px[i+3]<250) clear = true;
+    if(px[i+3] && lo<250) white = false;
+    if(px[i+3]<32) continue;
+    seen++; if(hi-lo>24) hued++;
+    if(hi<dark) dark = hi; if(lo>light) light = lo;
   }
+  const cutout = clear && !white && (hued>seen/100 || light-dark<96);
+  return { ctx, all, pixels, cutout };
+}
+// White on transparent for the brush.
+// Keep soft edges and cutout alpha.
+function brushLayer(c,m){
+  const {ctx,pixels,cutout} = maskPixels(c,m);
+  const p = pixels.data;
+  let marked = false;
+  for(let i=0; i<p.length; i+=4){
+    if(!cutout){
+      const r=p[i], g=p[i+1], b=p[i+2];
+      const grey=.2126*r+.7152*g+.0722*b;
+      p[i+3] *= grey/255;
+    }
+    p[i]=p[i+1]=p[i+2]=255;
+    if(p[i+3]) marked = true;
+  }
+  ctx.putImageData(pixels,0,0);
+  return marked;
 }
 // Build the API mask from the painted strokes: composite white-on-transparent onto black, at the
 // source's exact decoded pixel size, so dimensions always match (the single likeliest 400 cause).
@@ -16822,25 +16901,14 @@ function maskToSource(maskUrl, sourceUrl, black){
       const m = new Image();
       m.onload = ()=>{
         const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
-        const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
-        // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
-        // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
-        ctx.drawImage(m, ...all);
-        const px = ctx.getImageData(...all).data; let clear = false, white = true, seen = 0, hued = 0, dark = 255, light = 0;
-        for(let i=0; i<px.length; i+=4){
-          const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
-          if(px[i+3]<250) clear = true;
-          if(px[i+3] && lo<250) white = false;
-          if(px[i+3]<32) continue;
-          seen++; if(hi-lo>24) hued++;
-          if(hi<dark) dark = hi; if(lo>light) light = lo;
-        }
-        const cutout = clear && !white && (hued>seen/100 || light-dark<96);
-        if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
-        ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
-        if(!cutout) ctx.drawImage(m, ...all);           // white strokes = repaint
-        if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
-        resolve(c.toDataURL("image/png"));
+        try{
+          const {ctx,all,cutout}=maskPixels(c,m);
+          if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
+          ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
+          if(!cutout) ctx.drawImage(m, ...all);           // white strokes = repaint
+          if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
+          resolve(c.toDataURL("image/png"));
+        }catch(error){ reject(error); }
       };
       m.onerror = ()=> reject(new Error("couldn’t read the mask"));
       m.src = maskUrl;
@@ -17690,7 +17758,6 @@ function removeLink(id){
   graph.links = graph.links.filter(x=>x.id!==id);
   const tn = l && byId(l.to.node);
   if(tn){ recompactImageLinks(tn); refreshImageInputs(tn); recompactVideoLinks(tn); refreshVideoInputs(tn); recompactRefLinks(tn); refreshRefInputs(tn); }   // close any hole, rebuild ports first…
-  if(tn?.type==="inpaint") rerenderNode(tn);                   // restore upload/brush UI when a port is unwired
   if(tn && NODE_TYPES[tn.type]?.modelKind) updateNodePrice(tn);   // chip: drop the LoRA per-ref surcharge when a ref unwires
   if(l?.to.port==="model") refreshPickedModel(tn);             // the typed model runs again
   else if(tn && typeof isSettingPort==="function" && isSettingPort(tn.type, l.to.port)) refreshWiredSettings(tn);   // and the saved setting
@@ -18191,8 +18258,7 @@ function startWire(port, e){
   window.addEventListener("pointercancel",cancel); window.addEventListener("keydown",escape,true);
 }
 
-// Rebuild a node's DOM in place (and redraw its wires). Used when a node's body depends on wiring
-// state — e.g. the Inpaint node folds its upload/brush UI away once a port is wired.
+// Rebuild a node's DOM in place and redraw its wires.
 function rerenderNode(n){
   if(!n?.el) return;
   const old = n.el, result = old.querySelector(".result");
@@ -18285,7 +18351,6 @@ function connect(fromNode, fromPort, toNode, toPort){
   refreshImageInputs(tn||{});   // wiring the empty slot grows the next one
   refreshVideoInputs(tn||{});   // …same for the Combine node's clip ports
   refreshRefInputs(tn||{});     // …and Text→Video refN ports (H3 / seedance / …)
-  if(tn?.type==="inpaint") rerenderNode(tn);   // reflect wired source/mask in the body
   if(tn && NODE_TYPES[tn.type]?.modelKind) updateNodePrice(tn);   // chip: LoRA per-ref surcharge moves with the wire
   if(toPort==="model") refreshPickedModel(tn);
   else if(typeof isSettingPort==="function" && tn && isSettingPort(tn.type, toPort)) refreshWiredSettings(tn);
@@ -19151,7 +19216,7 @@ function insertBranch({ branch, query }, drop){
     const same = (x,y)=> JSON.stringify(copyFields(x))===JSON.stringify(copyFields(y));
     for(const [n, fields] of nodes){
       const changed = !same(n.fields, fields);
-      if(changed || (n.type==="inpaint" && branch.links.some(l=>l.to.node===n.id))){
+      if(changed){
         const status = n.el.dataset.status;
         // Rebuild from the old fields, then set them again: building a card can fill in defaults.
         for(const again of [false, true]){
@@ -20334,7 +20399,6 @@ function showKeptResults(loaded){
       showResult(n); setStatus(n, "done");
       for(const l of graph.links){
         const dn = l.from.node===n.id && byId(l.to.node); if(!dn) continue;
-        if(dn.type==="inpaint" && !dn.fields.image) rerenderNode(dn);
         if(l.to.port==="model") refreshPickedModel(dn);
         if(dn.type==="endpoint" && /^(mode|url)$/.test(l.to.port)) refreshEndpointUI(dn);
       }
@@ -21392,10 +21456,8 @@ async function runGroup(seedIds, ctx){
             if(work) work.ok = true;
             showResult(n); setStatus(n, "done");
             if(ctx.demo) markDemoResult(n);
-            // a downstream Inpaint node brushing a WIRED source can now load its canvas from this output
             for(const l of graph.links){
               const dn = l.from.node===n.id ? byId(l.to.node) : null;
-              if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
               if(dn && l.to.port==="model" && before?.[l.from.port]!==out[l.from.port]) refreshPickedModel(dn);   // an LLM or Decide just named this card's model
               if(dn && typeof isSettingPort==="function" && isSettingPort(dn.type, l.to.port)) refreshWiredSettings(dn);   // or one of its settings
               if(dn?.type==="endpoint" && (l.to.port==="mode" || l.to.port==="url")) refreshEndpointUI(dn);
@@ -21407,12 +21469,6 @@ async function runGroup(seedIds, ctx){
             if(workCancelled || seedAlone || err?.name==="AbortError"){ failed.add(id); setStopped(n); }   // neutral Stop UI; dependents still have no valid input
             else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; if(made) forgetResult(resultKey(n)); setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
             else {
-              // An Inpaint node that just failed "no mask" is the FIRST run of the wire-then-brush flow:
-              // its upstream produced the source within this same group, but the loop above skips nodes
-              // still in runningNodes — which this one always is on its own branch run. Hydrate the brush
-              // canvas here (rebuild → mount reads the upstream output), THEN set the error on the fresh
-              // el so "brush the area" shows next to a canvas that can finally be brushed.
-              if(n.type==="inpaint" && !n.fields.image && !n.el?.querySelector("[data-maskwrap] img") && inpaintWiredSource(n)) rerenderNode(n);
               setStatus(n, "error", friendlyRunError(err, n)); failed.add(id);   // real failure → poison dependents (no stale-input charge)
               // Product · 49: keep the diagnosed missing-input port visible until corrected (not Abort/Stop).
               try{ scheduleRunFailPort({ nodeId: n.id, nodeType: n.type, errorMessage: err?.message || String(err) }, 40); }catch(_){}
@@ -25369,9 +25425,6 @@ function applyGraphData(d, opts){
       const restored = withWiredFrameCount(n, graph.links);
       if(restored!==n){ n.fields = restored.fields; rerenderNode(n); }
     }
-    // Inpaint bodies render wired-vs-inline UI from graph.links, but buildNodeEl above ran with links
-    // still empty — every reloaded wired inpaint showed the inline upload UI. Rebuild them now.
-    graph.nodes.forEach(n=>{ if(n.type==="inpaint" && graph.links.some(l=> l.to.node===n.id)) rerenderNode(n); });
   });
   if(typeof dropTextureDrawings==="function") dropTextureDrawings();   // after the rebuild, so a drawing still wanted goes on
   // A newly restored link may create a socket. Draw wires after the sockets.

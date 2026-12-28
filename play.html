@@ -28136,6 +28136,15 @@ window.NoodleApp = (function () {
   "What to paint in":{es:"Qué pintar dentro",fr:"Ce qu’il faut peindre",de:"Was hineingemalt werden soll",pt:"O que pintar na área",ja:"何を描き込むか"},
   "Image — brush the area to repaint":{es:"Imagen — pincela la zona a repintar",fr:"Image — peignez la zone à repeindre",de:"Bild — den neu zu zeichnenden Bereich übermalen",pt:"Imagem — pincele a área a repintar",ja:"画像 — 塗り直す領域をブラシで塗る"},
   "Image":{es:"Imagen",fr:"Image",de:"Bild",pt:"Imagem",ja:"画像"},
+  "No source image or mask to preview.":{es:"No hay imagen de origen ni máscara para la vista previa.",fr:"Aucune image source ni aucun masque à prévisualiser.",de:"Kein Quellbild und keine Maske für die Vorschau.",pt:"Sem imagem de origem ou máscara para visualizar.",ja:"プレビューできる元の画像とマスクがありません。"},
+  "No source image to preview.":{es:"No hay imagen de origen para la vista previa.",fr:"Aucune image source à prévisualiser.",de:"Kein Quellbild für die Vorschau.",pt:"Sem imagem de origem para visualizar.",ja:"プレビューできる元の画像がありません。"},
+  "No mask to preview.":{es:"No hay máscara para la vista previa.",fr:"Aucun masque à prévisualiser.",de:"Keine Maske für die Vorschau.",pt:"Sem máscara para visualizar.",ja:"プレビューできるマスクがありません。"},
+  "This mask selects no area.":{es:"Esta máscara no selecciona ninguna zona.",fr:"Ce masque ne sélectionne aucune zone.",de:"Diese Maske wählt keinen Bereich aus.",pt:"Esta máscara não seleciona nenhuma área.",ja:"マスクで範囲が選択されていません。"},
+  "Mask only":{es:"Solo máscara",fr:"Masque seul",de:"Nur Maske",pt:"Só máscara",ja:"マスクのみ"},
+  "Couldn’t read the source image.":{es:"No se pudo leer la imagen de origen.",fr:"Impossible de lire l’image source.",de:"Das Quellbild konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem de origem.",ja:"元の画像を読み込めませんでした。"},
+  "Couldn’t read the mask.":{es:"No se pudo leer la máscara.",fr:"Impossible de lire le masque.",de:"Die Maske konnte nicht gelesen werden.",pt:"Não foi possível ler a máscara.",ja:"マスクを読み込めませんでした。"},
+  "Red marks the area to repaint.":{es:"El rojo marca la zona que se repintará.",fr:"Le rouge indique la zone à repeindre.",de:"Rot zeigt den neu zu malenden Bereich.",pt:"O vermelho indica a área a repintar.",ja:"赤い部分が塗り直されます。"},
+  "White marks the area to repaint.":{es:"El blanco marca la zona que se repintará.",fr:"Le blanc indique la zone à repeindre.",de:"Weiß zeigt den neu zu malenden Bereich.",pt:"O branco indica a área a repintar.",ja:"白い部分が塗り直されます。"},
   "Mask (white = repaint)":{es:"Máscara (blanco = repintar)",fr:"Masque (blanc = repeindre)",de:"Maske (weiß = neu zeichnen)",pt:"Máscara (branco = repintar)",ja:"マスク（白 = 塗り直し）"},
   "URL":{es:"URL",fr:"URL",de:"URL",pt:"URL",ja:"URL"},
   "Mode":{es:"Modo",fr:"Mode",de:"Modus",pt:"Modo",ja:"モード"},
@@ -33409,6 +33418,44 @@ function imgExtra(n){
   } catch { /* malformed/unknown base64 keeps the raster fallback */ }
 return "image/png";
   }
+  function maskPixels(c,m){
+    const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
+    // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
+    // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
+    ctx.drawImage(m, ...all);
+    const pixels = ctx.getImageData(...all);
+    const px = pixels.data;
+    let clear = false, white = true;
+    let seen=0, hued=0, dark=255, light=0;
+    for(let i=0; i<px.length; i+=4){
+      const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
+      if(px[i+3]<250) clear = true;
+      if(px[i+3] && lo<250) white = false;
+      if(px[i+3]<32) continue;
+      seen++; if(hi-lo>24) hued++;
+      if(hi<dark) dark = hi; if(lo>light) light = lo;
+    }
+    const cutout = clear && !white && (hued>seen/100 || light-dark<96);
+    return { ctx, all, pixels, cutout };
+  }
+  // White on transparent for the brush.
+  // Keep soft edges and cutout alpha.
+  function brushLayer(c,m){
+    const {ctx,pixels,cutout} = maskPixels(c,m);
+    const p = pixels.data;
+    let marked = false;
+    for(let i=0; i<p.length; i+=4){
+      if(!cutout){
+        const r=p[i], g=p[i+1], b=p[i+2];
+        const grey=.2126*r+.7152*g+.0722*b;
+        p[i+3] *= grey/255;
+      }
+      p[i]=p[i+1]=p[i+2]=255;
+      if(p[i+3]) marked = true;
+    }
+    ctx.putImageData(pixels,0,0);
+    return marked;
+  }
   // Build the API mask: composite the (brushed white-on-transparent, or wired B/W) mask onto black at
   // the source's exact pixel size, so dimensions always match (verbatim behavior, index.html maskToSource).
   function maskToSource(maskUrl, sourceUrl, black){
@@ -33418,25 +33465,14 @@ return "image/png";
         const m = new Image();
         m.onload = ()=>{
           const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
-          const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
-          // A cutout has see-through parts, and colors or one flat tone: its shape is the mask. Brush strokes are white already, and
-          // a drawn mask has dark and light parts in shades of grey: both stay as they are. Very faint pixels don't tell their color.
-          ctx.drawImage(m, ...all);
-          const px = ctx.getImageData(...all).data; let clear = false, white = true, seen = 0, hued = 0, dark = 255, light = 0;
-          for(let i=0; i<px.length; i+=4){
-            const lo = Math.min(px[i], px[i+1], px[i+2]), hi = Math.max(px[i], px[i+1], px[i+2]);
-            if(px[i+3]<250) clear = true;
-            if(px[i+3] && lo<250) white = false;
-            if(px[i+3]<32) continue;
-            seen++; if(hi-lo>24) hued++;
-            if(hi<dark) dark = hi; if(lo>light) light = lo;
-          }
-          const cutout = clear && !white && (hued>seen/100 || light-dark<96);
-          if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
-          ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
-          if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
-          if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
-          resolve(c.toDataURL("image/png"));
+          try{
+            const {ctx,all,cutout}=maskPixels(c,m);
+            if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
+            ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
+            if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
+            if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
+            resolve(c.toDataURL("image/png"));
+          }catch(error){ reject(error); }
         };
         m.onerror = ()=> reject(new Error("couldn’t read the mask"));
         m.src = maskUrl;
@@ -38206,6 +38242,7 @@ const PROMPT_CAPS = {
            + '</div>'
            + '<input type="file" accept="image/*" id="'+id+'" data-ip-src="'+i+'">'
            + '<div class="brushrow"'+(cur?'':' hidden')+'><label>'+esc(t("brush"))+' <input type="range" min="8" max="140" value="40" data-ip-brush="'+i+'"></label>'
+           +   '<button type="button" data-ip-only aria-pressed="false" hidden>'+esc(t("Mask only"))+'</button>'
            +   '<button type="button" data-ip-clear="'+i+'">'+esc(t("Clear mask"))+'</button></div>'
            + '</div>';
     else if(it.kind==="choice"){
@@ -38634,6 +38671,12 @@ const PROMPT_CAPS = {
     refreshTempRows();// hide Temperature on models that ignore it (TEMP_LOCKED)
     refreshWhenRows();
     box.querySelectorAll(".inpaint-ctl").forEach(ctl=> wireInpaintControl(box, ctl));
+    const inpaintGroups = new Set();
+    settings.forEach(({node},i)=>{
+      if(node.type!=="inpaint" || inpaintGroups.has(node)) return;
+      inpaintGroups.add(node);
+      wireInpaintPreview(node, document.getElementById("set_"+i)?.closest(".setgroup"));
+    });
   }
   // Best-effort: pull each model field's catalog into its dropdown so the user can
   // pick a different model. Never blocks the run; failures are silent.
@@ -38702,6 +38745,64 @@ const PROMPT_CAPS = {
     });
   }
 
+  function drawAppMask(cv, off, alone){
+    if(!cv || !off) return;
+    if(cv.width!==off.width||cv.height!==off.height){ cv.width=off.width; cv.height=off.height; }
+    const c=cv.getContext('2d'); c.globalCompositeOperation='source-over'; c.clearRect(0,0,cv.width,cv.height);
+    if(alone){ c.fillStyle="#000"; c.fillRect(0,0,cv.width,cv.height); }
+    c.drawImage(off,0,0);
+    if(!alone){
+      c.globalCompositeOperation='source-in'; c.fillStyle='rgba(255,59,48,.55)'; c.fillRect(0,0,cv.width,cv.height);
+      c.globalCompositeOperation='source-over';
+    }
+  }
+  // With either port connected the form has separate inputs instead of a brush.
+  // Show their combined effect on the step, using only files already in this form.
+  function wireInpaintPreview(n, group){
+    const wired = new Set(STATE.graph.links.filter(l=>l.to.node===n.id).map(l=>l.to.port));
+    if(!group || !(wired.has("image") || wired.has("mask"))) return;
+    const panel = document.createElement("div");
+    panel.className = "ip-preview";
+    panel.innerHTML = '<div class="ip-picture"></div><div class="ip-caption"><span class="muted" role="status"></span><button type="button" aria-pressed="false" hidden>'+esc(t("Mask only"))+'</button></div>';
+    group.querySelector(".setgroup-h").after(panel);
+    const picture = panel.firstChild, note = panel.querySelector("span"), toggle = panel.querySelector("button");
+    const input = port=> wired.has(port) ? playerPreviewInput(n, port).src : isLocalMedia(n.fields[port]) ? n.fields[port] : "";
+    // Retire old pixels even while closed, but wait for the settings to open before decoding.
+    const details = group.closest("details.opt");
+    let previous;
+    const update = async ()=>{
+      const source = input("image"), mask = input("mask");
+      if(previous && previous.source===source && previous.mask===mask) return;
+      picture.replaceChildren(); toggle.hidden = true; toggle.onclick = null; toggle.setAttribute("aria-pressed","false");
+      note.textContent = !source && !mask ? t("No source image or mask to preview.") : !source ? t("No source image to preview.") : !mask ? t("No mask to preview.") : "";
+      if(!details.open){ previous = null; return; }
+      const pair = previous = { source, mask }, current = ()=> previous===pair && panel.isConnected;
+      if(!source) return;
+      const img = new Image(); img.alt = t("Image"); img.src = source;
+      try{ await img.decode(); }
+      catch(_){ if(current()) note.textContent = t("Couldn’t read the source image."); return; }
+      if(!current()) return;
+      picture.append(img);
+      if(!mask) return;
+      try{
+        const m = new Image(); m.src = mask; await m.decode();
+        if(!current()) return;
+        const off = Object.assign(document.createElement("canvas"), { width:img.naturalWidth, height:img.naturalHeight });
+        const marked = brushLayer(off,m), cv = document.createElement("canvas");
+        picture.append(cv);
+        const draw = alone=>{
+          toggle.setAttribute("aria-pressed",alone);
+          drawAppMask(cv,off,alone);
+          note.textContent = !marked ? t("This mask selects no area.") : alone ? t("White marks the area to repaint.") : t("Red marks the area to repaint.");
+        };
+        draw(false); toggle.hidden = false;
+        toggle.onclick = ()=> draw(toggle.getAttribute("aria-pressed")!=="true");
+      }catch(_){ if(current()) note.textContent = t("Couldn’t read the mask."); }
+    };
+    details.addEventListener("toggle", update);
+    watchPlayerPreview(n, ["image","mask"], update);
+  }
+
   // The end-user's inpaint widget: upload a source image, then brush the area to repaint. Mirrors the
   // editor's mountInpaint — an offscreen white-on-transparent mask painted at the source's pixel size,
   // shown as a translucent red overlay; written to fields.image + fields.mask for the run.
@@ -38711,36 +38812,56 @@ const PROMPT_CAPS = {
     const fileEl = ctl.querySelector('[data-ip-src]');
     const brushEl = ctl.querySelector('[data-ip-brush]');
     const clearEl = ctl.querySelector('[data-ip-clear]');
-    let off=null, octx=null, drawing=false, last=null, brush=40;
+    const only = ctl.querySelector("[data-ip-only]");
+    let off=null, octx=null, drawing=false, last=null, brush=40, revision=0;
     const overlay = ()=> prev.querySelector('canvas');
     const initMask = (w,h)=>{ off=document.createElement('canvas'); off.width=w; off.height=h; octx=off.getContext('2d');
       octx.lineCap='round'; octx.lineJoin='round'; octx.fillStyle='#fff'; octx.strokeStyle='#fff'; };
-    const tint = ()=>{ const cv=overlay(); if(!cv||!off) return;
-      if(cv.width!==off.width||cv.height!==off.height){ cv.width=off.width; cv.height=off.height; }
-      const c=cv.getContext('2d'); c.globalCompositeOperation='source-over'; c.clearRect(0,0,cv.width,cv.height);
-      c.drawImage(off,0,0); c.globalCompositeOperation='source-in'; c.fillStyle='rgba(255,59,48,.55)'; c.fillRect(0,0,cv.width,cv.height);
-      c.globalCompositeOperation='source-over'; };
+    const tint = ()=>{
+      only.hidden = !it.node.fields.mask;
+      if(only.hidden) only.setAttribute("aria-pressed", "false");
+      drawAppMask(overlay(), off, only.getAttribute("aria-pressed")==="true");
+    };
+    only.onclick = ()=>{ only.setAttribute("aria-pressed", only.getAttribute("aria-pressed")!=="true"); tint(); };
     const ptr = (e)=>{ const cv=overlay(), r=cv.getBoundingClientRect(); const sx=off.width/r.width, sy=off.height/r.height;
       return { x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy, s:Math.max(sx,sy) }; };
     const dab = (p)=>{ octx.beginPath(); octx.arc(p.x,p.y,(brush*p.s)/2,0,7); octx.fill(); };
-    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; checkDirty(); };
+    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; only.hidden = !it.node.fields.mask; checkDirty(); };
     const bind = ()=>{ const cv=overlay(); if(!cv) return; cv.width=off.width; cv.height=off.height;
       cv.addEventListener('pointerdown', e=>{ if(!off) return; e.preventDefault(); cv.setPointerCapture?.(e.pointerId); drawing=true; last=ptr(e); dab(last); tint(); });
       cv.addEventListener('pointermove', e=>{ if(!drawing) return; const p=ptr(e); octx.lineWidth=brush*p.s; octx.beginPath(); octx.moveTo(last.x,last.y); octx.lineTo(p.x,p.y); octx.stroke(); dab(p); last=p; tint(); });
       const end = ()=>{ if(!drawing) return; drawing=false; commit(); };
-      cv.addEventListener('pointerup', end); cv.addEventListener('pointerleave', end); tint(); };
-    const loadSource = (url)=>{ const img=new Image(); img.onload=()=>{
-        prev.innerHTML = '<img src="'+esc(url)+'" alt=""><canvas data-mc="'+i+'"></canvas>';
-        initMask(img.naturalWidth, img.naturalHeight);
-        if(it.node.fields.mask){ const m=new Image(); m.onload=()=>{ octx.drawImage(m,0,0,off.width,off.height); bind(); }; m.src=it.node.fields.mask; }
-        else bind();
-        const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
-        sayMadeSmaller(prev, url);
-      }; img.src=url; };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointerleave', end); cv.addEventListener('pointercancel', end); tint(); };
+    const unreadable = text=>{
+      const message = document.createElement("span");
+      message.className = "muted"; message.textContent = t(text);
+      prev.replaceChildren(message);
+    };
+    const loadSource = async url=>{
+      const version = ++revision, current = ()=> version===revision && ctl.isConnected;
+      drawing = false; prev.replaceChildren(); only.setAttribute("aria-pressed","false");
+      const br = ctl.querySelector(".brushrow"); br.hidden = true;
+      const img = new Image(); img.alt = t("Image"); img.src = url;
+      try{ await img.decode(); }
+      catch(_){ if(current()) unreadable("Couldn’t read the source image."); return; }
+      if(!current()) return;
+      initMask(img.naturalWidth, img.naturalHeight);
+      if(it.node.fields.mask){
+        try{
+          const m = new Image(); m.src = it.node.fields.mask; await m.decode();
+          if(!current()) return;
+          brushLayer(off,m);
+        }catch(_){ if(current()) unreadable("Couldn’t read the mask."); return; }
+      }
+      const cv = document.createElement("canvas"); cv.dataset.mc = i;
+      prev.replaceChildren(img,cv); bind(); br.hidden = false; sayMadeSmaller(prev, url);
+    };
     fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0];
       checkDirty(); if(!f) return;
       const mask=fileEl.__mask||null; fileEl.__mask=null;
-      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=mask;   // a mask belongs to the picture it was painted on: one that can't be read leaves both
+      const url=await imageFileToDataUrl(f);
+      if(fileEl.files[0]!==f || !ctl.isConnected) return;
+      it.node.fields.image=url; it.node.fields.mask=mask;   // a mask belongs to the picture it was painted on: one that can't be read leaves both
       loadSource(url); checkDirty(); refreshRunCost(); });   // some models bill by area
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
     clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
@@ -41051,6 +41172,14 @@ const RUNTIME_WIDGET_CSS =
 [data-crop-stage][data-movable]:is(:hover,:active) [data-crop-window]{ background:
   linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,
   linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }
+.ip-preview{ width:min(100%,360px); }
+.ip-preview .ip-picture{ position:relative; width:fit-content; max-width:100%; border-radius:.5rem; overflow:hidden; }
+.ip-preview .ip-picture img{ display:block; max-width:100%; max-height:260px; }
+.ip-preview .ip-picture canvas{ position:absolute; inset:0; width:100%; height:100%; }
+.ip-preview .ip-caption{ display:flex; gap:.5rem; align-items:center; justify-content:space-between; margin-top:.35rem; }
+.ip-preview button{ flex:none; font:inherit; font-size:.85rem; padding:.4rem .6rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--ink); cursor:pointer; }
+.ip-preview button[hidden], .field .brushrow [data-ip-only][hidden]{ display:none; }
+.ip-preview button[aria-pressed=true], .field .brushrow [data-ip-only][aria-pressed=true]{ color:var(--accent); border-color:currentColor; }
 /* per-setting disclosure the RUNTIME renders (fillDimLists' "always returns 4 images"), plus the
    disabled look of the control it pins. Both must ride with the runtime: every app exported before
    the fixed_image_count disclosure existed has a frozen app.css with no .fhint rule at all, and
