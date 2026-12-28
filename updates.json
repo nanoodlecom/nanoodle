@@ -47,7 +47,12 @@
       "h": 412,
       "audio": true,
       "captions": {
-        "en": "updates-media/porcelain-koi.en.vtt"
+        "en": "updates-media/porcelain-koi.en.vtt",
+        "es": "updates-media/porcelain-koi.es.vtt",
+        "fr": "updates-media/porcelain-koi.fr.vtt",
+        "de": "updates-media/porcelain-koi.de.vtt",
+        "pt": "updates-media/porcelain-koi.pt.vtt",
+        "ja": "updates-media/porcelain-koi.ja.vtt"
       }
     },
     "i18n": {
