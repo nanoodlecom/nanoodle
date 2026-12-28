@@ -1750,6 +1750,74 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #mpicklist .mlimit, .body .inputlimits{ display:block; font-size:.71rem; font-weight:400; line-height:1.4; color:var(--muted); overflow-wrap:anywhere }
   #mpicklist .mlimit{ grid-column:1/-1 }
   #mpicklist .price{ grid-area:1/2; opacity:.72; font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.74rem; text-align:right; overflow-wrap:anywhere }
+  /* The preview is a sibling of the model button. Looking never changes the graph. */
+  #mpicksamples:not([hidden]){ display:flex; align-items:center; gap:.6rem; margin:.3rem .7rem; padding:.25rem .4rem;
+    border:1px solid var(--line); background:var(--panel2); border-radius:.45rem; text-align:left; font-size:.8rem }
+  #mpicksamples:hover, #mpicklist .mspeek:hover, #msdialog .mschoose:hover{ border-color:var(--accent) }
+  #mpicksamples .msstrip{ display:flex; gap:.18rem; flex:none }
+  #mpicksamples img{ display:block; width:2rem; height:2rem; border-radius:.22rem; object-fit:contain; background:#0c0e15 }
+  #mpicksamples[data-video] img{ width:3.2rem }
+  #mpicksamples .mscount{ color:var(--muted); margin-left:auto }
+  #mpicklist .msrow{ display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center }
+  #mpicklist .mspeek{ position:relative; width:3rem; height:3rem; margin-left:.35rem; padding:0; display:block;
+    background:#0c0e15; border:1px solid var(--line); border-radius:.35rem; overflow:hidden; color:#fff }
+  #mpicklist .mspeek[data-video]{ width:4.7rem }
+  #mpicklist .mspeek img{ display:block; width:100%; height:100%; object-fit:contain }
+  #mpicklist .mspeek[data-video]::after{ content:"▶"; position:absolute; inset:auto .1rem .1rem auto;
+    font-size:.7rem; background:#000b; padding:.1rem .24rem; border-radius:.25rem }
+  #msdialog{ color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:.8rem; padding:0;
+    width:min(60rem,96vw,calc(var(--tiles,3)*22rem)); max-width:none; max-height:92vh; max-height:92dvh; overflow:hidden }
+  #msdialog[open]{ display:flex; flex-direction:column }
+  #msdialog::backdrop{ background:#000b }
+  #msdialog .mshead{ display:flex; align-items:center; gap:.8rem; padding:.75rem 1rem; border-bottom:1px solid var(--line) }
+  #msdialog .mshead div{ flex:1 }
+  #msdialog h2{ margin:0; font-size:1rem }
+  #msdialog p{ margin:.25rem 0 0; font-size:.79rem; line-height:1.5; color:var(--muted); overflow-wrap:anywhere }
+  #mscontent{ overflow:auto; overscroll-behavior:contain; padding:0 1rem 1rem }
+  #mscontent section{ padding-top:.8rem }
+  #mscontent summary{ cursor:pointer; padding:.32rem 0; font-size:.82rem; font-weight:650 }
+  #mscontent summary span{ color:var(--muted); font-weight:400 }
+  #mscontent details p{ margin:0 0 .45rem; white-space:pre-line }
+  #mscontent .msgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(10rem,1fr)); gap:.72rem; align-items:start;
+    max-width:calc(var(--tiles)*20rem); margin-top:.35rem }
+  #mscontent .msgrid.video{ grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr)); max-width:none; margin-top:.9rem }
+  #mscontent .mstile{ border:1px solid var(--line); border-radius:.55rem; background:var(--panel2); min-width:0; overflow:hidden }
+  #mscontent .mstile[data-picked]{ border-color:var(--accent) }
+  #mscontent .mstile:focus{ outline:2px solid var(--accent); outline-offset:2px }
+  #mscontent .msart{ display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr); place-items:center; background:#0c0e15; aspect-ratio:1 }
+  #mscontent .video .msart{ aspect-ratio:16/9 }
+  #mscontent .msart > *, #mscontent .msplay img{ display:block; width:100%; height:100%; min-height:0; min-width:0; object-fit:contain }
+  #mscontent .msplay, #mscontent .msstill{ position:relative; padding:0; border:0; background:none }
+  #mscontent .msstill{ display:block; cursor:zoom-in; max-width:100% }
+  #mscontent .msstill[aria-pressed="true"]{ cursor:zoom-out }
+  #mscontent .msstill img{ display:block; width:100%; height:100%; object-fit:contain }
+  #mscontent .mstile[data-large]{ grid-column:span 2; width:min(100%,28rem); justify-self:center }
+  #mscontent .mstile:only-child{ grid-column:1/-1; width:min(100%,25rem) }
+  #mscontent .msinputs .msstill[aria-pressed="true"] img{ width:100%; height:auto }
+  #mscontent .msplay span{ position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); background:#000b;
+    color:white; padding:.5rem .8rem; font-size:1rem; border:1px solid #fff8; border-radius:1rem }
+  #mscontent .msplay:hover span{ background:#000e; border-color:white }
+  #mscontent .msart .mserror{ height:auto; text-align:center; font-size:.8rem; color:var(--muted) }
+  #mscontent .msmeta{ padding:.6rem; font-size:.8rem; overflow-wrap:anywhere }
+  #mscontent .msmeta strong{ display:block; line-height:1.4 }
+  #mscontent .msmeta .price{ display:block; font: .76rem/1.6 var(--nano-font-mono,ui-monospace,monospace); color:var(--ink) }
+  #mscontent .msinputs{ display:flex; align-items:start; flex-wrap:wrap; gap:.45rem; margin:.4rem 0 0; color:var(--muted); font-size:.72rem }
+  #mscontent .msinputs figure{ margin:0; max-width:100% }
+  #mscontent .msinputs img{ display:block; width:5.5rem; height:3.3rem; object-fit:contain; border-radius:.2rem; background:#0c0e15 }
+  #mscontent .mschoose{ display:block; width:100%; min-height:40px; margin-top:.45rem; padding:.5rem .25rem; border:1px solid var(--line);
+    background:var(--panel); border-radius:.35rem; color:var(--ink); font-size:.8rem }
+  #mscontent button:focus-visible, #mpicklist .mspeek:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px }
+  @media(max-width:600px){
+    #msdialog .mshead{ padding:.6rem }
+    #mscontent{ padding:0 .6rem .6rem }
+    #mscontent .msgrid:not(.video){ grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem }
+    #mpicksamples[data-video] img{ width:2.5rem }
+    #mpicklist .mspeek[data-video]{ width:3.8rem }
+  }
+  @media(max-height:480px){
+    #mpick{ top:3dvh; max-height:94dvh }
+    #msdialog .mshead{ padding:.4rem .6rem }
+  }
   .body .inputlimits{ margin-top:.24rem }
   .body .inputlimits[hidden]{ display:none }
   .body .inputlimits summary{ width:fit-content; cursor:pointer; color:var(--accent) }
@@ -2389,8 +2457,17 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     <button id="mpickclose" class="hbtn" aria-label="Close model picker">✕</button>
   </div>
   <input id="mpicksearch" placeholder="filter the full list, or type an exact id + Enter…" autocomplete="off" />
+  <button type="button" id="mpicksamples" hidden aria-haspopup="dialog" aria-controls="msdialog"></button>
   <div id="mpicklist"></div>
 </div>
+
+<dialog id="msdialog" aria-labelledby="mstitle">
+  <div class="mshead">
+    <div><h2 id="mstitle">Model samples</h2><p id="msnote"></p></div>
+    <button type="button" class="hbtn" id="msclose" aria-label="Close">✕</button>
+  </div>
+  <div id="mscontent"></div>
+</dialog>
 
 <div id="toast" role="status"></div>
 <div id="wscloseundo" hidden role="status" aria-live="polite" aria-atomic="true">
@@ -9626,6 +9703,253 @@ function recordModelRecent(kind, id){
     localStorage.setItem(MODEL_RECENT_KEY, JSON.stringify(all));
   }catch{}
 }
+// BEGIN model samples · scripts/gen-model-samples.mjs · 641bfa93dfc04951cf9d0bc5172d8eccd2f3a745701a169e6e1edb2522a10b79
+const MODEL_SAMPLE_SETS = [
+  {"title":"Bicycle poster","items":[{"id":"meta/muse-image/text-to-image","key":"bike-0"},{"id":"xai/grok-imagine-image/v2.0/text-to-image","key":"bike-2"},{"id":"recraft-v4","key":"bike-3"}],"mode":"gen","prompt":"Create a square poster for a bicycle repair workshop. Exact heading: FIX A FLAT. Exact footer: SATURDAY 10 AM. A single red bicycle wheel rests beside two tire levers on a cream background. Flat editorial illustration, navy and red palette, clear hierarchy, large readable type. No extra words or objects."},
+  {"title":"Five ducks","items":[{"id":"meta/muse-image-2","key":"ducks-0"},{"id":"blackforestlabs/flux-3.1/image","key":"ducks-1"},{"id":"kwaivgi/kling-image-o3","key":"ducks-2"},{"id":"recraft/v4.1/flash/v2/text-to-image","key":"ducks-3"}],"mode":"gen","prompt":"Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float in one straight horizontal row. The first two on the left face each other, beaks almost touching. First comes a yellow duck facing right, then a pink duck facing left. Three more yellow ducks complete the row, all facing right."},
+  {"title":"Ramen poster","items":[{"id":"black-forest-labs/flux-3/text-to-image","key":"ramen-0"},{"id":"bytedance/seedream-v5.0-flash","key":"ramen-1"},{"id":"ideogram/v4.5","key":"ramen-2"},{"id":"recraft-ai/recraft-v4.1-flash/text-to-image","key":"ramen-3"},{"id":"moss-image","key":"ramen-4"}],"mode":"gen","prompt":"Create a square poster for a midnight ramen stall. Exact heading: MIDNIGHT BOWL. Exact footer: OPEN TIL 3. A single neon-red noodle bowl sits on wet asphalt under violet streetlight steam. Flat editorial illustration, navy and magenta palette, clear hierarchy, large readable type. No extra words or objects."},
+  {"title":"Fox in a mug · GIF","items":[{"id":"gpt-image-2.6-flare","key":"fox-0","clip":true},{"id":"gpt-image-2.6-sunburst","key":"fox-1","clip":true}],"mode":"gen","prompt":"Seven-frame looping sticker of one orange fox with pointed ears playing peekaboo in a teal mug. The large plain ceramic mug fills the lower half, fixed in exactly the same spot and size in every frame. 1. Mug alone, fox fully hidden inside. 2. Just ear tips. 3. Eyes peeking over the rim. 4. Full happy face and paws high above the rim. 5. Eyes at rim again. 6. Ear tips only. 7. Empty mug looks exactly like frame one. Fixed camera. Bold ink outlines, flat colors, pale cream background. No text, numbers or decorations."},
+  {"title":"Dragon sticker","items":[{"id":"blackforestlabs/flux-3/klein/text-to-image","key":"dragon-0"}],"mode":"gen","prompt":"A friendly cartoon baby dragon sticker, sitting and holding a tiny paper lantern. Flat vector illustration style, exactly four flat colours (mint green body, cream belly, warm orange lantern, dark navy outline), thick even navy outline, clearly separated scales on the back, small rounded wings, big friendly eyes. Centered on a plain white background, no gradients, no texture, no text."},
+  {"items":[{"id":"tbc/mischief-1","key":"train-0","clip":true,"settings":"480p · 3 s"}],"mode":"i2v","prompt":"The red steam engine rolls from left to right across the bridge, slowing to a stop before the right edge. Its wheels turn on the track. The whole engine stays visible. The camera, bridge, trees and river stay absolutely still. One continuous silent shot.","frame":"train-frame"},
+  {"items":[{"id":"minimax/h3-max","key":"night-2","clip":true,"settings":"768p · 5 s"}],"mode":"i2v","prompt":"Locked-off camera, a smooth tabletop timelapse from midday to night. The paper sun sinks behind the village, shadows stretch long across the card, the sky warms to orange and pink and then deepens to navy blue, the house windows light up one by one, the lighthouse lamp switches on and its beam sweeps over the water, the paper stars appear. The camera never moves and nothing new enters the scene. No people, no text.","frame":"night-frame","end":"night-end"},
+  {"items":[{"id":"wan-video-image-to-video","key":"mill-1","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"One continuous locked-off macro shot. The copper waterwheel turns slowly and steadily as the stream runs over its paddles. Small ripples travel downstream. Preserve the walnut house, window, wheel and ferns from the source image. No camera travel, scene cuts, new objects or speech.","frame":"mill-frame"},
+  {"items":[{"id":"bytedance-seedance-v1-pro-fast","key":"cat-0","clip":true,"settings":"720p · 5 s"}],"mode":"i2v","prompt":"Gentle storybook motion: sun rays shimmer, the cat pads a few steps through the grass, leaves sway, the round window glows warm. Slow, dreamy, seamless calm.","frame":"cat-frame"},
+  {"items":[{"id":"minimax/h3-max/multi-angle/image-to-video","key":"orbit-1","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"Hold the subject centered and fully in frame. Smooth camera orbit right 90 degrees around the character. Keep identity, materials, and props stable. No morphing, no new objects, no text overlays. SFW.","frame":"orbit-frame"},
+  {"items":[{"id":"minimax/h3-max-turbo","key":"lake-1","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"Look: cinematic photographic realism, 35mm film still, cool blue-hour light with warm practical lamps, soft haze, gentle film grain. One calm continuous shot. The camera pushes in very slowly along the dock toward the lantern. The lantern flame flickers softly, thin mist drifts across the lake, and small ripples move around the tied rowboat. Nothing else happens: no people, no animals, no weather change.","frame":"lake-frame"},
+  {"items":[{"id":"minimax-h3-singularity/image-to-video","key":"tea-0","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"Locked camera for five seconds. A thin wisp of steam rises slowly from the tea and curls gently in the window light. The mug, desk and notebook remain completely still. Preserve their shape and placement; no cuts, new objects or camera motion.","stillPrompt":"A ceramic mug of hot tea on an oak desk beside a closed notebook. Soft morning window light from the left, plain warm-gray wall, close three-quarter view, entire mug visible, clear handle silhouette, faint steam above the tea, no text or logos."},
+  {"title":"Two balloons","items":[{"id":"grok-imagine-video-1.5-lite","key":"balloon-0","clip":true,"settings":"480p · 5 s"},{"id":"heygen/heygen-video-1","key":"balloon-1","clip":true,"settings":"480p · 5 s"},{"id":"minimax/h3-max-turbo","key":"balloon-2","clip":true,"settings":"480p · 5 s"}],"mode":"t2v","prompt":"One uncut five-second silent stop-motion shot. Locked tripod, wide view, plain warm cream background. A tiny wood park bench at bottom center with exactly two small round helium balloons, one bright red on the left and one deep blue on the right, on short strings tied to opposite arms of the bench. Their centers begin halfway up the frame, leaving the upper third empty. Hold still for one second. Only the red string slips free. The red balloon rises straight up and completely exits through the top by second four, taking its string with it. Last second shows just the bench and the blue balloon, still tied in its exact original place. No camera movement, words or people."}
+];
+// END model samples
+// Compare captures only with the exact model and input mode that made them.
+// The live picker supplies names, prices, visibility and the selection callback.
+function pickerSampleGroups(mode, matches){
+  if(!["gen","i2v","t2v"].includes(mode)) return [];
+  const byId = new Map(matches.map(m=> [m.id,m])); // pickerMatches already applies search and NSFW visibility
+  return MODEL_SAMPLE_SETS.filter(s=> s.mode===mode).map(s=> ({
+    ...s, items:s.items.filter(i=> byId.has(i.id)).map(i=> ({...i, model:byId.get(i.id)}))
+  })).filter(s=> s.items.length);
+}
+function choosePickerModel(id){
+  recordModelRecent(picker.kind, id);
+  picker.onPick(id);
+  closePicker();
+}
+function samplePicture(key, alt=""){
+  const img = document.createElement("img");
+  img.alt = alt;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.onerror = ()=>{
+    if(!alt || img.closest(".msplay")){
+      const row = img.closest(".msrow");
+      if(row) row.replaceWith(row.lastElementChild);
+      else img.remove();
+    }
+    else {
+      const note = document.createElement("span");
+      note.className = "mserror";
+      note.textContent = t("Sample unavailable");
+      (img.closest(".msstill") || img).replaceWith(note);
+    }
+  };
+  img.src = "./media/model-samples/" + key + ".webp";
+  return img;
+}
+function pickerSampleBar(groups){
+  const bar = $("mpicksamples"), items = groups.flatMap(g=>g.items);
+  bar.hidden = !items.length;
+  bar.onclick = null;
+  bar.replaceChildren();
+  if(items.length){
+    bar.toggleAttribute("data-video", groups[0].mode!=="gen");
+    const strip = document.createElement("span"), count = document.createElement("span");
+    strip.className = "msstrip";
+    for(const item of items.slice(0,3)) strip.append(samplePicture(item.key));
+    count.className = "mscount";
+    count.textContent = items.length;
+    bar.append(strip, items.length===1 ? t("View sample") : t("Compare samples"), count);
+    bar.onclick = ()=> openModelSamples(groups);
+  }
+  return new Map(items.map(item=>[item.id,item]));
+}
+function samplePickerRow(button, item, groups){
+  const row = document.createElement("div"), peek = document.createElement("button");
+  row.className = "msrow";
+  peek.type = "button";
+  peek.className = "mspeek";
+  peek.toggleAttribute("data-video", !!item.clip);
+  peek.title = t("View sample") + " · " + pickerModelLabel(item.model);
+  peek.setAttribute("aria-label", peek.title);
+  peek.setAttribute("aria-haspopup", "dialog");
+  peek.append(samplePicture(item.key));
+  peek.onclick = ()=> openModelSamples(groups, item.id);
+  row.append(peek, button);
+  return row;
+}
+function openModelSamples(groups, focusId){
+  const dialog = $("msdialog"), list = $("mscontent"), mode = groups[0].mode;
+  const videos = mode!=="gen", fromFrame = mode==="i2v", loads = new Set();
+  const heading = (title, prompt, hint="")=> {
+    const details = document.createElement("details");
+    details.innerHTML = '<summary>' + esc(t(title)) + (hint ? ' <span>· ' + esc(t(hint)) + '</span>' : '') +
+      '</summary><p lang="en" data-no-i18n>' + esc(prompt) + '</p>';
+    return details;
+  };
+  const still = (img, name)=>{
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "msstill";
+    button.setAttribute("aria-pressed","false");
+    button.setAttribute("aria-label", t("Enlarge preview") + " · " + name);
+    button.append(img);
+    button.onclick = ()=>{
+      const expand = button.getAttribute("aria-pressed")!=="true";
+      button.setAttribute("aria-pressed",String(expand));
+      if(!fromFrame) button.closest(".mstile").toggleAttribute("data-large",expand);
+      button.scrollIntoView({block:"center"});
+    };
+    return button;
+  };
+  const addFrame = (inputs, key, label)=>{
+    const figure = document.createElement("figure"), text = document.createElement("figcaption");
+    text.textContent = t(label);
+    figure.append(still(samplePicture(key, t(label)), t(label)), text);
+    inputs.append(figure);
+  };
+  function tile(group, item){
+    const box = document.createElement("div"), m = item.model, name = pickerModelLabel(m), picked = m.id===picker.current;
+    box.className = "mstile";
+    box.toggleAttribute("data-picked", picked);
+    box.innerHTML = '<div class="msart"></div><div class="msmeta"><strong data-no-i18n></strong><span class="price"></span></div>';
+    const media = box.firstElementChild, meta = box.lastElementChild;
+    const title = meta.querySelector("strong");
+    title.textContent = name;
+    title.title = m.id;
+    if(m.nsfw){
+      const tag = document.createElement("span");
+      tag.className = "tag nsfw";
+      tag.textContent = "NSFW";
+      title.append(" ",tag);
+    }
+    meta.querySelector(".price").textContent = pickerRowPrice(m);
+    if(item.settings){
+      const settings = document.createElement("span");
+      settings.className = "dim";
+      settings.textContent = t("Sample settings") + " · " + item.settings;
+      meta.append(settings);
+    }
+    const poster = samplePicture(item.key, name + (group.title ? " · " + t(group.title) : ""));
+    if(item.clip){
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "msplay";
+      play.setAttribute("aria-label", t("Play video") + " · " + name);
+      play.innerHTML = '<span aria-hidden="true">▶</span>';
+      play.prepend(poster);
+      play.onclick = async()=>{
+        if(play.hasAttribute("aria-busy")) return;
+        play.setAttribute("aria-busy","true");
+        const label = play.querySelector("span");
+        label.textContent = t("Loading…");
+        // A full same-origin response can be cached offline and scrubbed even
+        // on hosts without byte ranges. Only Play requests the clip.
+        const path = "./media/model-samples/" + item.key + ".mp4", ctl = new AbortController();
+        loads.add(ctl);
+        const timer = setTimeout(()=>ctl.abort(),30000);
+        let src;
+        try{ src = location.protocol==="file:" ? path : await loadSampleDataUrl(path, "video", ctl.signal); }
+        catch{
+          play.removeAttribute("aria-busy");
+          label.className = "mserror";
+          label.textContent = t("Try again");
+          play.setAttribute("aria-label", t("Sample unavailable") + " · " + t("Try again") + " · " + name);
+          return;
+        }finally{ clearTimeout(timer); loads.delete(ctl); }
+        if(!dialog.open || !play.isConnected) return;
+        const video = document.createElement("video");
+        video.muted = video.controls = video.playsInline = true;
+        video.loop = !videos;
+        video.setAttribute("aria-label", name);
+        video.onerror = ()=>{
+          if(!video.isConnected) return;
+          const note = document.createElement("span");
+          note.className = "mserror";
+          note.textContent = t("Sample unavailable");
+          video.replaceWith(note);
+        };
+        video.src = src;
+        const moveFocus = document.activeElement===play;
+        play.replaceWith(video);
+        if(moveFocus) video.focus({preventScroll:true});
+        video.play().catch(()=>{}); // native controls remain if play needs another tap
+      };
+      media.append(play);
+    } else media.append(group.items.length>1 ? still(poster, name) : poster);
+    if(fromFrame){
+      const inputs = document.createElement("div");
+      inputs.className = "msinputs";
+      if(group.frame) addFrame(inputs, group.frame, "Source frame");
+      if(group.end) addFrame(inputs, group.end, "End frame");
+      if(group.stillPrompt) inputs.append(heading("Source prompt · frame unavailable", group.stillPrompt));
+      meta.append(inputs, heading("Motion prompt", group.prompt));
+    }
+    const use = document.createElement("button");
+    use.type = "button";
+    use.className = "mschoose";
+    use.textContent = picked ? t("Current model") : t("Use model");
+    use.setAttribute("aria-label", use.textContent + " · " + name);
+    use.disabled = picked;
+    use.onclick = ()=>{
+      // A background catalog refresh may have removed the row while the dialog was open.
+      if(!pickerMatches().some(row=>row.id===m.id)) return dialog.close();
+      choosePickerModel(m.id);
+    };
+    meta.append(use);
+    if(m.id===focusId) target = box;
+    return box;
+  }
+  let target;
+  list.replaceChildren();
+  dialog.style.setProperty("--tiles",groups.reduce((n,g)=>n+g.items.length,0));
+  $("msnote").textContent = t("Saved previews are free. Prices are estimates for new runs.") +
+    (fromFrame && groups.length>1 ? " " + t("Each clip uses a different source image.") : "");
+  if(fromFrame){
+    const grid = document.createElement("div");
+    grid.className = "msgrid video";
+    for(const group of groups) for(const item of group.items) grid.append(tile(group,item));
+    list.append(grid);
+  } else for(const group of groups){
+    const section = document.createElement("section"), grid = document.createElement("div");
+    grid.className = "msgrid" + (videos ? " video" : "");
+    grid.style.setProperty("--tiles", group.items.length);
+    const prompt = heading(group.title, group.prompt, group.items.length>1 ? "Shared prompt" : "Sample prompt");
+    for(const item of group.items) grid.append(tile(group,item));
+    section.append(prompt,grid);
+    list.append(section);
+  }
+  dialog.onkeydown = e=>e.stopPropagation();
+  dialog.onclick = e=>{ if(e.target===dialog) dialog.close(); };
+  $("msclose").onclick = ()=>dialog.close();
+  dialog.onclose = ()=>{
+    if(dialog.open) return;
+    for(const ctl of loads) ctl.abort();
+    for(const v of list.querySelectorAll("video")){
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    }
+    list.replaceChildren();
+    if(picker && document.activeElement===document.body) $("mpicksearch").focus();
+  };
+  dialog.showModal();
+  list.scrollTop = 0;
+  if(target){
+    target.tabIndex = -1;
+    target.setAttribute("aria-label", target.querySelector("strong").textContent);
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"center"});
+  }
+}
 function openPicker(kind, opts){
   // Kick a background revalidate if the in-memory catalog is stale so brand-new
   // NanoGPT models show up without requiring a hard reload. Non-blocking.
@@ -9641,6 +9965,7 @@ function openPicker(kind, opts){
   if(nsfwtog) nsfwtog.checked = nsfwOnly;
   $("mpick").classList.add("open");
   $("mpickback").classList.add("show");
+  pickerSampleBar([]);
   $("mpicksearch").value = "";
   $("mpicklist").innerHTML = `<div class='dim' style='padding:.6rem'>${esc(t("loading the full list…"))}</div>`;
   $("mpicksearch").focus();
@@ -9648,7 +9973,12 @@ function openPicker(kind, opts){
   if((kind==="model3d" || kind==="decision") && catalogs[kind]) renderPicker();
   load.then(()=>{ if(picker && picker.kind===kind) renderPicker(); });
 }
-function closePicker(){ $("mpick").classList.remove("open"); $("mpickback").classList.remove("show"); picker=null; }
+function closePicker(){
+  if($("msdialog").open) $("msdialog").close();
+  $("mpick").classList.remove("open");
+  $("mpickback").classList.remove("show");
+  picker=null;
+}
 // decodeURIComponent + %2F→/ so a pasted wavespeed-ai%2F… id matches the catalog slash-id.
 function normalizePickerQuery(s){
   let t = String(s == null ? "" : s).trim();
@@ -9813,6 +10143,8 @@ function renderPicker(){
   const rows = mainRows.slice(0,400);
   const rendered = new Set([...recentRows, ...suggestedRows, ...rows].map(m=> m.id));
   if(picker.current && !rendered.has(picker.current)){ const cur = shown.find(m=>m.id===picker.current); if(cur) rows.push(cur); }
+  const sampleGroups = pickerSampleGroups(picker.filter, matches);
+  const samples = pickerSampleBar(sampleGroups);
   const rowFor = (m, badge)=>{
     const b = document.createElement("button");
     if(m.id===picker.current) b.classList.add("sel");
@@ -9831,7 +10163,15 @@ function renderPicker(){
                : sug ? `<span class="sug" title="${esc(t(sugTitle))}">${esc(t("suggested"))}</span>` : "";
     const limits = inputLimitText(modelInputLimits(picker.kind,m,undefined,picker.filter));
     b.innerHTML = `<span class="mname">${esc(label)} ${tags}${pill}</span><span class="mlimit" data-no-i18n>${esc(limits)}</span><span class="price">${esc(pickerRowPrice(m))}</span>`;
-    b.onclick = ()=>{ recordModelRecent(picker.kind, m.id); picker.onPick(m.id); closePicker(); };
+    b.onclick = ()=> choosePickerModel(m.id);
+    const item = samples.get(m.id);
+    if(item) return samplePickerRow(b, item, sampleGroups);
+    if(["gen","i2v","t2v"].includes(picker.filter) && (m.id===picker.current || matches.length===1)){
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = t("No sample");
+      b.querySelector(".mname").append(tag);
+    }
     return b;
   };
   const secHead = (key)=>{
@@ -24047,7 +24387,9 @@ $("mpicksearch").addEventListener("keydown", e=>{
     if(top){ picker.onPick(top.id); closePicker(); }            // select the model you're looking at…
     else if(v){ picker.onPick(v); closePicker(); }              // …or, with no match, take a typed id verbatim
   }
-  if(e.key==="Escape") closePicker();
+});
+$("mpick").addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ e.stopPropagation(); closePicker(); }
 });
 $("mpickclose").onclick = closePicker;
 $("mpickback").onclick = closePicker;
