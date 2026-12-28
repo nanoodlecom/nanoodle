@@ -292,6 +292,62 @@ async function transitionFrames(page, type) {
   }
 }
 
+// One Lettering run supplies a start picture, a background and a newly
+// connected destination. The previews must also retire its previous result.
+async function connectedArtwork(page, url) {
+  const mark = {id:"mark", type:"lettering", name:"Studio title", x:0, y:0,
+    fields:{ text:"Maple", backing:"color", backgroundColor:"#e11012", color:"#ffffff" }};
+  const cards = ["inktransition","particles","particlemorph"].map((type,i)=>({
+    id:type, type, x:(i+1)*400, y:0, fields:{ duration:"2", aspect:"1:1" }
+  }));
+  const links = ["image","background"].map((port,i)=>({
+    id:port, from:{node:"mark",port:"image"}, to:{node:cards[i].id,port}
+  }));
+  await page.goto(url("/?product=off&na=0", {v:1,nodes:[mark,...cards],links}));
+  const card = id=>page.locator('.node[data-id="'+id+'"]');
+  for(const [id,label] of [["inktransition","Start image"],["particles","Background"]]){
+    const note = card(id).locator("[data-motion-hint]");
+    await note.waitFor();
+    assert.ok((await note.innerText()).includes(label));
+    assert.match(await note.innerText(),/Run “Studio title”/);
+  }
+  const render = async ()=>{
+    await card("mark").locator('[data-act="run"]').click();
+    await page.locator('.node[data-id="mark"][data-status="done"]').waitFor();
+  };
+  const check = async channel=>{
+    for(const {id} of cards){
+      const target = card(id).locator(id==="particlemorph" ? "[data-morph-end]" : "[data-particle-preview]");
+      await target.waitFor();
+      // Check the actual pixels, so substituting a sample scene cannot pass.
+      const colored = await target.evaluate((canvas,channel)=>{
+        const data = canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+        let count = 0;
+        for(let i=0; i<data.length; i+=4) if(data[i+channel]>145 && data[i+2-channel]<85) count++;
+        return count/(canvas.width*canvas.height);
+      },channel);
+      assert.ok(colored>.15,id+" shows the current picture");
+      assert.ok(await card(id).locator("[data-motion-hint]").isHidden());
+      assert.equal(await card(id).getAttribute("data-status"),"idle","preview doesn't run the film");
+    }
+  };
+  await render();
+  assert.ok(await page.evaluate(()=>connect("mark","image","particlemorph","image2")));
+  await check(0);
+  await card("particlemorph").getByRole("button",{name:"Play preview"}).click();
+  await card("mark").locator('[data-f="backgroundColor"]').evaluate(el=>{
+    el.value="#132be7"; el.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  for(const {id} of cards){
+    await card(id).locator("[data-motion-hint]").filter({hasText:"Run “Studio title” again"}).waitFor();
+    assert.ok(await card(id).locator("[data-play-particles]").isHidden());
+    assert.equal(await card(id).locator("[data-playing]").count(),0);
+  }
+  await render();
+  await check(2);
+  await page.goto("about:blank");
+}
+
 const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined });
 const temp = await mkdtemp(join(tmpdir(), "nanoodle-motion-"));
 async function journey(paid, particles = false, transition) {
@@ -351,6 +407,7 @@ async function journey(paid, particles = false, transition) {
   try {
     const page = await context.newPage(), art = await sheet(page);
     if (transition === "particle-morph") {
+      await connectedArtwork(page,url);
       const plans = ['{"scatter":20}', '{"hold":8}'];
       const alternate = { v:1, nodes:[
         { ...movie, fields:{ ...movie.fields, word:"Luna" } },
@@ -364,6 +421,20 @@ async function journey(paid, particles = false, transition) {
       await page.locator('[data-choicesel]').selectOption(plans[1]);
       await card.locator('[data-f="hold"]').waitFor({state:"hidden"});
       assert.ok(await card.locator('[data-f="scatter"]').isVisible());
+      const verifyEnd = async (action, root)=>{
+        await root.locator("[data-morph-action]").filter({hasText:"Scatter and Gather"}).waitFor();
+        assert.equal(await action.getAttribute("aria-invalid"),"true");
+        assert.deepEqual(await action.evaluate(el=>[...el.options].filter(o=>o.disabled).map(o=>o.value)),["scatter","gather"]);
+      };
+      const editorAction = card.locator('[data-f="mode"]');
+      await editorAction.selectOption("gather");
+      await page.locator('.node[data-id="picture"] [data-upfile]').setInputFiles(art);
+      await verifyEnd(editorAction,card);
+      assert.ok(await card.locator("[data-play-particles]").isHidden());
+      await page.evaluate(()=>removeLink(graph.links.find(l=>l.to.port==="image2").id));
+      assert.equal(await editorAction.inputValue(),"gather","disconnect restores the original action");
+      assert.equal(await editorAction.locator("option:disabled").count(),0);
+      await card.getByRole("button",{name:"Play preview"}).waitFor();
       await page.goto(url("/play", alternate));
       const app = page.frameLocator("#appframe");
       await app.locator("#app-inputs details.opt > summary").click();
@@ -378,7 +449,9 @@ async function journey(paid, particles = false, transition) {
       assert.ok(await row("End word").isHidden());
       await app.locator('#app-inputs input[type="file"]').setInputFiles(art);
       await app.locator('.file-prev img').waitFor();
+      await verifyEnd(action,app);
       await action.selectOption("morph");
+      assert.equal(await action.getAttribute("aria-invalid"),null);
       assert.ok(await row("End word").isHidden(), "a picture overrides the word");
       assert.equal(asked.length,0);
     }
@@ -453,7 +526,6 @@ async function journey(paid, particles = false, transition) {
       const previews = new Set([meadow]);
       const selectScene = async label => {
         await menu.selectOption(label);
-        // The old canvas stays visible while previewParticles loads the scene.
         // Its Play handler is reattached only after the new first frame is drawn.
         await page.waitForFunction(() => typeof document.querySelector("[data-play-particles]")?.onclick === "function",
           null, {timeout:5000});
@@ -489,6 +561,7 @@ async function journey(paid, particles = false, transition) {
         rerenderNode(photo);
       });
       assert.ok(await card.locator("[data-play-particles]").isHidden(), "an unopened link waits for the user");
+      assert.match(await card.locator("[data-motion-hint]").innerText(),/Show the linked picture/);
       await page.evaluate(()=>{
         const photo = byId("photo");
         delete photo.fields.url;

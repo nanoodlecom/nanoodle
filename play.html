@@ -27329,6 +27329,7 @@ window.NoodleApp = (function () {
   "Choose Fill frame or Fit picture.":{es:"Elige «Llenar el encuadre» o «Ajustar imagen».",fr:"Choisissez « Remplir le cadre » ou « Voir l’image entière ».",de:"Wähle „Rahmen füllen“ oder „Ganzes Bild“.",pt:"Escolha “Preencher o quadro” ou “Ajustar imagem”.",ja:"「画面を埋める」か「画像全体を表示」を選んでください。"},
   "Choose Morph, Scatter or Gather.":{es:"Elige «Transformar», «Dispersar» o «Reunir».",fr:"Choisissez « Transformer », « Disperser » ou « Rassembler ».",de:"Wähle „Verwandeln“, „Verstreuen“ oder „Sammeln“.",pt:"Escolha “Transformar”, “Dispersar” ou “Reunir”.",ja:"「変形」「散らす」「集める」のいずれかを選んでください。"},
   "Only Morph uses an end image. Choose Morph or disconnect that picture.":{es:"Solo «Transformar» usa una imagen final. Elige esa opción o desconecta la imagen final.",fr:"Seul le mode « Transformer » utilise une image finale. Choisissez ce mode ou débranchez cette image.",de:"Nur „Verwandeln“ verwendet ein Zielbild. Wähle „Verwandeln“ oder trenne die Verbindung zum Zielbild.",pt:"Só “Transformar” usa uma imagem final. Escolha essa opção ou desconecte a imagem final.",ja:"最後の画像を使えるのは「変形」のみです。「変形」を選ぶか、最後の画像の接続を外してください。"},
+  "Scatter and Gather use only the start image. To use an end image, choose Morph.":{es:"«Dispersar» y «Reunir» solo usan la imagen inicial. Para usar una imagen final, elige «Transformar».",fr:"« Disperser » et « Rassembler » utilisent uniquement l’image de départ. Pour utiliser une image finale, choisissez « Transformer ».",de:"„Verstreuen“ und „Sammeln“ verwenden nur das Startbild. Wähle „Verwandeln“, um ein Zielbild zu verwenden.",pt:"“Dispersar” e “Reunir” usam apenas a imagem inicial. Para usar uma imagem final, escolha “Transformar”.",ja:"「散らす」と「集める」は最初の画像だけを使います。最後の画像を使うには「変形」を選んでください。"},
   "Use one line of up to 64 characters for the end word.":{es:"Escribe la palabra final en una sola línea de hasta 64 caracteres.",fr:"Saisissez le mot final sur une seule ligne de 64 caractères maximum.",de:"Gib das Zielwort in einer Zeile mit höchstens 64 Zeichen ein.",pt:"Digite a palavra final em uma só linha de até 64 caracteres.",ja:"最後の言葉は64文字以内で1行に収めてください。"},
   "Choose Night sky or Solid.":{es:"Elige «Cielo nocturno» o «Color liso».",fr:"Choisissez « Ciel nocturne » ou « Couleur unie ».",de:"Wähle „Nachthimmel“ oder „Einfarbig“.",pt:"Escolha “Céu noturno” ou “Cor sólida”.",ja:"「夜空」か「単色」を選んでください。"},
   "Connect Motion director to Motion plan.":{es:"Conecta Dirección de movimiento a Plan de movimiento.",fr:"Reliez Direction du mouvement à Plan de mouvement.",de:"Verbinde Bewegungsregie mit Bewegungsplan.",pt:"Conecte Direção de movimento a Plano de movimento.",ja:"「モーション演出」を「モーションプラン」に接続してください。"},
@@ -37188,13 +37189,25 @@ const PROMPT_CAPS = {
       if(it.node.type==="particlemorph" || it.node.type==="inktransition"){
         const { links, byId } = STATE.graph, n = it.node;
         const row = document.getElementById("set_"+i).closest(".field");
-        if(n.type==="particlemorph" && (it.field==="mode" || it.field==="word" || it.field==="fit")){
+        if(n.type==="particlemorph" && /^(mode|word|fit)$/.test(it.field)){
           // An optional end picture can appear or disappear after opening the app.
-          // Keep Action available to correct Scatter/Gather if a picture was added.
           const end = links.some(l=> l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
           const morph = (n.fields.mode || "morph")==="morph";
           if(it.field==="fit") return row.hidden = !end || !morph;
-          return row.hidden = it.field==="word" ? end || !morph : end && morph;
+          if(it.field==="word") return row.hidden = end || !morph;
+          const action = document.getElementById("set_"+i), hint = row.querySelector("[data-morph-action]");
+          for(const option of action.options) option.disabled = end && option.value!=="morph";
+          hint.hidden = !end;
+          if(end) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
+          if(end && !morph){
+            // Surface a conflict in an imported app, but respect a later collapse.
+            if(!action.hasAttribute("aria-invalid")){
+              const panel = row.closest("details.opt");
+              if(panel) panel.open = true;
+              action.setAttribute("aria-invalid","true");
+            }
+          }else action.removeAttribute("aria-invalid");
+          return false;
         }
         if(!it.when){
           if(!planned.has(n)) planned.set(n, transitionPlanControls(n, links, byId, wiredFieldValuePlay));
@@ -37689,6 +37702,8 @@ const PROMPT_CAPS = {
     }
     else
       ctrl = '<input id="'+id+'" '+di+' value="'+esc(cur||"")+'" placeholder="'+esc(t(it.label))+'">';
+    if(it.node.type==="particlemorph" && it.field==="mode")
+      ctrl += '<span class="muted" id="'+id+'-action" data-morph-action role="status" hidden>'+esc(t("Scatter and Gather use only the start image. To use an end image, choose Morph."))+'</span>';
     if(ownLabel) return '<div class="field">'+ctrl+'</div>';
     const tag = !grouped && it.em && !(it.node.type==="text" && !it.node.name?.trim()) ? stepSymbol(it.node)+" " : "";
     // it.label is always OUR literal (renamed nodes arrive via labelHtml, [data-no-i18n]-wrapped),
@@ -40301,6 +40316,8 @@ const RUNTIME_WIDGET_CSS =
    would show the sentence as unstyled body text next to a control with no sign it's locked. */
 .field .fhint{ font-size:.75rem; color:var(--dim); margin-top:.3rem; }
 .field input:disabled, .field select:disabled{ opacity:.65; cursor:not-allowed; }
+.field select[aria-invalid="true"]:has(+ [data-morph-action]){ border-color:var(--danger); }
+.field select[aria-invalid="true"] + [data-morph-action]{ color:var(--danger); }
 /* a document's name, size and first lines */
 .docfile{ margin:.2rem 0 .5rem; line-height:1.4; overflow-wrap:anywhere; }
 .docfile span, .docfile p{ color:var(--dim); }

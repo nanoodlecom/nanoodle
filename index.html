@@ -1483,6 +1483,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body:has([data-plan-note]) .two:not(:has(> :not([hidden]))){ display:none }
   .body [data-play-particles]{ align-self:center; max-width:100%; position:relative; border-radius:.45rem; padding:0; border:0; background:none; cursor:pointer }
   .body [data-play-particles][hidden]{ display:none }
+  .body .fhint:is([data-morph-action],[data-motion-hint]){ font-size:.75rem; line-height:1.4; color:var(--muted) }
+  .body .fhint[data-morph-action][data-invalid]{ color:var(--bad) }
   .body [data-particle-preview]{ display:block; max-width:100%; max-height:160px; border-radius:inherit }
   .body [data-play-particles] span{ position:absolute; bottom:.45rem; left:.45rem; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:#080b13db; border:1px solid #ffffff9e }
   .body [data-play-particles] span::before{ content:""; margin-left:3px; border:.38rem solid transparent; border-left:.64rem solid #fff; border-right:none }
@@ -10479,7 +10481,7 @@ function transitionFields(n){
   const morph = n.type==="particlemorph", f = n.fields;
   const controls = morph ? `
     <div class="two">
-      <div><label>Action</label><select data-f="mode">${optsHTML([["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], f.mode||"morph")}</select></div>
+      <div><label>Action</label><select data-f="mode" aria-label="Action">${optsHTML([["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], f.mode||"morph")}</select></div>
       <div><label>Scatter (%)</label><input type="number" data-f="scatter" min="0" max="150" value="${esc(f.scatter??83)}"/></div>
     </div>
     <div data-morph-fit hidden><label>Picture fit</label><select data-f="fit" aria-label="${esc(t("Picture fit"))}">${optsHTML([["auto","Auto-fit both"],["original","Original"]], f.fit||"original")}</select></div>
@@ -10489,8 +10491,12 @@ function transitionFields(n){
       <div><label>Edge detail (%)</label><input type="number" data-f="detail" min="0" max="150" value="${esc(f.detail??74)}"/></div>
     </div>`;
   return `
-    <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
+    <div data-motion-preview>
+      <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
+      <div class="fhint" data-motion-hint role="status" data-no-i18n></div>
+    </div>
     ${controls}
+    ${morph ? `<div class="fhint" id="morph-action-${esc(n.id)}" data-morph-action role="status" hidden>Scatter and Gather use only the start image. To use an end image, choose Morph.</div>` : ""}
     <div class="two">
       <div><label>Playback</label><select data-f="playback">${optsHTML([["loop","There and back"],["once","One way"]], f.playback||"loop")}</select></div>
       <div><label>Hold each end (%)</label><input type="number" data-f="hold" min="0" max="40" value="${esc(f.hold??(morph?10:6))}"/></div>
@@ -10509,14 +10515,19 @@ function transitionFields(n){
     <div class="fhint" data-plan-note hidden>A plan overrides matching settings. Clear it to use the controls.</div>
     <div class="fhint">${morph ? "Run for a butterfly, or connect a cutout. An end image replaces the word in Morph." : "Run for two sample scenes, or connect your pictures. Choose One way for a cut between shots."}</div>`;
 }
-function mountTransition(n){
-  n.el.addEventListener("change", ()=>refreshMotionCard(n));
-  n.el.addEventListener("input", e=>{
-    if(!/^(word|plan)$/.test(e.target.dataset.f)) return;
-    clearTimeout(n.el._previewDelay);
-    n.el._previewDelay = setTimeout(()=>refreshMotionCard(n),180);
+function mountParticlePreview(n){
+  const el = n.el;
+  const refresh = ()=>{
+    clearTimeout(el._previewDelay);
+    if(n.el===el && el.isConnected) refreshMotionCard(n);
+  };
+  el.addEventListener("change", refresh);
+  el.addEventListener("input", e=>{
+    if(!e.target.dataset.f || e.target.tagName==="SELECT") return;
+    clearTimeout(el._previewDelay);
+    el._previewDelay = setTimeout(refresh,180);
   });
-  refreshMotionCard(n);
+  watchMediaPreview(n, n.type==="particles" ? ["background","effect"] : ["image","image2","plan","word"], refresh);
 }
 function particleFields(n){
   const alone = n.type==="particles", f = n.fields;
@@ -10628,43 +10639,69 @@ function refreshMediaPreviews(){
   });
 }
 
+// A generated value must be current, even when its old result is still visible.
+// Use the same advice for image ports and wired animation settings.
+function motionInputHint(n, port, status, source){
+  const label = { image:n.type==="animate2d" ? "cutout or sheet" : "Start image", image2:"End image", background:"Background",
+    plan:"Motion plan", word:"End word", effect:"Particles", layout:"Sprite layout from Draw 2D", clip:"Clip name" }[port];
+  const advice = status==="ambiguous" ? "The active input is chosen at run time."
+    : status==="stale" ? "Run “{name}” again to update the preview."
+    : source?.el?.dataset.status==="run" ? "Waiting for “{name}” to finish."
+    : source?.type==="upload" && inputLink(source,"image") && !openedLink(source) ? "Show the linked picture in “{name}” to preview."
+    : source?.type==="upload" && !source.fields.image && !source.fields.url && !source.fields.texture ? "Choose a picture in “{name}” to preview."
+    : source?.type==="upload" || source?.el?.dataset.status==="done" ? "No local preview is available for “{name}”."
+    : "Run “{name}” to preview.";
+  return t(label) + " · " + t(advice).replace("{name}", ()=>cardName(source));
+}
+function motionPreviewValue(n, port){
+  const value = wiredFieldValue(n, port);
+  if(value==null) return { value, hint:"" };
+  const links = graph.links.filter(l=>l.to.node===n.id && l.to.port===port && !quietWire(l));
+  const source = links.length===1 && byId(links[0].from.node);
+  // An empty required Text input resets the setting, even after an earlier run.
+  if(source?.type==="text" && !graph.links.some(l=>l.to.node===source.id)) return {value:source.fields.text ?? "", hint:""};
+  const generated = source && !["text","choice"].includes(source.type);
+  const status = links.length>1 ? "ambiguous"
+    : value==="<wired "+port+">" || generated && (!source.out || /^(run|error|skip)$/.test(source.el?.dataset.status)) ? "pending"
+    : generated && !resultStands(source) ? "stale" : "";
+  return status ? { value:null, hint:motionInputHint(n, port, status, source) } : { value, hint:"" };
+}
 async function previewParticles(n){
-  const button = n.el.querySelector("[data-play-particles]");
-  if(!button) return;
-  // Reuse the picture already on the input card. A link waiting for the
-  // user's click, a generated image or a branch has no safe preview yet.
-  const hide = ()=>{ button.hidden = true; button.onclick = null; delete button._preview; };
-  const backdrop = n.type==="particles", photos = {};
-  for(const port of backdrop ? ["background"] : ["image","image2"]){
-    const sources = graph.links.filter(l=>l.to.node===n.id && l.to.port===port)
-      .map(l=>byId(l.from.node)).filter(src=>!leftEmpty(src));
-    if(!sources.length) continue;
-    if(sources.length!==1 || sources[0].type!=="upload") return hide();
-    const img = sources[0].el?.querySelector("[data-uprev] img");
-    if(!img) return hide();
-    photos[port] = img;
+  const el = n.el, animate = n.type==="animate2d", backdrop = n.type==="particles";
+  const root = el.querySelector("[data-motion-preview]");
+  if(!root?.querySelector("[data-play-particles]")) return;
+  try{ root._motionTools ??= await loadMotion(); }
+  catch(e){ root.querySelector("[data-motion-hint]").textContent = t(e.message); return; }
+  if(el!==n.el || !root.isConnected) return;
+
+  const inputs = {}, uploads = new Set(), waiting = [];
+  let hasEnd = false, planPending = false;
+  const photos = animate ? ["image","background"] : backdrop ? ["background"] : ["image","image2"];
+  for(const port of photos){
+    const {status, src, source} = previewMediaInput(n, port);
+    if(port==="image2") hasEnd = status!=="empty";
+    if(status==="ready"){
+      inputs[port] = src;
+      if(source?.type==="upload") uploads.add(port);
+    }else if(status!=="empty") waiting.push(motionInputHint(n, port, status, source));
   }
-  const values = {};
-  for(const port of backdrop ? ["effect"] : ["plan","word"]){
-    const value = wiredFieldValue(n, port);
-    if(!backdrop && value==="<wired "+port+">") return hide();
-    if(value!=null) values[port] = value;
+  // Only the inputs used by this action can block its preview.
+  const morph = n.type==="particlemorph", oneImage = morph && /^(scatter|gather)$/.test(n.fields.mode);
+  const settings = animate ? ["plan","layout","clip","effect"] : backdrop ? ["effect"] : ["plan"];
+  if(animate) inputs.drawSheet = usesDrawSheet(n.id, graph.links, byId);
+  if(morph && !oneImage && !hasEnd) settings.push("word");
+  for(const port of settings){
+    const {value, hint} = motionPreviewValue(n, port);
+    if(hint){
+      waiting.push(hint);
+      if(port==="plan") planPending = true;
+    }else if(value!=null) inputs[port] = value;
   }
-  const key = JSON.stringify([n.fields, values, Object.keys(photos)]);
-  if(button._preview?.key===key && Object.keys(photos).every(p=>button._preview.photos[p]===photos[p])) return;
-  const request = button._preview = { key, photos };
-  button.onclick = null;
-  try{
-    const [motion] = await Promise.all([loadMotion(), ...Object.values(photos).map(p=>p.decode())]);
-    if(button._preview!==request || !button.isConnected) return;
-    const clip = backdrop ? motion.particlePreview(n.fields, values.effect, photos.background)
-      : motion.transitionPreview(n, { ...values, ...photos });
-    motion.particlePlayback(button, clip, t);
-    button.hidden = false;
-  }catch{
-    // Ignore a superseded image decode. Preflight explains invalid settings at run time.
-    if(button._preview===request) button.hidden = true;
-  }
+  const invalid = oneImage && hasEnd;
+  const field = name=>el.querySelector('[data-f="'+name+'"]');
+  const picture = (port, src)=>uploads.has(port) ? fullPicture(src) : src;
+  return root._motionTools.showMotionPreview(n, inputs, { root, field, picture, t, planPending, invalid,
+    hint:invalid ? "" : waiting.join("\n") });
 }
 // Keep the user's settings for when a plan or a wired background is removed.
 function refreshMotionCard(n){
@@ -10681,8 +10718,16 @@ function refreshMotionCard(n){
     }
     if(n.type==="particlemorph"){
       const end = graph.links.some(l=>l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
-      n.el.querySelector("[data-morph-fit]").hidden = !end || field("mode").value!=="morph";
-      n.el.querySelector("[data-morph-word]").hidden = !wired("word") && (field("mode").value!=="morph" || end);
+      const action = field("mode"), morph = action.value==="morph", hint = n.el.querySelector("[data-morph-action]");
+      // Retain the saved selection so removing the end image restores the original action.
+      for(const option of action.options) option.disabled = end && option.value!=="morph";
+      hint.hidden = !end;
+      if(end) action.setAttribute("aria-describedby", hint.id); else action.removeAttribute("aria-describedby");
+      hint.toggleAttribute("data-invalid", end && !morph);
+      if(end && !morph) action.setAttribute("aria-invalid","true"); else action.removeAttribute("aria-invalid");
+      n.el.querySelector("[data-morph-word]").hidden = !wired("word") && (!morph || end);
+      const fit = n.el.querySelector("[data-morph-fit]");
+      if(fit) fit.hidden = !end || !morph;
       n.el.querySelector("[data-mat]").hidden = field("backdrop").value!=="solid";
     }
     return previewParticles(n);
@@ -11990,17 +12035,17 @@ const NODE_TYPES = {
     kw:"particles background backdrop loop fireflies glow stars star trails space silk current flowing lights aurora lake northern lights cherry blossoms petals spiral galaxy neon rain city weather screensaver ambient local mp4",
     inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}], preview:"video",
     body:(n)=>`
-      <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
+      <div data-motion-preview>
+        <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
+        <div class="fhint" data-motion-hint role="status" data-no-i18n></div>
+      </div>
       ${particleFields(n)}
       <div class="two">
         <div><label>Shape</label><select data-f="aspect">${optsHTML([["16:9","16:9"],["9:16","9:16"],["1:1","1:1"]], n.fields.aspect||"16:9")}</select></div>
         <div><label>Length (s)</label><input data-f="duration" type="number" min="1" max="30" step="0.5" value="${esc(n.fields.duration??5)}"/></div>
       </div>
       <div class="fhint">Run for a free loop. Connect a picture to keep your own scenery. Change the seed for a new pattern.</div>`,
-    mount(n){
-      n.el.addEventListener("change", ()=>previewParticles(n));
-      previewParticles(n);
-    },
+    mount(n){ mountParticlePreview(n); },
     run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
   },
 
@@ -12011,7 +12056,7 @@ const NODE_TYPES = {
     inputs:[{name:"image",type:"image",label:"Start image"},{name:"image2",type:"image",label:"End image"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
     body:n=>transitionFields(n),
-    mount(n){ mountTransition(n); },
+    mount(n){ mountParticlePreview(n); },
     run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
   },
 
@@ -12021,7 +12066,7 @@ const NODE_TYPES = {
     inputs:[{name:"image",type:"image",label:"Start image"},{name:"image2",type:"image",label:"End image"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
     body:n=>transitionFields(n),
-    mount(n){ mountTransition(n); },
+    mount(n){ mountParticlePreview(n); },
     run:(n, inp, ctx)=> runMotionNode(n, inp, ctx)
   },
 
