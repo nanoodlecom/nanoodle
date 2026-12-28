@@ -968,6 +968,25 @@ async function showClipPreview(n, box, sources, wired, valueOf, kit){
     box.textContent = t(blend ? "Transition preview unavailable." : "Placement preview unavailable.");
   }
 }
+// A workflow from a CLI may also wire the numeric and menu controls. Keep
+// them separate from the three inline sockets (effect, plan and word).
+function transitionWireControls(n, links){
+  if(n.type!=="transitionimage" && n.type!=="transitionvideo") return [];
+  const ports = new Set(links.filter(l=>l.to.node===n.id).map(l=>l.to.port));
+  return WIRE_INPUT_FIELDS[n.type].split(" ").filter(k=>ports.has(k) && !/^(effect|word|plan)$/.test(k));
+}
+function transitionPreviewControls(n, links, find, wired, end){
+  const read = name=>wired(n,name) ?? n.fields[name];
+  const ink = read("effect")==="inktransition", morph = (read("mode") || "morph")==="morph";
+  const planned = transitionPlanControls(n, links, find, wired);
+  return transitionWireControls(n, links).filter(key=>{
+    if(planned.has(key)) return false;
+    if(key==="color") return ink || read("backdrop")==="solid";
+    if(key==="morphFit") return !ink && end && morph;
+    if(/^(fit|direction|detail)$/.test(key)) return ink;
+    return !ink || !/^(mode|scatter|backdrop)$/.test(key);
+  });
+}
 function transitionDefaults(effect){
   return effect==="inktransition" ? {hold:"6",seed:"42",color:"#0a1320"} : {hold:"10",seed:"1",color:"#101522"};
 }

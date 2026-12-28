@@ -73,6 +73,29 @@ export async function imagePicker(page, url) {
   await choose.selectOption("inktransition");
   assert.equal(await row("Ink direction").locator("select").inputValue(),"down");
   console.log("✓ Legacy image cards, undo, settings, both wires and the name survive switching effects");
+
+  // A saved value hidden under a wire must not replace the actual input
+  // during preview, even if it is no longer a valid option.
+  const wired = { v:1, nodes:[
+    { id:"src", type:"text", name:"Crop", x:0, y:0, fields:{text:"contain"} },
+    { id:"film", type:"inktransition", x:440, y:0, fields:{fit:"stretch"} }
+  ], links:[{ id:"crop", from:{node:"src",port:"text"}, to:{node:"film",port:"fit"} }] };
+  await page.goto(url("/?product=off&na=0",wired));
+  const socket = card.locator('[data-transition-wire="fit"]');
+  await socket.locator(".port.filled").waitFor();
+  assert.match(await socket.innerText(),/Crop.*contain/);
+  assert.ok(await field("fit").isHidden());
+  await card.locator("[data-play-particles]").waitFor();
+  await field("effect").selectOption("particlemorph");
+  assert.ok(await socket.isVisible());
+  await field("effect").selectOption("inktransition");
+  await page.evaluate(()=>removeLink("crop"));
+  await field("fit").waitFor();
+  assert.ok(await socket.isHidden());
+  await page.goto(url("/play",wired));
+  await app.locator("#app-inputs details.opt > summary").click();
+  await app.locator('[data-motion-preview="film"] [data-play-particles]').waitFor();
+  console.log("✓ A wired crop controls both previews and stays reachable across effect changes");
 }
 
 // These two clips are also used for Overlay video. The region sampled
@@ -182,6 +205,8 @@ export async function videoPicker(context, url, folder, goOffline) {
   await page.goto(url("/?product=off&na=0",wired));
   const card = page.locator('.node[data-id="film"]');
   for(const [i,file] of clips.entries()) await page.locator('.node[data-id="u'+i+'"] [data-upfile]').setInputFiles(file);
+  await card.locator('[data-transition-wire="duration"] .port.filled').waitFor();
+  assert.ok(await card.locator('[data-f="duration"]').isHidden());
   await preview(card,"wipeleft");
   await page.evaluate(()=>runGroup(["film"]));
   await checkVideo(card.locator(".result video").first(),"wipeleft");

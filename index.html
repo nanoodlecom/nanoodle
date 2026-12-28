@@ -1347,6 +1347,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .fieldport{ position:absolute; left:-1.1rem; top:0; z-index:3 }
   /* a setting has a socket while a text wire is dragged or connected, and a small ring that lists what can fill it */
   .body .setrow{ position:relative }
+  .body .transition-driven{ display:none }
   .body .setrow > .setport{ position:absolute; left:-1.1rem; top:.05rem; z-index:3 }
   .body .setrow > .setport::after{ right:0 }
   .body .setport.offer{ width:10px; height:10px; left:-1rem; top:.15rem; opacity:.9 }
@@ -8039,6 +8040,25 @@ async function showClipPreview(n, box, sources, wired, valueOf, kit){
     box.textContent = t(blend ? "Transition preview unavailable." : "Placement preview unavailable.");
   }
 }
+// A workflow from a CLI may also wire the numeric and menu controls. Keep
+// them separate from the three inline sockets (effect, plan and word).
+function transitionWireControls(n, links){
+  if(n.type!=="transitionimage" && n.type!=="transitionvideo") return [];
+  const ports = new Set(links.filter(l=>l.to.node===n.id).map(l=>l.to.port));
+  return WIRE_INPUT_FIELDS[n.type].split(" ").filter(k=>ports.has(k) && !/^(effect|word|plan)$/.test(k));
+}
+function transitionPreviewControls(n, links, find, wired, end){
+  const read = name=>wired(n,name) ?? n.fields[name];
+  const ink = read("effect")==="inktransition", morph = (read("mode") || "morph")==="morph";
+  const planned = transitionPlanControls(n, links, find, wired);
+  return transitionWireControls(n, links).filter(key=>{
+    if(planned.has(key)) return false;
+    if(key==="color") return ink || read("backdrop")==="solid";
+    if(key==="morphFit") return !ink && end && morph;
+    if(/^(fit|direction|detail)$/.test(key)) return ink;
+    return !ink || !/^(mode|scatter|backdrop)$/.test(key);
+  });
+}
 function transitionDefaults(effect){
   return effect==="inktransition" ? {hold:"6",seed:"42",color:"#0a1320"} : {hold:"10",seed:"1",color:"#101522"};
 }
@@ -11581,7 +11601,7 @@ function refreshMediaPreviews(){
 // Use the same advice for image ports and wired animation settings.
 function motionInputHint(n, port, status, source){
   const label = { image:n.type==="animate2d" ? "cutout or sheet" : "Start image", image2:"End image", background:"Background",
-    plan:"Motion plan", word:"End word", effect:n.type==="transitionimage"?"Effect":"Particles", layout:"Sprite layout from Draw 2D", clip:"Clip name" }[port];
+    plan:"Motion plan", word:"End word", effect:n.type==="transitionimage"?"Effect":"Particles", layout:"Sprite layout from Draw 2D", clip:"Clip name" }[port] || n.el.querySelector('[data-f="'+port+'"]')?.parentElement.querySelector("label")?.textContent || port;
   const advice = status==="ambiguous" ? "The active input is chosen at run time."
     : status==="stale" ? "Run “{name}” again to update the preview."
     : source?.el?.dataset.status==="run" ? "Waiting for “{name}” to finish."
@@ -11628,9 +11648,10 @@ async function previewParticles(n){
   if(effect?.hint) waiting.push(effect.hint);
   else if(effect?.value!=null) inputs.effect = effect.value;
   const morph = !!effect && (inputs.effect ?? n.fields.effect)!=="inktransition";
-  const oneImage = morph && /^(scatter|gather)$/.test(n.fields.mode);
+  const oneImage = morph && /^(scatter|gather)$/.test(wiredFieldValue(n,"mode") ?? n.fields.mode);
   const settings = animate ? ["plan","layout","clip","effect"] : backdrop ? ["effect"] : ["plan"];
   if(animate) inputs.drawSheet = usesDrawSheet(n.id, graph.links, byId);
+  if(effect) settings.push(...transitionPreviewControls(n, graph.links, byId, wiredFieldValue, hasEnd));
   if(morph && !oneImage && !hasEnd) settings.push("word");
   for(const port of settings){
     const {value, hint} = motionPreviewValue(n, port);
@@ -11655,7 +11676,7 @@ function refreshMotionCard(n){
     const selected = wiredFieldValue(n,"effect") ?? n.fields.effect;
     const ink = selected==="inktransition", dynamic = selected==="<wired effect>";
     const end = graph.links.some(l=>l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
-    const action = field("mode").value, word = !ink && action==="morph" && !end;
+    const action = (wiredFieldValue(n,"mode") ?? field("mode").value) || "morph", word = !ink && action==="morph" && !end;
     const planned = transitionPlanControls(n, graph.links, byId, wiredFieldValue);
     n.el.querySelectorAll("[data-ink]").forEach(row=>row.hidden = !ink && !dynamic);
     n.el.querySelectorAll("[data-morph]").forEach(row=>row.hidden = ink);
@@ -11667,7 +11688,7 @@ function refreshMotionCard(n){
     if(paired && action!=="morph") selector.setAttribute("aria-invalid","true"); else selector.removeAttribute("aria-invalid");
     n.el.querySelector("[data-morph-fit]").hidden = ink || !end || action!=="morph";
     n.el.querySelector("[data-morph-word]").hidden = !wired("word") && !word;
-    n.el.querySelector("[data-mat]").hidden = !ink && !dynamic && field("backdrop").value!=="solid";
+    n.el.querySelector("[data-mat]").hidden = !ink && !dynamic && (wiredFieldValue(n,"backdrop") ?? field("backdrop").value)!=="solid";
     n.el.querySelector("[data-plan-note]").hidden = !wired("plan") && !field("plan").value.trim();
     if(wired("plan")) n.el.querySelector("[data-transition-more]").open = true;
     field("plan").placeholder = ink ? '{"direction":"center"}' : '{"scatter":45}';
@@ -14599,6 +14620,45 @@ function settingRows(n, fields = effectiveModelFields(n)){
     if(def && !def.locked && !rows.some(r=> r.port===port)) rows.push({ port, def, row:el.parentElement });
   }
   return rows;
+}
+// Show controls wired by an imported workflow even if the current effect
+// hides the row. The socket stays on the card when the user switches effects.
+function showTransitionWires(n){
+  if(!n.el) return;
+  const ports = transitionWireControls(n,graph.links);
+  const field = key=>n.el.querySelector('[data-f="'+key+'"]');
+  const rows = new Map([...n.el.querySelectorAll("[data-transition-wire]")].map(row=>[row.dataset.transitionWire,row]));
+  let changed = false;
+  for(const [key,row] of rows) if(!ports.includes(key)){
+    field(key)?.parentElement.classList.remove("transition-driven");
+    row.remove();
+    changed = true;
+  }
+  for(const key of ports){
+    const control = field(key);
+    if(!control) continue;
+    const sources = graph.links.filter(l=>l.to.node===n.id && l.to.port===key).map(l=>byId(l.from.node));
+    const row = rows.get(key) || document.createElement("div");
+    if(!rows.has(key)){
+      row.className = "setrow wiredset";
+      row.dataset.transitionWire = key;
+      const label = document.createElement("label"), chip = document.createElement("span");
+      const name = control.parentElement.querySelector("label").textContent;
+      label.textContent = key==="morphFit" ? name+" · "+t("Particle morph") : key==="fit" ? name+" · "+t("Ink transition") : name;
+      chip.className = "wire-chip";
+      row.append(label,chip);
+      settingSocket(n,key,row);
+      n.el.querySelector("[data-transition]").insertAdjacentElement("afterend",row);
+      changed = true;
+    }
+    const value = wiredFieldValue(n,key), chip = row.querySelector(".wire-chip");
+    control.parentElement.classList.toggle("transition-driven", value!=null);
+    row.querySelector(".setport").classList.add("filled");
+    chip.hidden = false;
+    const text = value==null || value==="<wired "+key+">" ? "" : String(value).slice(0,64);
+    chip.textContent = "⚡ "+sources.map(cardName).join(" / ")+(text ? " · "+text : "");
+  }
+  if(changed) requestAnimationFrame(redraw);
 }
 function settingSocket(n, port, row){
   const socket = document.createElement("i");
@@ -17990,6 +18050,7 @@ function refreshPortFills(){
   }
   if(typeof dressRunIf==="function") for(const n of graph.nodes) if(n.el?.querySelector(".ifrow.on") || graph.links.some(l=> l.to.node===n.id && l.to.port==="runIf")) dressRunIf(n);
   if(typeof dressSettings==="function") for(const n of graph.nodes) if(wiresSetting(n) || n.el?.querySelector(".setport")) dressSettings(n);
+  if(typeof showTransitionWires==="function") for(const n of graph.nodes) if(n.type==="transitionimage" || n.type==="transitionvideo") showTransitionWires(n);
   // Only unconnected ports can offer the keyboard shortcut for adding a step.
   if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
