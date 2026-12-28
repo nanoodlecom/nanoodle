@@ -166,10 +166,14 @@
       </ul>
 
       <h2 id="node-types">Node types</h2>
-      <p><strong>Local</strong> steps process your inputs on your device. A sample file
+      <p>In the editor, <strong>local</strong> steps process your inputs on your device. A sample file
       or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
+      <p>On <a href="/guide/run-headless#hosted-mcp">hosted MCP</a> 0.15.0 or later,
+      the server runs supported media processors at no extra charge. For example, connect
+      Motion director’s <code>text</code> to Animate 2D’s <code>plan</code> to get a video
+      from the same graph. Only the plan edit uses a paid model in this pair.</p>
       <p><a href="#transitions">Transition image</a> and <a href="#video-transitions">Transition video</a> run in the editor, apps
       and current JavaScript, Python and Rust executors. The executors also support Animate 2D, Particle backdrop and Motion director.
       See <a href="/guide/run-headless#patchling">how to run Game, Draw 2D and Build 3D</a> and which steps need a local browser.</p>
@@ -291,7 +295,7 @@
       <p>In <a href="/examples/motion/ink-transition.noodle-graph.json" download>Ink transition</a>, leave either input empty
       to use a sample scene. Connect photos to <code>image</code> and <code>image2</code> for a painted reveal between shots.
       Set <code>fit</code> to <code>cover</code> to fill the frame or <code>contain</code> to keep the whole picture.
-      Both effects make a silent MP4 on your device in a browser with H.264 encoding.</p>
+      In the editor, both effects make a silent MP4 on your device in a browser with H.264 encoding.</p>
       <p>Set <code>playback</code> to <code>once</code> to finish on the second picture or <code>loop</code> to return.
       The <code>hold</code> at each end takes 0–40 percent of each pass. The defaults are eight seconds for the whole movie
       and a return loop. A JSON <code>plan</code> overrides individual settings. Try <code>{"scatter":50,"hold":15}</code>
@@ -302,7 +306,7 @@
       <p>For a change in words, set <strong>Motion director</strong>’s <code>target</code> to <code>particlemorph</code>
       or <code>inktransition</code> to match the selected effect. Connect <code>text</code> to <code>plan</code>.
       The default target is <code>animate2d</code>. Each edit uses one chat request for the direction and starting plan.
-      Patchling applies the edit locally. Connect the pictures directly to the animation step.</p>
+      Patchling applies the edit where the graph runs. Connect the pictures directly to the animation step.</p>
 
       <h2 id="video-transitions">Blend two video clips</h2>
       <p>Connect the first clip to <code>video</code> on <strong>Transition video</strong> and the next to
