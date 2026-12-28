@@ -1507,17 +1507,6 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   /* Keep the pair's footprint while the animation plays over it. */
   .body [data-play-particles][data-pair][data-playing] :is([data-morph-end],small){ visibility:hidden }
   .body [data-play-particles][data-pair][data-playing] [data-particle-preview]{ position:absolute; inset:0; margin:auto; max-height:100% }
-  [data-resize-preview]{ text-align:center; font-size:.78rem; line-height:1.45; color:var(--dim); overflow-wrap:anywhere }
-  [data-resize-preview] strong{ color:var(--ink); font-weight:600 }
-  [data-crop-stage]{ position:relative; overflow:hidden; margin:0 auto .35rem; border-radius:.25rem; user-select:none;
-    background:repeating-conic-gradient(#363941 0 25%,#434752 0 50%) 0/12px 12px }
-  [data-crop-stage] img{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; object-fit:fill }
-  [data-crop-stage][data-movable]{ cursor:grab; touch-action:none; -webkit-touch-callout:none }
-  [data-crop-stage][data-movable]:active{ cursor:grabbing }
-  [data-crop-window]{ position:absolute; pointer-events:none; box-shadow:0 0 0 100vmax #06091292, inset 0 0 0 2px white, inset 0 0 0 3px #0007 }
-  [data-crop-stage][data-movable]:is(:hover,:active) [data-crop-window]{ background:
-    linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,
-    linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }
   .body .two.crop-focus:not(:has(> :not([hidden]))){ display:none }
   /* Fit to view measures the card before its local module arrives. Keep room for the tiles and preview. */
   .node:has([data-qr-preview]){ width:340px }
@@ -8668,6 +8657,76 @@ function imageSettingCost(id, opts){
   }
   return all;
 }
+// Geometry for the 📐 Resize/crop node. Given a source w×h and a target box (tw,th; 0 = blank),
+// return the destination canvas size + draw rect, or null when no target was set.
+//   fit   — scale down to fit inside the box, keep aspect, NEVER upscale, no crop
+//   fill  — cover the box (scale to the larger ratio) then crop at the chosen position
+//   exact — stretch to the box exactly
+// A blank side derives from the source aspect (in fit, from whichever side was given).
+function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
+  if(!(tw>0) && !(th>0)) return null;
+  if(mode==="fit"){
+    let scale;
+    if(tw>0 && th>0) scale = Math.min(tw/sw, th/sh);
+    else if(tw>0)    scale = tw/sw;
+    else             scale = th/sh;
+    if(scale>1) scale = 1;                                   // never upscale
+    const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
+    return { cw:w, ch:h, dx:0, dy:0, dw:w, dh:h };
+  }
+  const bw = tw>0 ? tw : Math.max(1, Math.round(th * sw/sh));   // blank side ← source aspect
+  const bh = th>0 ? th : Math.max(1, Math.round(tw * sh/sw));
+  if(mode==="exact") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };
+  const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
+  const dw = sw*scale, dh = sh*scale;
+  // Percent of the available travel. Legacy graphs and blank fields stay centered.
+  const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+  return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
+}
+// Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),
+// else re-encodes JPEG 0.92. Resolves to a data URL. Free, on-device, no upload.
+function resizeCropImage(dataUrl, mode, tw, th, focusX, focusY){
+  return new Promise((res, rej)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th, focusX, focusY);
+        if(!p){ rej(new Error("set a width or height to resize to")); return; }
+        const c = document.createElement("canvas"); c.width=p.cw; c.height=p.ch;
+        const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+        cx.drawImage(img, p.dx, p.dy, p.dw, p.dh);
+        const png = /^data:image\/png/i.test(dataUrl) || canvasHasAlpha(cx, p.cw, p.ch);
+        res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
+      }catch(e){ rej(e); }
+    };
+    const linked = /^https?:/i.test(dataUrl);
+    if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
+    img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
+    img.src = dataUrl;
+  });
+}
+
+// Use the same crop frame and handles in the editor and standalone apps.
+function ensureResizePreviewStyle(){
+  if(document.getElementById("resize-preview-style")) return;
+  const style = document.createElement("style");
+  style.id = "resize-preview-style";
+  style.textContent = [
+    "[data-resize-preview]{ text-align:center; font-size:.78rem; line-height:1.45; color:var(--dim); overflow-wrap:anywhere }",
+    "[data-resize-preview] strong{ color:var(--ink); font-weight:600 }",
+    "[data-crop-stage]{ position:relative; overflow:hidden; margin:0 auto .35rem; border-radius:.25rem; user-select:none;",
+    "  background:repeating-conic-gradient(#363941 0 25%,#434752 0 50%) 0/12px 12px }",
+    "[data-crop-stage] img{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; object-fit:fill }",
+    "[data-crop-stage][data-movable]{ cursor:grab; touch-action:none; -webkit-touch-callout:none }",
+    "[data-crop-stage][data-movable]:active{ cursor:grabbing }",
+    "[data-crop-window]{ position:absolute; pointer-events:none; box-shadow:0 0 0 100vmax #06091292, inset 0 0 0 2px white, inset 0 0 0 3px #0007 }",
+    "[data-crop-stage][data-movable]:is(:hover,:active) [data-crop-window]{ background:",
+    "  linear-gradient(to right, transparent calc(100% - 1px), #ffffff66 0) 0/33.333% 100%,",
+    "  linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff66 0) 0/100% 33.333% }"
+  ].join("\n");
+  document.head.append(style);
+}
+
 // Resize / crop. The editable frame covers the part of the source that the
 // renderer actually keeps. Both the editor and the standalone app use this.
 function resizeTargetSize(fields){
@@ -8675,6 +8734,7 @@ function resizeTargetSize(fields){
   return [px(fields.width), px(fields.height)];
 }
 function resizePreview(box, n, controls, { media, settings, beforeEdit, onVisibility }){
+  ensureResizePreviewStyle();
   box.innerHTML = '<div data-crop-stage hidden><i data-crop-window hidden></i></div>'
     + '<div role="status"><span></span><strong data-resize-size></strong></div><div data-crop-hint></div>';
   const stage = box.firstChild, frame = stage.firstChild, size = box.querySelector("strong");
@@ -8682,7 +8742,7 @@ function resizePreview(box, n, controls, { media, settings, beforeEdit, onVisibi
   let last, image, axis, drag;
   // Uploads can have a larger copy on this device. Use the one Run will see,
   // and never replace a newer picture when an older one finishes decoding.
-  async function load(src, upload){
+  async function loadResizeImage(src, upload){
     const img = image = new Image();
     img.alt = ""; img.draggable = false;
     try{
@@ -8703,7 +8763,7 @@ function resizePreview(box, n, controls, { media, settings, beforeEdit, onVisibi
     if(src!==last){
       image = null; last = src;
       stage.replaceChildren(frame);
-      if(src) load(src, upload);
+      if(src) loadResizeImage(src, upload);
     }
     const fields = { ...n.fields }, { known, waiting } = settings(n);
     const bad = fillWiredSettings("resize", fields, known, { base:()=>[], known:true }).bad;
@@ -14690,55 +14750,6 @@ function mountResize(n){
   watchMediaPreview(n, ["image","width","height"], refresh);
 }
 
-// Geometry for the 📐 Resize/crop node. Given a source w×h and a target box (tw,th; 0 = blank),
-// return the destination canvas size + draw rect, or null when no target was set.
-//   fit   — scale down to fit inside the box, keep aspect, NEVER upscale, no crop
-//   fill  — cover the box (scale to the larger ratio) then crop at the chosen position
-//   exact — stretch to the box exactly
-// A blank side derives from the source aspect (in fit, from whichever side was given).
-// Pure math (no DOM) so index.html + play.html stay identical — keep it backtick-free for RUNTIME_JS.
-function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
-  if(!(tw>0) && !(th>0)) return null;
-  if(mode==="fit"){
-    let scale;
-    if(tw>0 && th>0) scale = Math.min(tw/sw, th/sh);
-    else if(tw>0)    scale = tw/sw;
-    else             scale = th/sh;
-    if(scale>1) scale = 1;                                   // never upscale
-    const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
-    return { cw:w, ch:h, dx:0, dy:0, dw:w, dh:h };
-  }
-  const bw = tw>0 ? tw : Math.max(1, Math.round(th * sw/sh));   // blank side ← source aspect
-  const bh = th>0 ? th : Math.max(1, Math.round(tw * sh/sw));
-  if(mode==="exact") return { cw:bw, ch:bh, dx:0, dy:0, dw:bw, dh:bh };
-  const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
-  const dw = sw*scale, dh = sh*scale;
-  // Percent of the available travel. Legacy graphs and blank fields stay centered.
-  const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
-  return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
-}
-// Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),
-// else re-encodes JPEG 0.92. Resolves to a data URL. Free, on-device, no upload.
-function resizeCropImage(dataUrl, mode, tw, th, focusX, focusY){
-  return new Promise((res, rej)=>{
-    const img = new Image();
-    img.onload = ()=>{
-      try{
-        const p = resizePlan(img.naturalWidth, img.naturalHeight, mode, tw, th, focusX, focusY);
-        if(!p){ rej(new Error("set a width or height to resize to")); return; }
-        const c = document.createElement("canvas"); c.width=p.cw; c.height=p.ch;
-        const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
-        cx.drawImage(img, p.dx, p.dy, p.dw, p.dh);
-        const png = /^data:image\/png/i.test(dataUrl) || canvasHasAlpha(cx, p.cw, p.ch);
-        res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
-      }catch(e){ rej(e); }
-    };
-    const linked = /^https?:/i.test(dataUrl);
-    if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
-    img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
-    img.src = dataUrl;
-  });
-}
 /* ======================================================================
    PICTURES INSIDE THE SEND LIMIT
    Pictures ride in the request as base64 text, and a request over MEDIA_INLINE_MAX is refused. So

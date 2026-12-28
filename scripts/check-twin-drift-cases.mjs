@@ -34,10 +34,11 @@ const dependencyEdit = (file, suffix) => ({ file, from: DEPENDENCIES, to: DEPEND
 const CASES = [
   { name: "clean tree", why: "the unmodified committed surfaces must be silent", expect: { exit: 0 } },
   {
-    name: "extract row 1 — resize and crop geometry",
-    why: "remove both resize functions and both scaled-image/alpha helpers, wherever they live",
-    idx: [fn("resizePlan"), fn("resizeCropImage"), fn("scaledDataURL"), fn("canvasHasAlpha")],
-    play: [fn("resizePlan"), fn("resizeCropImage"), fn("scaledDataUrl"), fn("canvasHasAlpha")],
+    // resizePlan and resizeCropImage now have one source in lib/resize-preview.js.
+    name: "extract row 1 — remaining scale and alpha helpers",
+    why: "remove the hand-maintained scaled-image and alpha helpers on both surfaces",
+    idx: [fn("scaledDataURL"), fn("canvasHasAlpha")],
+    play: [fn("scaledDataUrl"), fn("canvasHasAlpha")],
     expect: { exit: 0 },
   },
   {
