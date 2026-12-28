@@ -3502,6 +3502,8 @@ function verDesc(a, b){                     // segment-wise numeric compare: 2.6
 function catalogEntry(kind, raw){
   const m = CATALOG[kind].norm(raw), p = raw.supported_parameters || {};
   if(kind==="chat" || kind==="decision") m.contextTokens = raw.context_length;
+  if(kind==="model3d" && !m.views && raw.capabilities?.max_images && m.modalities?.includes("image"))
+    m.imageLimit = { count:raw.capabilities.max_images };
   if(kind==="image" || kind==="video"){
     const rule = p.prompt_length || {};
     if(rule.status==="not_applicable") m.textLimit = { none:true };
@@ -3510,9 +3512,12 @@ function catalogEntry(kind, raw){
         trim:rule.trim_whitespace, modes:rule.max_prompt_characters_by_mode, note:rule.notes };
     if(kind==="image"){
       // maxIn has a fallback of one for the ports. A fallback isn't a published limit.
-      const image = p.input_image_constraints || {}, provider = image.provider || {};
+      const image = p.input_image_constraints || {};
+      // Every reference must pass both the NanoGPT route and the model's own limits.
+      const bound = key=> [image.route?.[key], image.provider?.[key]].filter(n=>Number.isSafeInteger(n) && n>0)
+        .reduce((a,b)=>a ? Math.min(a,b) : b, undefined);
       if(p.max_input_images || image.max_items) m.imageLimit = { count:p.max_input_images || image.max_items,
-        width:provider.max_width, height:provider.max_height, bytes:provider.max_bytes, pixels:provider.max_total_pixels };
+        width:bound("max_width"), height:bound("max_height"), bytes:bound("max_bytes"), pixels:bound("max_total_pixels") };
     }
   }
   return m;
@@ -9274,21 +9279,36 @@ function modelInputLimits(kind, m, mode){
   const p = m.params || {}, di = m.decisionInput || {}, img = m.imageLimit || {};
   const limits = { kind, images:pos(img.count) || pos(di.image_limits?.maxImages) };
   if(kind==="chat" || kind==="decision"){
-    limits.context = pos(m.contextTokens);
+    // Some decision models put the per-question or text-only allowance in context_length too.
+    limits.textTokens = pos(di.max_text_tokens);
+    limits.questionTokens = pos(di.context_limits?.per_question_context);
+    const context = pos(m.contextTokens);
+    limits.context = pos(di.context_limits?.per_request_context) ||
+      (context===limits.textTokens || context===limits.questionTokens ? null : context);
     limits.bodyBytes = pos(di.max_body_bytes);
+    limits.questionBytes = pos(di.max_question_text_bytes);
+    limits.choices = pos(di.max_choice_options);
+    const side = pos(di.image_limits?.maxDimension);
+    limits.image = { width:side, height:side, pixels:pos(di.image_limits?.maxPixels) };
     return limits;
   }
   const listMax = (...keys)=> keys.map(k=>pos(p[k]?.max_items ?? p[k]?.maxItems)).find(Boolean);
   let rule = m.textLimit || {};
   if(kind==="model3d"){
-    limits.images = listMax("images","image_urls","view_images","multiview_image_urls");
-    rule = { min:p.prompt?.minLength, max:p.prompt?.maxLength, unit:"unicode_code_points",
+    // Named sides are additional views. The primary front image travels separately.
+    const several = listMax("images","image_urls","view_images","multiview_image_urls");
+    if(several) limits.images = m.views?.named ? Math.min(pos(m.views.max) || several+1,several+1) : several;
+    else limits.singleImage = limits.images>1 && !m.views;
+    rule = { min:p.prompt?.minLength, max:p.prompt?.maxLength, unit:"unicode_code_points", trim:true,
       none:Array.isArray(m.modalities) && m.modalities.length>0 && !m.modalities.includes("text") };
   }
   if(kind==="video"){
     limits.images = listMax("reference_images","reference_image_urls","images");
     limits.videos = listMax("reference_videos","videos");
     limits.tracks = listMax("reference_audios","reference_audio_urls","audios");
+    limits.keyframes = listMax("keyframes");
+    // Optional motion directions can have an explicit field bound even when the general prompt limit is absent.
+    if(!pos(rule.max) && p.prompt?.type==="string") rule = { ...rule, max:p.prompt.maxLength ?? p.prompt.max, trim:true };
     // Only Avatar checks audioMax on its input. Other video descriptions can be about the output.
     if(m.avatar || m.musicVideo || m.twoVoices || m.talk) limits.seconds = pos(m.audioMax);
   }
@@ -9337,7 +9357,7 @@ function inputLimitSize(text, rule){
 }
 function inputLimitRank(kind, m){
   const l = modelInputLimits(kind, m);
-  if(kind==="chat" || kind==="decision") return l.context || 0;
+  if(kind==="chat" || kind==="decision") return l.textTokens || l.questionTokens || l.context || 0;
   if(kind==="audio" && l.file) return l.seconds || 0;
   if(l.bytes && l.prompt?.unit==="bytes") return 0;   // bytes are not comparable to characters
   return l.modes ? Math.max(...l.modes.map(([,max])=>max)) : l.prompt?.max || 0;
@@ -9347,7 +9367,10 @@ function inputLimitText(l){
   const range = r=> (r.min && r.min>1 ? fmt(r.min)+"–" : "≤ ") + fmt(r.max);
   const add = (value, label)=>{ if(value) parts.push(label.replace("{n}",fmt(value))); };
   if(l.kind==="chat" || l.kind==="decision"){
-    parts.push(l.context ? t("Context {n} tokens total").replace("{n}",fmt(l.context)) : t("Context size unknown"));
+    add(l.context,t("Context {n} tokens total"));
+    add(l.textTokens,t("Text ≤ {n} tokens"));
+    add(l.questionTokens,t("Context ≤ {n} tokens per question"));
+    if(!parts.length) parts.push(t("Context size unknown"));
   }else if(l.none) parts.push(t("No text prompt"));
   else if(!l.file){
     const rule = l.prompt;
@@ -9361,9 +9384,10 @@ function inputLimitText(l){
     if(l.lyrics) parts.push((l.lyrics.optional ? t("Lyrics {n} chars if used") : t("Lyrics {n} chars")).replace("{n}",range(l.lyrics)));
   }
   add(l.bytes,t("Text ≤ {n} bytes"));
-  add(l.images,t("Images ≤ {n}"));
+  add(l.images,l.singleImage ? t("Model takes up to {n} images, editor takes one") : t("Images ≤ {n}"));
   add(l.videos,t("Clips ≤ {n}"));
   add(l.tracks,t("Audio tracks ≤ {n}"));
+  add(l.keyframes,t("Keyframes ≤ {n}"));
   add(l.seconds,t("Audio ≤ {n} s"));
   add(l.fileMB,t("File ≤ {n} MB"));
   add(l.bodyMB,t("Request ≤ {n} MB"));
@@ -9397,6 +9421,8 @@ function showInputLimits(n, shots){
   el.hidden = !summary;
   const details = [], image = limits?.image;
   if(limits?.bodyBytes) details.push(t("Request ≤ {n} bytes").replace("{n}",limits.bodyBytes.toLocaleString(LANG)));
+  if(limits?.questionBytes) details.push(t("Question ≤ {n} bytes").replace("{n}",limits.questionBytes.toLocaleString(LANG)));
+  if(limits?.choices) details.push(t("Choices ≤ {n}").replace("{n}",limits.choices.toLocaleString(LANG)));
   if(limits?.modes) details.push(limits.modes.map(([name,size])=> name+" "+size.toLocaleString(LANG)).join(" · "));
   if(limits?.note) details.push(limits.note);
   if(limits?.fit && limits.fit!==limits.prompt.max) details.push(t("The editor trims to {n} characters.").replace("{n}",limits.fit.toLocaleString(LANG)));
