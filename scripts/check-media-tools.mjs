@@ -19,6 +19,21 @@ const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}\n   
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.html"), player = read("play.html");
 
+// Header and first two parameter sets from a Firefox export. Video → frames
+// needs a valid decoder configuration even when the player can work without it.
+{
+  const description = vm.runInNewContext(source.replace(/^export /gm, "") + "\nencoderDescription");
+  const bytes = text => Uint8Array.from(Buffer.from(text, "hex"));
+  const sps = "6742c034d9005005ba10000003001001e84800f1832480", pps = "68cb8cb2";
+  const picture = bytes("00000017" + sps + "00000004" + pps + "000000026580");
+  const repeated = bytes("0142c0340301001867" + sps + "01000568" + pps);
+  const expected = bytes("0142c034ffe10017" + sps + "010004" + pps);
+  same([...description(repeated, picture)], [...expected], "both parameter sets match the first picture");
+  ok(description(expected, picture) === expected, "keep a correct encoder record untouched");
+  for (const input of [picture.slice(0, 31), picture.with(9, 1), picture.with(34, 0), picture.slice(27)])
+    ok(description(repeated, input) === repeated, "leave unconfirmed or incomplete parameter sets alone");
+}
+
 // ---- where pictures go ----------------------------------------------------------------
 const plan = (sizes, fields) => { const p = tools.compositePlan(sizes.map(([w, h]) => ({ w, h })), fields); return [p.width, p.height, ...p.places.map((r) => [r.x, r.y, r.w, r.h].join())]; };
 const two = [[400, 200], [100, 100]];
@@ -84,7 +99,7 @@ ok(!/^(import|export)\b/m.test(packed) && !packed.includes("import.meta"), "an a
 same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => source.indexOf("function " + a + "(") - source.indexOf("function " + b + "(")), "with every function the steps call");
 { // an app is a sandboxed page or a file, so it can't fetch the tools later: every step that may cut a long sound brings them
   const packs = new Function("return " + player.match(/const MEDIA_TOOL_STEPS = ([^;]+);/)[1])();
-  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
+  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound", "particlemorph", "inktransition"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
   ok(!packs.test("image") && !packs.test("text"), "and other apps stay small");
 }
 { // what an app lets people change

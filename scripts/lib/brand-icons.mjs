@@ -16,6 +16,8 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   compare: { label: 'Compare', kind: 'text', path: 'M6 3L18 9L6 15M6 20H18' },
   split: { label: 'Split text', kind: 'text', path: 'M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22' },
   particles: { label: 'Particle backdrop', kind: 'video', path: 'M10 5Q11 12 18 13Q11 14 10 21Q9 14 2 13Q9 12 10 5ZM18 2V8M15 5H21M19 17V21M17 19H21' },
+  particlemorph: { label: 'Particle morph', kind: 'video', path: 'M2 9H7V15H2ZM4 5H4.2M10 7H10.2M11 12H11.2M7 19H7.2M12 17H12.2M18 6L22 12L18 18L14 12Z' },
+  inktransition: { label: 'Ink transition', kind: 'video', path: 'M8 3C6 7 2 11 2 14C2 22 14 22 14 14C14 11 10 7 8 3ZM6 14Q6 16 8 16M15 10H22M19 7L22 10L19 13' },
   animate2d: { label: 'Animate 2D', kind: 'video', path: 'M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15' },
   motiondirector: { label: 'Motion director', kind: 'text', path: 'M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z' },
   draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },

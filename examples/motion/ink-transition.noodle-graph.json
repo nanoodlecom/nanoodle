@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "nodes": [
+    {"id":"note","type":"comment","name":"Start here","x":45,"y":45,"w":365,"fields":{"text":"Ink transition\n\nLeave both pictures empty and press Run. Watch the ink spread from Cherry blossoms to Aurora lake and back.\n\nReplace either picture or try two of your own."}},
+    {"id":"start","type":"upload","name":"First picture","x":45,"y":335,"w":335,"fields":{"optional":true}},
+    {"id":"end","type":"upload","name":"Second picture","x":455,"y":550,"w":335,"fields":{"optional":true}},
+    {"id":"film","type":"inktransition","name":"Ink transition","x":885,"y":45,"w":365,"fields":{"duration":"8","aspect":"16:9","playback":"loop","detail":"74","seed":"42","direction":"right","fit":"cover","hold":"6"}}
+  ],
+  "links": [
+    {"id":"from","from":{"node":"start","port":"image"},"to":{"node":"film","port":"image"}},
+    {"id":"to","from":{"node":"end","port":"image"},"to":{"node":"film","port":"image2"}}
+  ]
+}

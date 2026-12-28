@@ -382,6 +382,30 @@ async function playFrames(video, { start, end, signal }, add, busy) {
   if (failure) throw failure;
 }
 
+// A Firefox encoder writes two copies of the NAL header in each parameter
+// set in avcC, even though its first encoded picture has the right bytes.
+// The movie can play in a video element but fail in Video → frames. Only
+// replace this exact record when the picture confirms both sets in full.
+function encoderDescription(record, sample) {
+  if (record[0] !== 1 || record[4] !== 3 || record[5] !== 1 || !sample) return record;
+  const data = new DataView(sample.buffer, sample.byteOffset, sample.byteLength);
+  const matches = (p, q, header) => {
+    if (p + 2 > record.length) return 0;
+    const size = record[p] * 256 + record[p + 1] - 1;
+    if (size < 2 || q + 4 + size > sample.length || data.getUint32(q) !== size ||
+        record[p + 2] !== header || sample[q + 4] !== header) return 0;
+    for (let i = 0; i < size; i++) if (record[p + 3 + i] !== sample[q + 4 + i]) return 0;
+    return size;
+  };
+  const sps = matches(6, 0, 0x67);
+  if (sps < 4 || record[9 + sps] !== 1) return record;
+  const pps = matches(10 + sps, 4 + sps, 0x68);
+  if (!pps || 13 + sps + pps !== record.length) return record;
+  return new Uint8Array([1, sample[5], sample[6], sample[7], 0xff, 0xe1,
+    sps >> 8, sps & 255, ...sample.subarray(4, 4 + sps), 1,
+    pps >> 8, pps & 255, ...sample.subarray(8 + sps, 8 + sps + pps)]);
+}
+
 async function encodePictures(feed, plan, turn, { start, end, signal }, { box, fullbox, u16, u32 }) {
   const { width, height } = plan, canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext("2d", { alpha: false });
   const chunks = [], times = [], scale = 90000; let description, failure, ends = 0;
@@ -411,13 +435,14 @@ async function encodePictures(feed, plan, turn, { start, end, signal }, { box, f
   } finally { if (encoder.state !== "closed") encoder.close(); }
   if (failure) throw failure;
   if (!times.length || chunks.length !== times.length || !description) throw new Error("Couldn’t read this video.");
+  if (chunks[0].sync) description = encoderDescription(description, chunks[0].bytes);
   const ticks = [...times, Math.max(ends, times.at(-1) + .001)].map((t) => Math.round(t * scale)), entry = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16),
     u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), u16(0xffff), box("avcC", description));
   return { kind: "video", width, height, timescale: scale, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), chunks, durs: chunks.map((_, i) => ticks[i + 1] - ticks[i]) };
 }
 const encoding = ({ width, height, fps, bitrate }) => ({ codec: "avc1.42E034", width, height, framerate: fps, bitrate, avc: { format: "avc" }, latencyMode: "quality" });
 
-// Animate 2D and Particle backdrop draw frames directly into the same encoder and muxer as Overlay video.
+// Local animations draw frames directly into the same encoder and muxer as Overlay video.
 // Probe this before starting a paid step that would feed the renderer.
 export async function animationReady(size) {
   if (typeof OffscreenCanvas === "undefined" || typeof VideoFrame === "undefined" || !globalThis.VideoEncoder?.isConfigSupported ||

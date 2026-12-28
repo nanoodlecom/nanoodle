@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import * as site from "../vendor/patchling/index.js";
 import { particleScenes } from "../vendor/motion/particles.mjs";
-import { readPlan } from "../vendor/motion/plan.mjs";
+import { readPlan, directorPlan } from "../vendor/motion/plan.mjs";
 import { directMotion } from "../vendor/motion/director.mjs";
 
 let requests = 0;
@@ -113,5 +113,22 @@ for (const patchling of [site, packed]) {
   await reject(block(custom.replace("65,80", "100,80")), /2 to 16/);
   await reject(block(tilt.replace("-45", "-361")), /tilt/);
   await reject(block(orbit.replace('"orbit",', '"orbit",\n+  "code": "run()",')), /Use a motion plan/);
+  for (const [target, key, from, to] of [["particlemorph","scatter",83,33], ["inktransition","detail",74,120]]) {
+    const base = directorPlan(target,{ hold:5, seed:253, playback:"once" });
+    const replace = value=>headers + '@@ -2 +2 @@\n-  "' + key + '": ' + from + ',\n+  "' + key + '": ' + value + ',';
+    let count = 0;
+    const plan = await directMotion({ ...settings, target, plan:base, chat:async messages=>{
+      count++;
+      assert.match(messages[0].content, new RegExp(key));
+      assert.ok(messages[1].content.endsWith(JSON.stringify(base,null,2)));
+      return block(replace(to));
+    } });
+    assert.equal(count,1);
+    assert.deepEqual(JSON.parse(plan),{...base,[key]:to});
+    await reject(replace(151), /150 percent/, {target});
+    await reject(replace(to).replace('@@ -2 +2 @@','@@ -2 +2,2 @@')+'\n+  "hold": 9,', /repeated a setting/, {target});
+    await reject("", /Use scatter|Use detail/, {target,plan:{path:"orbit"}}, 0);
+  }
+  await reject("", /Choose Animate 2D/, {target:"bad"}, 0);
 }
 console.log("✓ Motion director applies validated single-chat edits in the site and saved app without network access.");

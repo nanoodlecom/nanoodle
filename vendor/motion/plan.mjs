@@ -39,6 +39,45 @@ export function readPlan(value) {
   return plan;
 }
 
+// A transition plan controls the movement only. Art and text stay on their
+// own wires. A partial JSON plan replaces just the corresponding controls.
+const transitionDefaults = {
+  particlemorph: { scatter: 83, duration: 8, playback: "loop", hold: 10, seed: 1 },
+  inktransition: { detail: 74, direction: "right", duration: 8, playback: "loop", hold: 6, seed: 42 }
+};
+
+export function readTransitionPlan(type, value, fields = {}) {
+  if (!Object.hasOwn(transitionDefaults, type)) throw new Error("Choose Animate 2D, Particle morph or Ink transition.");
+  const base = transitionDefaults[type];
+  const raw = typeof value === "string" ? value.trim() : value;
+  const input = raw == null || raw === "" ? {} : typeof raw === "string" ? json(raw, "The motion plan") : raw;
+  if (!record(input) || Object.keys(input).some(k => !Object.hasOwn(base, k)))
+    throw new Error(type === "particlemorph" ? "Use scatter, duration, playback, hold or seed for Particle morph."
+      : "Use detail, direction, duration, playback, hold or seed for Ink transition.");
+  const plan = { ...base };
+  for (const [key, fallback] of Object.entries(base)) {
+    // Numeric HTML fields arrive as strings. JSON plans must use real numbers.
+    const v = fields[key];
+    if (Object.hasOwn(input, key)) plan[key] = input[key];
+    else if (v != null && v !== "") plan[key] = typeof fallback === "number" && typeof v === "string" && v.trim() ? Number(v) : v;
+  }
+  if (!inRange(plan.duration, 1, 30)) throw new Error("Set the animation length from 1 to 30 seconds.");
+  if (!["loop", "once"].includes(plan.playback)) throw new Error("Choose one way or a return loop.");
+  if (!inRange(plan.hold, 0, 40)) throw new Error("Set the hold at each end from 0 to 40 percent.");
+  if (!Number.isInteger(plan.seed) || !inRange(plan.seed, 0, 9999)) throw new Error("Set the pattern seed to a whole number from 0 to 9999.");
+  if (type === "particlemorph") {
+    if (!inRange(plan.scatter, 0, 150)) throw new Error("Set scatter from 0 to 150 percent.");
+  } else {
+    if (!inRange(plan.detail, 0, 150)) throw new Error("Set edge detail from 0 to 150 percent.");
+    if (!["right", "left", "up", "down", "center"].includes(plan.direction)) throw new Error("Choose an ink direction or spread from the center.");
+  }
+  return plan;
+}
+
+export function directorPlan(target = "animate2d", value) {
+  return target === "animate2d" ? readPlan(value) : readTransitionPlan(target, value);
+}
+
 // Percentages keep the choreography intact across aspect ratios. The last frame of a loop
 // is at (N - 1) / N. Sampling phase 1 here would double the first frame at the join.
 export function poseAt(plan, phase) {
