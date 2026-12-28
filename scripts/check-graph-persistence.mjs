@@ -127,6 +127,7 @@ const bundle = [
   extractFn(SRC, "malformedNodeRecordError"),
   extractFn(SRC, "graphPayloadOk"),
   "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
+  extractFn(SRC, "legacyTransitionFields"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "unsupportedNodeMessage"),
   extractFn(SRC, "runAll"),
@@ -229,6 +230,16 @@ const norm = (g) => JSON.stringify({ nodes: pickNodes(g), links: g.links, view: 
 // 2) LEGACY MIGRATIONS
 // ===========================================================================
 {
+  for (const [type,fit,key] of [["particlemorph","auto","morphFit"],["inktransition","contain","fit"]]) {
+    const older = { nodes:[{ id:"n1", type, name:"Reveal", x:0, y:0, fields:{ fit, hold:0 } }], links:[] };
+    P.applyGraphData(older);
+    const next = P.serializeGraph();
+    const film = next.nodes[0];
+    ok(film.type==="transitionimage" && film.fields.effect===type && film.name==="Reveal", type+" keeps its effect and name");
+    ok(film.fields[key]===fit && film.fields.hold===0 && older.nodes[0].fields.fit===fit, type+" keeps its framing and explicit zero without changing the original");
+    P.applyGraphData(next);
+    ok(norm(P.serializeGraph())===norm(next), type+" is only migrated once");
+  }
   const futureNode = {
     id: "n5", type: "constructor", x: 0, y: 0,
     fields: { image: "https://fixture.invalid/future-image", custom: { mode: "opaque" } },

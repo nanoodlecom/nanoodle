@@ -1,5 +1,5 @@
-/* data-hash=ad598aa390d380b4 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-a0d5cee0060b (147 modules) */
+/* data-hash=e951d85aadf72a0e */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-ec648b9d8686 (152 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -168,7 +168,7 @@ const CHECKED_LATER = {
     audio: ["trim", "mixaudio", "tts", "vlettering", "lipsync", "game", "transcribe", "remix", "vedit"],
     refaudio: ["tvideo", "ivideo", "vedit"], presenter_audio: ["tvideo", "vedit"], guest_audio: ["tvideo", "vedit"],
   },
-  vupload: { video: ["trimvideo", "overlayvideo", "extractaudio", "vframes", "vlettering"], top: ["overlayvideo"], vid: ["game"] },
+  vupload: { video: ["trimvideo", "transitionvideo", "overlayvideo", "extractaudio", "vframes", "vlettering"], top: ["overlayvideo"], vid: ["game"] },
   mupload: { mesh: ["game", "build3d"] },
 };
 
@@ -569,7 +569,7 @@ class Workflow {
     // the other fields for a film, which may stand behind steps that cost money. The other steps named here are free, and
     // what they cannot do is certain. So is a blank text for every step.
     const bringsEarly = (n) => {
-      const wires = fieldWires(n), looksAhead = ["vlettering", ...MOTION_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
+      const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
       const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port) || broughtTo(port, wires, textOf)?.trim() === "");
       const brought = forNode(n.id, () => broughtFields(n, early, textOf, fields.get(n.id), defaults));
       return Object.hasOwn(brought, "frames") ? withWiredFrames(n, brought, outbound.get(n.id)) : brought; // a "0" beside a wire from frame5 is 5
@@ -633,7 +633,7 @@ class Workflow {
       const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: (port) => linkAt(n.id, port),
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
         spoken: spokenBy(n), taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
-        sources: (port) => sourcesOf(inbound.get(n.id), port, (id) => byId.get(id)) };
+        sources: (port) => sourcesOf(inbound.get(n.id), port, (id) => byId.get(id), (id) => settled.get(id).node.fields, isCertain) };
       try {
         if (NODE_TYPES[n.type].network && !opensAll) {
           for (const port of ports.keys()) if (!TEXT_PORT.test(port)) checkWrittenLink(writtenTo(port, wires), steps);
@@ -2643,6 +2643,7 @@ const NODE_TYPES = {
   lettering: { title: "Lettering",     inputs: ["material", "background"], outputs: [{ name: "image", type: "image" }], local: true },
   particles: { title: "Particle backdrop", inputs: ["background"], outputs: [{ name: "video", type: "video" }], local: true },
   animate2d: { title: "Animate 2D",    inputs: ["image", "background"], outputs: [{ name: "video", type: "video" }], local: true },
+  transitionimage: { title: "Transition image", inputs: ["image", "image2"], outputs: [{ name: "video", type: "video" }], local: true },
   motiondirector: { title: "Motion director", inputs: [], outputs: [{ name: "text", type: "text" }], network: true },
   vlettering: { title: "Video lettering", inputs: ["video", "background", "audio", "material"], outputs: [{ name: "video", type: "video" }], local: true },
   soundtrack: { title: "Soundtrack",   inputs: ["video", "audio"], outputs: [{ name: "video", type: "video" }], local: true },
@@ -2654,6 +2655,7 @@ const NODE_TYPES = {
   trim:    { title: "Trim audio",      inputs: ["audio"], outputs: [{ name: "audio", type: "audio" }], local: true },
   mixaudio: { title: "Mix audio",      inputs: [], outputs: [{ name: "audio", type: "audio" }], local: true }, // audio, audio2, … (SOUND_PORT_RE)
   trimvideo: { title: "Trim video",    inputs: ["video"], outputs: [{ name: "video", type: "video" }], local: true },
+  transitionvideo: { title: "Transition video", inputs: ["video", "video2"], outputs: [{ name: "video", type: "video" }], local: true },
   overlayvideo: { title: "Overlay video", inputs: ["video", "top"], outputs: [{ name: "video", type: "video" }], local: true },
   extractaudio: { title: "Extract audio", inputs: ["video"], outputs: [{ name: "audio", type: "audio" }], local: true },
   transcribe: { title: "Transcribe",   inputs: ["audio"], outputs: [{ name: "text", type: "text" }], network: true },
@@ -2724,8 +2726,18 @@ function isSourcePort(source, port) {
     (type?.framesOut && FRAME_PORT_RE.test(port) && Number(port.slice(5)) <= MAX_FRAMES);
 }
 
-/** The outputs that are wired to a port, as { node, port, type }: the step, its output and the type of the step. */
-const sourcesOf = (links, port, stepOf) => links.filter(({ to }) => to.port === port).map(({ from }) => ({ ...from, type: stepOf(from.node).type }));
+/** Outputs wired to this port. A director's effective target is known even before a run, but its branch might not run. */
+function sourcesOf(links, port, stepOf, fieldsOf, isCertain = () => true) {
+  return links.filter(({ to }) => to.port === port).map(({ from }) => {
+    const step = stepOf(from.node);
+    const source = { ...from, type: step.type };
+    if (step.type === "motiondirector") {
+      if (isCertain(step)) source.target = fieldsOf(from.node).target;
+      else source.conditional = true;
+    }
+    return source;
+  });
+}
 
 function isTargetPort(target, port) {
   if (target.type === "compare" && port === "op") return false; // a text that names none of the ways would count as "at least"
@@ -2746,8 +2758,9 @@ function wireIssue({ from, to }, byId) {
   if (!source.unknown && !isSourcePort(source, from.port)) {
     return { code: "invalid-source-port", message: `Node "${src}" has no output port "${from.port || "(missing)"}". Reconnect its wire to node "${dst}".` };
   }
-  // Both decide how the run is planned, before any wire has delivered.
-  if (!target.unknown && (to.port === "onError" || (to.port === "branch" && target.type === "decide"))) {
+  // Planning needs these settings before any wire has delivered.
+  if (!target.unknown && (to.port === "onError" || (to.port === "branch" && target.type === "decide") ||
+    (to.port === "target" && target.type === "motiondirector"))) {
     return { code: "unsupported-target-port", message: `${wire} uses unsupported target port "${to.port}" — it has to be fixed in the graph and cannot come from a wire` };
   }
   if (!target.unknown && !isTargetPort(target, to.port)) {
@@ -2853,11 +2866,22 @@ function materialize(data) {
     const id = String(raw.id);
     if (seenIds.has(id)) throw new NanoodleError(`duplicate node id "${id}" — every node must have a unique id`, { code: "invalid-graph" });
     seenIds.add(id);
-    const type = raw.type === "audio" ? "tts" : raw.type === "decide-branch" ? "decide" : raw.type;
+    const oldEffect = raw.type === "particlemorph" || raw.type === "inktransition";
+    const type = oldEffect ? "transitionimage" : raw.type === "audio" ? "tts" : raw.type === "decide-branch" ? "decide" : raw.type;
     // A numeric name is a name someone typed. Nothing else but text is one.
     const name = Number.isFinite(raw.name) ? String(raw.name) : typeof raw.name === "string" ? raw.name : undefined;
     const n = { id, type, name, fields: { ...(raw.fields || {}) } };
     if (raw.type === "decide-branch") n.fields.branch = true;
+    if (oldEffect) {
+      n.fields.effect = raw.type;
+      // Both old nodes called their independent picture fitting control "fit".
+      if (raw.type === "particlemorph" && n.fields.fit != null) {
+        n.fields.morphFit ??= n.fields.fit;
+        delete n.fields.fit;
+      }
+      // Keep the implicit output key of a graph that predates the menu.
+      if (!nodeName(n)) n.name = raw.type === "inktransition" ? "Ink transition" : "Particle morph";
+    }
     if (type === "decide" && modelId(n) !== String(n.fields.model ?? "").trim()) n.fields.model = modelId(n); // it was retired
     if (!Object.hasOwn(NODE_TYPES, type)) {
       n.unknown = true;
@@ -2953,7 +2977,7 @@ const { linkKind } = __req("link-only.mjs");
 const { avatarNeedsPortrait, checkRequirements, decideLimits, deliveredLists, deliveredPorts, meshSource, soundTooLong } = __req("requirements.mjs");
 const { chosenOption, jsNumber, wholeNumber } = __req("values.mjs");
 const { checkInlineClip, clipType, isDataUrl, MEDIA_INLINE_MAX, requestTooLarge, soundFormat } = __req("media.mjs");
-const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, INLINE_IMAGE_BUDGET, compositeImages, depthShiftVideo, mixSounds, overlayVideo, trimVideo, videoStills } = __req("local-media.mjs");
+const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, INLINE_IMAGE_BUDGET, compositeImages, depthShiftVideo, mixSounds, overlayVideo, transitionVideo, trimVideo, videoStills } = __req("local-media.mjs");
 const { modelImage, pictureSize } = __req("image-fit.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
 const { submitRefused, withinLimit } = __req("http.mjs");
@@ -3496,6 +3520,7 @@ const STEPS = {
 
   particles: motionFilm,
   animate2d: motionFilm,
+  transitionimage: motionFilm,
 
   async qr(n, inp, ctx) {
     const { text, look, codeTexture, codeColor, backTexture, backColor, place, seed } = n.fields, { image, material, background } = inp;
@@ -3555,6 +3580,10 @@ const STEPS = {
     return { video: await trimVideo(inp.video, { start, length, size }, { ...mediaOpts(ctx), onProgress: ctx && ctx.progress }) };
   },
 
+  async transitionvideo(n, inp, ctx) {
+    return { video: await transitionVideo(inp.video, inp.video2, n.fields, { ...mediaOpts(ctx), onProgress: ctx?.progress }) };
+  },
+
   async overlayvideo(n, inp, ctx) {
     return { video: await overlayVideo(inp.video, inp.top, n.fields, { ...mediaOpts(ctx), onProgress: ctx && ctx.progress }) };
   },
@@ -3596,8 +3625,8 @@ const STEPS = {
   build3d: (n, inp, ctx) => runMaker("build3d", n, inp, ctx),
 
   async motiondirector(n, inp, ctx) {
-    const { prompt, plan } = n.fields;
-    return { text: await runDirector({ prompt: inp.prompt ?? prompt, plan: inp.plan ?? plan, model: mdl(n) }, { chat: ctx.chat, patchling: loadPatchling(ctx), signal: ctx.signal }) };
+    const { prompt, plan, target } = n.fields;
+    return { text: await runDirector({ target, prompt: inp.prompt ?? prompt, plan: inp.plan ?? plan, model: mdl(n) }, { chat: ctx.chat, patchling: loadPatchling(ctx), signal: ctx.signal }) };
   },
 
   async vision(n, inp, ctx) {
@@ -4394,7 +4423,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { displayName, EDIT_IMG_RE, lockedNode, nodeName, optionalNode, outputPorts, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
 const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
-const { INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
+const { INK_DEFAULTS, INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
 const { savedFields } = __req("texture-recipe.mjs");
 const { shotsForPrompt, videoEntry } = __req("video-reference.mjs");
 const { MEDIA_INPUT_KINDS, choiceOptions, fieldValue, scalarText, wholeNumber } = __req("values.mjs");
@@ -4728,18 +4757,28 @@ function deriveOutputs(graph) {
 function deriveSettings(graph) {
   const out = [];
   const wires = wireIndex(graph);
+  // A second picture takes the place of the end word. An optional upload may be left empty.
+  const fixedEnds = new Set();
+  for (const source of graph.nodes) {
+    if (source.type === "upload" && optionalNode(source)) continue;
+    for (const { to } of wires.outgoing(source.id).links) if (to.port === "image2") fixedEnds.add(to.node);
+  }
   for (const n of graph.nodes) {
     if (n.unknown) continue;
     let specs = SETTING_SPECS[n.type];
     if (!specs) continue;
     if (n.type === "vedit") specs = [...specs, ...keyframePorts(wires.ports(n.id)).map(keyframeSetting)];
     if (n.type === "mixaudio") specs = [...specs, ...soundPorts(wires.ports(n.id)).flatMap(mixSettings)];
-    const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS : {};
+    const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS
+      : n.type === "transitionimage" && n.fields.effect === "inktransition" ? INK_DEFAULTS : {};
     for (const s of specs) {
       if (wires.fed(n.id, s.f)) continue; // wired knob is decided upstream
+      if (n.type === "transitionimage" && s.f === "word" && fixedEnds.has(n.id)) continue;
+      if (n.type === "transitionimage" && s.f === "morphFit" && !wires.fed(n.id, "image2")) continue;
       const isSet = (field) => String(n.fields[field] ?? "") !== "";
       if ((s.onlySet && !isSet(s.f)) || s.unlessSet?.every((field) => isSet(field) || wires.fed(n.id, field))) continue;
       const cur = n.fields[s.f];
+      const hasValue = n.type === "motiondirector" && s.f === "target" ? cur !== undefined : cur != null && String(cur) !== "";
       const fallback = s.kind === "number" && preset[s.f] != null ? String(preset[s.f]) : preset[s.f] ?? s.def;
       // vframes frames is shape-affecting — never offer a floor below the highest wired frameK
       const min = (n.type === "vframes" && s.f === "frames")
@@ -4747,7 +4786,7 @@ function deriveSettings(graph) {
         : s.min;
       out.push({
         key: `${n.id}.${s.f}`, nodeId: n.id, field: s.f, kind: s.kind, label: s.label,
-        def: cur != null && String(cur) !== "" ? cur : fallback,
+        def: hasValue ? cur : fallback,
         ...(s.options ? { options: [...s.options] } : {}),
         ...(s.open ? { open: true } : {}),
         ...(min != null ? { min } : {}),
@@ -5194,6 +5233,7 @@ __def("local-media.mjs", function (__x, __req) {
 { const __m = __req("image-fit.mjs"); __x.fitImageInline = __m.fitImageInline; __x.INLINE_IMAGE_BUDGET = __m.INLINE_IMAGE_BUDGET; }
 { const __m = __req("audio-ops.mjs"); __x.encodeWavMono = __m.encodeWavMono; __x.extractAudioToWav = __m.extractAudioToWav; __x.soundFor = __m.soundFor; __x.trimAudioToWav = __m.trimAudioToWav; }
 { const __m = __req("audio-mix.mjs"); __x.mixSounds = __m.mixSounds; }
+{ const __m = __req("video-transition.mjs"); __x.transitionVideo = __m.transitionVideo; }
 { const __m = __req("video-overlay.mjs"); __x.overlayPlan = __m.overlayPlan; __x.overlayVideo = __m.overlayVideo; }
 { const __m = __req("video-trim.mjs"); __x.trimPlan = __m.trimPlan; __x.trimVideo = __m.trimVideo; }
 { const __m = __req("video-ops.mjs"); __x.concatVideos = __m.concatVideos; __x.depthShiftFrame = __m.depthShiftFrame; __x.depthShiftVideo = __m.depthShiftVideo; __x.extractVideoFrames = __m.extractVideoFrames; __x.muxSoundtrack = __m.muxSoundtrack; __x.videoStills = __m.videoStills; }
@@ -7534,7 +7574,7 @@ class GraphRun {
       // How good a cut sound must be for the steps that take it.
       sound: soundFor(this.outbound.get(n.id).filter((link) => !isRunIf(link)).map((link) => this.byId.get(link.to.node)?.type)),
       textWired: this.outbound.get(n.id).some((link) => link.from.port === "text"),
-      sources: (port) => sourcesOf(supplied.map(({ link }) => link), port, (id) => this.byId.get(id)),
+      sources: (port) => sourcesOf(supplied.map(({ link }) => link), port, (id) => this.byId.get(id), (id) => this.fields.get(id)),
       meshReaders: meshReaders(this.outbound.get(n.id), (id) => this.byId.get(id)),
       heldMeshes: (port) => wiredMeshes(this.inbound.get(n.id).filter(({ to }) => to.port === port), (id) => this.byId.get(id), (id) => (this.inbound.get(id).length ? null : this.fields.get(id))),
       // The inputs whose sound was cut here. A request gets a smaller copy of it.
@@ -7668,6 +7708,7 @@ const NEEDS = {
   mixaudio: () => ["ffmpeg"],
   vframes: () => ["ffmpeg", "ffprobe"],
   trimvideo: () => ["ffmpeg", "ffprobe", H264],
+  transitionvideo: () => ["ffmpeg", "ffprobe", H264],
   overlayvideo: () => ["ffmpeg", "ffprobe", H264],
   depthshift: () => ["ffmpeg", H264],
   // Without it there is still the video.
@@ -7679,6 +7720,7 @@ const NEEDS = {
   vlettering: (f, { ports }) => [CHROMIUM, "ffmpeg", H264, ...(ports.get("video") ? ["ffprobe"] : [])],
   particles: () => [CHROMIUM, "ffmpeg", H264],
   animate2d: () => [CHROMIUM, "ffmpeg", H264],
+  transitionimage: () => [CHROMIUM, "ffmpeg", H264],
   qr: (f, { known, ports }) => ((known("look") && f.look !== "plain") || ownSides(f, (port) => ports.get(port)) ? [CHROMIUM] : []),
   upload: (f, { known }) => (known("image") && textureRecipe(f.image) ? [CHROMIUM] : []),
   // The model and the playtest see still pictures of a video.
@@ -8049,17 +8091,29 @@ const INPUT_SPECS = {
 // and endpoint modes that may carry a route. Every other select accepts only its options.
 const SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"];
 const DURATIONS = ["5", "10"];
+const VIDEO_TRANSITIONS = ["crossfade", "wipeleft", "wiperight", "wipeup", "wipedown"];
 
 /** The materials of vendor/qr. "plain" is a color with no texture. */
 const QR_TEXTURES = ["plain", "hedge", "grass", "moss", "snow", "ice", "sand", "slate", "blackMarble", "whiteMarble", "paving", "concrete", "brick", "terracotta", "plaster",
   "walnut", "oak", "paleWood", "cork", "velvet", "linen", "cotton", "denim", "wool", "leather", "rust"];
 
 /** The films of vendor/motion. Their module reads the settings as they were saved, and refuses what it can't read (motion.mjs). */
-const MOTION_FILMS = ["particles", "animate2d"];
+const MOTION_FILMS = ["particles", "animate2d", "transitionimage"];
+const IMAGE_TRANSITIONS = ["particlemorph", "inktransition"];
+const INK_DEFAULTS = { hold: "6", seed: "42", color: "#0a1320" };
 const MOTION_STEPS = [...MOTION_FILMS, "motiondirector"];
 const SCENES = ["fireflies", "current", "stars", "aurora", "petals", "galaxy", "rain"];
 const MOTION_LENGTH = { f: "duration", label: "Length (s)", kind: "number", min: 1, max: 30, def: "5" };
 const MOTION_SHAPE = { f: "aspect", label: "Shape", kind: "select", options: ["16:9", "9:16", "1:1"], def: "16:9" };
+function transitionSettings(hold, seed) {
+  return [
+    { f: "playback", label: "Playback", kind: "select", options: ["loop", "once"], def: "loop" },
+    { f: "hold", label: "Hold each end (%)", kind: "number", min: 0, max: 40, def: hold },
+    { ...MOTION_LENGTH, def: "8" }, MOTION_SHAPE,
+    { f: "seed", label: "Pattern seed", kind: "number", min: 0, max: 9999, def: seed },
+    { f: "plan", label: "Motion plan", kind: "textarea" },
+  ];
+}
 const SCENE_SETTINGS = [
   { f: "density", label: "Density", kind: "select", options: ["light", "medium", "dense"], def: "medium" },
   { f: "cycles", label: "Particle loops", kind: "number", min: 1, max: 4, def: "1" },
@@ -8095,6 +8149,7 @@ const SETTING_SPECS = {
   build3d: CRAFT_SETTINGS,
   motiondirector: [
     { f: "model", label: "Model", kind: "model" },
+    { f: "target", label: "Animation", kind: "select", options: ["animate2d", ...IMAGE_TRANSITIONS], def: "animate2d" },
     { f: "plan", label: "Starting plan", kind: "textarea" },
   ],
   vision: [
@@ -8320,6 +8375,19 @@ const SETTING_SPECS = {
   ],
   // A scene may be written as on the card, such as "Neon rain".
   particles: [{ f: "effect", label: "Particles", kind: "select", open: true, options: SCENES, def: "fireflies" }, ...SCENE_SETTINGS, MOTION_SHAPE, MOTION_LENGTH],
+  transitionimage: [
+    { f: "effect", label: "Effect", kind: "select", options: IMAGE_TRANSITIONS, def: "particlemorph" },
+    { f: "mode", label: "Action", kind: "select", options: ["morph", "scatter", "gather"], def: "morph", when: ["effect", "particlemorph"] },
+    { f: "morphFit", label: "Picture fit (Morph with an end image)", kind: "select", options: ["auto", "original"], def: "original", when: ["effect", "particlemorph"] },
+    { f: "word", label: "End word (Morph without an end image)", kind: "text", def: "BLOOM", when: ["effect", "particlemorph"] },
+    { f: "scatter", label: "Scatter (%)", kind: "number", min: 0, max: 150, def: "83", when: ["effect", "particlemorph"] },
+    { f: "backdrop", label: "Background", kind: "select", options: ["night", "solid"], def: "night", when: ["effect", "particlemorph"] },
+    { f: "direction", label: "Ink direction", kind: "select", options: ["right", "left", "up", "down", "center"], def: "right", when: ["effect", "inktransition"] },
+    { f: "detail", label: "Edge detail (%)", kind: "number", min: 0, max: 150, def: "74", when: ["effect", "inktransition"] },
+    { f: "fit", label: "Picture fit", kind: "select", options: ["cover", "contain"], def: "cover", when: ["effect", "inktransition"] },
+    { f: "color", label: "Background color", kind: "color", def: "#101522" },
+    ...transitionSettings("10", "1"),
+  ],
   animate2d: [
     { f: "path", label: "Path", kind: "select", options: ["drift", "orbit", "figure8", "bounce", "still"], def: "drift", unlessSet: ["plan"] },
     MOTION_LENGTH, MOTION_SHAPE,
@@ -8364,6 +8432,10 @@ const SETTING_SPECS = {
     { f: "length", label: "Length (s)", kind: "number" },
     { f: "size", label: "Size", kind: "select", options: ["send", "keep", "1920", "1280", "854", "640"], def: "send" },
   ],
+  transitionvideo: [
+    { f: "effect", label: "Effect", kind: "select", options: VIDEO_TRANSITIONS, def: "crossfade" },
+    { f: "duration", label: "Overlap (s)", kind: "number", min: 0.1, max: 10, def: "1" },
+  ],
   overlayvideo: [
     // An exact position takes over from the place. Out of range is moved into it, so there are no limits to refuse by.
     { f: "place", label: "Place", kind: "select", options: ["top left", "top", "top right", "left", "middle", "right", "bottom left", "bottom", "bottom right"], def: "bottom right", unlessSet: ["x", "y"] },
@@ -8399,7 +8471,7 @@ function mixSettings(port) {
   ];
 }
 
-__x.INPUT_SPECS = INPUT_SPECS; __x.MOTION_FILMS = MOTION_FILMS; __x.MOTION_STEPS = MOTION_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
+__x.INPUT_SPECS = INPUT_SPECS; __x.VIDEO_TRANSITIONS = VIDEO_TRANSITIONS; __x.MOTION_FILMS = MOTION_FILMS; __x.IMAGE_TRANSITIONS = IMAGE_TRANSITIONS; __x.INK_DEFAULTS = INK_DEFAULTS; __x.MOTION_STEPS = MOTION_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
 });
 __def("lettering.mjs", function (__x, __req) {
 /**
@@ -8504,6 +8576,7 @@ const { catItem, modelId } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { decideMode } = __req("decide.mjs");
 const { IMG_PORT_RE, portIdx } = __req("graph.mjs");
+const { MOTION_FILMS } = __req("io-specs.mjs");
 const { CLIP_FILE, SONG_FILE } = __req("linked-sound.mjs");
 const { jsNumber } = __req("values.mjs");
 const { videoPortWithFile } = __req("video-reference.mjs");
@@ -8511,7 +8584,7 @@ const { videoPortWithFile } = __req("video-reference.mjs");
 /** Input step → the field that holds its file. */
 const HOLDS = { upload: "image", aupload: "audio", vupload: "video", mupload: "model" };
 /** Steps that always make a new file here. What a model makes can be a link or a file, which shows only when it has run. */
-const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "overlayvideo", "animate2d", "particles", "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
+const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "transitionvideo", "overlayvideo", ...MOTION_FILMS, "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
   "draw2d", "build3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
 /** Steps whose model answers with the picture itself. */
 const DRAWS = new Set(["image", "edit", "inpaint"]);
@@ -9725,6 +9798,7 @@ const { checkNeeds, checkPortCap } = __req("model-needs.mjs");
 const { AUDIO_LYRICS_MODEL_RE, IMG_INPUT_ROLES, MESH_MODE_MODELS, PROMPT_OPTIONAL_RE, ruleFor } = __req("model-rules.mjs");
 const { checkMotion } = __req("motion.mjs");
 const { checkDirector } = __req("motion-director.mjs");
+const { checkMotionTargets } = __req("motion-wires.mjs");
 const { checkMusicFiles } = __req("music-files.mjs");
 const { checkMaskSource } = __req("mask.mjs");
 const { checkEachJob, checkEachOption } = __req("open-options.mjs");
@@ -9732,7 +9806,7 @@ const { countPictures } = __req("picture-sets.mjs");
 const { inputMedia } = __req("public-link.mjs");
 const { checkQrPicture, checkSides, qrContents } = __req("qr-code.mjs");
 const { resizeTarget } = __req("image-ops.mjs");
-const { MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
+const { MOTION_FILMS, MOTION_STEPS, SETTING_SPECS } = __req("io-specs.mjs");
 const { checkHeldLength } = __req("sound-limit.mjs");
 const { render3dPlan, RENDER3D_CHECKED } = __req("render3d-plan.mjs");
 const { leastSound } = __req("sound-files.mjs");
@@ -9744,6 +9818,7 @@ const { savedDrawing } = __req("saved-drawing.mjs");
 const { choiceOptions, jsNumber } = __req("values.mjs");
 const { depthShiftPlan, frameRequest } = __req("video-ops.mjs");
 const { needsVideoList } = __req("video-jobs.mjs");
+const { videoTransitionEffect, videoOverlap } = __req("video-transition-options.mjs");
 const { checkOverlayStart, NO_LOWER, NO_UPPER } = __req("video-overlay.mjs");
 const { checkQuote, checkVideoPorts, checkVideoWires, shotsForPrompt, videoEntry } = __req("video-reference.mjs");
 const { checkVoiceSample } = __req("voice-sample.mjs");
@@ -9759,6 +9834,7 @@ const REQUIRED_PORTS = {
   vedit: { video: VIDEO },
   vframes: { video: VIDEO },
   trimvideo: { video: VIDEO },
+  transitionvideo: { video: "Connect the first clip.", video2: "Connect the second clip." },
   overlayvideo: { video: NO_LOWER, top: NO_UPPER },
   extractaudio: { video: VIDEO },
   soundtrack: { video: VIDEO, audio: AUDIO },
@@ -9903,6 +9979,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   // A wire decides the value even when it delivers a blank; only an unwired port falls back to the field.
   const hasPortOrField = (name) => !known(name) || (ports.get(name) ?? filled(f[name]));
 
+  if (MOTION_STEPS.includes(type)) checkMotionTargets(type, f, sources, known("effect"));
   if (type === "motiondirector") checkDirector(f, (field) => known(field) && !ports.has(field));
   const spec = NODE_TYPES[type];
   if (spec?.network && !spec.defaultModel && known("model") && !filled(f.model)) {
@@ -10036,6 +10113,10 @@ function checkHeldMedia(type, f, { media, ports, known, catalog }) {
   if (type === "llm" && held("document")) {
     const typed = (field) => (known(field) ? String(f[field] ?? "").trim() : "");
     checkKnownRequest(held("document"), typed("prompt"), [typed("system"), ...["audio", "video"].map((port) => held(port).slice(held(port).indexOf(",") + 1))]);
+  }
+  if (type === "transitionvideo") {
+    if (known("effect")) videoTransitionEffect(f.effect);
+    if (known("duration")) videoOverlap(f.duration);
   }
   if (type === "overlayvideo" && known("start")) checkOverlayStart(f.start, held("video"));
   if (known("model")) checkHeldLength({ type, fields: f }, media, catalog);
@@ -10855,7 +10936,7 @@ function knownWord(words, value) {
 /** type → Map(field → "text" | "number" | "color" | the words it knows). Other kinds keep whatever the graph stores. */
 const FIELD_KINDS = new Map();
 for (const type of new Set([...Object.keys(INPUT_SPECS), ...Object.keys(SETTING_SPECS), ...Object.keys(UNLISTED_TEXT)])) {
-  if (MOTION_FILMS.includes(type)) continue; // motion.mjs reads what was saved, and says what it can't read
+  if (MOTION_FILMS.includes(type) || type === "transitionvideo") continue; // These steps validate what was saved.
   const kinds = new Map((UNLISTED_TEXT[type] || []).map((field) => [field, "text"]));
   for (const spec of [...(INPUT_SPECS[type] || []), ...(SETTING_SPECS[type] || [])]) {
     const { f, kind } = spec, words = wordsOf(spec);
@@ -10865,6 +10946,17 @@ for (const type of new Set([...Object.keys(INPUT_SPECS), ...Object.keys(SETTING_
     else if (words && !(type === "decide" && f === "gate")) kinds.set(f, words);
   }
   FIELD_KINDS.set(type, kinds);
+}
+
+// The target determines which plan a paid edit will change. Only a missing field can use the default.
+const targetWords = FIELD_KINDS.get("motiondirector").get("target");
+const targetProblem = "Choose Animate 2D, Particle morph or Ink transition.";
+const targetWord = (value) => typeof value === "string" ? targetWords.get(value.trim().toLowerCase()) : undefined;
+
+function directorTarget(value = "animate2d", nodeId) {
+  const target = targetWord(value);
+  if (!target) throw new NanoodleError(nodeId == null ? targetProblem : `${targetProblem} (node ${nodeId})`, { code: "invalid-setting", nodeId });
+  return target;
 }
 
 const isObject = (value) => value !== null && typeof value === "object" && !(value instanceof String);
@@ -10910,6 +11002,7 @@ function choiceOptions(fields) {
  * belongs has no single meaning, so it is refused. Fields in `wired` are left alone: their value is decided upstream.
  */
 function normalizeFields(node, fields, wired) {
+  if (node.type === "motiondirector" && fields.target !== undefined) fields.target = directorTarget(fields.target, node.id);
   const kinds = FIELD_KINDS.get(node.type);
   if (!kinds) return;
   for (const [field, kind] of kinds) {
@@ -10939,6 +11032,7 @@ function storedFieldValue(node, field, value, { defaults = true } = {}) {
 
 /** A stored value as the step will read it. What cannot be read counts as unset. */
 function fieldValue(node, field, value = node.fields?.[field]) {
+  if (node.type === "motiondirector" && field === "target") return targetWord(value) ?? value;
   if (field === "timeoutMs") {
     try { normalizeTimeoutMs(value, field); return value; } catch { return undefined; }
   }
@@ -11005,9 +11099,10 @@ function chosenOption(fields) {
  * Why a setting override can't run as given, or null. Only what is knowable offline:
  * a number or color that doesn't parse, a number outside its limits, a flag that isn't yes/no, and a value outside a closed
  * option list. Model ids and model-dependent lists (sizes, durations) are left to the
- * provider. The value the graph already stores is always accepted.
+ * provider. A saved value is usually accepted. A director must still choose a valid animation.
  */
 function settingValueProblem(entry, value, node) {
+  if (node?.type === "motiondirector" && entry.field === "target") return targetWord(value) ? null : `setting "${entry.key}": ${targetProblem}`;
   if (value == null) return null;
   if (isObject(value)) return `setting "${entry.key}" expects a scalar — got ${describe(value)}`;
   const s = String(value).trim();
@@ -11060,7 +11155,7 @@ function coerceInput(entry, value, mediaOpts) {
   return value == null ? value : String(value);
 }
 
-__x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS; __x.scalarText = scalarText; __x.jsNumber = jsNumber; __x.wholeNumber = wholeNumber; __x.choiceOptions = choiceOptions; __x.normalizeFields = normalizeFields; __x.storedFieldValue = storedFieldValue; __x.fieldValue = fieldValue; __x.wiredFieldValue = wiredFieldValue; __x.mayMisread = mayMisread; __x.wiredText = wiredText; __x.yesNo = yesNo; __x.chosenOption = chosenOption; __x.settingValueProblem = settingValueProblem; __x.coerceSetting = coerceSetting; __x.coerceInput = coerceInput;
+__x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS; __x.directorTarget = directorTarget; __x.scalarText = scalarText; __x.jsNumber = jsNumber; __x.wholeNumber = wholeNumber; __x.choiceOptions = choiceOptions; __x.normalizeFields = normalizeFields; __x.storedFieldValue = storedFieldValue; __x.fieldValue = fieldValue; __x.wiredFieldValue = wiredFieldValue; __x.mayMisread = mayMisread; __x.wiredText = wiredText; __x.yesNo = yesNo; __x.chosenOption = chosenOption; __x.settingValueProblem = settingValueProblem; __x.coerceSetting = coerceSetting; __x.coerceInput = coerceInput;
 });
 __def("video-jobs.mjs", function (__x, __req) {
 /**
@@ -12980,19 +13075,21 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.25.1";
+const VERSION = "0.27.0";
 
 __x.VERSION = VERSION;
 });
 __def("motion-wires.mjs", function (__x, __req) {
 /**
- * What enters Motion director, Animate 2D and Particle backdrop. A graph that was written by hand can wire a picture to a
+ * What enters Motion director, animations and transitions. A graph that was written by hand can wire a picture to a
  * text, which would then be paid for as a prompt.
  */
+const { NanoodleError } = __req("errors.mjs");
 const { RUN_IF } = __req("branches.mjs");
-const { MOTION_STEPS } = __req("io-specs.mjs");
+const { IMAGE_TRANSITIONS, MOTION_STEPS } = __req("io-specs.mjs");
+const { directorTarget } = __req("values.mjs");
 
-const isMotionStep = ({ type }) => MOTION_STEPS.includes(type);
+const isMotionStep = ({ type }) => MOTION_STEPS.includes(type) || IMAGE_TRANSITIONS.includes(type);
 
 /** What an output brings that the list of the step leaves out. */
 function unlistedKind(source, port) {
@@ -13003,19 +13100,46 @@ function unlistedKind(source, port) {
 
 /** The website's words about a wire of the wrong kind into one of these steps, or undefined. `outputs`: those that the list of the source has. */
 function wrongMotionWire({ from, to }, source, target, outputs) {
-  if (!isMotionStep(target) || to.port === RUN_IF) return undefined;
-  const takesPicture = /^(?:image|background)$/.test(to.port), kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
+  if (to.port === RUN_IF) return undefined;
+  if (target.type === "transitionvideo") {
+    const video = to.port === "video" || to.port === "video2";
+    const kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
+    if (kind === (video ? "video" : "text")) return undefined;
+    return video ? "Connect a video to this clip input." : "Connect text to this transition setting.";
+  }
+  if (!isMotionStep(target)) return undefined;
+  const takesPicture = /^(?:image|image2|background)$/.test(to.port), kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
   if (kind === (takesPicture ? "image" : "text")) return undefined;
   return takesPicture ? "Connect a picture to this animation input." : "Connect a text output to this motion setting.";
 }
 
-/** A Motion director plan that was saved as an object, as the text of it. The films read both. */
-function planAsText({ type, fields }) {
-  const { plan } = fields;
-  if (type === "motiondirector" && plan && typeof plan === "object" && !Array.isArray(plan)) fields.plan = JSON.stringify(plan);
+/** Match director outputs to the active target before the run pays for the plan. */
+function checkMotionTargets(type, fields, sources, effectKnown = true) {
+  const directed = source => source.type === "motiondirector" && !source.conditional;
+  for (const port of ["word", "effect", "layout", "clip"]) {
+    if (sources(port).some(directed)) {
+      throw new NanoodleError("Connect Motion director to Motion plan.", { code: "invalid-input" });
+    }
+  }
+  if (type === "transitionimage" && !effectKnown) return;
+  const target = type === "motiondirector" ? directorTarget(fields.target)
+    : type === "transitionimage" ? fields.effect || "particlemorph" : type;
+  for (const source of sources("plan")) {
+    if (directed(source) && directorTarget(source.target, source.node) !== target) {
+      throw new NanoodleError("Choose the matching animation in Motion director before running.", { code: "invalid-setting" });
+    }
+  }
 }
 
-__x.wrongMotionWire = wrongMotionWire; __x.planAsText = planAsText;
+/** Keep an object in an editable plan field as its JSON text. */
+function planAsText({ type, fields }) {
+  const { plan } = fields;
+  if (["motiondirector", "transitionimage"].includes(type) && plan && typeof plan === "object" && !Array.isArray(plan)) {
+    fields.plan = JSON.stringify(plan);
+  }
+}
+
+__x.wrongMotionWire = wrongMotionWire; __x.checkMotionTargets = checkMotionTargets; __x.planAsText = planAsText;
 });
 __def("json-depth.mjs", function (__x, __req) {
 /** JSON whose lists and objects stand very deep inside each other. Whatever goes through it ends in a stack overflow somewhere. */
@@ -17058,12 +17182,13 @@ __x.pickedEffort = pickedEffort; __x.chatLimit = chatLimit; __x.make = make;
 });
 __def("motion-director.mjs", function (__x, __req) {
 /**
- * Motion director: one chat request changes the plan of an Animate 2D step. What it asks, and how it reads the answer, is the
+ * Motion director: one chat request edits an animation or transition plan. What it asks, and how it reads the answer, is the
  * website's own code (page-assets/motion/director.mjs). docs/SPEC-motion-diff.md describes it for the ports.
  */
 const { NanoodleError } = __req("errors.mjs");
 const { checkDirection, directMotion } = __req("page-assets/motion/director.mjs");
-const { readPlan } = __req("page-assets/motion/plan.mjs");
+const { directorPlan } = __req("page-assets/motion/plan.mjs");
+const { directorTarget } = __req("values.mjs");
 
 function refuse(check, code) {
   try { check(); } catch (e) { throw new NanoodleError(e.message, { code }); }
@@ -17072,21 +17197,17 @@ function refuse(check, code) {
 const filled = (value) => String(value ?? "").trim() !== "";
 
 /** Throw for what the step is sure to refuse, before it or an earlier step is paid for. `known`: is the value of this field decided? */
-function checkDirector({ target = "animate2d", plan, prompt, model }, known) {
-  // A blank plan is valid for several animation types. Never buy an Animate 2D edit for another type.
-  if (target !== "animate2d") {
-    throw new NanoodleError("Motion director in this executor can only edit Animate 2D plans. Use the Nanoodle editor for transitions.", { code: "invalid-setting" });
-  }
-  if (known("plan")) refuse(() => readPlan(plan), "invalid-setting");
+function checkDirector({ target, plan, prompt, model }, known) {
+  refuse(() => directorPlan(directorTarget(target), known("plan") ? plan : undefined), "invalid-setting");
   if (known("prompt")) refuse(() => checkDirection(prompt ?? ""), filled(prompt) ? "invalid-input" : "missing-input");
   if (known("model")) refuse(() => checkDirection(undefined, model ?? ""), filled(model) ? "invalid-setting" : "no-model");
 }
 
 /** The new plan as text. `chat(messages, model, options)` sends the one request, and `patchling()` loads what applies the answer. */
-async function runDirector({ plan, prompt, model }, { chat, patchling, signal }) {
+async function runDirector({ target, plan, prompt, model }, { chat, patchling, signal }) {
   let isPaid = false;
   try {
-    return await directMotion({ plan, prompt, model, signal, patchling: await patchling(), chat: async (messages, id, { temperature }) => {
+    return await directMotion({ target: directorTarget(target), plan, prompt, model, signal, patchling: await patchling(), chat: async (messages, id, { temperature }) => {
       const answer = await chat(messages, id, { temperature });
       isPaid = true;
       return answer;
@@ -19083,6 +19204,75 @@ async function sampleFile(url, { seconds, most, onCut, trim = isNode() ? trimAud
 }
 
 __x.SPEECH_RATE = SPEECH_RATE; __x.soundFor = soundFor; __x.soundCopies = soundCopies; __x.soundThatFits = soundThatFits; __x.emptyWav = emptyWav; __x.encodeWavMono = encodeWavMono; __x.cutLength = cutLength; __x.cutWav = cutWav; __x.trimAudioToWav = trimAudioToWav; __x.extractAudioToWav = extractAudioToWav; __x.soundSeconds = soundSeconds; __x.cutInPage = cutInPage; __x.sampleFile = sampleFile;
+});
+__def("video-transition.mjs", function (__x, __req) {
+/** Join two clips on a common clock. A frame at 30 fps is exactly 1,600 audio samples at 48 kHz. */
+const { throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { ffmpeg, h264Args, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { videoTransitionEffect, videoOverlap } = __req("video-transition-options.mjs");
+const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
+const { AAC, measureClip, SQUARE } = __req("video-ops.mjs");
+const { LONGEST, trimPlan } = __req("video-trim.mjs");
+
+const FPS = 30;
+const failed = (message) => new NanoodleError(message, { code: "media-failed" });
+
+function videoTransitionPlan(clips, duration) {
+  const sizes = clips.map(({ duration: length }) => {
+    if (length > LONGEST) throw failed("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
+    if (!(Math.round(length * FPS) >= 2)) throw failed("Use two clips at least two frames long.");
+    return Math.round(length * FPS);
+  });
+  const seconds = videoOverlap(duration);
+  const overlap = Math.min(Math.round(seconds * FPS), sizes[0] - 1, sizes[1] - 1);
+  const { width, height } = trimPlan({ ...clips[0], fps: FPS, size: 1920 });
+  return { width, height, sizes, overlap };
+}
+
+/** Match frame rate, time base and pixel shape before xfade. A short audio track is padded in its own clip. */
+function filters(clips, effect, { width, height, sizes, overlap }, audio) {
+  const graph = [];
+  for (const [i, c] of clips.entries()) {
+    graph.push(`[${i}:V:0]setpts=PTS-STARTPTS,${SQUARE},scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,` +
+      `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv444p,fps=30,tpad=stop_mode=clone:stop=-1,trim=end_frame=${sizes[i]}[v${i}]`);
+    if (audio) {
+      const late = Math.max(0, Math.round(((c.soundBegins - c.begins) || 0) * 48000));
+      const source = c.audio
+        ? `[${i}:a:0]asetpts=PTS-STARTPTS,aresample=48000,${c.mono ? "pan=stereo|c0=c0|c1=c0" : "aformat=channel_layouts=stereo"},` +
+          `adelay=${Math.min(late, sizes[i] * 1600)}S:all=1,apad`
+        : "anullsrc=r=48000:cl=stereo";
+      graph.push(`${source},atrim=end_sample=${sizes[i] * 1600}[a${i}]`);
+    }
+  }
+  graph.push(`[v0][v1]xfade=transition=${effect}:duration=${(overlap / FPS).toFixed(6)}:offset=${((sizes[0] - overlap) / FPS).toFixed(6)},format=yuv420p[v]`);
+  if (audio) graph.push(`[a0][a1]acrossfade=ns=${overlap * 1600}[a]`);
+  return graph.join(";");
+}
+
+async function transitionVideo(first, second, fields, { fetch, onProgress, signal } = {}) {
+  throwIfAborted(signal);
+  const effect = videoTransitionEffect(fields.effect), duration = videoOverlap(fields.duration);
+  return withTemp(async (dir) => {
+    const inputs = ["-filter_complex_threads", "1"], clips = [];
+    for (const [i, src] of [first, second].entries()) {
+      onProgress?.(`reading clip ${i + 1}/2…`);
+      const bytes = await mediaBytes(src, { fetch, signal, noPage: true });
+      const file = await writeInput(dir, `clip${i}`, bytes, String(src?.url ?? src));
+      clips.push(await measureClip(file, signal));
+      inputs.push("-threads", "2", "-i", file);
+    }
+    const plan = videoTransitionPlan(clips, duration), audio = clips.some((c) => c.audio);
+    const encoder = await h264Args({ width: plan.width, height: plan.height, fps: FPS, preset: "veryfast", crf: 18 }, { signal });
+    const out = `${dir}/out.mp4`;
+    onProgress?.("joining the clips…");
+    await ffmpeg([...inputs, "-filter_complex", filters(clips, effect, plan, audio), "-map", "[v]", ...encoder, "-threads", "4",
+      ...(audio ? ["-map", "[a]", ...AAC] : []), "-movflags", "+faststart", out], { signal, timeoutMs: 60 * 60_000 });
+    return bytesToDataUrl(await readOutput(out), "video/mp4");
+  });
+}
+
+__x.videoTransitionPlan = videoTransitionPlan; __x.transitionVideo = transitionVideo;
 });
 __def("video-overlay.mjs", function (__x, __req) {
 /**
@@ -21163,17 +21353,17 @@ __x.checkNeeds = checkNeeds; __x.checkPortCap = checkPortCap;
 });
 __def("motion.mjs", function (__x, __req) {
 /**
- * What a Particle backdrop or Animate 2D step refuses, in the website's words. Its own modules, which draw the film later
+ * What an animation or transition refuses, in the website's words. Its own modules, which draw the film later
  * (motion-film.mjs), read the settings here too.
  */
 const { NanoodleError } = __req("errors.mjs");
-const { particlePreview } = __req("page-assets/motion/card.mjs");
+const { particlePreview, transitionEffect, transitionPreview } = __req("page-assets/motion/card.mjs");
 const { readParticles } = __req("page-assets/motion/particles.mjs");
-const { readLayout, readPlan } = __req("page-assets/motion/plan.mjs");
+const { readLayout, readPlan, readTransitionPlan } = __req("page-assets/motion/plan.mjs");
 
 /**
  * Throw when the film of a step can't be made, as far as that is known.
- * @param {"particles"|"animate2d"} type
+ * @param {"particles"|"animate2d"|"transitionimage"} type
  * @param {object} fields as they were saved or brought by a wire
  * @param {{ known: (field: string) => boolean, has: (port: string) => boolean, sources: (port: string) => { node: string, port: string, type: string }[] }} given
  *   known: whether the value is known by now. sources: the outputs that are wired to a port, and the types of their steps
@@ -21184,10 +21374,30 @@ function checkMotion(type, fields, given) {
 }
 
 function check(type, fields, { known, has, sources }) {
-  const { plan, path, layout, clip, aspect, duration, backdrop, color, ...f } = Object.fromEntries(Object.entries(fields).filter(([field]) => known(field)));
+  const settings = Object.fromEntries(Object.entries(fields).filter(([field]) => known(field)));
+  // A director writes every motion setting. Other sources can supply a
+  // partial plan, so their fallback settings have to work on their own.
+  const writers = known("plan") ? [] : sources("plan");
+  const complete = writers.length && writers.every(({ type }) => type === "motiondirector");
+  if (type === "transitionimage" || type === "particlemorph" || type === "inktransition") {
+    const preview = (effect) => transitionPreview({ type, fields: settings }, {
+      effect,
+      plan: complete ? readTransitionPlan(effect) : settings.plan,
+      image2: has("image2"),
+      word: known("mode") ? settings.word : "",
+    });
+    if (type === "transitionimage" && !known("effect")) {
+      // Until a wire chooses the effect, only refuse a graph that neither can render.
+      try { preview("particlemorph"); } catch { preview("inktransition"); }
+    } else preview(transitionEffect(type, settings.effect));
+    return;
+  }
+
+  const { plan, path, layout, clip, aspect, duration, backdrop, color, ...f } = settings;
   const isAlone = type === "particles";
   // As long as a plan or an effect can still bring particles, their other settings have to be right.
-  const planned = isAlone || !known("plan") ? "fireflies" : readPlan(typeof plan === "string" ? plan.trim() || path : plan ?? path).effect;
+  const motion = isAlone || complete ? null : readPlan(plan, settings);
+  const planned = isAlone || !known("plan") ? "fireflies" : motion.effect;
   readParticles(f, known("effect") ? undefined : "fireflies", isAlone, planned);
   particlePreview({ aspect, duration, backdrop, color }, "fireflies"); // it reads the shape, the length and the background first
   if (isAlone) return;
@@ -21342,6 +21552,27 @@ function savedDrawing(url) {
 }
 
 __x.withDrawing = withDrawing; __x.savedDrawing = savedDrawing;
+});
+__def("video-transition-options.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+const { VIDEO_TRANSITIONS } = __req("io-specs.mjs");
+const { jsNumber } = __req("values.mjs");
+
+/** Only names from the closed list can enter the filter graph. */
+function videoTransitionEffect(effect) {
+  if (effect == null || effect === "") return "fade";
+  if (!VIDEO_TRANSITIONS.includes(effect)) throw new NanoodleError("Choose Crossfade or a wipe direction.", { code: "invalid-setting" });
+  return effect === "crossfade" ? "fade" : effect;
+}
+
+function videoOverlap(duration) {
+  if (duration == null || duration === "") return 1;
+  const seconds = jsNumber(duration);
+  if (seconds == null || seconds < 0.1 || seconds > 10) throw new NanoodleError("duration must be between 0.1 and 10", { code: "invalid-setting" });
+  return seconds;
+}
+
+__x.videoTransitionEffect = videoTransitionEffect; __x.videoOverlap = videoOverlap;
 });
 __def("shot-list.mjs", function (__x, __req) {
 /**
@@ -23502,16 +23733,28 @@ function unpackGlb(bytes) {
 __x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGlb = unpackGlb;
 });
 __def("page-assets/motion/director.mjs", function (__x, __req) {
-const { readPlan } = __req("page-assets/motion/plan.mjs");
+const { directorPlan } = __req("page-assets/motion/plan.mjs");
 
 const motionFile = "motion.json";
-const motionBrief = `Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.
+const editBrief = `Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.`;
+
+function motionBrief(target) {
+  if (target === "particlemorph" || target === "inktransition") {
+    const effect = target === "particlemorph"
+      ? "Particle morph. scatter controls the spread of the particles, 0 to 150 percent."
+      : "Ink transition. detail controls the roughness of the ink edge, 0 to 150 percent. direction is right, left, up, down or center (spread out from the center).";
+    return editBrief + "\n\n" + effect + `
+duration is the entire clip length in seconds, 1 to 30. playback is once (first image to last) or loop (there and back).
+hold is the percentage of each pass to pause at EACH end, 0 to 40. seed is a whole number from 0 to 9999. Change seed only to request a new pattern. Keep numbers numeric. The artwork is supplied separately.`;
+  }
+  return editBrief + `
 
 path is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.
 x and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.
 travel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.
 effect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.
 For custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].`;
+}
 
 // Check the envelope before applying. A deleted extra file would be absent
 // from the returned map. Only allow one file header followed by hunk rows.
@@ -23531,22 +23774,22 @@ function checkDirection(prompt, model) {
   if (model !== undefined && (typeof model !== "string" || !model.trim())) throw new Error("Choose a chat model for Motion director.");
   // Join can concatenate a file directly to a word, with no intervening space.
   if ([prompt, model].some((v) => typeof v === "string" && /data:[^:,\s]*,|blob:/i.test(v)))
-    throw new Error("Motion director takes text. Connect the picture to Animate 2D.");
+    throw new Error("Motion director takes text. Connect the picture to the animation step.");
 }
 
 /** One chat request through the host's normal billing and cancellation path.
  * Patchling applies the reply in memory. It never calls a repair model. */
-async function directMotion({ prompt, plan, model, chat, patchling, signal } = {}) {
+async function directMotion({ prompt, plan, target, model, chat, patchling, signal } = {}) {
   signal?.throwIfAborted();
   checkDirection(prompt ?? "", model ?? "");
   if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
     throw new Error("Could not load Motion director. Reopen the app and try again.");
-  const original = readPlan(plan), before = JSON.stringify(original, null, 2);
+  const original = directorPlan(target, plan), before = JSON.stringify(original, null, 2);
   const files = { [motionFile]: before };
   const options = { model: model.trim(), apiKey: "host", signal };
   let called = false;
   const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
-    ...options, prepend: motionBrief, temperature: 0,
+    ...options, prepend: motionBrief(target), temperature: 0,
     callLlm: async ({ messages }) => {
       signal?.throwIfAborted();
       if (called) throw new Error("Motion director can make only one request.");
@@ -23583,7 +23826,7 @@ async function directMotion({ prompt, plan, model, chat, patchling, signal } = {
   // an existing setting by silently replacing it with the default.
   if (!changed || Object.keys(original).some(k => !Object.hasOwn(changed, k)))
     throw new Error("Motion director removed a setting. Try a smaller change.");
-  const after = JSON.stringify(readPlan(changed), null, 2);
+  const after = JSON.stringify(directorPlan(target, changed), null, 2);
   // JSON.parse silently picks the last value of a repeated setting. In a
   // validated plan only the top-level key delimiters can contain a colon.
   if (result[motionFile].match(/:/g)?.length !== Object.keys(changed).length)
@@ -23611,13 +23854,21 @@ function json(text, what) {
 }
 
 // A Choice can supply just a path. An LLM can supply a subset of the fields.
-function readPlan(value) {
+function resolvePlan(value, fields = {}) {
   const raw = typeof value === "string" ? value.trim() : "", key = raw.toLowerCase();
   if (value != null && typeof value !== "string" && !record(value)) throw new Error("Use a motion plan or a path name.");
   const input = record(value) ? value : !raw ? {} : paths.includes(key) ? { path: key } : json(raw, "The motion plan");
   if (!record(input) || Object.keys(input).some((k) => !Object.hasOwn(defaults, k)))
     throw new Error("Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.");
+  // Only these controls supply motion defaults. In particular, fields.cycles
+  // is the particle loop count and fields.effect can turn off a plan's effect.
   const plan = { ...defaults, points: [], ...input };
+  for (const key of ["path", "size", "travel"]) {
+    const v = fields[key];
+    if (Object.hasOwn(input, key) || v == null || v === "") continue;
+    if (key === "path") plan.path = typeof v === "string" ? v.trim().toLowerCase() || defaults.path : v;
+    else plan[key] = typeof v === "string" && v.trim() ? Number(v) : v;
+  }
   if (!paths.includes(plan.path)) throw new Error("Choose drift, orbit, figure8, bounce, still or custom.");
   if (plan.effect !== "none" && (typeof plan.effect !== "string" || !Object.hasOwn(particleScenes, plan.effect)))
     throw new Error("Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.");
@@ -23633,7 +23884,51 @@ function readPlan(value) {
     !Array.isArray(a) || a.length !== 3 || !inRange(a[0], 0, 100) || a[0] === 100 ||
     (i ? a[0] <= p[i - 1][0] : a[0] !== 0) || !inRange(a[1], 0, 100) || !inRange(a[2], 0, 100))))
     throw new Error("Use 2 to 16 [time %, x %, y %] points. Start at 0 and increase time to less than 100. The last part returns to the start.");
+  return { plan, overrides: Object.keys(input) };
+}
+
+function readPlan(value, fields) {
+  return resolvePlan(value, fields).plan;
+}
+
+// A transition plan controls the movement only. Art and text stay on their
+// own wires. A partial JSON plan replaces just the corresponding controls.
+const transitionDefaults = {
+  particlemorph: { scatter: 83, duration: 8, playback: "loop", hold: 10, seed: 1 },
+  inktransition: { detail: 74, direction: "right", duration: 8, playback: "loop", hold: 6, seed: 42 }
+};
+
+function readTransitionPlan(type, value, fields = {}) {
+  // Property lookup would coerce ["inktransition"] to a name that the director's prompt does not recognize.
+  if (typeof type !== "string" || !Object.hasOwn(transitionDefaults, type)) throw new Error("Choose Animate 2D, Particle morph or Ink transition.");
+  const base = transitionDefaults[type];
+  const raw = typeof value === "string" ? value.trim() : value;
+  const input = raw == null || raw === "" ? {} : typeof raw === "string" ? json(raw, "The motion plan") : raw;
+  if (!record(input) || Object.keys(input).some(k => !Object.hasOwn(base, k)))
+    throw new Error(type === "particlemorph" ? "Use scatter, duration, playback, hold or seed for Particle morph."
+      : "Use detail, direction, duration, playback, hold or seed for Ink transition.");
+  const plan = { ...base };
+  for (const [key, fallback] of Object.entries(base)) {
+    // Numeric HTML fields arrive as strings. JSON plans must use real numbers.
+    const v = fields[key];
+    if (Object.hasOwn(input, key)) plan[key] = input[key];
+    else if (v != null && v !== "") plan[key] = typeof fallback === "number" && typeof v === "string" && v.trim() ? Number(v) : v;
+  }
+  if (!inRange(plan.duration, 1, 30)) throw new Error("Set the animation length from 1 to 30 seconds.");
+  if (!["loop", "once"].includes(plan.playback)) throw new Error("Choose one way or a return loop.");
+  if (!inRange(plan.hold, 0, 40)) throw new Error("Set the hold at each end from 0 to 40 percent.");
+  if (!Number.isInteger(plan.seed) || !inRange(plan.seed, 0, 9999)) throw new Error("Set the pattern seed to a whole number from 0 to 9999.");
+  if (type === "particlemorph") {
+    if (!inRange(plan.scatter, 0, 150)) throw new Error("Set scatter from 0 to 150 percent.");
+  } else {
+    if (!inRange(plan.detail, 0, 150)) throw new Error("Set edge detail from 0 to 150 percent.");
+    if (!["right", "left", "up", "down", "center"].includes(plan.direction)) throw new Error("Choose an ink direction or spread from the center.");
+  }
   return plan;
+}
+
+function directorPlan(target = "animate2d", value) {
+  return target === "animate2d" ? readPlan(value) : readTransitionPlan(target, value);
 }
 
 // Percentages keep the choreography intact across aspect ratios. The last frame of a loop
@@ -23702,7 +23997,7 @@ function frameAt(clip, seconds) {
   return clip.loop ? frame % clip.frames : Math.min(clip.frames - 1, frame);
 }
 
-__x.readPlan = readPlan; __x.poseAt = poseAt; __x.readLayout = readLayout; __x.frameAt = frameAt;
+__x.resolvePlan = resolvePlan; __x.readPlan = readPlan; __x.readTransitionPlan = readTransitionPlan; __x.directorPlan = directorPlan; __x.poseAt = poseAt; __x.readLayout = readLayout; __x.frameAt = frameAt;
 });
 __def("price-tables.mjs", function (__x, __req) {
 /**
@@ -23785,10 +24080,12 @@ __x._num = _num; __x.guess = guess; __x.quietly = quietly; __x.probed = probed; 
 });
 __def("page-assets/motion/card.mjs", function (__x, __req) {
 // The motion steps share this preflight in the editor, player and saved app.
-const { readPlan, readLayout, poseAt, frameAt } = __req("page-assets/motion/plan.mjs");
+const { readPlan, resolvePlan, readLayout, poseAt, frameAt, directorPlan, readTransitionPlan } = __req("page-assets/motion/plan.mjs");
 const { drawSea, drawJelly } = __req("page-assets/motion/sea.mjs");
 const { readParticles, makeParticles } = __req("page-assets/motion/particles.mjs");
 const { checkDirection, directMotion } = __req("page-assets/motion/director.mjs");
+const { makeInk } = __req("page-assets/motion/ink.mjs");
+const { makeMorph } = __req("page-assets/motion/morph.mjs");
 __x.directMotion = directMotion;
 
 function movie(fields) {
@@ -23818,8 +24115,75 @@ function known(graph, n, port) {
   return choices.includes(f.selected) ? f.selected : choices[0] ?? "";
 }
 
-function planFor(value, path) {
-  return readPlan(typeof value === "string" ? value.trim() || path : value ?? path);
+function isTransition(type) {
+  return type === "transitionimage" || type === "particlemorph" || type === "inktransition";
+}
+
+// The two original step IDs are also the renderer and Motion director IDs.
+// Old graphs keep their effect even if they saved an unrelated effect field.
+function transitionEffect(type, value) {
+  if (type !== "transitionimage") return type;
+  if (value == null || value === "") return "particlemorph";
+  if (value === "particlemorph" || value === "inktransition") return value;
+  throw new Error("Choose Particle morph or Ink transition.");
+}
+
+function transitionSpec(node, inp) {
+  const fields = node.fields || {}, type = transitionEffect(node.type, inp.effect ?? fields.effect);
+  const plan = readTransitionPlan(type, inp.plan ?? fields.plan, fields);
+  const { aspect, color } = fields;
+  const size = movie({ aspect, color, duration:plan.duration });
+  // Remember which slots were connected, including the case where just
+  // the second picture is provided. The encoder hashes the pictures in order.
+  const recipe = { type, ...plan, start:!!inp.image, end:!!inp.image2 };
+  if (type === "inktransition") {
+    recipe.fit = fields.fit || "cover";
+    if (!["cover", "contain"].includes(recipe.fit)) throw new Error("Choose Fill frame or Fit picture.");
+    recipe.color = color || "#0a1320";
+  } else {
+    recipe.mode = fields.mode || "morph";
+    if (!["morph", "scatter", "gather"].includes(recipe.mode)) throw new Error("Choose Morph, Scatter or Gather.");
+    if (recipe.mode !== "morph" && inp.image2) throw new Error("Only Morph uses an end image. Choose Morph or disconnect that picture.");
+    if (inp.image2) {
+      // Missing on existing compositions. Keep their intentional padding.
+      recipe.fit = fields.morphFit || (node.type==="particlemorph" ? fields.fit : "") || "original";
+      if (!["auto", "original"].includes(recipe.fit)) throw new Error("Choose Auto-fit both or Original.");
+    }
+    if (recipe.mode === "morph" && !inp.image2) {
+      const word = inp.word ?? fields.word ?? "";
+      if (typeof word !== "string" || word.length > 256 || [...word.trim()].length > 64 || /[\r\n]/.test(word.trim()))
+        throw new Error("Use one line of up to 64 characters for the end word.");
+      recipe.word = word.trim() || "BLOOM";
+    }
+    if (fields.backdrop === "solid") recipe.color = color || "#101522";
+    else if (fields.backdrop && fields.backdrop !== "night") throw new Error("Choose Night sky or Solid.");
+  }
+  return { size, recipe };
+}
+
+// One-way exports show the exact destination on the last encoded frame.
+// Loops return to the start without repeating frame zero at the seam.
+function transitionProgress(phase, frames, { playback, hold }) {
+  const at = phase * frames, turn = Math.round(frames / 2);
+  const leg = playback === "once" ? at / (frames - 1)
+    : at <= turn ? at / turn : (frames - at) / (frames - turn);
+  return Math.max(0, Math.min(1, (leg - hold/100) / (1 - hold/50)));
+}
+
+function transitionPainter({ width, height, seconds, fps }, recipe, start, end) {
+  const ink = recipe.type === "inktransition";
+  const draw = (ink ? makeInk : makeMorph)(width, height, { ...recipe, start, end });
+  const frames = Math.round(seconds * fps);
+  return (ctx, phase) => {
+    const p = transitionProgress(phase, frames, recipe);
+    draw(ctx, ink ? p*p*(3 - 2*p) : p);
+  };
+}
+
+// Match directorPlan's default for older workflows. An explicit null is invalid at run time.
+function directorTarget(node) {
+  const { target = "animate2d" } = node.fields || {};
+  return target;
 }
 
 async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
@@ -23831,16 +24195,55 @@ async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
     graph = { ...graph, links: (graph.links || []).filter(l => fed.has(l.from.node) || !leftEmpty(node.get(l.from.node))) };
   }
   for (const n of graph.nodes) {
-    if (!ids.has(n.id) || !["motiondirector", "animate2d", "particles"].includes(n.type)) continue;
+    if (!ids.has(n.id) || !(isTransition(n.type) || ["motiondirector", "animate2d", "particles"].includes(n.type))) continue;
     try {
       const value = (port) => known(graph, n, port), raw = value("plan");
-      const plan = n.type === "particles" || raw === unknown ? null : planFor(raw, n.type === "animate2d" ? n.fields?.path : "");
+      const selected = n.type === "transitionimage" ? value("effect") : null;
+      const target = n.type === "motiondirector" ? directorTarget(n)
+        : selected === unknown ? unknown : transitionEffect(n.type, selected);
+      for (const { from, to } of graph.links || []) {
+        if (to.node !== n.id || !ids.has(from.node)) continue;
+        const source = node.get(from.node);
+        if (source?.type !== "motiondirector") continue;
+        if (["word", "effect", "layout", "clip"].includes(to.port))
+          throw new Error("Connect Motion director to Motion plan.");
+        if (to.port === "plan" && target !== unknown && directorTarget(source) !== target)
+          throw new Error("Choose the matching animation in Motion director before running.");
+      }
       if (n.type === "motiondirector") {
+        directorPlan(target, raw === unknown ? undefined : raw);
         const prompt = value("prompt"), model = value("model");
         checkDirection(prompt === unknown ? undefined : prompt, model === unknown ? undefined : model);
         await loadPatchling();
         continue;
       }
+      if (isTransition(n.type)) {
+        const word = value("word");
+        // A director supplies every motion setting. A stale value underneath
+        // that wire cannot affect the movie. Other sources can be partial.
+        const source = node.get(incoming(graph, n.id, "plan")?.node);
+        // A generated effect may still choose either set of controls.
+        const check = (type) => transitionSpec(n, {
+          effect:type,
+          plan: raw !== unknown ? raw : source?.type === "motiondirector" ? readTransitionPlan(type) : "",
+          word: word === unknown ? "" : word, image2: incoming(graph, n.id, "image2")
+        });
+        let spec;
+        if (target !== unknown) spec = check(target);
+        else {
+          try { spec = check("particlemorph"); }
+          catch { spec = check("inktransition"); }
+        }
+        const { size } = spec;
+        const { media } = await loadMedia();
+        await media.animationReady(size);
+        continue;
+      }
+      const plan = n.type === "particles" || raw === unknown ? null : readPlan(raw, n.fields);
+      // A director always replaces every control. Other generated plans
+      // can be partial, so check the controls before buying a request.
+      if (n.type === "animate2d" && raw === unknown && node.get(incoming(graph, n.id, "plan")?.node)?.type !== "motiondirector")
+        readPlan("", n.fields);
       const effect = value("effect");
       // A generated choice may replace even a broken saved effect. Validate the
       // numeric settings now and check the actual choice again at render time.
@@ -23907,16 +24310,207 @@ function paint(ctx, phase, time, scene) {
 
 // Use the movie's timing, crop and painter at card resolution. Each play
 // gets a fresh painter so an idle preview needn't retain the scene buffers.
-function particlePreview(fields, effect, background) {
-  const size = movie(fields);
-  const particles = readParticles(fields, effect, true);
+function previewSize(size) {
   const height = size.width < size.height ? 320 : 324;
-  size.width = Math.round(height * size.width / size.height);
-  size.height = height;
+  return { ...size, width:Math.round(height * size.width / size.height), height };
+}
+
+function transitionPreview(n, inp = {}) {
+  const spec = transitionSpec(n, inp), size = previewSize(spec.size);
+  const frames = Math.round(size.seconds * size.fps);
+  // Show the actual destination, including a loop's turn on an odd frame count.
+  const endPhase = spec.recipe.mode === "morph"
+    ? (spec.recipe.playback === "once" ? frames-1 : Math.round(frames/2)) / frames : null;
+  return { size, endPhase, build:() => transitionPainter(size, spec.recipe, inp.image, inp.image2) };
+}
+
+// Show the first frame until asked. One pass at the movie's own timing,
+// without running the graph, downloading a model or encoding a video.
+function particlePlayback(button, { size, build, endPhase }, t) {
+  const canvas = button.querySelector("canvas"), frames = Math.round(size.fps * size.seconds);
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const ctx = canvas.getContext("2d");
+  let draw, tick;
+  function playing(on){
+    button.toggleAttribute("data-playing", on);
+    button.title = on ? t("Stop preview") : t("Play preview");
+    button.setAttribute("aria-label", button.title);
+  }
+  function stop(){
+    cancelAnimationFrame(tick);
+    draw(ctx, 0);
+    draw = null;
+    playing(false);
+  }
+  function toggle(){
+    if(draw) return stop();
+    draw = build();
+    playing(true);
+    const start = performance.now();
+    let last = 0;
+    function render(now){
+      // Rewiring or changing the scene replaces the handler.
+      if(!button.isConnected || button.onclick!==toggle) return;
+      const frame = Math.max(0, Math.floor((now-start)*size.fps/1000));
+      if(frame>=frames) return stop();
+      if(frame!==last) draw(ctx, frame/frames);
+      last = frame;
+      tick = requestAnimationFrame(render);
+    }
+    tick = requestAnimationFrame(render);
+  }
+  const still = build();
+  still(ctx, 0);
+  button.toggleAttribute("data-pair", endPhase!=null);
+  if(endPhase!=null){
+    let end = button.querySelector("[data-morph-end]");
+    if(!end){
+      end = document.createElement("canvas");
+      end.dataset.morphEnd = "";
+      end.setAttribute("aria-hidden", "true");
+      const caption = name=>Object.assign(document.createElement("small"), { textContent:t(name) });
+      canvas.after(end, caption("Start image"), caption("End image"));
+    }
+    end.width = size.width;
+    end.height = size.height;
+    still(end.getContext("2d"), endPhase);
+  }
+  playing(false);
+  button.onclick = toggle;
+}
+
+function particlePreview(fields, effect, background) {
+  const size = previewSize(movie(fields));
+  const particles = readParticles(fields, effect, true);
   return { size, build() {
     const scene = { size, particles, background, overlay: !!background, color: fields.color || "#101522" };
     return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
   } };
+}
+
+// The same settings, sprite validation and painter drive the card and the MP4.
+function animationSpec(n, inp) {
+  const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
+  const plan = standalone ? null : readPlan(inp.plan ?? fields.plan, fields);
+  const particles = readParticles(fields, inp.effect, standalone, plan?.effect);
+  const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
+  const atlas = readLayout(layout, name);
+  if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
+  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  const base = standalone ? "auto" : fields.backdrop || "auto";
+  return { size, standalone, layout, name, plan, particles, base, color: fields.color || "#101522" };
+}
+
+function animationRecipe({ layout, name, plan, particles, base, color }, image, background) {
+  const clip = readLayout(layout, name, image);
+  const sea = !background && (base === "sea" || (!image && !particles && base === "auto"));
+  const overlay = !!background || base !== "auto";
+  return { plan, clip, sea, particles, overlay, color, image: !!image, background: !!background };
+}
+
+function animatePreview(n, inp = {}) {
+  const spec = animationSpec(n, inp), size = previewSize(spec.size);
+  const { image, background } = inp;
+  const recipe = animationRecipe(spec, image, background);
+  return { size, build() {
+    const scene = { ...recipe, size, image, background };
+    return (ctx, phase) => paint(ctx, phase, phase * size.seconds, scene);
+  } };
+}
+
+// A plan can own just one control. Show that value without writing it to
+// the graph. Clearing it or changing a Choice restores the saved value.
+function showAnimateControls(n, inp, { root, field, t, planPending }) {
+  const summary = root.querySelector("[data-motion-summary]");
+  let plan, overrides;
+  try {
+    if (!planPending) ({ plan, overrides } = resolvePlan(inp.plan ?? n.fields.plan, n.fields));
+  } finally {
+    // An invalid or unresolved plan must not leave the previous plan on screen.
+    summary.textContent = "";
+    const labels = { drift:"Drift", orbit:"Orbit", figure8:"Figure eight", bounce:"Bounce", still:"Stay in place", custom:"Custom path" };
+    const noTravel = plan?.path === "still" || plan?.path === "custom";
+    for (const name of ["path", "size", "travel"]) {
+      const control = field(name);
+      if (!control) continue;
+      const unused = name === "travel" && noTravel, fromPlan = overrides?.includes(name);
+      const label = control.parentElement.querySelector("label");
+      let badge = label.querySelector("[data-from-plan]");
+      if (fromPlan && !unused) {
+        if (!badge) {
+          badge = document.createElement("small");
+          badge.dataset.fromPlan = "";
+          badge.textContent = " · " + t("From plan");
+          label.append(badge);
+        }
+        if (name === "path" && plan.path === "custom" && !control.querySelector('[value="custom"]')) {
+          const custom = new Option(t(labels.custom), "custom");
+          custom.disabled = custom.hidden = true;
+          control.add(custom);
+        }
+      } else badge?.remove();
+      if (fromPlan || unused) {
+        control.disabled = true;
+        control.value = unused ? "" : plan[name];
+      } else if (control.disabled) {
+        control.disabled = false;
+        const saved = n.fields[name];
+        control.value = name === "path" ? String(saved || "drift").trim().toLowerCase() : saved ?? (name === "size" ? 42 : 18);
+      }
+    }
+    if (plan) {
+      const parts = [t(labels[plan.path]), t("Size {n}%").replace("{n}", plan.size)];
+      if (!noTravel) parts.push(t("Travel {n}%").replace("{n}", plan.travel));
+      summary.textContent = parts.join(" · ");
+    }
+  }
+}
+
+// Only the host can decide which inputs are safe to preview. Never fetch a
+// linked picture or run a generator here. A newer request cancels old decodes.
+async function showMotionPreview(n, inp, view) {
+  const { root, hint, t } = view, button = root.querySelector("[data-play-particles]");
+  const note = root.querySelector("[data-motion-hint]");
+  const values = [hint, view.planPending, view.invalid, ...Object.entries(n.fields).flat(), ...Object.entries(inp).flat()];
+  const last = root._motionPreview;
+  if (last?.length === values.length && values.every((v, i) => last[i] === v)) return;
+  root._motionPreview = values;
+  const current = () => root.isConnected && root._motionPreview === values;
+  button.onclick = null;
+  button.hidden = true;
+  button.removeAttribute("data-playing");
+  note.textContent = hint || "";
+  // Keep only the pictures still in use. Editing a number or a word
+  // shouldn't decode a large sprite sheet or backdrop on every keystroke.
+  const cache = root._motionPictures ??= {};
+  for (const port of Object.keys(cache)) if (cache[port].src !== inp[port]) delete cache[port];
+  try {
+    if (n.type === "animate2d") showAnimateControls(n, inp, view);
+    if (hint || view.invalid) return;
+    const inputs = { ...inp };
+    async function decode(port, src) {
+      const image = new Image();
+      image.src = view.picture ? await view.picture(port, src) : src;
+      try { await image.decode(); }
+      catch { throw new Error("Couldn’t read one of the pictures."); }
+      return image;
+    }
+    await Promise.all(["image", "image2", "background"].map(async port => {
+      const src = inp[port];
+      if (!src) return;
+      cache[port] ??= { src, image: decode(port, src) };
+      inputs[port] = await cache[port].image;
+    }));
+    if (!current()) return;
+    const clip = n.type === "animate2d" ? animatePreview(n, inputs)
+      : n.type === "particles" ? particlePreview(n.fields, inp.effect, inputs.background)
+      : transitionPreview(n, inputs);
+    particlePlayback(button, clip, t);
+    button.hidden = false;
+  } catch (e) {
+    if (current()) note.textContent = t(e.message);
+  }
 }
 
 // Both hosts pass their own billing, file access and cancellation hooks.
@@ -23924,7 +24518,7 @@ async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPatchling,
   signal?.throwIfAborted();
   if (n.type === "motiondirector") {
     const patchling = await loadPatchling();
-    const text = await directMotion({ prompt: inp.prompt ?? n.fields.prompt, plan: inp.plan ?? n.fields.plan, model, patchling, signal,
+    const text = await directMotion({ prompt: inp.prompt ?? n.fields.prompt, plan: inp.plan ?? n.fields.plan, target:n.fields.target, model, patchling, signal,
       chat: (messages, id, opts) => ctx.genChat(messages, id, { ...opts, motionDiff: true }) });
     return { text };
   }
@@ -23932,29 +24526,31 @@ async function runMotion(n, inp, { model, ctx, signal, loadMedia, loadPatchling,
 }
 
 async function animate(n, inp, { media, mp4, toData, signal, progress }) {
-  const fields = n.fields || {}, size = movie(fields), standalone = n.type === "particles";
-  const plan = standalone ? null : planFor(inp.plan ?? fields.plan, fields.path);
-  const particles = readParticles(fields, inp.effect, standalone, plan?.effect);
-  const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
-  const atlas = readLayout(layout, name);
-  if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
-  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  if (isTransition(n.type)) {
+    const { size, recipe } = transitionSpec(n, inp);
+    signal?.throwIfAborted();
+    await media.animationReady(size);
+    const [start, end] = await Promise.all([inp.image, inp.image2].map(src => src ? media.readPicture(src, toData, signal) : null));
+    let draw;
+    const video = await media.animateFrames(size, (ctx, phase) => {
+      draw ??= transitionPainter(size, recipe, start, end);
+      draw(ctx, phase);
+    }, { mp4, signal, recipe, pictures:[start, end].filter(Boolean), progress:f => progress?.(Math.round(f * 100) + "%") });
+    return { video };
+  }
+  const spec = animationSpec(n, inp), { size, standalone } = spec;
   signal?.throwIfAborted();
   await media.animationReady(size);
   const open = (src) => src ? media.readPicture(src, toData, signal) : null;
   const [image, background] = await Promise.all([standalone ? null : open(inp.image), open(inp.background)]);
-  const clip = readLayout(layout, name, image);
-  const base = standalone ? "auto" : fields.backdrop || "auto";
-  const sea = !background && (base === "sea" || (!image && !particles && base === "auto"));
-  const overlay = !!background || base !== "auto";
-  const recipe = { plan, clip, sea, particles, overlay, color: fields.color || "#101522", image: !!image, background: !!background };
+  const recipe = animationRecipe(spec, image, background);
   const scene = { ...recipe, size, image, background };
   const video = await media.animateFrames(size, (ctx, phase, time) => paint(ctx, phase, time, scene),
     { mp4, signal, recipe, pictures: [image, background].filter(Boolean), progress: (fraction) => progress?.(Math.round(fraction * 100) + "%") });
   return { video };
 }
 
-__x.blocked = blocked; __x.particlePreview = particlePreview; __x.runMotion = runMotion; __x.animate = animate;
+__x.transitionEffect = transitionEffect; __x.transitionProgress = transitionProgress; __x.blocked = blocked; __x.transitionPreview = transitionPreview; __x.particlePlayback = particlePlayback; __x.particlePreview = particlePreview; __x.animatePreview = animatePreview; __x.showMotionPreview = showMotionPreview; __x.runMotion = runMotion; __x.animate = animate;
 });
 __def("page-assets/motion/particles.mjs", function (__x, __req) {
 // Effects are data, never code. Choice and Text can override the menu.
@@ -24537,6 +25133,444 @@ function drawJelly(ctx, size, phase) {
 }
 
 __x.drawSea = drawSea; __x.drawJelly = drawJelly;
+});
+__def("page-assets/motion/ink.mjs", function (__x, __req) {
+const { makeParticles } = __req("page-assets/motion/particles.mjs");
+
+// A sheet of paper records when the ink reaches each point. Only this mask
+// and its wet edge are low resolution. The two pictures stay full size.
+function makeInk(width, height, {
+  start, end, detail = 74, seed = 42, direction = "right", color = "#0a1320", fit = "cover"
+} = {}) {
+  const { abs, floor, hypot, max, min, round, sin } = Math;
+  const layer = (w = width, h = height) => new OffscreenCanvas(w, h).getContext("2d");
+  function picture(image, effect) {
+    const g = layer();
+    g.fillStyle = color;
+    g.fillRect(0, 0, width, height);
+    if (image) {
+      const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
+      const scale = (fit === "contain" ? min : max)(width/w, height/h);
+      g.drawImage(image, (width-w*scale)/2, (height-h*scale)/2, w*scale, h*scale);
+    } else {
+      // Both examples are stills from frame 52 of a six-second particle loop.
+      makeParticles(width, height, { effect, density:"medium", seed:1, cycles:1 }, false)(g, 52/144);
+    }
+    return g.canvas;
+  }
+  const before = picture(start, "petals"), after = picture(end, "aurora");
+
+  function randomizer(state) {
+    return () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+  const ease = x => x*x*(3-2*x);
+  const smooth = (a, b, x) => ease(max(0, min(1, (x-a)/(b-a))));
+  const mix = (a, b, t) => a + (b-a)*t;
+  const random = randomizer(seed+32);
+  const grain = Float32Array.from({ length:65536 }, randomizer(seed));
+  function noise(x, y) {
+    const i = floor(x), j = floor(y), a = ease(x-i), b = ease(y-j);
+    const row = (j & 255) << 8, next = ((j+1) & 255) << 8;
+    const left = i & 255, right = (i+1) & 255;
+    return mix(mix(grain[row+left], grain[row+right], a),
+               mix(grain[next+left], grain[next+right], a), b) - .5;
+  }
+
+  // Keep the same grain and droplet positions in a preview and its export.
+  const scale = min(512/max(width, height), Math.sqrt(512*288/(width*height)));
+  const w = max(1, round(width*scale)), h = max(1, round(height*scale));
+  const arrivals = new Float32Array(w*h), dye = new Float32Array(w*h);
+  const amount = detail/100, bloom = direction === "center";
+  const vertical = direction === "up" || direction === "down";
+  const flip = direction === "left" || direction === "up";
+  // Limit curvature on a short crossing so the far corners keep pace.
+  const aspect = vertical ? width/height : height/width;
+  const spread = min(1.56, aspect*16/9), radius = hypot(w,h)/2;
+  let first = Infinity, last = -Infinity;
+  for (let j = 0, k = 0; j < h; j++) {
+    for (let i = 0; i < w; i++, k++) {
+      const along = vertical ? j/h : i/w;
+      const x = flip ? 1-along : along, y = vertical ? i/w : j/h;
+      // Three overlapping pools advance together. Measure the single
+      // central drop in pixels so its boundary stays round in every shape.
+      const base = bloom ? hypot((x-.5)*w, (y-.5)*h)/radius
+        : min(hypot(x-.09, (y-.57)*spread*.59),
+              hypot(x-.54, (y-.21)*spread*.63)+.4,
+              hypot(x-.74, (y-.79)*spread*.59)+.63);
+      let wet = 0;
+      if (amount) {
+        const s = 2.3*x+.11*sin(y*7), t = y*1.61;
+        const nx = s+.43*noise(t*3,s*3)+.12*noise(33+t*13,s*9);
+        const ny = t+.44*noise(31+s*2,t*3)+.1*noise(3+t*9,s*12);
+        let freq = 1.45, amplitude = .34;
+        for (let octave = 0; octave < 7; octave++) {
+          wet += amplitude*noise(nx*freq, ny*freq);
+          amplitude *= .566;
+          freq *= 2.11;
+        }
+        wet += .035*(random()-.5)+.057*sin(8*y+1.2*x);
+      }
+      // Anchor the bloom at its center even at maximum detail.
+      const offset = amount*wet;
+      const at = bloom ? base+max(-.65*base, offset*min(1, 3*base)) : base+offset;
+      arrivals[k] = at;
+      dye[k] = .4+.6*random();
+      first = min(first, at);
+      last = max(last, at);
+    }
+  }
+  const drops = Array.from({ length:174 }, () => {
+    const x = random(), y = random(), at = arrivals[floor(y*h)*w+floor(x*w)];
+    const radius = (1+13*random()**3)*amount*min(width, height)/576;
+    return { x:x*width, y:y*height, radius, at:at-.006-.08*random() };
+  });
+
+  const mask = layer(w,h), edge = layer(w,h), blend = layer();
+  const alpha = mask.createImageData(w,h), rim = edge.createImageData(w,h);
+  return (ctx, progress) => {
+    if (progress <= 0 || progress >= 1) {
+      ctx.drawImage(progress <= 0 ? before : after, 0, 0);
+      return;
+    }
+    // Fit the entire fringe inside one pass, even on very rough paper.
+    const front = mix(first-.053, last+.053, progress);
+    const opacity = alpha.data, ink = rim.data;
+    for (let i = 0, k = 0; i < arrivals.length; i++, k += 4) {
+      const d = front-arrivals[i], distance = abs(d);
+      opacity[k+3] = 255*smooth(-.008, .008, d);
+      if (distance < .053) {
+        const stain = (1-smooth(.009, .053, distance))*.64;
+        const gold = 1-smooth(.001, .009, distance);
+        ink[k] = 16+gold*239;
+        ink[k+1] = 18+gold*(121+78*dye[i]);
+        ink[k+2] = 32+gold*78;
+        ink[k+3] = 255*max(stain*(.7+.3*dye[i]), gold);
+      } else ink[k+3] = 0;
+    }
+    mask.putImageData(alpha, 0, 0);
+    edge.putImageData(rim, 0, 0);
+    blend.globalCompositeOperation = "copy";
+    blend.drawImage(mask.canvas, 0, 0, width, height);
+    blend.globalCompositeOperation = "source-over";
+    const fade = smooth(.012,.126,progress)*smooth(.986,.878,progress);
+    for (const drop of drops) {
+      const t = front-drop.at;
+      if (t <= 0 || t >= .124) continue;
+      const r = fade*drop.radius*smooth(0,.05,t)*smooth(.124,.092,t);
+      if (r <= .15) continue;
+      blend.beginPath();
+      blend.arc(drop.x, drop.y, r, 0, 2*Math.PI);
+      blend.fill();
+    }
+    blend.globalCompositeOperation = "source-in";
+    blend.drawImage(after, 0, 0);
+    ctx.drawImage(before, 0, 0);
+    ctx.drawImage(blend.canvas, 0, 0);
+    ctx.save();
+    ctx.globalAlpha *= fade;
+    ctx.drawImage(edge.canvas, 0, 0, width, height);
+    ctx.restore();
+  };
+}
+
+__x.makeInk = makeInk;
+});
+__def("page-assets/motion/morph.mjs", function (__x, __req) {
+const { drawMorphButterfly } = __req("page-assets/motion/butterfly.mjs");
+
+// Measure before scaling to the movie. A small cutout in a large transparent
+// file can disappear at card resolution. Read strips so the scratch canvas
+// stays under a megapixel, even for the full 4096 px local copy.
+function morphBounds(picture, width, height) {
+  const scale = Math.min(1, 8192 / Math.max(width, height));
+  const w = Math.max(1, Math.round(width*scale)), h = Math.max(1, Math.round(height*scale));
+  const strip = Math.min(h, Math.floor(1048576 / w));
+  const ctx = new OffscreenCanvas(w, strip).getContext("2d", { willReadFrequently:true });
+  let left = w, right = 0, top = h, bottom = 0;
+  for (let y = 0; y < h; y += strip) {
+    const rows = Math.min(strip, h-y);
+    ctx.clearRect(0, 0, w, rows);
+    ctx.drawImage(picture, 0, -y, w, h);
+    const pixels = ctx.getImageData(0, 0, w, rows).data;
+    for (let row = 0; row < rows; row++) {
+      const offset = 4*row*w + 3;
+      let first = 0, last = w;
+      while (first < w && !pixels[offset + 4*first]) first++;
+      if (first === w) continue;
+      while (!pixels[offset + 4*(last-1)]) last--;
+      left = Math.min(left, first);
+      right = Math.max(right, last);
+      top = Math.min(top, y+row);
+      bottom = y+row+1;
+    }
+  }
+  if (!bottom) throw new Error("The image is fully transparent.");
+  return [left*width/w, top*height/h, (right-left)*width/w, (bottom-top)*height/h];
+}
+
+// The caller owns the timeline. Build the artwork and routes once, then draw
+// any point in one pass, including the two original, unpixelated endpoints.
+function makeMorph(width, height, { start, end, word, scatter = 83, seed = 1, color, mode = "morph", fit } = {}) {
+  const { PI, sin, cos, min, max, floor, hypot } = Math, turn = 2 * PI;
+  const scale = min(width, height) / 576, amount = scatter / 100;
+  const sx = min(width / 1024, scale), sy = min(height / 576, 1.5*scale);
+  const grainScale = min(scale, 1.25);
+  const count = min(10500, max(1000, Math.round(10500*scale**1.3)));
+  const clamp = x => min(1, max(0, x));
+  const ease = x => x*x*(3 - 2*x);
+  const smooth = (a, b, x) => ease(clamp((x-a)/(b-a)));
+  const mix = (a, b, fraction) => a + (b-a)*fraction;
+  const layer = () => new OffscreenCanvas(width, height).getContext("2d");
+  function generator(key) {
+    let state = Math.imul(key + 1, 0x9e3779b1);
+    return () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
+  }
+
+  function lettering(ctx) {
+    const text = word?.trim() || "BLOOM";
+    ctx.font = '900 220px "DejaVu Sans", Arial, sans-serif';
+    ctx.textAlign = "center";
+    const m = ctx.measureText(text);
+    const w = max(1, m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+    const h = max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+    const fit = min(.82*width/(w+2), .47*height/(h+2));
+    ctx.translate(width/2, height/2);
+    ctx.scale(fit, fit);
+    const x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight)/2;
+    const y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)/2;
+    const gold = ctx.createLinearGradient(0, -.51*h, 0, .52*h);
+    ["#fffcde","#ffdc95","#ff9b55","#fe684b","#cc3a4a"].forEach((c, i) => gold.addColorStop(i/4, c));
+    ctx.fillStyle = gold;
+    ctx.fillText(text, x, y);
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    const random = generator(995), step = min(1, 1.35/fit);
+    const specks = min(14000, Math.round(w*h*.12/(step*step)));
+    for (let i = 0; i < specks; i++) {
+      ctx.globalAlpha = .07 + random()*.25;
+      ctx.fillStyle = i % 2 ? "#fff5d4" : "#8d1732";
+      ctx.fillRect((random()-.5)*w, (random()-.5)*h, step*(.2+2*random()), step*(.2+2*random()));
+    }
+    ctx.restore();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = "#fff1ba";
+    ctx.strokeText(text, x, y);
+  }
+
+  // Read each image in a common square along a Hilbert curve. Matching the
+  // ranks keeps nearby colors together, even across different aspect ratios.
+  function order(x, y) {
+    const unit = 2048 / max(width, height);
+    x = floor(1024 + (x-width/2)*unit);
+    y = floor(1024 + (y-height/2)*unit);
+    let index = 0;
+    for (let step = 1024; step; step >>= 1) {
+      const a = x & step ? 1 : 0, b = y & step ? 1 : 0;
+      index += step*step*((3*a)^b);
+      if (!b) {
+        if (a) { x = 2047-x; y = 2047-y; }
+        const old = x;
+        x = y;
+        y = old;
+      }
+    }
+    return index;
+  }
+
+  function subject(picture, first) {
+    const ctx = layer();
+    if (picture) {
+      const pw = picture.naturalWidth || picture.width, ph = picture.naturalHeight || picture.height;
+      const [x,y,w,h] = fit === "auto" ? morphBounds(picture, pw, ph) : [0,0,pw,ph];
+      const margin = 58*scale;
+      const zoom = min((width-2*margin)/w, (height-2*margin)/h);
+      const dw = w*zoom, dh = h*zoom, dx = (width-dw)/2, dy = (height-dh)/2;
+      ctx.imageSmoothingQuality = "high";
+      // When enlarging a tiny cutout, filtering can sample transparent pixels
+      // outside drawImage's source rectangle. Isolate those edges first.
+      if (zoom > 1 && (w < pw || h < ph)) {
+        const crop = new OffscreenCanvas(Math.ceil(w), Math.ceil(h));
+        crop.getContext("2d").drawImage(picture, x, y, w, h, 0, 0, crop.width, crop.height);
+        ctx.drawImage(crop, dx, dy, dw, dh);
+      } else ctx.drawImage(picture, x, y, w, h, dx, dy, dw, dh);
+    } else if (first) drawMorphButterfly(ctx, width, height, generator(335));
+    else lettering(ctx);
+
+    // Stratify by cumulative alpha so fine strokes and soft edges get their
+    // share without creating any particles in transparent areas.
+    const data = ctx.getImageData(0, 0, width, height).data;
+    let total = 0;
+    for (let i = 3; i < data.length; i += 4) total += data[i];
+    if (!total) throw new Error(picture ? "The image is fully transparent." : "Use a word with visible letters.");
+    const random = generator(seed*2 + Number(first)), grains = [];
+    let j = 0, sum = data[3];
+    for (let i = 0; i < count; i++) {
+      const rank = total*(i + .12 + .76*random()) / count;
+      while (sum < rank) {
+        j += 4;
+        sum += data[j+3];
+      }
+      const x = (j/4)%width + random(), y = floor(j/4/width) + random();
+      grains.push({
+        x, y, r: data[j], g: data[j+1], b: data[j+2], order: order(x,y),
+        delay: random()*.095 + .12*x/width, size: .75 + 1.7*random(),
+        angle: random()*turn, reach: .14 + .86*random()**1.9
+      });
+    }
+    return { canvas: ctx.canvas, grains: grains.sort((a,b) => a.order-b.order) };
+  }
+
+  function halo(ctx, x, y, w, h, tint) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(w, h);
+    const glow = ctx.createRadialGradient(0, 0, .01, 0, 0, 1);
+    glow.addColorStop(0, tint);
+    glow.addColorStop(1, tint.slice(0,7) + "00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  const from = subject(start, true), to = mode === "morph" ? subject(end, false) : null;
+  const night = color ? null : layer(), glints = [];
+  if (night) {
+    night.fillStyle = "#060f19";
+    night.fillRect(0, 0, width, height);
+    halo(night, .55*width, .46*height, .61*width, .92*height, "#12354da6");
+    halo(night, .26*width, .57*height, .43*width, .63*height, "#38244878");
+    halo(night, .79*width, .09*height, .37*width, .55*height, "#07424878");
+    const random = generator(5);
+    for (let i = 0; i < 2400; i++) {
+      const x = random()*width, y = random()*height, l = random(), size = scale*(l*1.4+.2);
+      night.fillStyle = l > .6 ? "#94c7ef" : "#fff1a8";
+      night.globalAlpha = .06 + .52*random()**4;
+      night.fillRect(x, y, size, size);
+      if (i < 105) glints.push({ x, y, phase: turn*l, size });
+    }
+  }
+  const shine = new OffscreenCanvas(64,64).getContext("2d");
+  halo(shine, 32, 32, 32, 32, "#ffb86368");
+  const star = new Path2D("M0 -9 Q.4 -1 6 0 Q.45 1 0 9 Q-.5 1 -6 0 Q-.45 -1 0 -9");
+  const raster = layer(), pixels = raster.createImageData(width, height), data = pixels.data;
+
+  // Accumulate many small soft discs in one buffer. On a custom background
+  // mix their own colors over it, so the grains remain visible even on white.
+  function light(x, y, radius, alpha, r, g, b) {
+    const left = max(0, floor(x-radius)), right = min(width-1, Math.ceil(x+radius));
+    const top = max(0, floor(y-radius)), bottom = min(height-1, Math.ceil(y+radius));
+    const sq = radius*radius, intensity = alpha/sq;
+    for (let j = top; j <= bottom; j++) {
+      const h = sq-(y-j)*(y-j);
+      let k = (j*width+left)*4;
+      for (let i = left; i <= right; i++, k += 4) {
+        const power = (h-(x-i)*(x-i))*intensity;
+        if (power <= 0) continue;
+        if (night) {
+          data[k] += power*r;
+          data[k+1] += power*g;
+          data[k+2] += power*b;
+          data[k+3] = 255;
+        } else {
+          const a = power + data[k+3]*(1-power)/255;
+          data[k] = mix(data[k], r, power/a);
+          data[k+1] = mix(data[k+1], g, power/a);
+          data[k+2] = mix(data[k+2], b, power/a);
+          data[k+3] = a*255;
+        }
+      }
+    }
+  }
+
+  return (ctx, progress) => {
+    const u = clamp(mode === "gather" ? 1-progress : progress);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    if (night) {
+      ctx.drawImage(night.canvas, 0, 0);
+      ctx.fillStyle = "#ffc576";
+      for (const { x, y, phase, size } of glints) {
+        const k = .5 + .5*cos(2*turn*u+phase);
+        ctx.globalAlpha = .14 + .7*k;
+        ctx.beginPath();
+        ctx.arc(x+6*scale*sin(turn*u+phase), y+5*scale*cos(turn*u+phase), .38*scale + .51*size*k, 0, turn);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, width, height);
+    }
+    if (u < .265) {
+      ctx.globalAlpha = 1-smooth(.015, .265, u);
+      ctx.drawImage(from.canvas, 0, 0);
+    }
+    if (to && u > .73) {
+      ctx.globalAlpha = smooth(.73, .985, u);
+      ctx.drawImage(to.canvas, 0, 0);
+    }
+    if (u <= 0 || u >= 1) {
+      ctx.restore();
+      return;
+    }
+    const visibility = to ? sin(PI*u)**.55 : smooth(0, .21, u);
+    if (night) {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = visibility * (to ? 1 : 1-smooth(.35,1,u));
+      halo(ctx, width/2, height/2, .44*width, .38*height, "#fc622f19");
+    }
+    ctx.imageSmoothingQuality = "low";
+    data.fill(0);
+    for (let i = 0; i < count; i++) {
+      const f = from.grains[i], d = to ? to.grains[i] : f;
+      const z = clamp((u-f.delay)/(1-f.delay-(to ? d.delay : 0))), w = ease(z);
+      const boost = sin(PI*z), dist = amount*(to ? boost : 1-(1-z)**2);
+      const radius = f.reach*dist, twist = f.angle + 3.1*z;
+      const side = (f.y-height/2)/scale*.01, wind = sin(side+f.x/scale*.009+4*z);
+      const x = mix(f.x,d.x,w) + sx*(radius*(196*cos(twist)+118*wind) + dist*47*sin(turn*z+side));
+      const y = mix(f.y,d.y,w) + sy*(radius*194*sin(twist) + dist*(67*cos(f.x/scale*.011+3*z)+42*wind));
+      const twinkle = .67 + .33*cos(f.angle+24*z);
+      const size = f.size*(.68+twinkle*.86)*(.94-.19*boost);
+      const alpha = min(1, visibility*(.61+twinkle*.44)) * (to ? 1 : 1-smooth(.34,1,z));
+      const r = min(255, mix(f.r,d.r,w)+boost*54);
+      const g = min(255, mix(f.g,d.g,w)+boost*35);
+      const b = min(255, mix(f.b,d.b,w)+boost*10);
+      if (i % 11 === 0 && boost > .03) {
+        const dx = boost*((d.x-f.x)*.065-20*sx*radius*sin(twist));
+        const dy = boost*((d.y-f.y)*.065+20*sy*radius*cos(twist));
+        const steps = min(42, 1+floor(hypot(dx,dy)));
+        for (let j = 1; j < steps; j++) {
+          const t = j/steps;
+          light(x-t*dx, y-t*dy, max(.75,.88*grainScale), alpha*(1-t)*.48, r, g, b);
+        }
+      }
+      light(x, y, max(.8,grainScale*max(.96,size*.779)), alpha, r, g, b);
+      if (i % 37 === 0 && boost > .16) {
+        const big = i % 333 === 0, length = (big ? 24 : 9)*grainScale;
+        ctx.globalAlpha = boost*twinkle*alpha;
+        ctx.drawImage(shine.canvas, x-length, y-length, 2*length, 2*length);
+        if (big) {
+          ctx.save();
+          ctx.translate(x, y);
+          const size = grainScale*(ctx.globalAlpha+.25);
+          ctx.scale(size, size);
+          ctx.fillStyle = "#fff4b9";
+          ctx.fill(star);
+          ctx.restore();
+        }
+      }
+    }
+    raster.putImageData(pixels, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(raster.canvas, 0, 0);
+    ctx.restore();
+  };
+}
+
+__x.makeMorph = makeMorph;
 });
 __def("page-assets/motion/meadow.mjs", function (__x, __req) {
 // Dusk in a valley. The landscape stays still, the grass bends at its roots,
@@ -26083,6 +27117,129 @@ function makeRain(width, height, { density, random, overlay }) {
 
 __x.makeRain = makeRain;
 });
+__def("page-assets/motion/butterfly.mjs", function (__x, __req) {
+// Draw the sample at the output resolution so even fine wing markings stay
+// sharp. The silhouette and the texture have their own fixed design seed.
+function drawMorphButterfly(target, width, height, random) {
+  const { PI, sin, cos } = Math;
+  const scale = Math.min(width / 664, height / 576);
+  // Mask once per wing instead of clipping thousands of individual scales.
+  const ctx = new OffscreenCanvas(width, height).getContext("2d");
+  function stamp() {
+    target.drawImage(ctx.canvas, 0, 0);
+    ctx.save();
+    ctx.resetTransform();
+    ctx.clearRect(0, 0, width, height);
+    ctx.restore();
+  }
+  function draw(path, fill, stroke, weight) {
+    const outline = new Path2D(path);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(outline);
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = weight;
+      ctx.stroke(outline);
+    }
+  }
+  function dot(x, y, rx, color, ry = rx, tilt = 0) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, tilt, 0, 2 * PI);
+    ctx.fill();
+  }
+
+  function hindwing() {
+    draw("M12 50 Q110 167 207 21 L229 15 L224 222 L13 229Z", "#141d36");
+    draw("M18 58 Q97 166 206 14 Q174 112 105 117 Q46 113 18 58Z", "#46aabb");
+    for (let k = 0; k < 13; k++) {
+      const p = (k + .65) / 13;
+      dot(36 + p*169, 66 + 60*sin(p*PI) - 21*p, 4.5, "#ffcb71", 7.7, PI*(.5-p)*.53);
+    }
+    draw("M128 115 Q167 165 163 203 Q142 158 115 139Z", "#52d3cc");
+    dot(112, 63, 34, "#422440", 26, -.37);
+    dot(112, 63, 29, "#ffd374", 21, -.37);
+    dot(112, 63, 24, "#16253b", 17, -.37);
+    dot(109, 63, 15, "#20abc0", 11, -.37);
+    dot(108, 65, 8, "#101d34", 7);
+    dot(102, 61, 3.3, "#e9ffff");
+  }
+
+  function forewing() {
+    draw("M49 -80 Q168 -125 143 -74 Q139 -54 2 0 C149 -44 158 -16 148 7 L304 10 L325 -245 L180 -201 Q236 -81 49 -80Z", "#101831");
+    draw("M7 -2 Q115 -86 125 -78 Q141 -50 8 -1 M53 -16 Q137 -41 150 -26 Q149 -7 39 -5", "#ff8943", "#8f2a28", 2);
+    draw("M158 -122 Q219 -187 253 -177 Q248 -142 228 -116 Q219 -127 208 -114 Q187 -78 148 -67 Q172 -95 158 -122Z", "#68dbd1");
+    draw("M163 -59 Q213 -110 222 -90 Q209 -47 177 -34Z M161 -35 Q188 -24 175 -12 L149 -9Z", "#4eacc1");
+    for (let k = 0; k < 10; k++) {
+      const u = k / 9;
+      dot(268 - 91*u + 5*sin(u*PI), -184 + 165*u, 3.9 + 1.1*sin(u*PI), "#fff7cb", 7.6, .38 + .43*u);
+    }
+    for (const [x, y] of [[151,-98],[177,-120],[206,-145],[237,-167],[172,-53],[239,-94],[229,-67],[159,-16]])
+      dot(x, y, 5.4, "#ffe4a0", 7.6, .66);
+    draw("M2 5 Q79 -102 263 -184 M2 3 Q109 -65 211 -173 M34 -8 Q191 -45 243 -122 M78 -12 Q145 -27 228 -60 M133 -70 Q154 -116 128 -118 M120 -32 Q153 -12 145 14", null, "#28172d", 4.4);
+  }
+
+  const upper = "M4 0 C57 -72 201 -200 281 -199 C298 -182 255 -91 245 -55 Q236 -41 228 -41 Q221 -18 206 -21 Q196 -1 179 -7 Q164 7 148 1 Q125 17 96 8 Q66 24 4 5Z";
+  const lower = "M7 -1 C65 -14 183 -43 211 19 Q224 39 204 56 Q212 75 185 92 Q184 119 154 122 C149 141 182 203 166 215 Q148 212 117 146 Q94 158 87 137 Q55 144 50 119 C26 89 15 51 7 -1Z";
+  ctx.save();
+  ctx.translate(width / 2, height / 2 - 2*scale);
+  ctx.scale(scale, scale);
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const wing of [-1, 1]) {
+    ctx.save();
+    ctx.scale(wing, 1);
+    for (const outline of [lower, upper]) {
+      const back = outline === lower;
+      ctx.save();
+      const gradient = ctx.createRadialGradient(10, 0, 0, 10, 0, back ? 216 : 330);
+      const tones = back ? ["#fff08d","#ffbc52","#d6412c","#462650","#10182d"]
+        : ["#ffeeca","#f6b752","#f75a2f","#9e2247","#30264a"];
+      tones.forEach((color, i) => gradient.addColorStop(i / 4, color));
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, -230, 320, 460);
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 115; i++) {
+        const angle = back ? .02 + 1.42*random() : -.97 + .97*random(), length = back ? 260 : 365;
+        ctx.strokeStyle = i % 4 ? "#60283c39" : "#f7ffa766";
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(6 + length*cos(angle), length*sin(angle));
+        ctx.stroke();
+      }
+      if (back) hindwing();
+      else forewing();
+      for (let i = 0; i < 10500; i++) {
+        ctx.fillStyle = i % 4 ? "#4209273a" : "#fff5c769";
+        ctx.fillRect(random()*290, random()*(back ? 218 : -210), .5 + random()*1.5, .5 + random()*1.5);
+      }
+      ctx.globalCompositeOperation = "destination-in";
+      draw(outline, "#fff");
+      ctx.restore();
+      draw(outline, null, "#102541", 4.8);
+      draw(outline, null, "#ffdd8d", 1.25);
+      stamp();
+    }
+    draw("M2 -21 Q16 -62 44 -81 M6 -2 Q37 -10 69 -1 M30 7 Q73 5 137 16 M8 5 Q30 70 74 119", null, "#522231", 2.5);
+    draw("M2 -19 Q16 -62 44 -81", null, "#efa677", 1.6);
+    dot(44, -81, 2.7, "#ffeab4", 5.4, .69);
+    dot(13, -7, 8, "#182237", 27, .39);
+    stamp();
+    ctx.restore();
+  }
+  dot(0, 22, 7, "#dda057", 48);
+  dot(0, 18, 5, "#192339", 46);
+  dot(0, -3, 11, "#0b1933", 29);
+  dot(-2, -7, 2, "#ffd17a", 17);
+  dot(0, -29, 7, "#ffbd67");
+  dot(0, -29, 6, "#1c2540");
+  target.drawImage(ctx.canvas, 0, 0);
+  ctx.restore();
+}
+
+__x.drawMorphButterfly = drawMorphButterfly;
+});
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-a0d5cee0060b";
+  window.NanoodleEngine.version = "src-ec648b9d8686";
 })();

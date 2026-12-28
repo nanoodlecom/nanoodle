@@ -114,14 +114,14 @@ const ok = (c, m) => { if (!c) failures.push(m); };
 // dragging FROM an output → consumers of that type
 ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
 ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
-eq(keys("out", "image"), ["animate2d", "build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inktransition", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "particlemorph", "particles", "qr", "resize", "slice-3d", "sprite-stack-render", "vision", "vlettering"],
+eq(keys("out", "image"), ["animate2d", "build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "particles", "qr", "resize", "slice-3d", "sprite-stack-render", "transitionimage", "vision", "vlettering"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
 eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
   "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
-eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
+eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inktransition", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "motiondirector", "music", "particlemorph", "particles", "qr", "remix", "slice-3d", "split", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["animate2d", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "motiondirector", "music", "particles", "qr", "remix", "slice-3d", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
@@ -129,7 +129,7 @@ eq(keys("in", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "ga
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
 eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
-eq(keys("in", "video"), ["animate2d", "combine", "inktransition", "ivideo", "lipsync", "overlayvideo", "particlemorph", "particles", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "videosound", "vupload", "vlettering"],
+eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
 eq(keys("in", "text"), ["build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "motiondirector", "slice-3d", "split", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
@@ -204,19 +204,22 @@ for (const [sourceType,fields,want] of [
 
 for (const type of ["particlemorph", "inktransition"]) {
   const director = spawnReal("motiondirector",500,300,"in","text",
-    {node:"film",port:"plan",dir:"in",ptype:"text",sourceType:type}, fixed([freePort("new1","text")]));
+    {node:"film",port:"plan",dir:"in",ptype:"text",sourceType:"transitionimage",fields:{effect:type}}, fixed([freePort("new1","text")]));
   ok(director.added.fields?.target===type && director.connected.tp==="plan","Director created from "+type+" knows what to edit");
+  const selected = spawnReal("transitionimage",500,300,"out","text",
+    {node:"dir",port:"text",dir:"out",ptype:"text",sourceType:"motiondirector",fields:{target:type}},fixed(["word","plan"].map(p=>freePort("new1",p))));
+  ok(selected.added.fields?.effect===type && selected.connected.tp==="plan","Transition image follows a "+type+" director");
   const edit = spawnReal("motiondirector",500,300,"out","text",
     {node:"dir",port:"text",dir:"out",ptype:"text",sourceType:"motiondirector",fields:{target:type}},fixed(["prompt","plan"].map(p=>freePort("new1",p))));
   ok(edit.added.fields?.target===type && edit.connected.tp==="plan","A second director edits the same "+type+" plan");
 }
 for (const [sourceType,fields,want] of [
-  ["choice",{options:"Spring\nSummer"},"word"], ["text",{text:'{"scatter":50}'},"plan"],
+  ["choice",{options:"particlemorph\ninktransition"},"effect"], ["choice",{options:"Spring\nSummer"},"word"], ["text",{text:'{"scatter":50}'},"plan"],
   ["motiondirector",{},"plan"], ["llm",{},"plan"]
 ]) {
-  const add = spawnReal("particlemorph",500,300,"out","text",{node:"src",port:"text",dir:"out",ptype:"text",sourceType,fields},
-    fixed(["word","plan"].map(p=>freePort("new1",p))));
-  ok(add.connected.tp===want,"Particle morph routes " + sourceType + " to " + want);
+  const add = spawnReal("transitionimage",500,300,"out","text",{node:"src",port:"text",dir:"out",ptype:"text",sourceType,fields},
+    fixed(["effect","word","plan"].map(p=>freePort("new1",p))));
+  ok(add.connected.tp===want,"Transition image routes " + sourceType + " to " + want);
 }
 
 // out-drag: text from node "src" → new LLM; should prefer the "prompt" socket and wire src→new

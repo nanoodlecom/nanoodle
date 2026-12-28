@@ -19,6 +19,24 @@ const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}\n   
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.html"), player = read("play.html");
 
+// Overlap is rounded once on the same 30 fps clock as the executors.
+{
+  same(tools.transitionTiming(3, 3, 1), { overlap: 30, start: 60, frames: 150 }, "a five-second transition");
+  same(tools.transitionTiming(2 / 30, 1, 10), { overlap: 1, start: 1, frames: 31 }, "even short clips keep both ends");
+  same(tools.transitionTiming(1, 2 / 30, 10), { overlap: 1, start: 29, frames: 31 }, "the other clip can be shorter");
+  let message;
+  try { tools.transitionTiming(1 / 30, 2, 1); } catch (error) { message = error.message; }
+  ok(message?.includes("at least two frames"), "reject a one-frame clip");
+  for (const effect of [false, 0, ["wipeleft"], "fade"]) {
+    const why = await tools.transitionVideo("a", "b", { effect }).catch(error => error.message);
+    same(why, "Choose Crossfade or a wipe direction.", "a named transition effect is required");
+  }
+  for (const duration of [true, [1], 0, 11]) {
+    const why = await tools.transitionVideo("a", "b", { duration }).catch(error => error.message);
+    same(why, "Set the overlap from 0.1 to 10 seconds.", "a numeric overlap is required");
+  }
+}
+
 // Header and first two parameter sets from a Firefox export. Video → frames
 // needs a valid decoder configuration even when the player can work without it.
 {
@@ -145,7 +163,7 @@ ok(!/^(import|export)\b/m.test(packed) && !packed.includes("import.meta"), "an a
 same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => source.indexOf("function " + a + "(") - source.indexOf("function " + b + "(")), "with every function the steps call");
 { // an app is a sandboxed page or a file, so it can't fetch the tools later: every step that may cut a long sound brings them
   const packs = new Function("return " + player.match(/const MEDIA_TOOL_STEPS = ([^;]+);/)[1])();
-  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound", "particlemorph", "inktransition"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
+  for (const type of ["mask", "composite", "mixaudio", "soundtrack", "trimvideo", "overlayvideo", "trim", "extractaudio", "transcribe", "tts", "lipsync", "remix", "tvideo", "ivideo", "vedit", "endpoint", "videosound", "transitionimage", "transitionvideo", "particlemorph", "inktransition"]) ok(packs.test(type), `an app with ${type} holds the media tools`);
   ok(!packs.test("image") && !packs.test("text"), "and other apps stay small");
 }
 { // what an app lets people change

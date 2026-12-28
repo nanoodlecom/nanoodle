@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
-import { loadEngine } from "./play-engine.mjs";
+import { loadEngine, terminalNodeCheck } from "./play-engine.mjs";
 
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ documents: " + m); } };
@@ -20,7 +20,9 @@ for (const [where, text] of [["editor", editor], ["player", player]]) {
   ok(/UPLOAD_FIELD = \{[^}]*dupload:"document"/.test(text), where + " takes the file out of shared links");
   ok(text.includes('if(type==="llm" && inp && (inp.video || inp.document)) return null;'), where + ": the bundled engine can't send a document, so it never gets one");
 }
-ok(/agent\.hidden = .*\bdupload\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
+const hidesNode = terminalNodeCheck(player);
+for (const transitions of [false, true])
+  ok(hidesNode({ type:"dupload" }, transitions) === true, "the terminal command respects dupload support in the selected CLI");
 for (const [file, text] of [["share-card.mjs", "dupload:'Document input'"], ["guide/graph-format.html", "<td><code>dupload</code></td><td>Document input</td>"], ["guide/run-headless.html", "<strong>Document input</strong>"], ["llms-full.txt", "- `dupload` — 📄 Document input"]]) ok(read(file).includes(text), file);
 const block = (text) => { const at = text.indexOf("/* ---------- documents ----------"), end = text.indexOf("function documentPreview(url){", at); return text.slice(at, text.indexOf("</div>';", end)).split("\n").map((l) => l.trim()).join("\n"); };
 same(block(editor), block(player), "both pages read documents the same way");

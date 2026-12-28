@@ -17,6 +17,15 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
+// Use the player's actual compatibility decision for terminal commands.
+// Transition workflows pin a CLI that supports additional local media steps.
+export function terminalNodeCheck(player){
+  if (!/agent\.hidden = .*some\(n=>agentHidesNode\(n, transitions\)\)/.test(player))
+    throw new Error("The terminal visibility check no longer consults agentHidesNode");
+  const check = player.match(/function agentHidesNode\([\s\S]+?\n\}/);
+  return vm.runInNewContext("(" + check[0] + ")");
+}
+
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PLAY = join(ROOT, "play.html");
 

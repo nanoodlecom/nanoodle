@@ -8,6 +8,7 @@ Download a workflow below and choose **Load** in the Nanoodle editor. These step
 | [Particle backdrop](particle-backdrop.noodle-graph.json) runs on your device without a key | Pick one of seven scenes and click its preview to watch one loop. Press **Run** for an MP4. | An empty picture input gives you a whole scene. With a picture, the particles move over your own scenery. |
 | [Particle morph](particle-morph.noodle-graph.json) runs on your device without a key | Change “Luna” to your name in **Lettering**. Leave the background see-through. | A butterfly breaks into sparks, spells the name in gold thread and reforms. |
 | [Ink transition](ink-transition.noodle-graph.json) runs on your device without a key | Try **From center** and **One way**. Leave both pictures empty on the first run. | The ink spreads over the cherry blossoms until the lake fills the frame. |
+| [Transition video](transition-video.noodle-graph.json) runs on your device without a key | Two **Transition image** steps supply the clips. Try **Wipe left** on **Transition video**. | The first image changes into a word. Watch the edge move across the frame as the landscape appears. |
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
 
 Direct a sprite makes one chat request to draw the sprite with improvements set to zero, and one to edit the flight path. Either model can return an unusable result. Motion director never pays for a repair. To keep iterating locally, save the sprite sheet and layout, use an Image input for the sheet, paste the layout and motion plan into Animate 2D, and remove the model steps.
@@ -34,26 +35,36 @@ For a title card, connect **Particle backdrop → video** to **Video lettering �
 
 ## Move between two pictures
 
-**Particle morph** starts with a butterfly. Replace it with a cutout on `image`. The particles follow the visible part of the picture, so a transparent background helps. With **Morph**, type an **End word** (one line, up to 64 characters, blank gives BLOOM) or wire text into `word`. A picture on `image2` takes priority. The example connects **Lettering** here for exact control over the lettering. For just the first picture breaking apart or coming together, disconnect the second picture and choose **Scatter** or **Gather**.
+Add **Transition image** and choose the effect. Both choices use `image` for the start and `image2` for the end. Switch effects to compare them on the same pictures. Open **Timing and motion plan** for the hold time, pattern seed and plan. Older Particle morph and Ink transition steps open with their effect selected.
+
+**Particle morph** starts with a butterfly. Replace it with a cutout on `image`. The particles follow the visible part of the picture, so a transparent background helps. With **Morph**, type an **End word** (one line, up to 64 characters, blank gives BLOOM) or wire text into `word`. A picture on `image2` takes priority. With two pictures, **Auto-fit both** centers each subject and **Original** keeps the transparent margins. The example connects **Lettering** here for exact control over the lettering. For just the first picture breaking apart or coming together, disconnect the second picture and choose **Scatter** or **Gather**.
 
 **Ink transition** reveals the second picture through a moving ink edge. Replace either example scene with an **Image input**. **Fill frame** crops the edges. **Fit picture** shows the whole picture against your background color.
 
-Both steps default to eight seconds **There and back**. Choose **One way** to end on the second picture. A 10% hold in an eight-second one-way shot keeps the first and last pictures still for 0.8 seconds each. Keep the seed to repeat the pattern.
+Both effects default to an eight-second **There and back** loop. Choose **One way** to end on the second picture. A 10% hold in an eight-second one-way shot keeps the first and last pictures still for 0.8 seconds each. Keep the seed to repeat the pattern.
 
 To change just a few settings, paste JSON into **Motion plan** or connect a **Text** or **Choice** step. These edits run locally.
 
-| Step | Example plan | What changes |
+| Effect | Example plan | What changes |
 | --- | --- | --- |
 | Particle morph | `{"scatter":45,"hold":15}` | The sparks stay closer and the word holds longer. |
 | Ink transition | `{"direction":"center","detail":100,"playback":"once"}` | A rough-edged bloom spreads from the middle and stays open. |
 
 Both plans accept `duration` (1–30 seconds), `playback` (`loop` or `once`), `hold` (0–40 percent of each pass at each end) and `seed` (a whole number from 0 to 9999). **Particle morph** accepts `scatter` and **Ink transition** accepts `detail`, both 0–150 percent. Ink also takes `direction` (`right`, `left`, `up`, `down` or `center`).
 
-For a change in words, add **Motion director**, pick the receiving step under **Direct this step** and wire `text → plan`. Try “Spread from the center, take six seconds and stay on the second picture.” The director sends the direction and starting plan to a chat model once and returns a complete plan. Supply any settings you want to keep in **Starting plan**. The pictures and end word stay on their own wires. Copy the result into **Motion plan** and remove the director to reuse it without another request.
+For a change in words, add **Motion director**, pick the matching **Animation or effect** and wire `text → plan`. Try “Spread from the center, take six seconds and stay on the second picture.” The director sends the direction and starting plan to a chat model once and returns a complete plan. Supply any settings you want to keep in **Starting plan**. The pictures and end word stay on their own wires. Copy the result into **Motion plan** and remove the director to reuse it without another request.
+
+## Join two clips
+
+**Transition video** takes the first clip on `video` and the second on `video2`. Choose **Crossfade** or a wipe to the left, right, up or down. Sound fades over the same interval. Set **Overlap (s)** to 0.1–10 seconds. The overlap shortens for very short clips. The first clip sets the shape of the output.
+
+With two local clips, drag the slider under **Preview on still frames**. It blends the last picture of the first clip with the first picture of the second clip. Check the total time below the slider. Press **Run** for the full motion and sound.
+
+In the [sample](transition-video.noodle-graph.json), two three-second clips overlap for one second. Press **Run** to get a five-second MP4. Replace the two image steps with **Video inputs** to use your own clips. Use **Combine videos** for straight cuts.
 
 ## Connect the steps
 
-- **Animate 2D**, **Particle backdrop**, **Particle morph** and **Ink transition** produce a silent MP4 at 24 frames per second, 1–30 seconds long. Use **Soundtrack** for audio or **Video lettering** to put a title on the result. Change the shape to landscape, portrait or square.
+- **Animate 2D**, **Particle backdrop** and **Transition image** produce a silent MP4 at 24 frames per second, 1–30 seconds long. Use **Soundtrack** for audio or **Video lettering** to put a title on the result. Change the shape to landscape, portrait or square.
 - **Draw 2D** supplies two wires. Connect `sheet → image` and `layout → layout`. Set **Clip name** to a name in the layout or leave it blank for the first clip. A clip marked `loop: false` holds its last frame. Match the movie length to a whole number of clip cycles for a seamless loop.
 - For a **single cutout**, connect the picture to `image` and leave the layout and clip blank. Transparent PNGs work well. A picture on `background` fills the frame and is cropped at the edges.
 - **Motion director** sends the written direction and the starting plan to your chosen chat model. Patchling applies its edit locally. Connect `text → plan` to move a subject, or connect to a second director's starting plan for another edit. The renderer accepts data only. It never executes model code.
