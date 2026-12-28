@@ -27597,6 +27597,7 @@ window.NoodleApp = (function () {
   "Volume 4 (%)":{es:"Volumen 4 (%)",fr:"Volume 4 (%)",de:"Lautstärke 4 (%)",pt:"Volume 4 (%)",ja:"音量 4 (%)"},
   "Composite images":{es:"Superponer imágenes",fr:"Superposer des images",de:"Bilder zusammensetzen",pt:"Sobrepor imagens",ja:"画像を重ねる"},
   "Layout":{es:"Disposición",fr:"Disposition",de:"Anordnung",pt:"Disposição",ja:"配置"},
+  "Stack order (1 is at the back)":{es:"Orden de capas (1 al fondo)",fr:"Ordre des calques (1 à l’arrière)",de:"Ebenenfolge (1 ganz hinten)",pt:"Ordem das camadas (1 ao fundo)",ja:"重なり順（1 が最背面）"},
   "On top of each other":{es:"Una encima de otra",fr:"L’une sur l’autre",de:"Übereinander",pt:"Uma sobre a outra",ja:"重ねる"},
   "One under the other":{es:"Una debajo de otra",fr:"L’une sous l’autre",de:"Untereinander",pt:"Uma abaixo da outra",ja:"縦に並べる"},
   "Side by side":{es:"Una al lado de otra",fr:"Côte à côte",de:"Nebeneinander",pt:"Lado a lado",ja:"横に並べる"},
@@ -34516,7 +34517,7 @@ const STEP_SYMBOLS = {
       inputs:[], imageInputs:{multi:true, re:EDIT_IMG_RE}, outputs:[{name:"image", type:"image"}],
       async run(n, inp){
         const M = await loadMediaTools();
-        return { image: await M.composite(collectImageInputs(inp, EDIT_IMG_RE), n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
+        return { image: await M.composite(inp, n.fields, { toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     lettering: {
@@ -36312,11 +36313,70 @@ const PROMPT_CAPS = {
       return choices.length && choices.every(s=>/^(drift|orbit|figure8|bounce|still)$/i.test(s));
     });
   }
+  // Use one set of controls for each connected overlay, including sources
+  // supplied by the app's user. Legacy two-picture apps keep the same fields.
+  function compositeSettings(n, graph, specs){
+    const slots = [...new Set(graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).map(l=>portIdx(l.to.port)))].sort((a,b)=>a-b).slice(1);
+    if(!slots.length) return specs;
+    const many = slots.length>1, ranks = slots.map((_,i)=>String(i+1));
+    const controls = slots.flatMap((slot,i)=>{
+      const prefix = many ? t("Image")+" "+slot+" · " : "";
+      const fields = specs.filter(s=>s.when).map(s=>{
+        const key = s.f+slot;
+        if(!many && n.fields[key]==null) return s;
+        return { ...s, f:key, label:prefix+t(s.label), def:n.fields[s.f] ?? s.def, unless:n.fields[key]==null ? s.f : null };
+      });
+      if(many) fields.push({ f:"z"+slot, label:prefix+t("Stack order (1 is at the back)"), kind:"select", def:ranks[i],
+                             options:ranks, when:["layout","layer"] });
+      return fields;
+    });
+    return [specs[0], ...controls, specs.at(-1)];
+  }
+  // The form can show its own local inputs before a run, including in a
+  // downloaded app. A generated or unresolved picture keeps the preview hidden.
+  function watchCompositeForm(panel){
+    const n = STATE.settings[Number(panel.dataset.layerPreview)].node;
+    const ports = [...new Set(STATE.graph.links.filter(l=>l.to.node===n.id).map(l=>l.to.port))];
+    const images = ports.filter(p=>EDIT_IMG_RE.test(p)).sort((a,b)=>portIdx(a)-portIdx(b));
+    const canvas = panel.querySelector("canvas"), bar = panel.querySelector("div");
+    let generation = 0, cached = [];
+    watchPlayerPreview(n, ports, async ()=>{
+      const request = ++generation, fields = { ...n.fields };
+      for(const key of ports.filter(p=>/^(layout|background|x|y|scale)$/.test(p))){
+        const value = wiredFieldValuePlay(n, key);
+        if(value==="<wired "+key+">"){ panel.hidden = true; return; }
+        if(value!=null) fields[key] = value;
+      }
+      const files = images.map(port=>({ slot:portIdx(port), ...playerPreviewInput(n, port) })).filter(f=>f.status!=="empty");
+      if(fields.layout!=="layer" || files.length<2 || files.some(f=>f.status!=="ready")){
+        panel.hidden = true; cached = []; bar.replaceChildren(); return;
+      }
+      if(files.length!==cached.length || files.some((f,i)=>f.src!==cached[i].src)){
+        panel.hidden = true;
+        cached = files.map(({src})=>{
+          const img = new Image(); img.alt = ""; img.src = src;
+          return { img, src, ready:img.decode() };
+        });
+      }
+      try{
+        const [tools] = await Promise.all([loadMediaTools(), ...cached.map(f=>f.ready)]);
+        if(request!==generation || !panel.isConnected) return;
+        const plan = tools.previewComposite(canvas, cached.map(f=>f.img), files.map(f=>f.slot), fields);
+        bar.replaceChildren(...plan.order.slice().reverse().map(i=>{
+          const tag = document.createElement("span");
+          tag.append(cached[i].img, i ? t("Image")+" "+files[i].slot : t("Background"));
+          return tag;
+        }));
+        panel.hidden = false;
+      }catch{ if(request===generation){ panel.hidden = true; cached = []; } }
+    });
+  }
   function deriveSettings(graph){
     const out = [];
     for(const n of graph.nodes){
       if(n.unknown) continue;
-      const specs = SETTING_SPECS[n.type]; if(!specs) continue;
+      const specs = n.type==="composite" ? compositeSettings(n, graph, SETTING_SPECS.composite) : SETTING_SPECS[n.type];
+      if(!specs) continue;
       const preset = n.type==="slice-3d" ? slicePresetValues(n.fields.preset) : {};
       const fixedEnd = n.type==="particlemorph" && graph.links.some(l=>{
         if(l.to.node!==n.id || l.to.port!=="image2") return false;
@@ -38125,6 +38185,7 @@ const PROMPT_CAPS = {
                 + (/^(animate2d|particles|particlemorph|inktransition)$/.test(n.type)
                   ? '<div data-motion-preview="'+esc(n.id)+'"><button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>'
                     + '<div data-motion-summary role="status"></div><div data-motion-hint role="status"></div></div>' : "")
+                + (n.type==="composite" ? '<div data-layer-preview="'+g[0].idx+'" hidden><canvas role="img" aria-label="'+esc(t("Composite images"))+'"></canvas><div></div></div>' : "")
                 + (n.type==="slice-3d" ? sliceOutputHtml(g) : g.map(e=>fieldHtml(e.it,e.idx,e.ns,true)).join(""))
                 + (n.type==="vframes" ? '<p class="muted">'+esc(t("Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds."))+'</p>' : "")
                 + '</div>';
@@ -38201,6 +38262,16 @@ const PROMPT_CAPS = {
         setupModelCombo(el, it);   // searchable catalog dropdown + free-text fallback
       } else {
         const sync = ()=>{
+          if(it.node.type==="composite" && /^z\d+$/.test(it.field) && String(it.node.fields[it.field])!==el.value){
+            const order = STATE.settings.filter(s=>s.node===it.node && /^z\d+$/.test(s.field))
+              .sort((a,b)=>it.node.fields[a.field]-it.node.fields[b.field]);
+            order.splice(order.indexOf(it),1);
+            order.splice(Number(el.value)-1,0,it);
+            order.forEach((s,i)=>{
+              const field = document.getElementById("set_"+STATE.settings.indexOf(s));
+              field.value = it.node.fields[s.field] = String(i+1);
+            });
+          }
           if(it.node.type==="slice-3d" && it.field==="preset" && it.node.fields.preset!==el.value){
             const values = slicePresetValues(el.value);
             STATE.settings.forEach((setting,i)=>{
@@ -38222,6 +38293,7 @@ const PROMPT_CAPS = {
       }
     });
     box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
+    box.querySelectorAll("[data-layer-preview]").forEach(watchCompositeForm);
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
     box.querySelectorAll("[data-motion-preview]").forEach(mountMotionPreview);
     wireResizePreviews(settings);
@@ -40690,6 +40762,11 @@ const RUNTIME_WIDGET_CSS =
 [data-motion-preview] [data-play-particles] span::before{ content:"▶"; font-size:.9rem; }
 [data-motion-preview] [data-play-particles][data-playing] span::before{ content:"■"; }
 [data-motion-preview] [data-play-particles]:is(:hover,:focus-visible) span{ outline:2px solid var(--accent); }
+.setgroup [data-layer-preview] canvas{ display:block; max-width:100%; max-height:190px; margin:auto; border-radius:.35rem; }
+.setgroup [data-layer-preview] div{ display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem .8rem; margin-top:.45rem; }
+.setgroup [data-layer-preview] span{ display:inline-flex; align-items:center; gap:.3rem; color:var(--dim); font-size:.76rem; }
+.setgroup [data-layer-preview] img{ width:26px; height:26px; object-fit:contain; border-radius:.2rem; }
+.setgroup [data-layer-preview] :is(canvas,img){ background:repeating-conic-gradient(#69758544 0 25%,#69758511 0 50%) 0/12px 12px; }
 .modelpick{ position:relative; }
 .modelmenu{ position:absolute; left:0; right:0; top:100%; z-index:30; margin-top:.25rem;
   max-height:240px; overflow:auto; background:var(--panel); border:1px solid var(--line);

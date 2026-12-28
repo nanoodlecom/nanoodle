@@ -1545,6 +1545,26 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body label .lblhint{ text-transform:none; letter-spacing:0; font-weight:400; font-size:.92em }
   .body input::placeholder, .body textarea::placeholder, #addsearch::placeholder, #examplessearch::placeholder, #mpicksearch::placeholder, #keyinput::placeholder, #describegoal::placeholder{ color:#b7bfce; opacity:1 }
   .body .two{ display:flex; gap:.4rem } .body .two > *{ flex:1; min-width:0 }
+  /* Composite images. The frame is an editing aid, outside the canvas pixels. */
+  .body [data-layer] [data-stage]{ position:relative; margin:auto; overflow:hidden; border-radius:.35rem }
+  .body [data-layer] canvas{ display:block; width:100%; cursor:move; touch-action:none }
+  .body [data-layer] [data-stage] i{ position:absolute; pointer-events:none }
+  .body [data-layer]:is(:hover,:focus-within) [data-stage] i{ outline:1px dashed white; outline-offset:-1px; box-shadow:inset 0 0 0 2px #0009 }
+  .body [data-layer] canvas,.body .layer-pic{ background:repeating-conic-gradient(#69758544 0 25%,#69758511 0 50%) 0/12px 12px }
+  .body [data-layer] [data-stack]{ margin:.35rem 0 }
+  .body .layer-row,.body .layer-name{ display:flex; align-items:center; gap:.3rem; min-width:0 }
+  .body .layer-row+.layer-row{ margin-top:.2rem }
+  .body .layer-name{ flex:1; padding:.15rem; border:1px solid transparent; border-radius:.4rem; text-align:left; background:transparent; color:var(--muted); font-size:.76rem }
+  .body .layer-name span:last-child{ white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+  .body button.layer-name{ cursor:pointer; color:var(--ink) }
+  .body button.layer-name:is(:hover,[aria-pressed=true]){ border-color:var(--accent); background:var(--panel2) }
+  .body .layer-pic{ width:28px; height:28px; border-radius:.25rem; flex:none; overflow:hidden }
+  .body .layer-pic img{ object-fit:contain; width:100%; height:100% }
+  .body .layer-row .ubtn{ width:32px; height:32px; padding:0; font-size:1rem }
+  .body .layer-row .ubtn:disabled{ opacity:.35; cursor:default }
+  .body [data-stack]:not(:has(> :nth-child(3))) .ubtn{ display:none }
+  .body [data-layer] .two{ align-items:flex-end }
+  @media (pointer:coarse){ .body .layer-row :is(button,.layer-name){ min-height:44px } .body .layer-row .ubtn{ width:42px } }
   /* image upload / webcam panel */
   .body .uprev{ width:100%; min-height:90px; display:flex; align-items:center; justify-content:center;
                 background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; overflow:hidden; font-size:.74rem }
@@ -12094,23 +12114,21 @@ const NODE_TYPES = {
     body:(n)=>`
       <div><label>Layout</label><select data-f="layout">${optsHTML([["layer","On top of each other"],["over","One under the other"],["row","Side by side"],["grid","Grid"]], n.fields.layout||"over")}</select></div>
       <div data-layer>
-        <div><label>Size (%)</label><input type="number" min="1" step="5" data-f="scale" value="${esc(n.fields.scale ?? 50)}"/></div>
+        <div data-stage hidden title="The first picture is the background and keeps its size. The others go on top. 0% is the left or top edge, 100% the right or bottom edge."><canvas role="img" aria-label="Preview"></canvas><i></i></div>
+        <div class="fhint" role="status"></div>
+        <div data-stack></div>
         <div class="two">
-          <div><label>Left to right (%)</label><input type="number" step="5" data-f="x" value="${esc(n.fields.x ?? 50)}"/></div>
-          <div><label>Top to bottom (%)</label><input type="number" step="5" data-f="y" value="${esc(n.fields.y ?? 50)}"/></div>
+          <label>X (%)<input type="number" step="any" data-axis="x" title="Left to right (%)"/></label>
+          <label>Y (%)<input type="number" step="any" data-axis="y" title="Top to bottom (%)"/></label>
+          <label>Size (%)<input type="number" min="1" max="1000" step="any" data-axis="scale" title="Size (%)"/></label>
         </div>
-        <div class="fhint">The first picture is the background and keeps its size. The others go on top. 0% is the left or top edge, 100% the right or bottom edge.</div>
       </div>
       <div data-gap><label>Gap (px)</label><input type="number" min="0" step="1" data-f="gap" value="${esc(n.fields.gap ?? 0)}"/></div>
       <div><label>Empty parts</label><select data-f="background">${optsHTML([["transparent","See-through"],["dark","Dark"],["light","Light"], ...(/^#?[0-9a-f]{6}$/i.test(n.fields.background||"") ? [[n.fields.background, n.fields.background]] : [])], n.fields.background||"transparent")}</select></div>`,
-    mount:(n)=>{
-      const layout = n.el.querySelector('[data-f="layout"]');
-      const sync = ()=>{ const layer = layout.value==="layer"; n.el.querySelector("[data-layer]").hidden = !layer; n.el.querySelector("[data-gap]").hidden = layer; };
-      layout.addEventListener("change", sync); sync();
-    },
+    mount:n=>mountComposite(n),
     async run(n, inp){
       const M = await loadMediaTools();
-      return { image: await M.composite(collectImageInputs(inp, n), n.fields, { toData:urlToDataUrl, signal:runSignal(n.id) }) };
+      return { image: await M.composite(inp, n.fields, { toData:urlToDataUrl, signal:runSignal(n.id) }) };
     }
   },
 
@@ -13366,7 +13384,21 @@ function recompactImageLinks(n){
   if(s.sides || n.type==="model3d" && !catItem("model3d", card.fields.model)) return;
   const fixed = s.roles?.length || 0, links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port) && portIdx(l.to.port)>fixed)
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
-  compactInputSlots(links, i=> s.name(fixed+i));
+  const ports = compactInputSlots(links, i=> s.name(fixed+i));
+  if(n.type==="composite"){
+    // The surviving overlays take their settings and relative order with them.
+    // A picture that becomes the new background no longer has a placement.
+    const was = { ...n.fields }, stack = [];
+    for(const key in was) if(/^(scale|x|y|z)\d+$/.test(key)) delete n.fields[key];
+    for(const [from,to] of ports){
+      if(to==="image") continue;
+      const slot = portIdx(from), now = portIdx(to);
+      for(const f of ["scale","x","y"]) if(was[f+slot]!=null) n.fields[f+now] = was[f+slot];
+      stack.push({ now, z:was["z"+slot] ?? slot-1 });
+    }
+    if(stack.length>1 && Object.keys(was).some(f=>/^z\d+$/.test(f)))
+      stack.sort((a,b)=>a.z-b.z).forEach(({now},i)=> n.fields["z"+now] = i+1);
+  }
 }
 
 // The side each picture wire of a 3D step shows. Models list the sides in different orders, so a wire follows its side.
@@ -13480,6 +13512,156 @@ function refreshVideoInputs(n){
   if(lists.some(s=> s.type==="audio")) drawMixTracks(n);
   refreshPortFills();
 }
+// The thumbnail list is in front-to-back order. Keep the socket number on
+// each control so changing the order never rewires the graph or a row/grid.
+function mountComposite(n){
+  const el = n.el, layout = el.querySelector('[data-f="layout"]'), box = el.querySelector("[data-layer]");
+  const stack = box.querySelector("[data-stack]"), stage = box.querySelector("[data-stage]"), canvas = stage.querySelector("canvas");
+  const hint = box.querySelector("[role=status]"), controls = [...box.querySelectorAll("[data-axis]")];
+  const links = ()=> graph.links.filter(l=> l.to.node===n.id);
+  const ports = ()=> [...new Set(["image","image2", ...links().map(l=>l.to.port).filter(p=>EDIT_IMG_RE.test(p))])].sort((a,b)=>portIdx(a)-portIdx(b));
+  const label = slot=> t("Image")+" "+slot;
+  const settings = ()=> links().map(l=>l.to.port).filter(p=>/^(layout|background|x|y|scale)$/.test(p));
+  let layers = [], active, media, plan, drag, multiple, overrides;
+  const activeIndex = ()=> layers.findIndex(l=>l.slot===active);
+  const rank = slot=> Number(n.fields["z"+slot] ?? slot-1);
+  function selectLayer(slot){
+    active = slot;
+    for(const button of stack.querySelectorAll("[data-pick]")) button.setAttribute("aria-pressed", +button.dataset.pick===slot);
+    for(const control of controls){
+      const key = control.dataset.axis, own = key+slot;
+      control.dataset.f = multiple || n.fields[own]!=null ? own : key;
+      control.value = n.fields[own] ?? overrides[key] ?? n.fields[key] ?? 50;
+      control.disabled = n.fields[own]==null && overrides[key]!=null;
+      control.setAttribute("aria-label",label(slot)+" · "+control.title);
+    }
+    paint();
+  }
+  function arrange(){
+    const overlays = layers.slice(1).sort((a,b)=> rank(b.slot)-rank(a.slot));
+    overlays.forEach(({row}, i)=>{
+      row.querySelector('[data-move="1"]').disabled = !i;
+      row.querySelector('[data-move="-1"]').disabled = i===overlays.length-1;
+    });
+    stack.replaceChildren(...overlays.map(layer=>layer.row), layers[0].row);
+    selectLayer(overlays.some(l=>l.slot===active) ? active : overlays[0].slot);
+  }
+  function paint(){
+    if(!media || box.hidden) return;
+    plan = media.tools.previewComposite(canvas, media.pictures, media.slots, { ...n.fields, ...overrides });
+    const { width, height, places } = plan;
+    stage.style.maxWidth = Math.round(180*width/height)+"px";
+    const p = places[activeIndex()];
+    Object.assign(stage.querySelector("i").style, { left:p.x/width*100+"%", top:p.y/height*100+"%", width:p.w/width*100+"%", height:p.h/height*100+"%" });
+    stage.hidden = false;
+  }
+  async function refresh(){
+    overrides = {};
+    let unresolved = false;
+    for(const port of settings()){
+      const value = wiredFieldValue(n, port);
+      if(value==="<wired "+port+">") unresolved = true;
+      else if(value!=null) overrides[port] = value;
+    }
+    box.hidden = (overrides.layout ?? layout.value)!=="layer";
+    el.querySelector("[data-gap]").hidden = !box.hidden;
+    media = plan = drag = null;
+    stage.hidden = true;
+    if(box.hidden){ stack.replaceChildren(); layers = []; return; }
+    const slots = ports().map(port=>({ port, ...previewMediaInput(n, port) }));
+    const present = slots.filter(item=>item.status!=="empty");
+    multiple = slots.length>2;
+    const list = layers = (present.length>=2 ? present : slots).map(({ port, src, source, status }, i)=>{
+      const slot = portIdx(port);
+      const row = document.createElement("div"), title = i ? label(slot) : t("Background"), name = source?.name?.trim();
+      // The shared preview returns the first picture of an older list wire.
+      // A single thumbnail cannot stand for that wire's entire stack.
+      if(source?.out?.images?.length>1 && links().some(l=> l.to.port===port && l.from.node===source.id && l.from.port==="images")) status = "list";
+      if(status==="pending" && source?.type==="upload" && !source.fields.url) status = "blank";
+      const caption = esc(title) + (name ? " · "+esc(name) : "");
+      const body = '<span class="layer-pic"></span><span data-no-i18n>'+caption+'</span>';
+      const move = (dir, text)=> `<button type="button" class="ubtn" data-move="${dir}" title="${esc(text)}" aria-label="${esc(text+" · "+title)}">${dir>0 ? "↑" : "↓"}</button>`;
+      row.className = "layer-row"; row.dataset.slot = slot;
+      row.innerHTML = i===0 ? '<div class="layer-name">'+body+'</div>' :
+        '<button type="button" class="layer-name" data-pick="'+slot+'">'+body+'</button>'+move(1,t("Bring forward"))+move(-1,t("Send backward"));
+      let img;
+      if(status==="ready"){
+        img = new Image(); img.alt = ""; img.draggable = false; img.src = src;
+        row.querySelector(".layer-pic").append(img);
+      }
+      return { slot, row, img, title, status };
+    });
+    arrange();
+    const missing = list.filter(l=>!l.img);
+    if(missing.length || unresolved){
+      if(missing.some(l=>l.status==="list")) hint.textContent = t("Connect each picture to its own input to preview the layers.");
+      else if(missing.some(l=>l.status==="empty")) hint.textContent = t("Connect at least two pictures.");
+      else hint.textContent = [missing.some(l=>l.status==="blank") ? t("Choose a picture") : t("Run to preview"), ...missing.map(l=>l.title)].join(" · ");
+      return;
+    }
+    hint.textContent = "";
+    try{
+      const pictures = list.map(l=>l.img);
+      const [tools] = await Promise.all([loadMediaTools(), ...pictures.map(p=>p.decode())]);
+      if(layers!==list || n.el!==el || !el.isConnected) return;
+      media = { tools, pictures, slots:list.map(l=>l.slot) };
+      paint();
+      hint.textContent = t("Drag the selected layer. 100% fits the background.");
+    }catch{
+      if(layers===list){ media = null; hint.textContent = t("Couldn’t read one of the pictures."); }
+    }
+  }
+  box.addEventListener("pointerdown", e=>e.stopPropagation());
+  stack.addEventListener("click", e=>{
+    const button = e.target.closest("button"); if(!button) return;
+    const slot = +button.closest("[data-slot]").dataset.slot;
+    if(button.dataset.pick) return selectLayer(slot);
+    pushUndo();
+    const order = layers.slice(1).map(l=>l.slot).sort((a,b)=>rank(a)-rank(b));
+    const i = order.indexOf(slot), j = i+Number(button.dataset.move), ranks = order.map(rank);
+    [order[i],order[j]] = [order[j],order[i]];
+    order.forEach((slot,i)=> n.fields["z"+slot] = ranks[i]);
+    active = slot; arrange(); save();
+    (button.disabled ? button.parentElement.querySelector("[data-pick]") : button).focus({preventScroll:true});
+  });
+  for(const control of controls) control.addEventListener("input", ()=>{
+    n.fields[control.dataset.f] = control.value;
+    paint(); save();
+  });
+  canvas.onpointerdown = e=>{
+    if(!plan || drag || e.button!==0) return;
+    e.preventDefault();
+    // Let the selected sticker move even when it is completely covered.
+    // Elsewhere, a direct grab picks the frontmost sticker under the pointer.
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX-rect.left)*plan.width/rect.width, y = (e.clientY-rect.top)*plan.height/rect.height;
+    const hit = i=>{ const p = plan.places[i]; return i>0 && x>=p.x && x<p.x+p.w && y>=p.y && y<p.y+p.h; };
+    const pick = hit(activeIndex()) ? activeIndex() : plan.order.findLast(hit);
+    if(pick==null) return;
+    selectLayer(layers[pick].slot);
+    canvas.setPointerCapture(e.pointerId);
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, rect, place:plan.places[pick] };
+  };
+  canvas.onpointermove = e=>{
+    if(!drag || drag.id!==e.pointerId) return;
+    if(!drag.moved){ pushUndo(); drag.moved = true; }
+    const { rect, place } = drag;
+    for(const input of controls){
+      const key = input.dataset.axis;
+      if(key==="scale" || input.disabled) continue;
+      const across = key==="x", span = across ? plan.width-place.w : plan.height-place.h;
+      if(!span) continue;
+      const delta = across ? (e.clientX-drag.x)*plan.width/rect.width : (e.clientY-drag.y)*plan.height/rect.height;
+      input.value = n.fields[input.dataset.f] = String(Math.round(Math.min(100,Math.max(0,(place[key]+delta)/span*100))*10)/10);
+    }
+    paint();
+  };
+  canvas.onlostpointercapture = e=>{ if(drag?.id===e.pointerId){ if(drag.moved) save(); drag = null; } };
+  layout.addEventListener("change", refresh);
+  el.querySelector('[data-f="background"]').addEventListener("change", paint);
+  watchMediaPreview(n, ()=>[...ports(), ...settings()], refresh);
+}
+
 // Mix audio: a volume for every wired sound, and when it starts.
 function drawMixTracks(n){
   const box = n.el.querySelector("[data-tracks]"); if(!box) return;
@@ -32463,7 +32645,7 @@ $("signout").onclick = ()=> setKey(null);
       note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
     mask:{ fields:{ from:"transparency (white where the picture is solid, default) | brightness", level:"cut-off in % (default 50)", invert:"true swaps black and white, to repaint around the subject", grow:"widens the white by this many pixels; less than 0 narrows it" }, note:"Free, on the device. Wire a cutout into image and the result into an inpaint's mask port, with the original picture in its image port." },
     composite:{ fields:{ layout:"layer (the others on top of the first) | over (one under the other, default) | row (side by side) | grid", scale:"layer: size in % of what fits on the first picture (default 50)", x:"layer: 0 left edge, 50 middle, 100 right edge", y:"layer: 0 top edge, 50 middle, 100 bottom edge", gap:"over, row, grid: pixels between pictures", background:"transparent (default) | dark | light | #rrggbb" },
-      note:"Free, on the device. Needs two or more pictures and changes no pixels of them, so it fits logos, captions and exact product cutouts. Wire the background into image and what goes on it into image2. For different positions, chain two of these." },
+      note:"Free, on the device. Needs two or more pictures. In layer mode, wire the background into image. Each overlay uses the shared x, y and scale unless it has its own. Use x2, y2, scale2 and z2 for image2, x3, y3, scale3 and z3 for image3, and so on. Higher z values go in front. The default order follows the inputs." },
     tvideo:{ main:"prompt", fields:{
       model:"t2v model id (optional)", prompt:"video prompt", duration:"seconds",
       aspect:"e.g. 16:9", resolution:"catalog resolution tier (optional)",

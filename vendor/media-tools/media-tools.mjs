@@ -16,13 +16,18 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 export function compositePlan(sizes, fields = {}) {
   const gap = Math.max(0, Math.round(number(fields.gap, 0))), layout = fields.layout;
   if (layout === "layer") {
-    const [base, ...rest] = sizes, k = clamp(number(fields.scale, 50), 1, 1000) / 100;
-    const across = number(fields.x, 50) / 100, down = number(fields.y, 50) / 100;
-    return { width: base.w, height: base.h, places: [{ x: 0, y: 0, w: base.w, h: base.h }, ...rest.map((s) => {
-      const fit = Math.min(base.w / s.w, base.h / s.h) * k;   // 100% is as large as fits on the first picture
+    const [base, ...rest] = sizes;
+    // Keep the original socket when a blank optional input drops out. Old graphs
+    // have only the shared scale, x and y. Each layer inherits them until edited.
+    const places = rest.map((s, i) => {
+      const slot = s.slot ?? i + 2, value = (key) => number(fields[key + slot], number(fields[key], 50));
+      const fit = Math.min(base.w / s.w, base.h / s.h) * (clamp(value("scale"), 1, 1000) / 100);
       const w = Math.max(1, Math.round(s.w * fit)), h = Math.max(1, Math.round(s.h * fit));
-      return { x: Math.round((base.w - w) * across), y: Math.round((base.h - h) * down), w, h };
-    })] };
+      return { x: Math.round((base.w - w) * (value("x") / 100)), y: Math.round((base.h - h) * (value("y") / 100)), w, h };
+    });
+    const rank = rest.map((s, i) => number(fields["z" + (s.slot ?? i + 2)], (s.slot ?? i + 2) - 1));
+    const order = rank.map((_, i) => i + 1).sort((a, b) => rank[a - 1] - rank[b - 1]);
+    return { width: base.w, height: base.h, places: [{ x: 0, y: 0, w: base.w, h: base.h }, ...places], order: [0, ...order] };
   }
   const W = Math.max(...sizes.map((s) => s.w)), H = Math.max(...sizes.map((s) => s.h)), places = [];
   if (layout === "row") {
@@ -74,16 +79,43 @@ function canvasOf(width, height) {
 }
 const BACKGROUNDS = { dark: "rgb(24,26,32)", light: "rgb(242,243,245)" };
 
-export async function composite(urls, fields, { toData, signal } = {}) {
-  if (urls.length < 2) throw new Error("Connect at least two pictures.");
-  const pictures = [];
-  for (const url of urls) pictures.push(await readPicture(url, toData, signal));
-  const { width, height, places } = compositePlan(pictures.map((p) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1 })), fields);
-  if (width > MAX_SIDE || height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
-  const { canvas, ctx } = canvasOf(width, height), named = String(fields.background || "").trim();
+function drawComposite(ctx, pictures, fields, { width, height, places, order }) {
+  const named = String(fields.background || "").trim();
   const color = BACKGROUNDS[named] || (/^#?[0-9a-f]{6}$/i.test(named) ? "#" + named.replace("#", "") : "");
+  ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0);
+  ctx.clearRect(0, 0, width, height);
   if (color) { ctx.fillStyle = color; ctx.fillRect(0, 0, width, height); }
-  pictures.forEach((p, i) => ctx.drawImage(p, places[i].x, places[i].y, places[i].w, places[i].h));
+  for (const i of order || pictures.keys()) {
+    const { x, y, w, h } = places[i];
+    ctx.drawImage(pictures[i], x, y, w, h);
+  }
+}
+
+// Both local previews use the final picture's geometry and draw at most 640 px.
+export function previewComposite(canvas, pictures, slots, fields) {
+  const plan = compositePlan(pictures.map((p, i) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1, slot: slots[i] })), fields);
+  const scale = Math.min(1, 640 / plan.width, 640 / plan.height);
+  const width = Math.max(1, Math.round(plan.width * scale)), height = Math.max(1, Math.round(plan.height * scale));
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  drawComposite(ctx, pictures, fields, plan);
+  return plan;
+}
+
+export async function composite(inputs, fields, { toData, signal } = {}) {
+  // Older workflows can supply a whole list on one socket. Keep those pictures
+  // together in list order. A plain list of URLs still works for direct callers.
+  const entries = Array.isArray(inputs) ? inputs.map((url, i) => ({ url, slot: i + 1 })) :
+    Object.keys(inputs).filter((port) => /^image\d*$/.test(port)).map((port) => ({ port, slot: +port.slice(5) || 1 }))
+      .sort((a, b) => a.slot - b.slot).flatMap(({ port, slot }) => [].concat(inputs[port]).filter(Boolean).map((url) => ({ url, slot })));
+  if (entries.length < 2) throw new Error("Connect at least two pictures.");
+  const pictures = [];
+  for (const { url } of entries) pictures.push(await readPicture(url, toData, signal));
+  const plan = compositePlan(pictures.map((p, i) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1, slot: entries[i].slot })), fields);
+  if (plan.width > MAX_SIDE || plan.height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
+  const { canvas, ctx } = canvasOf(plan.width, plan.height);
+  drawComposite(ctx, pictures, fields, plan);
   return canvas.toDataURL("image/png");
 }
 

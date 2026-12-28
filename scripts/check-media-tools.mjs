@@ -45,6 +45,15 @@ same(plan(two, { layout: "layer" }), [400, 200, "0,0,400,200", "150,50,100,100"]
 same(plan(two, { layout: "layer", scale: 100, x: 100, y: 0 }), [400, 200, "0,0,400,200", "200,0,200,200"], "100% is as large as fits, and 100% across ends at the right edge");
 same(plan([[300, 300], [300, 300], [300, 300]], { layout: "layer", scale: "100", x: "0", y: "100" }), [300, 300, "0,0,300,300", "0,0,300,300", "0,0,300,300"], "layers of one size land exactly on each other");
 
+{
+  const plate = { w: 400, h: 200 }, sticker = { w: 80, h: 80 };
+  const fields = { layout: "layer", x: "0", y: 0, scale: 25, x3: "100", y3: "100", scale3: 50, z3: 1, z2: 2 };
+  const { places, order } = tools.compositePlan([plate, sticker, sticker], fields);
+  same(places.slice(1), [{ x: 0, y: 0, w: 50, h: 50 }, { x: 300, y: 100, w: 100, h: 100 }], "equal-sized stickers can move and scale independently, including legacy defaults");
+  same(order, [0, 2, 1], "drawing order can change without swapping sockets");
+  same(tools.compositePlan([plate, { ...sticker, slot: 3 }], fields).places[1], places[2], "a blank optional socket never shifts a later sticker's position");
+}
+
 // ---- where a mask is white -----------------------------------------------------------------
 {
   const white = (rows, fields, ink = [255, 255, 255]) => {   // rows of 0-9: how solid each pixel is
@@ -109,6 +118,10 @@ same(Object.keys(window.NoodleMediaTools), Object.keys(tools).sort((a, b) => sou
   same(sets(graph({})), "layout,scale,x,y,background", "size and position can be set (the form shows them where they count, see below)");
   same([asks(graph({ layout: "layer" })), asks(graph({ layout: "row" }))], ["Background,Image 2", "Image,Image 2"], "an app asks for the pictures by their part");
   ok(app.runRequirements(graph({})).local === true, "and it needs no key");
+  const many = graph({ layout: "layer", x: 0, y: 10, scale: 75 });
+  many.links.push(L("b", "image", "c", "image3"));
+  same(sets(many), "layout,scale2,x2,y2,z2,scale3,x3,y3,z3,background", "an app gives each layer its own controls");
+  same(app.deriveSettings(many).filter(s => /^(scale|x|y)\d$/.test(s.field)).map(s => s.def), [75, 0, 10, 75, 0, 10], "the form inherits the same placement as a run");
   const sound = app.materialize({ v: 1, nodes: [N("a", "aupload"), N("b", "aupload"), N("v", "vupload"), N("m", "mixaudio"), N("s", "soundtrack", { keepSound: true }), N("o", "soundtrack")], links: [L("a", "audio", "m", "audio"), L("b", "audio", "m", "audio2"), L("m", "audio", "s", "audio"), L("v", "video", "s", "video"), L("s", "video", "o", "video"), L("m", "audio", "o", "audio")] });
   same(sets(app.materialize({ v: 1, nodes: [N("a", "upload"), N("m", "mask")], links: [L("a", "image", "m", "image")] })), "from,level,grow,invert", "a mask's settings");
   same(sets(sound), "mode,volume,volume2,loop,keepSound,videoVolume,audioVolume,loop,keepSound,videoVolume,audioVolume", "a volume for every sound that is there");
@@ -142,6 +155,8 @@ function stub() {
   const canvas = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c.toDataURL("image/png"); };
   window.media = {
     blue: () => canvas(400, 200, (x) => { x.fillStyle = "#0000ff"; x.fillRect(0, 0, 400, 200); }),
+    redSticker: () => canvas(80, 80, (x) => { x.fillStyle = "red"; x.fillRect(0, 0, 80, 80); }),
+    greenSticker: () => canvas(80, 80, (x) => { x.fillStyle = "lime"; x.fillRect(0, 0, 80, 80); }),
     ring: () => canvas(100, 100, (x) => { x.fillStyle = "#ff0000"; x.fillRect(0, 0, 100, 100); x.clearRect(25, 25, 50, 50); }),   // a red frame with a see-through middle
   };
   const wav = (seconds, hz) => {   // a steady tone, half of full scale
@@ -190,6 +205,8 @@ function stub() {
 async function browser({ run, until, open, web, framed }) {
   const CASES = {
     logo: ["composite", { layout: "layer", scale: "50", x: "100", y: "0" }, { image: "image:blue", image2: "image:ring" }],
+    stickers: ["composite", { layout: "layer", x2: 0, y2: 0, scale2: 25, x3: 100, y3: 100, scale3: 50 }, { image3: "image:greenSticker", image: "image:blue", image2: "image:redSticker" }],
+    front: ["composite", { layout: "layer", z2: 2, z3: 1 }, { image: "image:blue", image2: "image:redSticker", image3: "image:greenSticker" }],
     stack: ["composite", { background: "dark", gap: 10 }, { image: "image:blue", image2: "image:ring" }],
     alone: ["composite", { layout: "row" }, { image: "image:blue" }],
     around: ["mask", { invert: true, grow: 5 }, { image: "image:ring" }],
@@ -224,6 +241,9 @@ async function browser({ run, until, open, web, framed }) {
     if (process.env.DEBUG_TOOLS) console.log(where, await run(`JSON.stringify(got).replace(/data:[^"]{60,}/g, "data")`));
     const error = (id) => run(`got[${JSON.stringify(id)}].error || ""`), color = (id, ...points) => run(`colors(got.${id}.out.image, ...${JSON.stringify(points)}).then((r) => r)`);
     same(await color("logo", [310, 10], [350, 50], [10, 10]), ["400x200", "255,0,0,255", "0,0,255,255", "0,0,255,255"], where + ": a logo in the corner, and the background shows through its hole");
+    same(await color("stickers", [49, 49], [50, 50], [299, 99], [300, 100], [399, 199]),
+      ["400x200", "255,0,0,255", "0,0,255,255", "0,0,255,255", "0,255,0,255", "0,255,0,255"], where + ": two stickers land in opposite corners at different sizes");
+    same(await color("front", [200, 100]), ["400x200", "255,0,0,255"], where + ": the second socket can draw in front of the third");
     same(await color("stack", [10, 205], [200, 410], [10, 300]), ["400x610", "24,26,32,255", "24,26,32,255", "255,0,0,255"], where + ": one under the other, empty parts dark");
     same(await error("alone"), "Connect at least two pictures.", where + ": one picture is not enough");
     const black = "0,0,0,255", white = "255,255,255,255", hole = ["100x100", white, white, black, black];
@@ -281,8 +301,25 @@ async function browser({ run, until, open, web, framed }) {
     same([await ports(), await run(`byId(fresh).fields.layout + byId(fresh).el.querySelector("[data-gap]").hidden + byId(fresh).el.querySelector("[data-layer]").hidden`)], ["image,image2", "layertruefalse"], "a new card shows two sockets and lays one picture on the other");
     await run(`connect(a, "image", fresh, "image"); connect(b, "image", fresh, "image2"); connect(c, "image", fresh, "image3"); 0`);
     same(await ports(), "image,image2,image3,image4", "sockets grow with the wires");
+    await run(`byId(b).fields.image = media.redSticker(); byId(c).fields.image = media.greenSticker(); save();
+      window.layer = s => byId(fresh).el.querySelector("[data-layer] "+s);
+      window.adjust = (i, axis, value) => {
+        layer('[data-pick="'+i+'"]').click();
+        const input = layer('[data-axis="'+axis+'"]'); input.value = value; input.dispatchEvent(new Event("input", { bubbles: true }));
+      }; 0`);
+    await until(`!layer("[data-stage]").hidden && byId(fresh).el.querySelectorAll("[data-stack] img").length === 3`);
+    const pixel = () => run(`colors(layer("canvas").toDataURL(), [200, 100], [0, 0], [399, 199])`);
+    const red = "255,0,0,255", green = "0,255,0,255", blue = "0,0,255,255";
+    same(await pixel(), ["400x200", green, blue, blue], "the last sticker starts on top");
+    await run(`layer('[data-slot="2"] [data-move="1"]').click()`);
+    same(await pixel(), ["400x200", red, blue, blue], "the preview follows a change in order");
+    await run(`adjust(2,"x",0); adjust(2,"y",0); adjust(2,"scale",25); adjust(3,"x",100); adjust(3,"y",100); adjust(3,"scale",60)`);
+    same(await pixel(), ["400x200", blue, red, green], "the preview shows both stickers before Run");
+    await run(`runGroup([fresh]).then(()=>0)`);
+    same(await run(`byId(fresh).out.image === layer("canvas").toDataURL()`), true, "a full-sized preview matches the final PNG");
     await run(`removeLink(graph.links.find((l) => l.to.port === "image2").id), 0`);
     same([await ports(), await run(`graph.links.map((l) => l.to.port).sort().join()`)], ["image,image2,image3", "image,image2"], "and close up again");
+    same(await run(`[byId(fresh).fields.x2, byId(fresh).fields.y2, byId(fresh).fields.scale2, "x3" in byId(fresh).fields]`), ["100", "100", "60", false], "the surviving sticker keeps its placement when its socket moves up");
   }
   { // Mix audio's volumes stay with their sound
     await run(`applyGraphData({ v: 1, nodes: [], links: [] }); window.fresh = addNode("mixaudio", 0, 0, { volume: 11, volume2: 22, start2: 2, volume3: 33 }).id; for (const k of ["a", "b", "c"]) { window[k] = addNode("aupload", 0, 0, { audio: media.high() }).id; connect(window[k], "audio", fresh, { a: "audio", b: "audio2", c: "audio3" }[k]); } 0`);
@@ -310,6 +347,19 @@ async function browser({ run, until, open, web, framed }) {
     for (const engine of ["0", "1"]) for (let round = 1; round < 3; round++) { await run(`localStorage.setItem("njs_engine", "${engine}"), 0`); await look(`${where}, engine ${engine}, run ${round}`, seen); }
     same(await run("asked"), [], where + " sent nothing else");
   }
+  // The downloaded app has only its own packed scripts and the local inputs.
+  await run(`window.NOODLE_GRAPH = graphOf(${JSON.stringify({ front: CASES.front })});
+    document.body.insertAdjacentHTML("afterbegin", '<div id="app-inputs"></div>'); NoodleApp.mount();
+    document.querySelector("details.opt").open = true;
+    window.layers = document.querySelector("[data-layer-preview]");
+    window.knob = key => document.getElementById("set_" + NoodleApp.deriveSettings(NoodleApp.materialize(NOODLE_GRAPH)).findIndex(s => s.field === key)); 0`);
+  await until(`!layers.hidden && layers.querySelectorAll("img").length === 3`);
+  const middle = () => run(`colors(layers.querySelector("canvas").toDataURL(), [200, 100])`);
+  same(await middle(), ["400x200", "255,0,0,255"], "a downloaded app previews the saved layer order");
+  await run(`knob("z2").value = "1"; knob("z2").dispatchEvent(new Event("change", { bubbles: true }))`);
+  await until(`layers.querySelector("span").textContent === "Image 3"`);
+  same([await run(`knob("z3").value`), await middle()], ["2", ["400x200", "0,255,0,255"]], "a change in the app moves the other sticker to the front");
+  same(await run("asked"), [], "the preview opened nothing outside the app");
   // Which frames a part holds, and the way round for a video the decoder can't open: one that gets lighter every second, filmed sideways.
   const trim = (fields) => run(`(async () => {
     const mp4 = NanoodleEngine.MP4CAT, out = await NoodleMediaTools.trimVideo(window.ramp, ${JSON.stringify(fields)}, { mp4 }), v = document.createElement("video"); v.muted = true; v.src = out; await new Promise((r) => v.onloadeddata = r);
