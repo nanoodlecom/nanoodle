@@ -96,6 +96,8 @@ function buildModule(src) {
     const NODE_TYPES = {
       text:{ outputs:[{name:"text",type:"text"}], body:()=> P("text") },
       choice:{ outputs:[{name:"text",type:"text"}], body:()=> "" },
+      transitionimage:{ textPorts:["word","plan","effect"], outputs:[{name:"video",type:"video"}], body:()=> "" },
+      transitionvideo:{ textPorts:["effect"], outputs:[{name:"video",type:"video"}], body:()=> "" },
       edit:{ modelKind:true, imageInputs:{multi:true}, outputs:[{name:"image",type:"image"}], body:()=> P("system")+P("prompt") },
       llm:{ modelKind:true, imageInputs:"vision", audioInput:"audio_input", outputs:[{name:"text",type:"text"}], body:()=> P("system")+P("prompt") },
       decide:{ modelKind:true, inputs:[{name:"text",type:"text"}], outputs:[{name:"yes",type:"text"},{name:"no",type:"text"}], body:()=> P("question") },
@@ -430,6 +432,15 @@ function runInvariants(mod) {
       links: [{ from: "n1.text", to: "n2.auth" }] };
     if (validate(bogusEp).ok)
       F.push("ENDPOINT FIELD PORTS: a wire into endpoint.auth was accepted — auth must stay unwired");
+  }
+
+  // 9. A Choice can drive either Effect menu. Selectors only take text.
+  for (const type of ["transitionimage", "transitionvideo"]) {
+    const nodes = [{ id:"pick", type:"choice", fields:{} }, { id:"pic", type:"image", fields:{} }, { id:"film", type, fields:{} }];
+    const wire = (from, port) => validate({ nodes, links:[{ from, to:"film." + port }] });
+    if (!wire("pick.text", "effect").ok) F.push(type + " rejected a Choice wire into Effect");
+    if (wire("pic.image", "effect").ok) F.push(type + " accepted a picture into Effect");
+    if (wire("pick.text", "unknown").ok) F.push(type + " accepted a wire into a missing option");
   }
 
   // 10. NODE PROPS CARRY — a survivor keeps everything outside `fields` the planner never sees:

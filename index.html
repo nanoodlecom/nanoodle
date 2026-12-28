@@ -13133,6 +13133,7 @@ const NODE_TYPES = {
   },
 
   particles: {
+    textPorts:["effect"],
     em:"✨", title:"Particle backdrop", desc:"Make a looping scene or add animated effects to a picture", group:"Video",
     kw:"particles background backdrop loop fireflies glow stars star trails space silk current flowing lights aurora lake northern lights cherry blossoms petals spiral galaxy neon rain city weather screensaver ambient local mp4",
     inputs:[{name:"background",type:"image"}], outputs:[{name:"video",type:"video"}], preview:"video",
@@ -13152,6 +13153,7 @@ const NODE_TYPES = {
   },
 
   transitionimage: {
+    textPorts:["word","plan","effect"],
     em:"🦋", title:"Transition image", desc:"Turn images into a video with Particle morph or Ink transition", group:"Video",
     searchEffect:q=>transitionSearch(IMAGE_TRANSITIONS, q),
     fresh:{ morphFit:"auto" },
@@ -13164,6 +13166,7 @@ const NODE_TYPES = {
   },
 
   transitionvideo: {
+    textPorts:["effect"],
     em:"🎞️", title:"Transition video", desc:"Blend two clips with a crossfade or a wipe", group:"Video",
     searchEffect:q=>transitionSearch(VIDEO_TRANSITIONS, q),
     kw:"video transition cross fade crossfade dissolve wipe left right up down video overlap clips blend join transition local mp4",
@@ -13184,6 +13187,7 @@ const NODE_TYPES = {
   },
 
   animate2d: {
+    textPorts:["plan","layout","clip","effect"],
     em:"🪼", title:"Animate 2D", desc:"Move a cutout or a sprite sheet along a path and save a video", group:"Video",
     kw:"animate 2d motion sprite sheet path orbit drift bounce loop keyframes jellyfish cutout local mp4 particles backdrop",
     inputs:[{name:"image",type:"image",label:"cutout or sheet"},{name:"background",type:"image"}],
@@ -14610,7 +14614,7 @@ function addFieldPorts(n){
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
-      + (n.type==="particles" || n.type==="animate2d" || n.type==="transitionimage" || n.type==="transitionvideo" ? ', select[data-f="effect"]' : "");
+      + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
     const field = ta.dataset.f || ta.dataset.pf;
     if(field==="extraJson") return;            // advanced JSON isn't a wirable text value
@@ -18635,7 +18639,7 @@ function nodeAcceptsType(k, type){
 }
 const _qaTextField = {};   // memoised: which node types render a wirable text field
 function bodyHasTextField(k){
-  if(k==="particles" || k==="transitionvideo") return true;   // A text wire can choose an effect.
+  if(NODE_TYPES[k].textPorts?.length) return true;   // Includes the Effect menu, which takes a text wire.
   if(k in _qaTextField) return _qaTextField[k];
   let has = false;
   if(k!=="text" && k!=="choice"){            // Text/Choice are pure sources — their textarea is the value, not a wirable override
@@ -18660,9 +18664,7 @@ function socketsForDrop(k, dir, ptype){
     if(ptype==="model3d" && NODE_TYPES[k].meshInputs && !names.includes("mesh")) names.push("mesh");
     if(ptype==="document" && NODE_TYPES[k].documentInput && !names.includes("document")) names.push("document");
     if(ptype==="text"){
-      if(k==="particles" || k==="transitionvideo") names.push("effect");
-      else if(k==="transitionimage") names.push("word","plan","effect");
-      else if(k==="animate2d") names.push("plan","layout","clip","effect");
+      if(NODE_TYPES[k].textPorts) names.push(...NODE_TYPES[k].textPorts);
       else if(bodyHasTextField(k) && !names.includes("prompt")) names.push("prompt");
     }
     return names;
@@ -33639,7 +33641,8 @@ $("signout").onclick = ()=> setKey(null);
       if(type==="endpoint"){ if(!out.includes("url")) out.push("url"); if(!out.includes("mode")) out.push("mode"); if(!out.includes("model")) out.push("model"); }
       if(NODE_TYPES[type]?.modelKind && !out.includes("model")) out.push("model");
       if(type==="vlettering") out.push("finish");
-      if(type==="particles" || type==="animate2d") out.push("effect");
+      // The card, quick-add and Describe share the same motion ports, including Effect selectors.
+      for(const port of NODE_TYPES[type].textPorts || []) if(!out.includes(port)) out.push(port);
       return out;
     };
     const inPortOk = (type, port)=>{
