@@ -118,6 +118,18 @@ for (const [key, names] of [["snow", Object.keys(LOOKS)], ["bottom right", [...P
   const [one] = await asks({ codeTexture: made }); ok(one.net === 2 && one.grow.dark.a === 491 && one.grow.light === MATERIALS.snow[2], "a named background comes from network 2 beside a texture of network 2");
   const [first, both] = await asks({ codeTexture: made, backTexture: older }); ok(first.net === undefined && first.mix.a === 5 && first.wear === 2 && both.net === 2 && both.grow.light < texture.PARTICLES, "a texture of network 1 is drawn by its own network first");
   const [old] = await asks({ codeTexture: older }); ok(old.net === 1 && old.grow.light === LOOKS.snow.light, "without one, all stays with network 1");
+  // The editor can ask for the weights in parallel with the module, after the actual picture inputs are known.
+  const card = editor.match(/\n  qr: \{\n    em:"[^"]+", title:"QR code"[\s\S]*?\n  \},/)[0];
+  const run = vm.runInNewContext("({" + card.replace(/\bimport\(/g, "load(") + "}).qr.run", {
+    load: async () => ({ networkOf, code: ({ texture }) => texture() }), loadTextureModule: async net => net,
+    t: String, byId() {}, runSignal() {}, urlToDataUrl() {}, textureRedraws: 0, textureMaker: true
+  });
+  const prefetch = async (fields, inputs) => (await run({ fields }, inputs)).image;
+  assert.equal(await prefetch({ codeTexture: made }, { material: "ink" }), 1);
+  assert.equal(await prefetch({ backTexture: made }, { background: "paper" }), 1);
+  assert.equal(await prefetch({ codeTexture: made }, { image: "sheet", background: "paper" }), 2);
+  assert.equal(await prefetch({ codeTexture: made, backTexture: made }, { material: "ink" }), 2);
+  n += 4;
 }
 const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 7, "found the card's messages: " + spoken.length);
 ok(Object.values(NOTES).every((s) => spoken.includes(s) && inAllLanguages(s)), "two of them notes, in six languages");
@@ -148,6 +160,65 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   ok(!(await heard("ready", "failed")).failed, "which starts with the weights it is handed: " + JSON.stringify(out[0]));
   scope.onmessage({ data: { id: 1, net: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
   const drawn = await heard("pixels", "error"); ok(drawn.pixels?.length === 32 * 32 * 4, "and draws: " + drawn.error);
+}
+{ // Exports keep the editable looks and every branch. A recipe is fixed unless a picture can replace it.
+  const at = player.indexOf("function qrExportNetworks(");
+  const nets = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")");
+  const ink = { v: 3 }, old = { v: 2 }, qr = fields => ({ id: "q", fields });
+  const plan = (fields, ...ports) => [...nets([qr(fields)], ports.map(port => ({ to:{ node:"q", port } })))].sort();
+  assert.deepEqual(plan({ look:"plain" }), [1]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:"snow" }, "image"), [2]);
+  assert.deepEqual(plan({ backTexture:ink }, "material"), [2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:old }), [1, 2]);
+  assert.deepEqual(plan({ backTexture:ink }, "background"), [1, 2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material"), [2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material", "background"), [1, 2]);
+  assert.deepEqual([...nets([qr({ codeTexture:ink }), { id:"other", fields:{ look:"walnut" } }])].sort(), [1, 2]);
+  for(const [id, node] of [[2, "2"], ["2", 2]]){
+    const code = { id, fields:{ codeTexture:ink } };
+    assert.deepEqual([...nets([code], [{ to:{ node, port:"material" } }])].sort(), [1, 2]);
+  }
+  n += 10;
+}
+{ // The player only trusts its two pinned files, even when the app asks for an unexpected network.
+  const at = player.indexOf("function playerTextureWeights("), weights = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")", {
+    loadRotoscopePlayerScript: (path, integrity) => ({ path, integrity })
+  });
+  for (const net of [1, 2]) {
+    const { path, integrity } = weights(net);
+    assert.equal(path, "./vendor/texture/" + texture.NETS[net].file);
+    assert.equal(integrity, "sha256-" + createHash("sha256").update(read(path)).digest("base64")); n += 2;
+  }
+  for (const bad of [0, 3, "2", "https://example.com/other.json"]) { assert.throws(() => weights(bad), /Network must be/); n++; }
+}
+{ // A preview asks only at render time. A broken download is retryable. Stop releases one of two waiters immediately.
+  const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")");
+  const requests = [], loads = [];
+  const window = { NOODLE_PREVIEW_MOUNT: 7, parent: { postMessage: ({ type, net, mount }, origin, [port]) => {
+    assert.equal(type, "__qr_weights__"); assert.equal(mount, 7); requests.push({ net, port });
+  } } };
+  class Worker {
+    postMessage(m) { if (m.load) { loads.push([m.net, m.bytes.byteLength]); this.onmessage({ data: { ready: m.net } }); } }
+  }
+  vm.runInNewContext(pack([source, read("vendor/texture/texture.mjs")]), {
+    window, Worker, DecompressionStream, AbortController, DOMException, MessageChannel, ArrayBuffer, Blob, URL, setTimeout, clearTimeout
+  });
+  const t = await window.NoodleQr.texture();
+  assert.equal(requests.length, 0);
+  const failed = t.load({ net: 2 });
+  requests[0].port.postMessage(null);
+  await assert.rejects(failed, /Check your connection/);
+  const stop = new AbortController(), interrupted = t.render({ net: 2, signal: stop.signal }), other = t.load({ net: 2 });
+  stop.abort();
+  await assert.rejects(interrupted, { name:"AbortError" });
+  assert.deepEqual(requests.map(r => r.net), [2, 2]);
+  requests[1].port.postMessage(new ArrayBuffer(16));
+  await other; await t.load({ net: 2 });
+  assert.equal(requests.length, 2); assert.deepEqual(loads, [[2, 16]]);
+  await assert.rejects(t.render({ signal: stop.signal }), { name:"AbortError" });
+  assert.equal(requests.length, 2);
+  for (const r of requests) r.port.close();
+  n += 8;
 }
 { // the app: what it asks for and what it lets people change
   const app = loadEngine(), graph = (...wires) => app.materialize({ v: 1, nodes: [{ id: "u", type: "upload", x: 0, y: 0, fields: {} }, { id: "t", type: "text", x: 0, y: 0, fields: {} }, { id: "q", type: "qr", x: 0, y: 0, fields: {} }], links: wires.map(([from, port, to], i) => ({ id: "l" + i, from: { node: from, port }, to: { node: "q", port: to } })) });
