@@ -37,6 +37,7 @@ on:
       - "scripts/fixtures/clip*.mp4"
       - "scripts/fixtures/rotoscope/**"
       - "scripts/lib/companion-workflows.mjs"
+      - "scripts/ci-companions.*"
       - "scripts/lib/workflow-tutorial.mjs"
       - "scripts/lib/player-guidance.mjs"
       - "scripts/lib/static-example-page.mjs"
@@ -80,6 +81,7 @@ on:
       - "scripts/fixtures/clip*.mp4"
       - "scripts/fixtures/rotoscope/**"
       - "scripts/lib/companion-workflows.mjs"
+      - "scripts/ci-companions.*"
       - "scripts/lib/workflow-tutorial.mjs"
       - "scripts/lib/player-guidance.mjs"
       - "scripts/lib/static-example-page.mjs"
@@ -145,10 +147,7 @@ jobs:
       - name: Fetch example data from companion projects
         if: matrix.group == 'companions'
         run: |
-          mkdir -p "$RUNNER_TEMP/examples"
-          for repo in nanoodle-js nanoodle-py nanoodle-skill noodle-skills run-noodle-action built-with-nanoodle nanoodle-mcp; do
-            git clone -q --depth 1 "https://github.com/nanoodlecom/$repo.git" "$RUNNER_TEMP/examples/$repo"
-          done
+          node scripts/ci-companions.mjs checkout examples "$RUNNER_TEMP/examples" ${{ github.event_name != 'pull_request' && '--latest' || '' }}
           echo "NANOODLE_COMPANIONS=$RUNNER_TEMP/examples" >> "$GITHUB_ENV"
       - name: Read earlier example downloads as data
         if: matrix.group == 'files'

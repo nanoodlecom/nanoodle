@@ -672,6 +672,52 @@ NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/smoke-first-run.m
 Set `NANOODLE_CHROMIUM` to a browser executable if needed, and
 `NANOODLE_SMOKE_ARTIFACTS` to save screenshots when a journey fails.
 
+### Reproduce a pull request or check current upstreams
+
+Pull requests use the full commit IDs in `scripts/ci-companions.json` for
+the engine, reference text, example replays and companion browser examples.
+Every checkout prints the repository and tested commit. Missing revisions
+fail the job. The public model catalog is still checked live.
+
+To reproduce an ordinary PR, start in the site checkout with Node 24.22.3
+and Git. The helper creates a new directory for the copies and leaves
+existing sibling checkouts alone.
+
+```sh
+work=$(mktemp -d)
+node scripts/ci-companions.mjs checkout all "$work/companions"
+export NANOODLE_JS="$work/companions/nanoodle-js"
+export NANOODLE_PY="$work/companions/nanoodle-py"
+export NANOODLE_COMPANIONS="$work/companions"
+node scripts/gen-js-engine.mjs --check
+node scripts/check-js-parity.mjs
+node scripts/gen-llms-full.mjs --check
+```
+
+Use `checkout suite` for just these commands, `checkout replays` to include
+the Rust CLI source, or `checkout examples` for the seven browser companions.
+The Rust replay also needs `cargo +1.95.0 build --locked --bin nanoodle-rs`
+in the Rust checkout and `NANOODLE_RS` set to its `target/debug/nanoodle-rs`.
+
+**Before release**, run `node scripts/ci-companions.mjs status` on the
+candidate. It compares the pins with each upstream default branch without
+writing files. Exit 0 means the pins are still current. Exit 2 means the
+comparison could not finish.
+
+If it lists changes and exits 1, compare the same candidate with the new
+revisions. Add `--latest` to the checkout command in a fresh directory, or
+run **checks**, **engine parity** and **First visitor journey** manually in
+Actions on the candidate branch. Manual runs and pushes to `main` test
+the latest upstreams. The browser workflow keeps its path filters on pushes.
+If the latest run alone fails, investigate the shared change in one update.
+
+To refresh the pins, run `node scripts/ci-companions.mjs update`. It
+updates the JSON only after all eight upstreams respond. Review the diff,
+reproduce the PR with the new pins, and regenerate the bundle and
+`llms-full.txt` as needed. Include the revisions and corresponding site
+changes together. Run `node scripts/check-ci-companions.mjs` for the
+offline drift test.
+
 ## Regenerating the engine bundle
 
 `play.html`'s `<script id="njs-engine">` block and `vendor/njs-engine.js`
