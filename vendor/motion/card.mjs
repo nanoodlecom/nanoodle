@@ -57,6 +57,11 @@ function transitionSpec({ type, fields = {} }, inp) {
     recipe.mode = fields.mode || "morph";
     if (!["morph", "scatter", "gather"].includes(recipe.mode)) throw new Error("Choose Morph, Scatter or Gather.");
     if (recipe.mode !== "morph" && inp.image2) throw new Error("Only Morph uses an end image. Choose Morph or disconnect that picture.");
+    if (inp.image2) {
+      // Missing on existing compositions. Keep their intentional padding.
+      recipe.fit = fields.fit || "original";
+      if (!["auto", "original"].includes(recipe.fit)) throw new Error("Choose Auto-fit both or Original.");
+    }
     if (recipe.mode === "morph" && !inp.image2) {
       const word = inp.word ?? fields.word ?? "";
       if (typeof word !== "string" || word.length > 256 || [...word.trim()].length > 64 || /[\r\n]/.test(word.trim()))
@@ -203,7 +208,67 @@ function previewSize(size) {
 
 export function transitionPreview(n, inp = {}) {
   const spec = transitionSpec(n, inp), size = previewSize(spec.size);
-  return { size, build:() => transitionPainter(size, spec.recipe, inp.image, inp.image2) };
+  const frames = Math.round(size.seconds * size.fps);
+  // Show the actual destination, including a loop's turn on an odd frame count.
+  const endPhase = spec.recipe.mode === "morph"
+    ? (spec.recipe.playback === "once" ? frames-1 : Math.round(frames/2)) / frames : null;
+  return { size, endPhase, build:() => transitionPainter(size, spec.recipe, inp.image, inp.image2) };
+}
+
+// Show the first frame until asked. One pass at the movie's own timing,
+// without running the graph, downloading a model or encoding a video.
+export function particlePlayback(button, { size, build, endPhase }, t) {
+  const canvas = button.querySelector("canvas"), frames = Math.round(size.fps * size.seconds);
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const ctx = canvas.getContext("2d");
+  let draw, tick;
+  function playing(on){
+    button.toggleAttribute("data-playing", on);
+    button.title = on ? t("Stop preview") : t("Play preview");
+    button.setAttribute("aria-label", button.title);
+  }
+  function stop(){
+    cancelAnimationFrame(tick);
+    draw(ctx, 0);
+    draw = null;
+    playing(false);
+  }
+  function toggle(){
+    if(draw) return stop();
+    draw = build();
+    playing(true);
+    const start = performance.now();
+    let last = 0;
+    function render(now){
+      // Rewiring or changing the scene replaces the handler.
+      if(!button.isConnected || button.onclick!==toggle) return;
+      const frame = Math.max(0, Math.floor((now-start)*size.fps/1000));
+      if(frame>=frames) return stop();
+      if(frame!==last) draw(ctx, frame/frames);
+      last = frame;
+      tick = requestAnimationFrame(render);
+    }
+    tick = requestAnimationFrame(render);
+  }
+  const still = build();
+  still(ctx, 0);
+  button.toggleAttribute("data-pair", endPhase!=null);
+  if(endPhase!=null){
+    let end = button.querySelector("[data-morph-end]");
+    if(!end){
+      end = document.createElement("canvas");
+      end.dataset.morphEnd = "";
+      end.setAttribute("aria-hidden", "true");
+      const caption = name=>Object.assign(document.createElement("small"), { textContent:t(name) });
+      canvas.after(end, caption("Start image"), caption("End image"));
+    }
+    end.width = size.width;
+    end.height = size.height;
+    still(end.getContext("2d"), endPhase);
+  }
+  playing(false);
+  button.onclick = toggle;
 }
 
 export function particlePreview(fields, effect, background) {

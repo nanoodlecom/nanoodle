@@ -1488,6 +1488,15 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body [data-play-particles] span::before{ content:""; margin-left:3px; border:.38rem solid transparent; border-left:.64rem solid #fff; border-right:none }
   .body [data-play-particles][data-playing] span::before{ margin:0; width:.68rem; height:.68rem; border:none; background:#fff; border-radius:2px }
   .body [data-play-particles]:is(:hover,:focus-visible) span{ outline:2px solid #78e5fa }
+  .body [data-play-particles] :is([data-morph-end],small){ display:none }
+  .body [data-play-particles][data-pair]:not([hidden]){ display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 32px; gap:.25rem .4rem; place-items:center }
+  .body [data-play-particles][data-pair] canvas{ display:block; max-width:100%; max-height:160px; border-radius:inherit }
+  .body [data-play-particles][data-pair] [data-morph-end]{ grid-area:1 / 2 }
+  .body [data-play-particles][data-pair] small{ display:block; grid-row:2; color:var(--muted); font-size:.75rem; padding-inline:1rem; overflow-wrap:anywhere }
+  .body [data-play-particles][data-pair]:not([data-playing]) span{ bottom:0; left:calc(50% - 16px) }
+  /* Keep the pair's footprint while the animation plays over it. */
+  .body [data-play-particles][data-pair][data-playing] :is([data-morph-end],small){ visibility:hidden }
+  .body [data-play-particles][data-pair][data-playing] [data-particle-preview]{ position:absolute; inset:0; margin:auto; max-height:100% }
   .body .qrside{ display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem }
   .body .qrside[hidden]{ display:none }
   .body .qrside label{ flex:0 0 100% }
@@ -10473,6 +10482,7 @@ function transitionFields(n){
       <div><label>Action</label><select data-f="mode">${optsHTML([["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], f.mode||"morph")}</select></div>
       <div><label>Scatter (%)</label><input type="number" data-f="scatter" min="0" max="150" value="${esc(f.scatter??83)}"/></div>
     </div>
+    <div data-morph-fit hidden><label>Picture fit</label><select data-f="fit" aria-label="${esc(t("Picture fit"))}">${optsHTML([["auto","Auto-fit both"],["original","Original"]], f.fit||"original")}</select></div>
     <div data-morph-word><label>End word</label><textarea data-f="word" rows="1" style="min-height:30px" placeholder="BLOOM">${esc(f.word??"BLOOM")}</textarea></div>` : `
     <div class="two">
       <div><label>Ink direction</label><select data-f="direction">${optsHTML([["right","Right"],["left","Left"],["up","Up"],["down","Down"],["center","From center"]], f.direction||"right")}</select></div>
@@ -10524,46 +10534,6 @@ function particleFields(n){
       <div><label>Particle loops</label><input type="number" min="1" max="4" step="1" data-f="cycles" value="${esc(f.cycles??1)}"/></div>
       <div><label>Pattern seed</label><input type="number" min="0" max="9999" step="1" data-f="seed" value="${esc(f.seed??1)}"/></div>
     </div>`;
-}
-// Show the first frame until asked. One pass at the movie's own timing,
-// without running the graph, downloading a model or encoding a video.
-function particlePlayback(button, { size, build }){
-  const canvas = button.querySelector("canvas"), frames = Math.round(size.fps * size.seconds);
-  canvas.width = size.width;
-  canvas.height = size.height;
-  const ctx = canvas.getContext("2d");
-  let draw, tick;
-  function playing(on){
-    button.toggleAttribute("data-playing", on);
-    button.title = on ? t("Stop preview") : t("Play preview");
-    button.setAttribute("aria-label", button.title);
-  }
-  function stop(){
-    cancelAnimationFrame(tick);
-    draw(ctx, 0);
-    draw = null;
-    playing(false);
-  }
-  function toggle(){
-    if(draw) return stop();
-    draw = build();
-    playing(true);
-    const start = performance.now();
-    let last = 0;
-    function render(now){
-      // Rewiring or changing the scene replaces the handler.
-      if(!button.isConnected || button.onclick!==toggle) return;
-      const frame = Math.max(0, Math.floor((now-start)*size.fps/1000));
-      if(frame>=frames) return stop();
-      if(frame!==last) draw(ctx, frame/frames);
-      last = frame;
-      tick = requestAnimationFrame(render);
-    }
-    tick = requestAnimationFrame(render);
-  }
-  build()(ctx, 0);
-  playing(false);
-  button.onclick = toggle;
 }
 // Local media already available to the editor. A preview must never open a link,
 // run an upstream step, or choose between two branches on the user's behalf.
@@ -10689,7 +10659,7 @@ async function previewParticles(n){
     if(button._preview!==request || !button.isConnected) return;
     const clip = backdrop ? motion.particlePreview(n.fields, values.effect, photos.background)
       : motion.transitionPreview(n, { ...values, ...photos });
-    particlePlayback(button, clip);
+    motion.particlePlayback(button, clip, t);
     button.hidden = false;
   }catch{
     // Ignore a superseded image decode. Preflight explains invalid settings at run time.
@@ -10711,6 +10681,7 @@ function refreshMotionCard(n){
     }
     if(n.type==="particlemorph"){
       const end = graph.links.some(l=>l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
+      n.el.querySelector("[data-morph-fit]").hidden = !end || field("mode").value!=="morph";
       n.el.querySelector("[data-morph-word]").hidden = !wired("word") && (field("mode").value!=="morph" || end);
       n.el.querySelector("[data-mat]").hidden = field("backdrop").value!=="solid";
     }
@@ -12035,6 +12006,7 @@ const NODE_TYPES = {
 
   particlemorph: {
     em:"🦋", title:"Particle morph", desc:"Turn a picture into sparks that form a word or another picture", group:"Video",
+    fresh:{ fit:"auto" },
     kw:"particles morph scatter gather disintegrate reveal logo cutout title text letter butterfly image dissolve local mp4 loop",
     inputs:[{name:"image",type:"image",label:"Start image"},{name:"image2",type:"image",label:"End image"}],
     outputs:[{name:"video",type:"video"}], preview:"video",
@@ -31739,6 +31711,7 @@ $("signout").onclick = ()=> setKey(null);
     }, note:"Free local silent MP4. Wire an optional image to background for lights over a picture. Wire video to vlettering or soundtrack. For particles behind a moving subject set effect on animate2d directly." },
     particlemorph:{ main:"word", fields:{
       mode:"morph (default) | scatter | gather", word:"up to 64 characters, default BLOOM, replaced by image2", scatter:"0 to 150 percent (default 83)",
+      fit:"with image2, auto centers and fits each visible subject, original preserves transparent padding (default for saved graphs)",
       duration:"1 to 30 seconds (default 8)", playback:"loop (there and back) | once (one way)", hold:"percent at each end, 0 to 40 (default 10)",
       aspect:"16:9 | 1:1 | 9:16", seed:"integer 0 to 9999", backdrop:"night (default) | solid", color:"hex background color",
       plan:'optional JSON overrides for scatter, duration, playback, hold, seed, e.g. {"scatter":55}'

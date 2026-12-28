@@ -1,8 +1,38 @@
 import { drawMorphButterfly } from "./butterfly.mjs";
 
+// Measure before scaling to the movie. A small cutout in a large transparent
+// file can disappear at card resolution. Read strips so the scratch canvas
+// stays under a megapixel, even for the full 4096 px local copy.
+function morphBounds(picture, width, height) {
+  const scale = Math.min(1, 8192 / Math.max(width, height));
+  const w = Math.max(1, Math.round(width*scale)), h = Math.max(1, Math.round(height*scale));
+  const strip = Math.min(h, Math.floor(1048576 / w));
+  const ctx = new OffscreenCanvas(w, strip).getContext("2d", { willReadFrequently:true });
+  let left = w, right = 0, top = h, bottom = 0;
+  for (let y = 0; y < h; y += strip) {
+    const rows = Math.min(strip, h-y);
+    ctx.clearRect(0, 0, w, rows);
+    ctx.drawImage(picture, 0, -y, w, h);
+    const pixels = ctx.getImageData(0, 0, w, rows).data;
+    for (let row = 0; row < rows; row++) {
+      const offset = 4*row*w + 3;
+      let first = 0, last = w;
+      while (first < w && !pixels[offset + 4*first]) first++;
+      if (first === w) continue;
+      while (!pixels[offset + 4*(last-1)]) last--;
+      left = Math.min(left, first);
+      right = Math.max(right, last);
+      top = Math.min(top, y+row);
+      bottom = y+row+1;
+    }
+  }
+  if (!bottom) throw new Error("The image is fully transparent.");
+  return [left*width/w, top*height/h, (right-left)*width/w, (bottom-top)*height/h];
+}
+
 // The caller owns the timeline. Build the artwork and routes once, then draw
 // any point in one pass, including the two original, unpixelated endpoints.
-export function makeMorph(width, height, { start, end, word, scatter = 83, seed = 1, color, mode = "morph" } = {}) {
+export function makeMorph(width, height, { start, end, word, scatter = 83, seed = 1, color, mode = "morph", fit } = {}) {
   const { PI, sin, cos, min, max, floor, hypot } = Math, turn = 2 * PI;
   const scale = min(width, height) / 576, amount = scatter / 100;
   const sx = min(width / 1024, scale), sy = min(height / 576, 1.5*scale);
@@ -72,11 +102,12 @@ export function makeMorph(width, height, { start, end, word, scatter = 83, seed 
   function subject(picture, first) {
     const ctx = layer();
     if (picture) {
-      const w = picture.naturalWidth || picture.width, h = picture.naturalHeight || picture.height;
+      const pw = picture.naturalWidth || picture.width, ph = picture.naturalHeight || picture.height;
+      const [x,y,w,h] = fit === "auto" ? morphBounds(picture, pw, ph) : [0,0,pw,ph];
       const margin = 58*scale;
-      const fit = min((width-2*margin)/w, (height-2*margin)/h);
+      const zoom = min((width-2*margin)/w, (height-2*margin)/h);
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(picture, (width-w*fit)/2, (height-h*fit)/2, w*fit, h*fit);
+      ctx.drawImage(picture, x, y, w, h, (width-w*zoom)/2, (height-h*zoom)/2, w*zoom, h*zoom);
     } else if (first) drawMorphButterfly(ctx, width, height, generator(335));
     else lettering(ctx);
 

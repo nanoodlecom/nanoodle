@@ -27321,6 +27321,9 @@ window.NoodleApp = (function () {
   "Hold each end (%)":{es:"Pausa en cada extremo (%)",fr:"Pause à chaque extrémité (%)",de:"Pause je Ende (%)",pt:"Pausa em cada ponta (%)",ja:"両端の停止時間（%）"},
   "Night sky":{es:"Cielo nocturno",fr:"Ciel nocturne",de:"Nachthimmel",pt:"Céu noturno",ja:"夜空"},
   "Picture fit":{es:"Ajuste de imagen",fr:"Cadrage",de:"Bildeinpassung",pt:"Ajuste da imagem",ja:"画像の配置"},
+  "Auto-fit both":{es:"Ajustar ambas",fr:"Ajuster les deux",de:"Beide einpassen",pt:"Ajustar ambas",ja:"両方を自動調整"},
+  "Original":{es:"Original",fr:"Original",de:"Original",pt:"Original",ja:"元の配置"},
+  "Choose Auto-fit both or Original.":{es:"Elige «Ajustar ambas» u «Original».",fr:"Choisissez « Ajuster les deux » ou « Original ».",de:"Wähle „Beide einpassen“ oder „Original“.",pt:"Escolha “Ajustar ambas” ou “Original”.",ja:"「両方を自動調整」か「元の配置」を選んでください。"},
   "Fill frame":{es:"Llenar el encuadre",fr:"Remplir le cadre",de:"Rahmen füllen",pt:"Preencher o quadro",ja:"画面を埋める"},
   "Fit picture":{es:"Ajustar imagen",fr:"Voir l’image entière",de:"Ganzes Bild",pt:"Ajustar imagem",ja:"画像全体を表示"},
   "Choose Fill frame or Fit picture.":{es:"Elige «Llenar el encuadre» o «Ajustar imagen».",fr:"Choisissez « Remplir le cadre » ou « Voir l’image entière ».",de:"Wähle „Rahmen füllen“ oder „Ganzes Bild“.",pt:"Escolha “Preencher o quadro” ou “Ajustar imagem”.",ja:"「画面を埋める」か「画像全体を表示」を選んでください。"},
@@ -36095,6 +36098,7 @@ const PROMPT_CAPS = {
       { f:"duration", label:"Length (s)", kind:"number", min:1, max:30, step:"0.5", def:"5" }],
     particlemorph: [
       { f:"mode", label:"Action", kind:"select", options:[["morph","Morph"],["scatter","Scatter"],["gather","Gather"]], def:"morph" },
+      { f:"fit", label:"Picture fit", kind:"select", options:[["auto","Auto-fit both"],["original","Original"]], def:"original", needs:"image2" },
       { f:"word", label:"End word", kind:"text", def:"BLOOM", when:["mode","morph"] },
       { f:"scatter", label:"Scatter (%)", kind:"number", min:0, max:150, def:"83" },
       { f:"backdrop", label:"Background", kind:"select", options:[["night","Night sky"],["solid","Solid"]], def:"night" },
@@ -37184,11 +37188,12 @@ const PROMPT_CAPS = {
       if(it.node.type==="particlemorph" || it.node.type==="inktransition"){
         const { links, byId } = STATE.graph, n = it.node;
         const row = document.getElementById("set_"+i).closest(".field");
-        if(it.field==="mode" || it.field==="word"){
+        if(n.type==="particlemorph" && (it.field==="mode" || it.field==="word" || it.field==="fit")){
           // An optional end picture can appear or disappear after opening the app.
           // Keep Action available to correct Scatter/Gather if a picture was added.
           const end = links.some(l=> l.to.node===n.id && l.to.port==="image2" && !leftEmpty(byId(l.from.node)));
           const morph = (n.fields.mode || "morph")==="morph";
+          if(it.field==="fit") return row.hidden = !end || !morph;
           return row.hidden = it.field==="word" ? end || !morph : end && morph;
         }
         if(!it.when){
@@ -40313,6 +40318,15 @@ const RUNTIME_WIDGET_CSS =
 .opt-body{ display:flex; flex-direction:column; gap:1rem; padding:.2rem .8rem .85rem; }
 .setgroup{ border:1px solid var(--line); border-radius:var(--radius); background:var(--panel2);
   padding:.7rem .8rem; display:flex; flex-direction:column; gap:.85rem; }
+[data-motion-preview] [data-play-particles] :is([data-morph-end],small){ display:none }
+[data-motion-preview] [data-play-particles][data-pair]:not([hidden]){ display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 32px; gap:.25rem .4rem; place-items:center }
+[data-motion-preview] [data-play-particles][data-pair] canvas{ display:block; max-width:100%; max-height:160px; border-radius:inherit }
+[data-motion-preview] [data-play-particles][data-pair] [data-morph-end]{ grid-area:1 / 2 }
+[data-motion-preview] [data-play-particles][data-pair] small{ display:block; grid-row:2; color:var(--dim); font-size:.75rem; padding-inline:1rem; overflow-wrap:anywhere }
+[data-motion-preview] [data-play-particles][data-pair]:not([data-playing]) span{ bottom:0; left:calc(50% - 16px) }
+/* Keep the pair's footprint while the animation plays over it. */
+[data-motion-preview] [data-play-particles][data-pair][data-playing] :is([data-morph-end],small){ visibility:hidden }
+[data-motion-preview] [data-play-particles][data-pair][data-playing] [data-particle-preview]{ position:absolute; inset:0; margin:auto; max-height:100% }
 .setgroup-h{ font-size:.78rem; font-weight:600; color:var(--dim); }
 .modelpick{ position:relative; }
 .modelmenu{ position:absolute; left:0; right:0; top:100%; z-index:30; margin-top:.25rem;

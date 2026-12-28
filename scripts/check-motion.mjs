@@ -162,6 +162,7 @@ for (const n of [morph,ink]) {
   assert.match((await guard([n],[],[n.id],{...services,loadMedia:async()=>({media:{animationReady}})})).message,/H\.264/);
 }
 assert.match((await guard([node("inktransition",{fit:"stretch"})])).message,/Fit picture/);
+assert.match((await guard([node("particlemorph",{fit:"stretch"}),art],[wire(art.id,"image",morph.id,"image2")])).message,/Auto-fit both/);
 assert.match((await guard([node("particlemorph",{word:"A\nB"})])).message,/one line/);
 assert.match((await guard([node("particlemorph",{mode:"gather"}),art],[wire(art.id,"image",morph.id,"image2")])).message,/end image/);
 assert.equal(await guard([node("particlemorph",{word:"x".repeat(65)}),art],[wire(art.id,"image",morph.id,"image2")]),null);
@@ -205,6 +206,18 @@ assert.notDeepEqual(startOnly,endOnly,"a single picture in opposite slots can't 
 assert.notDeepEqual(startOnly,await recipe(ink.type,{}, {image:"art"}));
 assert.equal(endOnly.pictures,1);
 assert.equal(endOnly.word,undefined);
+const photos = {image:"start", image2:"end"};
+const original = await recipe(morph.type, {}, photos);
+assert.equal(original.fit,"original","saved morphs keep their framing");
+assert.deepEqual(original,await recipe(morph.type,{fit:"original"},photos));
+assert.notDeepEqual(original,await recipe(morph.type,{fit:"auto"},photos),"changing the fit invalidates the movie cache");
+assert.deepEqual(startOnly,await recipe(morph.type,{fit:"auto"},{image:"art"}),"word morphs keep their framing");
+for(const [playback,frame] of [["loop",13],["once",24]]){
+  const {endPhase} = transitionPreview(node("particlemorph",{duration:25/24,hold:0,playback}));
+  assert.equal(endPhase,frame/25);
+  assert.equal(transitionProgress(endPhase,25,{playback,hold:0}),1);
+}
+assert.equal(transitionPreview(node("particlemorph",{mode:"scatter"})).endPhase,null);
 assert.equal(startOnly.word,"BLOOM");
 assert.equal((await recipe(morph.type,{word:"A"},{word:"B"})).word,"B");
 assert.equal((await recipe(morph.type,{scatter:0},{plan:'{"scatter":100}'})).scatter,100);
@@ -238,6 +251,10 @@ stop.abort();
 await assert.rejects(hanging,/Abort/);
 
 const app = loadEngine();
+const withEnd = app.materialize({v:1, nodes:[morph,art], links:[wire(art.id,"image",morph.id,"image2")]});
+const framing = app.deriveSettings(withEnd).find(s=>s.nodeId===morph.id && s.field==="fit");
+assert.equal(framing.def,"original");
+assert.deepEqual(Array.from(framing.options,o=>o[0]),["auto","original"]);
 for (const type of ["particles", "animate2d"]) {
   const single = app.materialize({v:1, nodes:[{id:"film", type, fields:{}}], links:[]});
   const settings = app.deriveSettings(single).find(s=>s.field==="effect");

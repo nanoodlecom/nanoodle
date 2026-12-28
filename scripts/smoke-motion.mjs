@@ -196,6 +196,61 @@ async function particleFrames(page) {
   for(const [effect,kind,...ok] of checks) assert.ok(ok.every(Boolean), JSON.stringify({effect,kind,ok}));
 }
 
+// Exercise the same pair of stills the editor shows. Distinct colors catch
+// a loop that samples the return to the start instead of the turn.
+async function morphFraming(page) {
+  const result = await page.evaluate(async ()=>{
+    const { transitionPreview, particlePlayback } = await loadMotion();
+    const fresh = addNode("particlemorph", 0, 0).fields.fit;
+    undo();
+    const picture = (color, w,h, x,y, width,height)=>{
+      const ctx = new OffscreenCanvas(w,h).getContext("2d");
+      ctx.fillStyle = color;
+      ctx.fillRect(x,y,width,height);
+      return ctx.canvas;
+    };
+    const image = picture("red",400,400,0,140,120,120), image2 = picture("blue",400,400,160,80,240,240);
+    const button = document.createElement("button");
+    button.append(document.createElement("canvas"));
+    function pair(aspect, fit, photos = {image,image2}){
+      const fields = { aspect, fit, backdrop:"solid", color:"#000000", hold:0, duration:25/24 };
+      particlePlayback(button,transitionPreview({type:"particlemorph",fields},photos),t);
+      return [...button.querySelectorAll("canvas")].map((canvas,i)=>{
+        const {width:w,height:h} = canvas;
+        const px = canvas.getContext("2d").getImageData(0,0,w,h).data;
+        let l=w, r=0, top=h, b=0;
+        for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+          if(px[4*(y*w+x)+2*i]<128) continue;
+          l=Math.min(l,x); r=Math.max(r,x+1); top=Math.min(top,y); b=Math.max(b,y+1);
+        }
+        return { x:(l+r-w)/2, y:(top+b-h)/2, width:r-l, height:b-top, w, h };
+      });
+    }
+    const ratios = ["16:9","9:16","1:1"].map(a=>pair(a,fresh));
+    const old = pair("16:9");
+    const mixed = pair("1:1",fresh,{
+      image:picture("red",200,100,0,0,200,100), // Opaque, fit the entire picture.
+      image2:picture("blue",1400,1500,940,500,250,500) // Spans two readback strips.
+    });
+    let transparent;
+    try { pair("1:1",fresh,{ image, image2:new OffscreenCanvas(400,400) }); }
+    catch (e) { transparent = e.message; }
+    return { fresh,ratios,old,mixed,transparent };
+  });
+  assert.equal(result.fresh,"auto");
+  for(const pair of result.ratios){
+    assert.equal(pair.length,2);
+    for(const {x,y,width,height,w,h} of pair){
+      assert.ok(Math.abs(x)<=1 && Math.abs(y)<=1,"both subjects centered");
+      assert.ok(Math.abs(width-height)<=1 && Math.abs(width-Math.min(w,h)*460/576)<=2,"same margin in each shape");
+    }
+  }
+  assert.ok(result.old[0].x < -80 && result.old[1].x > 40,"existing compositions keep their empty space");
+  assert.ok(Math.abs(result.mixed[0].width/result.mixed[0].height - 2)<.03);
+  assert.ok(Math.abs(result.mixed[1].height/result.mixed[1].width - 2)<.03);
+  assert.equal(result.transparent,"The image is fully transparent.");
+}
+
 async function transitionFrames(page, type) {
   const results = await page.evaluate(async type=>{
     const { transitionPreview } = await loadMotion();
@@ -445,6 +500,7 @@ async function journey(paid, particles = false, transition) {
       await particleFrames(page);
     } else if (transition) {
       await transitionFrames(page, movie.type);
+      if(movie.type==="particlemorph") await morphFraming(page);
     } else if (!paid) {
       const paired = await page.evaluate(() => {
         const art = addNode("draw2d", 0, 0, {});
