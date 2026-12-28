@@ -1,5 +1,5 @@
-/* data-hash=11bfa5f81d6433bb */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-fb6c7cf36373 (152 modules) */
+/* data-hash=4f93ddfd4173354c */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-2625b300d699 (152 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -580,6 +580,15 @@ class Workflow {
     const isJoined = (n) => n.type === "tts" && textsToSpeak({ type: n.type, fields: { model: modelOf(n) } }, spokenText(n), { catalog }).length > 1;
     // A game can lack each of its pictures.
     const isSure = ({ from: { node, port } }) => { const source = byId.get(node); return isCertain(source) && source.type !== "game" && !canOmitOutput(source, port); };
+    // A wire to a picture port can be present without a picture. An optional
+    // upload that gets its own picture at run time can still be left blank.
+    const surePicture = (link) => {
+      if (!isSure(link)) return false;
+      const { node, pending } = settled.get(link.from.node);
+      if (node.type !== "upload") return true;
+      if (pending.has("image")) return !optionalNode(node) && !pending.has("optional");
+      return String(node.fields.image ?? "").trim() !== "";
+    };
     // A Decide or Compare can pass on nothing but its answer, an optional text can be blank, and an endpoint can return something else.
     const bringsText = (wire) => {
       const source = byId.get(wire.from.node), text = textOf(wire);
@@ -633,6 +642,7 @@ class Workflow {
       const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: (port) => linkAt(n.id, port),
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
         spoken: spokenBy(n), taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
+        surePicture: (port) => wires.some((link) => link.to.port === port && surePicture(link)),
         sources: (port) => sourcesOf(inbound.get(n.id), port, (id) => byId.get(id), (id) => settled.get(id).node.fields, isCertain) };
       try {
         if (NODE_TYPES[n.type].network && !opensAll) {
@@ -9986,11 +9996,12 @@ function deliveredLists(inp) {
  * Throw when a step cannot work with what it has.
  * @param {string} type node type
  * @param {object} node its `fields` as they will run
- * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, meshes?: (port: string) => string[], picture?: () => object, spoken?: string, pending?: Set<string>, catalog?: object, textWired?: boolean, sources?: (port: string) => object[] }} given
+ * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, pending?: Set<string>, catalog?: object, textWired?: boolean, sources?: (port: string) => object[] }} given
  *   media: what a port will carry, where the graph already holds it.
  *   link: whether a port brings a "file", a "drawn" picture, an "http" or an "https" link or "words", where that is known (link-only.mjs).
  *   meshes: the kinds of 3D file that input steps bring to a port, "" where nobody knows.
  *   picture: what is known of the picture on the port `image` (known-picture.mjs).
+ *   surePicture: whether an input is certain to receive a picture, even before the run.
  *   spoken: the text of a Speech step that is known although a wire brings it.
  *   textWired: whether a wire takes the text of a Document input.
  *   sources: the outputs that bring something to a port, before the run all that are wired to it (sourcesOf in graph.mjs).
@@ -9998,7 +10009,7 @@ function deliveredLists(inp) {
  *   ports: which data ports carry a value. pending: fields a wire will decide later, so nothing
  *   about them is known yet.
  */
-function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, meshes = () => [], picture = () => ({}), spoken, pending = new Set(), catalog = null, textWired = false, sources = () => [] }) {
+function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, meshes = () => [], picture = () => ({}), surePicture, spoken, pending = new Set(), catalog = null, textWired = false, sources = () => [] }) {
   const f = node.fields || {};
   const known = (...fields) => fields.every((field) => !pending.has(field));
   const has = (port) => ports.get(port) === true;
@@ -10116,7 +10127,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     if (known("text")) checkFilmWords(f.text);
     if (known("finish")) checkFinish(f.finish);
   }
-  if (MOTION_FILMS.includes(type)) checkMotion(type, f, { known, has, sources });
+  if (MOTION_FILMS.includes(type)) checkMotion(type, f, { known, has, sources, surePicture });
   else checkLimits(type, f, known);
   const [fields, check] = SETTINGS_CHECK[type] || [];
   if (check && known(...fields)) check(f);
@@ -21392,7 +21403,7 @@ const { readLayout, readPlan, readTransitionPlan } = __req("page-assets/motion/p
  * Throw when the film of a step can't be made, as far as that is known.
  * @param {"particles"|"animate2d"|"transitionimage"} type
  * @param {object} fields as they were saved or brought by a wire
- * @param {{ known: (field: string) => boolean, has: (port: string) => boolean, sources: (port: string) => { node: string, port: string, type: string }[] }} given
+ * @param {{ known: (field: string) => boolean, has: (port: string) => boolean, surePicture?: (port: string) => boolean, sources: (port: string) => { node: string, port: string, type: string, conditional?: boolean }[] }} given
  *   known: whether the value is known by now. sources: the outputs that are wired to a port, and the types of their steps
  */
 function checkMotion(type, fields, given) {
@@ -21403,20 +21414,36 @@ function checkMotion(type, fields, given) {
 function animationPlan(settings, known) {
   try { return readPlan(settings.plan, settings); }
   catch (error) {
-    if (known("path")) throw error;
+    if (known("path") || Object.hasOwn(settings, "path")) throw error;
     // A path that has yet to arrive could be custom. A plan containing points
     // can work in that case, even though it fails with the default drift.
     return readPlan(settings.plan, { ...settings, path: "custom" });
   }
 }
 
-function check(type, fields, { known, has, sources }) {
+function check(type, fields, { known, has, sources, surePicture = has }) {
   const settings = Object.fromEntries(Object.entries(fields).filter(([field]) => known(field)));
+  // A director always returns JSON object text. Its exact keys do not matter
+  // to a scalar control. Give the editor's validator that shape, only in this
+  // preflight copy and only where no unknown plan or effect could hide it.
+  const checkScalarWires = (...controls) => {
+    for (const field of controls) {
+      if (known(field)) continue;
+      const inputs = sources(field);
+      if (inputs.length && inputs.every(source => source.type === "motiondirector" && !source.conditional)) settings[field] = "{}";
+    }
+  };
+  checkScalarWires("aspect");
   // A director writes every motion setting. Other sources can supply a
   // partial plan, so their fallback settings have to work on their own.
   const writers = known("plan") ? [] : sources("plan");
   const complete = writers.length && writers.every(({ type }) => type === "motiondirector");
   if (type === "transitionimage" || type === "particlemorph" || type === "inktransition") {
+    // The painter reads only the controls of the chosen effect. When a
+    // wire chooses it later, check both possibilities with the same inputs.
+    checkScalarWires("color", "mode", "backdrop", "fit");
+    if (known("plan")) checkScalarWires("scatter", "detail", "direction", "duration", "playback", "hold", "seed");
+    if (has("image2") && surePicture("image2")) checkScalarWires("morphFit");
     const preview = (effect) => transitionPreview({ type, fields: settings }, {
       effect,
       plan: complete ? readTransitionPlan(effect) : settings.plan,
@@ -21430,9 +21457,18 @@ function check(type, fields, { known, has, sources }) {
     return;
   }
 
-  const { layout, clip, aspect, duration, backdrop, color } = settings;
   const isAlone = type === "particles";
+  checkScalarWires("duration");
+  if (!isAlone) {
+    checkScalarWires("backdrop", "color");
+    if (known("plan")) checkScalarWires("path", "size", "travel");
+  }
+  const { layout, clip, aspect, duration, backdrop, color } = settings;
   const plan = isAlone || complete ? null : animationPlan(settings, known);
+  // When an effect might still be "none", a wired particle control might
+  // never be read. A known "none" is handled directly by readParticles.
+  const explicit = typeof settings.effect === "string" && !/^(?:plan)?$/i.test(settings.effect.trim());
+  if (isAlone || (known("effect") && (known("plan") || explicit))) checkScalarWires("density", "cycles", "seed");
   // As long as a plan or an effect can still bring particles, their other settings have to be right.
   const planned = known("plan") ? plan?.effect : "fireflies";
   readParticles(settings, known("effect") ? undefined : "fireflies", isAlone, planned);
@@ -27296,5 +27332,5 @@ function drawMorphButterfly(target, width, height, random) {
 __x.drawMorphButterfly = drawMorphButterfly;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-fb6c7cf36373";
+  window.NanoodleEngine.version = "src-2625b300d699";
 })();
