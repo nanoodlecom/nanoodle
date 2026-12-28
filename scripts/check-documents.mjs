@@ -79,7 +79,9 @@ async function browser({ run, until, open, framed }) {
   same([await js("return ask(true)"), await js("return m.out")], [[[[{ type: "text", text: "Sum up" }, PART("a.pdf")], "json_object", "t/Reads"]], { text: "seen", thinking: "first this" }], "JSON answers and thinking work with it");
   same(await js("return (stats.cost - paid).toFixed(4)"), "0.0123", "and its price is counted");
   await pick("t/Plain"); await go();
-  same([await ports(), await js("return ask()"), await said("m")], ["off", [], "error ⚠ LLM: nanoodle can’t send “document” to Plain. Remove that wire or pick another model."], "a model that can't read it stops the run before it costs anything");
+  const failed = (await said("m")).split("\n");
+  same([await ports(), await js("return ask()"), failed.shift()], ["off", [], "error ⚠ LLM: nanoodle can’t send “document” to Plain. Remove that wire or pick another model."], "a model that can't read it stops the run before it costs anything");
+  same(failed, ["Previous result · Run to update", "Thinking", "first this", "seen", "⧉ copy"], "the earlier answer stays available and is clearly marked as previous");
   await js(`window.kept = d.fields.document; d.fields.document = ""; d.fields.optional = true`); await go();
   same([await js("return ask()"), await said("m")], [[["Sum up"]], "done seen\n⧉ copy"], "an optional file that was left out is no reason to stop, whatever the model reads");
   await js(`d.fields.document = kept; d.fields.optional = false; window.d2 = addNode("dupload", 200, 300); window.m2 = addNode("llm", 800, 0, { model: "t/Plain", prompt: "typed" }); graph.links = []; redraw();

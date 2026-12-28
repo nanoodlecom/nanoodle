@@ -1548,6 +1548,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body [data-layer] canvas{ display:block; width:100%; cursor:move; touch-action:none }
   .body [data-layer] [data-stage] i{ position:absolute; pointer-events:none }
   .body [data-layer]:is(:hover,:focus-within) [data-stage] i{ outline:1px dashed white; outline-offset:-1px; box-shadow:inset 0 0 0 2px #0009 }
+  /* Layout measures cards before the timeline module arrives. Give the initial hint its real height. */
+  .body > [data-media-timeline]{ color:var(--dim); font-size:.75rem; line-height:1.35; min-width:0 }
   .body [data-layer] canvas,.body .layer-pic{ background:repeating-conic-gradient(#69758544 0 25%,#69758511 0 50%) 0/12px 12px }
   .body [data-layer] [data-stack]{ margin:.35rem 0 }
   .body .layer-row,.body .layer-name{ display:flex; align-items:center; gap:.3rem; min-width:0 }
@@ -12797,7 +12799,7 @@ const NODE_TYPES = {
     inputs:[{name:"video", type:"video"}],
     outputs:(n)=> framePorts(n), preview:"frames",
     body:(n)=>`
-      <div data-media-timeline hidden></div>
+      <div data-media-timeline>Choose a local file to see the timeline.</div>
       <div class="two">
         <div><label>start from</label><select data-f="dir" aria-label="start from">${optsHTML([["end","last frame"],["start","beginning"]], n.fields.dir||"end")}</select></div>
         <div><label>how many frames</label><input type="number" data-f="frames" aria-label="how many frames" min="1" max="${MAX_FRAMES}" value="${esc(n.fields.frames ?? 1)}"/></div>
@@ -12889,7 +12891,7 @@ const NODE_TYPES = {
     inputs:[{name:"video", type:"video"}],
     outputs:[{name:"video", type:"video"}], preview:"video",
     body:(n)=>`
-      <div data-media-timeline hidden></div>
+      <div data-media-timeline>Choose a local file to see the timeline.</div>
       <div class="two">
         <div><label>start (sec)</label><input type="number" step="0.001" min="0" data-f="start" aria-label="start (sec)" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.001" min="0.1" data-f="length" aria-label="length (sec)" placeholder="to the end" value="${esc(n.fields.length ?? "")}"/></div>
@@ -13212,7 +13214,7 @@ const NODE_TYPES = {
     inputs:[{name:"audio", type:"audio"}],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=>`
-      <div data-media-timeline hidden></div>
+      <div data-media-timeline>Choose a local file to see the timeline.</div>
       <div class="two">
         <div><label>start (sec)</label><input type="number" step="0.001" min="0" data-f="start" aria-label="start (sec)" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.001" min="0.1" data-f="length" aria-label="length (sec)" value="${esc(n.fields.length ?? 30)}"/></div>
