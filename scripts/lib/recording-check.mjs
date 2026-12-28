@@ -1,9 +1,21 @@
 // Runs in the browser against one gallery recording or editor input.
 export async function checkPlayback(el, file) {
-  const wait = async (test, stage) => {
+  const frames = el.tagName === 'VIDEO' && typeof el.requestVideoFrameCallback === 'function';
+  const wait = async (test, stage, after) => {
     const stop = performance.now() + 15000;
-    while (!test()) {
+    let shown = !frames || after == null, pending;
+    while (true) {
+      if (test()) {
+        if (shown) return;
+        // WebKit's clock can advance ahead of the picture. Let the decoder
+        // present a frame past this point before changing direction.
+        pending ??= el.requestVideoFrameCallback((_, frame) => {
+          shown = frame.mediaTime > after;
+          pending = null;
+        });
+      }
       if (el.error || performance.now() > stop) {
+        if (pending != null) el.cancelVideoFrameCallback(pending);
         const info = { state: el.readyState, time: el.currentTime, error: el.error?.code, paused: el.paused,
           seeking: el.seeking, ended: el.ended, inline: el.src.startsWith('data:'), controls: el.controls, network: el.networkState };
         throw new Error(file + ' failed at ' + stage + ' ' + JSON.stringify(info));
@@ -17,12 +29,12 @@ export async function checkPlayback(el, file) {
     await wait(() => el.readyState >= 2 && el.videoWidth > 0 && el.videoHeight > 0, 'first picture');
   }
   const start = el.seekable.length ? el.seekable.start(0) : 0;
-  await wait(() => !el.paused && el.currentTime > start + 0.04, 'first play');
+  await wait(() => !el.paused && el.currentTime > start + 0.04, 'first play', start + 0.04);
   const target = el.duration * 0.7;
   let sought = false;
   el.addEventListener('seeked', () => { sought = true; }, { once: true });
   el.currentTime = target;
-  await wait(() => sought && !el.seeking && el.currentTime > target + 0.03, 'seek');
+  await wait(() => sought && !el.seeking && el.currentTime > target + 0.03, 'seek', target + 0.03);
   // Issuing a backwards seek in the same turn as pause can leave
   // WebKit at the previous playback position. Wait for its pause event.
   if (!el.paused) {

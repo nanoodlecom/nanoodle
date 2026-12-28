@@ -149,14 +149,10 @@ export async function verifyInputPreviews({ open, requests, width }) {
   const inputs = graph => graph.nodes.filter(n => n.type === "vupload" || n.type === "aupload");
   const seen = new Set();
   const recordings = () => requests.filter(path => /\.(?:mp3|mp4|wav)$/.test(path));
-  async function preview(flow, retry = true) {
+  for (const flow of [...edits, ...fieldWorkflows.filter(w => inputs(w.graph).length)]) {
     const local = edits.includes(flow);
     const before = recordings().length;
     const page = await open(flow.slug, flow.href);
-    const browser = page.context().browser();
-    const pageEvent = browser?.browserType().name() === "webkit" && new Promise(done => {
-      for (const event of ["close", "crash", "pageerror"]) page.once(event, () => done(event));
-    });
     if (local) {
       await page.locator("#egsample").click();
       assert.ok(await page.locator("#egpanel").isHidden(), flow.slug + " opened the outline on sample import");
@@ -178,20 +174,7 @@ export async function verifyInputPreviews({ open, requests, width }) {
       if (width < 600) await button.click();
       else await button.press("Enter");
       const media = node.locator(kind);
-      try {
-        assert.equal(await media.evaluate(checkPlayback, path), path);
-      } catch (error) {
-        // WebKit can reject the evaluation just before reporting a lost page.
-        if (!pageEvent || error.message !== "locator.evaluate: Target page, context or browser has been closed") throw error;
-        const event = await Promise.race([pageEvent, new Promise(done => setTimeout(done, 1000, "no close event"))]);
-        const reason = browser.isConnected() ? event : "browser disconnected";
-        const reopen = retry && reason === "close";
-        console.warn(width + "px: WebKit lost the " + flow.slug + " playback target (" + reason + "). " +
-          (reopen ? "Checking the whole preview again." : "Stopping."));
-        if (!reopen) throw error;
-        assert.deepEqual(recordings().slice(before), [...pressed, "/" + path], path + " before page loss");
-        return preview(flow, false);
-      }
+      assert.equal(await media.evaluate(checkPlayback, path), path);
       const measured = await media.evaluate((el, path) => ({
         duration: el.duration,
         seconds: el.tagName === "VIDEO" ? inputVideoMeasuredSecs(path) : avatarMeasuredSecs(path),
@@ -208,6 +191,5 @@ export async function verifyInputPreviews({ open, requests, width }) {
       if (flow.slug === "inspect-four-frames") await verifyLinkedFrames(page);
     }
   }
-  for (const flow of [...edits, ...fieldWorkflows.filter(w => inputs(w.graph).length)]) await preview(flow);
   console.log(width + "px: played, sought and replayed " + seen.size + " original inputs");
 }
