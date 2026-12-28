@@ -11219,6 +11219,32 @@ function refreshOverlayPlace(n){
   n.el.querySelector('[data-f="x"]').placeholder = /left/.test(place) ? 0 : /right/.test(place) ? 100 : 50;   // what the place stands for
   n.el.querySelector('[data-f="y"]').placeholder = /top/.test(place) ? 0 : /bottom/.test(place) ? 100 : 50;
 }
+function mountOverlayPreview(n){
+  const el = n.el, box = el.querySelector("[data-overlay-preview]");
+  let viewer;
+  const update = async ()=>{
+    const sources = ["video","top"].map(port=>previewMediaInput(n, port).src);
+    if(!viewer && !sources.every(Boolean)) return;
+    const {known, waiting} = wiredSettings(n), fields = { ...n.fields };
+    const {bad} = fillWiredSettings(n.type, fields, known, settingKit(n.type));
+    for(const port of ["place","fitInside"]){
+      const value = wiredFieldValue(n, port);
+      if(String(value).startsWith("<wired ")) waiting.push(port);
+      else if(value!=null) fields[port] = value;
+    }
+    try{
+      viewer ||= loadMediaTools().then(M=>M.overlayPreview(box, t));
+      const show = await viewer;
+      if(n.el===el && el.isConnected) show(sources, waiting.length || Object.keys(bad).length ? null : fields);
+    }catch{ viewer = null; box.hidden = false; box.textContent = t("Placement preview unavailable."); }
+  };
+  el.addEventListener("input", e=>{
+    if(/^(x|y|place)$/.test(e.target.dataset?.f)) refreshOverlayPlace(n);
+    if(/^(x|y|scale|start)$/.test(e.target.dataset?.f)) update();
+  });
+  el.addEventListener("change", e=>{ if(/^(place|fitInside)$/.test(e.target.dataset?.f)) update(); });
+  watchMediaPreview(n, ["video","top","scale","x","y","place","start","fitInside"], update);
+}
 // Where the code goes only matters once a picture is connected.
 function refreshQrCards(){
   for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
@@ -12464,12 +12490,14 @@ const NODE_TYPES = {
         <div><label>Size (%)</label><input type="number" min="1" max="400" step="5" data-f="scale" value="${esc(n.fields.scale ?? 30)}"/></div>
         <div><label>Start (s)</label><input type="number" min="0" step="0.5" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
       </div>
+      <label class="chk" title="Shrink the top video if it extends outside the frame.">
+        <input type="checkbox" data-f="fitInside"${mediaToggle(n.fields.fitInside, false)?" checked":""}/><span>Fit inside</span>
+      </label>
+      <div data-overlay-preview role="status" style="font-size:.75rem;text-align:center" hidden></div>
       <div><label>When it ends</label><select data-f="ending">${optsHTML([["stay","Last picture stays"],["loop","It starts again"],["leave","It disappears"]], n.fields.ending||"stay")}</select></div>
       <div><label>Sound</label><select data-f="sound">${optsHTML([["below","Video below"],["top","Video on top"],["both","Both"]], n.fields.sound||"below")}</select></div>
-      <div class="fhint">Free, on your device. 100% is the full width, for a cutout. The result is as long as the video below.</div>`,
-    mount:(n)=>{
-      n.el.addEventListener("input", e=>{ if(/^(x|y|place)$/.test(e.target.dataset?.f)) refreshOverlayPlace(n); });
-    },
+      <div class="fhint">Free, on your device. The video below sets the length. Size is a percentage of its width. Fit inside prevents cropping.</div>`,
+    mount:n=>mountOverlayPreview(n),
     async run(n, inp){
       const tell = (k)=> setNodeProgress(n, t("putting the videos together…") + (k ? " "+Math.floor(k*100)+"%" : ""));
       tell(0);
@@ -20127,7 +20155,7 @@ const WIRE_INPUT_FIELDS = {
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale x y start ending sound", trim:"start length", extractaudio:"start length",
+  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
   render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",

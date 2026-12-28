@@ -27536,6 +27536,11 @@ window.NoodleApp = (function () {
   "Overlay video":{es:"Superponer vídeo",fr:"Superposer une vidéo",de:"Video überlagern",pt:"Sobrepor vídeo",ja:"動画を重ねる"},
   "Video below":{es:"Vídeo de debajo",fr:"Vidéo du dessous",de:"Video darunter",pt:"Vídeo de baixo",ja:"下の動画"},
   "Video on top":{es:"Vídeo de encima",fr:"Vidéo du dessus",de:"Video darüber",pt:"Vídeo de cima",ja:"重ねる動画"},
+  "Fit inside":{es:"Ajustar al cuadro",fr:"Ajuster au cadre",de:"Ins Bild einpassen",pt:"Ajustar ao quadro",ja:"枠内に収める"},
+  "Shrink the top video if it extends outside the frame.":{es:"Reduce el vídeo de encima si sobresale del cuadro.",fr:"Réduit la vidéo du dessus si elle dépasse du cadre.",de:"Verkleinert das obere Video, wenn es über den Bildrand hinausragt.",pt:"Reduz o vídeo de cima se ele ultrapassar os limites do quadro.",ja:"重ねる動画が枠からはみ出す場合は縮小します。"},
+  "Cut off (striped)":{es:"Recorte (rayas)",fr:"Partie coupée (hachures)",de:"Abgeschnitten (schraffiert)",pt:"Corte (listras)",ja:"切れる部分（斜線）"},
+  "Fully visible":{es:"Se ve completo",fr:"Visible en entier",de:"Vollständig sichtbar",pt:"Totalmente visível",ja:"全体が表示されます"},
+  "Placement preview unavailable.":{es:"No se puede previsualizar la posición.",fr:"Aperçu du positionnement indisponible.",de:"Keine Vorschau der Position möglich.",pt:"Não foi possível pré-visualizar a posição.",ja:"配置をプレビューできません。"},
   "Both":{es:"Los dos",fr:"Les deux",de:"Beide",pt:"Os dois",ja:"両方"},
   "When it ends":{es:"Cuando termina",fr:"Quand elle se termine",de:"Wenn es endet",pt:"Quando termina",ja:"終わったら"},
   "Last picture stays":{es:"Se queda la última imagen",fr:"La dernière image reste",de:"Letztes Bild bleibt",pt:"A última imagem fica",ja:"最後の画像を残す"},
@@ -35394,7 +35399,7 @@ const PROMPT_CAPS = {
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale x y start ending sound", trim:"start length", extractaudio:"start length",
+    combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
     render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
@@ -36174,6 +36179,7 @@ const PROMPT_CAPS = {
               { f:"x", label:"Left to right (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.x ?? "")!=="" },
               { f:"y", label:"Top to bottom (%)", kind:"number", min:0, max:100, step:"any", custom:f=> String(f.y ?? "")!=="" },
               { f:"scale", label:"Size (%)", kind:"number", min:1, max:400, step:"any", def:"30" },
+              { f:"fitInside", label:"Fit inside", kind:"boolean", def:false },
               { f:"start", label:"Start (s)", kind:"number", min:0, step:"0.1", def:"0" },
               { f:"ending", label:"When it ends", kind:"select", options:[["stay","Last picture stays"],["loop","It starts again"],["leave","It disappears"]], def:"stay" },
               { f:"sound", label:"Sound", kind:"select", options:[["below","Video below"],["top","Video on top"],["both","Both"]], def:"below" }],
@@ -37327,11 +37333,40 @@ const PROMPT_CAPS = {
       });
     });
   }
+  // A form can preview the local files supplied here. Never run a step, read a public link, or guess which branch will run.
+  function overlayUploads(n){
+    const { links, byId } = STATE.graph;
+    return ["video","top"].map(port=>{
+      const wires = links.filter(l=>l.to.node===n.id && l.to.port===port);
+      const src = wires.length===1 && byId(wires[0].from.node);
+      return src?.type==="vupload" && wires[0].from.port==="video" && !links.some(l=>l.to.node===src.id && l.to.port==="video") ? src : null;
+    });
+  }
+  async function refreshOverlayForm(n, box){
+    const sources = overlayUploads(n).map(src=>src?.fields.video);
+    if(!box.viewer && !sources.every(isLocalMedia)) return;
+    const {known, waiting} = wiredSettingsPlay(n), fields = { ...n.fields };
+    const {bad} = fillWiredSettings(n.type, fields, known, { base:()=>[], known:true });
+    for(const key of ["place","fitInside"]){
+      const value = wiredFieldValuePlay(n, key);
+      if(String(value).startsWith("<wired ")) waiting.push(key);
+      else if(value!=null) fields[key] = value;
+    }
+    try{
+      box.viewer ||= loadMediaTools().then(M=>M.overlayPreview(box, t));
+      const show = await box.viewer;
+      if(box.isConnected) show(sources, waiting.length || Object.keys(bad).length ? null : fields);
+    }catch{ box.viewer = null; box.hidden = false; box.textContent = t("Placement preview unavailable."); }
+  }
   // Settings that only count beside another one, such as the volumes for a sound that is kept: shown while they do.
   function refreshWhenRows(){
     if(typeof refreshPlayerPreviews==="function") refreshPlayerPreviews();
     const planned = new Map();
     const unused = (STATE.settings || []).filter((it,i)=>{
+      if(it.node.type==="overlayvideo" && it.field==="fitInside"){
+        const preview = document.getElementById("set_"+i)?.closest(".field")?.querySelector("[data-overlay-preview]");
+        if(preview) refreshOverlayForm(it.node, preview);
+      }
       if(it.node.type==="particlemorph" || it.node.type==="inktransition"){
         const { links, byId } = STATE.graph, n = it.node;
         const row = document.getElementById("set_"+i).closest(".field");
@@ -37829,6 +37864,10 @@ const PROMPT_CAPS = {
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
       ctrl = '<label class="setbool"><input type="checkbox" id="'+id+'" '+di+(mediaToggle(cur, false)?" checked":"")+'> '+blab+'</label>';
+      if(it.node.type==="overlayvideo" && it.field==="fitInside"){
+        ctrl += '<span class="muted">'+esc(t("Shrink the top video if it extends outside the frame."))+'</span>'
+              + '<div data-overlay-preview role="status" style="font-size:.8rem;text-align:center" hidden></div>';
+      }
       ownLabel = true;
     }
     else if(it.kind==="number"){
@@ -38042,8 +38081,8 @@ const PROMPT_CAPS = {
     var notes = (STATE.graph.nodes||[]).filter(function(n){ var t=NODE_TYPES[n.type]; return t && t.note && (n.fields.text||"").trim(); })
                   .map(noteHtml).join("");
     notes += (STATE.graph.nodes||[]).map(savedVideoSounds).join("");
-    // Mandatory fields first; optional inputs + every per-step setting (models,
-    // sizes, durations…) tucked into a collapsed, pre-filled disclosure below.
+    // Mandatory fields first. Optional inputs and most per-step settings (models,
+    // sizes, durations…) sit in a collapsed, pre-filled disclosure below.
     // A renamed node's custom name is that step's label in the built app (mirrors the
     // editor's per-node rename). Required inputs render flat with NO step header to
     // carry that name (the optional section groups under a header that already shows
@@ -38060,12 +38099,19 @@ const PROMPT_CAPS = {
       return fieldHtml(it, i, "in", false, lab);
     }).join("");
     if(!req.length && !STATE.requirements.blocked && STATE.stepIds.size) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
-    const optCount = opt.length + settings.length;
+    // Show the placement and its remedy alongside the two uploads, even before Optional settings is opened.
+    const otherSettings = [];
+    settings.forEach((it, idx)=>{
+      if(it.field==="fitInside" && it.node.type==="overlayvideo" && overlayUploads(it.node).every(Boolean)){
+        html += '<div class="setgroup"><div class="setgroup-h">'+stepSymbol(it.node)+' '+esc(it.title)+'</div>'
+              + fieldHtml(it, idx, "set", true)+'</div>';
+      }else otherSettings.push({ it, idx, ns:"set" });
+    });
+    const optCount = opt.length + otherSettings.length;
     if(optCount){
       // Group every optional control under its step (graph order), so a step's
       // model + its knobs read as one cluster instead of a flat, emoji-tagged jumble.
-      const items = opt.map(i=> ({ it:inputs[i], idx:i, ns:"in" }))
-                .concat(settings.map((it,i)=> ({ it, idx:i, ns:"set" })));
+      const items = opt.map(i=> ({ it:inputs[i], idx:i, ns:"in" })).concat(otherSettings);
       const byNode = new Map();
       for(const e of items){ const k=e.it.nodeId; (byNode.get(k) || byNode.set(k,[]).get(k)).push(e); }
       let groups = "";

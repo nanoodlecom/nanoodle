@@ -642,16 +642,109 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
 const UNREAD_VIDEO = "Couldn’t read one of the videos. Use an MP4 file.";
 
 // Where the upper video goes on the lower one, in pixels: { x, y, w, h }. Its size is a percentage of the width, whatever its shape, so a
-// tall one may reach over the edge. place names one of nine spots. x and y take its place: 0 is the left or top edge, 50 the
-// middle and 100 the other edge, as in Composite images.
+// tall one may reach over the edge. Fit inside only shrinks one that would be cut off. place names one of nine spots.
+// x and y take its place: 0 is the left or top edge, 50 the middle and 100 the other edge, as in Composite images.
 export function overlayPlan(below, top, fields = {}) {
-  const { x, y, scale } = overlaySpot(fields), w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  const { x, y, scale, fitInside } = overlaySpot(fields);
+  let w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  if (fitInside && (w > below.width || h > below.height)) {
+    const k = Math.min(below.width / top.width, below.height / top.height);
+    w = Math.max(1, Math.round(top.width * k)); h = Math.max(1, Math.round(top.height * k));
+  }
   return { x: Math.round((below.width - w) * x / 100), y: Math.round((below.height - h) * y / 100), w, h };
 }
-const overlaySpot = ({ place, x, y, scale }) => {
+const overlaySpot = ({ place, x, y, scale, fitInside }) => {
   const spot = String(place || "bottom right"), at = (value, low, high) => clamp(number(value, low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100);
-  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400) };
+  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400), fitInside: /^(true|1)$/i.test(String(fitInside)) };
 };
+
+// A placement check needs only the picture where the two videos first meet. Keep a small still for edits to size and
+// position, and release both players as soon as the pictures arrive. The input owns its URL.
+async function overlayStill(src, time, signal) {
+  const video = document.createElement("video");
+  video.muted = true; video.playsInline = true; video.preload = "auto";
+  try {
+    await patient(new Promise((ok, no) => {
+      video.onerror = no;
+      video.onloadeddata = () => {
+        if (!time || time >= video.duration) return ok();
+        video.onseeked = ok; video.currentTime = time;
+      };
+      video.src = src;
+    }), signal);
+    const { videoWidth: width, videoHeight: height, duration } = video, image = document.createElement("canvas");
+    if (!width || !height) throw new Error(UNREAD_VIDEO);
+    const k = Math.min(1, 640 / Math.max(width, height));
+    image.width = Math.max(1, Math.round(width * k)); image.height = Math.max(1, Math.round(height * k));
+    image.getContext("2d").drawImage(video, 0, 0, image.width, image.height);
+    return { width, height, image, duration };
+  } finally {
+    video.onloadeddata = video.onseeked = video.onerror = null;
+    video.removeAttribute("src"); video.load();
+  }
+}
+
+// The white line is the exported frame. Show the whole top picture, hatching only the part outside that frame.
+function showOverlay(box, low, high, fields, t) {
+  const { width, height } = trimPlan({ ...low, size: "keep" }), { x, y, w, h } = overlayPlan({ width, height }, high, fields);
+  const left = Math.max(0, -x), up = Math.max(0, -y), right = Math.max(0, x + w - width), down = Math.max(0, y + h - height);
+  const cuts = [["Top", up], ["Bottom", down], ["Left", left], ["Right", right]].filter(([, px]) => px > 0);
+  const W = left + width + right, H = up + height + down, k = Math.min(640 / W, 336 / H);
+  const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+  canvas.width = Math.ceil(W * k) + 8; canvas.height = Math.ceil(H * k) + 8;
+  canvas.style.cssText = "display:block;max-width:100%;max-height:172px;margin:.25rem auto;border-radius:.35rem";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", t("Video below") + " " + width + " × " + height + " px · " + t("Video on top") + " x " + x + " y " + y + " px");
+  g.fillStyle = "#161924"; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.translate(4 + left * k, 4 + up * k); g.scale(k, k);
+  g.fillStyle = "#000"; g.fillRect(0, 0, width, height);
+  g.drawImage(low.image, 0, 0, width, height);
+  g.drawImage(high.image, x, y, w, h);
+  if (cuts.length) {
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.beginPath(); g.rect(-left, -up, W, H); g.rect(0, 0, width, height); g.clip("evenodd");
+    g.resetTransform();
+    g.fillStyle = "#16081970"; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.beginPath();
+    for (let i = -canvas.height; i < canvas.width; i += 18) { g.moveTo(i, canvas.height); g.lineTo(i + canvas.height, 0); }
+    g.strokeStyle = "#ffcb68c0"; g.lineWidth = 4; g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = "#70eaff"; g.lineWidth = 2 / k; g.strokeRect(x, y, w, h);
+  g.strokeStyle = "#fff"; g.lineWidth = 3 / k; g.strokeRect(0, 0, width, height);
+  const caption = t("Video on top") + " · " + w + " × " + h + " px";
+  const note = document.createElement("strong");
+  note.textContent = cuts.length ? "⚠ " + t("Cut off (striped)") + " · " + cuts.map(([edge, px]) => t(edge) + " " + px + " px").join(" · ") : t("Fully visible");
+  box.replaceChildren(canvas, caption, document.createElement("br"), note);
+}
+
+// One view per editor card or app setting. A new clip, a wire going away, or a different start cancels the old read.
+export function overlayPreview(box, t) {
+  let current;
+  return (sources, fields) => {
+    const start = Math.max(0, number(fields?.start, 0)), spot = fields && overlaySpot(fields);
+    if (spot && current && current.start === start && sources.every((src, i) => src === current.sources[i])) {
+      if (Object.keys(spot).some((key) => spot[key] !== current.spot[key])) { current.spot = spot; current.paint?.(); }
+      return;
+    }
+    current?.stop.abort(); current = null;
+    box.hidden = true; box.replaceChildren();
+    if (!fields || !sources.every((src) => typeof src === "string" && /^(data|blob):/i.test(src))) return;
+    const view = current = { sources, spot, start, stop: new AbortController() };
+    Promise.all(sources.map((src, i) => overlayStill(src, i ? 0 : start, view.stop.signal))).then(([low, high]) => {
+      if (current !== view || !box.isConnected) return;
+      box.hidden = false;
+      if (start >= low.duration - .01) { box.textContent = t("The video on top starts after the other one has ended. Set an earlier start."); return; }
+      view.paint = () => showOverlay(box, low, high, view.spot, t);
+      view.paint();
+    }).catch(() => {
+      if (current !== view || !box.isConnected) return;
+      view.stop.abort(); box.hidden = false; box.textContent = t("Placement preview unavailable.");
+    });
+  };
+}
+
 // Which moment of the upper video shows at time t of the lower one, or null when it isn't there. After its end the last picture
 // stays, or it starts again ("loop"), or it is gone ("leave").
 export function overlayMoment(t, { start = 0, ending, seconds }) {
@@ -804,7 +897,7 @@ async function openLayer(u8, read, byPlayer, signal) {
   } catch { close(); signal?.throwIfAborted(); throw new Error(UNREAD_VIDEO); }
 }
 
-// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, start,
+// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, fitInside, start,
 // ending ("stay", "loop" or "leave") and sound ("below", "top" or "both"). progress(k) is told how much is done, from 0 to 1.
 export async function overlayVideo(below, top, fields, { mp4, load, signal, progress } = {}) {
   if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_OVERLAY);
