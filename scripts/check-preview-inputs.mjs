@@ -25,14 +25,20 @@ const chunk = (source,a,b)=>{
   assert(i>=0 && j>i, a);
   return source.slice(i,j);
 };
+const through = (source, start, fn, indent="")=>{
+  const begin=source.indexOf(start), block=source.indexOf("function "+fn+"(",begin);
+  const end=source.indexOf("\n"+indent+"}", block);
+  assert(begin>=0 && block>=begin && end>block, fn);
+  return source.slice(begin,end+indent.length+2)+"\n";
+};
 const common = chunk(site,"const leftEmpty =",";") + ";\n" + chunk(site,"const isLocalMedia =",";") + ";\n";
 const editor = vm.runInNewContext(common
   +chunk(site,"const answersYesNo =", "// Does this wire open")
   +chunk(site,"function ancestors(targets)", "// the connected component")
-  +chunk(site,"function previewMediaInput(", "\nasync function previewParticles(")
+  +through(site,"function previewMediaInput(", "refreshMediaPreviews")
   +"({input:previewMediaInput,watch:watchMediaPreview,refresh:refreshMediaPreviews})",{...setup});
 const player = vm.runInNewContext(common
-  +chunk(app,"const formPictures = new WeakMap()", "  function renderInputs(){")
+  +through(app,"const formPictures = new WeakMap()", "refreshPlayerPreviews", "  ")
   +"({input:playerPreviewInput,watch:watchPlayerPreview,refresh:refreshPlayerPreviews,formPictures})",{...setup});
 for(const {input:resolve,watch,refresh} of [editor,player]){
   input.fields={optional:true};
