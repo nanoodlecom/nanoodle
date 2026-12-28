@@ -417,10 +417,27 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <a href="https://github.com/nanoodlecom/nanoodle-rs#watch-a-fox-walk">Rust</a>.</p>
 
       <h2 id="what-runs-where">What runs where</h2>
-      <p><strong>Transition image</strong> and <strong>Transition video</strong> run locally in the JavaScript
-      (0.27.0+), Python (0.16.0+) and Rust (0.10.0+) executors. Install <code>ffmpeg</code> and <code>ffprobe</code>
-      with H.264 support. Transition image also needs Chrome or Chromium. For Python, install
-      <code>nanoodle[render3d]</code> and run <code>python -m playwright install chromium</code>.</p>
+      <h3 id="patchling">Games, drawings and animation</h3>
+      <p>Run these workflows with JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or
+      <a href="https://github.com/nanoodlecom/nanoodle-mcp">local MCP</a> 0.13.0+ over stdio.</p>
+      <p><a href="/guide/examples/idea-to-playable-game">Game</a> (<code>game</code>) returns playable HTML.
+      Draw 2D (<code>draw2d</code>) returns a PNG, a sprite sheet and its layout.
+      <a href="/guide/examples/build-a-3d-game">Build 3D</a> (<code>build3d</code>) returns a GLB you can use in a game.
+      A chat model writes the code. The runner tests it in Chrome or Chromium.
+      Edits and repairs can make additional paid requests.</p>
+      <p>In <a href="/examples/motion/direct-a-sprite.noodle-graph.json" download>Direct a sprite</a>,
+      Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
+      in one paid chat request. Its <code>text</code> output feeds the <code>plan</code> input of
+      <a href="/guide/graph-format#animate-2d">Animate 2D</a>.</p>
+      <p>Hosted MCP requires 0.14.0+ for Game, Draw 2D, Build 3D and Motion director.
+      Check a graph with <code>price_noodle</code> before calling <code>run_noodle</code>.
+      For a hosted plan edit, end the graph at Motion director and use the returned JSON to render locally.</p>
+      <h3>Local rendering and media tools</h3>
+      <p><strong>Animate 2D</strong>, <strong>Particle backdrop</strong>, <strong>Transition image</strong>
+      and <strong>Transition video</strong> render locally. Install <code>ffmpeg</code> and <code>ffprobe</code>
+      with H.264 support. Animate 2D, Particle backdrop and Transition image also need Chrome or Chromium.
+      For Python steps that need a browser,
+      install <code>nanoodle[render3d]</code> and run <code>python -m playwright install chromium</code>.</p>
       <p>The <a href="/examples/motion/transition-video.noodle-graph.json" download>five-second example</a>
       runs locally without an API key. See the <a href="/guide/graph-format#transitions">effects and ports</a>.
       In GitHub Actions, set the <a href="https://github.com/nanoodlecom/run-noodle-action">run-noodle-action</a>
@@ -441,10 +458,18 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       work locally. Input steps provide your files and comments add notes.
       Steps that use NanoGPT can spend credit. A custom endpoint calls the URL you supply.
       See the <a href="/guide/graph-format#node-types">node table</a> to check each step.</p>
-      <p><strong>QR code</strong>, <strong>Lettering</strong>, <strong>Video lettering</strong>, <strong>Mask</strong>, <strong>Mix audio</strong>, <strong>Trim video</strong>, <strong>Overlay video</strong>, <strong>Document input</strong>, <strong>Split text</strong>, <strong>Compare</strong>, <strong>Split song</strong> and <strong>Sound for video</strong> work in a browser only, and so do the <code>layer</code> layout of <strong>Composite images</strong>, Soundtrack’s <code>keepSound</code>, Speech’s voice sample, a picture or video on <strong>Music</strong>, wires from the outputs <code>picture1</code>, <code>picture2</code> and so on, more than one variation on Edit and Inpaint, <strong>Inpaint</strong> with Ideogram 4.5 Edit, Ideogram 4.6 or FIBO 2, <strong>Avatar</strong> with a model that also makes ordinary clips (such as Seedance 2.6), the lipsync and layout-to-render modes on <strong>Video edit</strong>, a list of shots that replaces the prompt (Kling 3.0 Turbo), more than one keyframe, the middle pictures of Kling 4.0, background music for the Copycat models, and the <a href="/guide/graph-format#run-only-if"><code>runIf</code></a> input. An Edit step needs a <code>prompt</code> here, also when its model could work without one. Open their workflows in the editor or as an app.
-      The same goes for a workflow with a <a href="/guide/graph-format">wire into a setting</a>, such as the length or shape of a video.
-      The runners stop at a step they don’t know, before anything is sent.
-      They don’t stop for the models and settings above on a step they do know, such as Avatar or Video edit: you can pay for the wrong clip.</p>
+      <p>All three runners support <strong>QR code</strong>, <strong>Lettering</strong>,
+      <strong>Video lettering</strong>, <strong>Mask</strong>, <strong>Mix audio</strong>,
+      <strong>Trim video</strong> and <strong>Overlay video</strong> locally.
+      In <a href="/examples/motion/particle-morph.noodle-graph.json" download>Particle morph</a>,
+      Lettering supplies the word that the butterfly turns into. This example needs no API key.</p>
+      <p><strong>Document input</strong>, <strong>Split text</strong> and <strong>Compare</strong>
+      also run locally. A text output can <a href="/guide/graph-format#ports-and-wires">set a field</a>,
+      such as the length of a video. Use <a href="/guide/graph-format#run-only-if"><code>runIf</code></a>
+      to decide whether a step runs.</p>
+      <p><strong>Split song</strong> and <strong>Sound for video</strong> call models and can cost credit.
+      Check the selected model’s inputs and options before a paid run. For example, only some video
+      models accept a list of shots, extra keyframes or background music.</p>
       <h3 id="media-tools">Local media tools</h3>
       <p>For the six editing steps below, install <code>ffmpeg</code> and
       <code>ffprobe</code> together and put them on your <code>PATH</code>.
@@ -487,8 +512,6 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>The executors also support <code>cleanvoice</code> for voice isolation,
       <code>model3d</code> for 3D generation, <code>mupload</code> for 3D inputs,
       and <code>endpoint</code> for custom endpoints.</p>
-      <p>The <code>game</code>, <code>draw2d</code> and <code>build3d</code> steps run in the JavaScript library and command line only.
-      They need Chrome or Chromium on the machine, because they run what the model wrote and look at it before they return it.</p>
       <p>If a workflow includes an unknown step, the JavaScript and Python libraries
       warn when loading it and stop before making a model call. Older files that use
       the retired <code>draw</code> step are one example. The full node table is on the
