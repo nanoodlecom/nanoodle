@@ -1,8 +1,10 @@
 # Lettering: words cut from one material and sewn on another
 
-The drawing behind the Lettering card. Plain JavaScript in one file, with no model, key or dependency. The editor loads
-it, and the font in use, when a Lettering card first runs. The player packs it with all its fonts into the preview and
-the downloaded app (`loadLetteringPack` in `play.html`), so an exported app works offline.
+The drawing behind the Lettering card uses plain JavaScript and requires no model, key or dependency. Running a card
+loads the drawing code and the selected font. Opening the font picker loads `picker.mjs` and previews the words in
+all eight fonts using the same drawing module’s `loadFont`. Comparing fonts never runs the card. The player packs the
+picker, drawing code, fonts and cloth thumbnails into the preview and the downloaded app (`loadLetteringPack` in
+`play.html`), so the controls and the drawing work offline.
 
 ```js
 import { letter } from "./vendor/lettering/lettering.mjs";
@@ -32,7 +34,9 @@ const picture = await letter({ text: "Maya", font: "script", finish: "patch", ma
 and Pirata One, unchanged from the `@fontsource` packages 5.3.1. All are under the SIL Open Font License, in
 `fonts/OFL.txt`, which every download with a Lettering card carries. Retro is Righteous, from `vendor/righteous`; its
 copyright line is in the same file. To add a font, add its files, a row in `FONTS`, and its name
-in the editor's and the player's lists; `scripts/check-lettering.mjs` compares the three.
+in the editor's and the player's lists. Update the character maps in `picker.mjs` for fallback notices. They come from
+`fc-query --format='%{charset}' FILE`, restricted to each file's `RANGES` in `lettering.mjs`. The shared characters
+go in `common`, and characters specific to a face go in its `extra` entry. Run `node scripts/check-lettering.mjs`.
 
 ## Video lettering
 
@@ -49,8 +53,9 @@ ESBUILD=/path/to/esbuild node scripts/gen-lettering-film.mjs   # esbuild 0.28.2;
 from 255labs' musical screensavers (commit `cff12bd37`). A ParticleGAN chose the colours there, and they are stored here as it
 left them, so no network runs in the page. `film/shelf.webp` holds the picker's pictures, in the order of `VIDEO_FINISHES`.
 
-**A page without the card fetches nothing of this.** In the editor a Video lettering card on the canvas fetches `shelf.webp`, and
-a run fetches `card.mjs`, `lettering.mjs`, `film.mjs`, the one finish in use and the fonts its words need. The app at `/play`
+**A page with neither Lettering card fetches nothing of this.** Both cards use `shelf.webp` for finish previews.
+For Video lettering, the font picker also loads `film.mjs` if the words contain timed captions. A run needs
+`card.mjs`, `lettering.mjs`, `film.mjs`, the one finish in use and the fonts its words need. The app at `/play`
 fetches all of that when it opens a workflow with the card, because a downloaded app has to carry it.
 `scripts/smoke-video-lettering.mjs` counts the requests.
 

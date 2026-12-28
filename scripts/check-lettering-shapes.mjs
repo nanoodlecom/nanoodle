@@ -36,9 +36,11 @@ await withPage(stub, async ({ run, until, open }) => {
     see("editor", name, want, JSON.parse(await run(`look(byId("s").out.image).then(JSON.stringify)`)));
   }
   // The controls on a new card follow the wire and the choice. A see-through picture is no larger than its words, so it has no X and Y. A saved card says that it is a square.
-  const shown = `[...byId("s").el.querySelectorAll("[data-f]")].filter((x) => x.offsetParent).map((x) => x.dataset.f).join()`;
+  // The visible Font and Finish buttons keep hidden selects for the existing field bindings.
+  const shown = `[...byId("s").el.querySelectorAll("[data-f], .fontpick, .finpick")].filter((x) => x.offsetParent).map((x) => x.dataset.f || x.parentElement.querySelector("select[hidden]").dataset.f).join()`;
   await run(`applyGraphData({ v: 1, nodes: [${JSON.stringify(step("s", {}))}], links: [] }), 0`);
   assert.equal(await run(shown), "text,font,finish,x,y,color,backing,backgroundColor");
+  assert.equal(await run(`[...byId("s").el.querySelectorAll(".fontpick,.finpick")].map(b=>b.labels[0].textContent).join()`), "Font,Finish"); n++;
   await run(`{ const x = byId("s").el.querySelector('[data-f="backing"]'); x.value = "transparent"; x.dispatchEvent(new Event("change")); }`);
   assert.equal(await run(shown), "text,font,finish,color,backing");
   assert.equal(await run(`connect(addNode("upload", 0, 0, { image: photo(80, 40) }).id, "image", "s", "background"), ${shown} + byId("s").el.querySelector('[data-f="shape"]').value + addNode("lettering", 900, 0).fields.shape`), "text,font,finish,x,y,color,shapesquarebackground"); n += 3;

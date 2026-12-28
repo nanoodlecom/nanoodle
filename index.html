@@ -1883,7 +1883,23 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
                        text-transform:uppercase; color:var(--dim); pointer-events:none }
   #mpicklist .mpicksec:first-child{ padding-top:.1rem }
 
-  /* Video lettering: the finish in use, and the pictures to choose another one from. */
+  /* Shared Lettering controls. Opening a card does not load the typefaces. */
+  .fontpick{ display:flex; align-items:center; gap:.45rem; width:100%; min-height:38px; padding:.3rem .5rem;
+    background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; text-align:left }
+  .fontpick span:first-child{ font:700 1.1rem Georgia, serif; letter-spacing:-.03em; color:var(--warn) }
+  .fontpick .fontname{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .fontpick[aria-busy=true]{ cursor:progress }
+  .fontpick[aria-busy=true] span:last-child{ font-size:0 }
+  .fontpick[aria-busy=true] span:last-child::after{ content:"…"; font-size:1rem }
+  .fontpick:focus-visible, .finpick:focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
+  .two .finpick{ min-height:38px; gap:.3rem }
+  .two .finpick .finpic{ width:2.6rem }
+  .letter-choices :is(.fontpick,.finpick){ flex:1; font-size:.8rem }
+  .two.letter-choices :is(.fontname,.finname){ white-space:normal; overflow-wrap:anywhere; line-height:1.25 }
+  .node:has(.letter-choices){ width:294px }
+  .body .two.letter-choices{ flex-wrap:wrap }
+  .body .two.letter-choices > *{ flex-basis:125px; display:flex; flex-direction:column }
+  @media (pointer:coarse){ .fontpick, .finpick, .two .finpick{ min-height:44px } }
   .finpic{ display:block; background:#101522 url(./vendor/lettering/film/shelf.webp) 0 0 / 500% auto }
   .finpick{ display:flex; align-items:center; gap:.5rem; width:100%; padding:.2rem .5rem .2rem .2rem; text-align:left; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem }
   .finpick:hover{ border-color:var(--accent) }
@@ -1894,6 +1910,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     background:var(--panel); border:1px solid var(--line); border-radius:.6rem; box-shadow:0 12px 40px #000a }
   #finpop .grp{ margin:.6rem 0 .3rem; color:var(--dim); font-size:.74rem }
   #finpop .fins{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:.4rem }
+  #finpop.cloth .fins{ grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #finpop.cloth button{ position:relative; display:flex; align-items:center; flex-direction:column; font-size:.83rem; padding:.2rem .2rem .35rem; border-color:var(--line); overflow-wrap:anywhere }
+  #finpop.cloth button[aria-checked=true]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
+  #finpop.cloth button[aria-checked=true]::after{ content:"✓"; position:absolute; top:.2rem; right:.2rem; border-radius:50%; width:1.15rem; line-height:1.15rem; color:var(--ink); background:var(--panel) }
   #finpop button{ min-width:0; padding:0 0 .25rem; overflow:hidden; border:1px solid transparent; border-radius:.45rem; background:none; color:var(--ink); font-size:.74rem }
   #finpop button:hover{ background:var(--panel2) }
   #finpop button .finpic{ width:100%; aspect-ratio:16/9; margin-bottom:.2rem; border-radius:.4rem }
@@ -11206,9 +11226,10 @@ function loadLettering(file){
   const url = "./vendor/lettering/"+file+".mjs";
   return import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
 }
-// What a film is made with. None of it is part of the page: it comes when a Video lettering card first runs, with the one finish in use.
+const letteringDrawing = ()=>loadLettering("lettering"), letteringFilm = ()=>loadLettering("film");
+// A run asks for the drawing tools, the film and the engine. A preview never needs the engine or an animated finish.
 async function loadFilmTools(){
-  const [lettering, film, engine] = await Promise.all([loadLettering("lettering"), loadLettering("film"), loadNjsEngine()]);
+  const [lettering, film, engine] = await Promise.all([loadLettering("lettering"), letteringFilm(), loadNjsEngine()]);
   if(!engine?.MP4CAT) throw new Error("Couldn’t load Lettering. Check your connection and run it again.");
   return { lettering, film, engine };
 }
@@ -11627,14 +11648,15 @@ function refreshLetteringCards(offered){
     for(const box of n.el.querySelectorAll("[data-wired]")) box.hidden = !wired(box.dataset.wired);
     for(const box of n.el.querySelectorAll("[data-solid]")) box.hidden = n.fields.backing==="transparent";
     for(const box of n.el.querySelectorAll("[data-placed]")) box.hidden = n.fields.backing==="transparent" && !graph.links.some(l=>l.to.node===n.id && /^(background|x|y)$/.test(l.to.port));   // a cutout is no larger than its words
+    if(n.type==="qr") continue;
+    const pick = n.el.querySelector(".finpick"), f = letteringFinish(n.fields.finish);
+    if(pick){ pick.hidden = wired("finish"); pick.firstElementChild.style.backgroundPosition = f.at; pick.children[1].textContent = t(f.name); pick.setAttribute("aria-label", t("Finish")+": "+t(f.name)); }
     if(n.type!=="vlettering") continue;
     // Only sockets that can do something now: one thing behind the words, and a material for a finish that is cut from one.
     // Sound and material wait with the extra settings until something is there to connect.
     const more = n.el.querySelector("details").open;
     const idle = {background:wired("video"), video:wired("background"), audio:!more && offered!=="audio", material:!cloth || (!more && offered!=="image")};
     for(const port in idle){ const p = n.el.querySelector(`.col.in [data-port="${port}"]`); if(p) p.closest(".prow").hidden = idle[port] && !wired(port); }
-    const pick = n.el.querySelector(".finpick"), f = letteringFinish(n.fields.finish);
-    if(pick){ pick.hidden = wired("finish"); pick.firstElementChild.style.backgroundPosition = f.at; pick.children[1].textContent = t(f.name); pick.setAttribute("aria-label", t("Finish")+": "+t(f.name)); }
     moved = true;
   }
   if(moved) redraw();   // sockets sit elsewhere now, and the wires were drawn before
@@ -11653,24 +11675,77 @@ const letteringTouched = fields=> Object.entries({size:"medium", start:"arrive",
 const VIDEO_FINISH = VIDEO_FINISHES.flatMap(g=>g[1]).map(([key,name],i,all)=>({ key, name, at:(i%5)*25+"% "+100*(i/5|0)/(Math.ceil(all.length/5)-1)+"%" }));
 // A wire may bring the name as people read it: "Candy cane".
 const letteringFinish = v=>{ const k = String(v||"patch").toLowerCase().replace(/[^a-z]/g,""); return VIDEO_FINISH.find(f=> f.key===k || f.name.toLowerCase().replace(/[^a-z]/g,"")===k) || VIDEO_FINISH[0]; };
+// Keep the native settings as the source of values, including in saved graphs.
+const FONT_PICK_BUTTON = `<button type="button" class="fontpick" aria-haspopup="dialog" aria-expanded="false" data-no-i18n><span aria-hidden="true">Aa</span><span class="fontname"></span><span aria-hidden="true">▾</span></button>`;
+const FINISH_PICK_BUTTON = `<button type="button" class="finpick" aria-haspopup="true" aria-expanded="false" data-no-i18n><span class="finpic"></span><span class="finname"></span><span aria-hidden="true">▾</span></button>`;
+function mountLetteringPickers(n){
+  const select = n.el.querySelector('[data-f="font"]'), finish = n.el.querySelector('[data-f="finish"]');
+  select.insertAdjacentHTML("afterend", FONT_PICK_BUTTON);
+  finish.insertAdjacentHTML("afterend", FINISH_PICK_BUTTON);
+  select.hidden = finish.hidden = true;
+  const button = n.el.querySelector(".fontpick"), pick = n.el.querySelector(".finpick");
+  for(const control of [button, pick]){
+    control.id = select.id+"-"+control.className;
+    control.parentElement.querySelector("label").htmlFor = control.id;
+    control.addEventListener("pointerdown", e=>e.stopPropagation());
+  }
+  const nameFont = ()=>{
+    const name = select.selectedOptions[0]?.textContent || select.options[0].textContent;
+    button.querySelector(".fontname").textContent = name;
+    button.setAttribute("aria-label", t("Font")+": "+name);
+  };
+  nameFont();
+  select.addEventListener("change", nameFont);
+  button.onclick = async ()=>{
+    if(button.hasAttribute("aria-busy")) return;
+    button.focus({preventScroll:true});
+    button.setAttribute("aria-busy","true");
+    try{
+      const [picker, drawing] = await Promise.all([loadLettering("picker"), letteringDrawing()]);
+      if(!button.isConnected || document.activeElement!==button) return;
+      const field = port=> picker.previewField(n, port, graph.links, byId, sureText, link=>{
+        const src = byId(link.from.node);
+        if(quietWire(link)) return n.fields[port] ?? "";
+        if(src && resultStands(src)) return wireOutput(src.out, link.from.port);
+      });
+      picker.pickFont(button, select, { t, text:field("text"), video:n.type==="vlettering", finish:field("finish"),
+        loadFont:drawing.loadFont, loadFilm:letteringFilm, beforeChange:()=>pushUndo() });
+    }catch{
+      select.hidden = false; select.previousElementSibling.htmlFor = select.id;
+      button.remove(); select.focus({preventScroll:true}); flash(t("Preview unavailable"));
+    }finally{ button.removeAttribute("aria-busy"); }
+  };
+  button.addEventListener("keydown", e=>{
+    if(e.key==="Escape" && button.hasAttribute("aria-busy")){ e.stopPropagation(); button.blur(); }
+  });
+  pick.onclick = ()=> openFinishes(n, pick);
+  finish.addEventListener(finish.tagName==="SELECT" ? "change" : "input", ()=>refreshLetteringCards());
+}
 function openFinishes(n, button){
   const open = document.getElementById("finpop");
   if(open){ open.shut(true); if(open.of===button) return; }
   const now = letteringFinish(n.fields.finish).key, pop = document.createElement("div");
   pop.id = "finpop"; pop.setAttribute("role","radiogroup"); pop.setAttribute("aria-label", t("Finish"));
-  pop.innerHTML = VIDEO_FINISHES.map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
+  const still = n.type==="lettering";
+  if(still) pop.className = "cloth";
+  button.setAttribute("aria-expanded","true");
+  pop.innerHTML = (still ? VIDEO_FINISHES.slice(0,1) : VIDEO_FINISHES).map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
     const f = letteringFinish(key);
     return `<button type="button" role="radio" data-key="${key}" aria-checked="${key===now}" tabindex="${key===now?0:-1}"><span class="finpic" style="background-position:${f.at}"></span>${esc(t(f.name))}</button>`; }).join("") + "</div>").join("");
   document.body.appendChild(pop);
   const at = button.getBoundingClientRect(), box = pop.getBoundingClientRect();
   pop.style.left = Math.max(8, Math.min(innerWidth-box.width-8, at.right+10+box.width<innerWidth ? at.right+10 : at.left))+"px";
   pop.style.top = Math.max(8, Math.min(innerHeight-(document.getElementById("describebar")?.offsetHeight||0)-box.height-8, at.top-60))+"px";
-  const all = [...pop.querySelectorAll("button")], close = back=>{ pop.remove(); document.removeEventListener("pointerdown", outside, true); if(back) button.focus({preventScroll:true}); };
+  const all = [...pop.querySelectorAll("button")], close = back=>{ pop.remove(); button.setAttribute("aria-expanded","false"); document.removeEventListener("pointerdown", outside, true); if(back) button.focus({preventScroll:true}); };
   Object.assign(pop, {of:button, shut:close});
   const outside = e=>{ if(!pop.contains(e.target) && !button.contains(e.target)) close(); };
   document.addEventListener("pointerdown", outside, true);
   pop.onclick = e=>{ const b = e.target.closest("button"); if(!b) return;
-    if(b.dataset.key!==(n.fields.finish||"patch")){ pushUndo(); n.fields.finish = b.dataset.key; const twin = n.el.querySelector('[data-f="finish"]'); if(twin) twin.value = b.dataset.key; refreshLetteringCards(); save(); }
+    if(b.dataset.key!==(n.fields.finish||"patch")){
+      const twin = n.el.querySelector('[data-f="finish"]');
+      pushUndo(); twin.value = b.dataset.key;
+      twin.dispatchEvent(new Event(twin.tagName==="SELECT" ? "change" : "input", {bubbles:true}));
+    }
     close(true); };
   pop.onkeydown = e=>{
     if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); return close(true); }
@@ -12420,7 +12495,7 @@ const NODE_TYPES = {
     // data-unwired names the port that takes over from a color, data-wired the one a setting is for. See refreshLetteringCards.
     body:(n)=>`
       <div><label>Words</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café">${esc(n.fields.text||"")}</textarea></div>
-      <div class="two">
+      <div class="two letter-choices">
         <div><label>Font</label><select data-f="font">${optsHTML([["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], n.fields.font||"rounded")}</select></div>
         <div><label>Finish</label><select data-f="finish">${optsHTML([["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], n.fields.finish||"patch")}</select></div>
       </div>
@@ -12431,9 +12506,9 @@ const NODE_TYPES = {
       <div data-unwired="material"><label>Letter color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#efe6d2")}"/></div>
       <div class="qrside" data-unwired="background"><label>Background</label><select data-f="backing">${optsHTML([["color","Color"],["transparent","See-through"]], n.fields.backing||"color")}</select><input type="color" data-solid data-f="backgroundColor" aria-label="${esc(t("Background color"))}" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
       <div data-wired="background" hidden><label>Shape</label><select data-f="shape">${optsHTML([["background","Like the background"],["square","Square"]], n.fields.shape||"square")}</select></div>`,
-    mount(n){ n.el.querySelector('[data-f="backing"]').addEventListener("change", ()=>refreshLetteringCards()); refreshLetteringCards(); },
+    mount(n){ mountLetteringPickers(n); n.el.querySelector('[data-f="backing"]').addEventListener("change", ()=>refreshLetteringCards()); refreshLetteringCards(); },
     async run(n, inp){
-      const L = await loadLettering("lettering");
+      const L = await letteringDrawing();
       return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:runSignal(n.id) }) };
     }
   },
@@ -12925,8 +13000,7 @@ const NODE_TYPES = {
     // See refreshLetteringCards for data-unwired and data-cloth.
     body:(n)=>`
       <div><label>Words</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café">${esc(n.fields.text||"")}</textarea></div>
-      <div><label>Finish</label><input type="hidden" data-f="finish" value="${esc(n.fields.finish||"patch")}"/>
-        <button type="button" class="finpick" aria-haspopup="true" data-no-i18n><span class="finpic"></span><span class="finname"></span><span aria-hidden="true">▾</span></button></div>
+      <div><label>Finish</label><input type="hidden" data-f="finish" value="${esc(n.fields.finish||"patch")}"/></div>
       <div><label>Font</label><select data-f="font">${optsHTML([["","Auto"],["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], n.fields.font||"")}</select></div>
       <div class="two">
         <div data-unwired="y"><label>Place</label><select data-f="place">${optsHTML([["top","Top"],["middle","Middle"],["bottom","Bottom"]], n.fields.place||"middle")}</select></div>
@@ -12951,9 +13025,7 @@ const NODE_TYPES = {
         </div>
       </details>`,
     mount:(n)=>{
-      const pick = n.el.querySelector(".finpick");
-      pick.addEventListener("pointerdown", e=>e.stopPropagation());
-      pick.onclick = ()=> openFinishes(n, pick);
+      mountLetteringPickers(n);
       const fold = n.el.querySelector("details");
       fold.open = letteringTouched(n.fields);
       fold.addEventListener("toggle", ()=>refreshLetteringCards());

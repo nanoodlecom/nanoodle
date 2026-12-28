@@ -27729,6 +27729,11 @@ window.NoodleApp = (function () {
   "Words":{es:"Palabras",fr:"Mots",de:"Wörter",pt:"Palavras",ja:"言葉"},
   "Font":{es:"Fuente",fr:"Police",de:"Schrift",pt:"Fonte",ja:"フォント"},
   "Rounded":{es:"Redondeada",fr:"Arrondie",de:"Rund",pt:"Arredondada",ja:"丸文字"},
+  "Sample text":{es:"Texto de muestra",fr:"Exemple de texte",de:"Beispieltext",pt:"Texto de exemplo",ja:"サンプルテキスト"},
+  "Sample until the connected words are ready":{es:"Ejemplo hasta que llegue el texto conectado",fr:"Exemple en attendant le texte connecté",de:"Beispiel, bis der verbundene Text vorliegt",pt:"Exemplo até o texto conectado chegar",ja:"接続先の文字が届くまでのサンプル"},
+  "Preview unavailable":{es:"Vista previa no disponible",fr:"Aperçu indisponible",de:"Vorschau nicht verfügbar",pt:"Prévia indisponível",ja:"プレビューできません"},
+  "From another font · {letters}":{es:"Otra fuente · {letters}",fr:"Autre police · {letters}",de:"Andere Schrift · {letters}",pt:"Outra fonte · {letters}",ja:"別のフォント · {letters}"},
+  "Uses the finish’s font":{es:"Usa la fuente del acabado",fr:"Utilise la police de la finition",de:"Verwendet die Schrift der Machart",pt:"Usa a fonte do acabamento",ja:"仕上げに合わせたフォント"},
   "Varsity":{es:"Universitaria",fr:"Universitaire",de:"College",pt:"Universitária",ja:"カレッジ"},
   "Slab":{es:"Egipcia",fr:"Égyptienne",de:"Serifenbetont",pt:"Egípcia",ja:"スラブ"},
   "Serif":{es:"Con serifa",fr:"À empattements",de:"Mit Serifen",pt:"Com serifa",ja:"セリフ"},
@@ -34371,6 +34376,32 @@ return "image/png";
       : import("./vendor/media-tools/media-tools.mjs").catch(()=>{ throw new Error("Couldn’t load the media tools. Check your connection and run it again."); });
   }
   // The builder packs vendor/lettering into an app that uses it. See packLettering.
+  function letteringFontButton(select, open){
+    const button = document.createElement("button"), label = select.previousElementSibling;
+    button.type = "button"; button.className = "fontpick"; button.id = select.id+"-picker";
+    button.setAttribute("aria-haspopup", "dialog"); button.setAttribute("aria-expanded", "false");
+    button.innerHTML = '<span aria-hidden="true">Aa</span><span class="fontname"></span><span aria-hidden="true">▾</span>';
+    const refresh = ()=>{
+      const name = select.selectedOptions[0]?.textContent || "";
+      button.children[1].textContent = name;
+      button.setAttribute("aria-label", t("Font")+" · "+name);
+    };
+    button.onclick = ()=> open(button);
+    select.after(button); select.hidden = true;
+    if(label?.tagName==="LABEL") label.htmlFor = button.id;
+    select.addEventListener("change", refresh);
+    refresh();
+  }
+  function letteringSetting(select, it){
+    const tools = window.NoodleLettering;
+    if(!tools?.picker) return;
+    if(it.field==="finish") tools.picker.clothChoices(select, tools.picker.shelf, t);
+    if(it.field==="font") letteringFontButton(select, button=>{
+      const g = STATE.graph, field = port=> tools.picker.previewField(it.node, port, g.links, g.byId, sureText);
+      tools.picker.pickFont(button, select, { t, text:field("text"), video:it.node.type==="vlettering", finish:field("finish"),
+        loadFont:tools.loadFont, loadFilm:loadVideoLettering });
+    });
+  }
   function loadLettering(){
     return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
       : import("./vendor/lettering/lettering.mjs").catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
@@ -38583,7 +38614,10 @@ const PROMPT_CAPS = {
           if(sizeOption) fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
         };
         el.addEventListener("input", sync);
-        if(el.tagName==="SELECT") el.addEventListener("change", sync);
+        if(el.tagName==="SELECT"){
+          el.addEventListener("change", sync);
+          if(/^v?lettering$/.test(it.node.type)) letteringSetting(el, it);
+        }
       }
     });
     box.querySelectorAll("[data-link]").forEach(inp=>{ const file = inp.closest(".imgin").querySelector("[data-ns]"); wireLink(inp, itemAt(file), file); });
@@ -41029,6 +41063,17 @@ const RUNTIME_WIDGET_CSS =
 .docfile{ margin:.2rem 0 .5rem; line-height:1.4; overflow-wrap:anywhere; }
 .docfile span, .docfile p{ color:var(--dim); }
 .docfile p{ margin:.3rem 0 0; max-height:4.2em; overflow:hidden; white-space:pre-wrap; font-size:.85rem; }
+/* Lettering keeps the form controls for callbacks and app updates. */
+.field .fontpick {display:flex;align-items:center;width:100%;min-height:44px;gap:.6rem;padding:.4rem .7rem;
+  background:var(--panel);border:1px solid var(--control-line);border-radius:var(--control-radius);font:inherit;color:var(--ink);cursor:pointer}
+.field .fontpick span:first-child {font:700 1.25rem Georgia,serif;color:#ffcf6b}
+.field .fontname {flex:1;text-align:left;overflow-wrap:anywhere}
+.cloth-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.cloth-choice {display:flex;flex-direction:column;align-items:center;position:relative;font:inherit;font-size:.83rem;color:var(--ink);padding:.2rem .2rem .35rem;
+  min-width:0;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--control-line);border-radius:var(--control-radius);cursor:pointer}
+.cloth-pic {display:block;width:100%;aspect-ratio:16/9;background-size:300% auto;border-radius:.35rem;margin-bottom:.2rem}
+.cloth-choice[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cloth-choice[aria-pressed=true]::after {content:"✓";position:absolute;top:.2rem;right:.2rem;border-radius:50%;width:1.15rem;line-height:1.15rem;color:var(--ink);background:var(--panel)}
 /* optional inputs — collapsed, pre-filled disclosure under the mandatory fields */
 .opt{ border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
 .opt > summary{ list-style:none; cursor:pointer; user-select:none; display:flex; align-items:center; gap:.5rem;
@@ -41571,11 +41616,12 @@ async function loadQrPreview(){
   const data = btoa(Array.from(new Uint8Array(await sheet.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
   return source.replace(/^import .+;$/gm, "").replace('new URL("./shelf.webp", import.meta.url).href', JSON.stringify("data:image/webp;base64," + data));
 }
-// vendor/lettering is one module without imports. Dropping its export words makes it a script that a sandboxed or
-// downloaded app can hold, with the fonts inside it.
-function packLettering(source, fonts){
+// The drawing and picker have no imports. Dropping their export words lets a sandboxed or
+// downloaded app carry both, with one copy of the fonts.
+function packLettering(source, fonts, picker="", shelf=""){
+  const ui = picker ? ", picker:(()=>{\n" + picker.replace(/^export /gm, "") + "\nreturn { pickFont, previewField, clothChoices, shelf:" + JSON.stringify(shelf) + " };\n})()" : "";
   return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
-    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth };\n})();";
+    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth" + ui + " };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
 // The second line has the steps that only need it for a long sound (bytesToWavUrl).
@@ -41585,15 +41631,24 @@ function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
 }
+// Only the three cloth finishes can be chosen in an app. Take their thumbnails from the editor's shelf.
+async function letteringShelf(){
+  const img = new Image(); img.src = "./vendor/lettering/film/shelf.webp";
+  await img.decode();
+  const c = Object.assign(document.createElement("canvas"), { width:img.naturalWidth*3/5, height:img.naturalHeight/5 });
+  c.getContext("2d").drawImage(img, 0, 0);
+  return c.toDataURL("image/webp", .9);
+}
 async function loadLetteringPack(){
-  const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
+  const [source,picker,shelf] = await Promise.all([loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs"),
+    loadRotoscopePlayerScript("./vendor/lettering/picker.mjs").catch(()=>""), letteringShelf().catch(()=>"")]);
   const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
   await Promise.all(files.map(async file=>{
     const r = await fetch("./vendor/lettering/" + file);
     if(!r.ok) throw new Error("Couldn’t load the font. Check your connection and run it again.");
     fonts[file] = "data:font/woff2;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
   }));
-  return fontNotice(await loadRotoscopePlayerScript("./vendor/lettering/fonts/OFL.txt")) + packLettering(source, fonts);
+  return fontNotice(await loadRotoscopePlayerScript("./vendor/lettering/fonts/OFL.txt")) + packLettering(source, fonts, picker, shelf);
 }
 // The Open Font License asks that every copy of a font carries the font's notice and the license, where people can read them.
 function fontNotice(text){ return "/*\n" + text.trim().replace(/\*\//g, "* /") + "\n*/\n"; }
