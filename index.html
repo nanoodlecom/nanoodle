@@ -1492,6 +1492,11 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body:has([data-transition]) :is([data-morph],[data-ink],[data-morph-word],[data-mat],[data-plan-note])[hidden]{ display:none }
   .body:has([data-transition]) .fhint{ font-size:.76rem; line-height:1.4; color:var(--muted); margin:0 }
   .body [data-transition] select{ font-weight:650 }
+  /* Ratios are short. Localized fit labels need room, and a wired effect
+     can expose both Background and Picture fit at the same time. */
+  .body .two:has(> [data-ink]){ flex-wrap:wrap }
+  .body .two:has(> [data-ink]) > :first-child{ flex-basis:6rem }
+  .body .two > :is([data-ink],[data-morph]){ flex-basis:11.5rem }
   .node[data-status=done]:not([data-previous]) [data-transition-preview]{ display:none }
   .body [data-transition-hint].warn{ color:var(--warn,#ffb454) }
   .body [data-transition-more] summary{ cursor:pointer; color:var(--muted); font-size:.79rem; font-weight:600 }
@@ -1500,6 +1505,25 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body:has([data-plan-note]) .two:not(:has(> :not([hidden]))){ display:none }
   .body [data-motion-preview]{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:.25rem; text-align:center; }
   .body [data-motion-preview] .fhint:empty{ display:none; }
+  /* Add node frames the card before the pictures are decoded. Reserve the
+     preview now so the last controls stay above the bottom toolbar. */
+  .body [data-image-preview]{ --still-height:160px }
+  .body [data-image-preview] [data-play-particles]:not([data-pair]) canvas{ max-height:var(--still-height) }
+  .body:not(:has([data-morph-action][data-invalid])) [data-image-preview]:has([data-play-particles][hidden] + [data-motion-hint]:empty){ min-height:var(--still-height) }
+  @media (max-height:900px){
+    .body:has([data-image-preview]){ gap:.375rem }
+    .body [data-image-preview]{ --still-height:128px }
+  }
+  @media (max-height:800px),(max-width:540px){
+    .body [data-image-preview]{ --still-height:104px }
+    .body [data-image-preview] [data-play-particles][data-pair] canvas{ max-height:68px }
+    .body :is([data-transition],[data-mat],[data-morph-word]):not([hidden],.transition-driven){
+      display:flex; flex-wrap:wrap; align-items:center; gap:.35rem;
+    }
+    .body [data-transition] > select{ flex:1 1 14rem }
+    .body [data-mat] > input{ flex:1 1 7rem }
+    .body [data-morph-word] > textarea{ flex:1 1 12rem }
+  }
   .body [data-motion-summary].fhint{ color:var(--ink); font-weight:600; }
   .body [data-from-plan]{ text-transform:none; letter-spacing:normal; }
   .body .two:has([data-from-plan]){ align-items:end; }
@@ -11436,7 +11460,7 @@ function transitionFields(n){
   const f = n.fields, ink = f.effect==="inktransition";
   return `
     <div data-transition><label>Effect</label><select data-f="effect" aria-label="Effect">${optsHTML(IMAGE_TRANSITIONS, f.effect||"particlemorph")}</select></div>
-    <div data-motion-preview>
+    <div data-motion-preview data-image-preview>
       <button type="button" data-play-particles hidden><canvas data-particle-preview aria-hidden="true"></canvas><span aria-hidden="true"></span></button>
       <div class="fhint" data-motion-hint role="status" data-no-i18n></div>
     </div>
@@ -19829,7 +19853,10 @@ editor.addEventListener("input", e=>{
 
 function keepNodeInView(n){
   const el = n && n.el; if(!el || !el.isConnected) return;
-  const r = el.getBoundingClientRect(), ed = editor.getBoundingClientRect();
+  // A transition with its timing controls open can be taller than the
+  // canvas. Keep the controls the user just opened in view at this zoom.
+  const timing = n.type==="transitionimage" && el.querySelector("[data-transition-more][open]");
+  const r = (timing || el).getBoundingClientRect(), ed = editor.getBoundingClientRect();
   let floor = ed.bottom;
   for(const id of ["describebar", "cornerpills", "controlbar"]){
     const o = $(id); if(!o || o.hidden || !o.offsetHeight) continue;
@@ -25177,8 +25204,11 @@ function separateOnAdd(added, dropPt){
 // can still describe the old position even though the next paint is elsewhere.
 function revealAddedNode(n, ...siblings){
   const ed = editor.getBoundingClientRect();
-  const margin = 12, left = ed.left + margin, top = ed.top + margin;
-  const right = ed.right - margin;
+  const margin = 12, left = ed.left + margin, right = ed.right - margin;
+  // On touch screens the selected card's Delete button floats above the
+  // canvas. Keep it clear of the card's own Run button.
+  const del = $("delnode");
+  const top = Math.max(ed.top, del?.offsetHeight ? del.getBoundingClientRect().bottom : 0) + margin;
   let bottom = ed.bottom - margin;
   for(const id of ["describebar","cornerpills","controlbar"]){
     const el = $(id);

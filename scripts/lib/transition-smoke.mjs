@@ -41,6 +41,8 @@ export async function imagePicker(page, url) {
   assert.equal(film.fields.effect,"inktransition");
   // An effect name must open its own card, even though the same words
   // appear in Motion director, its description and the search keywords.
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto(url("/?product=off&na=0",{v:1,nodes:[],links:[]}));
   for(const [query, effect] of [["Particle morph","particlemorph"],["Ink transition","inktransition"]]){
     await page.locator("#addbtn").click();
     await page.locator("#addsearch").fill(query);
@@ -50,6 +52,23 @@ export async function imagePicker(page, url) {
     assert.equal(last.type,"transitionimage");
     assert.equal(last.fields.effect,effect);
     assert.equal(last.fields.morphFit,"auto");
+    // The preview arrives after the card is placed. Its last controls
+    // should still sit above the toolbars on a laptop display.
+    const added = page.locator('.node[data-id="'+last.id+'"]');
+    await added.locator("[data-play-particles]").waitFor();
+    await page.waitForFunction(id=>{
+      const rect = byId(id).el.getBoundingClientRect();
+      const bars = ["describebar","cornerpills","controlbar"].map(k=>document.getElementById(k));
+      return rect.top >= document.getElementById("editor").getBoundingClientRect().top &&
+        bars.every(bar=>!bar?.offsetHeight || rect.bottom <= bar.getBoundingClientRect().top);
+    },last.id);
+    if(effect==="inktransition"){
+      await added.locator("[data-transition-more] summary").click();
+      await page.waitForFunction(id=>{
+        const timing = byId(id).el.querySelector("[data-transition-more]");
+        return timing.open && timing.getBoundingClientRect().bottom <= document.getElementById("describebar").getBoundingClientRect().top;
+      },last.id);
+    }
   }
   await page.evaluate(()=>openQuickAdd(200,240,null));
   const quick = page.locator("#quickadd input");
