@@ -110,6 +110,13 @@ const guard = (nodes,links=[],ids=nodes.map(n=>n.id),deps=services)=>blocked({no
 const film = node("animate2d"), art = node("draw2d"), path = wire("choice","text","animate2d","plan");
 const sheet = wire("draw2d","sheet","animate2d","image"), rows = wire("draw2d","layout","animate2d","layout");
 const step = node("motiondirector",{model:"mock",prompt:"Change the path"});
+for (const target of [["inktransition"], ["particlemorph"], ["animate2d"], null, false, "", "bad"]) {
+  const director = node("motiondirector",{...step.fields,target});
+  const problem = await guard([node("llm"),director],[wire("llm","text",director.id,"prompt")]);
+  assert.match(problem?.message ?? "", /Choose Animate 2D/, JSON.stringify(target));
+}
+for (const target of ["animate2d","particlemorph","inktransition"])
+  assert.equal(await guard([node("motiondirector",{...step.fields,target})]),null);
 assert.match((await guard([node("motiondirector")])).message,/Describe/);
 assert.match((await guard([node("animate2d",{duration:"31"})])).message,/30 seconds/);
 assert.match((await guard([film,art],[sheet])).message,/layout output/);
