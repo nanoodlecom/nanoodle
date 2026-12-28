@@ -4,8 +4,6 @@ Download a workflow below and choose **Load** in the Nanoodle editor. These step
 
 All six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or the local MCP server 0.13.0+ over stdio.
 
-Hosted MCP 0.14.0+ can edit a plan with **Motion director**. End the hosted graph at that step, then use the returned JSON as the [motion plan](#direct-a-motion-plan) when you render the video locally.
-
 | Workflow | First change | What to check |
 | --- | --- | --- |
 | [Moon jelly](moon-jelly.noodle-graph.json) runs on your device without a key | Choose `orbit` in the **Path** choice. Set **Size (%)** to 30 and **Travel (%)** to 12 in **Moon jelly**, then press **Run**. | A smaller jellyfish makes one tighter circuit in five seconds. The water and the bell return to their starting positions. |
@@ -16,6 +14,14 @@ Hosted MCP 0.14.0+ can edit a plan with **Motion director**. End the hosted grap
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
 
 Direct a sprite makes one chat request to draw the sprite with improvements set to zero, and one to edit the flight path. Either model can return an unusable result. Motion director never pays for a repair. To keep iterating locally, save the sprite sheet and layout, use an Image input for the sheet, paste the layout and motion plan into Animate 2D, and remove the model steps.
+
+## Render on hosted MCP
+
+With [hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later, pass the downloaded JSON object as `graph` to `price_noodle` for a free check. Use the same arguments with `run_noodle` and save the MP4 from the temporary link.
+
+- **Moon jelly**, **Particle morph** and **Transition video** need no model or deposit.
+- **Direct a sprite** can keep Draw 2D, Motion director and Animate 2D in one graph. Check the quote for the model requests and fees. Rendering adds no charge.
+- **Particle backdrop** and **Ink transition** include optional Image inputs. Hosted custom graphs reject upload steps even when empty. Remove those steps and their wires to use the built-in scenes, or run locally to supply your own pictures.
 
 ## Run a transition locally
 

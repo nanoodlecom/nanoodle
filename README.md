@@ -140,7 +140,7 @@ Nothing is submitted from the editor automatically.
 static site (Cloudflare Pages / Workers assets — see `wrangler.jsonc`,
 `_headers`, `_redirects`, `sw.js`). The hosted MCP server also answers at
 https://nano.nanoodle.com (endpoint https://nano.nanoodle.com/mcp) —
-agents call workflows as tools there and pay per run in Nano (x402).
+agents call workflows as tools there and use Nano (x402) for paid runs.
 A Base front door lives at
 https://nanoodle.com/base — the coming USDC-on-Base x402 payment rail for
 agents, currently in preparation. There is no server-side code; hosting
@@ -235,6 +235,11 @@ Try the [motion examples](examples/motion/README.md) with Chromium and FFmpeg.
 **Transition image** and **Transition video** render locally without a key. To edit
 a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
 transition. Each edit uses one paid chat request.
+
+[Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
+can edit the plan and render the video in one workflow. You pay for model
+calls and service fees. Rendering adds no charge. Try the guide’s QR code
+example without a model or a deposit.
 
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 

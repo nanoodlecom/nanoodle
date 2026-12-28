@@ -429,12 +429,33 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
       in one paid chat request. Its <code>text</code> output feeds the <code>plan</code> input of
       <a href="/guide/graph-format#animate-2d">Animate 2D</a>.</p>
-      <p>Hosted MCP requires 0.14.0+ for Game, Draw 2D, Build 3D and Motion director.
-      Check a graph with <code>price_noodle</code> before calling <code>run_noodle</code>.
-      For a hosted plan edit, end the graph at Motion director and use the returned JSON to render locally.</p>
+      <h3 id="hosted-mcp">Run a media workflow on hosted MCP</h3>
+      <p>Game, Draw 2D, Build 3D and Motion director work on
+      <a href="https://near.nanoodle.com/llms.txt">hosted MCP</a> 0.14.0 or later. From 0.15.0,
+      you can keep Animate 2D in the same graph as Draw 2D and Motion director.
+      The server renders the MP4 and returns a temporary download link. You pay for the
+      model calls and the usual service fees. The rendering adds no charge.</p>
+      <p>To try a workflow without a model or a deposit, make a QR code.
+      Pass this object to <code>price_noodle</code> to check it for free, then to
+      <code>run_noodle</code>. Scan the result to check that it reads <samp>Hello, world!</samp>.</p>
+      <pre><code>{
+  "graph": {
+    "nodes": [
+      {"id":"code","type":"qr","fields":{"text":"Hello, world!","look":"plain"}}
+    ],
+    "links": []
+  }
+}</code></pre>
+      <p>Hosted MCP 0.15.0 accepts 40 of the executor’s 56 node types in custom graphs,
+      including 22 media processors. A supported media graph without model steps or a creator payout
+      runs for free. Avatar / lipsync uses a paid model. Ask <code>noodle_guide</code> for the
+      available steps and ports, then check the price and any limits with <code>price_noodle</code>.</p>
+      <p>Use media from earlier steps in the graph. Upload steps, file paths, caller-supplied media URLs,
+      custom endpoints, Split text and Compare remain unavailable. To work with your own files,
+      use the editor or a local runner.</p>
       <h3>Local rendering and media tools</h3>
       <p><strong>Animate 2D</strong>, <strong>Particle backdrop</strong>, <strong>Transition image</strong>
-      and <strong>Transition video</strong> render locally. Install <code>ffmpeg</code> and <code>ffprobe</code>
+      and <strong>Transition video</strong> can also render on your computer. Install <code>ffmpeg</code> and <code>ffprobe</code>
       with H.264 support. Animate 2D, Particle backdrop and Transition image also need Chrome or Chromium.
       For Python steps that need a browser,
       install <code>nanoodle[render3d]</code> and run <code>python -m playwright install chromium</code>.</p>
