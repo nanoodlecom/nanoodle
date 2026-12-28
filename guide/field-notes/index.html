@@ -455,7 +455,7 @@
   <p class="wf-hint"><b>Try</b> Replace the source clip with your own action shot and rewrite the Act 2 choreography — give the continuation one clear beat. Keep the mode on video-extend and generate_audio on for the native Foley.</p>
   <p class="wf-hint"><b>What to look for</b> Watch across the 6-second join: the stone arches, costumes and camera momentum should carry straight through, and the staff vault should land in one move.</p>
 
-  <details><summary>About this version</summary><p>The library copy adds a Start here note in place of the graph's What this does note, writes the version key as v and the extend duration 5 as &quot;5&quot;, and includes the 6-second source clip with the workflow.</p>
+  <details><summary>About this version</summary><p>The library copy adds a Start here note in place of the graph's What this does note, writes the version key as v and the extend duration 5 as &quot;5&quot;, and includes the 6-second source clip with the workflow. The editor drops the extend node's modelOpts duration, resolution and aspect_ratio keys (they repeat the node's own fields), leaving the mode, task and generate_audio.</p>
     <p><b>On Subnano</b> <cite>Extend a 6-second courtyard duel into Act 2 with one Seedance 2.6 Flash node ($1.05)</cite></p>
     <p><b>Models in the workflow</b></p><ul class="wf-models"><li>bytedance/seedance-2.6-flash</li></ul>
     <a href="/examples/field-notes/duel-extend.json" download="duel-extend.noodle-graph.json">Download graph JSON</a>

@@ -184,12 +184,12 @@
       "task": "Feed a 6-second duel clip to one Seedance 2.6 Flash video-extend node and get an unbroken 10.9-second Act 2 with native Foley sound. $1.05 in all.",
       "edit": "Replace the source clip with your own action shot and rewrite the Act 2 choreography — give the continuation one clear beat. Keep the mode on video-extend and generate_audio on for the native Foley.",
       "check": "Watch across the 6-second join: the stone arches, costumes and camera momentum should carry straight through, and the staff vault should land in one move.",
-      "change": "The library copy adds a Start here note in place of the graph's What this does note, writes the version key as v and the extend duration 5 as \"5\", and includes the 6-second source clip with the workflow.",
+      "change": "The library copy adds a Start here note in place of the graph's What this does note, writes the version key as v and the extend duration 5 as \"5\", and includes the 6-second source clip with the workflow. The editor drops the extend node's modelOpts duration, resolution and aspect_ratio keys (they repeat the node's own fields), leaving the mode, task and generate_audio.",
       "date": "2026-12-25",
       "articleTitle": "Extend a 6-second courtyard duel into Act 2 with one Seedance 2.6 Flash node ($1.05)",
       "url": "https://subnano.ai/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
       "first": "clip",
-      "sha256": "46482190def30eeec5f8286b0643f369d0ae9e5c802db57f7de8184e6674f66a",
+      "sha256": "3e5c66f0b79f00068d8b182eb9a8e3516613d79f4eec8c536ad58f51858b2dd4",
       "thumb": "articles-media/duel-extend.webp"
     }
   },
