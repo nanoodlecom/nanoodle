@@ -11616,6 +11616,7 @@ const QR_SIDES = [["code","Code","material","#000000"],["back","Background","bac
 // Like sureText, null keeps the typed field and undefined means it is too early to tell.
 // A generated answer can preview only while its completed result still matches the graph.
 function qrWireValue(n, port){
+  if(n.id==null) return null;   // Quick add inspects a fresh card before it belongs to a graph.
   const links = graph.links.filter(l=>l.to.node===n.id && l.to.port===port && !quietWire(l));
   if(!links.length) return null;
   if(links.length!==1) return;
