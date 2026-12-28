@@ -1652,6 +1652,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .ubtn{ padding:.4rem .4rem; font-size:.78rem; background:var(--panel2); border:1px solid var(--line);
                border-radius:.45rem; cursor:pointer; color:var(--ink) }
   .body .ubtn:hover{ border-color:var(--accent) }
+  .body :is([data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper])[hidden]{ display:none }
+  .body :is([data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper]){ color:var(--nano-color-accent-ink,#a9b6ff) }
   /* three ways to fill the card: icons above their words, and a long language wraps to a second row */
   .body .upways{ flex-wrap:wrap; gap:.3rem } .body .upways > .ubtn{ flex:1 1 auto; padding:.35rem .25rem; line-height:1.3 } .body .upways span{ display:block }
   .body .cambox video{ width:100%; border-radius:.45rem; background:#000; display:block; margin-bottom:.4rem }
@@ -12112,7 +12114,7 @@ const NODE_TYPES = {
 
   upload: {
     em:"📷", title:"Image input", desc:"Upload or capture an image, or make a texture", group:"Inputs",
-    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url",
+    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster",
     inputs:[], outputs:[{name:"image", type:"image"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.image ? `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>` : n.fields.url ? linkPreview(n,"image") : `<span class="dim empt">no image yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
@@ -12121,7 +12123,10 @@ const NODE_TYPES = {
         <button class="ubtn" data-up="file">⬆ <span>Upload</span></button>
         <button class="ubtn" data-up="cam">📷 <span>Webcam</span></button>
         <button class="ubtn" data-up="tex" aria-haspopup="dialog">🧱 <span>Texture</span></button>
+        <button class="ubtn" data-studio aria-haspopup="dialog" hidden title="Relight a picture, make a poster, animate strokes or film a product">◐ <span>Studio</span></button>
       </div>
+      <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
+      <button class="ubtn" data-studio-motion aria-haspopup="dialog" hidden></button>
       <input type="file" accept="image/*" hidden data-upfile/>
       <div class="cambox" data-cambox hidden>
         <video data-upvid autoplay playsinline muted></video>
@@ -12143,11 +12148,13 @@ const NODE_TYPES = {
   },
 
   vupload: {
-    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url",
+    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url draw-on drawing animate paths pen strokes svg",
     inputs:[], outputs:[{name:"video", type:"video"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.video ? filePreview(n,"video") : n.fields.url ? linkPreview(n,"video") : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload video</button></div>
+      <button class="ubtn" data-studio-paper aria-haspopup="dialog" hidden></button>
+      <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
       <input type="file" accept="video/*" hidden data-upfile/>${linkFieldHTML(n,"video")}
       <div class="fhint">Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.</div>${optFlagHtml(n)}`,
     mount:(n)=> mountFileUpload(n, "video"),
@@ -15598,6 +15605,142 @@ function mountComment(n){
   }
 }
 
+/* ---------- Image studio: edit a picture already on a card, entirely on this device. ----------
+   Keep workflows portable: a render becomes an ordinary input, never a new step that the player
+   or command-line engine would have to understand. Local backups remember how to edit it again. */
+let imageStudio;
+function closeImageStudio(){ imageStudio?.abort(); imageStudio = null; }
+function studioPicture(n){
+  if(n?.type!=="upload") return n?.out?.image;
+  if(n.fields.image) return n.fields.image;
+  // Only use a link the visitor has already opened on the card and the browser could read.
+  const url = n.fields.url, seen = url && OPENED_LINKS.get(url);
+  return seen && seen!==url ? seen : "";
+}
+function refreshStudioButtons(n){
+  const start = n.el.querySelector("[data-studio]"), edit = n.el.querySelector("[data-studio-edit]");
+  function wire(b, editing){
+    b.onpointerdown = e=>e.stopPropagation();
+    b.onclick = e=>{ e.stopPropagation(); openImageStudio(n, b, editing); };
+  }
+  if(start){
+    start.hidden = !studioPicture(n);
+    start.title = t("Relight a picture, make a poster, animate strokes or film a product");
+    start.querySelector("span").textContent = t("Studio");
+    wire(start, false);
+  }
+  if(edit){
+    const mode = n.studio?.mode;
+    const paper = n.el.querySelector("[data-studio-paper]");
+    if(paper){
+      paper.hidden = !!(n.fields.video || n.fields.url);
+      paper.textContent = t("Draw-on");
+      wire(paper, "paper");
+    }
+    const editable = (mode==="drawon" && n.studio?.paper===true) ||
+      (typeof n.studio?.source==="string" && n.studio.source!==n.id);
+    edit.hidden = !(n.studio?.v===1 && editable &&
+      (n.type==="vupload" ? (mode==="camera" || mode==="drawon") && n.fields.video : (mode==="poster" || mode==="light") && n.fields.image));
+    if(!edit.hidden){
+      edit.textContent = t(mode==="camera" ? "Edit camera" : mode==="drawon" ? "Edit draw-on" : mode==="poster" ? "Edit poster" : "Edit lighting");
+      wire(edit, true);
+    }
+    const animate = n.el.querySelector("[data-studio-motion]"), draft = n.studio?.settings;
+    if(animate){
+      animate.hidden = edit.hidden || mode!=="poster" ||
+        !(draft?.strokes?.length || (draft?.format!=="picture" && draft?.underline!=="off" && draft?.title));
+      if(!animate.hidden){
+        animate.textContent = t("Animate marks");
+        wire(animate, "animate");
+      }
+    }
+  }
+}
+function studioResultButton(n, root){
+  const bar = root.querySelector(".acts");
+  if(!bar?.append || !n.out?.image) return;
+  const studio = document.createElement("button");
+  studio.textContent = "◐ "+t("Studio");
+  studio.title = t("Relight a picture, make a poster, animate strokes or film a product");
+  studio.setAttribute("aria-haspopup","dialog"); studio.dataset.studio = "";
+  studio.onpointerdown = e=>e.stopPropagation();
+  studio.onclick = e=>{ e.stopPropagation(); openImageStudio(n, studio, false); };
+  bar.append(studio);
+}
+async function openImageStudio(n, toggle, editing){
+  const paper = n.type==="vupload" && (editing==="paper" || (n.studio?.mode==="drawon" && n.studio?.paper===true));
+  const draft = n.studio;
+  const source = editing && !paper ? byId(draft?.source) : n;
+  const picture = paper ? null : studioPicture(source);
+  // An upload can finish while a tool is loading or while a film encodes.
+  // Check the actual destination as well as the picture used to render it.
+  const {image, video, url} = n.fields;
+  const sameTarget = ()=> n.studio===draft && n.fields.image===image && n.fields.video===video && n.fields.url===url;
+  if(!paper && !picture) return flash(t("Open the original picture on its card first."));
+  closeImageStudio();
+  const controller = imageStudio = new AbortController(), signal = controller.signal;
+  const close = ()=>{ if(imageStudio===controller) closeImageStudio(); };
+  const current = ()=> !signal.aborted && byId(n.id)===n && byId(source.id)===source &&
+    (paper ? sameTarget() && !n.fields.url : studioPicture(source)===picture);
+  toggle.disabled = true;
+  toggle.setAttribute("aria-busy","true");
+  try{
+    const [tool, src] = await Promise.all([import("./vendor/studio/studio.mjs"), paper ? null : fullPicture(picture)]);
+    if(signal.aborted) return;
+    if(!current() || editing && !sameTarget()){
+      close();
+      return flash(t("The picture changed. Open the studio again."));
+    }
+    await tool.openStudio({
+      t, source:src, media:motionMedia, download:downloadUrl, signal, close,
+      texture:source.type==="upload" && textureRecipe(source.fields.texture),
+      start:editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:draft.settings}} :
+        editing ? draft : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
+      editing:paper ? "video" : editing===true && (n.type==="vupload" ? "video" : "image"),
+      fillCard:editing==="paper",
+      apply(items, replace){
+        if(!current() || replace && !sameTarget()) return t("The picture changed. Open the studio again.");
+        if(replace && runningNodes.has(n.id)) return t("Stop the run before editing this card.");
+        // A paired normal and roughness set is one edit. Adding a render never
+        // guesses at a wire or changes another card's existing connections.
+        const cards = [], muted = undoMuted;
+        pushUndo(); undoMuted = true;
+        try{
+          for(const {url, label, recipe} of items){
+            const video = recipe.mode==="camera" || recipe.mode==="drawon", type = video ? "vupload" : "upload";
+            const fields = video ? {video:url} : {image:url};
+            const update = replace && editing && n.type===type;
+            const anchor = cards.at(-1) || n;
+            const card = update ? n : addNode(type, anchor.x+anchor.el.offsetWidth+36, anchor.y, fields);
+            if(update){
+              Object.assign(card.fields, fields);
+              delete card.fields.url; delete card.fields.texture;
+              card.out = {}; delete card._sig;
+            }else{
+              card.w = 320;
+              card.name = label;
+            }
+            card.studio = paper ? {...recipe, paper:true} : {...recipe, source:source.id};
+            rerenderNode(card);
+            if(!update) geoSettleNew(card, {anchor, wire:()=>false});
+            cards.push(card);
+          }
+        }finally{ undoMuted = muted; }
+        select(cards[0]); redraw(); save();
+        requestAnimationFrame(()=>{ if(cards.every(c=>byId(c.id)===c)) revealAddedNode(...cards); });
+      }
+    });
+  }catch(e){
+    if(!signal.aborted){
+      close();
+      flash(t("Couldn’t open the picture. Try an uploaded image or a texture."));
+    }
+  }finally{
+    toggle.disabled = false;
+    toggle.removeAttribute("aria-busy");
+  }
+}
+
 // wire up the Image-input node: file upload + live webcam capture, stored as n.fields.image
 function mountUpload(n){
   const el = n.el;
@@ -15609,7 +15752,7 @@ function mountUpload(n){
   const closeTex = ()=>{ if(textureMaker?.n===n) closeTextureMaker(); };
   const dropLink = mountLink(n, "image", ()=>{ n._stopCam(); delete n.fields.texture; dropTextureDrawings(); });
   // Only the texture studio passes a recipe. Any other picture replaces a texture, so its recipe goes.
-  const setImage = (url, recipe)=>{ closeTex(); dropLink(); n.fields.image = url;
+  const setImage = (url, recipe)=>{ closeTex(); dropLink(); n.fields.image = url; delete n.studio;
     if(recipe) n.fields.texture = recipe; else delete n.fields.texture;
     showUploadImage(n); dropTextureDrawings(); save();
   };
@@ -15654,11 +15797,13 @@ function mountUpload(n){
   });
   redrawTexture(n);
   showPictureSize(n);
+  refreshStudioButtons(n);
 }
 // Refresh the input and any previews that can use the picture before a run.
 function showUploadImage(n){
   n.el.querySelector("[data-uprev]").innerHTML = `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>`;
   showPictureSize(n);
+  refreshStudioButtons(n);
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
 }
 
@@ -17224,7 +17369,7 @@ function mountLink(n, kind, instead){
     if(!current()) return;
     draw(); refreshRunEstimate();
     if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
-    if(kind==="image"){ showPictureSize(n); }
+    if(kind==="image"){ showPictureSize(n); refreshStudioButtons(n); }
   };
   const draw = ()=>{
     prev.innerHTML = linkPreview(n, kind);
@@ -17243,6 +17388,7 @@ function mountLink(n, kind, instead){
     if(!link){ delete n.fields.url; save(); rerenderNode(n); return; }
     instead?.();
     delete n.fields[kind]; n.fields.url = box.value = link;
+    if(kind==="image" || kind==="video"){ delete n.studio; refreshStudioButtons(n); }
     draw(); save(); if(kind==="image"){ showPictureSize(n); }
     open();
   };
@@ -17314,12 +17460,14 @@ function mountFileUpload(n, field){
   const setMedia = url=>{
     dropLink();
     n.fields[field]=url;
+    if(field==="video"){ delete n.studio; refreshStudioButtons(n); }
     prev.innerHTML=filePreview(n,tag);
     mountPreview();
     save();
   };
   mountPreview();
   n._setSampleMedia = setMedia;
+  if(field==="video") refreshStudioButtons(n);
   el.querySelectorAll("[data-up]").forEach(b=>{
     b.addEventListener("pointerdown", e=> e.stopPropagation());        // don't start a node drag
     b.onclick = (e)=>{ e.stopPropagation(); if(b.dataset.up==="file") fileInput.click(); };
@@ -17726,6 +17874,7 @@ function showResult(n){
       `<img class="varthumb${i===sel?" sel":""}" data-vi="${i}" src="${esc(u)}" alt="${esc(t("picture {n}").replace("{n}", i+1))}" title="${esc(t("picture {n}").replace("{n}", i+1))}"/>`).join("")}</div>` : "";
     r.innerHTML = `<img src="${esc(n.out.image)}" alt="output"/>${strip}<div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button></div>`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(n.out.image, `noodle-${n.id}.png`);
+    if(typeof studioResultButton==="function") studioResultButton(n, r);
     if(n.type==="slice-3d" || (n.type==="sprite-stack-render" && n.out.video)){
       const addDownload=(label,href,file)=>{
         const b=document.createElement("button");
@@ -25570,6 +25719,8 @@ function serializeGraph(){
   const nodes = graph.nodes.map(n=>({id:n.id,type:n.type==="decide" && n.fields.branch===true ? "decide-branch" : n.type,x:n.x,y:n.y,fields:n.fields,w:n.w,sizes:n.sizes,...(n.name&&n.name.trim()?{name:n.name.trim()}:{})}));
   graph.nodes.forEach((n,i)=>{
     if(n._unsupportedNode) nodes[i] = {...n._unsupportedNode, x:n.x, y:n.y, w:n.w, sizes:n.sizes};
+    // Editable local rendering instructions, including poster words and hand strokes.
+    else if(n.studio?.v===1 && (n.type==="upload" || n.type==="vupload")) nodes[i].studio = n.studio;
   });
   return { v:1, nodes, links:graph.links, nid, lid, view:{panX,panY,scale} };
 }
@@ -25580,6 +25731,7 @@ const UPLOAD_FIELD = { upload:"image", aupload:"audio", vupload:"video", mupload
 function shareableGraph(graph){          // no arg → the canvas; pass a stored app's graph to blank that instead
   const g = graph || serializeGraph();
   g.nodes = (g.nodes||[]).map(n => {
+    if(Object.hasOwn(n, "studio")){ n = {...n}; delete n.studio; }
     if(n.type==="inpaint") return {...n, fields:{...n.fields, image:"", mask:""}};   // don't leak the user's photo/mask
     if(n.type==="endpoint") return {...n, fields:{...n.fields, auth:""}};   // optional Authorization — never ride a share card / export
     if(n.type==="mupload" && n.fields.modelFile){
@@ -25638,6 +25790,7 @@ function applyGraphData(d, opts){
                  : (opts && opts.resultStash) || null;
   if(typeof closeExampleGuide==="function") closeExampleGuide();
   if(typeof closeTextureMaker==="function") closeTextureMaker();   // undo, a file or another tab rebuilds every card
+  if(typeof closeImageStudio==="function") closeImageStudio();
   world.innerHTML=""; selected=null;
   world.classList?.toggle("starter-resting", !!opts?.restingStarter);
   if(typeof multiSel!=="undefined") multiSel.clear();

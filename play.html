@@ -45793,6 +45793,11 @@ function shareableGraph(g){
   const types = window.NoodleApp?.NODE_TYPES || {};
   return { ...g, nodes:(g.nodes||[]).map(n => {
     if(!n) return n;
+    // Headline, freehand marks and other local Image studio edits stay with the creator.
+    if(Object.hasOwn(n,"studio")){
+      n = { ...n };
+      delete n.studio;
+    }
     if(n.type==="inpaint") return {...n, fields:{...(n.fields||{}), image:"", mask:""}};   // don't leak the user's photo/mask (mirror index.html shareableGraph)
     if(n.type==="endpoint") return {...n, fields:{...(n.fields||{}), auth:""}};   // optional Authorization — never ride a share card / export
     if(n.type==="mupload"){ const fields = {...n.fields, model:""}; delete fields.modelFile; return {...n, fields}; }

@@ -1,0 +1,153 @@
+Nanoodle Image studio
+Sources, adaptations and reuse
+
+This local editor integrates nine trained models from the ParticleGAN
+studies. Use the credits and notices here with any copies of the models
+or adapted material. The source terms below apply separately. This credit
+list grants no new rights over the source data, study bundle, your pictures
+or any designs. Review redistribution rights before publishing.
+
+Lighting
+
+Poly Haven and ambientCG, CC0 1.0.
+https://polyhaven.com/license
+https://docs.ambientcg.com/license/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The Subtle and Stronger relief models use aligned base colors, tangent
+normals and roughness maps. The study screened, resized and masked data
+and held out whole surface groups. The finish guide reports training
+references. Some publisher maps include artistic processing. The results
+are estimates. The original sources, contributors and asset URLs are
+listed in Nanoodle's Texture maker inventory.
+https://github.com/nanoodlecom/nanoodle/blob/e44b95d4ea23914708325c53e79208098e1eb1cc/vendor/texture/SOURCES.json
+
+Measured lighting environments
+
+Poly Haven HDRIs, CC0 1.0. The studio includes derived directional
+lighting tables for 18 panoramas. It normalizes diffuse illumination
+and filters reflections by roughness. The runtime uses a local copy.
+https://polyhaven.com/license
+https://polyhaven.com/our-api
+https://github.com/Poly-Haven/Public-API/blob/master/ToS.md
+
+Mutianyu · Greg Zaal
+https://polyhaven.com/a/mutianyu
+Rostock Arches · Greg Zaal
+https://polyhaven.com/a/rostock_arches
+Interior Construction · Sergej Majboroda
+https://polyhaven.com/a/interior_construction
+De Balie · Greg Zaal
+https://polyhaven.com/a/de_balie
+Mirrored Hall · Grzegorz Wronkowski
+https://polyhaven.com/a/mirrored_hall
+Warm Restaurant · Greg Zaal, Jarod Guest
+https://polyhaven.com/a/warm_restaurant
+Thatch Chapel · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/thatch_chapel
+TV Studio · Sergej Majboroda
+https://polyhaven.com/a/tv_studio
+Industrial Wooden Attic · Grzegorz Wronkowski
+https://polyhaven.com/a/industrial_wooden_attic
+Leibstadt · Adrian Kubasa
+https://polyhaven.com/a/leibstadt
+Forest Grove · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/forest_grove
+Citrus Orchard · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/citrus_orchard
+Zwartkops Pit · Dimitrios Savva, Jarod Guest
+https://polyhaven.com/a/zwartkops_pit
+Hamburg Canal · Greg Zaal
+https://polyhaven.com/a/hamburg_canal
+Freight Station · Sergej Majboroda
+https://polyhaven.com/a/freight_station
+Rooftop Day · Greg Zaal
+https://polyhaven.com/a/rooftop_day
+Hilltop Construction · Greg Zaal
+https://polyhaven.com/a/hilltop_construction
+Hochsal Field · Adrian Kubasa
+https://polyhaven.com/a/hochsal_field
+
+Poster composition, reformatting and colors
+
+Kota Yamaguchi, CyberAgent, CanvasVAE: Learning to Generate Vector Graphic
+Documents, ICCV 2021. Crello release 7997e2f, CDLA-Permissive 2.0.
+https://huggingface.co/datasets/cyberagent/crello/tree/7997e2f434ee4aa73cf4cdf22c5954cb175872e1
+https://huggingface.co/datasets/cyberagent/crello#licensing-information
+https://cdla.dev/permissive-2-0/
+https://create.vista.com/faq/legal/licensing/license_agreements/
+
+The models use derived box geometry, text extents, role assignments,
+paired canvas sizes and color records. The release contains no Crello
+templates, images, fonts or copy. VistaCreate's template terms remain
+separate. The color reader uses Björn Ottosson's Oklab matrices.
+https://bottosson.github.io/posts/oklab/
+
+Pencil lines
+
+Jared Sparks, editor, The library of American biography, 1834–48.
+Columbia University Libraries copy, digitized at the Internet Archive.
+The record marks the volume NOT_IN_COPYRIGHT.
+https://archive.org/details/libraryofamerica13spar
+https://archive.org/metadata/libraryofamerica13spar
+
+The model learned centerlines, width and visible pigment from screened
+red-pencil marks. It includes no page images, text or reader identities.
+
+Pen pressure
+
+Ali Hussain, Rafay Ahmad, Momina Moetesum, Adnan Ul-Hasan and Faisal
+Shafait, Online Urdu Handwriting Dataset – Lines (OUHD-L), v1.0, 2026,
+CC BY 4.0. The same authors describe their work in Online Urdu Text-Line
+Recognition by Bridging Stroke Dynamics and Offline Representations,
+ICDAR 2026.
+https://doi.org/10.5281/zenodo.20642162
+https://zenodo.org/records/20642162/files/DATA_CARD.md
+https://creativecommons.org/licenses/by/4.0/
+
+The study split by writer, segmented contacts, screened measurements,
+normalized clocks and fit pressure and tilt to pen movement. The editor
+applies the model to your pointer path. It discards raw timing samples
+after drawing. It does not identify writers or reproduce handwriting.
+
+Draw-on timing
+
+The Quick, Draw! Dataset, Google, Inc., CC BY 4.0.
+https://github.com/googlecreativelab/quickdraw-dataset
+https://creativecommons.org/licenses/by/4.0/
+
+The study screened raw timestamped drawings, compared geometry to remove
+near duplicates and split by dates and symbol families. It resampled the
+paths by distance and trained on relative timing and gaps. The editor
+uses the portable timing reader and model. It adds a drawing surface,
+shorter default pauses, an adjustable duration and editable JSON, SVG
+and video outputs. No raw Quick, Draw! sketches or IDs are included.
+The example drawings and Daybreak sample were made for this editor.
+The data credit refers to the timing study. It does not assign a license
+to artwork you provide.
+
+Camera pace
+
+Google LLC, RealEstate10K v1.0, CC BY 4.0. Tinghui Zhou, Richard Tucker,
+John Flynn, Graham Fyffe and Noah Snavely, Stereo Magnification, 2018.
+https://google.github.io/realestate10k/
+https://google.github.io/realestate10k/download.html
+https://arxiv.org/abs/1805.09817
+https://creativecommons.org/licenses/by/4.0/
+
+The study selected compatible tracks, normalized poses and measured
+elapsed time and travel across intervals. The clock predicts timing for
+the studio's own 3D path. No RealEstate10K video frames or audio and
+no Objectron assets or model parameters are included.
+
+Software
+
+The studies used HyperGAN/ParticleGAN, revision a9ea2ea.
+https://github.com/HyperGAN/ParticleGAN/tree/a9ea2eaacd4a5af6cdb8e0a5600936d3269e1329
+See ParticleGAN-MIT.txt for the library license, copyright 2025–2026
+Martyn Garcia. The training library itself is not bundled. The portable
+browser readers are adapted from the corresponding studies for Nanoodle.
+Model and reader provenance, including the local modifications, is
+documented in README.md.
+
+No source author endorses the editor or its outputs.
