@@ -697,8 +697,12 @@ const overlaySpot = ({ place, x, y, scale, fitInside }) => {
 async function overlayStill(src, time, signal) {
   const video = document.createElement("video");
   video.muted = true; video.playsInline = true; video.preload = "auto";
+  // WebKit can deliver frame callbacks but draw only transparent pixels
+  // for a detached video or one with display:none.
+  video.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none";
   let callback, fallback;
   try {
+    document.body.append(video);
     await patient(new Promise((ok, no) => {
       // loadeddata and seeked can both fire before drawImage has a picture.
       // Listen before loading, since the first frame can also come first.
@@ -735,7 +739,7 @@ async function overlayStill(src, time, signal) {
     clearTimeout(fallback);
     if (callback != null) video.cancelVideoFrameCallback(callback);
     video.onloadeddata = video.onseeked = video.onerror = null;
-    video.removeAttribute("src"); video.load();
+    video.remove(); video.removeAttribute("src"); video.load();
   }
 }
 

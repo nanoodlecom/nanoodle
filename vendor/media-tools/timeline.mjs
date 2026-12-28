@@ -160,6 +160,9 @@ async function filmstrip(src, duration, canvas, signal) {
     }
   });
   try {
+    // WebKit requires a rendered video to copy pixels onto a canvas.
+    video.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none";
+    document.body.append(video);
     video.src = src;
     await wait("loadeddata");
     const scale = Math.max(tile / video.videoWidth, 120 / video.videoHeight);
@@ -170,7 +173,7 @@ async function filmstrip(src, duration, canvas, signal) {
       ctx.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, i * tile, 0, tile - 1, 120);
     }
     return true;
-  } finally { release(video); }
+  } finally { video.remove(); release(video); }
 }
 
 function timelineStyle() {

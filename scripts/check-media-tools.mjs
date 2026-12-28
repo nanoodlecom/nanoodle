@@ -54,20 +54,21 @@ const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.
 {
   const draws = [];
   const video = {
-    videoWidth: 320, videoHeight: 180, duration: 1,
+    videoWidth: 320, videoHeight: 180, duration: 1, style: {}, isConnected: false,
     requestVideoFrameCallback(fn) { this.next = fn; return 1; },
     cancelVideoFrameCallback() { this.next = null; },
     show(mediaTime) { this.picture = mediaTime; this.next?.(0, { mediaTime }); },
     set src(_) { this.picture = null; setTimeout(() => this.show(0)); this.onloadeddata(); },
     set currentTime(t) { this.onseeked(); setTimeout(() => this.show(t)); },
-    load() {}, removeAttribute() {}
+    load() {}, removeAttribute() {}, remove() { this.isConnected = false; }
   };
-  const canvas = { getContext: () => ({ drawImage: v => draws.push(v.picture) }) };
-  const document = { createElement: tag => tag === "video" ? video : canvas };
+  const canvas = { getContext: () => ({ drawImage: v => draws.push(v.isConnected ? v.picture : null) }) };
+  const document = { createElement: tag => tag === "video" ? video : canvas, body: { append(v) { v.isConnected = true; } } };
   const still = vm.runInNewContext(source.replace(/^export /gm, "") + "\noverlayStill", { document, performance, setTimeout, clearTimeout });
   await still("blob:first", 0);
   await still("blob:later", .5);
   same(draws, [0, .5], "overlay previews wait for the first picture and skip the previous picture after a seek");
+  ok(!video.isConnected, "the preview releases its hidden video after drawing");
 }
 
 // ---- where pictures go ----------------------------------------------------------------
