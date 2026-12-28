@@ -269,6 +269,7 @@ for (const [card,fit,key,unused] of [[morph,"auto","morphFit","fit"],[ink,"conta
   const film = graph.nodes.find(n=>n.id===card.id);
   assert.equal(film.type,"transitionimage");
   assert.equal(film.fields.effect,card.type);
+  assert.equal(film.name,card===morph ? "Particle morph" : "Ink transition");
   assert.equal(film.fields[key],fit);
   assert.equal(film.fields[unused],undefined);
   assert.equal(app.deriveSettings(graph).find(s=>s.nodeId===card.id && s.field===key).node.fields[key],fit);

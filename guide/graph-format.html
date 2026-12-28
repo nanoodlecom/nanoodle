@@ -260,7 +260,9 @@
       for the hold time, seed and an optional plan.</p>
       <p>In a workflow file use <code>transitionimage</code>. Set <code>fields.effect</code> to
       <code>particlemorph</code> (default) or <code>inktransition</code>. Older workflows that use either effect
-      name as a step type load with the same effect selected.</p>
+      name as a step type load with the same effect selected. Saving keeps the old output name
+      so scripts can still find the video. You can also type the effect name in <strong>Add node</strong>
+      to create a new step with that effect selected.</p>
       <p>Load <a href="/examples/motion/particle-morph.noodle-graph.json" download>Particle morph</a> and press <strong>Run</strong>.
       A butterfly breaks into sparks that spell Luna. Edit the name in <strong>Lettering</strong> and keep the background
       see-through. To use your own art, connect a cutout to <code>image</code> and another to <code>image2</code>.

@@ -127,7 +127,7 @@ const bundle = [
   extractFn(SRC, "malformedNodeRecordError"),
   extractFn(SRC, "graphPayloadOk"),
   "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
-  extractFn(SRC, "legacyTransitionFields"),
+  extractFn(SRC, "migrateTransition"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "unsupportedNodeMessage"),
   extractFn(SRC, "runAll"),
@@ -232,6 +232,12 @@ const norm = (g) => JSON.stringify({ nodes: pickNodes(g), links: g.links, view: 
 {
   for (const [type,fit,key] of [["particlemorph","auto","morphFit"],["inktransition","contain","fit"]]) {
     const older = { nodes:[{ id:"n1", type, name:"Reveal", x:0, y:0, fields:{ fit, hold:0 } }], links:[] };
+    const unnamed = { ...older, nodes:[{...older.nodes[0], name:"  "}] };
+    P.applyGraphData(unnamed);
+    const migrated = P.serializeGraph();
+    P.applyGraphData(migrated);
+    const expected = type==="particlemorph" ? "Particle morph" : "Ink transition";
+    ok(P.serializeGraph().nodes[0].name===expected, type+" keeps its implicit output key after save and reload");
     P.applyGraphData(older);
     const next = P.serializeGraph();
     const film = next.nodes[0];

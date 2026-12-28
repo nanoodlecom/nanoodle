@@ -909,13 +909,16 @@ function motionParticlesActive(effect, plan){
   return !!plan?.effect && plan.effect!=="none";
 }
 // Saved Particle morph used fit for auto-framing. Ink uses fit for cropping.
-function legacyTransitionFields(type, fields){
+function migrateTransition(type, fields, name){
   const migrated = { ...fields, effect:type };
   if(type==="particlemorph" && migrated.fit!=null){
     migrated.morphFit ??= migrated.fit;
     delete migrated.fit;
   }
-  return migrated;
+  // The old default title is also the output key when scripts run this
+  // workflow. Preserve it on save, even if the card never had a name.
+  const fallback = type==="particlemorph" ? "Particle morph" : "Ink transition";
+  return { fields:migrated, name:typeof name==="string" && name.trim() ? name : fallback };
 }
 // Keep the end-picture constraint and its accessible description in sync
 // in the editor, the player, and downloaded apps.

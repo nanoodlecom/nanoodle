@@ -30825,13 +30825,16 @@ window.NoodleApp = (function () {
     return !!plan?.effect && plan.effect!=="none";
   }
   // Saved Particle morph used fit for auto-framing. Ink uses fit for cropping.
-  function legacyTransitionFields(type, fields){
+  function migrateTransition(type, fields, name){
     const migrated = { ...fields, effect:type };
     if(type==="particlemorph" && migrated.fit!=null){
       migrated.morphFit ??= migrated.fit;
       delete migrated.fit;
     }
-    return migrated;
+    // The old default title is also the output key when scripts run this
+    // workflow. Preserve it on save, even if the card never had a name.
+    const fallback = type==="particlemorph" ? "Particle morph" : "Ink transition";
+    return { fields:migrated, name:typeof name==="string" && name.trim() ? name : fallback };
   }
   // Keep the end-picture constraint and its accessible description in sync
   // in the editor, the player, and downloaded apps.
@@ -36526,13 +36529,13 @@ const STEP_SYMBOLS = {
     const nodes = [];
     for(const sn of (data.nodes||[])){
       const type = Object.hasOwn(ALIAS, sn.type) ? ALIAS[sn.type] : sn.type;
-      const fields = type==="transitionimage" && sn.type!==type
-        ? legacyTransitionFields(sn.type,sn.fields) : { ...(sn.fields||{}) };
+      const {fields,name} = type==="transitionimage" && sn.type!==type
+        ? migrateTransition(sn.type,sn.fields,sn.name) : { fields:{ ...(sn.fields||{}) }, name:sn.name };
       if(type==="decide"){
         fields.model = decideModelId(fields.model) || DECIDE_DEFAULT_MODEL;
         if(sn.type==="decide-branch") fields.branch = true;
       }
-      const node = { id:String(sn.id), type, name:sn.name, x:sn.x, y:sn.y, fields, out:{} };
+      const node = { id:String(sn.id), type, name, x:sn.x, y:sn.y, fields, out:{} };
       if(!Object.hasOwn(NODE_TYPES, type)) node.unknown = true;
       nodes.push(node);
     }
