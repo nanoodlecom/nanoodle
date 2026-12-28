@@ -759,6 +759,7 @@ built-in artwork. In Particle morph an end picture replaces the `word`. In Ink t
 You can also give either step a partial JSON `plan`, such as `{"hold":15}` to pause at each end
 for 15 percent of each pass. To ask a model for a plan, set `motiondirector.target` to the receiving
 step's type (`animate2d`, `particlemorph` or `inktransition`) and wire its `text` to `plan`.
+Omitting `target` selects Animate 2D. A blank or invalid target stops the estimate and run before any paid request.
 The director makes one paid chat request. It edits the motion settings with Patchling and
 leaves the artwork on the local step.
 [Transition settings](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#particle-morph-and-ink-transition)
