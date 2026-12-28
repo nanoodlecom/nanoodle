@@ -13,6 +13,23 @@ const editor = '3D generation runs in the editor. Use a 3D input to build an app
 const packed = data => gzipSync(JSON.stringify(data)).toString('base64url');
 const frame = page => page.frameLocator('#appframe');
 
+// Playwright can lose the app's frame when Firefox opens or reloads a page. The
+// app is on screen, but its frame never answers. Load the page again only then.
+// A frame that answers without the app is a real failure, which the test reports.
+export async function keepAppFrame(load) {
+  for (let left = 3; ; left--) {
+    const page = await load();
+    if (!left || page.context().browser().browserType().name() !== 'firefox') return page;
+    if (await frame(page).locator('#app-output').waitFor({ state: 'attached', timeout: 10000 }).then(() => true, () => false)) return page;
+    const answers = await Promise.race([
+      page.frames().find(f => f.parentFrame())?.evaluate(() => true).catch(() => false),
+      new Promise(done => setTimeout(done, 5000, false)),
+    ]);
+    if (answers) return page;
+    console.log('Firefox: the app frame does not answer. Loading the page again.');
+  }
+}
+
 // A matching, freshly sliced sheet should reach the renderer without a
 // second PNG decode per pose. Count real requests in this disposable page.
 // The regular decoder stays available so a miss gives an actionable count.
@@ -545,7 +562,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     assert.deepEqual(await savedApps(), []);
     assert.match(await page.locator('#toast').textContent(), /Run to save this app in My apps/);
     if (width >= 600) {
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      await keepAppFrame(async () => { await page.reload({ waitUntil: 'domcontentloaded' }); return page; });
       await app.locator('.nd-sample').waitFor();
       assert.deepEqual(await savedApps(), [], 'a reload alone must not save');
     }

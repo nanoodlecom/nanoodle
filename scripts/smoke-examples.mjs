@@ -681,13 +681,12 @@ async function exercise(browser, width) {
         await fresh(href);
         return page;
       } });
-      const { checkPlayerGuidance } = await import('./lib/player-guidance.mjs');
+      const { checkPlayerGuidance, keepAppFrame } = await import('./lib/player-guidance.mjs');
       await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media', open: async (id, href, chatGate) => {
         assert.deepEqual(errors, [], label);
         label = 'app-' + id;
         console.log(width + 'px: opening shared form for ' + id);
-        await fresh(href, chatGate);
-        return page;
+        return keepAppFrame(async () => { await fresh(href, chatGate); return page; });
       } });
       assert.deepEqual(errors, [], label);
       if (group === 'media') {
