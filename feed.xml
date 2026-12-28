@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-0fe12358db67</id>
+    <title type="text">Extend a fight clip into Act 2</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-28-0fe12358db67"/>
+    <updated>2026-12-28T00:00:00Z</updated>
+    <content type="html">🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#duel-extend&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-dd9bb342208b</id>
     <title type="text">Switch image effects or blend two clips without rewiring. In Transition image, choose Particle morph or Ink transition under Effect. In Transition video, pick Crossfade or a wipe and set the overlap in seconds. Press Open workflow, then Run to try the five-second example.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-28-dd9bb342208b"/>

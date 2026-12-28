@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-28",
+    "text": "🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+    "media": {
+      "src": "updates-media/duel-extend.mp4",
+      "poster": "updates-media/duel-extend.webp",
+      "w": 720,
+      "h": 410,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/duel-extend.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-28",
     "kind": "feature",
     "text": "Switch image effects or blend two clips without rewiring. In Transition image, choose Particle morph or Ink transition under Effect. In Transition video, pick Crossfade or a wipe and set the overlap in seconds. Press Open workflow, then Run to try the five-second example.",
     "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAAA5WTQW_bMAyF_wrBsxYkTZthvq29buiwDbusOygyHXOWSUNS4hqB__sgJ2sSrNvak2GBfO_TE7nHHRYLg6IlRSy-75FLLJAlBUWDaegIC0zBSuTEKtzaDaHBRyyu5waHw6fHYnkzN1gx-TJisUeqKnIJC-xsSOw8tRq6Gg2W22CzEBa4RIOdt8PaugYLVHFZudeQCW4_3N9_RIO1-vx7NcdxNEe66Ejof3Sr1YS3eLv6Jx9Lc-p_CV_JgdyxwpEkCn-hrNi3z0HuuCQ9QL6b37wkQxc0xsqWdMm3ODOryXcnM6dtS5LQoNg2H3xJNiSoKdCl8ep6-Zxzosfs-ylQjPB5K5AUWtsQWKh4R28iOZUSppuACqSaI5S0Y0ezB3mQrzXBepsShcoPUGloI1jILzuD9_B0HVgHlk0EFrDgrZTR2Y4MpJoEWBoItCPrYz6A2AyT9l1tZUNw9ySSNGtzbtQAgTpvHU0tqVdgcdqybKDnQBF6TjV8m7hZum2Kuf2nssCg2wDaCzjPXZzhOP4w6Fmas7WoOMScahW0zTnlrTnblk5Dju3wwKPBpGdFx3G4rDmN9JTon9K_R_210leZf_wFHTr8p94DAAA",
