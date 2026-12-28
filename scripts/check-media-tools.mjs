@@ -453,6 +453,26 @@ async function browser({ run, until, open, web, framed }) {
     const src = await film(320, 180, [90, 90, 90], Array.from({ length: 60 }, (_, i) => i % 4 ? 1 : 5)), out = await NoodleMediaTools.trimVideo(src, { length: 5, size: "keep" }, { mp4: NanoodleEngine.MP4CAT });
     return NanoodleEngine.MP4CAT.parseMp4(new Uint8Array(await (await fetch(out)).arrayBuffer())).tracks.find((t) => t.kind === "video").samples.length;
   })()`), 49, "a clip with pictures at uneven times keeps every one");
+  { // Keep the original tone at 0.5–0.7 s but shorten its picture track to 0.2 s.
+    const fixture = readFileSync(new URL("./fixtures/overlay-below.mp4", import.meta.url)).toString("base64");
+    same(await run(`(async () => {
+      const mp4 = NanoodleEngine.MP4CAT, bytes = Uint8Array.from(atob("${fixture}"), c => c.charCodeAt(0));
+      const { tracks } = mp4.parseMp4(bytes);
+      for (const t of tracks) {
+        if (t.kind === "video") t.samples = t.samples.slice(0, 6);
+        for (const s of t.samples) s.bufIdx = 0;
+      }
+      const clip = URL.createObjectURL(new Blob([mp4.writer.writeMp4([bytes], tracks)], { type: "video/mp4" }));
+      const out = await NoodleMediaTools.transitionVideo(clip, clip, { duration: 0.4 }, { mp4 });
+      const result = await (await fetch(out)).arrayBuffer(), video = document.createElement("video");
+      await new Promise((ok, fail) => { video.onloadedmetadata = ok; video.onerror = fail; video.src = clip; });
+      const frameCount = Math.round(video.duration * 30);
+      const film = mp4.parseMp4(new Uint8Array(result)).tracks.find(t => t.kind === "video");
+      const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(result);
+      URL.revokeObjectURL(clip); URL.revokeObjectURL(out);
+      return [film.samples.length - 2 * frameCount, sound.getChannelData(0).slice(26400, 31200).some(n => Math.abs(n) > .01)];
+    })()`), [-12, true], "Transition video holds the last picture while the rest of the sound plays");
+  }
   for (const size of ["480x854", "854x480"]) {   // one red picture in H.264 that doesn't say how its colors are meant
     const clip = "data:video/mp4;base64," + readFileSync(new URL(`./fixtures/no-color-names-${size}.mp4`, import.meta.url)).toString("base64");
     const [was, now] = await run(`(async () => { const src = ${JSON.stringify(clip)}; return [await shown(src), await shown(await NoodleMediaTools.trimVideo(src, { length: .6, size: "320" }, { mp4: NanoodleEngine.MP4CAT }))]; })()`);

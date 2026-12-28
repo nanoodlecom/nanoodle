@@ -353,13 +353,18 @@ function quarterTurns(u8) {
   const at = (i) => dv.getInt32(head.end - 44 + 4 * i) / 65536, turn = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]].findIndex((m) => m.every((v, i) => at([0, 1, 3, 4][i]) === v));
   return turn < 0 ? null : turn;
 }
-// How many seconds pass before the sound begins. The file says so with an empty edit, which decodeAudioData leaves out.
-function soundWait(u8) {
+// The movie clock includes sound before or after the picture track. An
+// empty edit delays the sound, which decodeAudioData alone would miss.
+function movieTiming(u8) {
   const { dv, inside, moov, track } = trackOf(u8, "soun"), list = inside(inside(track, "edts")[0], "elst")[0], head = inside(moov, "mvhd")[0];
-  if (!list || !head) return 0;
-  const long = dv.getUint8(list.body) === 1, step = long ? 20 : 12, scale = dv.getUint32(head.body + (dv.getUint8(head.body) === 1 ? 20 : 12)); let wait = 0;
+  if (!head) return { late: 0, presentation: 0 };
+  const wide = dv.getUint8(head.body) === 1, at = head.body + (wide ? 20 : 12), scale = dv.getUint32(at);
+  const ticks = wide ? Number(dv.getBigUint64(at + 4)) : dv.getUint32(at + 4);
+  const presentation = scale && ticks !== (wide ? Number(0xffffffffffffffffn) : 0xffffffff) ? ticks / scale : 0;
+  if (!list || !scale) return { late: 0, presentation };
+  const long = dv.getUint8(list.body) === 1, step = long ? 20 : 12; let wait = 0;
   for (let at = list.body + 8; at + step <= list.end && (long ? dv.getBigInt64(at + 8) : dv.getInt32(at + 4)) < 0; at += step) wait += long ? Number(dv.getBigUint64(at)) : dv.getUint32(at);
-  return scale ? wait / scale : 0;
+  return { late: wait / scale, presentation };
 }
 
 // When each picture of a track shows, in seconds, in the order of the file.
@@ -603,9 +608,9 @@ export async function trimVideo(url, fields, { mp4, load, signal } = {}) {
 const BT601 = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
 // The file's own list of pictures and sounds, when it is an MP4 this can read. Without a config only the browser's player may read it.
 async function readMp4(u8, mp4) {
-  let film = null, sound = null, config = null, turn = null, late = 0;
+  let film = null, sound = null, config = null, turn = null, late = 0, presentation = 0;
   if (mp4.isMp4(u8)) try {
-    late = soundWait(u8);
+    ({ late, presentation } = movieTiming(u8));
     const { tracks } = mp4.parseMp4(u8); film = tracks.find((t) => t.kind === "video"); sound = tracks.find((t) => t.kind === "audio") || null;
     const cfg = film?.codecCfg; turn = quarterTurns(u8);
     if (cfg && !film.edit?.complex && turn !== null && film.width && film.height && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC") {
@@ -617,7 +622,7 @@ async function readMp4(u8, mp4) {
   } catch (e) { if (e?.name === "AbortError") throw e; film = config = null; }
   if (!config) return { film, sound, late };
   const total = film.samples.reduce((sum, s) => sum + s.dur, 0) / film.timescale, [width, height] = turn % 2 ? [film.height, film.width] : [film.width, film.height];
-  return { film, sound, late, config, turn, width, height, fps: film.samples.length / total,
+  return { film, sound, late, presentation: sound ? presentation : 0, config, turn, width, height, fps: film.samples.length / total,
     seconds: Math.min(total, film.edit ? (film.edit.end - film.edit.start) / film.timescale : Infinity) };
 }
 // The sound of a part of a video: the packets as they are, or encoded again when they would take more than `most` bytes or are not
@@ -877,7 +882,10 @@ export function readWebm(u8) {
   // As in readMp4, Chrome's decoder has to be told about BT.601. Its player takes a VP9 that doesn't name its colors for it at any size.
   if ((old ? video.height < 720 : profile < 1 && [0, 1, 3].includes(key[4] >> 5)) && globalThis.navigator?.userAgentData) config.colorSpace = BT601;
   const track = (samples) => ({ samples, timescale: 1e6 }), clear = shots.filter((s) => s.clear).map((s) => ({ ...s, ...s.clear, sync: s === shots[0] }));
-  return { track: track(shots), clear: clear.length ? track(clear) : null, config, turn: 0, width: shown.wide || video.width, height: shown.high || video.height, fps: 1e6 / step, seconds, late: sound == null ? 0 : Math.max(0, sound - first) / 1e6 };
+  return { track: track(shots), clear: clear.length ? track(clear) : null, config, turn: 0, width: shown.wide || video.width, height: shown.high || video.height, fps: 1e6 / step, seconds,
+    late: sound == null ? 0 : Math.max(0, sound - first) / 1e6,
+    lead: sound == null ? 0 : Math.max(0, first - sound) / 1e6,
+    presentation: sound != null && length > 0 ? length * scale / 1e9 : 0 };
 }
 
 // The pictures of a track one after another: at(t) gives { frame, from } for the one that shows at time t. Ask in rising order. An earlier
@@ -1146,7 +1154,11 @@ export async function transitionVideo(first, second, fields, { mp4, load, signal
   const files = [];
   for (const url of [first, second]) files.push(new Uint8Array(await bytesOf(url, signal, NO_BYTES, load)));
   return madeOnce(files, { transition: effect, duration }, signal, () => videoPair(files, mp4, signal, async ([a, b], reads) => {
-    const timing = transitionTiming(a.seconds, b.seconds, duration), { start, overlap, frames } = timing;
+    // A player already uses the movie clock. Direct decoders start at the
+    // first picture, so hold the nearest frame when only sound is playing.
+    const length = clip => Math.max(clip.seconds + (clip.lead || 0), clip.presentation || 0);
+    if (length(a) > AT_MOST || length(b) > AT_MOST) throw said("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
+    const timing = transitionTiming(length(a), length(b), duration), { start, overlap, frames } = timing;
     const plan = trimPlan({ width: a.width, height: a.height, size: 1920, fps: 30, seconds: frames / 30 });
     if (!(await VideoEncoder.isConfigSupported(encoding(plan))).supported) throw said(NO_TRANSITION);
     const heard = await transitionSound(files, reads, timing, mp4, signal);
@@ -1157,9 +1169,9 @@ export async function transitionVideo(first, second, fields, { mp4, load, signal
       for (let i = 0; i < frames; i++) {
         signal?.throwIfAborted();
         const p = clamp((i - start) / overlap, 0, 1);
-        if (p < 1) await a.at((i + .5) / 30);
+        if (p < 1) await a.at(Math.max(0, (i + .5) / 30 - (a.lead || 0)));
         if (p > 0) {
-          await b.at((i - start + .5) / 30);
+          await b.at(Math.max(0, (i - start + .5) / 30 - (b.lead || 0)));
           pen.fillRect(0, 0, width, height);
           b.draw(pen, ...placement);
         }

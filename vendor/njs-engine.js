@@ -1,5 +1,5 @@
-/* data-hash=4f93ddfd4173354c */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-2625b300d699 (152 modules) */
+/* data-hash=5b30fefeb8af30b8 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-c55238483fa9 (152 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -14791,6 +14791,7 @@ async function probeClip(file, signal) {
   return {
     width: size[0], height: size[1],
     duration: Number(v.duration) || Number(format?.duration),
+    presentation: Number(format?.duration) || 0,
     frame: n > 0 && d > 0 ? d / n : 1 / 30,
     // Matroska can state one rate for uneven pictures. It never states the length of a stream.
     even: v.duration > 0 && v.avg_frame_rate === v.r_frame_rate,
@@ -19257,7 +19258,9 @@ const FPS = 30;
 const failed = (message) => new NanoodleError(message, { code: "media-failed" });
 
 function videoTransitionPlan(clips, duration) {
-  const sizes = clips.map(({ duration: length }) => {
+  const sizes = clips.map(({ duration, presentation = 0, audio }) => {
+    // Players count sound before the first picture and after the last.
+    const length = audio ? Math.max(duration, presentation) : duration;
     if (length > LONGEST) throw failed("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
     if (!(Math.round(length * FPS) >= 2)) throw failed("Use two clips at least two frames long.");
     return Math.round(length * FPS);
@@ -19272,10 +19275,12 @@ function videoTransitionPlan(clips, duration) {
 function filters(clips, effect, { width, height, sizes, overlap }, audio) {
   const graph = [];
   for (const [i, c] of clips.entries()) {
+    const offset = c.audio ? (c.soundBegins - c.begins) || 0 : 0;
+    const hold = Math.min(sizes[i], Math.max(0, Math.round(-offset * FPS)));
     graph.push(`[${i}:V:0]setpts=PTS-STARTPTS,${SQUARE},scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,` +
-      `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv444p,fps=30,tpad=stop_mode=clone:stop=-1,trim=end_frame=${sizes[i]}[v${i}]`);
+      `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv444p,fps=30,tpad=start_mode=clone:start=${hold}:stop_mode=clone:stop=-1,trim=end_frame=${sizes[i]}[v${i}]`);
     if (audio) {
-      const late = Math.max(0, Math.round(((c.soundBegins - c.begins) || 0) * 48000));
+      const late = Math.max(0, Math.round(offset * 48000));
       const source = c.audio
         ? `[${i}:a:0]asetpts=PTS-STARTPTS,aresample=48000,${c.mono ? "pan=stereo|c0=c0|c1=c0" : "aformat=channel_layouts=stereo"},` +
           `adelay=${Math.min(late, sizes[i] * 1600)}S:all=1,apad`
@@ -27332,5 +27337,5 @@ function drawMorphButterfly(target, width, height, random) {
 __x.drawMorphButterfly = drawMorphButterfly;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-2625b300d699";
+  window.NanoodleEngine.version = "src-c55238483fa9";
 })();
