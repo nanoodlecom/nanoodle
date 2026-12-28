@@ -399,7 +399,9 @@ async function playFrames(video, { start, end, signal }, add, busy) {
     seen++;
     try {
       if (over || mediaTime >= end - 1e-3) { over = true; return; }
-      if (mediaTime > start - .05) add(video, mediaTime, mediaTime + 1 / 30);
+      // Each next timestamp ends the previous picture. Hold the last one to the
+      // chosen end, even if presentation callbacks skipped frames on a busy tab.
+      if (mediaTime > start - .05) add(video, mediaTime, end);
       if (busy() > 8) { video.pause(); await drained(() => busy() > 2, signal); if (!video.ended) await video.play(); }
       video.requestVideoFrameCallback(frame);
     } catch (e) { failure ??= e; }

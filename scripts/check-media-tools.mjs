@@ -34,6 +34,21 @@ const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.
     ok(description(repeated, input) === repeated, "leave unconfirmed or incomplete parameter sets alone");
 }
 
+// A busy browser can skip the last few presentation callbacks before a trim ends.
+// The encoder uses the next timestamp for each duration, and the supplied end for the final frame.
+{
+  const play = vm.runInNewContext(source.replace(/^export /gm, "") + "\nplayFrames", { performance, setTimeout });
+  const video = {
+    requestVideoFrameCallback(next) { this.next = next; },
+    play() { for (const mediaTime of [0.7, 1.2, 2.08, 2.28]) this.next(0, { mediaTime }); },
+    pause() {},
+  };
+  const frames = [];
+  await play(video, { start:0.701, end:2.201 }, (_, from, to) => frames.push({from, to}), () => 0);
+  same(frames.map(f => f.from), [0.7, 1.2, 2.08], "playback stops before the first frame beyond the trim endpoint");
+  same(frames.at(-1).to, 2.201, "a dropped callback never shortens the selected video range");
+}
+
 // ---- where pictures go ----------------------------------------------------------------
 const plan = (sizes, fields) => { const p = tools.compositePlan(sizes.map(([w, h]) => ({ w, h })), fields); return [p.width, p.height, ...p.places.map((r) => [r.x, r.y, r.w, r.h].join())]; };
 const two = [[400, 200], [100, 100]];
