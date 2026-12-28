@@ -697,12 +697,31 @@ const overlaySpot = ({ place, x, y, scale, fitInside }) => {
 async function overlayStill(src, time, signal) {
   const video = document.createElement("video");
   video.muted = true; video.playsInline = true; video.preload = "auto";
+  let callback, fallback;
   try {
     await patient(new Promise((ok, no) => {
+      // loadeddata and seeked can both fire before drawImage has a picture.
+      // Listen before loading, since the first frame can also come first.
+      let ready = false, shown = false;
+      const frame = () => { shown = true; if (ready) ok(); };
+      const finish = () => {
+        ready = true;
+        if (shown) ok();
+        // Paused background tabs and seeks within the same frame may send no callback.
+        else fallback = setTimeout(ok, 200);
+      };
       video.onerror = no;
+      callback = video.requestVideoFrameCallback?.(frame);
       video.onloadeddata = () => {
-        if (!time || time >= video.duration) return ok();
-        video.onseeked = ok; video.currentTime = time;
+        if (!time || time >= video.duration) return finish();
+        if (callback != null) video.cancelVideoFrameCallback(callback);
+        shown = false;
+        const sought = (_, { mediaTime }) => {
+          if (mediaTime <= 0 || mediaTime > time + 1e-6) callback = video.requestVideoFrameCallback(sought);
+          else frame();
+        };
+        callback = video.requestVideoFrameCallback?.(sought);
+        video.onseeked = finish; video.currentTime = time;
       };
       video.src = src;
     }), signal);
@@ -713,6 +732,8 @@ async function overlayStill(src, time, signal) {
     image.getContext("2d").drawImage(video, 0, 0, image.width, image.height);
     return { width, height, image, duration };
   } finally {
+    clearTimeout(fallback);
+    if (callback != null) video.cancelVideoFrameCallback(callback);
     video.onloadeddata = video.onseeked = video.onerror = null;
     video.removeAttribute("src"); video.load();
   }

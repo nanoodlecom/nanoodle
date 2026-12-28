@@ -123,18 +123,41 @@ async function filmstrip(src, duration, canvas, signal) {
   const tile = clamp(Math.round(canvas.clientWidth / 6 * 120 / 46), 48, 480);
   canvas.width = tile * 6;
   const ctx = canvas.getContext("2d");
-  const wait = event => new Promise((resolve, reject) => {
+  const wait = (event, time) => new Promise((resolve, reject) => {
+    let callback, fallback, sought, shown = false;
+    const from = video.currentTime;
     const finish = e => {
       clearTimeout(timer);
+      clearTimeout(fallback);
+      if (callback != null) video.cancelVideoFrameCallback(callback);
       signal.removeEventListener("abort", finish);
       video.removeEventListener("error", finish);
-      video.removeEventListener(event, finish);
+      video.removeEventListener(event, ready);
       if (e?.type === event && canvas.isConnected) resolve(); else reject();
+    };
+    // The seek can finish while drawImage still sees the last tile. Wait for
+    // this picture too, allowing for paused players that send no callback.
+    const frame = (_, { mediaTime }) => {
+      if (mediaTime <= from || mediaTime > time + 1e-6) {
+        callback = video.requestVideoFrameCallback(frame);
+        return;
+      }
+      shown = true;
+      if (sought) finish(sought);
+    };
+    const ready = e => {
+      if (time == null || shown) return finish(e);
+      sought = e;
+      fallback = setTimeout(() => finish(e), 200);
     };
     const timer = setTimeout(finish, 2500);
     signal.addEventListener("abort", finish, { once: true });
     video.addEventListener("error", finish);
-    video.addEventListener(event, finish);
+    video.addEventListener(event, ready);
+    if (time != null) {
+      callback = video.requestVideoFrameCallback?.(frame);
+      video.currentTime = time;
+    }
   });
   try {
     video.src = src;
@@ -143,8 +166,7 @@ async function filmstrip(src, duration, canvas, signal) {
     const w = tile / scale, h = 120 / scale;
     for (let i = 0; i < 6; i++) {
       if (signal.aborted) return false;
-      video.currentTime = duration * (i + .5) / 6;
-      await wait("seeked");
+      await wait("seeked", duration * (i + .5) / 6);
       ctx.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, i * tile, 0, tile - 1, 120);
     }
     return true;

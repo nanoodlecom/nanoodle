@@ -49,6 +49,27 @@ const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.
   same(frames.at(-1).to, 2.201, "a dropped callback never shortens the selected video range");
 }
 
+// A paused video can report loadeddata or seeked while drawImage still has
+// nothing (or the old frame). Deliver each real picture one task later.
+{
+  const draws = [];
+  const video = {
+    videoWidth: 320, videoHeight: 180, duration: 1,
+    requestVideoFrameCallback(fn) { this.next = fn; return 1; },
+    cancelVideoFrameCallback() { this.next = null; },
+    show(mediaTime) { this.picture = mediaTime; this.next?.(0, { mediaTime }); },
+    set src(_) { this.picture = null; setTimeout(() => this.show(0)); this.onloadeddata(); },
+    set currentTime(t) { this.onseeked(); setTimeout(() => this.show(t)); },
+    load() {}, removeAttribute() {}
+  };
+  const canvas = { getContext: () => ({ drawImage: v => draws.push(v.picture) }) };
+  const document = { createElement: tag => tag === "video" ? video : canvas };
+  const still = vm.runInNewContext(source.replace(/^export /gm, "") + "\noverlayStill", { document, performance, setTimeout, clearTimeout });
+  await still("blob:first", 0);
+  await still("blob:later", .5);
+  same(draws, [0, .5], "overlay previews wait for the first picture and skip the previous picture after a seek");
+}
+
 // ---- where pictures go ----------------------------------------------------------------
 const plan = (sizes, fields) => { const p = tools.compositePlan(sizes.map(([w, h]) => ({ w, h })), fields); return [p.width, p.height, ...p.places.map((r) => [r.x, r.y, r.w, r.h].join())]; };
 const two = [[400, 200], [100, 100]];

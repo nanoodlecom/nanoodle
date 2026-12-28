@@ -91,6 +91,14 @@ async function exercise(page, form, clip, editor = false) {
     });
     assert.ok(drawn, "waveform and filmstrip draw through the end");
   }
+  // The six tile centers land on frame boundaries in the 60-picture gray
+  // ramp. A native seek can choose either neighbor, never the previous tile.
+  const tiles = await video.locator("canvas").evaluate(canvas => {
+    const ctx = canvas.getContext("2d");
+    return Array.from({ length: 6 }, (_, i) => ctx.getImageData(canvas.width * (i + .5) / 6, 60, 1, 1).data[0]);
+  });
+  tiles.forEach((red, i) => assert.ok(Math.abs(red - (20 + 3 * (5 + i * 10))) <= 5,
+    "missing or stale filmstrip tile " + (i + 1) + " in " + tiles));
 
   await left.scrollIntoViewIfNeeded();
   const rect = await left.boundingBox(), strip = await audio.locator(".clip-strip").boundingBox();
