@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { LOOKS, MATERIALS, NOTES, PLACES, QUIET, code, contents, finish, qr, readBack, shortfall, sideOf, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
+import { networkOf, LOOKS, MATERIALS, NOTES, PLACES, QUIET, code, contents, finish, qr, readBack, shortfall, sideOf, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
+import { scanPreview } from "../vendor/qr/preview.mjs";
 import * as texture from "../vendor/texture/texture.mjs";
 import { loadEngine } from "./play-engine.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
@@ -108,6 +109,29 @@ ok(/\n  qr: \{\n    em:"[^"]+", title:"QR code"/.test(editor) && /\n    qr: \{\n
 ok([editor, player].every((h) => h.includes('qr:"text look place"')), "both accept the same wires");
 const options = (html, key) => [...html.matchAll(/\[\["[^\n]*?\]\]/g)].map((m) => { try { return JSON.parse(m[0]); } catch { return []; } }).filter((l) => l[0]?.[0] === key);
 for (const [key, names] of [["snow", Object.keys(LOOKS)], ["bottom right", [...PLACES]]]) for (const html of [editor, player]) { assert.deepEqual(options(html, key).map((l) => l.map((o) => o[0])), [names]); n++; }
+{ // beside a texture made with network 2: the named side gives way to its like there, and an older texture goes in as a picture
+  const W2 = await texture.decodeWeights(JSON.parse(read("vendor/texture/texture-net-2.json"))), mean = (w, row) => { const g = texture.generateJS(w, texture.code(w, { particle: row }), 1, 8, 8); let s; while (!(s = g.next()).done); return [0, 1, 2].map((c) => { let v = 0; for (let i = c; i < s.value.length; i += 4) v += s.value[i]; return v / (s.value.length / 4); }); };
+  for (const [name, [one, , two]] of Object.entries(MATERIALS)) { const a = mean(w, one), b = mean(W2, two), light = (c) => (.299 * c[0] + .587 * c[1] + .114 * c[2]) / 255; ok(two >= 0 && two < texture.PARTICLES && Math.abs(light(a) - light(b)) < .13 && Math.hypot(...a.map((v, c) => v - b[c])) < 75, `${name} looks alike in both networks (${a.map(Math.round)} and ${b.map(Math.round)})`); }
+  const made = { v: 3, a: 491, b: -1, pattern: .5, surface: .5, wear: 1, seed: 1, size: 512 }, older = { v: 2, a: 5, b: 9, pattern: .2, surface: .9, wear: 2, seed: 1, size: 512 };
+  assert.deepEqual([networkOf({ codeTexture: made }), networkOf({ backTexture: made }), networkOf({ codeTexture: older }), networkOf({ look: "snow" }), networkOf()], [2, 2, 1, 1, 1]); assert.equal(sideOf(1, { codeTexture: made }).net, 2); n += 2;
+  const asks = async (fields) => { const seen = []; globalThis.document = { createElement: () => ({ getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(1024 * 1024 * 4) }) }) }) };
+    await code({ text: "hello", look: "snow", ...fields, texture: () => ({ render: async (o) => { seen.push(o); if (o.grow) throw new Error("enough"); return document.createElement(); } }) }).catch((e) => { if (e.message !== "enough") throw e; }); delete globalThis.document; return seen; };
+  const [one] = await asks({ codeTexture: made }); ok(one.net === 2 && one.grow.dark.a === 491 && one.grow.light === MATERIALS.snow[2], "a named background comes from network 2 beside a texture of network 2");
+  const [first, both] = await asks({ codeTexture: made, backTexture: older }); ok(first.net === undefined && first.mix.a === 5 && first.wear === 2 && both.net === 2 && both.grow.light < texture.PARTICLES, "a texture of network 1 is drawn by its own network first");
+  const [old] = await asks({ codeTexture: older }); ok(old.net === 1 && old.grow.light === LOOKS.snow.light, "without one, all stays with network 1");
+  // The editor can ask for the weights in parallel with the module, after the actual picture inputs are known.
+  const card = editor.match(/\n  qr: \{\n    em:"[^"]+", title:"QR code"[\s\S]*?\n  \},/)[0];
+  const run = vm.runInNewContext("({" + card.replace(/\bimport\(/g, "load(") + "}).qr.run", {
+    load: async () => ({ networkOf, code: ({ texture }) => texture() }), loadTextureModule: async net => net,
+    t: String, byId() {}, runSignal() {}, urlToDataUrl() {}, textureRedraws: 0, textureMaker: true
+  });
+  const prefetch = async (fields, inputs) => (await run({ fields }, inputs)).image;
+  assert.equal(await prefetch({ codeTexture: made }, { material: "ink" }), 1);
+  assert.equal(await prefetch({ backTexture: made }, { background: "paper" }), 1);
+  assert.equal(await prefetch({ codeTexture: made }, { image: "sheet", background: "paper" }), 2);
+  assert.equal(await prefetch({ codeTexture: made, backTexture: made }, { material: "ink" }), 2);
+  n += 4;
+}
 const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 7, "found the card's messages: " + spoken.length);
 ok(Object.values(NOTES).every((s) => spoken.includes(s) && inAllLanguages(s)), "two of them notes, in six languages");
 for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Couldn’t load the QR code maker. Check your connection and run it again.", "Link or text", "Look", "Place on the picture", ...options(editor, "snow")[0].map((o) => o[1]), ...options(editor, "bottom right")[0].map((o) => o[1])]) {
@@ -121,6 +145,39 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   for (const s of [...list.map((m) => m[1]), "Code", "Background", "Custom", "Your texture", "More textures…", "Use the usual color", "Color", "Texture"]) ok(inAllLanguages(s), "in six languages: " + s);
   for (const s of [...list.map((m) => m[1]), "Code texture", "Code color", "Background texture", "Background color"]) ok(player.includes("\n  " + JSON.stringify(s) + ":{es:"), "and the player: " + s);
 }
+{ // A failed scan, a successful scan and an unsupported browser are three different outcomes.
+  const canvas = {}, held = contents("nanoodle.com");
+  const detect = async ({ formats = ["qr_code"], read = [] }) => {
+    globalThis.BarcodeDetector = class {
+      static async getSupportedFormats() { return formats; }
+      constructor({ formats }) { assert.deepEqual(formats, ["qr_code"]); }
+      async detect(input) { assert.equal(input, canvas); if (read instanceof Error) throw read; return read; }
+    };
+    try { return await scanPreview(canvas, held); }
+    finally { delete globalThis.BarcodeDetector; }
+  };
+  assert.equal(await detect({ formats: ["code_128"] }), null);
+  assert.equal(await detect({ read: new Error("Disabled") }), null);
+  assert.equal(await detect({}), false);
+  assert.equal(await detect({ read: [{ rawValue: "nanoodle.com" }] }), false);
+  assert.equal(await detect({ read: [{ rawValue: held }] }), true);
+  n += 5;
+}
+{ // Same local UI in the editor and the player. A downloaded app can open the shelf without a URL.
+  const preview = read("vendor/qr/preview.mjs"), sheet = readFileSync(new URL("../vendor/qr/shelf.webp", import.meta.url));
+  const load = player.indexOf("async function loadQrPreview("), packAt = player.indexOf("function packQr(");
+  const ui = await vm.runInNewContext("(" + player.slice(load, player.indexOf("\n}", load) + 2) + ")()", {
+    loadRotoscopePlayerScript: read, fetch: async () => new Response(sheet), btoa
+  });
+  const pack = vm.runInNewContext("(" + player.slice(packAt, player.indexOf("\n}", packAt) + 2) + ")");
+  const script = pack([source, read("vendor/texture/texture.mjs")], ui);
+  ok(script.includes("data:image/webp;base64," + sheet.toString("base64")) && !script.includes("import.meta"), "swatches embedded offline");
+  const window = {};
+  vm.runInNewContext(script, { window, DecompressionStream, AbortController, Blob, URL });
+  ok(typeof window.NoodleQr.mountPreview === "function", "the packed QR preview mounts without a worker");
+  const words = new Set([...preview.matchAll(/\b(?:t|report)\("([^"\n]+)"/g)].map(m => m[1]));
+  for (const s of words) ok(inAllLanguages(s) && player.includes("\n  " + JSON.stringify(s) + ":{es:"), "localized preview in both apps: " + s);
+}
 { // the script that a preview or a downloaded app holds
   const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack([source, read("vendor/texture/texture.mjs"), '{"weights":1}']);
   ok(!/^(import|export)\b/m.test(script), "it is a plain script"); ok(!script.includes("import.meta"), "nothing in it asks for a module's own address");
@@ -133,10 +190,69 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   const out = [], heard = (...keys) => new Promise((done) => { const look = () => { const m = out.find((m) => keys.some((k) => m[k])); m ? done(m) : setTimeout(look, 10); }; look(); });
   const scope = { WorkerGlobalScope: { [Symbol.hasInstance]: () => true }, name: workers[0][1].name, postMessage: (m) => out.push(m), setTimeout, performance, MessageChannel, TextDecoder, TextEncoder, DecompressionStream, Response, Blob, atob, btoa, URL, DOMException, console, fetch: async () => { throw new Error("offline"); } };
   scope.self = scope; vm.runInNewContext(await blobs[0].text(), scope);
-  scope.onmessage({ data: { load: "x", path: "js", bytes: new TextEncoder().encode(read("vendor/texture/texture-net.json")).buffer } });
+  scope.onmessage({ data: { load: "x", net: 1, path: "js", bytes: new TextEncoder().encode(read("vendor/texture/texture-net.json")).buffer } });
   ok(!(await heard("ready", "failed")).failed, "which starts with the weights it is handed: " + JSON.stringify(out[0]));
-  scope.onmessage({ data: { id: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
+  scope.onmessage({ data: { id: 1, net: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
   const drawn = await heard("pixels", "error"); ok(drawn.pixels?.length === 32 * 32 * 4, "and draws: " + drawn.error);
+}
+{ // Exports keep the editable looks and every branch. A recipe is fixed unless a picture can replace it.
+  const at = player.indexOf("function qrExportNetworks(");
+  const nets = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")");
+  const ink = { v: 3 }, old = { v: 2 }, qr = fields => ({ id: "q", fields });
+  const plan = (fields, ...ports) => [...nets([qr(fields)], ports.map(port => ({ to:{ node:"q", port } })))].sort();
+  assert.deepEqual(plan({ look:"plain" }), [1]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:"snow" }, "image"), [2]);
+  assert.deepEqual(plan({ backTexture:ink }, "material"), [2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:old }), [1, 2]);
+  assert.deepEqual(plan({ backTexture:ink }, "background"), [1, 2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material"), [2]);
+  assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material", "background"), [1, 2]);
+  assert.deepEqual([...nets([qr({ codeTexture:ink }), { id:"other", fields:{ look:"walnut" } }])].sort(), [1, 2]);
+  for(const [id, node] of [[2, "2"], ["2", 2]]){
+    const code = { id, fields:{ codeTexture:ink } };
+    assert.deepEqual([...nets([code], [{ to:{ node, port:"material" } }])].sort(), [1, 2]);
+  }
+  n += 10;
+}
+{ // The player only trusts its two pinned files, even when the app asks for an unexpected network.
+  const at = player.indexOf("function playerTextureWeights("), weights = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")", {
+    loadRotoscopePlayerScript: (path, integrity) => ({ path, integrity })
+  });
+  for (const net of [1, 2]) {
+    const { path, integrity } = weights(net);
+    assert.equal(path, "./vendor/texture/" + texture.NETS[net].file);
+    assert.equal(integrity, "sha256-" + createHash("sha256").update(read(path)).digest("base64")); n += 2;
+  }
+  for (const bad of [0, 3, "2", "https://example.com/other.json"]) { assert.throws(() => weights(bad), /Network must be/); n++; }
+}
+{ // A preview asks only at render time. A broken download is retryable. Stop releases one of two waiters immediately.
+  const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")");
+  const requests = [], loads = [];
+  const window = { NOODLE_PREVIEW_MOUNT: 7, parent: { postMessage: ({ type, net, mount }, origin, [port]) => {
+    assert.equal(type, "__qr_weights__"); assert.equal(mount, 7); requests.push({ net, port });
+  } } };
+  class Worker {
+    postMessage(m) { if (m.load) { loads.push([m.net, m.bytes.byteLength]); this.onmessage({ data: { ready: m.net } }); } }
+  }
+  vm.runInNewContext(pack([source, read("vendor/texture/texture.mjs")]), {
+    window, Worker, DecompressionStream, AbortController, DOMException, MessageChannel, ArrayBuffer, Blob, URL, setTimeout, clearTimeout
+  });
+  const t = await window.NoodleQr.texture();
+  assert.equal(requests.length, 0);
+  const failed = t.load({ net: 2 });
+  requests[0].port.postMessage(null);
+  await assert.rejects(failed, /Check your connection/);
+  const stop = new AbortController(), interrupted = t.render({ net: 2, signal: stop.signal }), other = t.load({ net: 2 });
+  stop.abort();
+  await assert.rejects(interrupted, { name:"AbortError" });
+  assert.deepEqual(requests.map(r => r.net), [2, 2]);
+  requests[1].port.postMessage(new ArrayBuffer(16));
+  await other; await t.load({ net: 2 });
+  assert.equal(requests.length, 2); assert.deepEqual(loads, [[2, 16]]);
+  await assert.rejects(t.render({ signal: stop.signal }), { name:"AbortError" });
+  assert.equal(requests.length, 2);
+  for (const r of requests) r.port.close();
+  n += 8;
 }
 { // the app: what it asks for and what it lets people change
   const app = loadEngine(), graph = (...wires) => app.materialize({ v: 1, nodes: [{ id: "u", type: "upload", x: 0, y: 0, fields: {} }, { id: "t", type: "text", x: 0, y: 0, fields: {} }, { id: "q", type: "qr", x: 0, y: 0, fields: {} }], links: wires.map(([from, port, to], i) => ({ id: "l" + i, from: { node: from, port }, to: { node: "q", port: to } })) });

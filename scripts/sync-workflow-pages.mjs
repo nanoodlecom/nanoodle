@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { root, json, articles, posts, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
+import { root, json, articles, posts, libraryWorkflows, allAlternates, allSamples, samples, beforeRunning } from './lib/workflow-catalog.mjs';
 import { searchHash, syncGuidePolicy } from './lib/guide-assets.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 
@@ -48,7 +48,7 @@ function modelList(names) {
 function recipe({ slug, copy: c, graph, href, file }) {
   const { label, type } = input(graph);
   const start = graph.nodes.find(n => n.id === c.first);
-  const saved = samples.some(s => s.slug === slug);
+  const saved = allSamples.some(s => s.slug === slug);
   assert.equal(!!c.guide, saved, slug + ' saved guide availability');
   const models = modelNames(graph.nodes);
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
@@ -83,12 +83,12 @@ ${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and sour
     (playerSlugs.includes(slug) ? ' ' + out('/examples/library/play/' + slug + '/', 'Try without a key') : '') +
     (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') +
     (c.measured ? ' ' + out(repo + '/blob/main/evidence/' + slug + '/README.md', 'Samples and scores') : '') +
-    (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
+    (saved ? ' ' + out('/guide/examples/' + slug, samples.some(s => s.slug === slug) ? 'Saved result' : 'Archived result') : '') + `</div>
 </article>`;
 }
 function articleGraphs({ graph, copy, href }) {
   if (graph) return [graph];
-  if (copy.variants) return copy.variants.map(id => alternates.find(a => a.slug === id).graph);
+  if (copy.variants) return copy.variants.map(id => allAlternates.find(a => a.slug === id).graph);
   const library = libraryWorkflows.find(w => w.href === href);
   if (library) return [library.graph];
   const sample = samples.find(s => href === '/#example=' + s.slug);
@@ -103,8 +103,9 @@ function article(note) {
   let open = '';
   if (c.variants) {
     open = c.variants.map(id => {
-      const item = alternates.find(x => x.slug === id);
+      const item = allAlternates.find(x => x.slug === id);
       assert(item, 'No saved alternative ' + id);
+      if (!samples.includes(item.sample)) return out('/guide/examples/' + item.sample.slug + '#' + id, item.copy.title);
       return out('/examples/gallery/#' + id, item.copy.title);
     }).join(' ');
   } else {

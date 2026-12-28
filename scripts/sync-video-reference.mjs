@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-const source = ['./lib/video-reference.js', './lib/wired-settings.js', './lib/run-only-if.js', './lib/image-settings.js'].map(file=> readFileSync(new URL(file, import.meta.url), 'utf8')).join('');
+export const sharedFiles = ['./lib/video-reference.js', './lib/wired-settings.js', './lib/run-only-if.js', './lib/image-settings.js', './lib/resize-preview.js', './lib/voice-browser.js'];
+const source = sharedFiles.map(file=> readFileSync(new URL(file, import.meta.url), 'utf8')).join('');
 assert(!/`|\$\{|<\/script/i.test(source), 'These helpers live inside the exported app template');
 export function videoBlock(file) {
   const code = '/* === VIDEO-REFERENCE-BEGIN === */\n' + source + '/* === VIDEO-REFERENCE-END === */';

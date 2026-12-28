@@ -12,6 +12,15 @@ const files = { lit: "lit.png", normal: "normal-gl.png", roughness: "roughness.p
 // Anonymous particles and blends start without a hint. Every hint is editable.
 export function shelfFamily(recipe) {
   if (!recipe || recipe.b !== -1 || !Number.isInteger(recipe.a)) return "";
+  // A particle id identifies a row within one network. Recipes v1 and
+  // v2 both use the first table. For example, row 921 changed material.
+  if (recipe.v === 3) return ({
+    831:"brick", 172:"marble", 770:"rock", 815:"paving", 909:"tiles", 129:"tiles", 1018:"tiles",
+    676:"wood", 256:"wood", 107:"fabric", 535:"fabric", 12:"leather", 38:"leather",
+    178:"foliage", 410:"gravel", 921:"metal", 860:"concrete", 1006:"plaster",
+    400:"roofing", 520:"roofing"
+  })[recipe.a] || "";
+  if (recipe.v != null && recipe.v !== 1 && recipe.v !== 2) return "";
   return ({
     50:"brick", 887:"marble", 808:"rock", 73:"paving", 961:"tiles", 906:"tiles", 550:"tiles",
     434:"wood", 170:"wood", 417:"fabric", 694:"fabric", 110:"leather", 782:"leather",

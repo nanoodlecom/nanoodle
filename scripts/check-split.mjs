@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
-import { loadEngine } from "./play-engine.mjs";
+import { loadEngine, terminalNodeCheck } from "./play-engine.mjs";
 import { cardLayout } from "../share-card.mjs";
 
 let failed = 0, passed = 0;
@@ -21,7 +21,9 @@ const block = (text) => { const at = text.indexOf("/* ---------- Split text:"), 
 const code = block(editor); same(code, block(player), "both pages split the same way");
 const said = [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]);
 ok(said.length === 6 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
-ok(/agent\.hidden = .*\bsplit\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
+const hidesNode = terminalNodeCheck(player);
+for (const transitions of [false, true])
+  ok(hidesNode({ type:"split" }, transitions) === true, "the terminal command respects split support in the selected CLI");
 for (const [file, text] of [["share-card.mjs", "split:'Split text'"], ["guide/graph-format.html", "<td><code>split</code></td><td>Split text</td>"], ["guide/run-headless.html", "<strong>Split text</strong>"], ["llms-full.txt", "- `split` — ✂️ Split text"]]) ok(read(file).includes(text), file);
 
 // ---- what it takes ----------------------------------------------------------------------------
@@ -98,9 +100,10 @@ async function browser({ run, open }) {
   await js(`window.wait = addNode("llm", 400, 600, { model: "t/chat", prompt: "slow" }); connect(wait.id, "text", b.id, "system"); b.fields.prompt = "typed"; asked.length = 0; window.going = runGroup([b.id]); for (let i = 0; i < 200 && !(window.release && s.out.image); i++) await new Promise((r) => setTimeout(r, 20)); type("title\\nimages"); type("title\\nimages2"); release(); await going`);
   same([await js("return asked"), await js("return b.el.dataset.status")], [["slow", "a red fox"], "done"], "a name changed during a run still brings its value to the step that waits");
   await js(`removeNode(wait.id); type("title\\nimage"); type("title\\nimage", "change"); await runGroup([b.id])`);
-  same(await js(`return s.el.querySelector(".result").innerText`), "title\nFox\n\nimage\na red fox\n⧉ copy", "the card shows every value");
+  const priorSplit = await js(`return s.el.querySelector(".result").innerText`);
+  same(priorSplit, "title\nFox\n\nimage\na red fox\n⧉ copy", "the card shows every value");
   await type("title\nimage\nhero", "change"); await js("asked.length = 0; await runGroup([s.id])");
-  same([await js("return asked"), await js(`return s.el.querySelector(".result").innerText`)], [[], "⚠ There is no “hero” in this text. It has: title, image, n"], "a wrong name is told, and trying again is free");
+  same([await js("return asked"), await js(`return s.el.querySelector(".result").innerText`)], [[], "⚠ There is no “hero” in this text. It has: title, image, n\nPrevious result · Run to update\n" + priorSplit], "a wrong name leaves the prior values labeled, and trying again is free");
   same(await js(`const g = JSON.parse(JSON.stringify(serializeGraph())); g.nodes.find((n) => n.type === "split").fields.names = "title"; applyGraphData(g); asked.length = 0; await runGroup(graph.nodes.map((n) => n.id)); return [asked, graph.nodes.map((n) => n.el.dataset.status).join()]`).then((r) => r[0]), [], "a file whose wire has no name behind it runs nothing");
 
   // ---- an app shows them all

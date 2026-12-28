@@ -96,11 +96,52 @@ const sketch = { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } };
     setModel: null,
     openExamples: null,
   };
-  const recipe = { slug: "sing", title: "Sing", type: "llm", action: "add:llm", reason: "from Sing recipe" };
+  const recipe = { slug: "script", title: "Script", type: "llm", action: "add:llm", reason: "from Script recipe" };
   const merged = mergeRecipeHint(hint, recipe);
   assert(merged.adds[0].type === "llm" && merged.adds[0].reason === recipe.reason, "a unique recipe can lead even when anti-slop preferred image");
   assert(merged.adds[1] && merged.adds[1].type === "image", "the previous add stays behind the recipe");
   assert(merged.wire && merged.wire.reason === "often wired next", "a recipe does not invent or drop a wire hint");
+}
+
+{
+  const only = [{
+    id: "demo", slug: "demo", title: "Demo", sequence: ["text", "llm", "image", "edit"],
+    multiset: { text: 1, llm: 1, image: 1, edit: 1 },
+  }];
+  assert(confidentRecipe(only, sketch) === null, "a single half-finished recipe can't introduce an image");
+  assert(confidentRecipe(only, sketch, { suggested: [{ type: "music" }] }) === null,
+    "unrelated suggestions do not support the match");
+  const supported = confidentRecipe(only, sketch, { suggested: [{ type: "image" }] });
+  assert(supported?.type === "image", "a second signal supports the image step");
+  const nearEnd = confidentRecipe(only, ["text", "llm", "image"]);
+  assert(nearEnd?.type === "edit", "one remaining step is a useful completion");
+}
+
+{
+  const corpus = JSON.parse(readFileSync(join(NA, "corpus/recipes.json"), "utf8"));
+  const start = ["text", "text", "text", "image"];
+  const parallel = [...start, "resize"];
+  const next = confidentRecipe(corpus, parallel);
+  assert(next?.slug === "storyboard-relay" && next.type === "join",
+    "an early resize on the image branch still leaves the storyboard prompts to join");
+  assert(confidentRecipe(corpus, [...parallel, "join", "join"])?.type === "edit",
+    "a half-built storyboard can suggest the edit after both joins");
+  assert(confidentRecipe(corpus, ["text", "text", "text", "join", "join"]) === null,
+    "a string of joins on text alone is weak evidence for an image");
+}
+
+{
+  const only = [{
+    id: "parallel", slug: "parallel", title: "Parallel",
+    sequence: ["text", "text", "image", "edit", "llm", "join", "music", "resize"],
+    multiset: { text: 2, image: 1, edit: 1, llm: 1, join: 1, music: 1, resize: 1 },
+  }];
+  assert(confidentRecipe(only, ["image", "text", "llm", "text"])?.type === "edit",
+    "node order on the canvas does not change which opening steps are present");
+  assert(confidentRecipe(only, ["image", "text", "llm", "music"]) === null,
+    "later steps cannot substitute for a missing second text input");
+  assert(confidentRecipe(only, ["text", "text", "image", "comment"]) === null,
+    "repeats and comments do not establish a third distinct type");
 }
 
 {

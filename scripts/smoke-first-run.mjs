@@ -14,6 +14,8 @@ import { inspectNode, zoomToNode } from "./lib/example-outline.mjs";
 import { verifyPractice } from "./smoke-practice.mjs";
 import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
+import { verifyMediaTimeline } from "./smoke-media-timeline.mjs";
+import { verifyResultState } from "./smoke-result-state.mjs";
 import { verifyQr } from "./smoke-qr.mjs";
 import { verifyLettering, verifyLetteringWires } from "./smoke-lettering.mjs";
 import { verifyVideoLettering } from "./smoke-video-lettering.mjs";
@@ -464,6 +466,8 @@ try {
     ...(process.env.NANOODLE_CHROMIUM ? { executablePath:process.env.NANOODLE_CHROMIUM } : {}) });
   await verifyCombine(browser,{origin,root});
   await verifyPractice(browser,{origin});
+  await verifyMediaTimeline(browser,{origin,root});
+  await verifyResultState(browser,{origin});
   await verifyQr(browser,{origin});
   await verifyJoin(browser,{origin});
   await verifyLettering(browser,{origin});
@@ -1390,6 +1394,8 @@ try {
         });
         assert.equal(native,false,"contenteditable keeps native undo");
         if(process.env.NANOODLE_SMOKE_ARTIFACTS){
+          // Keep Undo available while a slow renderer captures the artifact.
+          await closePage.locator("#wscloseundo-action").focus();
           const dir=resolve(process.env.NANOODLE_SMOKE_ARTIFACTS);await mkdir(dir,{recursive:true});
           await closePage.screenshot({path:resolve(dir,`close-undo-${label}.png`),fullPage:true});
         }
@@ -1456,12 +1462,15 @@ try {
         await closePage.waitForFunction(()=>graph.nodes.some(n=>n.id==="upload-test"));
         // Timer is suspended while pointer/focus is on the action and expires
         // after eight available seconds. Escape dismisses without altering data.
+        // Start the clock before closing so focus can cancel the same timer.
+        // A native timeout can otherwise fire during a slow clock.runFor().
+        await closePage.clock.install();
         await closeTab("w1");
         await closePage.evaluate(()=>settleWorkspaceStorage());
-        await closePage.clock.install();
         await closePage.locator("#wscloseundo-action").focus();
         await closePage.clock.runFor(9000);
         assert.equal(await closePage.locator("#wscloseundo").isVisible(),true,"focused Undo does not expire");
+        assert.equal(await closePage.locator("#wscloseundo-action").evaluate(el=>el===document.activeElement),true,"Undo keeps focus");
         await closePage.evaluate(()=>document.activeElement.blur());await closePage.mouse.move(1,1);
         await closePage.clock.runFor(8100);
         assert.equal(await closePage.locator("#wscloseundo").isVisible(),false,"notice expires without deleting more data");

@@ -62,6 +62,13 @@
         <li>Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details.</li>
       </ol>
       <details class="run-note"><summary>How the current workflow differs</summary><p>The editor includes a saved GLB preview. The simplifier now explicitly takes the mesh made in the previous step and carries its texture into the smaller model.</p></details>
+      <aside class="callout" id="starter" aria-labelledby="starter-title">
+        <h3 id="starter-title">Simplify an existing GLB</h3>
+        <p>Reduce the face count of a GLB you own. Start with <strong>Original GLB</strong>. Upload your own GLB under 3 MB or paste its public link. In Simplify the mesh, set Target faces below the current count.</p>
+        <p>Compare the triangle counts in a 3D editor and the file sizes on disk. Fewer triangles can still mean a larger file.</p>
+        <p class="howto-note">This shortcut uses your own inputs. The saved result below came from the full workflow.</p>
+        <p class="cta"><a class="secondary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA31TwW7bMAy9-ysedM6ypCmGwcdu2C4DCmzHdQgEi06ESpQhyXO8Iv8-SE1dO3FyMSSTfHzke3opAPFXlFgv0omdoiBK_C4A4CV_AaGVKCGqD5ojcRSLt_-xbyhHnLWTAEubA7-i9BF78vQeqzUZlZq8wSMBGOdTQU_GuG5ITj3oEDOUto3RdQ_JoIMOUfMO3388PPET_yTVVoS4J9SyIlSu5QhXQ6YM9K6F63iZUr8420j_mhu9lrwzp_wAzZDYfAUpHZ2HZPUKqQ0h6H8U4BhKh-clvlFHfgAIqCQjRG0MLMkEY6Tfkc-1S3Ga5jjsoBMlNner4X4QJe7fr32-FqOaMymCry5VsG1jnFSXKjx6vdMsTVqGuNlzvbpKcU426xSZ1GGY8AZnpWnGOhliM0N60DtJYCnsbztooLLvG_Ib9dG4rnGmH1sp5zw2cVqaAGVF22yCvJPVajGORi851OS3yYqtT-yib2mSo7lp4zY1yEMlukP4OKLQeGebOFnZdOOfz0zxad4VBfAnv1ij-fnqizXr0dK8s9OV8Ynt2EyJovNxUOaSZXTzKBN5r8KcsefM8_40STrfFcfiP_17Lg2VBAAA">Open starter →</a><a href="/examples/gallery/mesh-diet/starter.json" download>Download starter</a></p>
+      </aside>
       <h2 id="result">Saved result</h2>
       <p>The triangle count fell 87%, from 30,000 to 3,929. The textured file grew from 10.0 to 11.8 MB. Look at the whiskers and wing tips to see what the simpler mesh lost.</p>
       <div class="media sequence">

@@ -502,14 +502,17 @@ call. They read what is on the canvas and send nothing anywhere.
 | Where | What it does | Network |
 | --- | --- | --- |
 | `vendor/next-action/` | Suggests the next node, and rows that add a few wired nodes | One small autoregressive network plus count tables, in `branch-data.mjs`. Not a GAN |
-| `vendor/texture/` | Draws seamless materials | A small GAN trained with ParticleGAN's published recipe, in `texture-net.json` |
+| `vendor/texture/` | Draws seamless materials | Two small GANs trained with ParticleGAN's published recipe: `texture-net-2.json` for new textures, `texture-net.json` for those saved before it |
 | [`vendor/studio/`](vendor/studio/README.md) | Relights images, composes posters, animates strokes and times product shots | Nine model readers and 18 measured Poly Haven environments loaded on demand. The studio saves standard Image input and Video input cards |
 | `vendor/layout/` | Untangles wires after Describe changes | None. It is a geometry search |
 | `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
-The named materials are `shelf` in `vendor/texture/texture.mjs`, and `shelf.webp` holds their pictures. After
+The named materials are `shelves` in `vendor/texture/texture.mjs`, and `shelf-2.webp` holds their pictures. After
 changing the shelf or the weights, run `node scripts/draw-texture-shelf.mjs`; `check-texture-card.mjs` fails until
 you do. After a retrain, `scripts/texture-sheet.mjs` draws contact sheets for choosing the shelf.
+
+**A saved texture is a recipe, and share links carry only that.** So never change or remove a texture network that has
+shipped: new weights are a new file with a recipe version of their own, beside the ones there are.
 
 **Suggestions stay inside existing menus.** There is no separate panel and no
 ghost preview. The menus stay as they are when a network is unsure, missing or
@@ -669,6 +672,52 @@ NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/smoke-first-run.m
 
 Set `NANOODLE_CHROMIUM` to a browser executable if needed, and
 `NANOODLE_SMOKE_ARTIFACTS` to save screenshots when a journey fails.
+
+### Reproduce a pull request or check current upstreams
+
+Pull requests use the full commit IDs in `scripts/ci-companions.json` for
+the engine, reference text, example replays and companion browser examples.
+Every checkout prints the repository and tested commit. Missing revisions
+fail the job. The public model catalog is still checked live.
+
+To reproduce an ordinary PR, start in the site checkout with Node 24.22.3
+and Git. The helper creates a new directory for the copies and leaves
+existing sibling checkouts alone.
+
+```sh
+work=$(mktemp -d)
+node scripts/ci-companions.mjs checkout all "$work/companions"
+export NANOODLE_JS="$work/companions/nanoodle-js"
+export NANOODLE_PY="$work/companions/nanoodle-py"
+export NANOODLE_COMPANIONS="$work/companions"
+node scripts/gen-js-engine.mjs --check
+node scripts/check-js-parity.mjs
+node scripts/gen-llms-full.mjs --check
+```
+
+Use `checkout suite` for just these commands, `checkout replays` to include
+the Rust CLI source, or `checkout examples` for the seven browser companions.
+The Rust replay also needs `cargo +1.95.0 build --locked --bin nanoodle-rs`
+in the Rust checkout and `NANOODLE_RS` set to its `target/debug/nanoodle-rs`.
+
+**Before release**, run `node scripts/ci-companions.mjs status` on the
+candidate. It compares the pins with each upstream default branch without
+writing files. Exit 0 means the pins are still current. Exit 2 means the
+comparison could not finish.
+
+If it lists changes and exits 1, compare the same candidate with the new
+revisions. Add `--latest` to the checkout command in a fresh directory, or
+run **checks**, **engine parity** and **First visitor journey** manually in
+Actions on the candidate branch. Manual runs and pushes to `main` test
+the latest upstreams. The browser workflow keeps its path filters on pushes.
+If the latest run alone fails, investigate the shared change in one update.
+
+To refresh the pins, run `node scripts/ci-companions.mjs update`. It
+updates the JSON only after all eight upstreams respond. Review the diff,
+reproduce the PR with the new pins, and regenerate the bundle and
+`llms-full.txt` as needed. Include the revisions and corresponding site
+changes together. Run `node scripts/check-ci-companions.mjs` for the
+offline drift test.
 
 ## Regenerating the engine bundle
 

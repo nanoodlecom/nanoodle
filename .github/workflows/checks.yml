@@ -8,6 +8,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   # Two halves that need nothing from each other, side by side. One after the other they take about 25 minutes.
@@ -21,37 +25,21 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
-      - name: Checkout nanoodle-js (js-engine parity sibling)
-        uses: actions/checkout@v4
         with:
-          repository: nanoodlecom/nanoodle-js
-          path: nanoodle-js-sibling
-
-      - name: Checkout nanoodle-py (llms-full.txt source)
-        uses: actions/checkout@v4
-        with:
-          repository: nanoodlecom/nanoodle-py
-          path: nanoodle-py-sibling
-
-      - name: Checkout nanoodle-rs (local examples and request checks)
-        if: matrix.part == 'replays'
-        uses: actions/checkout@v4
-        with:
-          repository: nanoodlecom/nanoodle-rs
-          path: nanoodle-rs-sibling
           persist-credentials: false
-
-      - name: Build the Rust CLI from its lockfile
-        if: matrix.part == 'replays'
-        working-directory: nanoodle-rs-sibling
-        run: |
-          rustup toolchain install 1.95.0 --profile minimal
-          cargo +1.95.0 build --locked --bin nanoodle-rs
-
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
+
+      - name: Fetch the PR revisions or test current upstreams on main and manual runs
+        run: node scripts/ci-companions.mjs checkout ${{ matrix.part }} "$RUNNER_TEMP/companions" ${{ github.event_name != 'pull_request' && '--latest' || '' }}
+
+      - name: Build the Rust CLI from its lockfile
+        if: matrix.part == 'replays'
+        working-directory: ${{ runner.temp }}/companions/nanoodle-rs
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 build --locked --bin nanoodle-rs
 
       - uses: actions/setup-python@v5
         with:
@@ -75,9 +63,9 @@ jobs:
       - name: Verify the tutorial and replay every example in JavaScript, Python and Rust
         if: matrix.part == 'replays'
         env:
-          NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
-          NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
-          NANOODLE_RS: ${{ github.workspace }}/nanoodle-rs-sibling/target/debug/nanoodle-rs
+          NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
+          NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
+          NANOODLE_RS: ${{ runner.temp }}/companions/nanoodle-rs/target/debug/nanoodle-rs
         run: |
           node scripts/smoke-workflow-cli.mjs
           node scripts/smoke-workflow-runs.mjs --all-runners
@@ -86,7 +74,7 @@ jobs:
       - name: Run check suite
         if: matrix.part == 'suite'
         env:
-          NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
+          NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
         run: |
           fails=0
           for f in scripts/check-*.mjs; do
@@ -114,11 +102,10 @@ jobs:
 
       # The pre-commit guard can only diff the sections llms-full.txt takes from THIS
       # repo; the two library sections need the sibling READMEs. Here they are checked
-      # out fresh, so this is the check that catches a library README moving on without
-      # a regeneration. Reads the siblings from disk — no clone, no network.
+      # out at the selected revisions. Reads the siblings from disk without a network request.
       - name: llms-full.txt matches the library READMEs
         if: matrix.part == 'suite'
         env:
-          NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
-          NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
+          NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
+          NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
         run: node scripts/gen-llms-full.mjs --check

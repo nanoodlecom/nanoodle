@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Draws vendor/texture/shelf.webp, the pictures of the named materials: 6 columns x 4 rows of 96 px cells in the
-// order of texture.shelf. Run it after the shelf or the weights change; check-texture-card.mjs fails until you do.
+// Draws vendor/texture/shelf-2.webp, the pictures of the named materials: 6 columns x 4 rows of 96 px cells in the
+// order of texture.shelves[2]. (shelf.webp is that of network 1: --net 1.) Run it after the shelf or the weights change; check-texture-card.mjs fails until you do.
 //   node scripts/draw-texture-shelf.mjs
 // The shipped weights draw each material with the module's JavaScript path. Only the WebP encoding needs Chromium:
 // set NANOODLE_CHROMIUM if it is not found.
@@ -9,15 +9,15 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { shelf, shelfPicture } from "../vendor/texture/texture.mjs";
+import { shelves } from "../vendor/texture/texture.mjs";
 import { drawRows, grid, shrink } from "./texture-sheet.mjs";
 
 export const CELL = 96, COLUMNS = 6;
-export const DRAWN = 192; // twice the cell: enough of each material to tell what it is
-const LIMIT = 60_000;
+export const DRAWN = { 1: 192, 2: 128 }; // enough of each material to tell what it is. Network 2 needs a whole 128 px for its lines
+const LIMIT = 60_000, NET = process.argv.includes("--net") ? Number(process.argv[process.argv.indexOf("--net") + 1]) : 2;
 
 // The cells as RGB, freshly drawn, each with its material's own particle and seed: what the editor shows on a click.
-export const shelfCells = async (items = shelf) => (await drawRows(items.map(s => s.particle), DRAWN, items.map(s => s.seed))).map(p => shrink(p, DRAWN, CELL));
+export const shelfCells = async (net = 2, items = shelves[net].materials) => (await drawRows(items.map(s => s.particle), DRAWN[net], items.map(s => s.seed), net)).map(p => shrink(p, DRAWN[net], CELL));
 
 // Chromium adds an sRGB colour profile, which browsers assume anyway. Keep only the picture, as a plain WebP.
 function plain(webp) {
@@ -32,11 +32,12 @@ function plain(webp) {
   throw new Error("Chromium did not return a lossy WebP");
 }
 
-async function main() {
+// The QR code card uses this encoder for its own sheet of looks and materials.
+export function writeShelf(picture, { width, height, rgb }) {
   const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
     ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(p => existsSync(p));
   if (!chrome) throw new Error("No Chromium found to encode the WebP. Set NANOODLE_CHROMIUM.");
-  const { width, height, rgb } = grid(await shelfCells(), CELL, COLUMNS), rgba = Buffer.alloc(width * height * 4, 255);
+  const rgba = Buffer.alloc(width * height * 4, 255);
   for (let i = 0; i < width * height; i++) rgba.set(rgb.subarray(i * 3, i * 3 + 3), i * 4);
   const dir = mkdtempSync(join(tmpdir(), "nanoodle-shelf-"));
   try {
@@ -54,11 +55,11 @@ document.body.textContent = c.toDataURL("image/webp", ${quality / 100});
       if (!data) throw new Error("Chromium did not return a WebP");
       const webp = plain(Buffer.from(data[1], "base64"));
       if (webp.length > LIMIT) continue;
-      writeFileSync(new URL(shelfPicture), webp);
-      return console.log(`vendor/texture/shelf.webp: ${webp.length} bytes, quality ${quality / 100}`);
+      writeFileSync(new URL(picture), webp);
+      return console.log(`${picture.split("/").pop()}: ${webp.length} bytes, quality ${quality / 100}`);
     }
     throw new Error(`The shelf pictures do not fit in ${LIMIT} bytes`);
   } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) writeShelf(shelves[NET].picture, grid(await shelfCells(NET), CELL, COLUMNS));

@@ -1,0 +1,107 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Record a two-person scene\n\nRecord your own short dialogue with a different voice for each of two speakers.\n\nListen for two distinct voices. Check each turn against the script and make sure the speaker labels stay silent.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "dialogue",
+      "type": "text",
+      "name": "Dialogue",
+      "x": 40,
+      "y": 360,
+      "w": 320,
+      "fields": {
+        "text": "Uma: Was that the last train?\nCal: It was. Why?\nUma: My suitcase is still on it.\nCal: At least one of us is going to Paris."
+      },
+      "sizes": {
+        "text": 153
+      }
+    },
+    {
+      "id": "cast",
+      "type": "text",
+      "name": "Cast",
+      "x": 40,
+      "y": 690,
+      "w": 320,
+      "fields": {
+        "text": "The first speaker sounds anxious and breathless. The second has a low, calm voice with a dry sense of humor."
+      },
+      "sizes": {
+        "text": 112
+      }
+    },
+    {
+      "id": "combine",
+      "type": "join",
+      "name": "Cast and dialogue",
+      "x": 450,
+      "y": 435,
+      "w": 320,
+      "fields": {
+        "sep": "\n\nRead the dialogue below in two distinct voices. Keep each voice with the same name. Skip the speaker labels. Speak each line exactly as written and pause briefly between turns.\n\n"
+      },
+      "sizes": {
+        "sep": 210
+      }
+    },
+    {
+      "id": "voice",
+      "type": "tts",
+      "name": "Record the scene",
+      "x": 855,
+      "y": 290,
+      "w": 320,
+      "fields": {
+        "model": "gemini-3.1-flash-tts-preview",
+        "voice": "Puck",
+        "response_format": "wav"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "cast",
+        "port": "text"
+      },
+      "to": {
+        "node": "combine",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "dialogue",
+        "port": "text"
+      },
+      "to": {
+        "node": "combine",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "combine",
+        "port": "text"
+      },
+      "to": {
+        "node": "voice",
+        "port": "prompt"
+      }
+    }
+  ]
+}

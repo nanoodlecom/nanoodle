@@ -1,0 +1,98 @@
+{
+  "restore-the-photo": [
+    "remove scratches from old pictures",
+    "family photo restoration"
+  ],
+  "slice-3d": [
+    "pixelate a 3D animation",
+    "pixel art walk cycle"
+  ],
+  "photo-to-editable-layers": [
+    "split foreground and background",
+    "separate PNG cutouts"
+  ],
+  "mesh-diet": [
+    "reduce polygon count",
+    "low poly GLB"
+  ],
+  "photo-to-game-ready-mesh": [
+    "convert a photo to 3D",
+    "textured game prop"
+  ],
+  "one-photo-whole-campaign": [
+    "design ads from product photos",
+    "matching banner and social post"
+  ],
+  "edit-with-references": [
+    "change clothes in a photo",
+    "virtual outfit try-on"
+  ],
+  "storyboard-relay": [
+    "keep characters consistent between scenes",
+    "storyboard continuity check"
+  ],
+  "tiny-world-film": [
+    "sync sound to video",
+    "foley for a silent film"
+  ],
+  "character-sprites": [
+    "split character into body parts",
+    "2D animation cutouts"
+  ],
+  "photo-to-video": [
+    "make my picture move",
+    "animated landscape video"
+  ],
+  "idea-to-3d-model": [
+    "generate 3D models from text",
+    "concept art and 3D model"
+  ],
+  "blockout-to-shot": [
+    "stage a jump animation",
+    "robot action clip"
+  ],
+  "same-shot-three-looks": [
+    "compare illustration styles",
+    "side by side art prints"
+  ],
+  "day-to-night": [
+    "blend daytime and nighttime photos",
+    "sunset transition video"
+  ],
+  "bilingual-tea-poster": [
+    "design an event flyer",
+    "Chinese and English festival poster"
+  ],
+  "build-a-3d-game": [
+    "create a 3D adventure",
+    "playable 3D knight game"
+  ],
+  "idea-to-playable-game": [
+    "generate a game from text",
+    "browser game prototype"
+  ],
+  "stitched-holiday-cards": [
+    "personalize Christmas greetings",
+    "matching holiday cards"
+  ],
+  "add-snow-to-a-clip": [
+    "put snow in my video",
+    "winter weather effect"
+  ],
+  "radio-play": [
+    "voice a dialogue script",
+    "audio drama with two speakers"
+  ],
+  "sketch-to-svg": [
+    "convert PNG to vector",
+    "scalable logo file"
+  ],
+  "creator-ad": [
+    "animate a talking spokesperson",
+    "product pitch video"
+  ],
+  "one-prompt-looping-gif": [
+    "turn text into a GIF",
+    "looping reaction animation"
+  ]
+}

@@ -6,12 +6,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { SIZE, contents, qr, readBack, squaresFor } from "../vendor/qr/qr.mjs";
+import { LOOKS, MATERIALS, SIZE, contents, qr, readBack, squaresFor } from "../vendor/qr/qr.mjs";
 
 const LINK = "nanoodle.com";
 const pixels = (img) => img.evaluate(async (el) => { // read in the page the picture is in
-  await el.decode();
-  const c = Object.assign(document.createElement("canvas"), { width:el.naturalWidth, height:el.naturalHeight }), g = c.getContext("2d");
+  if (el.decode) await el.decode();
+  const c = Object.assign(document.createElement("canvas"), { width:el.naturalWidth || el.width, height:el.naturalHeight || el.height }), g = c.getContext("2d");
   g.drawImage(el, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height).data;
   let s = ""; for(let i=0; i<d.length; i+=32768) s += String.fromCharCode(...d.subarray(i, i+32768));
@@ -23,6 +23,22 @@ async function holds(img, text, tile){ // tile: where the code sits on a picture
   assert.deepEqual([p.width, p.height], [size, size]);
   const read = readBack(d, p.width, squares, c, x, y);
   assert.ok(read.ok, "the code holds the text: " + JSON.stringify(read));
+}
+
+async function previewHolds(scope, text) {
+  const canvas = scope.locator("[data-qr-preview] canvas");
+  await canvas.waitFor();
+  const p = await pixels(canvas), squares = squaresFor(qr(contents(text))), cell = p.width / Math.sqrt(squares.length);
+  assert.ok(p.width < SIZE && p.width === p.height && Number.isInteger(cell));
+  assert.ok(readBack(Buffer.from(p.data, "base64"), p.width, squares, cell, 0, 0).ok, "the live preview holds the current text");
+}
+async function pickMaterial(scope, button, key) {
+  await button.click();
+  const sheet = scope.locator("dialog.qr-choices[open]");
+  const samples = sheet.locator("button[data-qr-key]:not([data-qr-key=plain],[data-qr-key=more],[data-qr-key=own])");
+  assert.deepEqual(await samples.evaluateAll(all => all.map(b => b.dataset.qrKey)), Object.keys(MATERIALS));
+  assert.equal(await samples.evaluateAll(all => new Set(all.map(b => getComputedStyle(b.firstChild).backgroundPosition)).size), 25);
+  await sheet.locator('[data-qr-key="' + key + '"]').click();
 }
 
 export async function verifyQr(browser, { origin }){
@@ -55,6 +71,29 @@ export async function verifyQr(browser, { origin }){
     await page.evaluate((id)=>{ const n = byId(id); scale = 1; panX = 500 - n.x; panY = 40 - n.y; applyWorld(); redraw(); }, id);
     const run = ()=> card.locator('header [data-act="run"]').click(), result = card.locator(".result img").first(), done = ()=> page.waitForFunction(id=> !["running","idle"].includes(byId(id).el.dataset.status), id);
     const next = async (was)=>{ await run(); await page.waitForFunction(([id, was])=> byId(id).out?.image && byId(id).out.image!==was && byId(id).el.dataset.status==="done", [id, was]); };
+    // Explore without running a card, asking for weights or setting its result.
+    const before = [];
+    page.on("request", req=>{ if(/texture-net.*\.json/.test(req.url())) before.push(req.url()); });
+    const text = card.getByLabel("Link or text"), row = card.locator(".qr-looks");
+    await row.waitFor();
+    assert.deepEqual(await row.locator("button").evaluateAll(all=> all.map(b=> b.dataset.qrLook)), Object.keys(LOOKS));
+    await text.fill("example.net");
+    await row.locator("[data-qr-look=walnut]").click();
+    await row.locator("[data-qr-look=walnut]").press("ArrowRight");
+    assert.equal(await card.getByLabel("Look").inputValue(), "velvet");
+    await previewHolds(card, "example.net");
+    await pickMaterial(page, card.locator(".qr-browse").first(), "slate");
+    await pickMaterial(page, card.locator(".qr-browse").last(), "ice");
+    await text.fill(LINK);
+    await previewHolds(card, LINK);
+    assert.deepEqual(await page.evaluate(id=> {
+      const n = byId(id);
+      return [n.fields.codeTexture, n.fields.backTexture, n.el.dataset.status, !!n.out.image];
+    },id), ["slate","ice","idle",false]);
+    assert.deepEqual(before, []);
+    await shot(card,"preview");
+    await text.fill("");
+    await card.locator("[data-qr-preview] canvas").waitFor({state:"hidden"});
     await run(); await done();
     await card.getByText("Type a link or some text for the QR code.").waitFor();
     assert.equal(await card.getByLabel("Place on the picture").isVisible(), false, "no place to choose without a picture");
@@ -82,6 +121,8 @@ export async function verifyQr(browser, { origin }){
     // All the textures: the Texture maker opens for this side and hands back a recipe.
     await code.selectOption({ label:"More textures…" }); await page.locator("#texstudio[open]").waitFor(); await page.locator('#texstudio [data-tx="use"]:not([disabled])').click();
     await page.locator("#texstudio[open]").waitFor({ state:"hidden" }); await page.waitForFunction(id=> byId(id).fields.codeTexture?.a>=0, id); assert.equal(await code.inputValue(), "own");
+    const own = (await fields()).codeTexture; assert.equal(own.v, 3, "a new texture"); await next(await result.getAttribute("src")); await holds(result, LINK);   // beside the look's own material, which an older network draws
+    await shot(card, "editor-own-texture");
     await look.selectOption({ label:"Marble inlay" });
     // On a picture, in the place that was chosen.
     const photo = await page.evaluate((id)=>{
@@ -95,14 +136,55 @@ export async function verifyQr(browser, { origin }){
     await shot(card, "editor-on-a-picture");
     // The app: the text is an input. The look, the color its author changed and the place are settings. A download draws with no network connection.
     const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.look = "velvet"; byId(id).fields.backColor = "#ffe3ee"; return serializeGraph(); }, id);
+    const weights = [];
+    let corrupt = true;
+    await context.route(/\/vendor\/texture\/texture-net(-2)?\.json$/, route=>{
+      weights.push(route.request().url().endsWith("-2.json") ? 2 : 1);
+      return corrupt ? route.fulfill({ contentType:"application/json", body:"{}" }) : route.continue();
+    });
+    // Plain can run even with the weights unavailable. A v3 code on the closed branch must not cause a request.
+    const plain = { v:1, nodes:[
+      { id:"choice", type:"text", fields:{ text:"Plain" } },
+      { id:"which", type:"compare", fields:{ op:"equals", value:"Plain" } },
+      { id:"plain", type:"qr", fields:{ text:LINK, look:"plain" } },
+      { id:"other", type:"qr", fields:{ text:LINK, codeTexture:own } }
+    ], links:[["choice","text","which","text"],["which","yes","plain","runIf"],["which","no","other","runIf"]]
+      .map(([a,b,c,d],i)=>({ id:"l"+i, from:{ node:a, port:b }, to:{ node:c, port:d } })) };
+    const branch = await context.newPage(), preview = branch.frameLocator("#appframe");
+    await branch.goto(origin + "/play#g=" + gzipSync(JSON.stringify(plain)).toString("base64url"), { waitUntil:"domcontentloaded" });
+    await preview.locator("#app-run").click();
+    await holds(preview.locator('.card.nd-latest[data-node="plain"] img').first(), LINK);
+    assert.deepEqual(weights, [], "a skipped QR code and a plain one need no network");
+    // Exercise the real sandbox, integrity check and worker, without another full-size drawing.
+    const swatch = ()=>preview.locator("body").evaluate(async ()=>{
+      const t = await window.NoodleQr.texture();
+      return (await t.render({ net:2, particle:491, size:32 })).width;
+    });
+    await assert.rejects(swatch(), /Check your connection/);
+    corrupt = false;
+    assert.equal(await swatch(), 32);
+    assert.deepEqual(weights, [2, 2], "a broken copy retries only the selected network");
+    await branch.close();
+    weights.length = 0;
     await page.goto(origin + "/play#g=" + gzipSync(JSON.stringify(graph)).toString("base64url"), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe");
     await app.locator("#app-run").waitFor();
-    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-    const file = join(dir, "qr.html"); await download.saveAs(file);
-    const copy = await offline.newPage(); await copy.setViewportSize({ width:390, height:844 }); await copy.goto(pathToFileURL(file).href);
+    assert.deepEqual(weights, [], "a textured look can open before its weights are available");
+    const copy = await offline.newPage(); await copy.setViewportSize({ width:390, height:844 });
     for(const [name, view] of [["app", app], ["download", copy]]){
+      if(view===copy){
+        const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+        const file = join(dir, "qr.html"); await download.saveAs(file);
+        await copy.goto(pathToFileURL(file).href);
+      }
+      const already = weights.slice();
       await view.getByLabel("Link or text").fill(LINK);
+      await view.locator("details.opt > summary").click();
+      await view.locator("[data-qr-look=cotton]").click();
+      await previewHolds(view, LINK);
+      await view.locator("[data-qr-look=velvet]").click();
+      await view.locator("details.opt > summary").click();
+      assert.deepEqual(weights, already, "browsing the looks needs no network");
       await view.getByLabel("Picture", { exact:true }).setInputFiles({ name:"picture.png", mimeType:"image/png", buffer:Buffer.from(photo.split(",")[1], "base64") });
       await view.locator(".file-prev img").first().waitFor();
       assert.equal(await view.getByLabel("Background color").inputValue(), "#ffe3ee", name + " offers the color its author changed");
@@ -110,6 +192,7 @@ export async function verifyQr(browser, { origin }){
       const picture = view.locator(`.card.nd-latest[data-node="${id}"] img`).first();
       await picture.waitFor().catch(async ()=>{ throw new Error(name + " drew nothing: " + await view.locator("body").innerText()); });
       await holds(picture, LINK, topLeft);
+      assert.deepEqual(weights, [1], "the app and export share one download of network 1");
       await shot(name==="app" ? page : copy, name);
     }
     assert.deepEqual(errors, []);

@@ -14,13 +14,21 @@ function json(text, what) {
 }
 
 // A Choice can supply just a path. An LLM can supply a subset of the fields.
-export function readPlan(value) {
+export function resolvePlan(value, fields = {}) {
   const raw = typeof value === "string" ? value.trim() : "", key = raw.toLowerCase();
   if (value != null && typeof value !== "string" && !record(value)) throw new Error("Use a motion plan or a path name.");
   const input = record(value) ? value : !raw ? {} : paths.includes(key) ? { path: key } : json(raw, "The motion plan");
   if (!record(input) || Object.keys(input).some((k) => !Object.hasOwn(defaults, k)))
     throw new Error("Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.");
+  // Only these controls supply motion defaults. In particular, fields.cycles
+  // is the particle loop count and fields.effect can turn off a plan's effect.
   const plan = { ...defaults, points: [], ...input };
+  for (const key of ["path", "size", "travel"]) {
+    const v = fields[key];
+    if (Object.hasOwn(input, key) || v == null || v === "") continue;
+    if (key === "path") plan.path = typeof v === "string" ? v.trim().toLowerCase() || defaults.path : v;
+    else plan[key] = typeof v === "string" && v.trim() ? Number(v) : v;
+  }
   if (!paths.includes(plan.path)) throw new Error("Choose drift, orbit, figure8, bounce, still or custom.");
   if (plan.effect !== "none" && (typeof plan.effect !== "string" || !Object.hasOwn(particleScenes, plan.effect)))
     throw new Error("Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.");
@@ -36,7 +44,51 @@ export function readPlan(value) {
     !Array.isArray(a) || a.length !== 3 || !inRange(a[0], 0, 100) || a[0] === 100 ||
     (i ? a[0] <= p[i - 1][0] : a[0] !== 0) || !inRange(a[1], 0, 100) || !inRange(a[2], 0, 100))))
     throw new Error("Use 2 to 16 [time %, x %, y %] points. Start at 0 and increase time to less than 100. The last part returns to the start.");
+  return { plan, overrides: Object.keys(input) };
+}
+
+export function readPlan(value, fields) {
+  return resolvePlan(value, fields).plan;
+}
+
+// A transition plan controls the movement only. Art and text stay on their
+// own wires. A partial JSON plan replaces just the corresponding controls.
+const transitionDefaults = {
+  particlemorph: { scatter: 83, duration: 8, playback: "loop", hold: 10, seed: 1 },
+  inktransition: { detail: 74, direction: "right", duration: 8, playback: "loop", hold: 6, seed: 42 }
+};
+
+export function readTransitionPlan(type, value, fields = {}) {
+  // Property lookup would coerce ["inktransition"] to a name that the director's prompt does not recognize.
+  if (typeof type !== "string" || !Object.hasOwn(transitionDefaults, type)) throw new Error("Choose Animate 2D, Particle morph or Ink transition.");
+  const base = transitionDefaults[type];
+  const raw = typeof value === "string" ? value.trim() : value;
+  const input = raw == null || raw === "" ? {} : typeof raw === "string" ? json(raw, "The motion plan") : raw;
+  if (!record(input) || Object.keys(input).some(k => !Object.hasOwn(base, k)))
+    throw new Error(type === "particlemorph" ? "Use scatter, duration, playback, hold or seed for Particle morph."
+      : "Use detail, direction, duration, playback, hold or seed for Ink transition.");
+  const plan = { ...base };
+  for (const [key, fallback] of Object.entries(base)) {
+    // Numeric HTML fields arrive as strings. JSON plans must use real numbers.
+    const v = fields[key];
+    if (Object.hasOwn(input, key)) plan[key] = input[key];
+    else if (v != null && v !== "") plan[key] = typeof fallback === "number" && typeof v === "string" && v.trim() ? Number(v) : v;
+  }
+  if (!inRange(plan.duration, 1, 30)) throw new Error("Set the animation length from 1 to 30 seconds.");
+  if (!["loop", "once"].includes(plan.playback)) throw new Error("Choose one way or a return loop.");
+  if (!inRange(plan.hold, 0, 40)) throw new Error("Set the hold at each end from 0 to 40 percent.");
+  if (!Number.isInteger(plan.seed) || !inRange(plan.seed, 0, 9999)) throw new Error("Set the pattern seed to a whole number from 0 to 9999.");
+  if (type === "particlemorph") {
+    if (!inRange(plan.scatter, 0, 150)) throw new Error("Set scatter from 0 to 150 percent.");
+  } else {
+    if (!inRange(plan.detail, 0, 150)) throw new Error("Set edge detail from 0 to 150 percent.");
+    if (!["right", "left", "up", "down", "center"].includes(plan.direction)) throw new Error("Choose an ink direction or spread from the center.");
+  }
   return plan;
+}
+
+export function directorPlan(target = "animate2d", value) {
+  return target === "animate2d" ? readPlan(value) : readTransitionPlan(target, value);
 }
 
 // Percentages keep the choreography intact across aspect ratios. The last frame of a loop

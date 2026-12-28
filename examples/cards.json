@@ -38,18 +38,6 @@
     "check": "Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details.",
     "thumb": "examples/gallery/mesh-diet/preview.webp"
   },
-  "talking-photo": {
-    "em": "🗿",
-    "title": "Make a photo speak",
-    "task": "Pair a portrait with a short script and generate a talking clip.",
-    "first": "src",
-    "also": [
-      "script"
-    ],
-    "edit": "Use a photo you have permission to animate. In Script, replace the emperor’s line with a sentence under five seconds and update the voice direction.",
-    "check": "Listen for dropped words. Compare the mouth movements with the first and last sounds.",
-    "thumb": "examples/gallery/talking-photo/preview.webp"
-  },
   "photo-to-game-ready-mesh": {
     "em": "🎮",
     "title": "Make a textured 3D prop",
@@ -88,27 +76,6 @@
     "check": "Check the face and pose against the portrait. Find each requested addition.",
     "thumb": "examples/gallery/edit-with-references/preview.webp"
   },
-  "photo-to-3d-splat": {
-    "em": "🧊",
-    "title": "View a photo as 3D points",
-    "task": "Turn an object photo into a cloud of colored points you can orbit.",
-    "first": "src",
-    "edit": "Use one sharply focused object. Leave a margin around its outline.",
-    "check": "Rotate the point preview. Check the back for gaps. This representation has no polygon surfaces.",
-    "thumb": "examples/gallery/photo-to-3d-splat/preview.webp"
-  },
-  "subject-anywhere": {
-    "em": "✂️",
-    "title": "Move a product to a new scene",
-    "task": "Cut out a product and put it into a scene you describe.",
-    "first": "src",
-    "also": [
-      "scene"
-    ],
-    "edit": "Choose a product photo. In New scene, describe a different location and the direction of the light.",
-    "check": "Compare the smallest label text, shadows and reflections with the original.",
-    "thumb": "examples/gallery/subject-anywhere/preview.webp"
-  },
   "storyboard-relay": {
     "em": "🎞️",
     "title": "Continue a storyboard",
@@ -143,33 +110,6 @@
     "check": "Compare the parts with the full figure. Check the joints before rigging. The playable game uses additional code.",
     "thumb": "examples/gallery/character-sprites/card.webp"
   },
-  "image-model-arena": {
-    "em": "🦆",
-    "title": "Spot the odd duck",
-    "task": "Give four image models the same duck parade. Which one gets the count, order and direction right?",
-    "first": "n2",
-    "edit": "Put three yellow ducks before the pink one and one after it. Make the third and fourth ducks face each other.",
-    "check": "Look for five ducks in one row. Is the pink duck in the right spot and facing left? The four yellow ducks should face right.",
-    "thumb": "examples/gallery/image-model-arena/2026-12-26/thumb.webp"
-  },
-  "flux3-seedream-ideogram-arena": {
-    "em": "🍜",
-    "title": "Compare five poster designs",
-    "task": "Test five image models on the same wording and poster layout.",
-    "first": "n2",
-    "edit": "Replace MIDNIGHT BOWL with LATE NIGHT RAMEN. Keep the footer and the single red bowl.",
-    "check": "Read the headline letter by letter. Compare spacing and legibility at thumbnail size.",
-    "thumb": "examples/gallery/flux3-seedream-ideogram-arena/preview.webp"
-  },
-  "grok-heygen-minimax-video-arena": {
-    "em": "🎈",
-    "title": "Which balloon gets away?",
-    "task": "Send the same five-second challenge to three video models at 480p. Choose which balloon should fly away.",
-    "first": "n2",
-    "edit": "Keep red on the left and blue on the right. In Shared video brief, change only the last three sentences about the action so the blue balloon leaves and the red one stays.",
-    "check": "Check the colors, what stays tied and what leaves the frame.",
-    "thumb": "examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/minimax-poster.webp"
-  },
   "idea-to-3d-model": {
     "em": "🧊",
     "title": "Turn an idea into a 3D model",
@@ -188,15 +128,6 @@
     "check": "Check the feet before takeoff, at the top of the jump and after landing. Watch the gap for camera movement.",
     "thumb": "examples/gallery/blockout-to-shot/2026-12-26/jump-poster.webp"
   },
-  "orbit-the-character": {
-    "em": "🔄",
-    "title": "Orbit a character",
-    "task": "Create a character portrait and move the camera around it.",
-    "first": "n1",
-    "edit": "Give the fox a blue patch on its left ear. Keep both ears in view in the first still.",
-    "check": "Follow that detail as the camera moves. Watch for flipped sides or changing proportions.",
-    "thumb": "examples/gallery/orbit-the-character/preview.webp"
-  },
   "same-shot-three-looks": {
     "em": "🎨",
     "title": "Make a three-panel print",
@@ -209,30 +140,6 @@
     "edit": "In Paper scene, swap the lighthouse for a red windmill. In Watercolor edit or Woodcut edit, try another medium. Keep the line about the framing.",
     "check": "Compare the moon, the tower and the little boat across the print. Which details moved or disappeared?",
     "thumb": "examples/gallery/same-shot-three-looks/2026-12-26/thumb.webp"
-  },
-  "mix-the-references": {
-    "em": "🧩",
-    "title": "Combine four visual references",
-    "task": "Create a character, outfit, prop and setting separately, then combine them.",
-    "first": "p1",
-    "also": [
-      "mixp"
-    ],
-    "edit": "Give the fox blue eyes. In Mix instruction, give image 1 the same eyes and keep its nose black. Leave the other three references alone.",
-    "check": "Find each reference in the final picture. Look for details that migrated between them.",
-    "thumb": "examples/gallery/mix-the-references/preview.webp"
-  },
-  "color-to-manga": {
-    "em": "✒️",
-    "title": "Turn color art into a manga panel",
-    "task": "Draw a scene in color and convert it to black ink and halftone shading.",
-    "first": "p-art",
-    "also": [
-      "p-ink"
-    ],
-    "edit": "Give the fox a striped raincoat. In Manga conversion, ask for the stripes to stay visible in black and white.",
-    "check": "Compare the pose and outline. Zoom in on the ink and shading.",
-    "thumb": "examples/gallery/color-to-manga/preview.webp"
   },
   "day-to-night": {
     "em": "🌗",
@@ -287,43 +194,6 @@
     "check": "Read every name, greeting and year. Then compare the two cards. What changed that should have stayed the same?",
     "thumb": "examples/gallery/stitched-holiday-cards/preview.webp"
   },
-  "product-photo-to-hero-ad": {
-    "em": "🛍️",
-    "title": "Make a product video ad",
-    "task": "Stage a product, repaint a selected area and animate the final image.",
-    "first": "p-pack",
-    "also": [
-      "p-place",
-      "mask"
-    ],
-    "edit": "Change the dripper and saucer from sage green to cobalt blue. Update Placement too. Check that the white part of the mask still covers the area to repaint.",
-    "check": "Compare the pictures inside and outside the mask. Watch the dripper’s rim and the bottom of the glass carafe as the camera moves.",
-    "thumb": "examples/gallery/product-photo-to-hero-ad/preview.webp"
-  },
-  "three-references-one-clip": {
-    "em": "🧩",
-    "title": "Film three references together",
-    "task": "Make a character, prop and location, then use all three in one clip.",
-    "first": "p-hero",
-    "also": [
-      "p-shot"
-    ],
-    "edit": "Change the hedgehog’s scarf to red. In Shot, describe the same red scarf on the character from image 1.",
-    "check": "Track the prop and character through the whole clip. Check that the setting holds.",
-    "thumb": "examples/gallery/three-references-one-clip/preview.webp"
-  },
-  "seamless-loop": {
-    "em": "🔁",
-    "title": "Loop a still image",
-    "task": "Animate a scene with the same still at both ends of the clip.",
-    "first": "p-still",
-    "also": [
-      "p-move"
-    ],
-    "edit": "Give the windmill six sails. In Loop, ask all six to turn exactly once before the clip ends.",
-    "check": "Watch at least two repeats. Check for a pause or jump at the seam.",
-    "thumb": "examples/gallery/seamless-loop/preview.webp"
-  },
   "add-snow-to-a-clip": {
     "em": "❄️",
     "title": "Make it snow at the tram stop",
@@ -337,18 +207,6 @@
     "check": "Compare the dark wall, the red shelter and the lamp before and after the weather edit.",
     "thumb": "examples/gallery/add-snow-to-a-clip/2026-12-26/snow-poster.webp"
   },
-  "logo-pile": {
-    "em": "🧱",
-    "title": "Make a cutout of a logo pile",
-    "task": "Design a simple logo, turn it into a pile of objects and remove the background.",
-    "first": "p-logo",
-    "also": [
-      "p-pile"
-    ],
-    "edit": "Replace the white paper airplane and its speed lines with a white star. In Pile, ask for the same star on every badge.",
-    "check": "Place the cutout over dark and light backgrounds. Look for fringes and filled gaps.",
-    "thumb": "examples/gallery/logo-pile/preview.webp"
-  },
   "radio-play": {
     "em": "📻",
     "title": "Write a two-voice radio play",
@@ -360,55 +218,6 @@
     "edit": "Have Tilly and Rotor deliver a pie instead of a cake. In Cast, ask Rotor to sound excited and Tilly to speak slowly.",
     "check": "Listen without reading the script. Check that you can tell who is speaking.",
     "thumb": "examples/gallery/radio-play/preview.svg"
-  },
-  "swap-the-character": {
-    "em": "🦊",
-    "title": "Change the performer",
-    "task": "Create a dance clip and replace its performer while keeping the movement.",
-    "first": "p-scene",
-    "also": [
-      "p-move",
-      "p-char"
-    ],
-    "edit": "Give the dancer a purple coat. In Performance, ask for two turns. In New character, give the toy fox a purple scarf.",
-    "check": "Compare the clips at the same moments. Look for changes in timing, feet and hands.",
-    "thumb": "examples/gallery/swap-the-character/preview.webp"
-  },
-  "carve-a-pumpkin": {
-    "em": "🎃",
-    "title": "Animate a pumpkin carving",
-    "task": "Design a stencil and use two stills to animate the carving.",
-    "first": "p-design",
-    "also": [
-      "p-move"
-    ],
-    "edit": "Replace the owl with a bat in the stencil. In Carving, have the glowing lines trace a bat, the crescent and all three stars.",
-    "check": "Compare the final carving with the stencil. Watch for changes to the pumpkin itself.",
-    "thumb": "examples/gallery/carve-a-pumpkin/preview.webp"
-  },
-  "song-to-music-video": {
-    "em": "🎤",
-    "title": "Make a music video",
-    "task": "Write and sing a song, choose a performer and animate a short excerpt.",
-    "first": "idea",
-    "also": [
-      "performer"
-    ],
-    "edit": "Have the robot sing at sunset. In Performer & stage, change the light over the rooftop garden to match.",
-    "check": "Compare the sung words with the mouth movements. Check where the excerpt ends.",
-    "thumb": "examples/gallery/song-to-music-video/preview.webp"
-  },
-  "composer-watches-your-film": {
-    "em": "🎻",
-    "title": "Score a scene two ways",
-    "task": "Compare music written from sampled frames with music written from text alone.",
-    "first": "shot",
-    "also": [
-      "blind-text"
-    ],
-    "edit": "Describe a ten-second scene with a sudden event. In Music brief without pictures, describe the same event without saying when it happens.",
-    "check": "Listen to both scores over the clip. Note where either one follows the change of pace.",
-    "thumb": "examples/gallery/composer-watches-your-film/preview.webp"
   },
   "sketch-to-svg": {
     "em": "🐉",
@@ -453,39 +262,6 @@
     "edit": "Replace the snowy pines and frozen river with cacti and a turquoise creek at sunset. In Motion brief, keep the cacti and creek still.",
     "check": "Track the front wheel against the arches. Check that the train keeps its shape and the bridge stays still.",
     "thumb": "examples/gallery/photo-to-video/2026-12-26/train-poster.webp"
-  },
-  "sing": {
-    "em": "🎵",
-    "title": "Write and sing a trip-hop track",
-    "task": "Turn a song idea and musical references into lyrics and a recording.",
-    "first": "n1",
-    "also": [
-      "n5"
-    ],
-    "edit": "Give the song a new subject, such as missing the last train. In Preferred bands, change one reference or keep the three supplied.",
-    "check": "Listen with the lyrics open. Check repeated words, missing lines and the ending.",
-    "thumb": "examples/gallery/sing/preview.svg"
-  },
-  "talking-avatar": {
-    "em": "🗣️",
-    "title": "Give a presenter a script",
-    "task": "Create a presenter, synthesize a voice and animate the speech.",
-    "first": "n0",
-    "also": [
-      "n2"
-    ],
-    "edit": "Give the fictional guide a red shirt. In Spoken script, replace the greeting with two short sentences. Leave room for a pause.",
-    "check": "Listen for skipped words and compare lip movement with the start of each sentence.",
-    "thumb": "examples/gallery/talking-avatar/preview.webp"
-  },
-  "neon-shrine-duel": {
-    "em": "⚔️",
-    "title": "Animate a neon fantasy scene",
-    "task": "Turn a story idea into a stylized still and a short action sequence.",
-    "first": "n1",
-    "edit": "Give the dancer and courier different mask colors. Describe which one moves first and where the other one stands.",
-    "check": "Compare the still and clip. Track the characters’ colors and screen positions.",
-    "thumb": "examples/gallery/neon-shrine-duel/preview.webp"
   },
   "custom-endpoint": {
     "em": "🔌",

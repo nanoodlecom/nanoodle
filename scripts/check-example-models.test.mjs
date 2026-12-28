@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { auditPins, galleryRegressions, nodeKinds, parseExamples, pinnedModels } from './check-example-models.mjs';
+import { auditPins, galleryRegressions, hosted, nodeKinds, parseExamples, pinnedModels } from './check-example-models.mjs';
+import { archivedGallery, json } from './lib/workflow-catalog.mjs';
 
 const kinds = { text: {}, upload: {}, aupload: {}, llm: { kind: 'chat' },
   vision: { kind: 'chat', filter: 'vision' },
@@ -260,31 +261,54 @@ test('homepage pins use the same strict model, type and capability checks as gal
   assert.throws(() => starterModels({ nodes: [{ type: 'unknown' }] }, kinds), /unknown node type/);
 });
 
-function galleryPins() {
+function reviewedPins() {
   const src = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  return pinnedModels(parseExamples(src), nodeKinds(src));
+  return pinnedModels([...parseExamples(src), ...structuredClone(hosted)], nodeKinds(src));
 }
 
-test('reviewed pipelines retain source roles, sung lyrics and bounded video settings', () => {
-  const pins = galleryPins();
+test('reviewed gallery and MCP pipelines retain source roles, sung lyrics, voice and bounded video settings', () => {
+  const pins = reviewedPins();
   assert.deepEqual(galleryRegressions(pins), []);
   const edit = pins.find(p => p.slug === 'character-sprites' && p.type === 'edit');
   edit.id = 'meta/muse-image/text-to-image';
   const video = pins.find(p => p.slug === 'photo-to-video' && p.type === 'ivideo');
   video.fields.duration = '10';
-  const music = pins.find(p => p.slug === 'sing' && p.type === 'music');
+  const music = pins.find(p => p.slug === 'MCP sing.json' && p.type === 'music');
   music.fields.instrumental = true;
+  const voice = pins.find(p => p.slug === 'MCP talking-avatar.json' && p.type === 'tts');
+  voice.fields.voice = 'Lively_Girl';
   const issues = galleryRegressions(pins);
-  assert.equal(issues.length, 3);
+  assert.equal(issues.length, 4);
   assert.match(issues.find(p => p.slug === 'character-sprites').reason, /expected model/);
   assert.match(issues.find(p => p.slug === 'photo-to-video').reason, /expected duration 3/);
-  assert.match(issues.find(p => p.slug === 'sing').reason, /expected instrumental false/);
-  assert.ok(galleryRegressions(pins.filter(p => p.type !== 'lipsync')).some(p => /node missing/.test(p.reason)));
+  assert.match(issues.find(p => p.slug === music.slug).reason, /expected instrumental false/);
+  assert.match(issues.find(p => p.slug === voice.slug).reason, /expected voice Deep_Voice_Man/);
+  const missing = galleryRegressions(pins.filter(p => p.type !== 'lipsync'));
+  assert.ok(missing.some(p => p.slug === voice.slug && p.type === 'lipsync' && /node missing/.test(p.reason)));
 });
 
-test('all four contenders and both edits are checked independently, with no extra animation', () => {
-  const pins = galleryPins();
-  const arena = 'image-model-arena', looks = 'same-shot-three-looks';
+test('archived downloads retain their original settings independently of current catalogs', () => {
+  const saved = (slug, type) => {
+    const sample = archivedGallery.find(a => a.sample.slug === slug)?.sample;
+    assert.ok(sample, slug + ' archive missing');
+    const node = json('gallery/' + sample.workflow).nodes.find(n => n.type === type);
+    assert.ok(node, slug + ' missing ' + type);
+    return node.fields;
+  };
+  const song = saved('sing', 'music');
+  assert.equal(song.model, 'minimax/music-3');
+  assert.equal(song.instrumental, false);
+  const voice = saved('talking-avatar', 'tts');
+  assert.equal(voice.model, 'Minimax-Speech-2.8-HD');
+  assert.equal(voice.voice, 'Deep_Voice_Man');
+  const avatar = saved('talking-avatar', 'lipsync');
+  assert.equal(avatar.model, 'longcat-avatar-1.5');
+  assert.equal(avatar.resolution, '480p');
+});
+
+test('all four hosted poster models and both gallery edits are checked independently, with no extra animation', () => {
+  const pins = reviewedPins();
+  const arena = 'MCP image-model-arena.json', looks = 'same-shot-three-looks';
   const position = (slug, node) => pins.find(p => p.slug === slug && p.node === node);
   position(arena, 'n6').id = position(arena, 'n3').id;
   position(looks, 'n4').fields.size = '1:1';
@@ -293,7 +317,7 @@ test('all four contenders and both edits are checked independently, with no extr
   assert.equal(issues.length, 4);
   const reason = (slug, node) => issues.find(p => p.slug === slug && p.node === node).reason;
   assert.match(reason(arena, 'n5'), /node missing/);
-  assert.match(reason(arena, 'n6'), /expected model recraft\//);
+  assert.match(reason(arena, 'n6'), /expected model recraft-v4/);
   assert.match(reason(looks, 'n4'), /expected size 3:4/);
   assert.match(reason(looks, 'n5'), /unexpected model node/);
 });

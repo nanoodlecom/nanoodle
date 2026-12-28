@@ -4,6 +4,7 @@
 // https://docs.cloud.google.cn/gemini-enterprise-agent-platform/models/guides/gemini-4-carbon
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import vm from "node:vm";
 import { parseExamples } from "./check-example-models.mjs";
 for (const file of ["index.html","play.html"]) {
@@ -64,14 +65,18 @@ for (const file of ["index.html", "play.html"]) {
 }
 console.log("✓ Carbon UI uses provider default; other model reasoning controls retained");
 
-// Fresh Sing presets must not silently impose the old lyrics budget. Historical
-// sampled graphs remain unchanged, and saved user graphs are never migrated.
+// Sing is still editable from its archived guide. Opening it must not impose
+// the lyrics budget recorded in the original run.
 {
   const src=readFileSync(new URL("../index.html",import.meta.url),"utf8");
-  const sing=parseExamples(src).find(e=>e.slug==="sing");
-  assert.equal(sing.graph.nodes.find(n=>n.name==="Write lyrics").fields.maxTokens,undefined);
+  assert(!parseExamples(src).some(e=>e.slug==="sing"), "Sing must stay off the editor shelf");
+  const guide=readFileSync(new URL("../guide/examples/sing.html",import.meta.url),"utf8");
+  const link=guide.match(/<a class="primary" href="https:\/\/nanoodle\.com\/#g=([\w-]+)"/);
+  assert(link, "Sing needs an Open workflow link in the archived guide");
+  const preset=JSON.parse(gunzipSync(Buffer.from(link[1],"base64url")));
   const current=JSON.parse(readFileSync(new URL("../examples/gallery/sing/workflow.json",import.meta.url)));
   const sampled=JSON.parse(readFileSync(new URL("../examples/gallery/sing/graph.json",import.meta.url)));
+  assert.deepEqual(preset,current,"Sing must open the downloadable workflow");
   assert.equal(current.nodes.find(n=>n.name==="Write lyrics").fields.maxTokens,undefined);
   assert.equal(sampled.nodes.find(n=>n.name==="Write lyrics").fields.maxTokens,"1536");
 }

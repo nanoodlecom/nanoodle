@@ -6,6 +6,7 @@
  * black and white blocks, so the check reads back which picture of each clip shows when, and that neither lags. That part is
  * skipped when no browser is found. No key, no request leaves this computer.
  */
+import { terminalNodeCheck } from "./play-engine.mjs";
 import { readFileSync } from "node:fs";
 import * as tools from "../vendor/media-tools/media-tools.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
@@ -22,6 +23,11 @@ same(["top left", "top", "top right", "left", "middle", "right", "bottom left", 
   ["0,0,960,540", "480,0,960,540", "960,0,960,540", "0,270,960,540", "480,270,960,540", "960,270,960,540", "0,540,960,540", "480,540,960,540", "960,540,960,540"], "nine places");
 same([where({ scale: 50, x: 25 }), where({ scale: 50, x: "0", y: "50" }), where({ scale: 50, x: 300, y: -4 })], ["240,540,960,540", "0,270,960,540", "960,0,960,540"], "a number replaces that half of the place, and it stays in the frame");
 same([where({ scale: 50, place: "middle" }, wide, { width: 1080, height: 1920 }), where({ scale: 25 }, { width: 720, height: 1280 })], ["480,-313,960,1707", "540,1179,180,101"], "a tall one keeps its shape");
+const landscape = { width: 1280, height: 720 }, portrait = { width: 720, height: 1280 };
+const placePortrait = (fitInside, scale = 50) => where({ scale, fitInside }, landscape, portrait);
+same([undefined, false, "false", true, "true"].map((fit) => placePortrait(fit)), ["640,-418,640,1138", "640,-418,640,1138", "640,-418,640,1138", "875,0,405,720", "875,0,405,720"], "old cards keep the width, Fit inside keeps the whole portrait in view");
+same(placePortrait(true, 30), placePortrait(false, 30), "a picture which fits does not grow");
+same(where({ scale: 400, fitInside: true, x: 0, y: 25 }, portrait, landscape), "0,219,720,405", "a wide picture respects the other edge and exact position");
 
 // ---- what shows when ---------------------------------------------------------------------
 const moments = (ending) => [0, .99, 1, 2.5, 3, 4.25, 9].map((t) => { const m = tools.overlayMoment(t, { start: 1, ending, seconds: 2 }); return m == null ? null : +m.toFixed(3); });
@@ -36,7 +42,9 @@ same([webm("overlay-top-vp9.webm"), webm("overlay-top-vp8.webm"), webm("overlay-
 for (let cut = 40; cut < 1400; cut += 97) tools.readWebm(new Uint8Array(clip("overlay-top-vp8.webm")).slice(0, cut));   // a file that breaks off must not throw or hang
 
 // ---- known where a step has to be known ----------------------------------------------------
-ok(/agent\.hidden = .*\boverlayvideo\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
+const hidesNode = terminalNodeCheck(player);
+for (const transitions of [false, true])
+  ok(hidesNode({ type:"overlayvideo" }, transitions) === !transitions, "the terminal command respects overlayvideo support in the selected CLI");
 ok(read("guide/run-headless.html").includes("<strong>Overlay video</strong>") && /QR code, .*Overlay video/.test(read("guide/graph-format.html")), "and the guides say so");
 
 const files = {};
@@ -48,7 +56,7 @@ if (chrome) await withPage(() => {
 console.log(failed ? `✗ check-overlay-video: ${failed} failed` : `✓ check-overlay-video: ${passed} checks${chrome ? "" : " (no browser)"}`);
 process.exit(failed ? 1 : 0);
 
-async function browser({ run, open, until }) {
+async function browser({ run, open, until, web }) {
   const data = (name) => `data:video/${name.endsWith("webm") ? "webm" : "mp4"};base64,` + clip(name).toString("base64");
   // The lower clip has 36 pictures, 30 a second, and a tone from 0.5 to 0.7 s. The upper ones have a clear left half with green hiding in it and a half clear
   // stripe: 15 pictures, 25 a second, with a tone from 0.1 to 0.25 s, and 6 pictures, 10 a second, without sound.
@@ -91,7 +99,17 @@ async function browser({ run, open, until }) {
   const VP9 = { rate: 25, count: 15 }, VP8 = { rate: 10, count: 6 };
   const near = (a, b, d = 14) => a.every((v, i) => Math.abs(v - b[i]) <= d);
 
+  await open("/", "typeof loadNjsEngine === 'function' && !!graph.nodes.length");
+  await run(kit); await run(`Promise.all([loadNjsEngine(), loadMediaTools()]).then(([e, m]) => { window.NanoodleEngine = e; window.M = m; })`);
+  // A portrait with a red band that disappears entirely at half the width of the landscape.
+  const tall = await run(`(async () => {
+    const clip = await M.animateFrames({ width: 180, height: 320, fps: 10, seconds: .3 }, g => {
+      g.fillStyle = "#1464dc"; g.fillRect(0, 0, 180, 320); g.fillStyle = "#e42832"; g.fillRect(0, 0, 180, 96);
+    }, { mp4: NanoodleEngine.MP4CAT, recipe: "portrait", pictures: [] });
+    return urlToDataUrl(clip);
+  })()`);
   const CASES = { corner: [LOWER, vp9, { scale: 50 }], again: [LOWER, vp9, { scale: 50, place: "bottom right", start: ".3", ending: "loop", sound: "both" }], gone: [mp4(silent), vp8, { scale: 50, x: 100, y: 100, place: "top left", start: .2, ending: "leave", sound: "top" }],
+    crop: [mp4(silent), tall, { scale: 50 }], fit: [mp4(silent), tall, { scale: 50, fitInside: true }],
     upright: [mp4(turned), vp9, { scale: 100, place: "bottom" }], late: [LOWER, vp9, { start: 5 }] };
   const nodes = [], links = [];
   for (const [id, [a, b, fields]] of Object.entries(CASES)) {
@@ -119,14 +137,35 @@ async function browser({ run, open, until }) {
     const upright = await see("upright", { low: L, top: [90, 219, 90, 24], points: [[3, 170, 100], [3, 60, 290]] });
     ok(upright.size === "180x320" && upright.rows.every(([t, , top], i) => top === Math.min(14, Math.floor(((t + (upright.rows[i + 1]?.[0] ?? 1.2)) / 2) * 25))), `${name}: over a video filmed upright: ${upright.size} ${JSON.stringify(upright.rows)}`);
     ok(near(upright.colors[1], [40, 90, 160]), `${name}: which shows through the clear half: ${JSON.stringify(upright.colors)}`);
+    const points = [[0, 280, 24], [0, 184, 120]], crop = await see("crop", { low: L, points }), fit = await see("fit", { low: L, points });
+    ok(crop.colors.every(c => near(c, [20, 100, 220])) && near(fit.colors[0], [228, 40, 50]) && near(fit.colors[1], [40, 90, 160]), name + ": Fit inside restores the red band and exposes the background beside the narrower portrait");
     same(await run(`got.late.error`), "The video on top starts after the other one has ended. Set an earlier start.", name + ": a start past the end");
     same([await run(`got.wired.out.video === got.corner.out.video`), await run(`got.corner.out.video`)], [true, first[surface] ??= await run(`got.corner.out.video`)], name + ": a wired 50% is the typed one, and the file is the same every time");
   };
 
-  await open("/", "typeof loadNjsEngine === 'function' && !!graph.nodes.length");
-  await run(kit); await run(`Promise.all([loadNjsEngine(), loadMediaTools()]).then(([e, m]) => { window.NanoodleEngine = e; window.M = m; })`);
+  // The preview must be correct before any step runs. Change the actual checkbox in each form.
+  const demo = JSON.stringify({ v: 1, nodes: nodes.filter(n => n.id.startsWith("crop")), links: links.filter(l => l.to.node === "crop") });
+  const preview = async (name) => {
+    await until(`panel.querySelector("canvas") && panel.textContent.includes("Top 104 px")`, 10000);
+    ok(await run(`!toggleFit.checked && panel.offsetHeight > 0 && panel.textContent.includes("160 × 284 px")`), name + ": the old width shows its crop with no extra controls opened");
+    await run("toggleFit.click()");
+    await until(`panel.textContent.includes("Fully visible")`, 10000);
+    ok(await run(`panel.textContent.includes("101 × 180 px") && (() => {
+      const c = panel.querySelector("canvas"), p = c.getContext("2d").getImageData(c.width * .9, c.height * .15, 1, 1).data;
+      return p[0] > 180 && p[2] < 90;
+    })()`), name + ": the red band is in view before Run");
+  };
+  await run(`applyGraphData(${demo}); window.panel = byId("crop").el.querySelector("[data-overlay-preview]"); window.toggleFit = byId("crop").el.querySelector('[data-f="fitInside"]'); 0`);
+  await preview("editor");
+  ok(await run(`serializeGraph().nodes.find(n => n.id==="crop").fields.fitInside`), "Fit inside survives saving");
+  await run(`toggleFit.click(); { const place = byId("crop").el.querySelector('[data-f="place"]'); place.value = "middle"; place.dispatchEvent(new Event("change", {bubbles:true})); }`);
+  await until(`panel.textContent.includes("Top 52 px") && panel.textContent.includes("Bottom 52 px")`, 10000);
+  await run(`removeLink("crop2"); 0`); await until(`panel.hidden && !panel.querySelector("canvas")`, 10000);
+  const remote = "https://media.example/never-load-this-preview.mp4";
+  await run(`M.overlayPreview(panel, String)([${JSON.stringify(LOWER)}, "${remote}"], {})`);
   for (const engine of ["0", "1"]) {
     await run(`localStorage.setItem("njs_engine", "${engine}"); applyGraphData(${GRAPH}), 0`);
+    await until(`byId("wired").el.querySelector("[data-overlay-preview]").textContent.includes("160 × 90 px")`, 10000);
     for (let round = 1; round < 5; round++) {
       await run(`runGroup(${ids}).then(() => 0)`);
       await run(`window.got = Object.fromEntries(${ids}.map((id) => { const n = byId(id); return [id, { out: n.out, error: n.el.dataset.status === "done" ? "" : n.el.querySelector(".result")?.innerText.replace(/^⚠ /, "") }]; })), 0`);
@@ -171,6 +210,7 @@ async function browser({ run, open, until }) {
     same(await run(`(async () => { const was = VideoEncoder; delete window.VideoEncoder; try { return await ${over({})}; } catch (e) { return e.message; } finally { window.VideoEncoder = was; } })()`), "This browser can’t lay one video over another. Use a current version of Chrome, Edge or Safari.", "a browser without the encoder");
   }
   same(await run("asked"), [], "the editor sent nothing");
+  ok(!web.includes(remote), "no extra download for a public link");
 
   await open("/play.html", "!!window.NoodleApp?.mount");
   const packed = await run(`packMediaTools(${JSON.stringify(read("vendor/media-tools/media-tools.mjs"))})`).catch(() => null) ?? pack();
@@ -187,5 +227,9 @@ async function browser({ run, open, until }) {
     same(await run("asked"), [], name + " sent nothing");
     const offered = (fields, wired) => run(`NoodleApp.deriveSettings(NoodleApp.materialize(${JSON.stringify({ v: 1, nodes: [{ id: "n", type: "text", x: 0, y: 0, fields: { text: "10" } }, { id: "c", type: "overlayvideo", x: 0, y: 0, fields }], links: wired.map((port) => ({ id: port, from: { node: "n", port: "text" }, to: { node: "c", port } })) })})).map((s) => s.field).filter((f) => /^(place|x|y)$/.test(f)).join()`);
     same([await offered({}, []), await offered({ x: 5 }, []), await offered({ x: 5, y: 5 }, []), await offered({}, ["x"]), await offered({}, ["x", "y"]), await offered({ x: 5 }, ["y"])], ["place", "place,x", "x,y", "place", "", "x"], name + ": the form offers a place only while it does something");
+    await run(`window.NOODLE_GRAPH = ${demo}; document.body.insertAdjacentHTML("afterbegin", '<div id="app-inputs"></div>');
+      NoodleApp.mount();
+      window.panel = document.querySelector("[data-overlay-preview]"); window.toggleFit = panel.closest(".field").querySelector('input[type="checkbox"]'); 0`);
+    await preview(name);
   }
 }

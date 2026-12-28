@@ -188,7 +188,11 @@ await test("text typed before the page has loaded is kept", async () => {
   await m.shown(() => m.page.click("#undo")); await eventually(() => m.field("in_0").inputValue(), "typed early"); await m.close();
 });
 await test("an exported app takes no inputs from the page around it", async () => {
-  const m = await open([saved("app_out", plain)]), html = await m.peek("bundle(APP_STATE.files)"), page = await m.page.context().newPage(); await page.goto(origin + "/none"); await page.setContent("<iframe id=f></iframe>");
+  const m = await open([saved("app_out", plain)]), html = await m.peek("bundle(APP_STATE.files)"), page = await m.page.context().newPage();
+  // Give the embedding page a real origin. Chrome can reject navigation to an empty 404.
+  const host = origin + "/export-host";
+  await page.route(host, route => route.fulfill({ contentType:"text/html", body:"<!doctype html><iframe id=f></iframe>" }));
+  await page.goto(host);
   await page.evaluate(h => { document.querySelector("#f").srcdoc = h; }, html); const box = page.frameLocator("#f").locator("#in_0"); await box.waitFor();
   await page.evaluate(() => document.querySelector("#f").contentWindow.postMessage({ type:"__inputs__", set:[{ nodeId:"n1", field:"text", value:"not yours" }] }, "*")); await page.waitForTimeout(300); assert.equal(await box.inputValue(), "a red fox"); await m.close();
 });
@@ -396,8 +400,8 @@ await test("a shared app keeps its own inputs, and its code can put nothing else
 
 /* ---- a picture from the Texture maker, which a link carries as its recipe ---- */
 await test("a shared app draws its texture, waits for it when Run is pressed, and puts it in an export that works offline", async () => {
-  const graph = { v:1, nodes:[node("t", "upload", { image:"", texture:{ v:1, a:417, b:-1, mix:.5, seed:1, size:256 } }), node("r", "resize", { mode:"exact", width:"64", height:"64" })], links:[link("t", "image", "r", "image")] };
-  const csp = readFileSync(join(ROOT, "_headers"), "utf8").match(/\n\/play\n\s+Content-Security-Policy: (.+)/)[1], weights = "**/vendor/texture/texture-net.json";
+  const graph = { v:1, nodes:[node("t", "upload", { image:"", texture:{ v:3, a:535, b:-1, pattern:.5, surface:.5, wear:1, seed:1, size:256 } }), node("r", "resize", { mode:"exact", width:"64", height:"64" })], links:[link("t", "image", "r", "image")] };
+  const csp = readFileSync(join(ROOT, "_headers"), "utf8").match(/\n\/play\n\s+Content-Security-Policy: (.+)/)[1], weights = "**/vendor/texture/texture-net-2.json";
   let let_go; const held = new Promise(r => { let_go = r; }), cut = r => r.abort();
   const x = await open([], "/play#a=u" + Buffer.from(JSON.stringify({ v:1, graph, name:"Cloth" })).toString("base64url"), async page => {
     await page.route(u => u.pathname === "/play", async r => { const response = await r.fetch(); await r.fulfill({ response, headers:{ ...response.headers(), "content-security-policy":csp } }); });   // the live site's headers

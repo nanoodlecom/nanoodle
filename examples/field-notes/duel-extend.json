@@ -1,0 +1,83 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": -220,
+      "w": 880,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Extend a fight clip into Act 2\n\nFeed a 6-second duel clip to one Seedance 2.6 Flash video-extend node and get an unbroken 10.9-second Act 2 with native Foley sound. $1.05 in all.\n\nWatch across the 6-second join: the stone arches, costumes and camera momentum should carry straight through, and the staff vault should land in one move."
+      }
+    },
+    {
+      "id": "clip",
+      "type": "vupload",
+      "x": 40,
+      "y": 40,
+      "w": 360,
+      "name": "Source clip · 6 s courtyard duel",
+      "fields": {
+        "video": "examples/field-notes/media/65-duel.mp4"
+      }
+    },
+    {
+      "id": "next_prompt",
+      "type": "text",
+      "x": 40,
+      "y": 360,
+      "w": 420,
+      "name": "Act 2 choreography",
+      "fields": {
+        "text": "Seamless continuous continuation of this sunlit stone-arched courtyard duel, same handheld tracking camera, lighting, and stylized stop-motion 3D look. From its low crouched stance on the left, the nimble red-lacquered wooden warrior sprints forward across the dusty flagstones, jams the end of its bamboo staff into the stone, and pole-vaults high over the towering bronze clockwork monk's outstretched armored arm in a clean mid-air flip. The wooden warrior lands lightly behind the monk kicking up fallen autumn leaves, spinning around into a ready guard stance. The heavy bronze-and-stone clockwork monk plants its foot and pivots heavily around with a mechanical whirr, sweeping its massive armored arm through the air as both fighters lock into a tense standoff. The carved stone arches and afternoon sunlight stay solid and consistent. Synchronized natural sound: fast footsteps on stone, sharp bamboo pole-vault flex and tap, whoosh of air, crisp landing on leaves, heavy brass gear-grinding pivot, no music, no speech."
+      }
+    },
+    {
+      "id": "extended",
+      "type": "vedit",
+      "x": 520,
+      "y": 120,
+      "w": 420,
+      "name": "Seedance 2.6 Flash · video-extend (+5 s)",
+      "fields": {
+        "model": "bytedance/seedance-2.6-flash",
+        "duration": "5",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "prompt": "",
+        "modelOpts": {
+          "mode": "video-extend",
+          "task": "extend",
+          "generate_audio": true
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "clip",
+        "port": "video"
+      },
+      "to": {
+        "node": "extended",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "next_prompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "extended",
+        "port": "prompt"
+      }
+    }
+  ]
+}

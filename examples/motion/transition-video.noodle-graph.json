@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "nodes": [
+    {"id":"intro","type":"transitionimage","x":40,"y":40,"w":350,"fields":{"effect":"particlemorph","duration":"3","playback":"once","word":"BLOOM","hold":"20"}},
+    {"id":"scene","type":"transitionimage","x":466,"y":176,"w":350,"fields":{"effect":"inktransition","duration":"3","playback":"once","direction":"center","hold":"20"}},
+    {"id":"film","type":"transitionvideo","x":905,"y":40,"w":350,"fields":{"effect":"crossfade","duration":"1"}},
+    {"id":"help","type":"comment","name":"Start here","x":905,"y":643,"w":350,"fields":{"text":"Press Run to make a five-second video on this device.\n\nThe butterfly forms a word. A crossfade brings in a landscape, then ink reveals the sky.\n\nChange Crossfade to a wipe, or replace the two incoming wires with Video inputs to join your own clips."}}
+  ],
+  "links": [
+    {"id":"first","from":{"node":"intro","port":"video"},"to":{"node":"film","port":"video"}},
+    {"id":"second","from":{"node":"scene","port":"video"},"to":{"node":"film","port":"video2"}}
+  ]
+}

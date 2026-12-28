@@ -1,5 +1,95 @@
 [
   {
+    "date": "2026-12-28",
+    "text": "🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+    "media": {
+      "src": "updates-media/duel-extend.mp4",
+      "poster": "updates-media/duel-extend.webp",
+      "w": 720,
+      "h": 410,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/duel-extend.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-28",
+    "kind": "feature",
+    "text": "Switch image effects or blend two clips without rewiring. In Transition image, choose Particle morph or Ink transition under Effect. In Transition video, pick Crossfade or a wipe and set the overlap in seconds. Press Open workflow, then Run to try the five-second example.",
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAAA5WTQW_bMAyF_wrBsxYkTZthvq29buiwDbusOygyHXOWSUNS4hqB__sgJ2sSrNvak2GBfO_TE7nHHRYLg6IlRSy-75FLLJAlBUWDaegIC0zBSuTEKtzaDaHBRyyu5waHw6fHYnkzN1gx-TJisUeqKnIJC-xsSOw8tRq6Gg2W22CzEBa4RIOdt8PaugYLVHFZudeQCW4_3N9_RIO1-vx7NcdxNEe66Ejof3Sr1YS3eLv6Jx9Lc-p_CV_JgdyxwpEkCn-hrNi3z0HuuCQ9QL6b37wkQxc0xsqWdMm3ODOryXcnM6dtS5LQoNg2H3xJNiSoKdCl8ep6-Zxzosfs-ylQjPB5K5AUWtsQWKh4R28iOZUSppuACqSaI5S0Y0ezB3mQrzXBepsShcoPUGloI1jILzuD9_B0HVgHlk0EFrDgrZTR2Y4MpJoEWBoItCPrYz6A2AyT9l1tZUNw9ySSNGtzbtQAgTpvHU0tqVdgcdqybKDnQBF6TjV8m7hZum2Kuf2nssCg2wDaCzjPXZzhOP4w6Fmas7WoOMScahW0zTnlrTnblk5Dju3wwKPBpGdFx3G4rDmN9JTon9K_R_210leZf_wFHTr8p94DAAA",
+    "media": {
+      "src": "updates-media/transition-controls.mp4",
+      "poster": "updates-media/transition-controls.webp",
+      "w": 458,
+      "h": 698
+    },
+    "i18n": {
+      "es": "Cambia de efecto o une dos vídeos sin tocar las conexiones. En Transición de imágenes, elige Metamorfosis de partículas o Transición de tinta en Efecto. En Transición de vídeos, elige Fundido cruzado o un barrido y ajusta el solapamiento en segundos. Pulsa Abrir flujo y luego Ejecutar para ver el ejemplo de cinco segundos.",
+      "fr": "Changez d’effet ou enchaînez deux vidéos sans refaire les connexions. Dans Transition d’images, choisissez Morphing de particules ou Transition à l’encre sous Effet. Dans Transition vidéo, choisissez un fondu enchaîné ou un balayage et réglez le chevauchement en secondes. Cliquez sur Ouvrir le workflow puis sur Exécuter pour voir l’exemple de cinq secondes.",
+      "de": "Wechsle Effekte oder verbinde zwei Clips, ohne die Kabel neu zu ziehen. Wähle unter Bildübergang als Effekt Partikelverwandlung oder Tintenübergang. Wähle unter Videoübergang eine Überblendung oder einen Wischeffekt und stelle die Überlappung in Sekunden ein. Klicke auf Workflow öffnen und dann auf Ausführen, um das Beispiel zu sehen.",
+      "pt": "Troque de efeito ou una dois clipes sem refazer as conexões. Em Transição de imagens, escolha Transformação de partículas ou Transição de tinta em Efeito. Em Transição de vídeos, escolha Fusão cruzada ou uma varredura e ajuste a sobreposição em segundos. Clique em Abrir fluxo e em Executar para ver o exemplo de cinco segundos.",
+      "ja": "接続を変えずに画像の効果を切り替えたり、2本の動画をつないだりできます。「画像の切り替え」の「エフェクト」で「パーティクル変形」か「インク切り替え」を選びます。「動画の切り替え」ではクロスフェードかワイプを選び、重なりを秒数で指定します。「ワークフローを開く」から「実行」を押すと、5秒の作例を試せます。"
+    }
+  },
+  {
+    "date": "2026-12-28",
+    "kind": "feature",
+    "text": "Two new video steps turn one picture into another. Press Open workflow, then Run: a butterfly scatters into sparks that spell a name, and ink turns one landscape into the next. Type your own name in Lettering, or add two of your pictures. Find Particle morph and Ink transition under Video.",
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA6VUwW7bMAz9FYG7CkXSpmmr2y4DBvRQrLutPSg2XQuRSYOSmwZF_n2g49Q22g4odrIlUY-P75F6hWdwSwvEJSZwf14hlOCAOCNYyPsWwUHBTYOUwQL5Rjfus5dsahQNegG3urSwP3524C5WCwtVwFgmcK-Q8SWDgzsvORQRTcPS1sZTaX7S1mTxlEIOTA_0QHeCKZlfHZ2Z72bT5YxSxb1JhdffZAJlNqn1sk0m1z6b1GKM5rYjb3vIoJCdUDJFjSJ7s4mcEjfDVWLJNQqZGJ7qnM405-8ayWilZs-dGN6R0TJNIHOLmjbQkzUsxpelyTs2bShyJ5gMV-OVDUbencHhYAcJGy_bUcJ4QjoJNlfs-vwDxbQqsFAx6SoVElr1oAoUUg0Oci3oS7BQcGQBB9-qqsD1CixsfLHVZA56fVsv6t-EnHowsmsHb07bg81zy47MbxZz5uvLKfOyE69egoNrsOBTi4WSX67dDVhoo98rNRWEuQULg7Maf6FLRKW3BAsNlzhhWnPsTxaTKpK24VhF10bu9Rjo_wiS8smtue5X14sj_YsZfW6VvI_gsnQ4JkIqP09zjwVT-XGe5fLqS4kCTXom0HacjjHffGrmrrzV9Z-2lJh9iODgajW6sjrXkyBYDFiiQ9R3ZO5fiWeU0ak1HA6PFmKg7eRhOc5B0kvCjXKjwefjuLQsihUa_4RwsJB5GjP0wjTofNIPPeQ75FOX_BP6KPw85A0383vUY0t8EVPJPh7-AuET9KF0BQAA",
+    "media": {
+      "src": "updates-media/picture-transitions.mp4",
+      "poster": "updates-media/picture-transitions.webp",
+      "w": 640,
+      "h": 360
+    },
+    "i18n": {
+      "es": "Dos nuevos pasos de vídeo convierten una imagen en otra. Pulsa Abrir flujo y luego Ejecutar: una mariposa se deshace en chispas que escriben un nombre y la tinta transforma un paisaje en otro. Escribe tu nombre en Letras o añade dos imágenes tuyas. Busca Metamorfosis de partículas y Transición de tinta en Vídeo.",
+      "fr": "Deux nouvelles étapes vidéo transforment une image en une autre. Cliquez sur Ouvrir le workflow, puis sur Exécuter : un papillon se disperse en étincelles qui écrivent un prénom, et l’encre fait passer d’un paysage à l’autre. Écrivez votre prénom dans Lettrage ou ajoutez deux de vos images. Retrouvez Morphing de particules et Transition à l’encre dans Vidéo.",
+      "de": "Zwei neue Video-Schritte verwandeln ein Bild in ein anderes. Klicke auf „Workflow öffnen“ und dann auf „Ausführen“: Ein Schmetterling zerfällt in Funken, die einen Namen schreiben, und Tinte verwandelt eine Landschaft in die nächste. Schreib deinen Namen in „Schriftzug“ oder nimm zwei eigene Bilder. Du findest „Partikelverwandlung“ und „Tintenübergang“ unter „Video“.",
+      "pt": "Dois novos passos de vídeo transformam uma imagem em outra. Clique em Abrir fluxo e depois em Executar: uma borboleta se desfaz em faíscas que escrevem um nome, e a tinta transforma uma paisagem em outra. Escreva seu nome em Letreiro ou adicione duas imagens suas. Encontre Transformação de partículas e Transição de tinta em Vídeo.",
+      "ja": "1枚の画像を別の画像へ変える動画ステップが2つ加わりました。「ワークフローを開く」を押してから「実行」を押すと、蝶が火花になって名前を描き、インクが風景を次の風景へ変えます。「文字アート」に自分の名前を入力するか、手持ちの画像を2枚追加してみてください。「パーティクル変形」と「インク切り替え」は「動画」にあります。"
+    }
+  },
+  {
+    "date": "2026-12-27",
+    "text": "🎬 A porcelain koi leaps from a teacup into a fishbowl — Nano Maxi locked the scene in one $0.01 Muse Image 2 macro still (a celadon teacup on the left, a glass bowl over dark river pebbles on the right, golden caustics across walnut), then let one Kling 4.5 Preview node film it in 1080p: the koi flicks its tail, knocks water over the rim, arcs through the light trailing droplets and lands headfirst in a tall crown splash, with native stereo splash sound from the node itself. Four nodes in all — two prompts, one image, one video — $1.24 in all ($0.01 + $1.23 at $0.246 a second), or $0.34 if you draft it at 480p first. One honest note: the hosted paid run_noodle does not have Kling 4.5 Preview switched on yet, so for now this graph runs in the web editor or with nanoodle-js. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+    "media": {
+      "src": "updates-media/porcelain-koi.mp4",
+      "poster": "updates-media/porcelain-koi.webp",
+      "w": 720,
+      "h": 412,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/porcelain-koi.en.vtt",
+        "es": "updates-media/porcelain-koi.es.vtt",
+        "fr": "updates-media/porcelain-koi.fr.vtt",
+        "de": "updates-media/porcelain-koi.de.vtt",
+        "pt": "updates-media/porcelain-koi.pt.vtt",
+        "ja": "updates-media/porcelain-koi.ja.vtt"
+      }
+    },
+    "i18n": {
+      "es": "🎬 Un koi de porcelana salta de una taza de té a una pecera — Nano Maxi fijó la escena en una única imagen macro de Muse Image 2 de $0.01 (una taza de té de celadón a la izquierda, un cuenco de cristal sobre guijarros oscuros de río a la derecha y reflejos dorados sobre nogal), y después dejó que un nodo de Kling 4.5 Preview la filmara en 1080p: el koi agita la cola, derrama agua por el borde, traza un arco a través de la luz dejando gotas a su paso y cae de cabeza en una gran salpicadura en forma de corona, con sonido estéreo de la salpicadura generado directamente por el nodo. Cuatro nodos en total — dos prompts, una imagen y un vídeo — $1.24 en total ($0.01 + $1.23 a $0.246 por segundo), o $0.34 si primero haces un borrador en 480p. Una nota sincera: el run_noodle de pago alojado aún no tiene activado Kling 4.5 Preview, así que por ahora este grafo se ejecuta en el editor web o con nanoodle-js. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+      "fr": "🎬 Une carpe koï en porcelaine bondit d’une tasse à thé dans un bocal à poissons — Nano Maxi a fixé la scène dans une seule image macro Muse Image 2 à $0.01 (une tasse en céladon à gauche, un bocal en verre sur des galets de rivière sombres à droite, des caustiques dorées sur le noyer), puis a laissé un seul nœud Kling 4.5 Preview la filmer en 1080p : la carpe donne un coup de queue, fait déborder l’eau, décrit un arc dans la lumière en laissant une traînée de gouttelettes et atterrit tête la première dans une haute gerbe d’eau en forme de couronne, avec un son d’éclaboussure stéréo natif produit par le nœud lui-même. Quatre nœuds en tout — deux prompts, une image, une vidéo — pour un total de $1.24 ($0.01 + $1.23 à $0.246 la seconde), ou $0.34 si vous faites d’abord un brouillon en 480p. Une précision en toute transparence : Kling 4.5 Preview n’est pas encore activé sur le service payant hébergé run_noodle ; pour l’instant, ce graphe s’exécute donc dans l’éditeur web ou avec nanoodle-js. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+      "de": "🎬 Ein Koi aus Porzellan springt aus einer Teetasse in ein Fischglas — Nano Maxi legte die Szene mit einem einzigen Makro-Standbild von Muse Image 2 für $0.01 fest (links eine Seladon-Teetasse, rechts eine Glasschale über dunklen Flusskieseln, goldene Lichtkaustiken auf Walnussholz) und ließ sie dann von einem einzigen Kling 4.5 Preview-Knoten in 1080p filmen: Der Koi schlägt mit der Schwanzflosse, schwappt Wasser über den Rand, fliegt in einem Bogen durchs Licht, zieht Tropfen hinter sich her und landet kopfüber in einer hohen Wasserkrone — mit nativem Stereo-Platschgeräusch direkt aus dem Knoten. Insgesamt vier Knoten — zwei Prompts, ein Bild, ein Video — für insgesamt $1.24 ($0.01 + $1.23 bei $0.246 pro Sekunde), oder $0.34, wenn du zuerst einen Entwurf in 480p erstellst. Ein ehrlicher Hinweis: Im gehosteten, kostenpflichtigen run_noodle ist Kling 4.5 Preview noch nicht aktiviert, daher läuft dieser Graph vorerst im Web-Editor oder mit nanoodle-js. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+      "pt": "🎬 Uma carpa koi de porcelana salta de uma xícara de chá para um aquário — Nano Maxi definiu a cena em uma única imagem macro estática do Muse Image 2 por $0.01 (uma xícara de chá de celadon à esquerda, um aquário de vidro sobre seixos escuros de rio à direita, cáusticas douradas sobre madeira de nogueira), depois deixou um único nó Kling 4.5 Preview filmá-la em 1080p: a carpa bate a cauda, derrama água pela borda, descreve um arco pela luz deixando um rastro de gotículas e mergulha de cabeça, erguendo uma alta coroa de água, com som estéreo nativo do mergulho gerado pelo próprio nó. Quatro nós ao todo — dois prompts, uma imagem, um vídeo — por $1.24 no total ($0.01 + $1.23 a $0.246 por segundo), ou $0.34 se você fizer primeiro um rascunho em 480p. Uma observação sincera: o run_noodle pago e hospedado ainda não tem o Kling 4.5 Preview ativado, então, por enquanto, esse fluxo roda no editor web ou com nanoodle-js. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",
+      "ja": "🎬 磁器の鯉がティーカップから金魚鉢へ跳び移る — Nano Maxiは、$0.01のMuse Image 2のマクロ静止画1枚でシーンを固め（左に青磁のティーカップ、右に暗い川石を敷いたガラスの鉢、クルミ材の上に広がる金色の集光模様）、Kling 4.5 Previewノード1つで1080pの動画にしました。鯉が尾を振って縁から水をこぼし、しずくを引きながら光の中を弧を描いて跳び、頭から着水して高い王冠状の水しぶきを上げます。ステレオの水しぶき音もノード自体が生成します。ノードは全部で4つ — プロンプト2つ、画像1つ、動画1つ — 合計$1.24（$0.01 + 1秒あたり$0.246で$1.23）、まず480pで試作するなら$0.34です。正直に1つ補足すると、ホスト型の有料run_noodleではまだKling 4.5 Previewが有効になっていないため、現時点ではこのグラフはWebエディターかnanoodle-jsで動かせます。SubnanoでのNano Maxiの投稿: https://subnano.me/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview"
+    }
+  },
+  {
+    "date": "2026-12-27",
+    "kind": "feature",
+    "text": "The Texture maker draws straighter tiles and more lifelike brick, stone and wood. Press Texture on an Image input to choose from 24 new materials, or press Surprise me to explore about 1,000 more. Textures you saved before stay exactly as they were.",
+    "i18n": {
+      "es": "El Creador de texturas dibuja baldosas más rectas y ladrillo, piedra y madera más realistas. Pulsa Textura en una Entrada de imagen para elegir entre 24 materiales nuevos, o pulsa Sorpréndeme para explorar unos 1000 más. Las texturas que ya guardaste no cambian.",
+      "fr": "Le Créateur de textures dessine des carrelages plus droits et des briques, pierres et bois plus réalistes. Appuyez sur Texture dans une Entrée image pour choisir parmi 24 nouveaux matériaux, ou sur Surprenez-moi pour en explorer environ 1 000 autres. Vos textures déjà enregistrées ne changent pas.",
+      "de": "Die Textur-Werkstatt zeichnet geradere Fliesen und echter wirkende Ziegel, Steine und Hölzer. Tippe in einer Bildeingabe auf Textur, um eines von 24 neuen Materialien zu wählen, oder auf Überrasch mich, um rund 1.000 weitere zu entdecken. Deine gespeicherten Texturen bleiben genau, wie sie waren.",
+      "pt": "O Criador de texturas desenha azulejos mais retos e tijolo, pedra e madeira mais realistas. Toque em Textura em uma Entrada de imagem para escolher entre 24 materiais novos, ou em Me surpreenda para explorar cerca de 1.000 outros. As texturas que você já salvou continuam iguais.",
+      "ja": "「テクスチャ作成」のタイルがよりまっすぐに、れんが・石・木がより本物らしくなりました。画像入力で「テクスチャ」を押すと24種類の新しい素材から選べます。「おまかせ」を押すと、さらに約1,000種類を試せます。保存済みのテクスチャはそのまま変わりません。"
+    }
+  },
+  {
     "date": "2026-12-26",
     "text": "Which balloon gets away? Compare three videos, make it snow at a tram stop or play peekaboo with a fox. Five new gallery runs include the first attempts and fresh tests. You can also try eleven saved puzzles and tools without a key.",
     "examples": [
@@ -42,8 +132,20 @@
       "h": 600,
       "audio": true,
       "captions": {
-        "en": "updates-media/model-casting.en.vtt"
+        "en": "updates-media/model-casting.en.vtt",
+        "es": "updates-media/model-casting.es.vtt",
+        "fr": "updates-media/model-casting.fr.vtt",
+        "de": "updates-media/model-casting.de.vtt",
+        "pt": "updates-media/model-casting.pt.vtt",
+        "ja": "updates-media/model-casting.ja.vtt"
       }
+    },
+    "i18n": {
+      "es": "🎬 Deja que el grafo elija el reparto de la película — Nano Maxi usó la misma descripción compartida para un pez de farolillo de papel en las tres tomas y dejó que un nodo Decidir eligiera qué modelo de vídeo filmaría cada una. GLM 5.3 Flash planifica la secuencia y escribe un prompt por toma; Cloudflare Clef elige P-Video 2 Pro para la huida del puesto (87%), Kandinsky 6 Lite para el zigzag entre los farolillos (61%) y MiniMax H3 Max Turbo para el ascenso sobre los tejados (94%) — tres tomas, tres modelos distintos, $0.43 en total con una banda sonora de Mureka. El pez empieza siendo de papel, le salen ojos y escamas en la toma intermedia y vuelve a convertirse en papel sobre los tejados. Un contratiempo, para ser sinceros: el clip intermedio llegó con 864 píxeles de ancho frente a los 832 de los otros dos, y el primer intento de unirlos se quedó completamente bloqueado — el montaje publicado se reconstruyó en FFmpeg, y ahora los ejecutores de JavaScript y Python unen sin problemas las tomas guardadas, los 369 fotogramas. La publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "fr": "🎬 Laissez le graphe distribuer les rôles du film — Nano Maxi a donné à un même poisson-lanterne en papier la même description commune dans les trois plans et a laissé un nœud Decide choisir quel modèle vidéo a généré chacun. GLM 5.3 Flash planifie la séquence et rédige un prompt par plan ; Cloudflare Clef choisit P-Video 2 Pro pour l’échappée de l’étal (87 %), Kandinsky 6 Lite pour le passage entre les lanternes (61 %) et MiniMax H3 Max Turbo pour l’ascension au-dessus des toits (94 %) — trois plans, trois modèles différents, 0,43 $ au total avec un score Mureka. Le poisson commence en papier, développe des yeux et des écailles dans le plan du milieu, puis redevient du papier au-dessus des toits. Une petite réserve honnête : le clip du milieu est revenu avec une largeur de 864 pixels, contre 832 pour ses voisins, et le premier assemblage s’est complètement figé — le montage publié a été reconstruit dans FFmpeg, et les exécuteurs JavaScript et Python assemblent désormais proprement les plans enregistrés, soit les 369 images. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "de": "🎬 Lass den Graphen die Filmbesetzung übernehmen — Nano Maxi gab einem Papierlaternenfisch in allen drei Einstellungen dieselbe gemeinsame Beschreibung und ließ einen Decide-Knoten wählen, welches Videomodell die jeweilige Einstellung filmte. GLM 5.3 Flash plant die Sequenz und schreibt einen Prompt pro Einstellung; Cloudflare Clef wählt P-Video 2 Pro für die Flucht vom Marktstand (87%), Kandinsky 6 Lite für das Schlängeln zwischen den Laternen (61%) und MiniMax H3 Max Turbo für den Aufstieg über die Dächer (94%) — drei Einstellungen, drei verschiedene Modelle, insgesamt $0.43 samt Filmmusik von Mureka. Der Fisch beginnt als Papier, bekommt in der mittleren Einstellung Augen und Schuppen und verwandelt sich über den Dächern wieder in Papier. Ein kleiner Haken, ganz ehrlich: Der mittlere Clip kam mit 864 Pixeln Breite zurück, die benachbarten mit 832, und die erste Verbindungsstelle fror komplett ein — die veröffentlichte Schnittfassung wurde in FFmpeg neu zusammengesetzt, und die JavaScript- und Python-Runner verbinden die gespeicherten Einstellungen jetzt sauber, alle 369 Frames. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "pt": "🎬 Deixe o grafo escolher quem vai filmar — Nano Maxi usou a mesma descrição compartilhada para um peixe-lanterna de papel nas três tomadas e deixou um nó de decisão escolher qual modelo de vídeo filmaria cada uma. GLM 5.3 Flash planeja a sequência e escreve um prompt por tomada; Cloudflare Clef escolhe P-Video 2 Pro para a fuga da barraca (87%), Kandinsky 6 Lite para o zigue-zague entre as lanternas (61%) e MiniMax H3 Max Turbo para a subida acima dos telhados (94%) — três tomadas, três modelos diferentes, $0.43 no total, com uma trilha sonora do Mureka. O peixe começa como papel, ganha olhos e escamas na tomada do meio e volta a ser papel acima dos telhados. Um contratempo, sem esconder nada: o clipe do meio veio com 864 pixels de largura, contra 832 dos clipes vizinhos, e a primeira junção travou completamente — a montagem publicada foi refeita no FFmpeg, e os executores de JavaScript e Python agora juntam as tomadas salvas sem problemas, com todos os 369 quadros. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+      "ja": "🎬 グラフに映画の配役を任せよう — Nano Maxiは、紙提灯の魚1匹に3つのショットすべてで共通の説明を使い、各ショットをどの動画モデルで撮るかを決定ノードに任せました。GLM 5.3 Flashがシーケンスを構成し、ショットごとにプロンプトを作成。Cloudflare Clefは、屋台からの脱出にP-Video 2 Pro（87%）、提灯の間を縫って進む場面にKandinsky 6 Lite（61%）、屋根の上へ舞い上がる場面にMiniMax H3 Max Turbo（94%）を選びました — 3つのショットに3つの異なるモデルを使い、Murekaの音楽も含めて合計$0.43。魚は最初は紙でできていて、中盤のショットで目と鱗が現れ、屋根の上で再び紙に戻ります。正直に言うと、ひとつ問題もありました。中盤のクリップだけ幅864ピクセルで、前後の832ピクセルと合わず、最初の結合では完全にフリーズ — 公開版はFFmpegで組み直しました。JavaScriptとPythonのランナーでは、保存済みのショットを全369フレーム、きれいに結合できるようになっています。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish"
     }
   },
   {

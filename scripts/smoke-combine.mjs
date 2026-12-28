@@ -112,7 +112,7 @@ export async function verifyCombine(browser, { origin, root }) {
     }
     await page.evaluate(() => runGroup(["cut","sound"]));
     await checkRecording(page.locator('[data-id="cut"] video'), "editor");
-    await checkTrim(page.locator('[data-id="sound"] audio'), "editor");
+    await checkTrim(page.locator('[data-id="sound"] .result audio'), "editor");
     // Exercise the recorder path on browsers without native Opus encoding.
     // The offline export gets a fresh context with all codecs available.
     await page.addInitScript(() => { Object.defineProperty(window,"AudioEncoder",{value:undefined}); });

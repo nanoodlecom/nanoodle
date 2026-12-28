@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseExamples } from "./check-example-models.mjs";
 import { previousGallery } from "./lib/earlier-guides.mjs";
-import { json, samples } from "./lib/workflow-catalog.mjs";
+import { archiveBySlug, json, samples } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const examples = parseExamples(readFileSync(join(ROOT, "index.html"), "utf8"));
@@ -57,13 +57,14 @@ function byType(ex, type) {
 
 // Previous downloads are pinned by file path and digest in earlier-guides.
 // Compare the editor with the actual download before checking the recipe.
-function versions(slug) {
-  const sample = samples.find(s => s.slug === slug);
+function versions(slug, unlisted = false) {
+  const sample = unlisted ? archiveBySlug.get(slug).sample : samples.find(s => s.slug === slug);
   const old = previousGallery.get(slug);
   assert.equal(old.file, "gallery/" + slug + "/workflow.json");
   assert.equal(sample.workflow, slug + "/2026-12-26/workflow.json");
   const graph = json("gallery/" + sample.workflow);
-  assert.deepEqual(structuredClone(example(slug).graph), graph, slug + " editor and download disagree");
+  if (unlisted) assert(!examples.some(e => e.slug === slug), slug + " still on the shelf");
+  else assert.deepEqual(structuredClone(example(slug).graph), graph, slug + " editor and download disagree");
   return [old.graph, graph];
 }
 
@@ -135,7 +136,31 @@ const shortClip = { duration: "3", resolution: "480p" };
 }
 
 {
-  const [archived, current] = versions("grok-heygen-minimax-video-arena");
+  const slug = "image-model-arena";
+  const [posters, ducks] = versions(slug, true);
+  const original = json("gallery/" + slug + "/graph.json");
+  const workshop = model => ({
+    n3: ["image", "meta/muse-image/text-to-image", { size: "1:1" }],
+    n4: ["image", model, { size: "1k" }],
+    n5: ["image", "xai/grok-imagine-image/v2.0/text-to-image", { size: "1:1" }],
+    n6: ["image", "recraft-v4", { size: "1024x1024" }],
+  });
+  checkCalls(original, workshop("wavespeed-ai/krea-v2/turbo"));
+  checkCalls(posters, workshop("openai/gpt-image-2.5/flare/text-to-image"));
+  checkCalls(ducks, {
+    n3: ["image", muse, { size: "1:1" }],
+    n4: ["image", "blackforestlabs/flux-3.1/image", { size: "1k", aspect: "1:1" }],
+    n5: ["image", "kwaivgi/kling-image-o3", { size: "1k" }],
+    n6: ["image", "recraft/v4.1/flash/v2/text-to-image", { size: "1024x1024" }],
+  });
+  for (const graph of [original, posters, ducks]) {
+    checkWires(graph, ["n2.text -> n3.prompt", "n2.text -> n4.prompt", "n2.text -> n5.prompt", "n2.text -> n6.prompt"]);
+  }
+  ok("Krea capture, Flare download and duck comparison keep their four image calls and shared brief");
+}
+
+{
+  const [archived, current] = versions("grok-heygen-minimax-video-arena", true);
   const demo = { duration: "5", aspect: "16:9", resolution: "480p" };
   for (const graph of [archived, current]) {
     checkCalls(graph, {

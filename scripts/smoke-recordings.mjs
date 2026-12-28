@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkPlayback } from './lib/recording-check.mjs';
-import { archivedGallery, samples } from './lib/workflow-catalog.mjs';
+import { archivedGallery, reruns, samples } from './lib/workflow-catalog.mjs';
 import { recordings, localPreviews, readCues } from './lib/recording-notes.mjs';
 import { site, serveExamples } from './lib/static-example-page.mjs';
 
@@ -97,6 +97,9 @@ async function checkPages(width, paths, scripts) {
       if (slow && path === gallery) await openSlowGallery(page, release);
       else await page.goto(site + path, {waitUntil: 'load'});
       await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+      if (path === gallery) {
+        assert.equal(await page.locator('.playable iframe').count(), 0, 'Opening recording notes started a game');
+      }
       const clips = page.locator('figure video, figure audio');
       const count = await clips.count();
       assert.equal(await page.locator('.recording button').count(), scripts ? count : 0, path);
@@ -242,10 +245,12 @@ try {
   for (const width of [390, 1440]) await checkEdits(width, true);
   const originals = await checkPages(390, [gallery], false);
   assert(originals.length > 0);
-  // Unlisted films still have a player and notes on their original guide.
+  // Unlisted recordings and variations keep the player and notes on the original guide.
   const unlisted = archivedGallery.map(({sample}) => '/guide/examples/' + sample.slug);
   const archived = await checkPages(390, unlisted, false);
-  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) => sample.outputs)
+  assert.deepEqual(archived, archivedGallery.flatMap(({sample}) =>
+    [sample, ...(sample.alternates || []), ...(reruns[sample.slug] ? [reruns[sample.slug]] : [])])
+    .flatMap(take => take.outputs)
     .filter(o => ['audio', 'video'].includes(o.kind)).map(o => gallery + o.src).sort());
   assert.deepEqual([...originals, ...archived, ...localPreviews.map(p => gallery + p.src)].sort(),
     Object.keys(recordings).map(src => gallery + src).sort());

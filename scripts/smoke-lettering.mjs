@@ -26,6 +26,88 @@ async function sewn(img, [letters, ground]){ // letters of one cloth in the midd
   assert.ok(inside > 1500 && inside < 40000 && edge < 150, "the word is sewn on the ground: " + JSON.stringify({ inside, edge }));
 }
 
+
+// Exercise the picker before any lettering has run. Previewing a font must not start a render or fetch a film.
+async function verifyLetterPicker(context, origin, shot) {
+  const page = await context.newPage(), fetched = [];
+  page.on("request", r => { const path = new URL(r.url()).pathname; if (/^\/vendor\/(lettering|righteous)\//.test(path)) fetched.push(path); });
+  const nodes = [
+    ["sign", "lettering", { text:"Maple" }], ["title", "vlettering", { text:"Hidden" }],
+    ["choice", "choice", { options:"Pine\nOcean", selected:"missing" }], ["word", "text", { text:"Łódź 日" }],
+    ["join", "join", { sep:" & " }],
+  ].map(([id,type,fields],i)=>({id,type,fields,x:i*360,y:0}));
+  const links = [["choice","title","text"],["word","join","a"],["choice","join","b"]].map(([from,to,port],i)=>({ id:"p"+i, from:{node:from,port:"text"}, to:{node:to,port} }));
+  await page.goto(origin + "/?product=off&na=0#g=" + gzipSync(JSON.stringify({v:1,nodes,links})).toString("base64url"), {waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>typeof byId==="function" && byId("sign")?.el && appWorkspaceReady);
+  const hold = id=>page.evaluate(id=>{ const n=byId(id); scale=1; panX=(innerWidth-n.el.clientWidth)/2-n.x; panY=135-n.y; applyWorld(); redraw(); }, id);
+  const font = id=>page.locator('.node[data-id="'+id+'"] .fontpick'), dialog = page.getByRole("dialog",{name:"Font",exact:true});
+  const open = async id=>{ await font(id).click(); await dialog.locator(".lf-grid:not([aria-busy])").waitFor(); };
+  const words = ()=>dialog.locator(".lf-word").allTextContents();
+  const close = async ()=>{ await page.keyboard.press("Escape"); await dialog.waitFor({state:"detached"}); };
+  await hold("sign");
+  assert.ok(fetched.every(p=>p.endsWith("shelf.webp")), "no bundled font or drawing files until opened");
+  await open("sign");
+  assert.deepEqual(await words(), Array(8).fill("Maple"));
+  assert.equal(fetched.filter(p=>p.endsWith(".woff2")).length, 8, "only the western Latin files for Maple");
+  assert.equal(await dialog.locator(".lf-other").count(), 0);
+  const faces = await dialog.locator("[role=option]").evaluateAll(options=>options.map(b=>{
+    const name="Lettering "+b.dataset.key;
+    return getComputedStyle(b.querySelector(".lf-word")).fontFamily.includes(name) && [...document.fonts].some(f=>f.family.includes(name)&&f.status==="loaded");
+  }));
+  assert.deepEqual(faces, Array(8).fill(true), "each option draws with its own loaded face");
+  await shot(dialog,"font-picker");
+  await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(()=>byId("sign").fields.font), "script");
+  assert.ok(await font("sign").evaluate(b=>b===document.activeElement));
+  await page.evaluate(()=>undo());
+  assert.equal(await font("sign").locator(".fontname").innerText(), "Rounded");
+  await hold("sign");
+  await page.locator('[data-id="sign"] .finpick').click();
+  assert.equal(await page.locator("#finpop .finpic").count(),3);
+  await page.keyboard.press("End"); await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(()=>byId("sign").fields.finish), "inlay");
+  await page.locator('[data-id="sign"] textarea[data-f="text"]').fill("A <b> café");
+  await open("sign");
+  assert.deepEqual(await words(),Array(8).fill("A <b> café"));
+  assert.equal(await dialog.locator(".lf-word b").count(),0);
+  await close();
+  await page.setViewportSize({width:360,height:680}); await hold("title"); await open("title");
+  assert.equal(await dialog.locator(".lf-auto[aria-selected=true]").count(),1);
+  assert.deepEqual(await words(),["Pine","PINE",...Array(6).fill("Pine")], "a stale Choice selection uses the first real option");
+  assert.ok(await dialog.evaluate(d=>d.scrollWidth===d.clientWidth && d.getBoundingClientRect().right<=innerWidth));
+  await dialog.locator('[data-key="retro"]').click();
+  assert.equal(await page.evaluate(()=>byId("title").fields.font),"retro");
+  await page.locator('[data-id="title"] .finpick').click();
+  for (const key of ["ArrowRight","ArrowRight","ArrowRight","Enter"]) await page.keyboard.press(key);
+  assert.equal(await page.evaluate(()=>byId("title").fields.finish),"neon");
+  await open("title"); await dialog.getByText("Uses the finish’s font").waitFor();
+  await page.keyboard.press("Home"); await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(()=>byId("title").fields.font),"");
+  assert.ok(!fetched.some(p=>p.endsWith("/film.mjs") || p.endsWith(".json")));
+  await hold("sign"); await page.evaluate(()=>connect("word","text","sign","text"));
+  const missingFile = "**/fonts/rye-latin-ext.woff2";
+  await page.route(missingFile, route=>route.abort());
+  await open("sign");
+  assert.equal(await dialog.locator('[data-key="western"] .lf-word').innerText(),"Preview unavailable");
+  assert.equal(await dialog.locator('[data-key="serif"] .lf-word').innerText(),"Łódź 日");
+  await close(); await page.unroute(missingFile);
+  await open("sign");
+  assert.deepEqual(await words(),Array(8).fill("Łódź 日"));
+  assert.match(await dialog.locator('[data-key="varsity"] .lf-other').innerText(),/Ł.*ź.*日/);
+  assert.equal(await dialog.locator('[data-key="serif"] .lf-other').innerText(),"From another font · 日");
+  await close();
+  await page.evaluate(()=>{ removeLink(graph.links.find(l=>l.to.node==="sign").id); connect("join","text","sign","text"); });
+  await open("sign"); await dialog.getByText("Sample until the connected words are ready").waitFor(); await close();
+  await page.evaluate(()=>runGroup(["join"])); await open("sign");
+  assert.equal((await words())[0],"Łódź 日 & Pine");
+  await close();
+  await page.evaluate(()=>{ byId("word").fields.text = "New"; });
+  await open("sign");
+  await dialog.getByText("Sample until the connected words are ready").waitFor();
+  assert.ok(await page.evaluate(()=>!byId("sign").out?.image && !byId("title").out?.video));
+  await page.close();
+}
+
 export async function verifyLettering(browser, { origin }){
   const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
   const offline = await browser.newContext({ locale:"en-US", offline:true });
@@ -118,7 +200,18 @@ export async function verifyLettering(browser, { origin }){
       await sewn(picture, CLOTHS);
       assert.deepEqual(await picture.evaluate(()=> [...document.fonts].filter(f=>f.family.includes("Lettering varsity")).map(f=>f.status)), ["loaded"], name + " carries the font");
       await shot(name==="app" ? page : copy, name);
+      await view.locator("details.opt > summary").click();
+      await view.locator(".fontpick").click();
+      const picker = view.locator(".lf-grid:not([aria-busy])");
+      await picker.waitFor();
+      assert.deepEqual(await picker.locator(".lf-word").allTextContents(), Array(8).fill(WORD), name + " previews the typed words in every font");
+      await picker.locator('[data-key="slab"]').click();
+      assert.equal(await view.locator(".fontpick .fontname").innerText(), "Slab");
+      assert.equal(await view.locator(".cloth-pic").count(), 3);
+      await view.locator(".cloth-choice").nth(1).click();
+      assert.deepEqual(await view.locator(".setgroup select").evaluateAll(list=>list.slice(0,2).map(el=>el.value)), ["slab","thread"], name + " uses the same controls as a run");
     }
+    await verifyLetterPicker(context, origin, shot);
     assert.deepEqual(errors, []);
     console.log("✓ Lettering: a word sewn signed out in the editor, the app and a download, in eight fonts");
   } catch(error) {

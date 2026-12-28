@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
+import { shelves } from "../vendor/texture/texture.mjs";
 import { Dense } from "../vendor/studio/core/reader.mjs";
 import { accelerate, generate, verifyMaterial } from "../vendor/studio/materials/material.mjs";
 import { inputFor, cropMaps, adjusted, pixels } from "../vendor/studio/materials/maps.mjs";
@@ -45,6 +46,17 @@ const { references } = load("materials/model/finishes");
 assert.equal(references.length,271);
 assert.equal(shelfFamily({ a:50, b:-1 }),"brick");
 assert.equal(shelfFamily({ a:50, b:550 }),"");
+for (const v of [1,2,3]) {
+  const families = shelves[v===3 ? 2 : 1].materials.map(({particle:a})=>shelfFamily({ v,a,b:-1 }));
+  assert.deepEqual(families,["brick","marble","rock","paving","tiles","tiles","tiles","wood",
+    "wood","","fabric","fabric","leather","leather","foliage","gravel","metal","","concrete","plaster",
+    "","","roofing","roofing"], "material families for texture recipe v"+v);
+}
+assert.equal(shelfFamily({ v:3, a:921, b:-1 }),"metal");
+assert.equal(shelfFamily({ v:1, a:921, b:-1 }),"concrete");
+assert.equal(shelfFamily({ v:3, a:831, b:921 }),"");
+assert.equal(shelfFamily({ v:3, a:"A".repeat(43), b:-1 }),"");
+assert.equal(shelfFamily({ v:3, a:50, b:-1 }),"");
 assert.equal(light({ model:"../bad", style:"file:", size:40000, depth:Infinity }, references).model,"model");
 for (const [model, digest, expectedNormal, expectedRoughness] of [
   ["model","60cea1f38c64c07f5a896cb43f18c99b3b50b04527adabff7911b6e988edbb61",

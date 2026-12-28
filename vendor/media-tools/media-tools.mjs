@@ -16,13 +16,18 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 export function compositePlan(sizes, fields = {}) {
   const gap = Math.max(0, Math.round(number(fields.gap, 0))), layout = fields.layout;
   if (layout === "layer") {
-    const [base, ...rest] = sizes, k = clamp(number(fields.scale, 50), 1, 1000) / 100;
-    const across = number(fields.x, 50) / 100, down = number(fields.y, 50) / 100;
-    return { width: base.w, height: base.h, places: [{ x: 0, y: 0, w: base.w, h: base.h }, ...rest.map((s) => {
-      const fit = Math.min(base.w / s.w, base.h / s.h) * k;   // 100% is as large as fits on the first picture
+    const [base, ...rest] = sizes;
+    // Keep the original socket when a blank optional input drops out. Old graphs
+    // have only the shared scale, x and y. Each layer inherits them until edited.
+    const places = rest.map((s, i) => {
+      const slot = s.slot ?? i + 2, value = (key) => number(fields[key + slot], number(fields[key], 50));
+      const fit = Math.min(base.w / s.w, base.h / s.h) * (clamp(value("scale"), 1, 1000) / 100);
       const w = Math.max(1, Math.round(s.w * fit)), h = Math.max(1, Math.round(s.h * fit));
-      return { x: Math.round((base.w - w) * across), y: Math.round((base.h - h) * down), w, h };
-    })] };
+      return { x: Math.round((base.w - w) * (value("x") / 100)), y: Math.round((base.h - h) * (value("y") / 100)), w, h };
+    });
+    const rank = rest.map((s, i) => number(fields["z" + (s.slot ?? i + 2)], (s.slot ?? i + 2) - 1));
+    const order = rank.map((_, i) => i + 1).sort((a, b) => rank[a - 1] - rank[b - 1]);
+    return { width: base.w, height: base.h, places: [{ x: 0, y: 0, w: base.w, h: base.h }, ...places], order: [0, ...order] };
   }
   const W = Math.max(...sizes.map((s) => s.w)), H = Math.max(...sizes.map((s) => s.h)), places = [];
   if (layout === "row") {
@@ -74,16 +79,43 @@ function canvasOf(width, height) {
 }
 const BACKGROUNDS = { dark: "rgb(24,26,32)", light: "rgb(242,243,245)" };
 
-export async function composite(urls, fields, { toData, signal } = {}) {
-  if (urls.length < 2) throw new Error("Connect at least two pictures.");
-  const pictures = [];
-  for (const url of urls) pictures.push(await readPicture(url, toData, signal));
-  const { width, height, places } = compositePlan(pictures.map((p) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1 })), fields);
-  if (width > MAX_SIDE || height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
-  const { canvas, ctx } = canvasOf(width, height), named = String(fields.background || "").trim();
+function drawComposite(ctx, pictures, fields, { width, height, places, order }) {
+  const named = String(fields.background || "").trim();
   const color = BACKGROUNDS[named] || (/^#?[0-9a-f]{6}$/i.test(named) ? "#" + named.replace("#", "") : "");
+  ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0);
+  ctx.clearRect(0, 0, width, height);
   if (color) { ctx.fillStyle = color; ctx.fillRect(0, 0, width, height); }
-  pictures.forEach((p, i) => ctx.drawImage(p, places[i].x, places[i].y, places[i].w, places[i].h));
+  for (const i of order || pictures.keys()) {
+    const { x, y, w, h } = places[i];
+    ctx.drawImage(pictures[i], x, y, w, h);
+  }
+}
+
+// Both local previews use the final picture's geometry and draw at most 640 px.
+export function previewComposite(canvas, pictures, slots, fields) {
+  const plan = compositePlan(pictures.map((p, i) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1, slot: slots[i] })), fields);
+  const scale = Math.min(1, 640 / plan.width, 640 / plan.height);
+  const width = Math.max(1, Math.round(plan.width * scale)), height = Math.max(1, Math.round(plan.height * scale));
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  drawComposite(ctx, pictures, fields, plan);
+  return plan;
+}
+
+export async function composite(inputs, fields, { toData, signal } = {}) {
+  // Older workflows can supply a whole list on one socket. Keep those pictures
+  // together in list order. A plain list of URLs still works for direct callers.
+  const entries = Array.isArray(inputs) ? inputs.map((url, i) => ({ url, slot: i + 1 })) :
+    Object.keys(inputs).filter((port) => /^image\d*$/.test(port)).map((port) => ({ port, slot: +port.slice(5) || 1 }))
+      .sort((a, b) => a.slot - b.slot).flatMap(({ port, slot }) => [].concat(inputs[port]).filter(Boolean).map((url) => ({ url, slot })));
+  if (entries.length < 2) throw new Error("Connect at least two pictures.");
+  const pictures = [];
+  for (const { url } of entries) pictures.push(await readPicture(url, toData, signal));
+  const plan = compositePlan(pictures.map((p, i) => ({ w: p.naturalWidth || 1, h: p.naturalHeight || 1, slot: entries[i].slot })), fields);
+  if (plan.width > MAX_SIDE || plan.height > MAX_SIDE) throw new Error("The result would be larger than 8192 pixels. Make the pictures smaller with Resize / crop first.");
+  const { canvas, ctx } = canvasOf(plan.width, plan.height);
+  drawComposite(ctx, pictures, fields, plan);
   return canvas.toDataURL("image/png");
 }
 
@@ -321,13 +353,18 @@ function quarterTurns(u8) {
   const at = (i) => dv.getInt32(head.end - 44 + 4 * i) / 65536, turn = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]].findIndex((m) => m.every((v, i) => at([0, 1, 3, 4][i]) === v));
   return turn < 0 ? null : turn;
 }
-// How many seconds pass before the sound begins. The file says so with an empty edit, which decodeAudioData leaves out.
-function soundWait(u8) {
+// The movie clock includes sound before or after the picture track. An
+// empty edit delays the sound, which decodeAudioData alone would miss.
+function movieTiming(u8) {
   const { dv, inside, moov, track } = trackOf(u8, "soun"), list = inside(inside(track, "edts")[0], "elst")[0], head = inside(moov, "mvhd")[0];
-  if (!list || !head) return 0;
-  const long = dv.getUint8(list.body) === 1, step = long ? 20 : 12, scale = dv.getUint32(head.body + (dv.getUint8(head.body) === 1 ? 20 : 12)); let wait = 0;
+  if (!head) return { late: 0, presentation: 0 };
+  const wide = dv.getUint8(head.body) === 1, at = head.body + (wide ? 20 : 12), scale = dv.getUint32(at);
+  const ticks = wide ? Number(dv.getBigUint64(at + 4)) : dv.getUint32(at + 4);
+  const presentation = scale && ticks !== (wide ? Number(0xffffffffffffffffn) : 0xffffffff) ? ticks / scale : 0;
+  if (!list || !scale) return { late: 0, presentation };
+  const long = dv.getUint8(list.body) === 1, step = long ? 20 : 12; let wait = 0;
   for (let at = list.body + 8; at + step <= list.end && (long ? dv.getBigInt64(at + 8) : dv.getInt32(at + 4)) < 0; at += step) wait += long ? Number(dv.getBigUint64(at)) : dv.getUint32(at);
-  return scale ? wait / scale : 0;
+  return { late: wait / scale, presentation };
 }
 
 // When each picture of a track shows, in seconds, in the order of the file.
@@ -367,7 +404,9 @@ async function playFrames(video, { start, end, signal }, add, busy) {
     seen++;
     try {
       if (over || mediaTime >= end - 1e-3) { over = true; return; }
-      if (mediaTime > start - .05) add(video, mediaTime, mediaTime + 1 / 30);
+      // Each next timestamp ends the previous picture. Hold the last one to the
+      // chosen end, even if presentation callbacks skipped frames on a busy tab.
+      if (mediaTime > start - .05) add(video, mediaTime, end);
       if (busy() > 8) { video.pause(); await drained(() => busy() > 2, signal); if (!video.ended) await video.play(); }
       video.requestVideoFrameCallback(frame);
     } catch (e) { failure ??= e; }
@@ -380,6 +419,30 @@ async function playFrames(video, { start, end, signal }, add, busy) {
     await patient((async () => { while (!over && !failure) await pause(30); })(), signal, () => seen, "Keep this tab in front while the video is trimmed, then run it again.");
   } finally { over = true; video.pause(); }
   if (failure) throw failure;
+}
+
+// A Firefox encoder writes two copies of the NAL header in each parameter
+// set in avcC, even though its first encoded picture has the right bytes.
+// The movie can play in a video element but fail in Video → frames. Only
+// replace this exact record when the picture confirms both sets in full.
+function encoderDescription(record, sample) {
+  if (record[0] !== 1 || record[4] !== 3 || record[5] !== 1 || !sample) return record;
+  const data = new DataView(sample.buffer, sample.byteOffset, sample.byteLength);
+  const matches = (p, q, header) => {
+    if (p + 2 > record.length) return 0;
+    const size = record[p] * 256 + record[p + 1] - 1;
+    if (size < 2 || q + 4 + size > sample.length || data.getUint32(q) !== size ||
+        record[p + 2] !== header || sample[q + 4] !== header) return 0;
+    for (let i = 0; i < size; i++) if (record[p + 3 + i] !== sample[q + 4 + i]) return 0;
+    return size;
+  };
+  const sps = matches(6, 0, 0x67);
+  if (sps < 4 || record[9 + sps] !== 1) return record;
+  const pps = matches(10 + sps, 4 + sps, 0x68);
+  if (!pps || 13 + sps + pps !== record.length) return record;
+  return new Uint8Array([1, sample[5], sample[6], sample[7], 0xff, 0xe1,
+    sps >> 8, sps & 255, ...sample.subarray(4, 4 + sps), 1,
+    pps >> 8, pps & 255, ...sample.subarray(8 + sps, 8 + sps + pps)]);
 }
 
 async function encodePictures(feed, plan, turn, { start, end, signal }, { box, fullbox, u16, u32 }) {
@@ -411,13 +474,14 @@ async function encodePictures(feed, plan, turn, { start, end, signal }, { box, f
   } finally { if (encoder.state !== "closed") encoder.close(); }
   if (failure) throw failure;
   if (!times.length || chunks.length !== times.length || !description) throw new Error("Couldn’t read this video.");
+  if (chunks[0].sync) description = encoderDescription(description, chunks[0].bytes);
   const ticks = [...times, Math.max(ends, times.at(-1) + .001)].map((t) => Math.round(t * scale)), entry = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16),
     u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), u16(0xffff), box("avcC", description));
   return { kind: "video", width, height, timescale: scale, stsdRaw: fullbox("stsd", 0, 0, u32(1), entry), chunks, durs: chunks.map((_, i) => ticks[i + 1] - ticks[i]) };
 }
 const encoding = ({ width, height, fps, bitrate }) => ({ codec: "avc1.42E034", width, height, framerate: fps, bitrate, avc: { format: "avc" }, latencyMode: "quality" });
 
-// Animate 2D and Particle backdrop draw frames directly into the same encoder and muxer as Overlay video.
+// Local animations draw frames directly into the same encoder and muxer as Overlay video.
 // Probe this before starting a paid step that would feed the renderer.
 export async function animationReady(size) {
   if (typeof OffscreenCanvas === "undefined" || typeof VideoFrame === "undefined" || !globalThis.VideoEncoder?.isConfigSupported ||
@@ -544,9 +608,9 @@ export async function trimVideo(url, fields, { mp4, load, signal } = {}) {
 const BT601 = { matrix: "smpte170m", primaries: "smpte170m", transfer: "smpte170m", fullRange: false };
 // The file's own list of pictures and sounds, when it is an MP4 this can read. Without a config only the browser's player may read it.
 async function readMp4(u8, mp4) {
-  let film = null, sound = null, config = null, turn = null, late = 0;
+  let film = null, sound = null, config = null, turn = null, late = 0, presentation = 0;
   if (mp4.isMp4(u8)) try {
-    late = soundWait(u8);
+    ({ late, presentation } = movieTiming(u8));
     const { tracks } = mp4.parseMp4(u8); film = tracks.find((t) => t.kind === "video"); sound = tracks.find((t) => t.kind === "audio") || null;
     const cfg = film?.codecCfg; turn = quarterTurns(u8);
     if (cfg && !film.edit?.complex && turn !== null && film.width && film.height && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC") {
@@ -558,7 +622,7 @@ async function readMp4(u8, mp4) {
   } catch (e) { if (e?.name === "AbortError") throw e; film = config = null; }
   if (!config) return { film, sound, late };
   const total = film.samples.reduce((sum, s) => sum + s.dur, 0) / film.timescale, [width, height] = turn % 2 ? [film.height, film.width] : [film.width, film.height];
-  return { film, sound, late, config, turn, width, height, fps: film.samples.length / total,
+  return { film, sound, late, presentation: sound ? presentation : 0, config, turn, width, height, fps: film.samples.length / total,
     seconds: Math.min(total, film.edit ? (film.edit.end - film.edit.start) / film.timescale : Infinity) };
 }
 // The sound of a part of a video: the packets as they are, or encoded again when they would take more than `most` bytes or are not
@@ -617,16 +681,135 @@ async function cutVideo(url, u8, { start, length, size }, mp4, signal) {
 const UNREAD_VIDEO = "Couldn’t read one of the videos. Use an MP4 file.";
 
 // Where the upper video goes on the lower one, in pixels: { x, y, w, h }. Its size is a percentage of the width, whatever its shape, so a
-// tall one may reach over the edge. place names one of nine spots. x and y take its place: 0 is the left or top edge, 50 the
-// middle and 100 the other edge, as in Composite images.
+// tall one may reach over the edge. Fit inside only shrinks one that would be cut off. place names one of nine spots.
+// x and y take its place: 0 is the left or top edge, 50 the middle and 100 the other edge, as in Composite images.
 export function overlayPlan(below, top, fields = {}) {
-  const { x, y, scale } = overlaySpot(fields), w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  const { x, y, scale, fitInside } = overlaySpot(fields);
+  let w = Math.max(1, Math.round(below.width * scale / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  if (fitInside && (w > below.width || h > below.height)) {
+    const k = Math.min(below.width / top.width, below.height / top.height);
+    w = Math.max(1, Math.round(top.width * k)); h = Math.max(1, Math.round(top.height * k));
+  }
   return { x: Math.round((below.width - w) * x / 100), y: Math.round((below.height - h) * y / 100), w, h };
 }
-const overlaySpot = ({ place, x, y, scale }) => {
+const overlaySpot = ({ place, x, y, scale, fitInside }) => {
   const spot = String(place || "bottom right"), at = (value, low, high) => clamp(number(value, low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100);
-  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400) };
+  return { x: at(x, /left/, /right/), y: at(y, /top/, /bottom/), scale: clamp(number(scale, 30), 1, 400), fitInside: /^(true|1)$/i.test(String(fitInside)) };
 };
+
+// A placement check needs only the picture where the two videos first meet. Keep a small still for edits to size and
+// position, and release both players as soon as the pictures arrive. The input owns its URL.
+async function overlayStill(src, time, signal) {
+  const video = document.createElement("video");
+  video.muted = true; video.playsInline = true; video.preload = "auto";
+  // WebKit can deliver frame callbacks but draw only transparent pixels
+  // for a detached video or one with display:none.
+  video.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none";
+  let callback, fallback;
+  try {
+    document.body.append(video);
+    await patient(new Promise((ok, no) => {
+      // loadeddata and seeked can both fire before drawImage has a picture.
+      // Listen before loading, since the first frame can also come first.
+      let ready = false, shown = false;
+      const frame = () => { shown = true; if (ready) ok(); };
+      const finish = () => {
+        ready = true;
+        if (shown) ok();
+        // Paused background tabs and seeks within the same frame may send no callback.
+        else fallback = setTimeout(ok, 200);
+      };
+      video.onerror = no;
+      callback = video.requestVideoFrameCallback?.(frame);
+      video.onloadeddata = () => {
+        if (time === "end") time = Number.isFinite(video.duration) ? Math.max(0, video.duration - 1 / 60) : 0;
+        if (!time || time >= video.duration) return finish();
+        if (callback != null) video.cancelVideoFrameCallback(callback);
+        shown = false;
+        const sought = (_, { mediaTime }) => {
+          if (mediaTime <= 0 || mediaTime > time + 1e-6) callback = video.requestVideoFrameCallback(sought);
+          else frame();
+        };
+        callback = video.requestVideoFrameCallback?.(sought);
+        video.onseeked = finish; video.currentTime = time;
+      };
+      video.src = src;
+    }), signal);
+    const { videoWidth: width, videoHeight: height, duration } = video, image = document.createElement("canvas");
+    if (!width || !height) throw new Error(UNREAD_VIDEO);
+    const k = Math.min(1, 640 / Math.max(width, height));
+    image.width = Math.max(1, Math.round(width * k)); image.height = Math.max(1, Math.round(height * k));
+    image.getContext("2d").drawImage(video, 0, 0, image.width, image.height);
+    return { width, height, image, duration };
+  } finally {
+    clearTimeout(fallback);
+    if (callback != null) video.cancelVideoFrameCallback(callback);
+    video.onloadeddata = video.onseeked = video.onerror = null;
+    video.remove(); video.removeAttribute("src"); video.load();
+  }
+}
+
+// The white line is the exported frame. Show the whole top picture, hatching only the part outside that frame.
+function showOverlay(box, low, high, fields, t) {
+  const { width, height } = trimPlan({ ...low, size: "keep" }), { x, y, w, h } = overlayPlan({ width, height }, high, fields);
+  const left = Math.max(0, -x), up = Math.max(0, -y), right = Math.max(0, x + w - width), down = Math.max(0, y + h - height);
+  const cuts = [["Top", up], ["Bottom", down], ["Left", left], ["Right", right]].filter(([, px]) => px > 0);
+  const W = left + width + right, H = up + height + down, k = Math.min(640 / W, 336 / H);
+  const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+  canvas.width = Math.ceil(W * k) + 8; canvas.height = Math.ceil(H * k) + 8;
+  canvas.style.cssText = "display:block;max-width:100%;max-height:172px;margin:.25rem auto;border-radius:.35rem";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", t("Video below") + " " + width + " × " + height + " px · " + t("Video on top") + " x " + x + " y " + y + " px");
+  g.fillStyle = "#161924"; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.translate(4 + left * k, 4 + up * k); g.scale(k, k);
+  g.fillStyle = "#000"; g.fillRect(0, 0, width, height);
+  g.drawImage(low.image, 0, 0, width, height);
+  g.drawImage(high.image, x, y, w, h);
+  if (cuts.length) {
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.beginPath(); g.rect(-left, -up, W, H); g.rect(0, 0, width, height); g.clip("evenodd");
+    g.resetTransform();
+    g.fillStyle = "#16081970"; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.beginPath();
+    for (let i = -canvas.height; i < canvas.width; i += 18) { g.moveTo(i, canvas.height); g.lineTo(i + canvas.height, 0); }
+    g.strokeStyle = "#ffcb68c0"; g.lineWidth = 4; g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = "#70eaff"; g.lineWidth = 2 / k; g.strokeRect(x, y, w, h);
+  g.strokeStyle = "#fff"; g.lineWidth = 3 / k; g.strokeRect(0, 0, width, height);
+  const caption = t("Video on top") + " · " + w + " × " + h + " px";
+  const note = document.createElement("strong");
+  note.textContent = cuts.length ? "⚠ " + t("Cut off (striped)") + " · " + cuts.map(([edge, px]) => t(edge) + " " + px + " px").join(" · ") : t("Fully visible");
+  box.replaceChildren(canvas, caption, document.createElement("br"), note);
+}
+
+// One view per editor card or app setting. A new clip, a wire going away, or a different start cancels the old read.
+export function overlayPreview(box, t) {
+  let current;
+  return (sources, fields) => {
+    const start = Math.max(0, number(fields?.start, 0)), spot = fields && overlaySpot(fields);
+    if (spot && current && current.start === start && sources.every((src, i) => src === current.sources[i])) {
+      if (Object.keys(spot).some((key) => spot[key] !== current.spot[key])) { current.spot = spot; current.paint?.(); }
+      return;
+    }
+    current?.stop.abort(); current = null;
+    box.hidden = true; box.replaceChildren();
+    if (!fields || !sources.every((src) => typeof src === "string" && /^(data|blob):/i.test(src))) return;
+    const view = current = { sources, spot, start, stop: new AbortController() };
+    Promise.all(sources.map((src, i) => overlayStill(src, i ? 0 : start, view.stop.signal))).then(([low, high]) => {
+      if (current !== view || !box.isConnected) return;
+      box.hidden = false;
+      if (start >= low.duration - .01) { box.textContent = t("The video on top starts after the other one has ended. Set an earlier start."); return; }
+      view.paint = () => showOverlay(box, low, high, view.spot, t);
+      view.paint();
+    }).catch(() => {
+      if (current !== view || !box.isConnected) return;
+      view.stop.abort(); box.hidden = false; box.textContent = t("Placement preview unavailable.");
+    });
+  };
+}
+
 // Which moment of the upper video shows at time t of the lower one, or null when it isn't there. After its end the last picture
 // stays, or it starts again ("loop"), or it is gone ("leave").
 export function overlayMoment(t, { start = 0, ending, seconds }) {
@@ -699,7 +882,10 @@ export function readWebm(u8) {
   // As in readMp4, Chrome's decoder has to be told about BT.601. Its player takes a VP9 that doesn't name its colors for it at any size.
   if ((old ? video.height < 720 : profile < 1 && [0, 1, 3].includes(key[4] >> 5)) && globalThis.navigator?.userAgentData) config.colorSpace = BT601;
   const track = (samples) => ({ samples, timescale: 1e6 }), clear = shots.filter((s) => s.clear).map((s) => ({ ...s, ...s.clear, sync: s === shots[0] }));
-  return { track: track(shots), clear: clear.length ? track(clear) : null, config, turn: 0, width: shown.wide || video.width, height: shown.high || video.height, fps: 1e6 / step, seconds, late: sound == null ? 0 : Math.max(0, sound - first) / 1e6 };
+  return { track: track(shots), clear: clear.length ? track(clear) : null, config, turn: 0, width: shown.wide || video.width, height: shown.high || video.height, fps: 1e6 / step, seconds,
+    late: sound == null ? 0 : Math.max(0, sound - first) / 1e6,
+    lead: sound == null ? 0 : Math.max(0, first - sound) / 1e6,
+    presentation: sound != null && length > 0 ? length * scale / 1e9 : 0 };
 }
 
 // The pictures of a track one after another: at(t) gives { frame, from } for the one that shows at time t. Ask in rising order. An earlier
@@ -779,7 +965,7 @@ async function openLayer(u8, read, byPlayer, signal) {
   } catch { close(); signal?.throwIfAborted(); throw new Error(UNREAD_VIDEO); }
 }
 
-// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, start,
+// Lays one video over another and returns the address of an MP4 as long and as large as the lower one. fields: place, x, y, scale, fitInside, start,
 // ending ("stay", "loop" or "leave") and sound ("below", "top" or "both"). progress(k) is told how much is done, from 0 to 1.
 export async function overlayVideo(below, top, fields, { mp4, load, signal, progress } = {}) {
   if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_OVERLAY);
@@ -790,32 +976,17 @@ export async function overlayVideo(below, top, fields, { mp4, load, signal, prog
   return madeOnce(files, how, signal, () => layOver(files, how, mp4, signal, progress));
 }
 const NO_OVERLAY = "This browser can’t lay one video over another. Use a current version of Chrome, Edge or Safari.";
-async function layOver(files, how, mp4, signal, progress) {
+// Both operations open, decode and close the same two layers. A browser
+// player can still read some files the direct decoder cannot.
+async function videoPair(files, mp4, signal, render) {
   const reads = []; for (const u8 of files) reads.push(readWebm(u8) || await readMp4(u8, mp4));
   for (const read of reads) if (read.config && !(await VideoDecoder.isConfigSupported(read.config)).supported) read.config = null;
   for (let byPlayer = false; ; byPlayer = true) {
     const layers = [];
     try {
       for (let i = 0; i < 2; i++) layers.push(await openLayer(files[i], reads[i], byPlayer, signal));
-      const [low, high] = layers, { seconds } = low, when = { ...how, seconds: high.seconds };
-      if (seconds > AT_MOST || high.seconds > AT_MOST) throw said("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
-      if (how.start >= seconds - .01) throw said("The video on top starts after the other one has ended. Set an earlier start.");
-      const plan = trimPlan({ width: low.width, height: low.height, fps: Math.max(low.fps, high.fps), seconds, size: "keep" }), at = overlayPlan(plan, high, how);
-      if (!(await VideoEncoder.isConfigSupported(encoding(plan))).supported) throw said(NO_OVERLAY);
-      const heard = await overlaySound(files, reads, when, seconds, mp4, signal);
-      const pictures = await encodePictures(async (add, busy) => {
-        for (const [from, to] of overlayTimes(low.starts, seconds, plan.fps)) {
-          const middle = (from + to) / 2, moment = overlayMoment(middle, when);   // the middle: a start that is off by a thousandth, as in a WebM, picks no other picture
-          await low.at(middle); if (moment != null) await high.at(moment);
-          signal?.throwIfAborted();
-          add((ctx) => {
-            ctx.fillRect(0, 0, plan.width, plan.height); low.draw(ctx, 0, 0, plan.width, plan.height);
-            if (moment != null) high.draw(ctx, at.x, at.y, at.w, at.h);
-          }, from, to);
-          progress?.(to / seconds);
-          if (busy() > 8) await patient(drained(() => busy() > 8, signal), signal, busy);
-        }
-      }, plan, 0, { start: 0, end: seconds, signal }, mp4.writer);
+      if (layers.some((l) => l.seconds > AT_MOST)) throw said("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
+      const { pictures, heard } = await render(layers, reads);
       const bytes = writeMp4(heard ? [pictures, heard] : [pictures], mp4);
       signal?.throwIfAborted();
       return URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
@@ -824,6 +995,29 @@ async function layOver(files, how, mp4, signal, progress) {
       if (byPlayer || e?.said) throw e;   // else the player may still read them
     } finally { layers.forEach((l) => l.close()); }
   }
+}
+async function layOver(files, how, mp4, signal, progress) {
+  return videoPair(files, mp4, signal, async (layers, reads) => {
+    const [low, high] = layers, { seconds } = low, when = { ...how, seconds: high.seconds };
+    if (how.start >= seconds - .01) throw said("The video on top starts after the other one has ended. Set an earlier start.");
+    const plan = trimPlan({ width: low.width, height: low.height, fps: Math.max(low.fps, high.fps), seconds, size: "keep" }), at = overlayPlan(plan, high, how);
+    if (!(await VideoEncoder.isConfigSupported(encoding(plan))).supported) throw said(NO_OVERLAY);
+    const heard = await overlaySound(files, reads, when, seconds, mp4, signal);
+    const pictures = await encodePictures(async (add, busy) => {
+      for (const [from, to] of overlayTimes(low.starts, seconds, plan.fps)) {
+        const middle = (from + to) / 2, moment = overlayMoment(middle, when);   // the middle: a start that is off by a thousandth, as in a WebM, picks no other picture
+        await low.at(middle); if (moment != null) await high.at(moment);
+        signal?.throwIfAborted();
+        add((ctx) => {
+          ctx.fillRect(0, 0, plan.width, plan.height); low.draw(ctx, 0, 0, plan.width, plan.height);
+          if (moment != null) high.draw(ctx, at.x, at.y, at.w, at.h);
+        }, from, to);
+        progress?.(to / seconds);
+        if (busy() > 8) await patient(drained(() => busy() > 8, signal), signal, busy);
+      }
+    }, plan, 0, { start: 0, end: seconds, signal }, mp4.writer);
+    return { pictures, heard };
+  });
 }
 const said = (text) => Object.assign(new Error(text), { said: true });
 // The sound of the lower video as it is, or both or the upper one written again. The upper one is heard while it shows.
@@ -849,6 +1043,175 @@ async function overlaySound(files, reads, { start, ending, sound, seconds: long 
   if (peak > 1) for (const track of tracks) for (let i = 0; i < track.length; i++) track[i] /= peak;   // turned down as a whole, not cut off
   const heard = await encodeSound(sum, 0, seconds, 128000, signal, mp4.writer);
   if (!heard) throw said("This browser can’t write this sound. Keep the sound of the video below, or use a current version of Chrome or Edge.");
+  return heard;
+}
+
+// Two clips, with a crossfade or a moving edge over their overlap. Keep the
+// first clip's shape and fit the second inside it, with black at the edges.
+const NO_TRANSITION = "This browser can’t blend videos. Use a current version of Chrome, Edge or Safari.";
+export function transitionTiming(first, second, duration) {
+  const a = Math.round(first * 30), b = Math.round(second * 30);
+  if (!(a >= 2 && b >= 2)) throw said("Use two clips at least two frames long.");
+  const overlap = Math.min(Math.round(duration * 30), a - 1, b - 1);
+  return { overlap, start: a - overlap, frames: a + b - overlap };
+}
+
+function joinSettings(fields) {
+  const effect = fields.effect == null || fields.effect === "" ? "crossfade" : fields.effect;
+  const raw = fields.duration == null || fields.duration === "" ? 1 : fields.duration;
+  const duration = typeof raw === "number" || typeof raw === "string" ? Number(raw) : NaN;
+  if (!["crossfade", "wipeleft", "wiperight", "wipeup", "wipedown"].includes(effect)) throw new Error("Choose Crossfade or a wipe direction.");
+  if (!(duration >= .1 && duration <= 10)) throw new Error("Set the overlap from 0.1 to 10 seconds.");
+  return { effect, duration };
+}
+
+// The second frame includes any black bars. Composite it the same way
+// when scrubbing two still frames as when exporting the full movie.
+function blendFrame(ctx, next, effect, p) {
+  const { width, height } = next;
+  if (!p) return;
+  ctx.save();
+  if (effect === "crossfade") ctx.globalAlpha = p;
+  else {
+    const horizontal = effect === "wipeleft" || effect === "wiperight";
+    const wide = horizontal ? Math.round(width * p) : width, tall = horizontal ? height : Math.round(height * p);
+    ctx.beginPath();
+    ctx.rect(effect === "wipeleft" ? width - wide : 0, effect === "wipeup" ? height - tall : 0, wide, tall);
+    ctx.clip();
+  }
+  ctx.drawImage(next, 0, 0);
+  ctx.restore();
+}
+
+function secondFrame({ width, height }, b) {
+  const scale = Math.min(width / b.width, height / b.height);
+  const w = even(b.width * scale), h = even(b.height * scale);
+  return [(width - w) / 2, (height - h) / 2, w, h];
+}
+
+// Local stills only. Seeking two paused videos on every pointer movement
+// would make the slider lag and could leave two video decoders open.
+export function clipTransitionPreview(box, t) {
+  let current;
+  return (sources, fields) => {
+    let how;
+    if (fields && sources.every(src => typeof src === "string" && /^(data|blob):/i.test(src))) {
+      try { how = joinSettings(fields); } catch { /* an unfinished entry hides the preview */ }
+    }
+    if (how && current && sources.every((src, i) => src === current.sources[i])) {
+      current.how = how;
+      current.paint?.();
+      return;
+    }
+    current?.stop.abort(); current = null;
+    box.hidden = true; box.replaceChildren();
+    if (!how) return;
+    const view = current = { sources, how, stop: new AbortController() };
+    Promise.all(sources.map((src, i) => overlayStill(src, i ? 0 : "end", view.stop.signal))).then(([a, b]) => {
+      if (current !== view || !box.isConnected) return;
+      if (![a, b].every(clip => Number.isFinite(clip.duration) && clip.duration <= AT_MOST && Math.round(clip.duration * 30) >= 2)) return;
+      const canvas = document.createElement("canvas"), next = document.createElement("canvas");
+      const { width, height } = trimPlan({ ...a, size: 640 });
+      canvas.width = next.width = width; canvas.height = next.height = height;
+      canvas.style.cssText = "display:block;max-width:100%;max-height:154px;margin:.25rem auto;border-radius:.4rem";
+      canvas.setAttribute("aria-hidden", "true");
+      const pen = next.getContext("2d"), ctx = canvas.getContext("2d");
+      pen.fillRect(0, 0, width, height);
+      pen.drawImage(b.image, ...secondFrame(canvas, b));
+      const slider = document.createElement("input"), timing = document.createElement("div");
+      slider.type = "range"; slider.value = "50";
+      slider.style.cssText = "display:block;width:100%;margin:0;padding:0;cursor:ew-resize;touch-action:pan-y;accent-color:var(--accent,#808cff)";
+      const label = t("Preview on still frames");
+      slider.setAttribute("aria-label", label);
+      const draw = () => {
+        ctx.drawImage(a.image, 0, 0, width, height);
+        blendFrame(ctx, next, view.how.effect, +slider.value / 100);
+      };
+      slider.oninput = e => { e.stopPropagation(); draw(); };
+      slider.onchange = e => e.stopPropagation();
+      view.paint = () => {
+        const { frames, overlap } = transitionTiming(a.duration, b.duration, view.how.duration);
+        const seconds = count => (count / 30).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        timing.textContent = t("{a} s overlap · {b} s total").replace("{a}", seconds(overlap)).replace("{b}", seconds(frames));
+        draw();
+      };
+      box.append(label, canvas, slider, timing);
+      box.hidden = false;
+      view.paint();
+    }).catch(() => {
+      if (current !== view || !box.isConnected) return;
+      view.stop.abort(); box.hidden = false; box.textContent = t("Transition preview unavailable.");
+    });
+  };
+}
+
+export async function transitionVideo(first, second, fields, { mp4, load, signal, progress } = {}) {
+  signal?.throwIfAborted();
+  if (!first) throw new Error("Connect the first clip.");
+  if (!second) throw new Error("Connect the second clip.");
+  const { effect, duration } = joinSettings(fields);
+  if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) throw new Error(NO_TRANSITION);
+  const files = [];
+  for (const url of [first, second]) files.push(new Uint8Array(await bytesOf(url, signal, NO_BYTES, load)));
+  return madeOnce(files, { transition: effect, duration }, signal, () => videoPair(files, mp4, signal, async ([a, b], reads) => {
+    // A player already uses the movie clock. Direct decoders start at the
+    // first picture, so hold the nearest frame when only sound is playing.
+    const length = clip => Math.max(clip.seconds + (clip.lead || 0), clip.presentation || 0);
+    if (length(a) > AT_MOST || length(b) > AT_MOST) throw said("Each video can be 10 minutes long at most. Shorten it with a Trim video step.");
+    const timing = transitionTiming(length(a), length(b), duration), { start, overlap, frames } = timing;
+    const plan = trimPlan({ width: a.width, height: a.height, size: 1920, fps: 30, seconds: frames / 30 });
+    if (!(await VideoEncoder.isConfigSupported(encoding(plan))).supported) throw said(NO_TRANSITION);
+    const heard = await transitionSound(files, reads, timing, mp4, signal);
+    const { width, height } = plan, placement = secondFrame(plan, b);
+    const next = new OffscreenCanvas(width, height), pen = next.getContext("2d", { alpha: false });
+    pen.imageSmoothingQuality = "high";
+    const pictures = await encodePictures(async (add, busy) => {
+      for (let i = 0; i < frames; i++) {
+        signal?.throwIfAborted();
+        const p = clamp((i - start) / overlap, 0, 1);
+        if (p < 1) await a.at(Math.max(0, (i + .5) / 30 - (a.lead || 0)));
+        if (p > 0) {
+          await b.at(Math.max(0, (i - start + .5) / 30 - (b.lead || 0)));
+          pen.fillRect(0, 0, width, height);
+          b.draw(pen, ...placement);
+        }
+        add((ctx) => {
+          if (p < 1) { ctx.fillRect(0, 0, width, height); a.draw(ctx, 0, 0, width, height); }
+          blendFrame(ctx, next, effect, p);
+        }, i / 30, (i + 1) / 30);
+        progress?.((i + 1) / frames);
+        if (busy() > 8) await patient(drained(() => busy() > 8, signal), signal, busy);
+      }
+    }, plan, 0, { start: 0, end: frames / 30, signal }, mp4.writer);
+    return { pictures, heard };
+  }));
+}
+
+// Every visual transition fades sound over the same interval. A missing
+// track is silence, and two silent inputs produce no audio track.
+async function transitionSound(files, reads, { start, overlap, frames }, mp4, signal) {
+  const sounds = [];
+  for (const [i, file] of files.entries()) {
+    if (reads[i].film && !reads[i].sound) continue;
+    const sound = await offlineAudio(1, 1, 48000).decodeAudioData(file.slice().buffer).catch(() => null);
+    signal?.throwIfAborted();
+    if (!sound && (reads[i].sound || namesSound(file.buffer))) throw said(NO_SOUND);
+    if (sound) sounds.push({ i, sound });
+  }
+  if (!sounds.length) return null;
+  const mix = offlineAudio(2, frames * 1600, 48000), from = start / 30, to = (start + overlap) / 30;
+  for (const { i, sound } of sounds) {
+    const source = mix.createBufferSource(), level = mix.createGain();
+    source.buffer = sound;
+    level.gain.setValueAtTime(i ? 0 : 1, from);
+    level.gain.linearRampToValueAtTime(i ? 1 : 0, to);
+    source.connect(level).connect(mix.destination);
+    source.start((i ? from : 0) + (reads[i].late || 0));
+  }
+  const audio = await mix.startRendering();
+  signal?.throwIfAborted();
+  const heard = await encodeSound(audio, 0, frames / 30, 128000, signal, mp4.writer);
+  if (!heard) throw said("This browser can’t write this sound. Use a current version of Chrome or Edge.");
   return heard;
 }
 

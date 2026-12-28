@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { alternates, beforeRunning, json, libraryWorkflows, samples, read as readExample } from './workflow-catalog.mjs';
+import { allAlternates, beforeRunning, json, libraryWorkflows, allSamples, archiveBySlug, read as readExample } from './workflow-catalog.mjs';
 
 export const earlierNotice = 'Earlier version. The current recipe may use different prompts or settings.';
 // The first group predates per-release links. Never send its readers to
@@ -31,7 +31,7 @@ function checkWiring(slug, graph, file) {
 
 export const previousGallery = new Map();
 for (const [slug, saved] of Object.entries(json('../scripts/fixtures/previous-gallery.json'))) {
-  const sample = samples.find(s => s.slug === slug);
+  const sample = allSamples.find(s => s.slug === slug);
   for (const row of [saved, ...(saved.alternates || [])]) {
     const name = row.id ? slug + '--' + row.id : slug;
     const current = row.id ? sample?.alternates?.find(a => a.id === row.id) : sample;
@@ -43,6 +43,13 @@ for (const [slug, saved] of Object.entries(json('../scripts/fixtures/previous-ga
     const { task, first, also, check } = saved.card;
     const { title, edit } = row.id ? row : saved.card;
     const copy = { title, task, first, also, edit, check, caution: earlierNotice };
+    // An archived gallery can have a newer result than this download.
+    // The original image and video comparisons used entirely different scenes.
+    if (archiveBySlug.has(slug)) {
+      copy.thumb = row.id ? 'examples/gallery/' + current.preview : saved.card.thumb;
+      assert(copy.thumb.startsWith('examples/gallery/' + slug + '/') && !copy.thumb.includes('..'), name);
+      assert(readExample(copy.thumb.slice('examples/'.length)).length, name + ' missing earlier preview');
+    }
     assert(!previousGallery.has(name), name + ' duplicate earlier guide');
     const graph = JSON.parse(bytes);
     const entry = { slug: name, file, graph, copy, earlier: true };
@@ -114,9 +121,12 @@ export function earlierGuides(dir, cards) {
       'library/' + slug + '.json', row.digest);
   }
   for (const [slug, digest] of Object.entries(published.gallery)) {
-    const alternate = alternates.find(x => x.slug === slug);
-    const x = previousGallery.get(slug) || alternate || cards.find(c => c.slug === slug);
-    const file = x.file || 'gallery/' + samples.find(s => s.slug === slug).workflow;
+    const alternate = allAlternates.find(x => x.slug === slug);
+    const archived = archiveBySlug.get(slug);
+    const x = previousGallery.get(slug) || alternate || cards.find(c => c.slug === slug) ||
+      (archived && { slug, copy: archived.card, graph: json('gallery/' + archived.sample.workflow) });
+    assert(x, slug + ' needs a current or archived walkthrough');
+    const file = x.file || 'gallery/' + allSamples.find(s => s.slug === slug).workflow;
     add(x, file, digest);
   }
   assert.equal(cases.length, 113, 'previously published files');

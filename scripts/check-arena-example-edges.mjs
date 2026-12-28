@@ -2,6 +2,7 @@
 // Pin each arena's scene, catalog IDs and demo settings. The gallery spend
 // check separately verifies the billed steps, wiring and editor/download match.
 import { parseExamples } from "./check-example-models.mjs";
+import { archiveBySlug, json } from "./lib/workflow-catalog.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,13 +14,10 @@ let failed = 0;
 const fail = (m) => { console.error("✗ " + m); failed++; };
 const ok = (m) => console.log("✓ " + m);
 
-function example(slug) {
-  const ex = examples.find((e) => e.slug === slug);
-  if (!ex) {
-    fail(slug + " missing from EXAMPLES");
-    return null;
-  }
-  return ex;
+function archived(slug) {
+  if (examples.some(e => e.slug === slug)) fail(slug + " is still on the shelf");
+  const { sample } = archiveBySlug.get(slug);
+  return { graph: json("gallery/" + sample.workflow) };
 }
 
 function modelNodes(ex) {
@@ -33,24 +31,23 @@ function sameSet(actual, expected) {
 }
 
 {
-  const ex = example("flux3-seedream-ideogram-arena");
-  if (ex) {
-    const ids = modelNodes(ex).map((n) => n.fields.model);
-    const want = [
-      "black-forest-labs/flux-3/text-to-image",
-      "bytedance/seedream-v5.0-flash",
-      "ideogram/v4.5",
-      "recraft-ai/recraft-v4.1-flash/text-to-image",
-      "moss-image",
-    ];
-    if (!sameSet(ids, want))
-      fail("flux3 arena ids drifted: " + ids.join(", "));
-    else if (modelNodes(ex).some((n) => n.type !== "image"))
-      fail("flux3 arena must stay image-only");
-    else if (modelNodes(ex).some((n) => n.fields.size !== "1k" && n.fields.size !== "1024x1024"))
-      fail("flux3 arena must stay on the 1k / 1024 poster size");
-    else ok("flux3 arena keeps the five poster ids at 1k / 1024");
-  }
+  // Existing shares still open the reviewed five-way comparison.
+  const ex = archived("flux3-seedream-ideogram-arena");
+  const ids = modelNodes(ex).map((n) => n.fields.model);
+  const want = [
+    "black-forest-labs/flux-3/text-to-image",
+    "bytedance/seedream-v5.0-flash",
+    "ideogram/v4.5",
+    "recraft-ai/recraft-v4.1-flash/text-to-image",
+    "moss-image",
+  ];
+  if (!sameSet(ids, want))
+    fail("flux3 arena ids drifted: " + ids.join(", "));
+  else if (modelNodes(ex).some((n) => n.type !== "image"))
+    fail("flux3 arena must stay image-only");
+  else if (modelNodes(ex).some((n) => n.fields.size !== "1k" && n.fields.size !== "1024x1024"))
+    fail("flux3 arena must stay on the 1k / 1024 poster size");
+  else ok("flux3 arena keeps the five poster ids at 1k / 1024");
 }
 
 function checkVideoArena(ex, earlier) {
@@ -78,10 +75,8 @@ function checkVideoArena(ex, earlier) {
 
 {
   const slug = "grok-heygen-minimax-video-arena";
-  const current = example(slug);
-  if (current) checkVideoArena(current, false);
-  const file = join(ROOT, "examples/gallery", slug, "workflow.json");
-  checkVideoArena({ graph: JSON.parse(readFileSync(file, "utf8")) }, true);
+  checkVideoArena(archived(slug), false);
+  checkVideoArena({ graph: json("gallery/" + slug + "/workflow.json") }, true);
 }
 
 if (failed) {

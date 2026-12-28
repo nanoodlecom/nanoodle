@@ -127,6 +127,8 @@ const bundle = [
   extractFn(SRC, "malformedNodeRecordError"),
   extractFn(SRC, "graphPayloadOk"),
   "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
+  extractFn(SRC, "migrateTransition"),
+  extractFn(SRC, "restoreGraphLinks"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "unsupportedNodeMessage"),
   extractFn(SRC, "runAll"),
@@ -229,6 +231,29 @@ const norm = (g) => JSON.stringify({ nodes: pickNodes(g), links: g.links, view: 
 // 2) LEGACY MIGRATIONS
 // ===========================================================================
 {
+  for (const [type,fit,key] of [["particlemorph","auto","morphFit"],["inktransition","contain","fit"]]) {
+    const older = { nodes:[{ id:"n1", type, name:"Reveal", x:0, y:0, fields:{ fit, hold:0 } }], links:[] };
+    const unnamed = { ...older, nodes:[{...older.nodes[0], name:"  "}] };
+    P.applyGraphData(unnamed);
+    const migrated = P.serializeGraph();
+    P.applyGraphData(migrated);
+    const expected = type==="particlemorph" ? "Particle morph" : "Ink transition";
+    ok(P.serializeGraph().nodes[0].name===expected, type+" keeps its implicit output key after save and reload");
+    P.applyGraphData(older);
+    const next = P.serializeGraph();
+    const film = next.nodes[0];
+    ok(film.type==="transitionimage" && film.fields.effect===type && film.name==="Reveal", type+" keeps its effect and name");
+    ok(film.fields[key]===fit && film.fields.hold===0 && older.nodes[0].fields.fit===fit, type+" keeps its framing and explicit zero without changing the original");
+    P.applyGraphData(next);
+    ok(norm(P.serializeGraph())===norm(next), type+" is only migrated once");
+    const source = { id:"n2", type:"text", x:-240, y:0, fields:{text:fit} };
+    const link = { id:"l1", from:{node:"n2",port:"text"}, to:{node:"n1",port:"fit"} };
+    P.applyGraphData({...older, nodes:[...older.nodes,source], links:[link]});
+    const wired = P.serializeGraph();
+    ok(wired.links[0]?.to.port===key && link.to.port==="fit", type+" migrates the right picture-fit wire without editing the source");
+    P.applyGraphData(wired);
+    ok(norm(P.serializeGraph())===norm(wired), type+" keeps the picture-fit wire through a second reload");
+  }
   const futureNode = {
     id: "n5", type: "constructor", x: 0, y: 0,
     fields: { image: "https://fixture.invalid/future-image", custom: { mode: "opaque" } },

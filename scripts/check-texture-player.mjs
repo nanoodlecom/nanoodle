@@ -24,7 +24,7 @@ const rendered = [], loads = []; let disposed = 0, broken = "";
 const canvas = () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }), toDataURL(type, q) { return `data:${type};base64,${this.width}x${this.height}q${q}`; } });
 const module = { dispose() { disposed++; }, render: async (options) => { if (broken === "render") throw new Error("no graphics"); rendered.push(options); return Object.assign(canvas(), { width: options.size, height: options.size }); } };
 const { recipePicture, drawTexture } = vm.runInNewContext(source.replace(/\bimport\(/g, "load(").replace("export async", "async") + ";({ recipePicture, drawTexture })", {
-  document: { createElement: canvas }, load: async (url) => { loads.push(url); if (broken === "import") throw new Error("offline"); return module; } });
+  TextEncoder, document: { createElement: canvas }, load: async (url) => { loads.push(url); if (broken === "import") throw new Error("offline"); return module; } });
 const red = { v: 1, a: 50, b: -1, mix: 0.5, seed: 1, size: 256 };
 {
   const [one, two] = await Promise.all([recipePicture(red), recipePicture({ ...red, extra: 1 })]);
@@ -41,12 +41,13 @@ const red = { v: 1, a: 50, b: -1, mix: 0.5, seed: 1, size: 256 };
 { // every version of the recipe that the editor can read, drawn the same way
   const block = editorSource.slice(editorSource.indexOf("\nconst textureCanvas"), editorSource.indexOf("\n// A shared or imported workflow carries the recipe"));
   const editor = vm.runInNewContext(block + ";({ textureRecipe, drawTexture })", { document: { createElement: canvas }, window: {}, navigator: {} });
-  for (const recipe of [red, { ...red, b: 906 }, { v: 2, a: 50, b: 906, pattern: 0.2, surface: 0.9, wear: 2, seed: 3, size: 512 }]) {
+  for (const recipe of [red, { ...red, b: 906 }, { v: 2, a: 50, b: 906, pattern: 0.2, surface: 0.9, wear: 2, seed: 3, size: 512 }, { v: 3, a: 491, b: 520, pattern: 0.2, surface: 0.9, wear: 2, seed: 3, size: 256 }]) {
     const read = editor.textureRecipe(recipe), from = rendered.length, picture = await recipePicture({ ...recipe, seed: 9 });
     ok(!!read === !!picture, "the editor and the player read the same recipes: " + JSON.stringify(recipe));
     if (!read) continue;
     await editor.drawTexture(module, read); await drawTexture(module, read);
     ok(JSON.stringify(rendered[from + 1]) === JSON.stringify(rendered[from + 2]), "and ask for the same picture: " + JSON.stringify(recipe));
+    ok((rendered[from + 1].net ?? 1) === (recipe.v === 3 ? 2 : 1), "drawn by the network it was made with: " + JSON.stringify(rendered[from + 1]));
   }
 }
 
@@ -93,5 +94,25 @@ const run = async (g) => { const log = {}; await app.runGraph(app.materialize({ 
   for (const n of waiting) ok(await recipePicture(n.fields.texture), "its recipe can be drawn: " + n.name);
 }
 
+{ // A QR app's Image inputs use the player's verified files, even when two drawings start together.
+  const asked = [], handed = [], ready = new Set(), pending = new Map();
+  Object.assign(module, {
+    isReady: net => ready.has(net),
+    expect(bytes, stop, net){ pending.set(net, bytes); },
+    async load({ net }){ handed.push(new TextDecoder().decode(await pending.get(net))); ready.add(net); },
+    dispose(){ ready.clear(); pending.clear(); }
+  });
+  const cloth = { v:3, a:535, b:-1, pattern:.5, surface:.5, wear:1, seed:555, size:256 };
+  const weights = async net => {
+    asked.push(net);
+    if(asked.length === 1) throw new Error("offline");
+    return "file " + net;
+  };
+  ok(await recipePicture(cloth, { weights }).catch(e => e.message) === "offline", "a failed load reaches the input");
+  const pictures = await Promise.all([cloth, { ...cloth, seed:556 }, { ...red, seed:557 }].map(r => recipePicture(r, { weights })));
+  ok(pictures.every(Boolean) && asked.join() === "2,2,1", "retry once and share the second file between two recipes");
+  ok(handed.sort().join() === "file 1,file 2", "hand each file to its worker once");
+  ok(await recipePicture(cloth, { weights }) === pictures[0] && asked.length === 3, "a finished drawing needs no weights");
+}
 console.log(failed ? `✗ check-texture-player: ${failed} failed` : `✓ check-texture-player: ${passed} checks`);
 process.exit(failed ? 1 : 0);
