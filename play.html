@@ -28023,6 +28023,7 @@ window.NoodleApp = (function () {
   "Show errors":{es:"Mostrar errores",fr:"Afficher les erreurs",de:"Fehler anzeigen",pt:"Mostrar erros",ja:"エラーを表示"},
   "Combined text":{es:"Texto combinado",fr:"Texte combiné",de:"Zusammengefügter Text",pt:"Texto combinado",ja:"結合したテキスト"},
   "Full text":{es:"Texto completo",fr:"Texte intégral",de:"Vollständiger Text",pt:"Texto completo",ja:"全文"},
+  "No steps to run. Add a step in the editor.":{es:"No hay pasos que ejecutar. Añade un paso en el editor.",fr:"Aucune étape à exécuter. Ajoutez une étape dans l’éditeur.",de:"Es gibt keine Schritte zum Ausführen. Füge im Editor einen Schritt hinzu.",pt:"Não há etapas para executar. Adicione uma etapa no editor.",ja:"実行するステップがありません。エディターでステップを追加してください。"},
   "Run steps":{es:"Pasos de la ejecución",fr:"Étapes de l’exécution",de:"Ausführungsschritte",pt:"Etapas da execução",ja:"実行ステップ"},
   "✗ failed":{es:"✗ falló",fr:"✗ échec",de:"✗ fehlgeschlagen",pt:"✗ falhou",ja:"✗ 失敗"},
   "✓ done":{es:"✓ listo",fr:"✓ terminé",de:"✓ fertig",pt:"✓ concluído",ja:"✓ 完了"},
@@ -35381,6 +35382,8 @@ const PROMPT_CAPS = {
   function graphNeedsNanoKey(graph){
     return ((graph && graph.nodes) || []).some(function(n){ return n && isPaidNanoType(n.type); });
   }
+  // Input steps run too. Only sticky notes never receive a run status.
+  function isRunStep(n){ return !NODE_TYPES[n.type]?.note; }
   // Use a materialized graph so legacy audio/decision aliases mean the
   // same thing here as they do in Run. A custom URL is a separate concern:
   // a workflow can send data there with or without a model call.
@@ -35389,7 +35392,7 @@ const PROMPT_CAPS = {
     const models = !blocked && graphNeedsNanoKey(graph);
     const endpoint = nodes.some(n=>n.type==="endpoint");
     return { models, endpoint, blocked,
-      local:!blocked && !models && !endpoint && nodes.some(n=>n.type!=="comment") };
+      local:!blocked && !models && !endpoint && nodes.some(isRunStep) };
   }
   function unsupportedGraphMessage(graph, ids){
     const node = (graph?.nodes || []).find(n=> (!ids || ids.has(n.id)) &&
@@ -37818,7 +37821,7 @@ const PROMPT_CAPS = {
       const lab = (nm && reqByNode[it.nodeId]===1) ? '<span data-no-i18n>'+esc(nm)+'</span>' : null;
       return fieldHtml(it, i, "in", false, lab);
     }).join("");
-    if(!req.length && !STATE.requirements.blocked && STATE.graph.nodes.length) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
+    if(!req.length && !STATE.requirements.blocked && STATE.stepIds.size) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
     const optCount = opt.length + settings.length;
     if(optCount){
       // Group every optional control under its step (graph order), so a step's
@@ -38106,7 +38109,12 @@ const PROMPT_CAPS = {
     RUN.lanes[i] = { idx:i, order:[], state:Object.create(null), res:Object.create(null), curId:null, curT0:0, t0:Date.now(), endAt:0 };
     paintRuns();
   }
-  function laneStart(i, order){ if(RUN && RUN.lanes[i]){ RUN.lanes[i].order = order; paintRuns(); } }
+  function laneStart(i, order){
+    if(!RUN || !RUN.lanes[i]) return;
+    // Keep the engine's order (including cycle errors) for the bar, counter and steps sheet.
+    RUN.lanes[i].order = order.filter(id=>STATE.stepIds.has(id));
+    paintRuns();
+  }
   // Capture every completed node's output (not just the sink nodes rendered to
   // #app-output), so "peek inside this run" can show intermediate results — and
   // whatever a run made before it errored partway. Keyed by node id; the lane's
@@ -38202,12 +38210,10 @@ const PROMPT_CAPS = {
   // settled (so a run that errored on step 1 still exposes the why). Hidden while
   // a lane is still spinning up with nothing to show yet.
   function peekBtnHtml(L){
-    const nres = L.res ? Object.keys(L.res).length : 0;
-    if(!nres && !(L.endAt>0 && L.order?.length)) return "";
-    // Honest label: this chip opens the steps sheet and counts run STEPS (nodes that
-    // produced output), NOT the visible result cards in #app-output (which stack across
-    // runs/history). Calling it "results" collided with that card stack; "steps" doesn't.
-    const label = nres ? (nres + " " + t(nres!==1?"steps":"step")) : t("steps");
+    // Count the rows in this run's sheet, including skipped and failed steps without output.
+    const count = L.order.length;
+    if(!count || !L.endAt && !Object.keys(L.res).length) return "";
+    const label = count + " " + t(count===1?"step":"steps");
     return '<button type="button" class="peek" aria-haspopup="dialog" data-open-lane="'+L.idx+'" title="'+t("See every step of this run, including partial results")+'">⧉ ' + label + ' ›</button>';
   }
   function singleLaneHtml(L){
@@ -38306,8 +38312,9 @@ const PROMPT_CAPS = {
     const authed = EMBEDDED ? parentAuthed : !!getKey();
     if(!authed){ RUNS_N = 1; KEEP = false; }
     const loop = $("app-loop"), cnt = $("app-count");
-    if(loop) loop.hidden = !authed;
-    if(cnt) cnt.hidden = !authed;
+    const hidden = !authed || STATE?.stepIds?.size===0;
+    if(loop) loop.hidden = hidden;
+    if(cnt) cnt.hidden = hidden;
     renderCount(); renderLoop();   // keep the DOM in sync with the (possibly reset) RUNS_N/KEEP
     paintRunCost();   // the chip scales by RUNS_N, so a gating reset must repaint it (no-op while unpriced)
   }
@@ -40154,7 +40161,8 @@ const PROMPT_CAPS = {
       statusLine("__graph__", "error", error.message);
       return;
     }
-    STATE = { data, graph, requirements:runRequirements(graph), inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
+    const stepIds = new Set(graph.nodes.filter(isRunStep).map(n=>n.id));
+    STATE = { data, graph, stepIds, requirements:runRequirements(graph), inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
 
     wireParentBridge();
 
@@ -40188,13 +40196,18 @@ const PROMPT_CAPS = {
     restoreRunInputs();   // bring back anything typed before a sign-in redirect, before the first paint
     renderInputs();
     buildDirtyTrack();   // snapshot AFTER renderInputs (and the restore) so restored values read as the baseline, not as edits
+    const runBtn = $("app-run");
+    if(!stepIds.size){
+      if(runBtn) runBtn.disabled = true;
+      statusLine("__empty__", "info", t("No steps to run. Add a step in the editor."));
+      return;   // keep the notes visible without a Run shortcut or a promised result
+    }
     graph.nodes.filter(needsTexture).forEach(n=> askTexture(n.id));
     renderCount();
     renderLoop();
     ensureCostMeter();   // place the (hidden) "spent on this app" meter now → stable layout
     refreshRunCost();    // forecast "~$X / run" next to Run (warms the public catalog, renders when ready)
 
-    const runBtn = $("app-run");
     if(runBtn){
       RUN_LABEL = runBtn.innerHTML.trim() || RUN_LABEL;   // remember the customized resting label
       runBtn.addEventListener("click", (e)=> running ? cancelRun() : run(e));
@@ -40208,11 +40221,6 @@ const PROMPT_CAPS = {
     }
 
     if(STATE.requirements.blocked && runBtn) runBtn.disabled = true;
-    if(!graph.nodes.length){
-      const sbox = $("app-status");
-      if(sbox) sbox.innerHTML = '<p class="muted">This app has no workflow yet. Open it in the editor to build one.</p>';
-      if(runBtn) runBtn.disabled = true;
-    }
 
     // Creator samples (baked into #a= / export as window.NOODLE_SAMPLES) beat the empty-state
     // placeholder — recipients see what the app makes before signing in. Falls back to the
@@ -40222,7 +40230,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, terminalCant, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, publicLink, runRequirements, isSettingPort, promptUnneeded, terminalCant, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isRunStep, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -40251,7 +40259,7 @@ function deriveTagline(graph){
   // The builder can still save a workflow if its injected script is blocked.
   if(!window.NoodleApp) return "";
   const g = NoodleApp.materialize(graph);
-  if(!g.nodes.length || NoodleApp.runRequirements(g).blocked) return "";
+  if(!g.nodes.some(NoodleApp.isRunStep) || NoodleApp.runRequirements(g).blocked) return "";
   const brief = typeof exampleBrief==="function" && exampleBrief(graph);
   return brief?.task || tB("Check the inputs, then choose Run.");
 }
