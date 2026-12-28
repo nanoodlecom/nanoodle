@@ -12732,17 +12732,19 @@ const NODE_TYPES = {
     inputs:[{name:"video", type:"video"}],
     outputs:(n)=> framePorts(n), preview:"frames",
     body:(n)=>`
+      <div data-media-timeline hidden></div>
       <div class="two">
-        <div><label>start from</label><select data-f="dir">${optsHTML([["end","last frame"],["start","beginning"]], n.fields.dir||"end")}</select></div>
-        <div><label>how many frames</label><input type="number" data-f="frames" min="1" max="${MAX_FRAMES}" value="${esc(n.fields.frames ?? 1)}"/></div>
+        <div><label>start from</label><select data-f="dir" aria-label="start from">${optsHTML([["end","last frame"],["start","beginning"]], n.fields.dir||"end")}</select></div>
+        <div><label>how many frames</label><input type="number" data-f="frames" aria-label="how many frames" min="1" max="${MAX_FRAMES}" value="${esc(n.fields.frames ?? 1)}"/></div>
       </div>
-      <div data-gaprow ${(parseInt(n.fields.frames,10)||1)>1 && !n.fields.stride ? "" : "hidden"}><label>gap between frames (sec)</label><input type="number" step="0.1" min="0" data-f="gap" value="${esc(n.fields.gap ?? 0.5)}"/></div>
+      <div data-gaprow ${(parseInt(n.fields.frames,10)||1)>1 && !n.fields.stride ? "" : "hidden"}><label>gap between frames (sec)</label><input type="number" step="0.1" min="0" data-f="gap" aria-label="gap between frames (sec)" value="${esc(n.fields.gap ?? 0.5)}"/></div>
       <details${hasFrameRange(n.fields) ? " open" : ""}><summary>Exact frame selection</summary>
         ${spriteNumber(n,"stride","Frame stride","",1,20000)}
         <div class="two">${spriteNumber(n,"startSec","Range start (s)","",0,86400,0.001)}${spriteNumber(n,"endSec","Range end (s)","",0,86400,0.001)}</div>
         <div class="fhint">Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.</div>
       </details>`,
     mount:(n)=>{
+      mountClipPicker(n);
       const fr = n.el.querySelector('[data-f="frames"]');
       const gap = n.el.querySelector("[data-gaprow]");
       const stride = n.el.querySelector('[data-f="stride"]');
@@ -12822,12 +12824,14 @@ const NODE_TYPES = {
     inputs:[{name:"video", type:"video"}],
     outputs:[{name:"video", type:"video"}], preview:"video",
     body:(n)=>`
+      <div data-media-timeline hidden></div>
       <div class="two">
-        <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
-        <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" placeholder="to the end" value="${esc(n.fields.length ?? "")}"/></div>
+        <div><label>start (sec)</label><input type="number" step="0.001" min="0" data-f="start" aria-label="start (sec)" value="${esc(n.fields.start ?? 0)}"/></div>
+        <div><label>length (sec)</label><input type="number" step="0.001" min="0.1" data-f="length" aria-label="length (sec)" placeholder="to the end" value="${esc(n.fields.length ?? "")}"/></div>
       </div>
       <div><label>Size</label><select data-f="size">${optsHTML([["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], n.fields.size||"send")}</select></div>
       <div class="fhint">Free, on your device. Models take videos up to about 3 MB.</div>`,
+    mount:n=>mountClipPicker(n),
     async run(n, inp){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       setNodeProgress(n, "trimming the video…");
@@ -13143,11 +13147,13 @@ const NODE_TYPES = {
     inputs:[{name:"audio", type:"audio"}],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=>`
+      <div data-media-timeline hidden></div>
       <div class="two">
-        <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
-        <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" value="${esc(n.fields.length ?? 30)}"/></div>
+        <div><label>start (sec)</label><input type="number" step="0.001" min="0" data-f="start" aria-label="start (sec)" value="${esc(n.fields.start ?? 0)}"/></div>
+        <div><label>length (sec)</label><input type="number" step="0.001" min="0.1" data-f="length" aria-label="length (sec)" value="${esc(n.fields.length ?? 30)}"/></div>
       </div>
       <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.</div>`,
+    mount:n=>mountClipPicker(n),
     async run(n, inp){
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
       const start = parseFloat(n.fields.start) || 0;
@@ -22360,6 +22366,30 @@ function openDemoPop(mode){
   p.hidden = false;
   clearNodePanel(p);
 }
+// Preview local media in the card without running the graph or opening a public link.
+async function mountClipPicker(n){
+  const el = n.el, box = el.querySelector("[data-media-timeline]");
+  if(!box || typeof watchMediaPreview!=="function") return;
+  let timeline;
+  try{ timeline = await import("./vendor/media-tools/timeline.mjs"); }
+  catch{ box.hidden=false; box.textContent=t("Preview unavailable. You can still enter the times."); return; }
+  if(!box.isConnected || n.el!==el) return;
+  const controls = Object.fromEntries([...el.querySelectorAll("[data-f]")].map(input=>[input.dataset.f,input]));
+  timeline.mountMediaTimeline(box,n,{ controls, t, wiredNumber, bareWord,
+    watch:(ports,callback)=>watchMediaPreview(n,ports,callback),
+    read:port=>previewMediaInput(n,port),
+    wire:key=>wiredFieldValue(n,key),
+    beforeChange:()=>{
+      pushUndo();
+      if(n.type==="vframes") controls.startSec.closest("details").open = true;
+    },
+    indexVideo:async bytes=>{
+      const [engine,local] = await Promise.all([loadNjsEngine(),import("./vendor/rotoscope-local.mjs")]);
+      return local.frameSelection(engine.MP4CAT.parseMp4(bytes,true).tracks[0]);
+    }
+  });
+}
+
 // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
 // Output ports for the frame extractor: one image port per requested frame (clamped).
 const MAX_FRAMES = 48;
