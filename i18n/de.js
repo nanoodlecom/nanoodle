@@ -23,6 +23,7 @@ I18N.de = {
   "Images ≤ {n}":"Bilder ≤ {n}",
   "Clips ≤ {n}":"Clips ≤ {n}",
   "Audio tracks ≤ {n}":"Tonspuren ≤ {n}",
+  "Avatar audio ≤ {n} s":"Avatar-Audio ≤ {n} s",
   "Audio ≤ {n} s":"Audio ≤ {n} s",
   "File ≤ {n} MB":"Datei ≤ {n} MB",
   "Request ≤ {n} MB":"Anfrage ≤ {n} MB",

@@ -9311,6 +9311,7 @@ function modelInputLimits(kind, m, mode){
     if(!pos(rule.max) && p.prompt?.type==="string") rule = { ...rule, max:p.prompt.maxLength ?? p.prompt.max, trim:true };
     // Only Avatar checks audioMax on its input. Other video descriptions can be about the output.
     if(m.avatar || m.musicVideo || m.twoVoices || m.talk) limits.seconds = pos(m.audioMax);
+    limits.avatarMode = !!m.talk;
   }
   if(kind==="audio"){
     const ace = m.id===ACE_TURBO_LIMITS.model ? ACE_TURBO_LIMITS : null;
@@ -9355,12 +9356,15 @@ function inputLimitSize(text, rule){
   for(const ch of value) size++;
   return size;
 }
-function inputLimitRank(kind, m){
+// Compare like units in each column. For example, a file size breaks a duration tie,
+// but a 500 MB upload never competes with a 120 second recording on the same scale.
+function inputLimitRank(kind, m, filter){
   const l = modelInputLimits(kind, m);
-  if(kind==="chat" || kind==="decision") return l.textTokens || l.questionTokens || l.context || 0;
-  if(kind==="audio" && l.file) return l.seconds || 0;
-  if(l.bytes && l.prompt?.unit==="bytes") return 0;   // bytes are not comparable to characters
-  return l.modes ? Math.max(...l.modes.map(([,max])=>max)) : l.prompt?.max || 0;
+  if(kind==="chat" || kind==="decision") return [l.textTokens || l.questionTokens || l.context || 0, l.images || 0];
+  if(kind==="audio" && l.file) return [l.seconds || 0, l.fileMB || 0];
+  const chars = l.modes ? Math.max(...l.modes.map(([,max])=>max)) : l.prompt?.unit==="bytes" ? 0 : l.prompt?.max || 0;
+  if(kind==="video" && filter==="avatar") return [l.seconds || 0, chars];
+  return [chars, kind==="audio" ? l.bytes || 0 : l.images || 0];
 }
 function inputLimitText(l){
   const fmt = n=> n.toLocaleString(LANG), parts = [];
@@ -9388,7 +9392,7 @@ function inputLimitText(l){
   add(l.videos,t("Clips ≤ {n}"));
   add(l.tracks,t("Audio tracks ≤ {n}"));
   add(l.keyframes,t("Keyframes ≤ {n}"));
-  add(l.seconds,t("Audio ≤ {n} s"));
+  add(l.seconds,l.avatarMode ? t("Avatar audio ≤ {n} s") : t("Audio ≤ {n} s"));
   add(l.fileMB,t("File ≤ {n} MB"));
   add(l.bodyMB,t("Request ≤ {n} MB"));
   return parts.join(" · ") || t("Input limits unknown");
@@ -9501,8 +9505,8 @@ function pickerModelLabel(m){
 function sortMatches(list){
   const arr = list.slice();
   if(pickerSort==="limit"){
-    const rank = new Map(arr.map(m=> [m,inputLimitRank(picker.kind,m)]));
-    return arr.sort((a,b)=> rank.get(b)-rank.get(a) || (b.created||0)-(a.created||0));
+    const rank = new Map(arr.map(m=> [m,inputLimitRank(picker.kind,m,picker.filter)]));
+    return arr.sort((a,b)=> rank.get(b)[0]-rank.get(a)[0] || rank.get(b)[1]-rank.get(a)[1] || (b.created||0)-(a.created||0));
   }
   if(pickerSort==="name") return arr.sort((a,b)=> pickerModelLabel(a).localeCompare(pickerModelLabel(b)) || String(a.id).localeCompare(String(b.id)));
   if(pickerSort==="cheapest" || pickerSort==="premium"){

@@ -23,6 +23,7 @@ I18N.fr = {
   "Images ≤ {n}":"Images ≤ {n}",
   "Clips ≤ {n}":"Clips ≤ {n}",
   "Audio tracks ≤ {n}":"Pistes audio ≤ {n}",
+  "Avatar audio ≤ {n} s":"Audio de l’avatar ≤ {n} s",
   "Audio ≤ {n} s":"Audio ≤ {n} s",
   "File ≤ {n} MB":"Fichier ≤ {n} Mo",
   "Request ≤ {n} MB":"Requête ≤ {n} Mo",

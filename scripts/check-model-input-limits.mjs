@@ -7,9 +7,10 @@ import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 const turbo = "ACE-Step-v1.5-Turbo";
 const CATALOG = Object.fromEntries(["chat", "decision", "image", "video"].map(k=>[k, { norm: raw=>({ id:raw.id }) }]));
+const picker = {kind:"image"};
 const E = editorVM(["catalogEntry", "modelInputLimits", "inputLimitSize", "inputLimitText", "inputLimitRank", "sortMatches"], {
   CATALOG, learnedCaps:{"image:learned":123}, PROMPT_CAPS:{image:{ learned:50, observed:200 }},
-  LANG:"en", t:s=>s, picker:{kind:"image"}, pickerSort:"limit", TextEncoder,
+  LANG:"en", t:s=>s, picker, pickerSort:"limit", TextEncoder,
 }, videoRules);
 const row = (kind, id, params)=> E.catalogEntry(kind, {id, supported_parameters:params});
 const limits = E.modelInputLimits, words = (kind, m)=> E.inputLimitText(limits(kind,m));
@@ -37,6 +38,18 @@ assert.equal(words("video",{audioMax:15,avatar:true,textLimit:{none:true}}),"No 
 assert.equal(words("video",{params:{prompt:{type:"string",max:1200},keyframes:{max_items:3}}}),"Prompt ≤ 1,200 chars · Keyframes ≤ 3");
 assert.equal(words("video",{params:{prompt:{type:"number",max:200}}}),"Prompt limit unknown");
 assert.equal(E.inputLimitSize(" ok ",limits("video",{params:{prompt:{type:"string",max:1200}}}).prompt),2);
+const multi = {id:"dual",talk:{},audioMax:45,textLimit:{max:25000}};
+assert.equal(words("video",multi),"Prompt ≤ 25,000 chars · Avatar audio ≤ 45 s");
+const avatar = {id:"portrait",avatar:true,audioMax:600};
+picker.kind="video";
+picker.filter="avatar";
+assert.equal(E.sortMatches([multi,avatar])[0].id,"portrait");
+picker.filter="t2v";
+assert.equal(E.sortMatches([avatar,multi])[0].id,"dual");
+picker.kind="audio";
+picker.filter="stt";
+const upload = (max_file_size_mb,max_duration_seconds)=>({stt:true,params:{max_file_size_mb,max_duration_seconds}});
+assert.deepEqual(E.sortMatches([upload(25),upload(500),upload(100,120)]).map(m=>m.params.max_file_size_mb),[100,500,25]);
 const size = E.inputLimitSize;
 assert.equal(size(" 🎸 ", limits("image",chars).prompt),1);
 assert.equal(size(" 🎸 ", limits("video",video,"image-to-video").prompt),2);
@@ -49,7 +62,7 @@ const question = {contextTokens:32000,decisionInput:{context_limits:{per_questio
 assert.equal(words("decision",question),"Context ≤ 32,000 tokens per question");
 question.decisionInput.context_limits.per_request_context = 64000;
 assert.equal(words("decision",question),"Context 64,000 tokens total · Context ≤ 32,000 tokens per question");
-assert.equal(E.inputLimitRank("decision",question),32000);
+assert.equal(E.inputLimitRank("decision",question)[0],32000);
 assert.equal(words("audio",{id:turbo}),"Style 2–3,000 chars · Lyrics 10–3,000 chars if used");
 assert.equal(words("audio",{id:"other",params:{min_duration:30,max_duration:300}}),"Prompt limit unknown","output seconds are not an input length");
 assert.equal(words("audio",{id:"speech",tts:true,params:{max_chars:100}}),"≤ 100 chars per request");

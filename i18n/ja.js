@@ -23,6 +23,7 @@ I18N.ja = {
   "Images ≤ {n}":"画像 ≤ {n} 枚",
   "Clips ≤ {n}":"クリップ ≤ {n} 本",
   "Audio tracks ≤ {n}":"音声トラック ≤ {n} 本",
+  "Avatar audio ≤ {n} s":"アバター音声は最大 {n} 秒",
   "Audio ≤ {n} s":"音声 ≤ {n} 秒",
   "File ≤ {n} MB":"ファイル ≤ {n} MB",
   "Request ≤ {n} MB":"リクエスト ≤ {n} MB",

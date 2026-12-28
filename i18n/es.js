@@ -23,6 +23,7 @@ I18N.es = {
   "Images ≤ {n}":"Imágenes ≤ {n}",
   "Clips ≤ {n}":"Clips ≤ {n}",
   "Audio tracks ≤ {n}":"Pistas de audio ≤ {n}",
+  "Avatar audio ≤ {n} s":"Audio del avatar ≤ {n} s",
   "Audio ≤ {n} s":"Audio ≤ {n} s",
   "File ≤ {n} MB":"Archivo ≤ {n} MB",
   "Request ≤ {n} MB":"Solicitud ≤ {n} MB",
