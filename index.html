@@ -9498,7 +9498,9 @@ function showInputLimits(n, shots){
     }
     describe(field,el.id+" "+count.id);
     const overridden = extra && Object.hasOwn(extra,port);
-    const value = extra===undefined ? undefined : overridden ? extra[port] : limitFieldValue(n,port);
+    let value = extra===undefined ? undefined : overridden ? extra[port] : limitFieldValue(n,port);
+    // collectAudioParams omits blank lyrics before merging JSON, preserving spaces in other lyrics.
+    if(port==="lyrics" && !overridden && typeof value==="string" && !value.trim()) value = "";
     // audioRun trims the typed prompt before merging JSON. Only ACE's validator
     // also trims the replacement before checking its size.
     const measure = overridden && id!==ACE_TURBO_LIMITS.model ? { ...rule, trim:false } : rule;

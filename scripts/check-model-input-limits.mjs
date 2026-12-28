@@ -164,6 +164,14 @@ if(chrome) await withPage(stub,async({open,run,until})=>{
   assert.deepEqual(await counts(),["Count at run time","Count at run time"]);
   await load({type:"text",fields:{text:'{"input":"OK"}'}},"extraJson");
   assert.deepEqual(await counts(),["JSON 2 / 12","10 / 20"]);
+  music.fields = {model:"big",prompt:"Valid",lyrics:"   "};
+  await load();
+  assert.equal((await counts())[1],"0 / 20","blank lyrics are omitted before the JSON merge");
+  await load({type:"text",fields:{text:" Golden sun "}});
+  assert.equal((await counts())[1],"12 / 20","nonblank lyrics retain their spaces");
+  music.fields.extraJson = '{"lyrics":"   "}';
+  await load();
+  assert.equal((await counts())[1],"⚠ JSON 3 / 20","a JSON replacement is sent verbatim");
   await run('catalogs.audio.find(m=>m.id==="big").params={max_input_bytes:4}');
   music.fields = {model:"big",prompt:" 🎸 "};
   await load();
