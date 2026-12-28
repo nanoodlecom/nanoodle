@@ -40698,7 +40698,8 @@ function qrExportNetworks(codes, links){
     const sides = [["material",fields?.codeTexture], ["background",fields?.backTexture]];
     const newer = sides.filter(([,v])=>v?.v===3);
     if(newer.length) nets.add(2);
-    const fixed = newer.some(([port])=> !links?.some(l=>l?.to?.node===id && l.to.port===port));
+    // materialize() reads numeric ids as text, including when only one end uses a number.
+    const fixed = newer.some(([port])=> !links?.some(l=>l?.to?.port===port && String(l.to.node)===String(id)));
     if(!fixed || sides.some(([,v])=>v && typeof v==="object" && v.v!==3)) nets.add(1);
   }
   return nets;

@@ -174,7 +174,11 @@ for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Co
   assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material"), [2]);
   assert.deepEqual(plan({ codeTexture:ink, backTexture:ink }, "material", "background"), [1, 2]);
   assert.deepEqual([...nets([qr({ codeTexture:ink }), { id:"other", fields:{ look:"walnut" } }])].sort(), [1, 2]);
-  n += 8;
+  for(const [id, node] of [[2, "2"], ["2", 2]]){
+    const code = { id, fields:{ codeTexture:ink } };
+    assert.deepEqual([...nets([code], [{ to:{ node, port:"material" } }])].sort(), [1, 2]);
+  }
+  n += 10;
 }
 { // The player only trusts its two pinned files, even when the app asks for an unexpected network.
   const at = player.indexOf("function qrWeights("), weights = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")", {
