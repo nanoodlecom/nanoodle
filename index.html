@@ -1652,8 +1652,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .ubtn{ padding:.4rem .4rem; font-size:.78rem; background:var(--panel2); border:1px solid var(--line);
                border-radius:.45rem; cursor:pointer; color:var(--ink) }
   .body .ubtn:hover{ border-color:var(--accent) }
-  .body :is([data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper])[hidden]{ display:none }
-  .body :is([data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper]){ color:var(--nano-color-accent-ink,#a9b6ff) }
+  .body :is([data-markup],[data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper])[hidden]{ display:none }
+  .body :is([data-markup],[data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper]){ color:var(--nano-color-accent-ink,#a9b6ff) }
   /* three ways to fill the card: icons above their words, and a long language wraps to a second row */
   .body .upways{ flex-wrap:wrap; gap:.3rem } .body .upways > .ubtn{ flex:1 1 auto; padding:.35rem .25rem; line-height:1.3 } .body .upways span{ display:block }
   .body .cambox video{ width:100%; border-radius:.45rem; background:#000; display:block; margin-bottom:.4rem }
@@ -1711,6 +1711,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result .varstrip .varthumb:hover{ opacity:.9 }
   .result .varstrip .varthumb.sel{ opacity:1; border-color:var(--accent) }
   .result .acts{ display:flex; gap:.35rem; margin-top:.4rem; align-items:center }
+  .result .acts:has([data-markup]){ flex-wrap:wrap }
   .result .acts button{ padding:.25rem .5rem; font-size:.74rem }
   .result .acts .sndbadge{ font-size:.85rem; line-height:1; cursor:default }
   .spin{ display:inline-block; width:16px;height:16px; border:2px solid #ffffff22; border-top-color:var(--warn); border-radius:50%; animation:sp .8s linear infinite; vertical-align:middle }
@@ -12114,7 +12115,7 @@ const NODE_TYPES = {
 
   upload: {
     em:"📷", title:"Image input", desc:"Upload or capture an image, or make a texture", group:"Inputs",
-    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster",
+    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster markup mark up annotate screenshot callout arrow",
     inputs:[], outputs:[{name:"image", type:"image"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.image ? `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>` : n.fields.url ? linkPreview(n,"image") : `<span class="dim empt">no image yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
@@ -12123,6 +12124,7 @@ const NODE_TYPES = {
         <button class="ubtn" data-up="file">⬆ <span>Upload</span></button>
         <button class="ubtn" data-up="cam">📷 <span>Webcam</span></button>
         <button class="ubtn" data-up="tex" aria-haspopup="dialog">🧱 <span>Texture</span></button>
+        <button class="ubtn" data-markup aria-haspopup="dialog" hidden></button>
         <button class="ubtn" data-studio aria-haspopup="dialog" hidden title="Relight a picture, make a poster, animate strokes or film a product">◐ <span>Studio</span></button>
       </div>
       <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
@@ -15629,6 +15631,13 @@ function refreshStudioButtons(n){
     start.querySelector("span").textContent = t("Studio");
     wire(start, false);
   }
+  const markup = n.el.querySelector("[data-markup]");
+  if(markup){
+    markup.hidden = !studioPicture(n);
+    markup.textContent = "↗ " + t("Mark up");
+    markup.setAttribute("aria-label", t("Mark up"));
+    wire(markup, "markup");
+  }
   if(edit){
     const mode = n.studio?.mode;
     const paper = n.el.querySelector("[data-studio-paper]");
@@ -15637,12 +15646,13 @@ function refreshStudioButtons(n){
       paper.textContent = t("Draw-on");
       wire(paper, "paper");
     }
-    const editable = (mode==="drawon" && n.studio?.paper===true) ||
+    const editable = (mode==="drawon" && n.studio?.paper===true) || (mode==="markup" && n.studio?.ownSource===true) ||
       (typeof n.studio?.source==="string" && n.studio.source!==n.id);
     edit.hidden = !(n.studio?.v===1 && editable &&
-      (n.type==="vupload" ? (mode==="camera" || mode==="drawon") && n.fields.video : (mode==="poster" || mode==="light") && n.fields.image));
+      (n.type==="vupload" ? (mode==="camera" || mode==="drawon") && n.fields.video : (mode==="poster" || mode==="light" || mode==="markup") && n.fields.image));
     if(!edit.hidden){
-      edit.textContent = t(mode==="camera" ? "Edit camera" : mode==="drawon" ? "Edit draw-on" : mode==="poster" ? "Edit poster" : "Edit lighting");
+      if(mode==="markup" && markup) markup.hidden = true;
+      edit.textContent = t(mode==="markup" ? "Edit marks" : mode==="camera" ? "Edit camera" : mode==="drawon" ? "Edit draw-on" : mode==="poster" ? "Edit poster" : "Edit lighting");
       wire(edit, true);
     }
     const animate = n.el.querySelector("[data-studio-motion]"), draft = n.studio?.settings;
@@ -15659,18 +15669,56 @@ function refreshStudioButtons(n){
 function studioResultButton(n, root){
   const bar = root.querySelector(".acts");
   if(!bar?.append || !n.out?.image) return;
-  const studio = document.createElement("button");
-  studio.textContent = "◐ "+t("Studio");
-  studio.title = t("Relight a picture, make a poster, animate strokes or film a product");
-  studio.setAttribute("aria-haspopup","dialog"); studio.dataset.studio = "";
-  studio.onpointerdown = e=>e.stopPropagation();
-  studio.onclick = e=>{ e.stopPropagation(); openImageStudio(n, studio, false); };
-  bar.append(studio);
+  for(const key of ["markup","studio"]){
+    const button = document.createElement("button"), mark = key==="markup";
+    button.textContent = mark ? "↗ "+t("Mark up") : "◐ "+t("Studio");
+    if(mark) button.setAttribute("aria-label", t("Mark up"));
+    else button.title = t("Relight a picture, make a poster, animate strokes or film a product");
+    button.setAttribute("aria-haspopup","dialog"); button.dataset[key] = "";
+    button.onpointerdown = e=>e.stopPropagation();
+    button.onclick = e=>{ e.stopPropagation(); openImageStudio(n, button, mark ? "markup" : false); };
+    bar.append(button);
+  }
+}
+// Keep the clean frame fixed even if a different variant is picked later.
+// An explicit draft adds a new, disconnected group. Run stays a separate action.
+function addMarkedEdit(anchor, {image, guide, prompt, settings}){
+  const x = graph.nodes.reduce((right, n)=>Math.max(right,n.x+n.el.offsetWidth),anchor.x) + 80;
+  const y = anchor.y, cards = [], muted = undoMuted;
+  function card(type, label, fields, dx, dy, width){
+    const c = addNode(type, x+dx, y+dy, fields);
+    cards.push(c);
+    c.name = t(label);
+    c.w = width;
+    rerenderNode(c);
+    return c;
+  }
+  pushUndo(); undoMuted = true;
+  try{
+    const clean = card("upload","Clean source",{image},0,0,320);
+    clean.studio = {v:1, mode:"markup", ownSource:true, settings};
+    refreshStudioButtons(clean);
+    const ref = guide && card("upload","Location guide",{image:guide},400,160,320);
+    if(ref){
+      ref.studio = {v:1, mode:"markup", source:clean.id, settings};
+      refreshStudioButtons(ref);
+    }
+    const text = card("text","Edit instructions",{text:prompt},ref ? 800 : 400,ref ? 310 : 160,390);
+    const edit = card("edit","Edit a clean copy",{model:"nano-banana-edit",size:"auto",prompt:""},ref ? 1300 : 900,0,340);
+    connect(clean.id,"image",edit.id,"image");
+    if(ref) connect(ref.id,"image",edit.id,"image2");
+    connect(text.id,"text",edit.id,"prompt");
+    select(edit);
+  }finally{ undoMuted = muted; }
+  redraw(); save();
+  requestAnimationFrame(()=>{ if(cards.every(c=>byId(c.id)===c)) revealAddedNode(...cards); });
 }
 async function openImageStudio(n, toggle, editing){
   const paper = n.type==="vupload" && (editing==="paper" || (n.studio?.mode==="drawon" && n.studio?.paper===true));
   const draft = n.studio;
-  const source = editing && !paper ? byId(draft?.source) : n;
+  if(editing==="markup" && draft?.mode==="markup") editing = true;
+  const ownSource = editing===true && draft?.mode==="markup" && draft.ownSource===true;
+  const source = editing && editing!=="markup" && !paper && !ownSource ? byId(draft?.source) : n;
   const picture = paper ? null : studioPicture(source);
   // An upload can finish while a tool is loading or while a film encodes.
   // Check the actual destination as well as the picture used to render it.
@@ -15694,10 +15742,18 @@ async function openImageStudio(n, toggle, editing){
     await tool.openStudio({
       t, source:src, media:motionMedia, download:downloadUrl, signal, close,
       texture:source.type==="upload" && textureRecipe(source.fields.texture),
-      start:editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:draft.settings}} :
+      start:editing==="markup" ? {mode:"markup"} : editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:draft.settings}} :
         editing ? draft : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
-      editing:paper ? "video" : editing===true && (n.type==="vupload" ? "video" : "image"),
+      // A flattened caption sheet or colored guide must never become a clean
+      // model input through Studio. Edit marks reopens its checked original.
+      allowMarkup:source.studio?.mode!=="markup" || source.studio.ownSource===true,
+      editing:paper ? "video" : editing===true && !ownSource &&
+        !(draft?.mode==="markup" && draft.settings?.mode==="model") && (n.type==="vupload" ? "video" : "image"),
       fillCard:editing==="paper",
+      applyEdit(kit){
+        if(!current()) return t("The picture changed. Open the studio again.");
+        addMarkedEdit(n, kit);
+      },
       apply(items, replace){
         if(!current() || replace && !sameTarget()) return t("The picture changed. Open the studio again.");
         if(replace && runningNodes.has(n.id)) return t("Stop the run before editing this card.");

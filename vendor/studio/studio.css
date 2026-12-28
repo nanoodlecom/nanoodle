@@ -159,3 +159,37 @@
   #image-studio .is-strip canvas, #image-studio .is-hint { display: none; }
   #image-studio .is-panel { border-top: none; }
 }
+
+/* Keep the selected number and the original unmarked detail visible together. */
+#image-studio .is-mark-numbers { gap: .35rem; justify-content: flex-start; }
+#image-studio .is-mark-numbers button {
+  flex: 0 1 2.5rem; padding: .2rem; border-radius: 1rem; font-weight: 700;
+  color: white; background: #2347c7; border: 2px solid transparent;
+}
+#image-studio .is-mark-numbers [data-intent="change"] { background: #bf391d; }
+#image-studio .is-mark-numbers [data-intent="keep"] { background: #00674d; }
+#image-studio .is-mark-numbers button[aria-pressed="true"] { border-color: white; box-shadow: 0 0 0 1px var(--ink); }
+#image-studio .is-caption { align-items: center; }
+#image-studio .is-caption .is-detail { flex: 0 0 auto; width: 37%; border-radius: .45rem; }
+#image-studio .is-caption textarea { width: 100%; }
+#image-studio [data-setting="instructions"] { font-size: .8rem; }
+#image-studio .is-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (min-width: 531px) and (max-width: 820px) {
+  #image-studio .is-tabs button { padding-inline:.4rem; }
+}
+
+#image-studio .is-mark-numbers button:not([data-intent]) {
+  flex: 0 1 auto; min-width: 2.4rem; color: var(--ink); background: var(--panel2);
+  border: 1px solid var(--line); padding-inline: .7rem; font-weight: 500;
+}
+#image-studio .is-info .is-edit-notice { color: var(--ink); }
+#image-studio .is-info:has(.is-edit-notice) { display: block; }
+
+#image-studio .is-reference::before {
+  content: ""; display: inline-block; vertical-align: -.12em; margin-inline-end: .45em;
+  width: 1em; height: 1em; line-height: 1em; border: 1px solid currentColor; border-radius: .22em;
+}
+#image-studio .is-reference[aria-pressed="true"]::before {
+  content: "✓"; color: var(--bg); font-weight: 800;
+  background: var(--accent); border-color: var(--accent);
+}

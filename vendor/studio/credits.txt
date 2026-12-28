@@ -1,7 +1,7 @@
 Nanoodle Image studio
 Sources, adaptations and reuse
 
-This local editor integrates nine trained models from the ParticleGAN
+This local editor integrates twelve trained models from the ParticleGAN
 studies. Use the credits and notices here with any copies of the models
 or adapted material. The source terms below apply separately. This credit
 list grants no new rights over the source data, study bundle, your pictures
@@ -93,6 +93,21 @@ https://archive.org/metadata/libraryofamerica13spar
 
 The model learned centerlines, width and visible pigment from screened
 red-pencil marks. It includes no page images, text or reader identities.
+
+Numbered callouts
+
+Philippe Gervais, Thomas Deselaers, Emre Aksan and Otmar Hilliges.
+The DIDI dataset, Digital Ink Diagram data. Google Research and ETH
+Zurich, 2020. January 31, 2020 release, CC BY 4.0.
+https://github.com/google-research/google-research/tree/master/didi_dataset
+https://arxiv.org/abs/2002.09303
+https://creativecommons.org/licenses/by/4.0/
+
+The study used diagram prompts to select strokes from human drawings
+with and without text. It resampled, oriented and normalized each pen
+path and its timestamps. The three readers restore loop, connector and
+arrowhead samples around a selection. The editor checks clearance and
+uses plain strokes where needed. No source diagrams are included.
 
 Pen pressure
 
