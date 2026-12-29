@@ -14,7 +14,7 @@ const rules = readFileSync(resolve(root, "_headers"), "utf8");
 const policies = new Map([...rules.matchAll(/^([/]\S*)\n  Content-Security-Policy: (.+)$/gm)].map(m => [m[1], m[2]]));
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json",
   ".css":"text/css", ".svg":"image/svg+xml", ".webmanifest":"application/manifest+json", ".ico":"image/x-icon",
-  ".woff2":"font/woff2", ".webp":"image/webp", ".png":"image/png", ".jpg":"image/jpeg", ".mp4":"video/mp4",
+  ".woff2":"font/woff2", ".webp":"image/webp", ".gif":"image/gif", ".png":"image/png", ".jpg":"image/jpeg", ".mp4":"video/mp4",
   ".mp3":"audio/mpeg", ".txt":"text/plain", ".wasm":"application/wasm", ".glb":"model/gltf-binary" };
 export const demo = {
   v: 1, nid: 3, lid: 2,
@@ -50,13 +50,14 @@ export async function localEditor(port = 0) {
           "Content-Security-Policy":"default-src \'none\'", "Cache-Control":"no-store" })
           .end(req.method === "HEAD" ? undefined : html);
       }
-      const clean = path.replace(/^\/(app|editor)?$/, "/index.html").replace(/^\/(play|legal)$/, "/$1.html");
+      const clean = path.replace(/^\/(app|editor)?$/, "/index.html")
+        .replace(/^\/(play|legal|guide\/(?:[\w-]+\/)*[\w-]+)$/, "/$1.html");
       if (clean.split("/").some(part => part.startsWith(".")) || /^\/(?:docs|proof|scripts|growth|worktrees|shareassets)\//.test(clean)) throw new Error();
       const file = await realpath(resolve(root, "." + clean + (clean.endsWith("/") ? "index.html" : "")));
       if (!file.startsWith(resolve(root) + sep) || !(await stat(file)).isFile()) throw new Error();
       const type = mime[extname(file)];
       if (!type) throw new Error();
-      const policy = policies.get(path) || policies.get(clean);
+      const policy = policies.get(path) || policies.get(clean) || policies.get("/" + path.split("/")[1] + "/*");
       if (policy) res.setHeader("Content-Security-Policy", policy);
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "no-cache");
@@ -76,4 +77,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log(origin + "/studio");
   console.log(origin + "/draw-on");
   console.log(origin + "/draw");
+  console.log(origin + "/apps/");
 }

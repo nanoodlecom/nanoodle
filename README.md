@@ -156,15 +156,21 @@ https://nanoodle.com/base — the coming USDC-on-Base x402 payment rail for
 agents, currently in preparation. There is no server-side code; hosting
 adds nothing but HTTPS and the CSP headers.
 
-**Self-hosted:** serve the folder with any static file server:
+**Local preview.** From the repository folder, run the included Node.js
+server to try the same Apps, editor and player links as the hosted site.
 
 ```sh
-python3 -m http.server 8000
-# http://localhost:8000/        → the editor
-# http://localhost:8000/play.html → the app builder
+node scripts/studio-preview.mjs 8000
+# http://localhost:8000/apps/   → creative apps
+# http://localhost:8000/editor  → workflow editor
+# http://localhost:8000/play    → app builder
 ```
 
-Notes for self-hosting:
+**Self-hosting.** Serve the static folder at the domain root. Serve
+`index.html` at `/`, `/editor` and `/app`, `apps/index.html` at `/apps/`, and
+`play.html` at `/play`. Keep the requested URL in the browser so the editor
+can distinguish a new visit from a direct link.
+
 - OAuth sign-in needs an `http(s)` origin; pasting an API key also works
   from plain `file://`.
 - `_headers` and `_redirects` are Cloudflare conventions. On another host,
@@ -190,7 +196,10 @@ Replace the code with your own (or delete the parameter and use bare
 
 ## The pages
 
-- **`index.html`** — the editor (site root, `/app`). A NanoGPT workflow
+- **`apps/index.html`** — a working Lettering app and a searchable collection
+  of workflows. A fresh visit to `/` opens Apps. A saved workspace reopens in
+  the editor. Each `/play#app=SLUG` link uses a graph listed in `apps/catalog.mjs`.
+- **`index.html`** — the editor (`/editor`, `/app`). A NanoGPT workflow
   canvas: Text, Join, LLM, Image, Edit, Vision, Decide, video, music,
   speech, clean voice and more. Drag port to port (compatible inputs glow and snap by type), run
   disconnected groups in parallel, share a graph via URL, save/load JSON.
