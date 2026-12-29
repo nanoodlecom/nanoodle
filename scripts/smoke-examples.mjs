@@ -1749,6 +1749,13 @@ async function exercise(browser, width) {
     const total = cards.length + community.length;
     assert.equal(await page.locator('#examplecount').innerText(), `Showing 0 of ${total} examples`);
     assert(await page.locator('#communityshelf').isHidden(), 'Hide unrelated results when nothing matched');
+    for (const [slug, brief] of Object.entries(briefs)) {
+      await search.fill(brief.name);
+      const card = page.locator(`#exampleslist [data-slug="${slug}"]`);
+      assert(await card.isVisible(), slug + ' missing from search by project name');
+      assert.equal(await card.locator('.ex-preview').getAttribute('href'), 'examples/gallery/#' + slug);
+      assert.match(await card.locator('.ex-actions a').innerText(), /See reference/);
+    }
     await page.locator('#examplekind').selectOption('photo');
     for (const [words, name] of [['téléphone', 'AI Telephone Game'], ['NanoCharts', 'RetroHandheldVision']]) {
       await search.fill(words);

@@ -292,7 +292,7 @@ for (const [slug, copy] of Object.entries(cards)) {
   const j = value => JSON.stringify(value).replaceAll("<", "\\u003c");
   const { nodes, links, ...rest } = graph;
   const props = [`em:${j(em)}`, `slug:${j(slug)}`, `title:${j(title)}`, `desc:${j(task)}`];
-  if (brief) props.push("brief:true");
+  if (brief) props.push("brief:" + j(brief.name));
   if (copy.demo) {
     assert(teaching && copy.demo === `examples/motion/${slug}/` && existsSync(join(ROOT, copy.demo, "index.html")),
       slug + " needs a local motion demo");

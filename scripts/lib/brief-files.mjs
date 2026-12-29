@@ -17,7 +17,7 @@ export function briefFiles(brief, { root, local, esc, prefix = '' }) {
     if (item.preview === 'strip') {
       preview = `<img class="brief-strip" src="${src}" alt="${esc(item.alt)}" ${imageDimensions(join(root, path))} loading="lazy">`;
     }
-    const mark = item.preview === 'icon' ? `<img src="${src}" alt="Mark at 32 px" width="32" height="32" loading="lazy">` : '';
+    const mark = item.preview === 'icon' ? `<img src="${src}" alt="" ${imageDimensions(join(root, path))} loading="lazy">` : '';
     links.push(`<a class="button secondary" href="${src}" download>${mark}${esc(item.label)} <span aria-hidden="true">↓</span></a>`);
   }
   return links.length ? `${preview}<div class="actions cta brief-files">${links.join('')}</div>` : '';

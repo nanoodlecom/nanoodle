@@ -31481,7 +31481,7 @@ const EXAMPLES = [
       {"id":"movie","from":{"node":"flip","port":"model"},"to":{"node":"film","port":"model"}},
       {"id":"sample","from":{"node":"flip","port":"model"},"to":{"node":"poses","port":"model"}},
       {"id":"pixel","from":{"node":"poses","port":"sheet"},"to":{"node":"pixels","port":"sheet"}} ] } },
- { em:"◒", slug:"sketch-to-svg", title:"Draw a two-ink record label mark", desc:"Give a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.", brief:true,
+ { em:"◒", slug:"sketch-to-svg", title:"Draw a two-ink record label mark", desc:"Give a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.", brief:"Southbound",
    thumb:"examples/gallery/sketch-to-svg/southbound/preview.webp", first:"concept", edit:"In Label mark, change the red sun to a blue moon. Keep the black bird and its forked tail.", check:"Shrink the mark to 32 px. Can you still see the fork in the tail? Count the fills before sending it to print.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":40,"w":340,"fields":{"text":"Draw a two-ink record label mark\n\nGive a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.\n\nStart with Label mark. Shrink the mark to 32 px. Can you still see the fork in the tail? Count the fills before sending it to print.","color":"yellow"},"name":"Start here"},
@@ -31498,7 +31498,7 @@ const EXAMPLES = [
       {"id":"render","type":"sprite-stack-render","x":860,"y":80,"w":340,"fields":{"yaw":70,"pitch":28,"scale":2,"turntable":false,"spacing":1}} ],links:[
       {"id":"l1","from":{"node":"fox","port":"model"},"to":{"node":"slice","port":"model"}},
       {"id":"l2","from":{"node":"slice","port":"sheet"},"to":{"node":"render","port":"sheet"}} ] } },
- { em:"💡", slug:"idea-to-3d-model", title:"Prototype a folded steel lamp in 3D", desc:"Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.", brief:true,
+ { em:"💡", slug:"idea-to-3d-model", title:"Prototype a folded steel lamp in 3D", desc:"Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.", brief:"Fold",
    thumb:"examples/gallery/idea-to-3d-model/fold/preview.webp", first:"idea", edit:"In Lamp design, swap vermilion enamel for olive green. Leave the three vents and the silver dimmer in place.", check:"Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.", photos:{},
    graph:{"v":1,"nid":8,"lid":6,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":80,"w":340,"fields":{"text":"Prototype a folded steel lamp in 3D\n\nPitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.\n\nStart with Lamp design. Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.","color":"yellow"},"name":"Start here"},
@@ -31513,7 +31513,7 @@ const EXAMPLES = [
       {"id":"l3","from":{"node":"style","port":"text"},"to":{"node":"j-prompt","port":"b"}},
       {"id":"l4","from":{"node":"j-prompt","port":"text"},"to":{"node":"concept","port":"prompt"}},
       {"id":"l5","from":{"node":"concept","port":"image"},"to":{"node":"mesh","port":"image"}} ] } },
- { em:"🌘", slug:"day-to-night", title:"Light a storefront at dusk", desc:"Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.", brief:true, also:["p-day","p-move"],
+ { em:"🌘", slug:"day-to-night", title:"Light a storefront at dusk", desc:"Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.", brief:"Last Wash", also:["p-day","p-move"],
    thumb:"examples/gallery/day-to-night/last-wash/preview.webp", first:"p-night", edit:"In Night lighting, change the glow of the wave sign from orange to blue. Give its reflection the same color.", check:"Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":40,"w":320,"fields":{"text":"Light a storefront at dusk\n\nMake a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.\n\nStart with Night lighting. Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.","color":"yellow"},"name":"Start here"},
@@ -31548,7 +31548,7 @@ const EXAMPLES = [
       {"id":"l6","from":{"node":"n2","port":"image"},"to":{"node":"n5","port":"image"}},
       {"id":"l7","from":{"node":"n3","port":"image"},"to":{"node":"n5","port":"image2"}},
       {"id":"l8","from":{"node":"n4","port":"image"},"to":{"node":"n5","port":"image3"}} ] } },
- { em:"◉", slug:"one-prompt-looping-gif", title:"Loop a cinema ident in seven frames", desc:"A cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.", brief:true,
+ { em:"◉", slug:"one-prompt-looping-gif", title:"Loop a cinema ident in seven frames", desc:"A cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.", brief:"Iris",
    thumb:"examples/gallery/one-prompt-looping-gif/iris/preview.webp", first:"idea", edit:"In Aperture poses, swap the widths for frames four and five. Keep seven frames and the fixed outer circle.", check:"Watch the cut from frame seven to one. Does the light pulse once per loop while the outer rim stays still?", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":160,"w":340,"fields":{"color":"yellow","text":"Loop a cinema ident in seven frames\n\nA cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.\n\nStart with Aperture poses. Watch the cut from frame seven to one. Does the light pulse once per loop while the outer rim stays still?"},"name":"Start here"},
@@ -31557,7 +31557,7 @@ const EXAMPLES = [
       {"id":"sunburst","type":"image","x":485,"y":510,"w":340,"name":"Loop B · Sunburst","fields":{"model":"gpt-image-2.6-sunburst","size":"960x960","modelOpts":{"output_format":"gif","frame_count":7,"frame_duration_ms":150,"background":"opaque","quality":"medium"}}} ],links:[
       {"id":"l1","from":{"node":"idea","port":"text"},"to":{"node":"flare","port":"prompt"}},
       {"id":"l2","from":{"node":"idea","port":"text"},"to":{"node":"sunburst","port":"prompt"}} ] } },
- { em:"🔵", slug:"blockout-to-shot", title:"Stage a single bounce", desc:"Block out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.", brief:true,
+ { em:"🔵", slug:"blockout-to-shot", title:"Stage a single bounce", desc:"Block out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.", brief:"Courtyard",
    thumb:"examples/gallery/blockout-to-shot/courtyard/preview.webp", first:"palette", edit:"In Paint the set, change the ball from cobalt rubber to yellow felt. Keep the ledge and the timing.", check:"Look for one bounce and a shadow that meets the ball at impact. Check the arch for camera drift.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":28,"y":40,"w":306,"name":"Start here","fields":{"text":"Stage a single bounce\n\nBlock out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.\n\nStart with Paint the set. Look for one bounce and a shadow that meets the ball at impact. Check the arch for camera drift.","color":"yellow"}},
@@ -32446,13 +32446,13 @@ function openExamples(){
     const inputLabel={lesson:"Lesson",local:"Runs locally",photo:"Photo input",text:"Text input"}[category];
     const guide=category!=="lesson"&&result?` · <a href="guide/examples/${ex.slug}" target="_blank" rel="noopener">${esc(t("Guide"))} ↗</a>`:"";
     c.innerHTML=`${previewWrap}<div class="ex-body"><h3 class="ex-tt">${esc(t(ex.title))}</h3>
-      <p class="ex-ds">${esc(t(ex.desc))}</p><div class="ex-start">${esc(t(inputLabel))}${guide}</div>
+      <p class="ex-ds">${esc(t(ex.desc))}</p><div class="ex-start">${esc(t(inputLabel))}${ex.brief?" · "+esc(ex.brief):""}${guide}</div>
       <div class="ex-actions"><button type="button" aria-label="${esc(t("Open workflow")+" · "+t(ex.title))}">${esc(t("Open workflow"))}</button>${see}${skill}</div></div>`;
     c.dataset.slug=ex.slug;
     c.dataset.category=category;
     // Include the unlocalized name, slug, input names and provider IDs.
     // Search descriptions and labels, never the full system prompts.
-    c.dataset.search=exampleSearchText([ex.slug,ex.title,ex.desc,t(ex.title),t(ex.desc),t(inputLabel),
+    c.dataset.search=exampleSearchText([ex.slug,ex.brief,ex.title,ex.desc,t(ex.title),t(ex.desc),t(inputLabel),
       ...ex.graph.nodes.flatMap(n=>[n.name,n.type,n.type==="mupload"?"":n.fields?.model])]
       .join(" "));
     c.querySelector("button").onclick=()=>loadExample(i);

@@ -320,7 +320,7 @@ for (const ex of [...examples, ...archivedExamples]) {
   }
   assert.deepEqual(sample.models, [...new Set(originalGraph.nodes.filter(n => n.type !== 'mupload').map(n => n.fields?.model).filter(Boolean))], `${ex.slug}: sampled models mislabeled`);
   const brief = briefs[ex.slug];
-  assert.equal(!!ex.brief, !!brief);
+  assert.equal(ex.brief, brief?.name);
   if (brief) {
     const bytes = file('examples/gallery/' + brief.workflow);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), brief.workflowSha256, ex.slug + ' brief hash');
@@ -352,6 +352,8 @@ for (const ex of [...examples, ...archivedExamples]) {
       assert(art.src.startsWith(brief.workflow.slice(0, -'workflow.json'.length)));
       const asset = file('examples/gallery/' + art.src);
       assert.equal(createHash('sha256').update(asset).digest('hex'), art.sha256, art.src);
+      if (art.preview === 'icon')
+        assert.deepEqual([asset.readUInt32BE(16), asset.readUInt32BE(20)], [32, 32], 'player icon must be a 32 px PNG');
       assert(intro.includes('href="' + art.src + '" download') && guide.includes('href="/examples/gallery/' + art.src + '" download'), art.src);
       if (art.open) {
         const href = 'href="https://nanoodle.com/#g=' + gzipSync(asset).toString('base64url') + '"';

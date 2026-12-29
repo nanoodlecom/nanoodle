@@ -24,9 +24,15 @@
         "kind": "file",
         "src": "sketch-to-svg/southbound/swift.png",
         "label": "PNG for tracing",
-        "preview": "icon",
         "starterInput": "src",
         "sha256": "c5dd7d28f7af85b718d8afcf02ca59597b307b1e4bc4ec62d08b2218e8bd7d7b"
+      },
+      {
+        "kind": "file",
+        "src": "sketch-to-svg/southbound/swift-32.png",
+        "label": "32 px icon",
+        "preview": "icon",
+        "sha256": "892f38a2d4475069e2aa32a05160020ec921ccdb35db2779a5a91c42caeaba19"
       }
     ],
     "recordedCard": {
