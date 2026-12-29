@@ -27,7 +27,8 @@ jobs:
       matrix:
         part: [suite, replays]
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.part == 'replays' && inputs.full && 240 || 40 }}
+    # Only the opt-in full run executes the slow and serial media cases.
+    timeout-minutes: ${{ matrix.part == 'replays' && inputs.full && 330 || 40 }}
     steps:
       - uses: actions/checkout@v4
         with:
