@@ -1425,6 +1425,7 @@ I18N.ja = {
   "Sample text":"サンプルテキスト",
   "Sample until the connected words are ready":"接続先の文字が届くまでのサンプル",
   "Preview unavailable":"プレビューできません",
+  "Animate previews":"プレビューを動かす",
   "From another font · {letters}":"別のフォント · {letters}",
   "Uses the finish’s font":"仕上げに合わせたフォント",
   "Varsity":"カレッジ",

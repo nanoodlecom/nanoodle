@@ -1425,6 +1425,7 @@ I18N.fr = {
   "Sample text":"Exemple de texte",
   "Sample until the connected words are ready":"Exemple en attendant le texte connecté",
   "Preview unavailable":"Aperçu indisponible",
+  "Animate previews":"Animer les aperçus",
   "From another font · {letters}":"Autre police · {letters}",
   "Uses the finish’s font":"Utilise la police de la finition",
   "Varsity":"Universitaire",
