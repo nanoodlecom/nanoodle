@@ -1,5 +1,5 @@
-/* data-hash=7c417ab5fc03e9fe */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-1f48a4629fef (186 modules)
+/* data-hash=87e16434272e6cf6 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-7a8feb01306d (187 modules)
 
 # Face animation model credits
 
@@ -6135,7 +6135,8 @@ __def("browser-media.mjs", function (__x, __req) {
 const { MAX_FRAMES } = __req("graph.mjs");
 const { dataUrlBytes } = __req("media.mjs");
 const { MP4CAT: mp4 } = __req("mp4cat.mjs");
-const { editMp4Timeline, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
+const { editMp4Timeline, gameVideoStills, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
+const { webmTrack } = __req("browser-webm.mjs");
 
 /** An uploaded data URL is already local. fetch(data:...) can violate connect-src. */
 async function mediaArrayBuffer(url, signal) {
@@ -6363,7 +6364,15 @@ async function sampleByTime(video, fields, { count, onProgress, signal }) {
 /** Still pictures spread evenly over a clip, small, with what a page has to know of it. The twin of videoStills (video-ops.mjs). */
 async function browserStills(url, { count = 16, side = 480, signal } = {}) {
   signal?.throwIfAborted();
-  const { bytes, mime } = dataUrlBytes(url), src = URL.createObjectURL(new Blob([bytes], { type: mime || "video/mp4" })), video = document.createElement("video");
+  const { bytes, mime } = dataUrlBytes(url);
+  try {
+    const frames = await gameVideoStills(mp4, bytes, { count, side, signal, parseWebM:webmTrack });
+    if (frames) return frames;
+  } catch {
+    // Unsupported timing, geometry or decoder. Reuse the bytes for native seeks.
+    signal?.throwIfAborted();
+  }
+  const src = URL.createObjectURL(new Blob([bytes], { type: mime || "video/mp4" })), video = document.createElement("video");
   try {
     video.muted = true; video.playsInline = true; video.preload = "auto";
     await waitForMedia(new Promise((resolve, reject) => {
@@ -6797,6 +6806,16 @@ function parseMp4(u8, indexed){
       break;
     }
   }
+  // Indexed reads stop after the picture track. For a Game reference,
+  // check the remaining track headers without parsing any audio samples.
+  if(indexed) try {
+    const sound = traks.some(trak=>{
+      const mdia = find(walk(dv, trak.body, trak.end), "mdia");
+      const hdlr = find(walk(dv, mdia.body, mdia.end), "hdlr");
+      return hdlr.body + 12 <= hdlr.end && fourcc(dv, hdlr.body + 8)==="soun";
+    });
+    return { tracks, sound };
+  } catch { /* an unreadable sound flag does not invalidate the picture */ }
   return { tracks };
 }
 
@@ -21170,7 +21189,7 @@ const RATE = 48000;
 const opus = { codec:"opus", sampleRate:RATE, numberOfChannels:2, bitrate:128000 };
 
 function indexClip(mp4, bytes, skip) {
-  const [track] = mp4.parseMp4(bytes, true).tracks;
+  const { tracks:[track], sound } = mp4.parseMp4(bytes, true);
   const { width, height, timescale, codecCfg:cfg, samples } = track;
   const ticks = samples[0]?.dur;
   if (track.transformed || !timescale || !ticks || !samples[0].sync || timescale / ticks > 60 ||
@@ -21190,7 +21209,7 @@ function indexClip(mp4, bytes, skip) {
   }
   const codec = "avc1." + Array.from(cfg.subarray(9, 12), n => n.toString(16).padStart(2, "0")).join("");
   const drop = skip && samples.length > 1 ? 1 : 0;
-  return { bytes, track, config:{codec, description:cfg.subarray(8)}, drop, count:samples.length - drop,
+  return { bytes, track, sound, config:{codec, description:cfg.subarray(8)}, drop, count:samples.length - drop,
     fps:timescale / ticks, ticks };
 }
 
@@ -21198,6 +21217,83 @@ function append(buffers, chunk, dur) {
   const bytes = new Uint8Array(chunk.byteLength);
   chunk.copyTo(bytes);
   return { bufIdx:buffers.push(bytes)-1, offset:0, size:bytes.length, dur, cts:0, sync:chunk.type === "key" };
+}
+
+// Feed samples in decode order and consume frames in presentation order.
+// A frame belongs to the callback only until it returns, including on Stop.
+async function decodePictures(clip, signal, paint, encoder) {
+  const { samples, width, height } = clip.track;
+  let shown = 0, failure;
+  const decoder = new VideoDecoder({
+    error(e) { failure = e; },
+    output(frame) {
+      try {
+        if (signal?.aborted || failure) return;
+        const index = shown++;
+        if (index < clip.drop) return;
+        if (frame.displayWidth !== width || frame.displayHeight !== height) throw new Error("Unexpected display size");
+        paint(frame, index);
+      } catch (e) { failure = e; }
+      finally { frame.close(); }
+    },
+  });
+  try {
+    decoder.configure(clip.config);
+    const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder?.encodeQueueSize > 8);
+    for (const [index,s] of samples.entries()) {
+      signal?.throwIfAborted();
+      if (full()) await waitForRoom(full, signal);
+      if (failure) throw failure;
+      const timestamp = s.timestamp ?? Math.round((index + (s.cts - samples[0].cts) / clip.ticks) * 1e6 / clip.fps);
+      decoder.decode(new EncodedVideoChunk({ timestamp, type:s.sync ? "key" : "delta",
+        data:clip.bytes.subarray(s.offset, s.offset+s.size) }));
+    }
+    await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
+    signal?.throwIfAborted();
+    if (failure) throw failure;
+    if (shown !== samples.length) throw new Error("Some frames did not decode");
+  } finally { if (decoder.state !== "closed") decoder.close(); }
+}
+
+// Some paused WebKit video surfaces give Game the same green picture after
+// every seek. Read the original samples of short clips in a single pass.
+async function gameVideoStills(mp4, bytes, { count, side, signal, parseWebM }) {
+  signal?.throwIfAborted();
+  if (!globalThis.VideoDecoder || bytes.length > 64 * 1024 * 1024) return null;
+  const webm = bytes[0] === 0x1a ? parseWebM(bytes) : null;
+  const clip = webm ? { bytes, track:webm, config:webm.webmConfig, sound:webm.sound, drop:0 } : indexClip(mp4, bytes, false);
+  const { width, height } = clip.track;
+  const duration = webm ? webm.editEnd / webm.timescale : clip.count / clip.fps;
+  if (duration > 60) return null;
+  const scale = Math.min(1, side / Math.max(width, height));
+  const canvas = document.createElement("canvas"), stills = [];
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently:true });
+  // Match native seeks at i * duration / count. A short clip can use a
+  // picture more than once, without retaining decoded frames or resizing twice.
+  let cursor = 0;
+  function wanted() {
+    if (!webm) return Math.floor(stills.length * clip.count / count);
+    // WebM need not have a constant frame rate. Move to the last picture
+    // at or before each requested time, walking the timeline only once.
+    const time = stills.length * webm.editEnd / count;
+    while (cursor + 1 < webm.samples.length && webm.samples[cursor + 1].timestamp <= time) cursor++;
+    return cursor;
+  }
+  await decodePictures(clip, signal, (frame, index) => {
+    // Decoding can continue after the last selected picture. Asking for
+    // time == duration would append a spurious final WebM frame and shift
+    // the timeline of every cue that uses the number of samples.
+    if (stills.length >= count || index !== wanted()) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+    if (!ctx.getImageData(0, 0, 1, 1).data[3]) throw new Error("Could not draw the decoded picture");
+    const picture = canvas.toDataURL("image/jpeg", 0.8);
+    do { stills.push(picture); } while (stills.length < count && index === wanted());
+  });
+  if (stills.length !== count) return null;
+  return { width, height, seconds:Math.round(duration * 100) / 100, sound:clip.sound, stills };
 }
 
 async function encodeShots(clips, buffers, writer, signal, progress) {
@@ -21223,42 +21319,20 @@ async function encodeShots(clips, buffers, writer, signal, progress) {
     for (const [i,clip] of clips.entries()) {
       signal?.throwIfAborted();
       progress?.(`combining clip ${i+1}/${clips.length}…`);
-      const { samples } = clip.track;
-      let shown = 0;
-      const decoder = new VideoDecoder({ error, output(frame) {
-        try {
-          if (signal?.aborted || failure || shown++ < clip.drop) return;
-          const w = frame.displayWidth, h = frame.displayHeight;
-          if (w !== clip.track.width || h !== clip.track.height) throw new Error("Unexpected display size");
-          if (w !== width || h !== height) {
-            const scale = Math.min(width / w, height / h);
-            ctx.fillRect(0,0,width,height);
-            ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
-          }
-          const source = w === width && h === height ? frame : canvas;
-          const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
-          try { encoder.encode(next, { keyFrame:shown === clip.drop + 1 }); }
-          finally { next.close(); }
-          frames++;
-        } catch (e) { error(e); }
-        finally { frame.close(); }
-      }});
-      try {
-        decoder.configure(clip.config);
-        const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder.encodeQueueSize > 8);
-        for (const [index,s] of samples.entries()) {
-          signal?.throwIfAborted();
-          // Limit memory on long shots. Never keep decoded frames in JS.
-          if (full()) await waitForRoom(full, signal);
-          if (failure) throw failure;
-          const ts = time(index + (s.cts - samples[0].cts) / ticks);
-          decoder.decode(new EncodedVideoChunk({timestamp:ts, type:s.sync ? "key" : "delta",
-            data:clip.bytes.subarray(s.offset, s.offset+s.size)}));
-        }
-        await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
+      await decodePictures(clip, signal, (frame, index) => {
         if (failure) throw failure;
-        if (shown !== samples.length) throw new Error("Some frames did not decode");
-      } finally { if (decoder.state !== "closed") decoder.close(); }
+        const w = frame.displayWidth, h = frame.displayHeight;
+        if (w !== width || h !== height) {
+          const scale = Math.min(width / w, height / h);
+          ctx.fillRect(0,0,width,height);
+          ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
+        }
+        const source = w === width && h === height ? frame : canvas;
+        const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
+        try { encoder.encode(next, { keyFrame:index === clip.drop }); }
+        finally { next.close(); }
+        frames++;
+      }, encoder);
     }
     await waitForMedia(encoder.flush(), signal, STALL_MS, () => output.length);
   } finally { if (encoder.state !== "closed") encoder.close(); }
@@ -21360,7 +21434,146 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   return mp4.writer.writeMp4(buffers, tracks);
 }
 
-__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
+__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.gameVideoStills = gameVideoStills; __x.editMp4Timeline = editMp4Timeline;
+});
+__def("browser-webm.mjs", function (__x, __req) {
+// Short, opaque WebM clips with one VP8 or VP9 video track. Read just the
+// packet boundaries and timestamps. WebCodecs owns all video decoding.
+// https://www.webmproject.org/docs/container/
+function unsupported() { throw new Error("Unsupported WebM for frame selection"); }
+
+function webmTrack(bytes) {
+  if (bytes.length > 64 * 1024 * 1024) unsupported();
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  const root = { start:0, end:bytes.length };
+  let budget = 50000;
+
+  // EBML IDs retain their marker bit. Sizes and track numbers omit it.
+  function vint(pos, end, id = false) {
+    const length = Math.clz32(bytes[pos]) - 23;
+    if (length > (id ? 4 : 8) || pos + length > end) unsupported();
+    const mask = 0x80 >> (length - 1);
+    let value = id ? bytes[pos] : bytes[pos] - mask;
+    let unknown = !id && value === mask - 1;
+    for (let i = 1; i < length; i++) {
+      value = value * 256 + bytes[pos+i];
+      unknown = unknown && bytes[pos+i] === 255;
+    }
+    if (!unknown && !Number.isSafeInteger(value)) unsupported();
+    return [unknown ? -1 : value, pos + length];
+  }
+  function* children(parent) {
+    if (!parent) unsupported();
+    for (let pos = parent.start; pos < parent.end;) {
+      if (--budget < 0) unsupported();
+      const [id, size] = vint(pos, parent.end, true);
+      const [length, start] = vint(size, parent.end);
+      // A streaming Segment can use an unknown size. Other structures must
+      // fit completely inside their enclosing element.
+      const end = length < 0 && id === 0x18538067 ? parent.end : start + length;
+      if (end < start || end > parent.end) unsupported();
+      yield { id, start, end };
+      pos = end;
+    }
+  }
+  function uint(field) {
+    if (!field) unsupported();
+    const { start, end } = field;
+    if (end - start > 8) unsupported();
+    let value = 0;
+    for (let i = start; i < end; i++) value = value * 256 + bytes[i];
+    if (!Number.isSafeInteger(value)) unsupported();
+    return value;
+  }
+  function text(field) {
+    if (!field) unsupported();
+    const { start, end } = field;
+    if (end - start > 16) unsupported();
+    return String.fromCharCode(...bytes.subarray(start, end));
+  }
+
+  let segment, webm = false;
+  for (const node of children(root)) {
+    if (node.id === 0x1a45dfa3) {
+      for (const field of children(node)) if (field.id === 0x4282) webm = text(field) === "webm";
+    } else if (node.id === 0x18538067) {
+      if (segment) unsupported();
+      segment = node;
+    }
+  }
+  if (!webm || !segment) unsupported();
+
+  let scale = 1_000_000, duration, video, width, height, codec, defaultNs, sound = false;
+  const clusters = [];
+  for (const node of children(segment)) {
+    if (node.id === 0x1549a966) { // Info
+      for (const field of children(node)) {
+        if (field.id === 0x2ad7b1) scale = uint(field);
+        if (field.id === 0x4489) {
+          const size = field.end - field.start;
+          if (size !== 4 && size !== 8) unsupported();
+          duration = size === 4 ? view.getFloat32(field.start) : view.getFloat64(field.start);
+        }
+      }
+    }
+    if (node.id === 0x1654ae6b) { // Tracks
+      for (const entry of children(node)) {
+        if (entry.id !== 0xae) continue;
+        const fields = new Map([...children(entry)].map(field => [field.id, field]));
+        const type = uint(fields.get(0x83));
+        if (type === 2) sound = true;
+        if (type !== 1) continue;
+        if (video || fields.has(0x6d80) || fields.has(0x23314f)) unsupported();
+        video = uint(fields.get(0xd7));
+        const name = text(fields.get(0x86));
+        codec = name === "V_VP8" ? "vp8" : name === "V_VP9" ? "vp09.00.10.08" : null;
+        if (fields.has(0x23e383)) defaultNs = uint(fields.get(0x23e383));
+        const picture = new Map([...children(fields.get(0xe0))].map(field => [field.id, field]));
+        width = uint(picture.get(0xb0));
+        height = uint(picture.get(0xba));
+        // Leave alpha, cropping, projection and non-square pixels to the player.
+        if ([0x53c0, 0x54aa, 0x54bb, 0x54cc, 0x54dd, 0x7670].some(id => picture.has(id)) ||
+            (picture.has(0x54b0) && uint(picture.get(0x54b0)) !== width) ||
+            (picture.has(0x54ba) && uint(picture.get(0x54ba)) !== height)) unsupported();
+      }
+    }
+    if (node.id === 0x1f43b675) clusters.push(node);
+  }
+  if (!scale || !video || !codec || !width || !height || width * height > 1920 * 1080) unsupported();
+
+  // Accept a single visible, unlaced picture in each video SimpleBlock.
+  // WebM timestamps are relative to the cluster, in units of scale ns.
+  const samples = [];
+  for (const cluster of clusters) {
+    let base;
+    for (const block of children(cluster)) {
+      if (block.id === 0xe7) base = uint(block);
+      if (block.id === 0xa0) unsupported(); // BlockGroup may have extra data
+      if (block.id !== 0xa3) continue;
+      const [track, pos] = vint(block.start, block.end);
+      if (track !== video) continue;
+      if (base == null || pos + 3 >= block.end || samples.length >= 3600) unsupported();
+      const flags = bytes[pos + 2], sync = !!(flags & 0x80);
+      const timestamp = Math.round((base + view.getInt16(pos)) * scale / 1000);
+      if ((flags & 0x7e) || timestamp < 0 || timestamp >= 60_000_000 ||
+          (samples.length ? timestamp <= samples.at(-1).timestamp : !sync)) unsupported();
+      samples.push({ timestamp, offset:pos+3, size:block.end-pos-3, sync });
+    }
+  }
+  const last = samples.at(-1);
+  if (!last) unsupported();
+  const end = duration == null ? last.timestamp + Math.round(defaultNs / 1000) : Math.round(duration * scale / 1000);
+  if (!(end > last.timestamp && end <= 60_000_000)) unsupported();
+  // Use the same presentation timeline as the MP4 frame picker. These
+  // blocks are already in display order and their times are microseconds.
+  for (const [i, sample] of samples.entries()) {
+    sample.dur = (samples[i+1]?.timestamp ?? end) - sample.timestamp;
+  }
+  return { width, height, sound, samples, timescale:1_000_000, editStart:0, editEnd:end,
+    webmConfig:{ codec, codedWidth:width, codedHeight:height } };
+}
+
+__x.webmTrack = webmTrack;
 });
 __def("quiet-wires.mjs", function (__x, __req) {
 const { answersYesNo } = __req("branches.mjs");
@@ -31876,5 +32089,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-1f48a4629fef";
+  window.NanoodleEngine.version = "src-7a8feb01306d";
 })();
