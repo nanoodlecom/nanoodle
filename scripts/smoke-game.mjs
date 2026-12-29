@@ -177,6 +177,17 @@ async function win(page, frame) {
   assert.deepEqual(reach, ["no", "no", "no"], "a game reaches neither storage, the page around it, nor the network");
 }
 
+async function saveGame(page, scope) {
+  const [saved] = await Promise.all([
+    page.waitForEvent("download"),
+    scope.getByRole("button", { name:/save game/i }).click(),
+  ]);
+  assert.match(saved.suggestedFilename(), /\.html$/);
+  assert.equal(await saved.failure(), null);
+  assert.match(readFileSync(await saved.path(), "utf8"), /default-src 'none'[\s\S]*window\.game/);
+  return saved;
+}
+
 const tests = {
   async editor() {
     const e = await open("/");
@@ -196,9 +207,7 @@ const tests = {
     await card.getByRole("button", { name:"Play" }).click();
     await win(e.page, card.frameLocator(".gamestage iframe"));
     await e.shot("editor-played");
-    const [saved] = await Promise.all([e.page.waitForEvent("download"), card.getByRole("button", { name:"save game" }).click()]);
-    assert.match(saved.suggestedFilename(), /\.html$/);
-    assert.match(readFileSync(await saved.path(), "utf8"), /default-src 'none'[\s\S]*window\.game/);
+    await saveGame(e.page, card);
     assert.deepEqual(e.errors, []); await e.close();
     return "built, repaired, won and saved in the editor";
   },
@@ -212,8 +221,10 @@ const tests = {
     await play.click();
     await win(e.page, app.frameLocator("iframe"));
     await e.shot("app-played");
+    const game = await saveGame(e.page, app);
+    assert.equal(new URL(game.url()).protocol, "blob:", "Firefox and WebKit ignore data: downloads in the sandbox");
     assert.deepEqual(e.errors, []); await e.close();
-    return "built, repaired and won in an app";
+    return "built, repaired, won and saved in an app";
   },
   /** The panel and the line above it speak the visitor's language, in the editor and in an app. */
   async language() {
@@ -271,8 +282,9 @@ const tests = {
     await play.click();
     await win(page, page.frameLocator("iframe"));
     if (shots) await page.screenshot({ path:join(shots, "file-played.png") });
+    await saveGame(page, page);
     assert.deepEqual(e.errors, []); await e.close();
-    return "built, repaired and won in a downloaded app";
+    return "built, repaired, won and saved in a downloaded app";
   },
   async animatedEditor() {
     const e = await open("/", animated(true)), card = e.page.locator('.node[data-id="a"]');
