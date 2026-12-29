@@ -7,8 +7,6 @@ import {extname, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {apps} from "../apps/catalog.mjs";
 
-const pw = await import(process.env.NANOODLE_PLAYWRIGHT
-  ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
 const kind = process.env.NANOODLE_TEST_BROWSER || "chromium";
 const root = new URL("../", import.meta.url), origin = "https://nanoodle.com";
 const site = file => readFile(new URL(file, root));
@@ -26,12 +24,8 @@ const types = {
   ".webp":"image/webp", ".jpg":"image/jpeg", ".woff2":"font/woff2", ".gif":"image/gif",
   ".glb":"model/gltf-binary", ".mp4":"video/mp4", ".mp3":"audio/mpeg", ".ico":"image/x-icon",
 };
-const browser = await pw[kind].launch({
-  executablePath:process.env["NANOODLE_"+kind.toUpperCase()],
-  args:kind==="chromium" ? ["--enable-unsafe-swiftshader"] : [],
-});
 const errors = [], runs = [], requests = [];
-async function session(width, signedIn = false) {
+async function session(browser, width, signedIn = false) {
   const context = await browser.newContext({viewport:{width, height:width<500 ? 844 : 940},
     hasTouch:width<500, isMobile:width<500 && kind!=="firefox", reducedMotion:"reduce", serviceWorkers:"block"});
   context.setDefaultTimeout(25000);
@@ -87,8 +81,8 @@ async function fits(scope) {
   const overflow = await scope.locator("html").evaluate(el => el.scrollWidth - el.clientWidth);
   assert(overflow<=1, "page spills by "+overflow+"px");
 }
-async function home() {
-  const ctx = await session(390);
+async function home(browser) {
+  const ctx = await session(browser, 390);
   const p = await visit(ctx, "/");
   await p.waitForURL(origin+"/apps/");
   await p.locator("#save[href]").waitFor();
@@ -202,8 +196,8 @@ async function home() {
   console.log(kind, "fresh visitor, design, download, agent, editor, return, filters, free app");
 }
 
-async function previews() {
-  const ctx = await session(1280, true);
+async function previews(browser) {
+  const ctx = await session(browser, 1280, true);
   const path = "/play#app=one-photo-whole-campaign";
   const p = await visit(ctx, path);
   const frame = p.frameLocator("#appframe");
@@ -261,10 +255,18 @@ async function previews() {
   console.log(kind, "samples, no automatic calls, share, mocked repair, invalid link");
 }
 
-try {
-  await home();
-  await previews();
+// Reuse the installed browser in the studio checks. Also support running
+// this journey by itself when iterating on a directory or player change.
+export async function checkAppDirectory(browser) {
+  await home(browser);
+  await previews(browser);
   assert.deepEqual(errors, []);
-} finally {
-  await browser.close();
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const pw = await import(process.env.NANOODLE_PLAYWRIGHT
+    ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
+  const browser = await pw[kind].launch({executablePath:process.env["NANOODLE_"+kind.toUpperCase()]});
+  try { await checkAppDirectory(browser); }
+  finally { await browser.close(); }
 }

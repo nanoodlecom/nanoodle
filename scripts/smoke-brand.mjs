@@ -743,6 +743,10 @@ try {
     await restOfYear(390,'Europe/Berlin','de',false);
     await yearMoves();
   }
+  if (wants('apps')) {
+    const { checkAppDirectory } = await import('./smoke-app-directory.mjs');
+    await checkAppDirectory(browser);
+  }
   if (wants('studio')) {
     await editor(1366);
     await editor(390);
