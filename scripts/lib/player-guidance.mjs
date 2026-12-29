@@ -642,9 +642,16 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     const libraryInMenu = width <= 640;
     assert.equal(await who.inputValue(), 'world!');
     for (const word of ['world!', 'everyone!']) {
-      await who.fill(word);
       if (word === 'world!') await app.locator('#app-run').click();
-      else await who.press('Control+Enter');
+      else {
+        // Firefox can miss fill() when focus returns to a scrolled app
+        // frame. Type the edit and verify it before using the shortcut.
+        await who.click();
+        await who.press('ControlOrMeta+a');
+        await who.pressSequentially(word);
+        assert.equal(await who.inputValue(), word);
+        await who.press('Control+Enter');
+      }
       const latest = app.locator('#app-output .card.nd-latest');
       await latest.getByText('Hello, ' + word, { exact: true }).waitFor();
       assert.match(await latest.locator('.rhead').innerText(), /Greeting/);
