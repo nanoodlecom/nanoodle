@@ -163,6 +163,18 @@ function runInvariants(mod) {
     }
   }
 
+  // A linked file is private by field name alone. The nested data URL
+  // fallback cannot recover it if the top-level carry is lost.
+  {
+    const image = "https://example.com/photo.png";
+    const prev = { nodes: [{ id:"n1", type:"edit", fields:{ image, prompt:"soft light" } }], links:[] };
+    const seen = mod.toSimple(prev);
+    if ("image" in seen.nodes[0].fields) F.push("MEDIA CARRY: the linked picture was sent to the planner");
+    seen.nodes[0].fields.prompt = "sunset";
+    const kept = fromSimple(seen, prev).nodes[0].fields;
+    if (kept.image !== image || kept.prompt !== "sunset") F.push("MEDIA CARRY: lost the linked picture or its prompt edit");
+  }
+
   // A saved game can be HTML, not just a data URL. Only the prompt is editable here.
   {
     const game = '<!doctype html><img src="data:image/png;base64,AAAA">';
@@ -569,6 +581,9 @@ function selfTest() {
       // stop carrying the stripped-away media fields
       from: "if(!(k in seen)) carried[k] = old.fields[k];",
       to:   "if(false) carried[k] = old.fields[k];" },
+    { name: "nested-media", need: /MEDIA CARRY: nested file/,
+      from: "if(part.keep) fields[key] = part.restored;",
+      to:   "if(false) fields[key] = part.restored;" },
     { name: "sanitize-snap", need: /SANITIZE/,
       // never bring an out-of-range dim value back to what is offered
       from: "!d.options.some(o=> String(o[0])===String(cur))) snap(d.f, d.options.map(o=>o[0]), d.def);",
