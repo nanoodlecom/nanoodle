@@ -15,7 +15,7 @@
       "x": 520,
       "y": 60,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "model": "google/gemini-4-helium",
         "prompt": ""
       }
     },
@@ -47,7 +47,7 @@
       "x": 1480,
       "y": 60,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "model": "google/gemini-4-helium",
         "rounds": 2,
         "prompt": "Pip needs help finding a blue moon. Play the wired voice once on Enter and draw Pip large with facial speech driven by the audio clock. Let the player steer a reticle to the blue moon among three distinct planets and select it. Show a happy wink for a correct pick and worry on a miss. Add replay, touch controls and keyboard play."
       }

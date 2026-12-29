@@ -16,10 +16,13 @@ try {
     await import('./studio/controls.js');
     byId('files').inert = false;
   } else {
-    const [captain,pip] = await Promise.all([
-      base64('/examples/face/captain.wav'),base64('/examples/face/pip.wav')
+    const portraits = Object.keys(data.crew.profiles).map(async key =>
+      [key, await base64('/examples/face/' + key + '-portrait.jpg')]);
+    const [captain, pip, ...art] = await Promise.all([
+      base64('/examples/face/captain.wav'), base64('/examples/face/pip.wav'), ...portraits
     ]);
-    data.voices = {captain,pip};
+    data.voices = {captain, pip};
+    data.portraits = Object.fromEntries(art);
     input.textContent = JSON.stringify(data);
     if (!window.NanoodleEngine || !window.NoodlePatchling) throw Error('Reload to try again.');
     await import('./workflow/replay.js');
