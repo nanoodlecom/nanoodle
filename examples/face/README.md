@@ -1,12 +1,12 @@
 # Give a 3D character a voice
 
-[Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/) · [Run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/) · [Edit the workflow · paid runs](https://nanoodle.com/#example=moon-scout) · [Try your own GLB and voice](https://nanoodle.com/examples/motion/moon-scout/studio/)
+[Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/) · [Run all six steps](https://nanoodle.com/examples/motion/moon-scout/workflow/) · [Edit the workflow · paid runs](https://nanoodle.com/#example=moon-scout) · [Try your own GLB and voice](https://nanoodle.com/examples/motion/moon-scout/studio/)
 
-In the free replay, pick a space pirate, moon bunny or star scout. Build 3D draws the pilot from code, then Face Rig fits the new mesh. Find the blue moon to unlock Star Dash. Tap the gold stars or use the arrow keys and Space. You can save the result as a playable HTML file.
+In the free replay, pick a space pirate, moon bunny or star scout. Inspect the saved portrait and build instructions. Build 3D runs the matching sculpture code, then Face Rig fits the new mesh. Find the blue moon to unlock Star Dash. Tap the gold stars or use the arrow keys and Space. You can save the result as a playable HTML file.
 
-In the [editable version](../teaching/moon-scout.json) one **Radio line** feeds Speech and Lip Sync 3D. Running it calls paid models for the drawing, fit, voice and game. For a local voice change, use [the studio](https://nanoodle.com/examples/motion/moon-scout/studio/) or the [voice-only shortcut](pip-radio.json) with the original scout.
+In the [editable version](../teaching/moon-scout.json), change the **Portrait** prompt to give Pip a new look. Muse Image 2 paints it. **Build 3D** sends that image and the separate **Build instructions** text to Gemini 4 Helium. Face Rig and Game also use Helium. One **Radio line** feeds Speech and Lip Sync 3D. Running the graph uses paid models. For a local voice change, use [the studio](https://nanoodle.com/examples/motion/moon-scout/studio/) or the [voice-only shortcut](pip-radio.json) with the original scout.
 
-Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [existing animated toaster](../motion/toast-flip/) with a very different face. The original body animations stay in the models.
+Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [original animated toaster](../motion/toast-flip/kickflip.glb) with a very different face. The original body animations stay in the models.
 
 ```text
 Build 3D or uploaded GLB ──model──▶ Face Rig ──model──▶ Lip Sync 3D ──model──▶ Game.mesh
@@ -18,7 +18,7 @@ Speech or uploaded recording ─────────────────
 
 ## Try the examples
 
-**Run the complete example on one device.** From a matching website checkout, use `node scripts/face/make-steps.mjs face-runs` with Node 24.24. This command only reads local files. Open `face-runs/five-steps.html` in a recent WebGL 2 browser and choose **Run all five steps**. It uses the production browser engine with the supplied sculpture, voice, face placement and game code. No network model runs. The browser builds new GLBs, applies the saved Patchling edit, animates speech, builds a game and runs its play tests.
+**Run the complete example on one device.** From a matching website checkout, use `node scripts/face/make-steps.mjs face-runs` with Node 24.24. This command only reads local files. Open `face-runs/six-steps.html` in a recent WebGL 2 browser and choose **Run all six steps**. It uses the production browser engine with the supplied portrait, sculpture, voice, face placement and game code. No network model runs. The browser builds new GLBs, applies the saved Patchling edit, animates speech, builds a game and runs its play tests.
 
 Pick **Face Rig** to inspect a gesture and save the reusable rig, **Lip Sync 3D** to play or scrub the line, or **Game** to play and save the result. Change the timing, expression, blink, take or strength and run again. Expand **Inspect the complete Game chat request** for the exact request body used in that run. Selecting **Original graph** saves the online workflow. Running it in a matching hosted editor can send inputs to models and incur fees.
 
@@ -37,7 +37,7 @@ node scripts/face/replay.mjs face-runs
 node scripts/face/change.mjs face-runs
 ```
 
-Open `face-runs/moon-scout.html` in a browser. Press Enter or tap to start. Steer with the arrow keys and press Space to scan, or tap the blue moon. A wrong scan shows worry. Try `moon-scout-surprise.html` to see how one Game code change swaps that reaction. The model and recording remain byte-identical. The guided version from the five-step workflow is `moon-scout-guided.html`.
+Open `face-runs/moon-scout.html` in a browser. Press Enter or tap to start. Steer with the arrow keys and press Space to scan, or tap the blue moon. A wrong scan shows worry. Try `moon-scout-surprise.html` to see how one Game code change swaps that reaction. The model and recording remain byte-identical. The guided version from the six-step workflow is `moon-scout-guided.html`.
 
 For the offline studio, install esbuild as a development tool or point `ESBUILD` at its executable. Run `node scripts/face/make-studio.mjs face-runs` and open `face-runs/voice-studio.html`. Everything needed for playback and inference is in that file.
 
@@ -82,13 +82,13 @@ Open a JSON file in an editor with Face Rig and Lip Sync 3D support. The graphs 
 | [toast-guided.json](toast-guided.json) | `toast-rig.glb`, `toast.wav` | Local timing with the toaster’s line. |
 | [pip-game.json](pip-game.json) | Fitted GLB, voice | Local speech, then a Game model call. |
 | [pip-upload.json](pip-upload.json) | Neutral GLB, voice | Face Rig, Lip Sync 3D and Game. |
-| [pip-workflow.json](pip-workflow.json) | Voice | Build 3D, Face Rig, Lip Sync 3D and Game. |
-| [pip-complete.json](pip-complete.json) | No files | Generate a character and speech, rig, sync and make a game. |
+| [pip-workflow.json](pip-workflow.json) | Voice | Image, Build 3D, Face Rig, Lip Sync 3D and Game. |
+| [pip-complete.json](pip-complete.json) | No files | Generate a portrait, sculpt and rig a character, synthesize speech, sync and make a game. |
 
 The last four graphs can make billable provider requests when run normally. The local replay of `pip-complete.json` uses the SDK’s loopback test server and never calls a hosted model. A fresh generation can differ from the included example.
 
 For a hosted estimate, ask `price_noodle` to check the downloaded graph with
-your inputs. Graphs with paid steps use Qwen3-VL-235B for chat. Speech
+your inputs. The paid graphs use Gemini 4 Helium for chat. Image uses Muse Image 2. Speech
 generation in the complete graph uses Gemini TTS. A quote can include
 room for corrections. Review it before running. The free lesson and
 the browser replay make no provider calls.

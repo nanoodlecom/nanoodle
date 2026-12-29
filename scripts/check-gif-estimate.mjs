@@ -54,7 +54,7 @@ console.log("\nstatic pins");
 ok(IDX.includes("function imageOutputIsGif("), "index.html defines imageOutputIsGif");
 ok(IDX.includes("function warnGifUnknownCost("), "index.html defines warnGifUnknownCost");
 ok(/warnLowBalance\(\);\s*warnGifUnknownCost\(\);/.test(IDX), "runAll warns GIF cost before firing");
-ok(/warnGifUnknownCost\(\);\s*runGroup\(\[n\.id\]\)/.test(IDX), "per-node ▶ warns GIF cost before runGroup");
+ok(/warnGifUnknownCost\(\);\s*runGroup\(\[n\.id\],/.test(IDX), "per-node ▶ warns GIF cost before runGroup");
 ok(PLAY.includes("function imageOutputIsGif("), "play.html defines imageOutputIsGif (twin)");
 ok(PLAY.includes("graphHasGifImageNodesPlay("), "play.html defines graphHasGifImageNodesPlay");
 ok(PLAY.includes("__gifcost__"), "play run() emits GIF cost status warning");

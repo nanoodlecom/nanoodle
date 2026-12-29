@@ -1,11 +1,11 @@
 // Run the exact editable graph through the SDK with loopback model responses.
-// The public rehearsal uses the same sculpture, fit, voice, game and controls.
+// The public rehearsal uses the same portrait, sculpture, fit, voice, game and controls.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crewGraph, rehearsal } from "./crew.mjs";
-import { replies, checkMessages } from "./recording.mjs";
+import { replies, checkMessages, imagePath, portraitReply } from "./recording.mjs";
 const dir = resolve(process.argv[2] || "face-runs");
 const sdk = pathToFileURL(resolve(process.env.NANOODLE_JS || "../nanoodle-js")).href;
 const { Workflow } = await import(sdk + "/src/index.mjs");
@@ -25,6 +25,7 @@ for (const style of process.argv.length > 3 ? process.argv.slice(3) : ["pirate",
   const srv = await startMockServer();
   try {
     assert.match(srv.url, /^http:\/\/127\.0\.0\.1:/);
+    srv.script("POST " + imagePath, { json: portraitReply(style) });
     srv.script(speak, { body: wav, headers: { "content-type": "audio/wav" } });
     let turn = 0;
     srv.script(ask, () => {
@@ -47,13 +48,16 @@ for (const style of process.argv.length > 3 ? process.argv.slice(3) : ["pirate",
       );
       assert.equal(n.status, "done");
     }
-    const { line, draw, rig, voice, sync, game: output } = nodes;
+    const { portrait, instructions, line, draw, rig, voice, sync, game: output } = nodes;
+    assert.equal(instructions.out.text, graph.nodes.find((n) => n.id === "draw").fields.prompt);
+    assert.equal(bytes(portrait.out.image).toString("base64"), portraitReply(style).data[0].b64_json);
     assert.match(output.out.report, /^finished/, output.out.report);
     const chatMessages = srv.of(ask).map((r) => r.json);
     checkMessages(
       graph,
       chatMessages,
       srv.of(speak).map((r) => r.json),
+      srv.of("POST " + imagePath).map((r) => r.json),
       contract,
     );
     assert.equal(graph.nodes.find((n) => n.id === "voice").fields.prompt, line.out.text);
@@ -82,6 +86,8 @@ for (const style of process.argv.length > 3 ? process.argv.slice(3) : ["pirate",
         if (out[key]) save(name + "." + ext, out[key].startsWith("data:") ? bytes(out[key]) : out[key] + "\n");
       }
     }
+    save("portrait.jpg", bytes(portrait.out.image));
+    save("instructions.txt", instructions.out.text + "\n");
     save("moon-scout.html", html);
     save("voice.wav", wav);
     save("graph.json", JSON.stringify(input, null, 2) + "\n");

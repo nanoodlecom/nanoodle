@@ -924,6 +924,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #runest .rn-run{ color:var(--accent); opacity:.9; font-size:.7rem }   /* ▶ ties the cost to the Run action */
   #runest b{ color:var(--ink); font-weight:800; font-size:.9rem; letter-spacing:-.01em }
   #runest[hidden]{ display:none }
+  #reuseinputs:not([hidden]){ display:flex; order:1; align-items:center; gap:.45rem; min-height:2.3rem; padding:0 .65rem;
+    border:1px solid var(--line); border-radius:.6rem; background:var(--panel2); color:var(--ink);
+    font-size:.8rem; cursor:pointer; pointer-events:auto; user-select:none; }
+  #reuseinputs input{ margin:0; width:1rem; height:1rem; accent-color:var(--accent); cursor:pointer }
   /* Live "what's running" strip — fixed left, above the corner pills. Large graphs zoom the
      cards down to a few screen-pixels of border; this strip is the only place you can always
      see which nodes are mid-call, their progress text, and elapsed time. Click a row to frame
@@ -2974,6 +2978,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <button id="undo" title="Undo (Ctrl + Z)" aria-label="Undo the last edit">↺</button>
   <button id="redo" title="Redo (Ctrl + Y)" aria-label="Redo the last undone edit">↻</button>
   <button id="fit" disabled title="Fit the whole workflow in view (F)" aria-label="Fit the whole workflow in view">⊡</button>
+  <label id="reuseinputs" hidden title="Use unchanged results from earlier steps when running a branch or the whole workflow. Uncheck to run those steps again.">
+    <input id="reuse" type="checkbox" autocomplete="off"><span>Reuse inputs</span>
+  </label>
   <button id="runest" type="button" hidden></button>
 </div>
 <!-- Live run HUD: which nodes are mid-call right now (large graphs lose the on-card spinner). -->
@@ -10051,7 +10058,8 @@ function refreshRunEstimate(){
   // the moment it became worth reading. A price that disappears when it gets big reads as a dark
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
-  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy(seen);   // a finished step that still stands isn't bought again
+  if(typeof refreshInputReuse==="function") refreshInputReuse(demo);
+  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy(seen);
   if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
   const { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
@@ -14160,7 +14168,7 @@ function buildNodeEl(n){
     // Same empty-prompt check as ▶ Run, over the nodes this ▶ computes (the node + its upstream).
     if(typeof blockEmptyPrompt==="function" && blockEmptyPrompt([...ancestors([n.id])].map(byId).filter(Boolean))) return;
     warnGifUnknownCost();
-    runGroup([n.id]);
+    runGroup([n.id], undefined, !graph.reuseInputs);
   });   // input/source kinds and notes have no ▶ (they never run)
   // selection + drag
   const header = el.querySelector("header");
@@ -21240,12 +21248,12 @@ async function withLiveLinks(inp){
   };
   return Object.fromEntries(await Promise.all(Object.entries(inp).map(async ([k, v])=> [k, await live(v)])));
 }
-// Is a step's result still what its card and wires would make? Then a run uses it for the steps after it.
+// Is a step's result still what its card and wires would make?
 function resultStands(n, seen = new Map()){
   if(seen.has(n.id)) return seen.get(n.id);
   seen.set(n.id, false);   // a loop never stands
   const made = n.out && Object.keys(n.out).length ? MADE.get(n.out) : null;
-  const stands = !!made && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
+  const stands = !!made && !n._retry && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
   seen.set(n.id, stands);
   return stands;
 }
@@ -21273,9 +21281,43 @@ function sameMaking(made, n, seen){
       return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(/^picture\d/.test(l.from.port) ? 0 : src.fields.sel || 0) && resultStands(src, seen);
     });
 }
-// The paid steps ▶ Run would pay for now: every last step of a flow, and each step before it whose result doesn't stand.
+// A seed can be typed on the card or supplied by a wire. Use the same known
+// settings as the run preflight when deciding whether another call is likely.
+function plannedSeed(n){
+  const card = (SEED_FIELD[n.type] || VIDEO_OPT_NODES[n.type]) && plannedModel(n);
+  return !!card && isSeeded(card);
+}
+// Reuse is an editor choice, never part of a saved or shared workflow. Offer it as soon as
+// there is an intermediate result. A fixed seed already reuses an identical request.
+function refreshInputReuse(demo){
+  const label = $("reuseinputs");
+  if(!label) return;
+  const available = !demo && graph.links.some(l=>{
+    const src = byId(l.from.node);
+    return src && !isInputKind(src.type) && trackedResult(src) && !plannedSeed(src);
+  });
+  label.hidden = !available;
+  if(!available && !runningNodes.size) graph.reuseInputs = null;
+  $("reuse").checked = !!graph.reuseInputs;
+}
+// A fixed seed only saves a call if its inputs stay the same. Allow for a new
+// result from an earlier model or custom endpoint in a fresh run.
+function receivesFreshResult(n){
+  for(const id of ancestors([n.id])){
+    if(id===n.id) continue;
+    const src = byId(id);
+    if(src && (src.type==="endpoint" || isPaidNanoType(src.type) && !plannedSeed(src))) return true;
+  }
+  return false;
+}
 function stepsToBuy(seen = new Map()){
-  return graph.nodes.filter(n=> isPaidNanoType(n.type) && !(resultStands(n, seen) && (isSeeded(n) || graph.links.some(l=> l.from.node===n.id))));
+  const reuse = graph.reuseInputs;
+  return graph.nodes.filter(n=>{
+    if(!isPaidNanoType(n.type)) return false;
+    if(reuse && graph.links.some(l=> l.from.node===n.id)) return !resultStands(n, seen);
+    if(!resultStands(n, seen) || !plannedSeed(n)) return true;
+    return !reuse && receivesFreshResult(n);
+  });
 }
 /* =====================================================================
    nanoodle-js DELEGATION (default ON) — replace-prep Phase F.
@@ -21596,8 +21638,8 @@ function njsRunFor(type, rn, inp, n){
 
 // Run one group: execute the ancestors of `seedIds` in topo order. Lock the seed(s)
 // plus that subgraph — NOT the undirected connected component — so Play on B (A→B)
-// leaves Play on sibling C (A→C) enabled. Shared upstream A is reused if it already
-// succeeded, or awaited if another Play already started it (never a second paid run).
+// leaves Play on sibling C (A→C) enabled. A sibling can join the same in-flight
+// request for A, even when both clicks ask for fresh inputs.
 // Each Play owns its own AbortController: Stop on B does not abort C.
 // Multiple groups run concurrently because callers don't await each other.
 // Signed out → the group still "runs", against DEMO_CTX: canned results (badged as samples, no
@@ -21756,7 +21798,7 @@ function malformedNodeRecordError(nodes){
   }
   return null;
 }
-async function runGroup(seedIds, ctx){
+async function runGroup(seedIds, ctx, fresh = false){
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
   const unsupported = graph.nodes.find(n=>n._unsupportedNode);
@@ -21797,7 +21839,10 @@ async function runGroup(seedIds, ctx){
   const runCtx = ctx===CTX ? Object.assign(Object.create(ctx), {
     getRunCredential(){ assertRunCredential(credential); return credential; },
   }) : ctx;
-  const seedSet = new Set(seedIds.filter(id=> byId(id)));   // the node(s) the user explicitly targeted → always re-roll (never reuse) unless already in-flight
+  // Keep branch ownership separate from recomputation. Making every ancestor a
+  // Play target would break independent Stop and pay for inputs of blocked steps.
+  const seedSet = new Set(seedIds.filter(id=> byId(id)));
+  const reuseInput = id=> !fresh && !seedSet.has(id);
   if(!seedSet.size) return;
   // A second Play on the same seed is Stop (handled by the click handler). Don't start a twin.
   if([...seedSet].some(id=> seedRuns.has(id))) return;
@@ -21850,6 +21895,9 @@ async function runGroup(seedIds, ctx){
   }
   // Lock the subgraph being computed — not the undirected component — so sibling C stays playable.
   const lock = ids;
+  // A stopped or failed run preselects reuse for one retry. An explicit check stays
+  // on for this canvas. runAll already captured the same choice for every component.
+  if(graph.reuseInputs==="retry") graph.reuseInputs = null;
   seedSet.forEach(id=> seedRuns.add(id));
   lockRunIds(lock);
   // Each Play gets its own controller. Sharing one across in-flight groups made Stop-on-B
@@ -21911,7 +21959,9 @@ async function runGroup(seedIds, ctx){
     // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
     // sent: a paid step before it has no result that still stands, so its text or picture will be another one.
     const problems = new Map(), sent = (n)=> [...ancestors([n.id])].some(id=> id!==n.id && ids.has(id) && isPaidNanoType(byId(id).type) && !resultStands(byId(id)));
-    const kept = (n)=> !!n.out && Object.keys(n.out).length>0 && (!seedSet.has(n.id) || isSeeded(n)) && (resultStands(n) || !sent(n));
+    const kept = (n, card)=> !n._retry && !!n.out && Object.keys(n.out).length>0
+      && (reuseInput(n.id) || isSeeded(card) && (!fresh || !receivesFreshResult(n)))
+      && (resultStands(n) || !sent(n));
     for(const id of typeof leftOut==="function" ? sure : []){
       const n = byId(id), card = plannedModel(n), it = card && n.type==="lipsync" && catItem("video", card.fields.model);
       const gone = !ctx.demo && card && modelDrifted(card), loading = gone && keptWait(n);
@@ -21919,7 +21969,7 @@ async function runGroup(seedIds, ctx){
       if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
       const problem = missingInput(n, graph.links, byId) || (it && noPortrait(n, it.i2v, graph.links, byId) ? t(NO_PICTURE[2]) : "")
         || spokenLinkProblem(card || n, card && catItem(NODE_TYPES[n.type].modelKind, card.fields.model), graph.links, byId)
-        || (gone && !kept(n) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
+        || (gone && !kept(n, card) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
       if(problem) problems.set(id, problem);
     }
     const left = problems.size ? leftOut(ids, sure, seedSet, graph.links, problems, id=> isPaidNanoType(byId(id).type), byId) : new Map();
@@ -22108,7 +22158,7 @@ async function runGroup(seedIds, ctx){
         const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n, new Map(), branches) : null;
         // A result of an earlier visit counts as this visit's once it turns out to come from this same request.
         if(made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
-        const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
+        const reusable = !n._retry && n._sig===sig && n.out && Object.keys(n.out).length &&
           (!paid || paidOutputCredentials.get(n.out)===credential);
         // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
         const late = n.type==="model3d" && !ctx.demo && reusable && LATE_FILES.get(n.out);
@@ -22119,15 +22169,9 @@ async function runGroup(seedIds, ctx){
           showResult(n); setStatus(n, "done"); return;
         }
         const useAgain = ()=>{ if(made) keepMaking(n, sig, made, credential); showResult(n); setStatus(n, "done"); };
-        if(isSeeded(rn) && reusable){ useAgain(); return; }
-        // Retry reuse: an ANCESTOR the user did NOT explicitly target this run (not in seedSet) that
-        // already SUCCEEDED (has output) with an unchanged signature is surfaced as-is — re-executing
-        // it would just re-charge for a byte-identical result. This is what stops a Run-again after a
-        // downstream failure (or a per-node Run on a leaf) from re-billing every succeeded node above
-        // it, even when that node has no visible seed (LLM, video). The explicitly targeted node(s)
-        // still re-roll (excluded here); poison-propagation already ran above, so a failed upstream
-        // never reaches this path; a demo run is excluded (it never mints n._sig, so this can't fire).
-        if(!ctx.demo && !seedSet.has(id) && reusable){ useAgain(); return; }
+        // An unchanged request can still give a new answer. Only reuse a finished
+        // input when reuse is selected or a fixed seed makes it deterministic.
+        if(!ctx.demo && reusable && (isSeeded(rn) || reuseInput(id))){ useAgain(); return; }
         // A sibling Play can join the same request. If its inputs changed while
         // this node was running, wait for the old owner before taking the node.
         let priorWork;
@@ -22235,6 +22279,9 @@ async function runGroup(seedIds, ctx){
             }
           }
         } finally {
+          // Keep the old preview on a failed reroll, but never use it in place of
+          // retrying the failed request (including a paid job still being polled).
+          if(!ctx.demo && work) n._retry = !work.ok && !gated.has(id);
           if(settleWork) settleWork();
           if(typeof nodeWork!=="undefined" && work && nodeWork.get(id)===work) nodeWork.delete(id);
           delete n._runCtl;
@@ -22242,6 +22289,12 @@ async function runGroup(seedIds, ctx){
       })();
     }
     await Promise.all(order.map(id=> done[id]));
+    if(!ctx.demo && !graph.reuseInputs && (ctl.signal.aborted || order.some(id=>{
+      const n = byId(id);
+      return n?._retry || n?.type==="model3d" && LATE_FILES.has(n.out);
+    }))){
+      graph.reuseInputs = "retry";
+    }
     if(typeof flushDemoPop === "function") flushDemoPop();   // a sample run with no painting (single-node run, stopped, errored) still gets its pop — at the end instead of never
   } finally {
     if(ctx.demo && typeof demoRunCover !== "undefined" && [...liveAborts].every(c=> c===ctl)) demoRunCover = null;   // the last live group drops the snapshot
@@ -22320,19 +22373,18 @@ function runAll(){
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
   warnLowBalance();
   warnGifUnknownCost();
+  const fresh = !graph.reuseInputs;
   for(const c of components()){
     if(groupBusy(c)) continue;
     const arr = [...c];
-    // Run the whole flow, but only its OUTPUT (sink) nodes count as explicitly targeted, so a Run-again
-    // re-rolls the outputs while REUSING unchanged, already-succeeded upstream nodes (runGroup's reuse
-    // rule) instead of paying to recompute them — the single biggest surprise-spend on a retry.
+    // Outputs own the branch Stop buttons even when the whole flow runs from scratch.
     const sinks = arr.filter(id=> !graph.links.some(l=> l.from.node===id && c.has(l.to.node)));
     // Only target the sinks when they actually reach every node in the component (always true for a healthy
     // DAG). If they don't — no sinks at all, or a cyclic branch off to the side that feeds no sink — run the
     // component WHOLE so those otherwise-dropped nodes still get their status ("cycle detected" included)
     // rather than sitting silently idle.
     const cover = sinks.length ? ancestors(sinks) : null;
-    runGroup(cover && cover.size === c.size ? sinks : arr);   // fire-and-forget → groups run in parallel
+    runGroup(cover && cover.size === c.size ? sinks : arr, undefined, fresh);   // groups run in parallel
   }
 }
 
@@ -25783,6 +25835,10 @@ $("run").onclick = ()=>{
   else runAll();               // ▶ Run
 };
 $("runest").onclick = ()=> $("run").click();   // the cost pill advertises ▶ Run, so clicking it runs (or stops)
+$("reuse").onchange = ()=>{
+  graph.reuseInputs = $("reuse").checked ? "always" : null;
+  refreshRunEstimate();
+};
 
 /* ---------- language selector ---------- */
 function buildLangMenu(){
@@ -26137,6 +26193,7 @@ function applyGraphData(d, opts){
   // graph swaps reuse the same n1/n2 ids across unrelated workflows — carrying would glue the
   // previous session's images onto the new graph as if they belonged there. Default off.
   const carryResults = !!(opts && opts.carryResults);
+  const reuseInputs = carryResults && graph.reuseInputs;
   // opts.resultStash: a Map of "id type" → {out,_sig} captured EARLIER (an undo boundary
   // entry's parked results — see pushUndo) — same carry rules keyed by node identity, but
   // sourced from the stash instead of the graph being replaced.
@@ -26172,7 +26229,11 @@ function applyGraphData(d, opts){
       }
       if(!unsupported && prevById){
         const prev = prevById.get(n.id+" "+type);   // same id AND type → carry result + seed signature
-        if(prev && prev.out && Object.keys(prev.out).length){ n.out = prev.out; if(prev._sig!=null) n._sig = prev._sig; }
+        if(prev && prev.out && Object.keys(prev.out).length){
+          n.out = prev.out;
+          if(prev._sig!=null) n._sig = prev._sig;
+          if(prev._retry) n._retry = true;
+        }
       }
       graph.nodes.push(n); buildNodeEl(n);
     }
@@ -26215,6 +26276,7 @@ function applyGraphData(d, opts){
     }
   });
   if(typeof dropTextureDrawings==="function") dropTextureDrawings();   // after the rebuild, so a drawing still wanted goes on
+  if(reuseInputs) graph.reuseInputs = reuseInputs;
   // A newly restored link may create a socket. Draw wires after the sockets.
   refreshAllPrices();
   graph.nodes.forEach(n=>{ if(n.type==="endpoint") refreshEndpointUI(n, true); });
@@ -31383,33 +31445,37 @@ const EXAMPLES = [
       {"id":"render","type":"sprite-stack-render","x":860,"y":80,"w":340,"fields":{"yaw":70,"pitch":28,"scale":2,"turntable":false,"spacing":1}} ],links:[
       {"id":"l1","from":{"node":"fox","port":"model"},"to":{"node":"slice","port":"model"}},
       {"id":"l2","from":{"node":"slice","port":"sheet"},"to":{"node":"render","port":"sheet"}} ] } },
- { em:"🏴‍☠️", slug:"moon-scout", title:"Give a space pirate a voice", desc:"Build Captain Pip from code, fit the face and help Pip find the blue moon in a talking game.", demo:"examples/motion/moon-scout/",
-   thumb:"examples/motion/moon-scout/pirate.webp", first:"line", edit:"Write one Radio line for Speech and Lip Sync 3D. Choose a Mood and change Pip’s hat in Build 3D.", check:"Play the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars.", photos:{},
+ { em:"🏴‍☠️", slug:"moon-scout", title:"Give a space pirate a voice", desc:"Turn a portrait of Captain Pip into a talking 3D pilot. Find the blue moon and catch eight stars.", demo:"examples/motion/moon-scout/",
+   thumb:"examples/motion/moon-scout/pirate.webp", first:"portrait", edit:"Change the hat in Image. Build 3D sends the portrait and Build instructions to Gemini 4 Helium. Write one Radio line for Speech and Lip Sync 3D, then pick a Mood.", check:"Play the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars.", photos:{},
    graph:{"v":1,nodes:[
-      {"id":"start","type":"comment","name":"Start here","x":36,"y":30,"w":390,"fields":{"color":"yellow","text":"Give a space pirate a voice\n\nBuild Captain Pip from code, fit the face and help Pip find the blue moon in a talking game.\n\nWrite one Radio line for Speech and Lip Sync 3D. Choose a Mood and change Pip’s hat in Build 3D.\n\nRun makes paid model calls. Try all five steps free with saved replies at nanoodle.com/examples/motion/moon-scout/workflow/\n\nPlay the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars."}},
-      {"id":"draw","type":"build3d","name":"Build 3D · Space pirate","x":480,"y":30,"fields":{"model":"qwen/qwen3-vl-235b-a22b-instruct","rounds":1,"prompt":"Build Pip, a little teal alien space pilot. A navy pirate tricorn with a gold rim, a friendly skull pin and a red feather. A scarlet flight jacket. Face +Z, chest up. Make separate named parts Head, Mouth (dark and narrow with several rows of vertices), UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Start with the eyes open and lips closed. Add Idle with a gentle nod. Keep the lips still."},"w":420},
-      {"id":"rig","type":"facerig","name":"Fit Pip’s face","x":955,"y":30,"fields":{"model":"qwen/qwen3-vl-235b-a22b-instruct","prompt":"Fit the pilot's separate face parts. Keep Idle."},"w":385},
-      {"id":"line","type":"text","name":"Radio line","x":36,"y":845,"w":390,"fields":{"text":"Arrr! I'm Captain Pip! Can you find the blue moon before we run out of fuel?"}},
-      {"id":"voice","type":"tts","name":"Radio call","x":480,"y":840,"fields":{"model":"gemini-3.1-flash-tts-preview","voice":"Algenib","response_format":"wav"},"w":420},
-      {"id":"mood","type":"choice","name":"Mood","x":955,"y":860,"w":385,"fields":{"options":"neutral\nworried\nhappy\nsurprised\nfocused","selected":"neutral"}},
-      {"id":"sync","type":"lipsync3d","name":"Lip Sync 3D","x":1400,"y":30,"fields":{"take":1,"blink":true,"strength":1},"w":420},
-      {"id":"game","type":"game","name":"Moon finder","x":1880,"y":30,"fields":{"model":"qwen/qwen3-vl-235b-a22b-instruct","rounds":2,"prompt":"Make Moon Scout, a colorful 3D radio game. Show the supplied character large. After a tap or Enter, play the voice and follow the audio clock for speech. Give the player two guesses to find the blue moon among four colorful planets. Tap a planet or aim with arrows and Space. Look worried on a miss and wink on a win. A win unlocks Star Dash, a bonus round to catch eight golden stars. Include a replay button."},"w":405} ],links:[
-      {"id":"w1","from":{"node":"draw","port":"model"},"to":{"node":"rig","port":"mesh"}},
-      {"id":"w2","from":{"node":"rig","port":"model"},"to":{"node":"sync","port":"mesh"}},
-      {"id":"w3","from":{"node":"voice","port":"audio"},"to":{"node":"sync","port":"audio"}},
-      {"id":"w4","from":{"node":"sync","port":"model"},"to":{"node":"game","port":"mesh"}},
-      {"id":"w5","from":{"node":"sync","port":"audio"},"to":{"node":"game","port":"audio"}},
+      {"id":"start","type":"comment","name":"Start here","x":36,"y":30,"w":390,"fields":{"color":"yellow","text":"Give a space pirate a voice\n\nTurn a portrait of Captain Pip into a talking 3D pilot. Find the blue moon and catch eight stars.\n\nChange the hat in Image. Build 3D sends the portrait and Build instructions to Gemini 4 Helium. Write one Radio line for Speech and Lip Sync 3D, then pick a Mood.\n\nRun uses paid models. Try the free replay at nanoodle.com/examples/motion/moon-scout/workflow/\n\nPlay the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars."}},
+      {"id":"portrait","type":"image","name":"Portrait · Space pirate","x":465,"y":30,"fields":{"model":"meta/muse-image-2","size":"1:1","prompt":"Paint one friendly alien space pilot named Pip. A navy pirate tricorn with a gold rim, a friendly skull pin and a red feather. A scarlet flight jacket. Turquoise skin. Round head, big open eyes, two eyebrows, rosy cheeks, a small closed smile and a headset. Keep the microphone clear of the lips. Front view, chest up, entire headgear in frame. Colorful hand-painted character design on midnight blue. No lettering or other characters."},"w":395,"sizes":{"prompt":210}},
+      {"id":"instructions","type":"text","name":"Build instructions","x":932,"y":385,"w":395,"sizes":{"text":235},"fields":{"text":"Sculpt the pilot in the reference portrait as a real 3D bust facing +Z. Match the silhouette, colors and outfit. Leave out the background. Keep the face clear. Make a rounded Head and separate named parts Mouth, UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Use the pilot’s left and right. Give the dark, narrow Mouth several rows of vertices so it can open. Eyes open, lips closed. Add an Idle clip that gently nods the head. Leave the lips still for Face Rig."}},
+      {"id":"draw","type":"build3d","name":"Build 3D · Pip","x":1398,"y":190,"fields":{"model":"google/gemini-4-helium","rounds":1},"w":405},
+      {"id":"rig","type":"facerig","name":"Fit Pip’s face","x":1854,"y":190,"fields":{"model":"google/gemini-4-helium","prompt":"Fit the separate lips, mouth, eyes and brows. Check the resting smile and a full lip closure. Keep the Idle clip and the headset."},"w":385,"sizes":{"prompt":90}},
+      {"id":"line","type":"text","name":"Radio line","x":1398,"y":1388,"w":405,"fields":{"text":"Arrr! I'm Captain Pip! Can you find the blue moon before we run out of fuel?"}},
+      {"id":"voice","type":"tts","name":"Radio call","x":1854,"y":1530,"fields":{"model":"gemini-3.1-flash-tts-preview","voice":"Algenib","response_format":"wav"},"w":405},
+      {"id":"mood","type":"choice","name":"Mood","x":1398,"y":950,"w":405,"sizes":{"options":122},"fields":{"options":"neutral\nworried\nhappy\nsurprised\nfocused","selected":"neutral"}},
+      {"id":"sync","type":"lipsync3d","name":"Lip Sync 3D","x":2304,"y":985,"fields":{"take":1,"blink":true,"strength":1},"w":420},
+      {"id":"game","type":"game","name":"Moon finder","x":2775,"y":985,"fields":{"model":"google/gemini-4-helium","rounds":2,"prompt":"Make Moon Scout, a colorful 3D radio game. Show the supplied character large. After a tap or Enter, play the voice and follow the audio clock for speech. Give the player two guesses to find the blue moon among four colorful planets. Tap a planet or aim with arrows and Space. Look worried on a miss and wink on a win. A win unlocks Star Dash, a bonus round to catch eight golden stars. Include a replay button."},"w":405,"sizes":{"prompt":184}} ],links:[
+      {"id":"w1","from":{"node":"portrait","port":"image"},"to":{"node":"draw","port":"image"}},
+      {"id":"w2","from":{"node":"draw","port":"model"},"to":{"node":"rig","port":"mesh"}},
+      {"id":"w3","from":{"node":"rig","port":"model"},"to":{"node":"sync","port":"mesh"}},
+      {"id":"w4","from":{"node":"voice","port":"audio"},"to":{"node":"sync","port":"audio"}},
+      {"id":"w5","from":{"node":"sync","port":"model"},"to":{"node":"game","port":"mesh"}},
+      {"id":"w6","from":{"node":"sync","port":"audio"},"to":{"node":"game","port":"audio"}},
+      {"id":"instructions-draw","from":{"node":"instructions","port":"text"},"to":{"node":"draw","port":"prompt"}},
       {"id":"line-voice","from":{"node":"line","port":"text"},"to":{"node":"voice","port":"prompt"}},
       {"id":"line-lips","from":{"node":"line","port":"text"},"to":{"node":"sync","port":"dialogue"}},
       {"id":"mood-lips","from":{"node":"mood","port":"text"},"to":{"node":"sync","port":"expression"}} ] } },
- { em:"🍞", slug:"toast-flip", title:"Flip a slice of toast", desc:"Launch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.", demo:"examples/motion/toast-flip/",
-   thumb:"examples/motion/toast-flip/preview.webp", first:"pace", edit:"Pick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.", check:"Watch the catch in both versions. If the crust clips the slot, ask for a higher jump and a later spin.", photos:{},
+ { em:"🍞", slug:"toast-flip", title:"Film a product loop", desc:"A client needs a product film and a matching pixel loop. Animate a slice of toast once for both.", demo:"examples/motion/toast-flip/",
+   thumb:"examples/motion/toast-flip/preview.webp", first:"pace", edit:"Set Seconds per flip to 1.2 for two flips in the film, or 0.8 for three. The saved preview shows one.", check:"Watch the crust clear the slot and land upright. Check the same moment in the pixel version.", photos:{},
    graph:{"v":1,nodes:[
-      {"id":"start","type":"comment","name":"Start here","x":36,"y":42,"w":341,"fields":{"color":"yellow","text":"Flip a slice of toast\n\nLaunch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.\n\nPick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.\n\nThe preview uses a scripted Patchling reply. A new run costs one chat request."}},
+      {"id":"start","type":"comment","name":"Start here","x":36,"y":42,"w":341,"fields":{"color":"yellow","text":"Film a product loop\n\nA client needs a product film and a matching pixel loop. Animate a slice of toast once for both.\n\nSet Seconds per flip to 1.2 for two flips in the film, or 0.8 for three. The saved preview shows one.\n\nThe preview uses a scripted Patchling reply. A new run costs one chat request."}},
       {"id":"pace","type":"choice","name":"Seconds per flip","x":36,"y":413,"w":341,"fields":{"options":"2.4\n1.2\n0.8","selected":"2.4"}},
-      {"id":"toaster","type":"mupload","name":"The toaster","x":36,"y":814,"w":341,"fields":{"url":"https://nanoodle.com/examples/motion/toast-flip/toaster.glb"}},
-      {"id":"flip","type":"animated","name":"Toast Flip","x":462,"y":55,"w":411,"fields":{"model":"google/gemini-4-helium","sample":"examples/motion/toast-flip/kickflip.glb","prompt":"Push the lever down and duck the toast into the slot. Launch Toast straight up by 1.8 units. Once the crust clears the slot, spin the slice 360° clockwise around its local Z axis, then catch it upright with a little bounce. Squash the toaster on impact, turn the timer and wink. Pop the gleams and crumbs out to both sides in midair. Keep the plate still.","clip":"Kickflip","duration":2.4,"loop":true,"rounds":0}},
-      {"id":"film","type":"render3d","name":"Diner cam","x":964,"y":312,"w":362,"fields":{"mode":"video","width":720,"height":720,"azimuth":18,"elevation":8,"distance":1.91,"background":"#2A2052","duration":2.4,"fps":30,"turntable":0}},
+      {"id":"toaster","type":"mupload","name":"Studio toaster","x":36,"y":814,"w":341,"fields":{"url":"https://nanoodle.com/examples/motion/toast-flip/studio.glb"}},
+      {"id":"flip","type":"animated","name":"Toast Flip","x":462,"y":55,"w":411,"fields":{"model":"google/gemini-4-helium","sample":"examples/motion/toast-flip/studio-flip.glb","prompt":"Keep the toaster planted. Pull the lever and slice down together, pause, then launch the slice straight up by 1.8 units. Once it clears the slot, turn it 360° clockwise around its local Z axis. Let a few crumbs trail behind. Catch it upright with a small rebound and return every part to its starting pose.","clip":"Toast Flip","duration":2.4,"loop":true,"rounds":0}},
+      {"id":"film","type":"render3d","name":"Studio cam","x":964,"y":312,"w":362,"fields":{"mode":"video","width":720,"height":720,"azimuth":24,"elevation":10,"distance":1.84,"background":"#EBE7DE","duration":2.4,"fps":30,"turntable":0}},
       {"id":"poses","type":"slice-3d","name":"24 pixel poses","x":1428,"y":55,"w":362,"fields":{"preset":"character","frames":24,"slices":36,"resolution":128,"palette":0,"upAxis":"z","outline":false}},
       {"id":"pixels","type":"sprite-stack-render","name":"Arcade cam","x":1892,"y":55,"w":344,"fields":{"yaw":0,"pitch":90,"scale":3,"spacing":1,"turntable":false}} ],links:[
       {"id":"timing","from":{"node":"pace","port":"text"},"to":{"node":"flip","port":"duration"}},
@@ -32065,8 +32131,8 @@ const EXAMPLE_LINKS = {
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "09076501985e6615f3f1f0db18874abc45a5893cc723298c421e5d8efafcea1e":{"slug":"restore-the-photo"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
-  "1aff9edbfc6f16655c2d0316fc4d14aeed12ee27929bdbcb6e452f99363f759e":{"slug":"moon-scout"},
-  "a4b0ef70fee24b23877554fd4f111184669e34301949d612ba3eb9cfd8cbc849":{"slug":"toast-flip"},
+  "5652ed438cd2c9743bef1b3640459b1068c0cc0dfe8f8f6fbfe49f5bfdb95af5":{"slug":"moon-scout"},
+  "4185d89984c504475f57dbfd20519fc612df46ddc43aa019f9feefed3049b114":{"slug":"toast-flip"},
   "b98244f06c8df3dfd86ea92274093d9c7ffd81b6eab23e95770d6aabc48da451":{"slug":"photo-to-editable-layers"},
   "f0fb0e9f14d82b3822de5be0b33b751f249e35d909d26181fb5913a9f8d4c54d":{"slug":"mesh-diet"},
   "c93d7c2706b337e3354c8c89a273ea16c7caea16f1ffb5f10cd1381abfc9042d":{"slug":"photo-to-game-ready-mesh"},

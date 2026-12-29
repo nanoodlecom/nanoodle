@@ -1,128 +1,119 @@
 :root {
-  color-scheme: dark;
-  --ink: #19132f;
-  --cream: #fff2dc;
-  --mint: #97f3d7;
-  --butter: #ffdc77;
-  --line: #493d6c;
+  --ink: #181921;
+  --muted: #565760;
+  --line: #d8d7d1;
+  --blue: #183bb3;
+  --paper: #faf9f6;
+  --mono: "IBM Plex Mono", monospace;
+  --gap: clamp(2rem, 6vw, 6rem);
+  font: 500 100%/1.55 Manrope, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body {
-  margin: 0 auto;
-  max-width: 78rem;
-  padding: 0 clamp(1rem, 5vw, 4rem) 3rem;
-  background: var(--ink);
-  color: var(--cream);
-  font: 550 1rem/1.55 Manrope, system-ui, sans-serif;
+body { margin: 0 auto; width: min(72rem, 91%); overflow-wrap: anywhere }
+a, button, input, select { color: inherit; font: inherit; cursor: pointer }
+a, button { font-weight: 750 }
+a { text-underline-offset: .22em; text-decoration-thickness: 1px }
+button { padding: 0; border: 0; background: none }
+button, header, .switch, .toolbar, .transport, .open, footer, .files, figcaption {
+  display: flex; align-items: center; gap: .5rem;
 }
-a { color: var(--mint); text-underline-offset: .25em }
-a:hover { color: white }
-:focus-visible { outline: 3px solid var(--mint); outline-offset: 4px }
-header, .brand, .open, .switch, .transport, button { display: flex; align-items: center; gap: .5rem }
-header { justify-content: space-between; padding: 1.4rem 0; border-bottom: 1px solid var(--line); font-size: .9rem }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px }
+a:hover, button:hover { color: var(--blue) }
+svg { width: 1.16rem; height: 1.16rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round }
+h1, h2, h3, p, figure, blockquote { margin: 0 }
+h1, h2 { font-weight: 800; letter-spacing: -.044em; word-spacing: .045em; line-height: 1.08 }
+h1 { font-size: clamp(3.6rem, 6.5vw, 5.9rem); margin: .12em 0 .25em }
+h2 { font-size: clamp(2rem, 3.6vw, 3rem); margin-top: .28em }
+h3 { font-size: 1.13rem; margin: 1.5rem 0 .35rem }
+header, .toolbar, footer, figcaption { justify-content: space-between }
+header { padding: 1.5rem 0; border-bottom: 1px solid var(--line); font-size: .94rem }
 header a { text-decoration: none }
-main {
-  display: grid;
-  grid-template-columns: 1fr minmax(20rem, 1.13fr);
-  grid-template-areas: "intro player" "actions player" "recipe recipe";
-  column-gap: clamp(2rem, 6vw, 6rem);
-  padding-top: clamp(1.5rem, 5vw, 4rem);
+.brand img { display: block; height: auto }
+.hero, .columns, .outputs { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); column-gap: var(--gap) }
+.hero { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); padding: clamp(1.8rem, 3.3vw, 3rem) 0 }
+.intro { grid-row: 2 }
+.kicker, figcaption { color: var(--muted); font: .84rem/1.5 var(--mono) }
+.kicker { display: flex; align-items: center; gap: .64rem; text-transform: uppercase; letter-spacing: .05em }
+.kicker::before { content: ""; width: 1.85rem; height: 3px; background: var(--blue) }
+.kicker span { color: var(--blue) }
+.lead { font-size: clamp(1.13rem, 1.6vw, 1.38rem); line-height: 1.47; letter-spacing: -.022em }
+.actions { grid-row: 3; margin-top: 1.25rem; max-width: 26rem }
+.actions > div { margin-top: 1.45rem }
+.actions p { margin-top: .55rem; font-size: .96rem; color: var(--muted) }
+#hint { font-size: 1.02rem; color: var(--ink); margin-top: 0 }
+.open { width: fit-content; gap: 1.6rem; background: var(--blue); color: white; border-radius: .55rem; padding: .81rem 1.12rem; text-decoration: none }
+.open:hover { color: white; background: #0b267e }
+.free { display: inline-block; padding-block: .2rem }
+.free span { margin-left: .4rem }
+.player { grid-column: 2; grid-row: 1 / 5; align-self: center; width: min(100%, max(27rem, 68vh)); justify-self: end }
+.toolbar, .transport, .files, footer { flex-wrap: wrap }
+.toolbar, .transport { font-size: .92rem; min-height: 44px; margin-block: .35rem .75rem }
+.switch { border: 1px solid var(--line); border-radius: .62rem; background: #f0efeb; padding: .16rem; gap: .15rem }
+.switch button { color: var(--muted); border-radius: .46rem; min-height: 2.65rem; padding: .55rem .86rem }
+.switch button[aria-pressed=true] { color: white; background: var(--ink) }
+.switch button[aria-pressed=false]:hover { background: #fff; color: var(--ink) }
+.link { min-height: 44px; text-decoration: underline; text-underline-offset: .22em; text-decoration-thickness: 1px }
+#save { font-size: .88rem }
+.screen { overflow: hidden; aspect-ratio: 1; border-radius: .85rem; background: #ebe7de }
+video { width: 100%; height: 100%; display: block; object-fit: contain }
+.transport { margin-bottom: 0; gap: .62rem }
+#play { min-width: 2rem; height: 44px; justify-content: center }
+#play svg { width: 1.26rem; height: 1.26rem; stroke: none; fill: currentColor }
+input { min-width: 3.5rem; flex: 1; height: 44px; margin: 0; accent-color: var(--blue) }
+select { font: .95rem var(--mono); padding: .5rem; background: white; border-radius: .4rem; border: 1px solid #95959a; min-height: 44px }
+#status { color: var(--muted); font-size: .86rem }
+#status:empty { display: none }
+.recipe, .outputs, footer { padding: var(--gap) 0; border-top: 1px solid var(--line) }
+.columns { margin-top: 2rem }
+.note { color: var(--muted); margin: 1rem 0 .75rem }
+.direction { border-left: 3px solid var(--blue); padding-left: 1.6rem; align-self: start }
+blockquote { font-weight: 620; font-size: 1.18rem; letter-spacing: -.015em }
+#copy { display: inline-flex; margin-top: .7rem }
+#copied { display: inline-block; margin-left: .6rem; color: var(--muted); font-size: .94rem }
+.files { gap: .3rem 1.4rem }
+.files a, .outputs div > a { display: inline-block; padding-block: .65rem }
+.outputs { align-items: center }
+figure a { display: block; background: #ebe7de; border-radius: .65rem; padding: 3.4% }
+figure img { width: 100%; display: block; height: auto; image-rendering: pixelated }
+figcaption { margin-top: .7rem; flex-wrap: wrap }
+footer { padding: 2.2rem 0 }
+footer h2 { font-size: 1.22rem; letter-spacing: -.03em; margin: 0 }
+@media (max-width: 63rem) {
+  :root { --gap: 2rem }
+  body { width: 93% }
+  .switch button { padding-inline: .65rem }
+  .hero, .outputs, .columns { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr) }
+  .actions > div { margin-top: 1rem }
 }
-.intro { grid-area: intro; align-self: end }
-.kicker, h3 {
-  font: 1rem "IBM Plex Mono", monospace;
-  text-transform: uppercase;
-  color: var(--mint);
-  letter-spacing: .09em;
+@media (max-width: 51rem) {
+  body { width: min(91%, 36rem) }
+  header { padding: 1.1rem 0 }
+  .hero, .columns, .outputs { display: block }
+  .hero { padding-top: 1.65rem }
+  .lead { font-size: 1.09rem }
+  .player { width: 100%; margin-top: 1.3rem }
+  .actions { margin-top: 1rem; max-width: none }
+  .direction, figure { margin-top: 1.5rem }
+  .direction { padding-left: 1rem }
 }
-.kicker span { color: var(--butter); padding-inline: .3em }
-h1, h2 { font: 400 clamp(4.1rem, 8.4vw, 7rem)/1 Righteous, system-ui, sans-serif; letter-spacing: -.05em }
-h1 {
-  margin: .14em 0 .25em;
-  text-shadow: 0 .055em #d64b50, 0 .09em #812f50;
-  transform: rotate(-3deg);
-  transform-origin: left bottom;
+@media (max-width: 29rem) {
+  .kicker { font-size: .75rem }
+  h1 { font-size: 3.05rem }
+  .switch button, #save { font-size: .82rem }
+  .switch button { gap: .32rem; padding-inline: .56rem }
+  .toolbar { gap: .25rem }
+  .transport { font-size: .82rem; gap: .5rem }
+  .toolbar svg { display: none }
+  #play { min-width: 1.5rem }
+  #save { padding-inline: .15rem }
+  .files { font-size: .92rem; column-gap: 1rem }
 }
-.lead { text-wrap: balance; font-size: clamp(1.1rem, 1.8vw, 1.4rem); line-height: 1.45; max-width: 22em; margin: 0 0 1.7rem }
-.actions { grid-area: actions }
-.actions a { font-weight: 800 }
-.open {
-  width: fit-content;
-  gap: 1.4em;
-  padding: .75rem 1.4rem;
-  border-radius: .9rem;
-  background: var(--butter);
-  box-shadow: 0 4px #db7546;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 1.1rem;
-}
-.open:hover { background: var(--cream); color: var(--ink) }
-.actions p, .recipe p { color: #d2cbe3; max-width: 37ch; margin: .7rem 0 1.25rem }
-.actions p:last-child { margin: .35rem 0 0 }
-.player {
-  grid-area: player;
-  align-self: center;
-  padding: .75rem;
-  background: #382b5d;
-  border: 1px solid #665381;
-  border-radius: 1.9rem;
-  box-shadow: 0 .45rem #0d0a20;
-  overflow: hidden;
-}
-button, select {
-  justify-content: center;
-  border-radius: 1rem;
-  border: 0;
-  padding: .65rem;
-  font: inherit;
-  font-weight: 800;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-button:hover, select:hover { background: #493972 }
-.switch { margin-bottom: .7rem }
-.switch button { flex: 1 }
-svg { width: 1.2em; height: 1.2em; fill: currentColor }
-.switch svg { stroke: currentColor; stroke-width: 2; fill: none; stroke-linejoin: round }
-.switch [aria-pressed="true"] { color: var(--ink); background: var(--mint) }
-.screen { background: #2a2052; border-radius: 1.1rem; overflow: hidden; aspect-ratio: 1 }
-video { width: 100%; height: 100%; display: block }
-#arcade { image-rendering: pixelated }
-.transport { margin-top: .75rem; font-size: .9rem }
-#play { background: var(--butter); color: var(--ink); width: 2.75rem; height: 2.75rem; border-radius: 50%; flex: none }
-#play:hover { background: var(--cream) }
-input { flex: 1; min-width: 1.5rem; margin: 0 .5em; accent-color: var(--butter); height: 2.75rem; cursor: pointer }
-select { background: var(--ink); color: var(--cream); min-height: 2.75rem; font-size: 1rem }
-.recipe { grid-area: recipe; margin-top: clamp(2.8rem, 6vw, 6rem) }
-.recipe::before {
-  content: "";
-  display: block;
-  height: 1.25rem;
-  background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/1.25rem 1.25rem;
-}
-h2 { font-size: 2.5rem }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem }
-h3 { margin: 0; font-size: .91rem }
-.steps p { margin-bottom: .7rem }
-@media (max-width: 50rem) {
-  main { display: flex; flex-direction: column; max-width: 31rem; margin: auto }
-  .intro { align-self: start }
-  .kicker { font-size: .8rem }
-  h1 { font-size: clamp(3rem, 15vw, 5rem) }
-  .lead { font-size: 1rem; margin: 0 0 1.2rem; max-width: none }
-  .player { width: 100%; margin-bottom: 1.8rem; padding: .55rem }
-  .transport, .switch { gap: .25rem; font-size: .875rem }
-  .transport { margin-top: .55rem }
-  .switch { margin-bottom: .55rem }
-  .open { width: 100%; justify-content: center }
-  .actions p, .steps p { max-width: none }
-  .steps { grid-template-columns: 1fr }
-}
-@media (max-width: 24rem) {
-  header { font-size: .8rem }
-  .switch svg { display: none }
-  .transport label { max-width: 4em; line-height: 1.1 }
+@media (max-width: 21rem) {
+  .switch button { padding-inline: .43rem }
+  .switch button, #save { font-size: .76rem }
+  .transport { gap: .4rem }
+  select { padding-inline: .25rem }
 }

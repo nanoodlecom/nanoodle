@@ -2,13 +2,42 @@
   {
     "date": "2026-12-29",
     "kind": "feature",
-    "text": "Give a 3D space pirate a voice. Pick a hat in Build 3D and press Run all five steps. Face Rig and Lip Sync 3D bring Captain Pip to life. Find the blue moon to unlock Star Dash. The replay is free.",
+    "text": "Time a frog’s jump to a sound cue. Press Open workflow and try Early Pop, then Late Pop. The same code makes the frog jump a second later. In Pop Pond, Game sends the model timing notes and a 28 KB preview. Your saved game keeps the 370 KB sprite sheet and the original sound. The demo is free.",
     "i18n": {
-      "es": "Dale voz a un pirata espacial en 3D. Elige un sombrero en Construir 3D y pulsa «Run all five steps». Rig facial y Sincronización labial 3D dan vida al capitán Pip. Encuentra la luna azul para desbloquear Star Dash. La demostración es gratis.",
-      "fr": "Donnez une voix à un pirate de l’espace en 3D. Choisissez un chapeau dans Construire en 3D et cliquez sur « Run all five steps ». Rig du visage et Synchronisation labiale 3D donnent vie au capitaine Pip. Trouvez la lune bleue pour débloquer Star Dash. La démo est gratuite.",
-      "de": "Gib einem 3D-Weltraumpiraten eine Stimme. Wähle in „3D bauen“ einen Hut und klicke auf „Run all five steps“. Gesichts-Rig und 3D-Lippensynchronisation erwecken Käpt’n Pip zum Leben. Finde den blauen Mond und schalte Star Dash frei. Die Demo ist kostenlos.",
-      "pt": "Dê voz a um pirata espacial em 3D. Escolha um chapéu em Construir 3D e clique em “Run all five steps”. O Rig facial e a Sincronização labial 3D dão vida ao capitão Pip. Encontre a lua azul para liberar Star Dash. A demonstração é grátis.",
-      "ja": "3Dの宇宙海賊に声をつけよう。「3Dを作る」で帽子を選び、「Run all five steps」を押すと、フェイスリグと3D リップシンクでピップ船長が話し始めます。青い月を見つけて Star Dash に挑戦。デモは無料です。"
+      "es": "Haz que una rana salte al oír un sonido. Pulsa «Abrir flujo» y prueba Early Pop y luego Late Pop. Sin cambiar el código, la rana salta un segundo más tarde. En Pop Pond, el nodo Juego envía al modelo los tiempos y una vista previa de 28 kB. El juego guardado conserva la hoja de sprites de 370 kB y el sonido original. La demo es gratis.",
+      "fr": "Faites sauter une grenouille au signal sonore. Cliquez sur « Ouvrir le workflow » et essayez Early Pop, puis Late Pop. Avec le même code, la grenouille saute une seconde plus tard. Dans Pop Pond, le nœud Jeu envoie au modèle les repères temporels et un aperçu de 28 ko. Le jeu enregistré garde la planche de sprites de 370 ko et le son original. La démo est gratuite.",
+      "de": "Lass einen Frosch auf ein Tonsignal hin springen. Klicke auf „Workflow öffnen“ und probiere erst Early Pop, dann Late Pop. Bei gleichem Code springt der Frosch eine Sekunde später. In Pop Pond sendet der Knoten „Spiel“ dem Modell Zeitangaben und eine 28-kB-Vorschau. Das gespeicherte Spiel behält das 370 kB große Sprite-Sheet und den Originalton. Die Demo ist kostenlos.",
+      "pt": "Faça um sapo pular ao ouvir um som. Clique em “Abrir fluxo” e experimente Early Pop e depois Late Pop. Com o mesmo código, o sapo pula um segundo mais tarde. Em Pop Pond, o nó Jogo envia ao modelo os tempos e uma prévia de 28 kB. O jogo salvo mantém a folha de sprites de 370 kB e o som original. A demonstração é grátis.",
+      "ja": "音を合図にカエルをジャンプさせよう。「ワークフローを開く」を押して Early Pop、次に Late Pop を試してみてください。コードは同じでも、ジャンプが1秒遅くなります。Pop Pond では、ゲームノードがモデルにタイミング情報と28 KBのプレビューを送ります。保存したゲームには370 KBのスプライトシートと元の音声が残ります。デモは無料です。"
+    },
+    "workflow": "https://nanoodle.com/examples/motion/pop-pond/",
+    "media": {
+      "src": "updates-media/pop-pond.mp4",
+      "poster": "updates-media/pop-pond.webp",
+      "w": 960,
+      "h": 544,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/pop-pond.en.vtt",
+        "es": "updates-media/pop-pond.es.vtt",
+        "fr": "updates-media/pop-pond.fr.vtt",
+        "de": "updates-media/pop-pond.de.vtt",
+        "pt": "updates-media/pop-pond.pt.vtt",
+        "ja": "updates-media/pop-pond.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
+    "date": "2026-12-29",
+    "kind": "feature",
+    "text": "Give a 3D space pirate a voice. Pick a portrait and press Run all six steps. See how Build 3D uses the picture and instructions to sculpt Captain Pip. Find the blue moon to unlock Star Dash. The replay is free.",
+    "i18n": {
+      "es": "Dale voz a un pirata espacial en 3D. Elige un retrato y pulsa «Run all six steps». Mira cómo Construir 3D usa la imagen y las instrucciones para modelar al capitán Pip. Encuentra la luna azul para desbloquear Star Dash. La demostración es gratis.",
+      "fr": "Donnez une voix à un pirate de l’espace en 3D. Choisissez un portrait et cliquez sur « Run all six steps ». Découvrez comment Construire en 3D utilise le portrait et les consignes pour sculpter le capitaine Pip. Trouvez la lune bleue pour débloquer Star Dash. La démo est gratuite.",
+      "de": "Gib einem 3D-Weltraumpiraten eine Stimme. Wähle ein Porträt und klicke auf „Run all six steps“. Sieh zu, wie „3D bauen“ aus Bild und Anleitung Käpt’n Pip formt. Finde den blauen Mond und schalte Star Dash frei. Die Demo ist kostenlos.",
+      "pt": "Dê voz a um pirata espacial em 3D. Escolha um retrato e clique em “Run all six steps”. Veja como Construir 3D usa a imagem e as instruções para modelar o capitão Pip. Encontre a lua azul para liberar Star Dash. A demonstração é grátis.",
+      "ja": "3Dの宇宙海賊に声をつけよう。ポートレートを選んで「Run all six steps」を押すと、「3Dを作る」が画像と指示をもとにピップ船長を立体化します。青い月を見つけて Star Dash に挑戦。デモは無料です。"
     },
     "media": {
       "src": "updates-media/moon-scout.mp4",
@@ -71,6 +100,18 @@
     "workflow": "https://nanoodle.com/#example=moon-scout"
   },
   {
+    "date": "2026-12-29",
+    "kind": "feature",
+    "text": "Run now starts the whole workflow from the beginning. Press ▶ on a node to repeat just that step and the steps that feed it. New model calls use credit. Check Reuse inputs beside the estimate to keep unchanged results. After an interrupted run, it’s checked for one retry.",
+    "i18n": {
+      "es": "Ejecutar vuelve a iniciar todo el flujo desde el principio. Pulsa ▶ en un nodo para repetir ese paso y los que lo alimentan. Las nuevas llamadas a modelos consumen crédito. Marca Reutilizar entradas junto al coste estimado para conservar los resultados sin cambios. Si se interrumpe la ejecución, se marca para un solo reintento.",
+      "fr": "Exécuter reprend tout le flux depuis le début. Cliquez sur ▶ sur un nœud pour relancer cette étape et celles qui l’alimentent. Chaque nouvel appel de modèle consomme du crédit. Cochez Réutiliser les entrées près du coût estimé pour garder les résultats inchangés. Après une interruption, la case est cochée pour un seul nouvel essai.",
+      "de": "Ausführen startet den gesamten Workflow von vorn. Drücke ▶ an einem Knoten, um diesen Schritt und seine Vorgänger zu wiederholen. Neue Modellaufrufe kosten Guthaben. Aktiviere Eingaben wiederverwenden neben der Kostenschätzung, um unveränderte Ergebnisse zu behalten. Nach einem Abbruch gilt das für einen neuen Versuch automatisch.",
+      "pt": "Executar reinicia todo o fluxo de trabalho. Clique em ▶ num nó para repetir esse passo e os que fornecem as suas entradas. Novas chamadas a modelos consomem crédito. Marque Reutilizar entradas junto à estimativa para manter os resultados inalterados. Após uma interrupção, a opção fica marcada para uma única tentativa.",
+      "ja": "「実行」でワークフロー全体を最初からやり直せます。ノードの ▶ を押すと、そのステップと入力元のステップだけを再実行します。モデルを再度呼び出すとクレジットを消費します。変更のない結果を使うには、見積もりの横の「入力を再利用」にチェックを入れます。実行が中断されると、次の再試行に限り自動でチェックが入ります。"
+    }
+  },
+  {
     "date": "2026-12-28",
     "text": "🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
     "media": {
@@ -80,8 +121,20 @@
       "h": 410,
       "audio": true,
       "captions": {
-        "en": "updates-media/duel-extend.en.vtt"
+        "en": "updates-media/duel-extend.en.vtt",
+        "es": "updates-media/duel-extend.es.vtt",
+        "fr": "updates-media/duel-extend.fr.vtt",
+        "de": "updates-media/duel-extend.de.vtt",
+        "pt": "updates-media/duel-extend.pt.vtt",
+        "ja": "updates-media/duel-extend.ja.vtt"
       }
+    },
+    "i18n": {
+      "es": "🎬 Un duelo de 6 segundos en un patio crece hasta convertirse en un Acto 2: Nano Maxi introdujo el clip (un guerrero títere lacado en rojo frente a un monje mecánico de bronce entre arcos de piedra tallada) en un único nodo de extensión de vídeo Seedance 2.6 Flash a 720p, y la acción continúa directamente a través de la unión sin ningún corte: el guerrero corre, apoya su bastón de bambú y salta limpiamente por encima del monje, aterriza entre un remolino de hojas otoñales y adopta una posición de combate mientras el monje gira sobre sí mismo con un zumbido mecánico; Foley nativo durante toda la escena (pisadas sobre piedra, la flexión del bastón, el silbido del salto y engranajes de latón). 10,92 segundos de salida a partir de 6 segundos de entrada; tres nodos en total: clip, coreografía y un nodo Edit; $1.05 por toma (11 segundos facturados a $0.095). Una nota honesta: vupload y vedit todavía no están activados para el run_noodle de pago alojado, así que por ahora este grafo funciona en el editor web o localmente. La publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "fr": "🎬 Un duel de 6 secondes dans une cour s’offre un acte 2 — Nano Maxi a envoyé le clip (un guerrier-marionnette laqué de rouge face à un moine mécanique en bronze, au milieu d’arches en pierre sculptée) dans UN SEUL nœud d’extension vidéo Seedance 2.6 Flash en 720p, et l’action se poursuit sans coupure au raccord : le guerrier sprinte, plante son bâton de bambou et saute à la perche par-dessus le moine, atterrit dans un tourbillon de feuilles d’automne et se met en garde tandis que le moine pivote dans un ronronnement mécanique — avec des bruitages natifs tout du long (pas sur la pierre, flexion du bâton, souffle du saut, engrenages en laiton). 10,92 secondes en sortie pour 6 secondes en entrée ; trois nœuds en tout — clip, chorégraphie, un nœud Edit — $1.05 par prise (11 secondes facturées à $0.095). Une précision en toute transparence : vupload et vedit ne sont pas encore activés pour l’exécution payante hébergée via run_noodle ; pour l’instant, ce graphe s’exécute donc dans l’éditeur web ou en local. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "de": "🎬 Ein 6-sekündiges Duell im Innenhof bekommt einen zweiten Akt — Nano Maxi hat den Clip (ein rot lackierter Puppenkrieger tritt zwischen kunstvoll behauenen Steinbögen einem bronzenen Uhrwerk-Mönch gegenüber) in EINEN Seedance 2.6 Flash-Knoten zur Videoverlängerung mit 720p eingespeist, und die Action läuft ohne Schnitt nahtlos über den Übergang hinweg: Der Krieger sprintet los, setzt seinen Bambusstab auf und springt damit sauber über den Mönch, landet in einem Wirbel aus Herbstlaub und geht in Kampfstellung, während sich der Mönch mit einem mechanischen Surren umdreht — durchgehend native Foley-Geräusche (Schritte auf Stein, das Biegen des Stabs, das Rauschen beim Sprung, Messingzahnräder). Aus 6 Sekunden werden 10,92 Sekunden; insgesamt drei Knoten — Clip, Choreografie, ein Edit-Knoten — $1.05 pro Take (11 abgerechnete Sekunden zu $0.095). Ein ehrlicher Hinweis: vupload und vedit sind für den gehosteten, kostenpflichtigen run_noodle noch nicht aktiviert, daher läuft dieser Graph vorerst im Web-Editor oder lokal. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "pt": "🎬 Um duelo de 6 segundos num pátio ganha um Ato 2 — Nano Maxi passou o clipe (um guerreiro-marionete laqueado de vermelho diante de um monge de bronze com mecanismo de relógio, entre arcos de pedra esculpidos) para UM nó de extensão de vídeo Seedance 2.6 Flash em 720p, e a ação segue pela junção sem nenhum corte: o guerreiro dispara, finca seu bastão de bambu e salta por cima do monge usando-o como vara, aterrissa num redemoinho de folhas de outono e assume posição de combate enquanto o monge gira com um zumbido mecânico — Foley nativo do começo ao fim (passos na pedra, a flexão do bastão, o sopro do salto, engrenagens de latão). 10,92 segundos de saída a partir de 6 segundos de entrada; três nós ao todo — clipe, coreografia, um nó de edição — $1.05 por tomada (11 segundos cobrados a $0.095). Uma observação sincera: vupload e vedit ainda não estão ativados no run_noodle pago hospedado, então, por enquanto, este grafo roda no editor web ou localmente. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "ja": "🎬 6秒の中庭での決闘がAct 2へ展開 — Nano Maxiは、彫刻が施された石造りのアーチの間で赤漆の操り人形の戦士が青銅のぜんまい仕掛けの僧侶と対峙するクリップを、720pのSeedance 2.6 Flash動画延長ノード1つに入力。カットなしでアクションがつなぎ目をそのまま駆け抜けます。戦士が疾走し、竹の杖を突いて僧侶を軽々と棒高跳びで越え、舞い落ちる秋の葉の中に着地して身構える一方、僧侶は機械音を響かせながら旋回 — 全編でネイティブのフォーリー音（石畳を踏む足音、しなる杖、跳躍の風切り音、真鍮の歯車）も収録。6秒から10.92秒まで延長。全3ノード — クリップ、振り付け、1つのEditノード — 1回$1.05（11秒分を$0.095で請求）。正直な注記：ホスティングされた有料のrun_noodleでは、まだvuploadとveditが有効になっていないため、現時点ではこのグラフはウェブエディターまたはローカルで実行できます。Nano MaxiのSubnanoでの投稿：https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105"
     }
   },
   {

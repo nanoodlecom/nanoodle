@@ -50,7 +50,7 @@ iframe:focus-visible { outline-offset:-4px; border-radius:inherit }
 .first { font-size:.94rem; margin-top:1.05rem }
 .quiet { display:inline-block; margin-top:1rem; font-weight:760 }
 #make,#watch,#files { border-top:1px solid var(--line); padding:clamp(2rem,4.2vw,3.65rem) 0 }
-ol { list-style:none; padding:0; display:grid; grid-template-columns:repeat(5,1fr); gap:1.55rem; margin:1.8rem 0 }
+ol { list-style:none; padding:0; display:grid; grid-template-columns:repeat(6,1fr); gap:1.55rem; margin:1.8rem 0 }
 li { counter-increment:step; position:relative }
 li::before { content:counter(step,decimal-leading-zero); width:2rem; height:2rem; display:grid; place-items:center; background:#102842; border:1px solid #3e6883; border-radius:50%; color:var(--mint); font:500 .85rem var(--mono); margin-bottom:.72rem }
 li:not(:last-child)::after { content:""; position:absolute; height:1px; top:1rem; left:2.6rem; right:-1rem; background:#3e6883 }
@@ -64,6 +64,10 @@ summary { cursor:pointer; color:var(--gold); font-weight:750 }
 video { width:100%; height:auto; border-radius:1rem; background:#0d1d33; aspect-ratio:1 }
 footer { padding:1.6rem 0 2.4rem; border-top:1px solid var(--line) }
 footer a { color:var(--copy) }
+@media(min-width:771px) and (max-width:1050px) {
+  ol { grid-template-columns:repeat(3,1fr) }
+  li:nth-child(3)::after { display:none }
+}
 @media(max-width:990px) {
   .hero { display:flex; flex-direction:column; align-items:stretch; gap:1.6rem }
   .intro { display:grid; grid-template-columns:1fr auto; align-items:start; gap:.7rem 1.2rem }

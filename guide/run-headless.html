@@ -464,6 +464,10 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       upgrade to JavaScript 0.29.0+, Python 0.16.1+ or Rust 0.10.1+. These versions prefer
       the system Chrome installation and use a shorter temporary path when needed.</p>
       <h3 id="game-assets">Use an animation or sound in a game</h3>
+      <p><a href="/examples/motion/pop-pond/">Try Pop Pond for free</a>. Play <strong>Early Pop</strong>,
+      then <strong>Late Pop</strong>. The WAV cue named <code>pop</code> moves from 0.80 to 1.80 seconds.
+      The same eight-frame jump starts a second later. Open <strong>Read the model’s asset notes</strong>
+      to see the timing and sprite information Game sends with the preview.</p>
       <p>Connect the <strong>sheet</strong> output of Draw 2D to a Game picture input.
       Name the clip in your prompt. For example, ask the game to play “jump” when the player leaves
       the ground and return to “idle” on landing. The sheet carries the frame sizes and timing.</p>
@@ -522,7 +526,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>Both examples use scripted Patchling replies.
       <a href="/#g=H4sIAAAAAAACA2WSy47bMAxFf4XQ2o90JmgBb7scDNp90YUS0bYQShT0aMYI8u-l7GbGg270uLwgj0jd1B81fGmUZ4NJDb9uyho1qIu305xVo_ISUO6uBGJtRPDaVeHlYXhTw_HQqEUNX2W7quH5SfbRIhnJd1MlktjnnEMa-t5rz2wIuzO7Ht-0C4SpnzQRxqU_FUum1e2zaScp028U3UQndb83_9BOfP3g0t46nXEH9p1LzLTAZqt03z7hHQ-f8Jy8uwJOzBNhP6Gz3rbHdkayxUmGtDKK453Wcbbs-0fpdkfZqBDZhSz2V31B0HD-wOngJ2mf5ZhnWTinBmbrJ4Q8owhmgZHjVUfTgLFhVQXDYZY8ZHMmBJKKsQHtDZDo1RKoOISENd7Bj4B-ldOVowEdHXARI2-iNbIw2AxnQh3Tqo7EHDt4QdyKprm2B3gc1-vFI6ZO3nYmG_7rsClR135I4Kk7iiDJxJVjwUZFLr72WR1kgL8lZv1l98u25ss4pGl1GPUT7j9f4JjfbXcZOu9cW_mHBdNcS9z_AiMdADXQAgAA">Preview the bow in the editor</a>
       or <a href="/examples/motion/animated-knight.glb" download>download the GLB</a> to try the bow and the four original clips without spending credit.</p>
-      <p><a href="/examples/motion/toast-flip/">Toast Flip</a> sends the same clip to both branches.
+      <p><a href="/examples/motion/toast-flip/">Toast Flip</a> uses one Animated clip for a product film and a pixel loop.
       Render 3D films 2.4 seconds. Slice 3D samples one flip in 24 poses for the pixel version.
       <a href="/#example=toast-flip">Open the workflow</a> and set <strong>Seconds per flip</strong> to 1.2
       to fit two flips in the movie. Running Animated uses one paid chat request.

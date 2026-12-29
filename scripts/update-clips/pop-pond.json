@@ -1,0 +1,109 @@
+{
+  "name": "pop-pond",
+  "entry": "Time a frog’s jump to a sound cue.",
+  "source": "pond-runs/take.mp4",
+  "sourceNote": "Record the free Pop Pond example at 960 × 544 and 20 fps. Press Early Pop at 2.70 s and Late Pop at 6.80 s. Catch the firefly at 3.95 s and 9.05 s. At 11.75 s scroll to the file comparison. Supply the six frog lines and two pops with --voice-dir as 01.wav through 08.wav. For 02.wav and 05.wav take 0.48 s of the corresponding WAV starting at the pop marker. Balance the six spoken lines and the two pops before rendering. For this take the gains in cue order were 0, −5, 4.2, 3.6, −5, 2.8, 4.8 and 2.8 dB, with a 0.30 peak limiter before normalization.",
+  "width": 960,
+  "fps": 20,
+  "crf": 25,
+  "title": "Jump on a sound cue",
+  "subtitle": "Game reads the timing from your files",
+  "titleFrameAt": 4,
+  "titleZoom": {
+    "cy": 285
+  },
+  "voice": {
+    "model": "recorded",
+    "voice": "Pop Pond frog"
+  },
+  "cues": [
+    {
+      "at": 0.45,
+      "text": "See that bubble? I jump when it pops!",
+      "i18n": {
+        "es": "¿Ves esa burbuja? ¡Salto cuando estalla!",
+        "fr": "Tu vois cette bulle ? Je saute quand elle éclate !",
+        "de": "Siehst du die Blase? Wenn sie platzt, springe ich!",
+        "pt": "Viu aquela bolha? Eu pulo quando ela estoura!",
+        "ja": "あの泡が見える？ はじけたらジャンプするよ！"
+      }
+    },
+    {
+      "at": 3.5,
+      "text": "[Bubble pops]",
+      "i18n": {
+        "es": "[Estalla la burbuja]",
+        "fr": "[La bulle éclate]",
+        "de": "[Die Blase platzt]",
+        "pt": "[A bolha estoura]",
+        "ja": "［泡がはじける音］"
+      }
+    },
+    {
+      "at": 4.65,
+      "text": "Now try Late Pop.",
+      "i18n": {
+        "es": "Ahora prueba Late Pop.",
+        "fr": "Essaie Late Pop maintenant.",
+        "de": "Probier jetzt Late Pop aus.",
+        "pt": "Agora experimente Late Pop.",
+        "ja": "今度は Late Pop を試してね。"
+      }
+    },
+    {
+      "at": 6.8,
+      "text": "Wait for it…",
+      "i18n": {
+        "es": "Espera…",
+        "fr": "Un peu de patience…",
+        "de": "Gleich ist es so weit…",
+        "pt": "Espere um pouco…",
+        "ja": "もうちょっと待って…"
+      }
+    },
+    {
+      "at": 8.6,
+      "text": "[Bubble pops]",
+      "i18n": {
+        "es": "[Estalla la burbuja]",
+        "fr": "[La bulle éclate]",
+        "de": "[Die Blase platzt]",
+        "pt": "[A bolha estoura]",
+        "ja": "［泡がはじける音］"
+      }
+    },
+    {
+      "at": 9.5,
+      "text": "Same jump, one second later!",
+      "i18n": {
+        "es": "¡El mismo salto, un segundo después!",
+        "fr": "Le même saut, une seconde plus tard !",
+        "de": "Derselbe Sprung, eine Sekunde später!",
+        "pt": "O mesmo pulo, um segundo depois!",
+        "ja": "同じジャンプが1秒遅くなったよ！"
+      }
+    },
+    {
+      "at": 12.5,
+      "text": "The model gets the cue time.",
+      "i18n": {
+        "es": "El modelo recibe el instante de la señal.",
+        "fr": "Le modèle sait quand le signal arrive.",
+        "de": "Das Modell bekommt den Zeitpunkt des Signals.",
+        "pt": "O modelo recebe o instante do sinal.",
+        "ja": "モデルには合図の時刻が伝わるよ。"
+      }
+    },
+    {
+      "at": 15.03,
+      "text": "Your game keeps the sound.",
+      "i18n": {
+        "es": "Tu juego conserva el sonido.",
+        "fr": "Ton jeu garde le son.",
+        "de": "Dein Spiel behält den Ton.",
+        "pt": "Seu jogo mantém o som.",
+        "ja": "ゲームには元の音が残るよ。"
+      }
+    }
+  ]
+}
