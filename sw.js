@@ -28,21 +28,44 @@ function shellFor(url) {
   return new URL(url).pathname.startsWith("/play") ? "/play" : "/";
 }
 
-// The editor's texts are one file per language, and only the page knows the visitor's. Take along
-// whichever file the release before this one had stored, so the editor stays in that language offline.
-async function languageFiles() {
-  const urls = new Set();
-  for (const key of await caches.keys())
-    for (const req of await (await caches.open(key)).keys())
-      if (/^\/i18n\/[a-z]+\.js$/.test(new URL(req.url).pathname)) urls.add(req.url);
-  return [...urls];
+// During an upgrade the old worker can save this release's scripts in the
+// cache about to be deleted. Refresh only editor files the visitor has used.
+function isEditorFile(path) {
+  return path === "/articles.json" || path === "/updates.json" ||
+    /^\/vendor\/next-action\/(?:schema|corpus\/(?:anti-slop|frequency-tables|model-suggest|port-suggest|recipes))\.json$/.test(path) ||
+    /^\/i18n\/[a-z]+\.js$/.test(path) ||
+    path === "/vendor/njs-engine.js" || path === "/vendor/patchling-app.js" ||
+    /^\/vendor\/patchling\/(?:[a-z][a-z0-9-]*|parity\/prompts)\.js$/.test(path) ||
+    /^\/vendor\/(?:motion|next-action|media-tools|describe)\/[a-z][a-z0-9-]*\.mjs$/.test(path);
+}
+
+// The shipped modules, public indexes and languages currently total 79.
+// Bound upgrade requests even when previous releases cached different names.
+const MAX_EDITOR_FILES = 96;
+async function refreshEditor(cache) {
+  if (!self.registration.active) return;
+  const paths = new Set();
+  for (const key of await caches.keys()) {
+    if (key === CACHE || !/^nanoodle-(?:[a-f0-9]{7}|dev)$/.test(key)) continue;
+    for (const req of await (await caches.open(key)).keys()) {
+      const path = new URL(req.url).pathname;
+      if (req.method !== "GET" || req.url !== location.origin + path) continue;
+      if (paths.size < MAX_EDITOR_FILES && isEditorFile(path)) paths.add(path);
+    }
+  }
+  // A removed module or failed write must not lose the rest of the update.
+  await Promise.allSettled([...paths].map(async path => {
+    const res = await fetch(path, { cache: "no-cache", mode: "same-origin", redirect: "error", credentials: "omit" });
+    const type = path.endsWith(".json") ? /^application\/json(?:;|$)/i : /^(?:text|application)\/javascript(?:;|$)/i;
+    if (res.status === 200 && res.type === "basic" && type.test(res.headers.get("Content-Type"))) await cache.put(path, res);
+  }));
 }
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
     c.addAll(SHELL).catch(() => {}),
-    languageFiles().then((urls) => c.addAll(urls)).catch(() => {}),
+    refreshEditor(c).catch(() => {}),
   ])));
 });
 

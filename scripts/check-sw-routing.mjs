@@ -109,21 +109,46 @@ const checks = [
   { name: "online /play navigation -> network response", url: `${ORIGIN}/play`, offline: false, expect: "NET:" + `${ORIGIN}/play` },
 ];
 
-// A new release empties the old cache. The visitor's language file has to come along, or the editor
-// would be in English offline. Nothing else is taken over: the rest is in the new release's own list.
-for (const broken of [false, true]) {
+// A reload during an upgrade may still populate the old cache. The new
+// worker needs fresh copies of the scripts the visitor has already used.
+for (const mode of ["first", "upgrade", "offline", "many"]) {
   const { ctx, listeners } = loadSw();
-  const kept = ["/", "/i18n/es.js", "/i18n/ja.js", "/i18n/es.js.map", "/vendor/x.mjs"].map((path) => ({ url: ORIGIN + path }));
-  const added = [];
-  ctx.caches.keys = async () => ["nanoodle-old"];
-  ctx.caches.open = async (name) => name === "nanoodle-old" ? { keys: async () => kept }
-    : { addAll: async (list) => { added.push([...list]); if (broken) throw new Error("offline"); } };
+  ctx.self.registration = { active: mode === "first" ? null : {} };
+  const scripts = ["/articles.json", "/updates.json", "/vendor/next-action/schema.json",
+    "/vendor/next-action/new-tool2.mjs", "/vendor/next-action/corpus/recipes.json", "/vendor/next-action/corpus/port-suggest.json",
+    "/i18n/es.js", "/i18n/ja.js", "/vendor/njs-engine.js", "/vendor/patchling-app.js",
+    "/vendor/patchling/index.js", "/vendor/patchling/parity/prompts.js", "/vendor/motion/plan.mjs",
+    "/vendor/next-action/deoverlap.mjs", "/vendor/media-tools/media-tools.mjs", "/vendor/describe/graph-lines.mjs"];
+  const rejected = ["/i18n/es.js.map", "/vendor/x.mjs", "/api/payment", "/vendor/njs-engine.js?code=private",
+    "/vendor/patchling/private/file.js", "/vendor/motion/preview.mp4", "/vendor/next-action/corpus/gallery-synth.json",
+    "/vendor/next-action/nested/unknown.mjs", "/updates.json?api_key=fake", "/articles.json#token"];
+  const failed = ["/vendor/motion/ink.mjs", "/vendor/motion/morph.mjs", "/vendor/patchling/text.js"];
+  const old = [...scripts, ...rejected, ...failed].map(path => ({method: "GET", url: ORIGIN+path}));
+  old.push({method: "GET", url: "https://other.example/vendor/njs-engine.js"}, {method: "POST", url: ORIGIN+"/i18n/fr.js"});
+  const extra = mode === "many" ? Array.from({ length: 110 }, (_, i) => "/vendor/motion/scene" + i + ".mjs") : [];
+  for (const path of extra) old.push({ method: "GET", url: ORIGIN + path });
+  const shell = [], reads = [], writes = [];
+  ctx.caches.keys = async () => ["nanoodle-dev", "nanoodle-123abcd", "nanoodle-1234567", "another-app"];
+  ctx.caches.open = async key => key === "nanoodle-dev" ? {
+    addAll: async list => { shell.push(...list); if (mode === "offline") throw new Error("offline"); },
+    put: async (path, res) => writes.push([path, res.fresh]),
+  } : { keys: async () => key === "another-app" ? [{method: "GET",url: ORIGIN+"/i18n/pt.js"}] : old };
+  ctx.fetch = async (path, options) => {
+    reads.push([path, {...options}]);
+    if (mode === "offline" || path === failed[0]) throw new Error("offline");
+    return { fresh:"new", status:path === failed[1] ? 404 : 200, type:"basic",
+      headers:{get:() => path === failed[2] ? "text/html" : path.endsWith(".json") ? "application/json" : "text/javascript; charset=utf-8"} };
+  };
   let done;
   listeners.install({ waitUntil(p) { done = p; } });
   await done;
-  assert.equal(added.length, 2);
-  assert.ok(added.some((list) => list.includes("/")));
-  assert.deepEqual(added.find((list) => !list.includes("/")), [ORIGIN + "/i18n/es.js", ORIGIN + "/i18n/ja.js"]);
+  assert.ok(shell.includes("/") && !shell.some(path => scripts.includes(path)));
+  const expected = mode === "first" ? [] : [...scripts, ...failed, ...extra].slice(0, 96);
+  assert.deepEqual(reads.map(([path]) => path).sort(), [...expected].sort());
+  for (const [, options] of reads)
+    assert.deepEqual(options, {cache: "no-cache", mode: "same-origin", redirect: "error", credentials: "omit"});
+  const stored = mode === "offline" ? [] : expected.filter(path => !failed.includes(path));
+  assert.deepEqual(writes.sort(), stored.map(path => [path, "new"]).sort());
 }
 
 const failures = [];
