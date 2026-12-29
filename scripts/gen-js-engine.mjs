@@ -239,7 +239,9 @@ const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — gen
     const root = window.location.protocol === "file:" ? "./vendor/" : "/vendor/";
     return new URL(root + path, window.location.href).href;
   }
-  window.NanoodleEngine = ${entry};\n  window.NanoodleEngine.version = ${JSON.stringify(version)};`);
+  window.NanoodleEngine = ${entry};
+  window.NanoodleEngine.editMedia = __req("edit-source.mjs");
+  window.NanoodleEngine.version = ${JSON.stringify(version)};`);
 // Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it. A downloaded app has no
 // other file of ours, so the licence comes along.
 const patchling = collect(join(SRC, "patchling"), "index.js");

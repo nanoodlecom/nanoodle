@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { loadEngine } from './play-engine.mjs';
 import { SmartApplyError } from '../vendor/patchling/index.js';
 const root = process.env.NANOODLE_EDITOR_FIXTURE_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const editor = readFileSync(join(root,'index.html'),'utf8'), play = readFileSync(join(root,'play.html'),'utf8');
@@ -61,8 +62,10 @@ function dom(){
  const els=new Map();return {document,$:id=>{if(!els.has(id))els.set(id,new El());return els.get(id);}};
 }
 const files=n=>({'index.html':'<title>v'+n+'</title>','app.css':'/*v'+n+'*/'});
+const window = {};
+new Function("window",readFileSync(join(root,"vendor/njs-engine.js"),"utf8"))(window);
 function builder(){
- const d=dom(),ctx={...d,console,AbortController,performance,busy:false,custAbort:null,pendingHandoff:null,appDirty:false,CONTRACT:'offline',MODEL:'offline',FALLBACK_MODEL:'offline',
+ const d=dom(),ctx={...d,window,console,AbortController,performance,busy:false,custAbort:null,pendingHandoff:null,appDirty:false,CONTRACT:'offline',MODEL:'offline',FALLBACK_MODEL:'offline',
  APP_STATE:{files:{...files(1),'runtime.js':'keep-runtime'},graph:{nodes:[]},versions:[{files:files(0),goal:'start'},{files:files(1),goal:'one'}],curVer:1},
  getKey:()=> 'offline-test',loadChatCatalog:async()=>{},resetUsage(){},loadPatchling:async()=>ctx,buildEnvironment:x=>x,NoodleApp:{materialize:x=>x,describeGraph:()=> 'offline graph'},streamingCallLlm:()=>()=>{},ioSignature:()=> 'offline',exitFirstRun(){},syncTitleFromFiles(){},renderApp(){},commit(){return true;},persist(){},usageMeter:()=>'',esc:s=>s,friendlyRunError:e=>e.message,newSuggestion(){},syncSuggest(){},syncApply(){},toast(){},
  tB:s=>s,healthWatch:null,CUST_RUN:{},previewHealth:async()=>null,healthSeen:new WeakMap,followUp:()=>[],parsePatchGroups:()=>[['index.html',['@@ offline']]],applyPatchToFile:()=>null,applyAdaptedIdentifiers:()=>null,applyChangesOnly:()=>null,planAnchored(){throw SyntaxError('offline');}};
@@ -80,6 +83,27 @@ await test('deferred builder apply stays on its starting version and retains the
  c.selectVersion(0);assert.equal(c.APP_STATE.curVer,1,'version cannot change during apply either');
  apply.resolve({'index.html':'<title>changed</title>','app.css':'edited-css'});await pending;
  assert.equal(c.$('goal').value,'my next request');assert.equal(c.APP_STATE.files['runtime.js'],'keep-runtime');assert.equal(c.APP_STATE.curVer,2);assert.equal(c.busy,false);
+});
+await test('app edits see a model label and reversible HTML and CSS references, with all files restored',async()=>{
+ const c=builder(),asset='data:model/gltf-binary;base64,'+'QUJD'.repeat(16384);
+ const bg='data:image/webp;base64,'+'YWJj'.repeat(16384),font='data:font/woff;base64,'+'Zm9v'.repeat(16384);
+ c.APP_STATE.files['index.html']='<img src="'+bg+'">';
+ c.APP_STATE.files['app.css']='@font-face{src:url('+font+')}';
+ c.APP_STATE.graph={nodes:[{id:'n1',type:'mupload',fields:{model:asset}}],links:[]};
+ c.NoodleApp=loadEngine();
+ let shown,request;
+ c.generateDiff=async(files,prompt)=>{shown=files;request=prompt;return 'offline diff';};
+ c.smartapply=async(_diff,files)=>({'index.html':'<div>new</div>','app.css':files['app.css']+'body{background:url('+files['index.html'].split('"')[1]+')}'});
+ c.$('goal').value='Use a background';await c.applyCustomize();
+ assert.match(request,/uploaded GLB/);
+ assert.doesNotMatch(request+JSON.stringify(shown),/QUJD|YWJj|Zm9v|base64/);
+ assert.equal(c.APP_STATE.files['app.css'],'@font-face{src:url('+font+')}body{background:url('+bg+')}');
+ assert.equal(c.APP_STATE.graph.nodes[0].fields.model,asset);
+ const saved=JSON.stringify(c.APP_STATE);
+ c.$('goal').value='change the text';c.smartapply=async()=>({'index.html':'<div>bad</div>','app.css':''});
+ await c.applyCustomize();
+ assert.equal(JSON.stringify(c.APP_STATE),saved);
+ assert.match(c.$('cust-status').innerHTML,/media reference/);
 });
 await test('a replaced app rejects a stale deferred edit and keeps its draft',async()=>{
  const c=builder(),gen=deferred();let called=false;c.generateDiff=()=>gen.promise;c.smartapply=async()=>{called=true;throw Error('must not apply');};c.$('goal').value='keep me';const pending=c.applyCustomize();
