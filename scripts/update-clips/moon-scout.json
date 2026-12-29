@@ -2,10 +2,10 @@
   "name": "moon-scout",
   "entry": "Give a 3D space pirate a voice.",
   "source": "face-runs/moon-scout-take.mp4",
-  "sourceNote": "Capture the free outfit picker, Face Rig’s happy and wink poses, then the shared Radio line in the editor. At 10.20 s cut to the exported game at 20 fps. Start the captain.wav clock on frame 16 of the game. Scan purple, then blue and play Star Dash. Use --voice-dir with the three original Captain Pip narration takes, then captain.wav at 0–2.98 and 3.35–7.69 seconds. Use signalSamples from the game for the last three WAVs. Play the star sound seven times at 0.60 s intervals and loot on the eighth. Name the files 01.wav through 08.wav.",
+  "sourceNote": "Capture Pip’s portrait, the Image and Build instructions connections to Build 3D with the saved results, Face Rig’s happy and wink poses, then the shared Radio line in the editor. At 10.20 s cut to the exported game at 20 fps. Start the captain.wav clock on frame 16 of the game. Scan purple, then blue and play Star Dash. Use --voice-dir with the three Captain Pip narration takes, then captain.wav at 0–2.98 and 3.35–7.69 seconds. Use signalSamples from the game for the last three WAVs. Play the star sound seven times at 0.60 s intervals and loot on the eighth. Name the files 01.wav through 08.wav.",
   "width": 960,
   "fps": 20,
-  "crf": 26,
+  "crf": 27,
   "title": "Give a 3D face a voice",
   "subtitle": "Build Captain Pip, fit the face and play Moon Scout",
   "titleFrameAt": 11.65,
@@ -18,18 +18,18 @@
   },
   "cues": [
     {
-      "at": 0.45,
-      "text": "Pick my pirate hat in Build 3D!",
+      "at": 0.42,
+      "text": "Give Gemini my portrait and instructions!",
       "i18n": {
-        "es": "¡Elige mi sombrero pirata en Construir 3D!",
-        "fr": "Choisis mon chapeau de pirate dans Construire en 3D !",
-        "de": "Wähl meinen Piratenhut in „3D bauen“!",
-        "pt": "Escolha meu chapéu de pirata em Construir 3D!",
-        "ja": "「3Dを作る」で僕の海賊帽を選んでね！"
+        "es": "¡Dale a Gemini mi retrato y las instrucciones!",
+        "fr": "Donne à Gemini mon portrait et les consignes !",
+        "de": "Gib Gemini mein Porträt und die Anleitung!",
+        "pt": "Dê ao Gemini meu retrato e as instruções!",
+        "ja": "僕のポートレートと指示を Gemini に渡してね！"
       }
     },
     {
-      "at": 3.66,
+      "at": 3.84,
       "text": "Face Rig gives me a grin.",
       "i18n": {
         "es": "Rig facial me pone una sonrisa.",
@@ -40,7 +40,7 @@
       }
     },
     {
-      "at": 6.4,
+      "at": 6.57,
       "text": "Type one line for Speech and Lip Sync.",
       "i18n": {
         "es": "Escribe una frase para Voz y Sincronización labial 3D.",
