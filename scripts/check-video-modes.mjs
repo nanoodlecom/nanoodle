@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
-import { loadEngine, calls, catalog } from "./play-engine.mjs";
+import { loadEngine, calls, catalog, terminalCommands } from "./play-engine.mjs";
 
 const plain = (v) => JSON.parse(JSON.stringify(v ?? null));
 const same = (got, want, msg) => assert.deepEqual(plain(got), want, msg);
@@ -168,7 +168,9 @@ for (const text of ["This step can’t do “{mode}”. Use the {step} step, or 
 console.log("ok the editor offers the job, its settings and its price");
 
 /* ---- an app, with its own senders and with the library ---- */
-const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(readFileSync(new URL("../play.html", import.meta.url), "utf8")), win = {};
+const player = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const terminal = terminalCommands(player);
+const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(player), win = {};
 new Function("window", bundle[1])(win);
 for (const library of [false, true]) {
   const by = library ? "library" : "built-in";
@@ -198,9 +200,17 @@ for (const library of [false, true]) {
   await sends("an avatar model as before", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { generation_mode: "single" } }],
     { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3", generation_mode: "single" });
   await sends("the mode saved for another model", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { mode: "talking-avatar" } }], { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3" });
-  const hidden = (graph) => app.terminalCant(graph.nodes[0], graph), named = (model, options) => { const g = graphOf("lipsync", model, ["words > model"]); g.nodes[1].fields = { options }; return g; };
-  same(await Promise.all([graphOf("lipsync", "happy-wan", []), graphOf("lipsync", "longcat", []), named("longcat", "longcat\nhappy-wan"), named("longcat", "longcat"), graphOf("tvideo", "kling-turbo", ["shots > multi_prompt"]), graphOf("tvideo", "kling-v30", ["shots > multi_prompt"])].map(hidden)),
-    [true, false, true, false, true, false], "no command for the terminal where its runners would ask for another clip");
+  for (const model of ["happy-wan","longcat"]) {
+    const g = graphOf("lipsync", model, ["words > model"]);
+    g.nodes[1].fields = { options: "longcat\nhappy-wan" };
+    assert.ok(terminal.supports(g), "terminal supports a talking portrait and a wired model");
+  }
+  for (const model of ["kling-turbo","kling-v30"]) {
+    const g = graphOf("tvideo", model, ["shots > multi_prompt"], { prompt: "" });
+    assert.ok(terminal.supports(g));
+    const args = terminal.inputs(g, await app.commandCatalog(g));
+    assert.equal(args.text, model !== "kling-turbo", model + " asks for a prompt only when shots do not replace it");
+  }
   await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "Connect at least one sound.");
   await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
   await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
-import { loadEngine, terminalNodeCheck } from "./play-engine.mjs";
+import { loadEngine, terminalCommands } from "./play-engine.mjs";
 import { cardLayout } from "../share-card.mjs";
 
 let failed = 0, passed = 0;
@@ -21,9 +21,8 @@ const block = (text) => { const at = text.indexOf("/* ---------- Split text:"), 
 const code = block(editor); same(code, block(player), "both pages split the same way");
 const said = [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]);
 ok(said.length === 6 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
-const hidesNode = terminalNodeCheck(player);
-for (const transitions of [false, true])
-  ok(hidesNode({ type:"split" }, transitions) === true, "the terminal command respects split support in the selected CLI");
+const terminal = terminalCommands(player);
+ok(terminal.supports({ nodes:[{ id:"step", type:"split" }], links:[] }), "the terminal runs split without a transition");
 for (const [file, text] of [["share-card.mjs", "split:'Split text'"], ["guide/graph-format.html", "<td><code>split</code></td><td>Split text</td>"], ["guide/run-headless.html", "<strong>Split text</strong>"], ["llms-full.txt", "- `split` — ✂️ Split text"]]) ok(read(file).includes(text), file);
 
 // ---- what it takes ----------------------------------------------------------------------------

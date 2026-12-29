@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
+import { terminalCommands } from './play-engine.mjs';
+import { nodeKinds } from './check-example-models.mjs';
 import { edits, changes } from './lib/practice.mjs';
 import { snippets, greetingTutorial, foxTutorial, writerTutorial } from './lib/workflow-tutorial.mjs';
 
@@ -70,11 +72,22 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
 }
 const setup = snippets(cli.split('id="current-runner"')[1].split('</section>')[0]);
 assert.equal(setup.length, 2);
-assert.match(setup[0], /^npm install --no-save https:\/\/github\.com\/nanoodlecom\/nanoodle-js\/archive\/[a-f\d]{40}\.tar\.gz$/);
-assert.match(setup[1], /^python -m pip install https:\/\/github\.com\/nanoodlecom\/nanoodle-py\/archive\/[a-f\d]{40}\.tar\.gz$/);
-const archive = setup[0].split(' ').at(-1);
-assert(cli.includes('href="' + archive + '"'), 'Explain the same runner as the setup command');
-assert(read('../play.html').includes('npx --package=' + archive + ' nanoodle'), 'Keep the app and guide in sync');
+assert.match(setup[0], /^npm install --no-save nanoodle@\d+\.\d+\.\d+$/);
+assert.match(setup[1], /^python -m pip install "nanoodle\[render3d\]==\d+\.\d+\.\d+"$/);
+const runner = 'npx ' + setup[0].split(' ').at(-1);
+const player = read('../play.html');
+assert(cli.includes('<code>' + runner + '</code>'), 'Explain the same runner as the setup command');
+assert(player.includes('const runner = "' + runner + '"'), 'Keep the app and guide in sync');
+
+// Check every editor type against the registry embedded in the player. This includes
+// editor-only 3D generation, which the CLI can run from a saved workflow file.
+const terminal = terminalCommands(player);
+const works = type => terminal.supports({ nodes:[{ id:'step', type }], links:[] });
+for (const type of Object.keys(nodeKinds(read('../index.html')))) {
+  assert(works(type), 'Missing terminal runner for ' + type);
+}
+assert(works('particlemorph') && works('inktransition'), 'Legacy transitions still run');
+assert(!works('never-seen') && !works('constructor'), 'Unknown steps have no runner');
 // The browser and the three CLI tests rerun the same edits. Keep the
 // commands, downloads and expected results readers see in sync with them.
 const lessons = read('../guide/local-edits.html');

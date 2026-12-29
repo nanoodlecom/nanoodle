@@ -404,11 +404,11 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     await run(`addPhoto(document.querySelector('#app-inputs input[type="file"]')).then(() => 0)`);
     await until(`/\\$0\\.12/.test(${cost}) && !/~/.test(${cost})`, 8000).then(() => passed++, async () => ok(false, `player: the price of ${type} follows the size of the picture, not ` + await run(cost)));
   }
-  // The terminal command asks for a blank instruction, so its button goes only where the model needs none.
-  for (const [model, off] of [["nano-banana-3", false], ["bria/rmbg-3", true], ["bria/remove-background-guided", true]]) {
+  // A blank instruction can be intentional. Editing models no longer hide the CLI.
+  for (const model of ["nano-banana-3", "bria/rmbg-3", "bria/remove-background-guided"]) {
     await run(`pictures(); localStorage.setItem("noodle_app_handoff", JSON.stringify(graphOf([{ id: "e", type: "edit", fields: { model: "${model}" }, wires: { image: "wide" } }]))), 0`);
     await open("/play.html?form&" + model, `document.querySelector("#appframe")?.style.display === "" && !document.body.classList.contains("empty")`);
-    await until(`document.querySelector("#agentbtn").hidden === ${off}`, 5000).then(() => passed++, () => ok(false, `player: the terminal button for ${model} with a blank instruction is ${off ? "shown" : "hidden"}`));
+    ok(await run(`!document.querySelector("#agentbtn").hidden`), "terminal command for " + model + " with a blank instruction");
   }
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);

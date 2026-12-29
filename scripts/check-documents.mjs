@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
-import { loadEngine, terminalNodeCheck } from "./play-engine.mjs";
+import { loadEngine, terminalCommands } from "./play-engine.mjs";
 
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ documents: " + m); } };
@@ -20,9 +20,8 @@ for (const [where, text] of [["editor", editor], ["player", player]]) {
   ok(/UPLOAD_FIELD = \{[^}]*dupload:"document"/.test(text), where + " takes the file out of shared links");
   ok(text.includes('if(type==="llm" && inp && (inp.video || inp.document)) return null;'), where + ": the bundled engine can't send a document, so it never gets one");
 }
-const hidesNode = terminalNodeCheck(player);
-for (const transitions of [false, true])
-  ok(hidesNode({ type:"dupload" }, transitions) === true, "the terminal command respects dupload support in the selected CLI");
+const terminal = terminalCommands(player);
+ok(terminal.supports({ nodes:[{ id:"step", type:"dupload" }], links:[] }), "the terminal runs dupload without a transition");
 for (const [file, text] of [["share-card.mjs", "dupload:'Document input'"], ["guide/graph-format.html", "<td><code>dupload</code></td><td>Document input</td>"], ["guide/run-headless.html", "<strong>Document input</strong>"], ["llms-full.txt", "- `dupload` — 📄 Document input"]]) ok(read(file).includes(text), file);
 const block = (text) => { const at = text.indexOf("/* ---------- documents ----------"), end = text.indexOf("function documentPreview(url){", at); return text.slice(at, text.indexOf("</div>';", end)).split("\n").map((l) => l.trim()).join("\n"); };
 same(block(editor), block(player), "both pages read documents the same way");
@@ -142,7 +141,13 @@ async function browser({ run, until, open, framed }) {
   }
   { const g = graph(PDF, ""); g.nodes.push(N("c", "text", { optional: true })); g.links.push(L("c", "text", "m", "model")); same((await play(g)).map((x) => x.length ?? x), [1, {}], "player: an empty optional text leaves the typed model"); }
   await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph("", "")))}), 0`);
-  await open("/play.html?form", "document.readyState === 'complete' && document.getElementById('agentbtn')?.hidden === true");
+  await open("/play.html?form", "document.readyState === 'complete' && document.getElementById('agentbtn')?.hidden === false");
+  await run(`document.getElementById("agentbtn").click()`);
+  await until(`!document.getElementById("agentcopy").disabled`);
+  same(await run(`document.getElementById("agentmode").value`), "inspect", "a document handed to a model defaults to Inspect");
+  await run(`document.getElementById("agentmode").value = "run", document.getElementById("agentmode").dispatchEvent(new Event("change"))`);
+  await until(`document.getElementById("agentraw").textContent.includes("@document1.txt")`);
+  ok(!await run(`document.getElementById("agentraw").textContent.includes("@document2")`), "a second optional file is left out");
   await framed.until(`document.querySelectorAll("#app-inputs input[type=file]").length === 2`);
   await framed.run(`window.put = async (i, f) => { const t = new DataTransfer(), e = document.querySelectorAll("#app-inputs input[type=file]")[i]; t.items.add(f); e.files = t.files; e.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((r) => setTimeout(r, 200)); return e.parentElement.querySelector(".file-prev").textContent + " " + e.files.length + " " + (document.querySelector("#app-msg")?.textContent || ""); }, 0`);
   const put = (i, f) => framed.run(`put(${i}, ${f})`);

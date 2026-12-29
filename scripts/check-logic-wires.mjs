@@ -426,15 +426,17 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await app(graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"));
   c = await run(`(async () => { document.querySelector("#app-run").click(); const said = () => document.querySelector("#app-prog").textContent; for (let i = 0; i < 200 && !/Finished|Done/.test(said()); i++) await new Promise((r) => setTimeout(r, 50)); return said(); })()`);
   ok(/1 error/.test(c) && /returned no text/.test(c) && !/✓ Done/.test(c), "an app whose only result went missing says why on the page: " + c);
-  // The command-line runners don't know "run only if" and some jobs of a video model, so the page doesn't offer to copy such an app for a terminal.
+  // These wires work in the current CLI. Model workflows must still default to Inspect.
   const decided = (to) => graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > " + to), song = node("s", "aupload", { audio: "https://t.test/a.mp3", url: "https://t.test/a.mp3" });
   const clip = (model, ...wires) => graph([song, node("m", "text", { text: '[{"prompt":"a cat"}]' }), node("v", "tvideo", { model, prompt: "a cat" })], ...wires);
-  for (const [to, g, hidden] of [["a wired prompt", decided("v.prompt"), false], ["run only if", decided("v.runIf"), true], ["a plain clip", clip("t/jobs", "m.text > v.prompt"), false], ["a second keyframe", graph([pic, node("v", "vedit", { model: "t/jobs", keyframeTime2: 1 })], "pic.image > v.keyframe2"), true], ["a look picture", graph([pic, node("v", "vedit", { model: "t/jobs", modelOpts: { mode: "layout-to-render" } })], "pic.image > v.look"), true], ["background music", clip("t/jobs", "s.audio > v.background_music"), true], ["shots instead of a prompt", clip("t/jobs", "m.text > v.multi_prompt"), true],
-    ["a talking portrait", graph([pic, song, node("v", "lipsync", { model: "t/jobs" })], "pic.image > v.image", "s.audio > v.audio"), true]]) {
+  for (const [to, g] of [["a wired prompt", decided("v.prompt")], ["run only if", decided("v.runIf")], ["a plain clip", clip("t/jobs", "m.text > v.prompt")], ["a second keyframe", graph([pic, node("v", "vedit", { model: "t/jobs", keyframeTime2: 1 })], "pic.image > v.keyframe2")], ["a look picture", graph([pic, node("v", "vedit", { model: "t/jobs", modelOpts: { mode: "layout-to-render" } })], "pic.image > v.look")], ["background music", clip("t/jobs", "s.audio > v.background_music")], ["shots instead of a prompt", clip("t/jobs", "m.text > v.multi_prompt")],
+    ["a talking portrait", graph([pic, song, node("v", "lipsync", { model: "t/jobs" })], "pic.image > v.image", "s.audio > v.audio")]]) {
     await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(g))}), 0`);
     await open("/play.html?form", "document.readyState === 'complete'"); await framed.until(`!!document.querySelector("#app-run")`, 20000);
-    if (hidden) await until(`document.getElementById("agentbtn").hidden`, 5000).catch(() => {});   // once the model list is there
-    ok(await run(`document.getElementById("agentbtn").hidden`) === hidden, `the terminal button with ${to}: ${hidden ? "hidden" : "shown"}`);
+    ok(await run(`!document.getElementById("agentbtn").hidden`), "terminal button shown with " + to);
+    await run(`document.getElementById("agentbtn").click()`);
+    await until(`!document.getElementById("agentcopy").disabled`, 5000);
+    ok(await run(`document.getElementById("agentmode").value==="inspect" && !document.querySelector("#agentmode option[value=run]").disabled`), "Inspect first, Run available with " + to);
   }
 }).catch((e) => ok(false, e.message));
 

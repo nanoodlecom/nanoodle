@@ -114,6 +114,9 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       in the form, add <code>--input "n2.text=everyone!"</code> to the end of the command
       to make the same change in your terminal. To use your own files, replace
       names like <code>@video1.mp4</code> with paths such as <code>@clips/opening.mp4</code>.
+      For <code>@document1.txt</code>, supply a text file or, where the model accepts
+      documents, a PDF. Replace <code>YOUR_PUBLIC_AUDIO_URL_1</code> and similar
+      placeholders with public HTTPS links. Only use files you want the provider to read.
       Look for saved media in <code>noodle-out/</code>.</p>
       <p>To keep a draft or picture that another step reviews, open
       <a href="#save-step"><strong>Save earlier results</strong></a> before copying the run command.
@@ -147,15 +150,13 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       for video settings. Older packages can also miss frames or cut off sound.</p>
       <details>
         <summary>Install a tested version if an option is missing</summary>
-        <p>Choose one command. Both download the versions tested with the
-        <a href="https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes#current-runners">recipes</a>.
-        Check the help again afterward. The version number can stay the same.</p>
+        <p>Choose the runner you use. Check the help again after installing it.</p>
         <p>For <a href="https://github.com/nanoodlecom/nanoodle-js#install">JavaScript</a>,
         use a current Node.js 24 release in your example folder.</p>
-<pre><code>npm install --no-save https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz</code></pre>
+<pre><code>npm install --no-save nanoodle@0.28.0</code></pre>
         <p>For <a href="https://github.com/nanoodlecom/nanoodle-py#install">Python</a>,
         activate a fresh virtual environment with Python 3.11 or newer first.</p>
-<pre><code>python -m pip install https://github.com/nanoodlecom/nanoodle-py/archive/14b21d1c2124b00f1004442dc03ba31160ed1737.tar.gz</code></pre>
+<pre><code>python -m pip install "nanoodle[render3d]==0.16.0"</code></pre>
       </details>
       <p>The <a href="#render-3d">fox</a> needs Chromium.
       The <a href="/guide/local-edits#inspect-four-frames">lighthouse</a> and <a href="/guide/local-edits#save-a-sound-bite">voice</a>
@@ -398,13 +399,12 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
     </section>
 
     <section>
-      <h2 id="media-runner">Why the command includes a GitHub link</h2>
-      <p>For videos, sprite animations, Render 3D or selected earlier results, the app’s <strong>Agent</strong>
-      command uses <code>npx --package=…</code> to fetch
-      <a href="https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz">a tested JavaScript runner</a>
-      from GitHub. Older packages can save just one image from an animation or cut off
-      the sound in a joined video. The first use needs an internet connection.
-      For local video editing, also check the <a href="#what-runs-where">FFmpeg requirements</a>.</p>
+      <h2 id="media-runner">What the copied command needs</h2>
+      <p>The <strong>Agent</strong> command uses <code>npx nanoodle@0.28.0</code>.
+      The first run may download the package from npm. Choose <strong>Inspect inputs and outputs</strong>
+      to review the graph without making model calls. For rendering, check the
+      <a href="#what-runs-where">Chrome and FFmpeg requirements</a> before choosing
+      <strong>Run workflow</strong>.</p>
       <p>Try the <a href="/guide/examples/slice-3d">walking fox</a>. If the command
       says <code>@model1.glb</code>, download
       <a href="/examples/gallery/slice-3d/Fox.glb" download>Fox.glb</a> and change that
@@ -423,7 +423,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p><a href="/guide/examples/idea-to-playable-game">Game</a> (<code>game</code>) returns playable HTML.
       Draw 2D (<code>draw2d</code>) returns a PNG, a sprite sheet and its layout.
       <a href="/guide/examples/build-a-3d-game">Build 3D</a> (<code>build3d</code>) returns a GLB you can use in a game.
-      A chat model writes the code. The runner tests it in Chrome or Chromium.
+      A chat model writes the code. The runner tests it in Chrome or Chromium
+      with the sandbox enabled. Set <code>NANOODLE_CHROME</code> if the runner cannot find the browser.
+      A video reference for Game also needs FFmpeg and ffprobe.
       Edits and repairs can make additional paid requests.</p>
       <p>In <a href="/examples/motion/direct-a-sprite.noodle-graph.json" download>Direct a sprite</a>,
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
@@ -500,7 +502,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>The <a href="/examples/motion/transition-video.noodle-graph.json" download>five-second example</a>
       runs locally without an API key. See the <a href="/guide/graph-format#transitions">effects and ports</a>.
       In GitHub Actions, set the <a href="https://github.com/nanoodlecom/run-noodle-action">run-noodle-action</a>
-      input <code>nanoodle-version</code> to <code>0.27.0</code> for these steps.</p>
+      input <code>nanoodle-version</code> to <code>0.28.0</code> for these steps.</p>
       <p>For sprite stacking, connect the 3D input’s <code>model</code> output to
       <strong>Slice 3D</strong>, then connect its <code>sheet</code> output to
       <strong>Sprite stack render</strong>. The site and all three executors can render a
@@ -555,7 +557,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <code>--out</code> to save the stills. The first image keeps the output name.
       The rest have suffixes such as <code>_frame2.jpg</code>. Look for
       <code>frameFiles</code> in the JSON summary. If an older package saves only
-      the first image, <a href="#current-runner">install from source</a>.</p>
+      the first image, <a href="#current-runner">update the runner</a>.</p>
       <p>The <a href="https://github.com/nanoodlecom/nanoodle-rs#look-at-four-stills">Rust CLI</a>
       returns the stills as data URLs. In the <a href="/guide/local-edits#inspect-four-frames">four-frame example</a>, read the first
       from <code>outputs.frames</code> and the rest from <code>extraOutputs.frames</code>.</p>

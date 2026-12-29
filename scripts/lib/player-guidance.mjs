@@ -61,26 +61,22 @@ async function checkCommands(page, graph, needs, slug) {
   assert.equal(await mode.inputValue(), needs.local ? 'run' : 'inspect');
   const stepChoices = page.locator('#agentstepchoices');
   if (!needs.local) assert(await page.locator('#agentsteps').isHidden(), slug + ' inspect must not offer files');
-  async function copied(keeping = false) {
+  async function copied() {
     await copy.click();
     const text = await page.evaluate(() => window.copied);
     assert.equal(await page.locator('#agentraw').textContent(), text);
     assert.doesNotMatch(text, /NANOGPT_API_KEY|fake-credential|your-key|…|\n/);
-    const [, option, action, payload, args] = text.match(/^npx (?:--package=(\S+) )?nanoodle (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
-    const media = keeping || ['slice-3d', 'grimpack-v2', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
-    assert.equal(!!option, media, slug);
-    assert.equal(await page.locator('#agentmedia').isVisible(), media, slug);
-    if (option) {
-      assert.match(option, /^https:\/\/github\.com\/nanoodlecom\/nanoodle-js\/archive\/[a-f0-9]{40}\.tar\.gz$/);
-      assert(read('../guide/run-headless.html').includes('href="' + option + '"'));
-    }
+    const [, runner, action, payload, args] = text.match(/^(npx nanoodle@\d+\.\d+\.\d+) (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
+    assert(read('../guide/run-headless.html').includes('<code>' + runner + '</code>'));
+    if (slug === 'greeting') assert(await page.locator('#agentmedia').isHidden());
+    if (slug === 'join-two-shots') assert(await page.locator('#agentmedia').isVisible());
     const spec = JSON.parse(gunzipSync(Buffer.from(payload, 'base64url')));
     assert.equal(action, await mode.inputValue());
     assert.deepEqual(spec.graph.links, structuredClone(graph.links));
     assert.equal(spec.samples, undefined);
     assert.equal(spec.files, undefined);
     for (const n of spec.graph.nodes) {
-      const input = { upload: 'image', vupload: 'video', aupload: 'audio', mupload: 'model', endpoint: 'auth' }[n.type];
+      const input = { upload: 'image', vupload: 'video', aupload: 'audio', mupload: 'model', dupload: 'document', endpoint: 'auth' }[n.type];
       if (input) assert.equal(n.fields[input], '', n.id);
     }
     if (slug === 'greeting') assert.deepEqual(spec.graph, graph);
@@ -102,6 +98,11 @@ async function checkCommands(page, graph, needs, slug) {
   assert.equal(hint.includes('NANOGPT_API_KEY'), needs.models);
   assert.equal(hint.includes(endpoint), needs.endpoint);
   assert.equal(hint.includes('Runs locally'), needs.local);
+  if (slug === 'game') {
+    assert.match(args, /@video1\.mp4/);
+    assert.match(hint, /sandbox enabled/);
+    assert.match(hint, /FFmpeg and ffprobe/);
+  }
   const review = page.locator('#agentreview summary');
   await review.click();
   await page.locator('#agentraw').waitFor();
@@ -127,13 +128,13 @@ async function checkCommands(page, graph, needs, slug) {
       assert(await box.isChecked(), slug + ' ' + id);
       assert(await box.evaluate(el => el === document.activeElement), 'keep focus on the selected step');
     }
-    const kept = await copied(true);
+    const kept = await copied();
     assert.equal(kept, args + targets.map(id => ' --save-step ' + id).join(''));
     await mode.selectOption('inspect');
     assert.equal(await copied(), '');
     assert(await page.locator('#agentsteps').isHidden());
     await mode.selectOption('run');
-    assert.equal(await copied(true), kept);
+    assert.equal(await copied(), kept);
     await page.keyboard.press('Escape');
     if (mobile) await more.click();
     await button.click();
@@ -628,6 +629,14 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     const { graph } = foxTutorial();
     const { page } = await shared('Fox', graph);
     await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), 'fox-view');
+  }
+  {
+    const graph = { v:1, nodes:[
+      { id:'clip', type:'vupload', fields:{ video:'' } },
+      { id:'game', type:'game', fields:{ model:'test-model', prompt:'Walk to the flag.' } },
+    ], links:[{ id:'reference', from:{ node:'clip', port:'video' }, to:{ node:'game', port:'vid1' } }] };
+    const { page } = await shared('Game', graph);
+    await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), 'game');
   }
   {
     const { page, app } = await shared('Echo', card('custom-endpoint'), [sample('n5', 'endpoint')]);

@@ -17,13 +17,13 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-// Use the player's actual compatibility decision for terminal commands.
-// Transition workflows pin a CLI that supports additional local media steps.
-export function terminalNodeCheck(player){
-  if (!/agent\.hidden = .*some\(n=>agentHidesNode\(n, transitions\)\)/.test(player))
-    throw new Error("The terminal visibility check no longer consults agentHidesNode");
-  const check = player.match(/function agentHidesNode\([\s\S]+?\n\}/);
-  return vm.runInNewContext("(" + check[0] + ")");
+// Use the actual command builder and its embedded CLI registry, including legacy aliases.
+export function terminalCommands(player) {
+  const engine = player.match(/<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/);
+  const helpers = player.match(/function terminalSupports\([\s\S]+?function agentInputFlags\([\s\S]+?\n\}/);
+  const window = {};
+  new Function("window", engine[1])(window);
+  return new Function("window", helpers[0] + "\nreturn { supports:terminalSupports, inputs:agentInputFlags };")(window);
 }
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
