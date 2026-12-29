@@ -12374,7 +12374,12 @@ function refreshDesignCard(n){
     const option = choice && [...choice.options].find(o=>!o.disabled && o.value===name);
     // The presets are examples. A run always has its own full-size viewer.
     slot.hidden = !option || complete || !!n.out?.image || slot.dataset.unavailable===option.value;
-    if(!slot.hidden && slot.dataset.choice!==option.value){
+    // Restoring a plan wire can hide a sample before lazy loading starts.
+    // Remove it so an editor waiting on image.decode() can finish.
+    if(slot.hidden){
+      if(slot.firstChild) slot.replaceChildren();
+      delete slot.dataset.choice;
+    }else if(slot.dataset.choice!==option.value){
       delete slot.dataset.unavailable;
       const img = new Image();
       img.alt = "";

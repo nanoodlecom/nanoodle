@@ -153,6 +153,14 @@ async function layouts(){
   await page.evaluate(sample=>applyGraphData(sample),kit);
   await screenshot(page,"lesson");
   await noOverlap(page,"foxglove");
+  const spellSample = card(page,"spell").locator("[data-design-preview] img");
+  assert.equal(await spellSample.count(),0,"A restored plan must remove the hidden lazy sample");
+  assert.equal(await page.locator("#world [data-design-preview] img").count(),2);
+  await page.evaluate(()=>removeLink(graph.links.find(l=>l.to.node==="spell" && l.to.port==="plan").id));
+  await spellSample.scrollIntoViewIfNeeded();
+  await spellSample.evaluate(img=>img.decode());
+  await page.evaluate(()=>connect("design","plan","spell","plan"));
+  assert.equal(await spellSample.count(),0,"Reconnecting the plan must remove the sample again");
   await page.setViewportSize({width:412,height:915});
   for(const n of local){
     await page.evaluate(n=>applyGraphData({v:1,nodes:[n],links:[]}),n);
