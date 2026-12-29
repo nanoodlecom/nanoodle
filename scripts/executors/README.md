@@ -145,7 +145,11 @@ includes the installed command and its reported version. Combine this with
   The comparison accounts for the optional report on a second interrupt
   and the two ways the test proxy can reject a local URL. For the JPEG sent
   beside a video, each executor's resize warning must match the dimensions
-  of the image it actually sent.
+  of the image it actually sent. Game prepares a picture for upload before
+  making a small preview. The check sends the same test picture to a local
+  mock on its own, measures the resulting JPEG and verifies the warning for
+  both a file and a linked picture. Each Game preview must be 640×492 pixels
+  for this fixture. The JSON records each executor's upload size in `beforePreview`.
   Totals use the kit's $0.000000001
   tolerance for floating-point sums. The structural comparison treats independent
   calls and repeated polls as a set. The case assertions still check values,
@@ -170,7 +174,7 @@ node scripts/executor-contracts.mjs --full --jobs 3 --json > full.json
 
 Progress goes to stderr. JSON includes `revisions`, `counts`, per-command
 summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `coverage`,
-`observed` and `skips`. A field change includes a path, the kind of change and
+`observed`, `beforePreview` and `skips`. A field change includes a path, the kind of change and
 the available before and after values. For long diffs the terminal shows
 examples across the affected areas, up to 50 rows per list. Use JSON to see
 all entries. Use `--report FILE` to also save the JSON while reading the text

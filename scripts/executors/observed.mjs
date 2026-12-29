@@ -25,7 +25,66 @@ function request(id, r) {
   };
 }
 
-export function observed(id, { exit, report, requests }, headerSize, check) {
+const games = ["media/game#large-picture", "media/makers-files#linked-picture"];
+const besideClip = "provider/size-limit#picture-beside-a-clip";
+const picture = { png: [2600, 2000, "opaque-noise"] };
+
+// Game prepares each picture on its own first. It then generates a small
+// preview for the model. Only the first operation can trigger image-resized.
+// Measure that operation using the identical deterministic PNG, with no other
+// media sharing the request. This works for installed executors too.
+export function pictureProbe(entries, check) {
+  for (const id of [...games, besideClip]) {
+    const original = entries.find(e => e.id === id)?.case?.assets?.big;
+    check(id + ".source", id === besideClip ? { png: [1500, 1000, "opaque-noise"] } : picture, original);
+  }
+  return {
+    name: "before-preview", assets: { big: picture },
+    graph: {
+      nodes: [{ id: "u", type: "upload", fields: {} },
+        { id: "n", type: "llm", fields: { model: "m", prompt: "see", system: " " } }],
+      links: [{ id: "1", from: { node: "u", port: "image" }, to: { node: "n", port: "img1" } }],
+    },
+    inputs: { "u.image": "@{{file:big}}" },
+    routes: [{ method: "POST", path: "^/api/v1/chat/completions$", json: { choices: [{ message: { content: "ok" } }] } }],
+    expect: { statuses: { n: "done" }, requests: [{ method: "POST", bodyText: { $len: { max: 4613734 } } }] },
+  };
+}
+
+function sentSize(requests, headerSize, check) {
+  const chat = requests.find(r => Array.isArray(r.body?.messages));
+  const images = (chat?.body.messages || []).flatMap(m => Array.isArray(m?.content) ? m.content : [])
+    .filter(part => part?.type === "image_url");
+  check("imageCount", 1, images.length);
+  const data = /^data:image\/jpeg;base64,(.+)$/.exec(images[0]?.image_url?.url);
+  const bytes = data && Buffer.from(data[1], "base64");
+  const size = bytes?.[0] === 0xff && bytes[1] === 0xd8 ? headerSize(bytes) : null;
+  check("sentJpeg", true, !!size);
+  return size;
+}
+
+// The encoders may choose different dimensions near a byte limit. Verify
+// exactly one warning when resized, and none when only the encoding changed.
+function verifyResize(warnings, nodeId, size, [w, h], check) {
+  const resize = warning => warning.nodeId === nodeId && warning.code === "image-resized";
+  check("measured", true, !!size);
+  if (size) {
+    const widths = [w, 2048, 1448, 1024, 724, 512].filter(side => side <= w);
+    if (!widths.includes(size.w) || Math.abs(size.h - size.w * h / w) > 1) {
+      check("shape", "width " + widths.join(" or ") + " with aspect " + w + "/" + h, size);
+    }
+    check("resizeWarnings", size.w === w && size.h === h ? 0 : 1, warnings.filter(resize).length);
+  }
+  return warnings.filter(warning => !resize(warning));
+}
+
+export function beforePreview({ report, requests }, headerSize, check) {
+  const size = sentSize(requests, headerSize, check);
+  check("otherWarnings", [], verifyResize(report.warnings, "n", size, picture.png, check));
+  return size;
+}
+
+export function observed(id, { exit, report, requests }, headerSize, check, upload) {
   // record:false is how a fixture excludes incidental fetches such as downloads.
   const result = { exit, requests: distinct(requests.filter(r => r.record !== false).map(r => request(id, r))) };
   // A second interrupt permits an immediate exit with no report. If a report
@@ -36,19 +95,13 @@ export function observed(id, { exit, report, requests }, headerSize, check) {
   const codeOf = code => id === "endpoint/url-rules#local-network-over-http" && code === "http" ? "network" : code;
   result.runError = codeOf(report.runError?.code) ?? null;
   result.errors = distinct((report.errors || []).map(({ code, nodeId }) => ({ code: codeOf(code), nodeId })));
-  // SPEC-engine allows JPEG encoders near the byte limit to choose different
-  // dimensions. Only a change of dimensions warrants this warning.
   let warnings = report.warnings || [];
-  if (id === "provider/size-limit#picture-beside-a-clip") {
-    const chat = requests.find(r => r.body?.messages);
-    const parts = chat?.body.messages[0]?.content;
-    const image = Array.isArray(parts) && parts.find(p => p?.type === "image_url")?.image_url?.url;
-    const data = /^data:image\/jpeg;base64,(.+)$/.exec(image);
-    const size = data && headerSize(Buffer.from(data[1], "base64"));
-    const resize = w => w.nodeId === "n" && w.code === "image-resized";
-    check("sentJpeg", true, !!size);
-    if (size) check("resizeWarnings", size.w === 1500 && size.h === 1000 ? 0 : 1, warnings.filter(resize).length);
-    warnings = warnings.filter(w => !resize(w));
+  if (id === besideClip) {
+    warnings = verifyResize(warnings, "n", sentSize(requests, headerSize, check), [1500, 1000], check);
+  } else if (games.includes(id)) {
+    // The shared Game survey fits the original into a 640 px square.
+    check("preview", { w: 640, h: 492 }, sentSize(requests, headerSize, check));
+    warnings = verifyResize(warnings, "g", upload, picture.png, check);
   }
   result.warnings = distinct(warnings.map(({ code, nodeId }) => ({ code, nodeId })));
   if (exit !== 0) return result;

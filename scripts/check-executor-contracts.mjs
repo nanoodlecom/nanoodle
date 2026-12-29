@@ -10,7 +10,7 @@ import { differences, format, preview, verifySite } from "./executors/contract.m
 import { commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
-import { checkObserved, observed } from "./executors/observed.mjs";
+import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, inputCases, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
@@ -326,17 +326,44 @@ assert.notEqual(capture(failureTrace).observed.runError, capture(otherError).obs
 const fileRecord = structuredClone(trace);
 fileRecord.report.outputs.Poster = { file: "file.png", mime: "image/png", url: null };
 assert.deepEqual(capture(fileRecord), pass);
-const besideClip = (w, h, resized) => issues(check => observed("provider/size-limit#picture-beside-a-clip", {
+const photo = (nodeId, resized) => ({
   exit: 0,
-  report: { warnings: resized ? [{ code: "image-resized", nodeId: "n" }] : [] },
+  report: { warnings: resized ? [{ code: "image-resized", nodeId }] : [] },
   requests: [{ path: "/chat", method: "POST", body: { messages: [{ content: [
-    { type: "image_url", image_url: { url: "data:image/jpeg;base64,eA==" } },
+    { type: "image_url", image_url: { url: "data:image/jpeg;base64,/9j/" } },
   ] }] } }],
-}, () => ({ w, h }), check));
+});
+const besideClip = (w, h, resized) => issues(check => observed("provider/size-limit#picture-beside-a-clip",
+  photo("n", resized), () => ({ w, h }), check));
 assert.deepEqual(besideClip(1500, 1000, false), []);
 assert.deepEqual(besideClip(1448, 965, true), []);
 assert.equal(besideClip(1500, 1000, true)[0].path, "resizeWarnings");
 assert.equal(besideClip(1448, 965, false)[0].path, "resizeWarnings");
+assert.equal(besideClip(1448, 500, true)[0].path, "shape");
+assert.equal(besideClip(3, 2, true)[0].path, "shape");
+const fakePhoto = photo("n", false);
+fakePhoto.requests[0].body.messages[0].content[0].image_url.url = "data:image/jpeg;base64,eA==";
+assert.equal(issues(check => beforePreview(fakePhoto, () => ({ w: 2600, h: 2000 }), check))[0].path, "sentJpeg");
+fakePhoto.requests[0].body.messages = "changed";
+assert.equal(issues(check => beforePreview(fakePhoto, () => null, check))[0].path, "imageCount");
+const gamePhotos = ["media/game#large-picture", "media/makers-files#linked-picture"];
+const photos = [...gamePhotos, "provider/size-limit#picture-beside-a-clip"].map((id, i) => ({
+  id, case: { assets: { big: { png: [...(i < 2 ? [2600, 2000] : [1500, 1000]), "opaque-noise"] } } },
+}));
+assert.deepEqual(pictureProbe(photos, (k, a, b) => assert.deepEqual(b, a, k)).assets.big, photos[0].case.assets.big);
+photos[0].case.assets.big.png[0] = 100;
+assert.equal(issues(check => pictureProbe(photos, check))[0].path, gamePhotos[0] + ".source.png");
+for (const id of gamePhotos) for (const shrunk of [true, false]) {
+  const measured = shrunk ? { w: 2048, h: 1575 } : { w: 2600, h: 2000 };
+  const seen = beforePreview(photo("n", shrunk), () => measured, (k, a, b) => assert.deepEqual(b, a, k));
+  const outcome = (flag, size) => issues(check => observed(id, photo("g", flag), () => ({ w: 640, h: 492 }), check, size));
+  assert.deepEqual(outcome(shrunk, seen), []);
+  assert.equal(outcome(!shrunk, seen)[0].path, "resizeWarnings");
+  assert.equal(outcome(shrunk, null)[0].path, "measured");
+  const tiny = () => ({ w: 1, h: 1 });
+  assert.equal(issues(check => observed(id, photo("g", shrunk), tiny, check, seen))[0].path, "preview.h");
+  assert.equal(issues(check => beforePreview(photo("n", !shrunk), () => measured, check))[0].path, "resizeWarnings");
+}
 assert.ok(issues(check => checkObserved([{ id: "missing", results: { js: { status: "pass" } } }], check)).length);
 for (const mutate of [
   d => { d.requests[0].method = "PUT"; },

@@ -11,7 +11,7 @@ import { commandLine, invoke, json, prepare, revision, siteCheckout, synchronize
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
-import { checkObserved, observed } from "./executors/observed.mjs";
+import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, inputCases, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { checkRuns, protocols, samples } from "./executors/protocols.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
@@ -77,7 +77,7 @@ function print() {
     c.sharedFiles + " shared files, " + c.kitCases + " cases in the inventory");
   if (state.observed) console.log("Compared request structures in " + state.observed.http +
     " cases and successful report structures in " + state.observed.reports + " cases");
-  for (const k of ["overrides", "inputs", "catalog", "mock", "replay", "refusals", "full"]) if (state[k]) {
+  for (const k of ["overrides", "inputs", "catalog", "mock", "replay", "refusals", "pictures", "full"]) if (state[k]) {
     for (const [name, { pass, skip, fail }] of Object.entries(state[k])) {
       console.log([k, name, pass + " passed,", fail + " failed,", skip + " skipped"].join(" "));
     }
@@ -160,11 +160,11 @@ async function verify(options, temp) {
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
-  async function checkCases(name, fixtures, capture = false) {
+  async function checkCases(name, fixtures, { capture = false, coverage = false } = {}) {
     const directory = join(temp, name);
     mkdirSync(directory);
     writeFileSync(join(directory, "cases.json"), JSON.stringify(fixtures));
-    const result = await runAll({ cmds, cases: directory, jobs: options.jobs, coverage: capture,
+    const result = await runAll({ cmds, cases: directory, jobs: options.jobs, coverage,
       show: capture && "contract" }, progress(name, fixtures.length * cmds.length));
     state[name] = result.summary;
     compare(name)("count", fixtures.length, result.cases.length);
@@ -201,7 +201,7 @@ async function verify(options, temp) {
   const replay = replayCases(spec, selected);
   Object.assign(state.counts, { replayCases: replay.cases.length, replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
-  const runs = await checkCases("replay", replay.cases, true);
+  const runs = await checkCases("replay", replay.cases, { capture: true, coverage: true });
   // The temporary kit prefixes each original case name with its file name.
   for (const c of runs.cases) c.id = c.id.replace(/^cases#/, "");
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
@@ -216,15 +216,22 @@ async function verify(options, temp) {
     state.counts.refusalCases = refusals.length;
     log("Checking " + refusals.length + " locked and wired setting refusals per CLI");
     await checkCases("refusals", refusals);
-    log("Running the full conformance kit including slow and serial tests");
+    log("Measuring each executor's JPEG dimensions before Game makes a preview");
     const { headerSize } = await source("src/picture-size.mjs");
+    const photos = await checkCases("pictures", [pictureProbe(entries, compare("pictures"))], { capture: true });
+    state.beforePreview = {};
+    for (const [name, r] of Object.entries(photos.cases[0]?.results || {})) {
+      if (r.status === "pass") state.beforePreview[name] = beforePreview(r.detail, headerSize, compare("pictures." + name));
+      delete r.detail;
+    }
+    log("Running the full conformance kit including slow and serial tests");
     const tick = progress("full", entries.length * cmds.length);
     const full = await runAll({ ...args, slow: true, show: "contract" }, (id, cmd, r) => {
       tick(id, cmd, r);
       // The callback receives the actual case result. Keep only the structure,
       // so the run never accumulates a whole suite of media and transcripts.
       if (r.status === "pass" && r.detail) {
-        r.observed = observed(id, r.detail, headerSize, compare("full." + cmd.name + "." + id));
+        r.observed = observed(id, r.detail, headerSize, compare("full." + cmd.name + "." + id), state.beforePreview[cmd.name]);
       }
       delete r.detail;
     });
