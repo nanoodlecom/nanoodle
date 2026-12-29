@@ -17,6 +17,16 @@
     "check": "Watch the paws across the last and first frames. The camera should stay still.",
     "thumb": "examples/gallery/slice-3d/preview.png"
   },
+  "moon-scout": {
+    "em": "🪐",
+    "title": "Give a 3D pilot a voice",
+    "task": "Animate Pip’s face to a radio call in your browser. The face rig and recording are included.",
+    "first": "mood",
+    "edit": "In Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.",
+    "check": "Watch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.",
+    "thumb": "examples/motion/moon-scout/preview.webp",
+    "demo": "examples/motion/moon-scout/"
+  },
   "toast-flip": {
     "em": "🍞",
     "title": "Flip a slice of toast",

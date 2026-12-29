@@ -29,6 +29,16 @@
     }
   },
   {
+    "date": "2026-12-29",
+    "kind": "feature",
+    "text": "Give a 3D character a speaking part in your game. Connect Build 3D to Face Rig, then add a voice in Lip Sync 3D. Send the model and audio to Game. Try all five steps with saved replies for free. https://nanoodle.com/examples/motion/moon-scout/workflow/"
+  },
+  {
+    "date": "2026-12-29",
+    "kind": "example",
+    "text": "Give Pip a worried look in Moon Scout. Choose worried under Mood, press Run and play the radio call. Watch Pip’s eyebrows and listen for the two P sounds in Pip. Try it for free. https://nanoodle.com/#example=moon-scout"
+  },
+  {
     "date": "2026-12-28",
     "text": "🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
     "media": {

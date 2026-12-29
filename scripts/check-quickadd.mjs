@@ -119,24 +119,28 @@ ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
 ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
 ok(keys("out", "model3d").includes("animated"), "3D output offers Animated");
 ok(keys("in", "model3d").includes("animated"), "Animated provides a 3D model");
+for (const key of ["facerig", "lipsync3d"]) {
+  ok(keys("out", "model3d").includes(key), "3D output offers " + key);
+  ok(keys("in", "model3d").includes(key), key + " provides a 3D model");
+}
 eq(keys("out", "image"), ["animate2d", "animated", "build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "particles", "qr", "resize", "slice-3d", "sprite-stack-render", "transitionimage", "vision", "vlettering"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
-eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
+eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "lipsync3d", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
   "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "animated", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "motiondirector", "music", "particles", "qr", "remix", "slice-3d", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["animate2d", "animated", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "llm", "model3d", "motiondirector", "music", "particles", "qr", "remix", "slice-3d", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
-eq(keys("in", "image"), ["animated", "build3d", "composite", "decide", "draw2d", "edit", "game", "image", "inpaint", "lettering", "mask", "qr", "render3d", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
+eq(keys("in", "image"), ["animated", "build3d", "composite", "decide", "draw2d", "edit", "facerig", "game", "image", "inpaint", "lettering", "lipsync3d", "mask", "qr", "render3d", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
-eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
+eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "lipsync3d", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["animated", "build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "motiondirector", "slice-3d", "split", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["animated", "build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "facerig", "game", "join", "lipsync3d", "llm", "motiondirector", "slice-3d", "split", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
@@ -186,6 +190,8 @@ const fixed = (arr) => () => arr;
 
 for (const [type, port, from, want] of [
   ["animated", "mesh", { sourceType:"build3d" }],
+  ["facerig", "mesh", { sourceType:"build3d" }],
+  ["lipsync3d", "mesh", { sourceType:"facerig" }],
   ["render3d", "model", { sourceType:"animated", fields:{ duration:"1.5" } }, "1.5"],
   ["render3d", "model", { sourceType:"animated", fields:{ duration:"4" }, wired:{ duration:"2.7" } }, "2.7"],
   ["render3d", "model", { sourceType:"animated", fields:{ duration:"15" } }, "10"],
@@ -198,6 +204,14 @@ for (const [type, port, from, want] of [
     ok(f.mode==="video" && f.duration===want && f.animClip==="0" && f.turntable==="0", "Film the new clip from a fixed camera for " + want + " s");
   }
   if (type==="slice-3d") ok(next.added.fields.frames==="12", "Slice the motion into frames");
+}
+
+for (const [port, type] of [["model","model3d"], ["audio","audio"]]) {
+  const spoken = spawnReal("game", 500, 300, "out", type,
+    { node:"line", port, dir:"out", ptype:type, sourceType:"lipsync3d" },
+    fixed([freePort("new1", type === "audio" ? "audio" : "mesh")]));
+  ok(spoken.snapshots === 1 && spoken.wires.every(w => w.fn === "line" && w.tn === "new1"), "Undo the game and both speech wires together");
+  ok(spoken.wires.map(w => w.fp + ">" + w.tp).join(",") === "model>mesh,audio>audio", "Lip Sync 3D " + port + " carries the face and voice to Game");
 }
 
 for (const port of ["sheet", "layout", "image"]) {

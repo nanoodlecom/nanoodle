@@ -22,6 +22,8 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   motiondirector: { label: 'Motion director', kind: 'text', path: 'M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z' },
   draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },
   build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' },
+  facerig: { label: 'Face Rig', kind: 'model3d', path: 'M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14' },
+  lipsync3d: { label: 'Lip Sync 3D', kind: 'model3d', path: 'M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17' },
   animated: { label: 'Animated', kind: 'model3d', path: 'M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3' } };
 export const { actions } = kit;
 const allowed = ['text', 'image', 'video', 'audio', 'model3d', 'game', 'document'];

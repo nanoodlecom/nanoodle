@@ -1,0 +1,360 @@
+{
+  "split": "test",
+  "individual": true,
+  "vowel": {
+    "stepsPerNetwork": 3000,
+    "networks": 5,
+    "seconds": 3048.16,
+    "config": {
+      "seed": 0,
+      "axes": [
+        "jawOpen",
+        "mouthStretch",
+        "mouthPucker",
+        "mouthPress",
+        "lipBite",
+        "tongueUp",
+        "upperLipRaise",
+        "attack",
+        "release"
+      ],
+      "contract": [
+        "blinkLeft",
+        "blinkRight",
+        "browDown",
+        "browUp",
+        "frown",
+        "jawOpen",
+        "lipBite",
+        "mouthPress",
+        "mouthPucker",
+        "mouthStretch",
+        "smile",
+        "tongueUp",
+        "upperLipRaise"
+      ],
+      "steps": 3000,
+      "width": 48,
+      "z": 12,
+      "batch": 256,
+      "device": "cuda",
+      "group": "vowel",
+      "torch": "2.13.0+cu130",
+      "pg": "0.20.1",
+      "recipe": "Recipe(name='unified_v22', critic_formulation='unified_v22', model='gan', training_precision='bf16_channels_last', z_dim=12, num_particles=20000, prior_kind='particles', sigma_rel=0.0, standardize=True, num_classes=None, conditioning='scalar', ucd_target='class', ucd_weight=0.02, alpha_bar=(1.0, 0.9, 0.5, 0.05, 0.0001), batch_size=256, total_steps=3000, continuous_policy=None, lr=0.014, d_lr_mult=1.5, prior_lr_mult=2.9, betas=(0.0, 0.999), prior_betas=None, reg_arm=None, reg_coeff=1.0, reg_real_weight=1.0, reg_fake_weight=1.0, reg_kappa=1.0, reg_every=1, ebi_beta=12.0, critic_step_mode='none', prior_reg=0.02, joint_reconstruction_weight=0.0, prior_update='learned', prior_regularizer='unified_v22', prior_reg_target_std=1.0, prior_reg_eps=0.0001, prior_l2=0.0, prior_proximal_strength=0.0, prior_coulomb_softening=0.1, prior_coulomb_confinement=0.35, prior_coulomb_neighbors=8, prior_sigreg_projections=32, prior_sigreg_knots=17, ema_decay=0.0, lr_anneal_start=0.6, lr_floor=1.0, network_lr_floor=1.0, network_lr_horizon_cap=None, reg_anchor_min_decay=0.9, reg_anchor_weight=0.0, direct_particle_gain=False, d_guard_ratio=0.0, d_guard_min_steps=200, latent_damping_max_rate=0.0, direct_particle_betas=(0.0, 0.9), input_noise_std=0.0, input_noise_anneal_end=0.1, output_noise_std=0.0, output_noise_warmup=0.0, encoder_mode='none', routing_temperature=0.25, distance_reduction='sum', observation_sigma=0.03, reconstruction_weight=1.0, conditional_energy_weight=0.0, conditional_energy_samples=8, masked_mixture_weight=0.0, masked_transport_weight=0.0, imputer_component_weight=0.0, kinetic_transport_weight=0.0, generator_gradient_response='none', kinetic_transport_local_weight=0.0, kinetic_transport_projections=32, amsgrad=False, critic_r1_real=True, critic_payoff_damping=True, output_noise_mode='fixed', lr_control='mobility', particle_birth_death=False, row_evidence_gate=False, table_release_rule='any', row_evidence_hot=True, row_evidence_exclude=True, row_evidence_hold=True, birth_death_space='data', serve_average=0.0, reopen_signal='data', reopen_anchor='hold', reopen_guard=None, row_evidence_null='theory', birth_death_isolation=False, birth_death_feature_scale='none', birth_death_backend='knn', birth_death_cells=64, birth_death_metric_rank=8, birth_death_chunk=256, birth_death_parent_policy='real_anchor', row_policy='independent', optimizer_family='unified_v22_equil', optimizer_momentum=0.0, optimizer_smoothing=0.0061, optimizer_convolution='none', optimizer_convolution_rule='polar', optimizer_svd_backend='native', optimizer_dense_profile='default', constraint_geometry_mode='direction_blend', optimizer_adam_lr=None, eps=1e-08, beta2_end=None, beta2_anneal_end=0.2, reg_coeff_end=None, reg_coeff_anneal_end=0.2, loss='non_saturating', d_betas=None, d_eps=None, prior_eps=None, loss_labels=(0.0, 1.0, 1.0), adam_variant='pytorch', lr_schedule='cosine', lr_decay_rate=0.96, lr_decay_steps=50000, lr_decay_staircase=False, bispf_shape_gates=True, bispf_gate_overrides=(), prior_code_law='table', kappa_radial=1.0, rhbi_weight=0.0, rhbi_rho=3.0, rhbi_tau=2.0, rhbi_eps=0.1, rhbi_iters=8, rhbi_c_max=20.0, rhbi_beta_ell=0.1, rhbi_nn_quantile=0.25, rhbi_critic_weight=0.0, rhbi_self_coupling='feydy_atomic_v22', rhbi_relativistic_weight=0.0, rhbi_lambda_floor=0.005, rhbi_gamma_gauge=0.03, rhbi_rapidity_screening=False, rhbi_scale_log_odds=False, rhbi_conditional_fibre='slack', rhbi_akt_horizon=True, rhbi_akt_mode='weibull', rhbi_slack_gain=0.35, rhbi_chord_weight=0.25, rhbi_thermal_tau=0.084, rhbi_thermal_shock_mu=0.35, rhbi_settle_beta=16.0, rhbi_settle_mode='thermal', rhbi_fibre_rel_blend=0.5, rhbi_step_damp=0.0, rhbi_cond_ot_weight=1.5, rhbi_cond_ot_mode='diag_imq_cmmd', rhbi_simplex_weight=0.35, rhbi_cvx_mu_gain=0.58, rhbi_simplex_chart_weight=4.0, rhbi_tail_spill_gain=0.95, rhbi_simplex_macro_settle=True, rhbi_simplex_curve_settle=True, rhbi_cond_step_damp=0.68, rhbi_ae_coord_whiten=True, rhbi_support_completion=True, t1_pullback_weight=1.5, t1_iso_weight=0.62, t1_laguerre_lr=0.015, t1_prior_row_lr=0.06, t1_max_prototypes=256, t1c_weight=1.0, t1c_chart_capacity=256, t1c_chart_weight=1.4, t1c_halo_mult=2.1, t1c_multiscale_horizon=True, t1c_grad_deconflict=0.0, t1c_cond_drift_deconflict=True, rgdt_conformal_horizon=True, rgdt_macro_slack_weight=1.0, rgdt_fiber_residual_weight=1.5, rgdt_manifold_chart_weight=0.0)",
+      "labels": [
+        "aa",
+        "ee",
+        "ih",
+        "oh",
+        "ou"
+      ],
+      "data": {
+        "aa": "2ccb868b52968828c1ac3399f6498b0d6404b401f549482b36bae5ca2ca2957f",
+        "ee": "b2e27a69cb41ed1031b97c708a6962c950bf14a98132ae4747a6a608c1e37910",
+        "ih": "71edd44faee26167f52496ec9eb6ff1393c97cf01c2e3f9a484e2b6496b1ac60",
+        "oh": "2c249a1dbc083b84c92ac01f1f13778325be725e9e359a25ebea899bda09d080",
+        "ou": "a4bee1843e84f5805457f211bb862a73033f51097304616a20dcee6988c79555"
+      }
+    },
+    "trainCount": {
+      "aa": 14836,
+      "ee": 15253,
+      "ih": 14129,
+      "oh": 4589,
+      "ou": 6151
+    },
+    "testCount": {
+      "aa": 2088,
+      "ee": 1966,
+      "ih": 2025,
+      "oh": 688,
+      "ou": 822
+    },
+    "particlesPerNetwork": 20000,
+    "quantizationMAE": 0.000285,
+    "quantileMAE": 0.007595,
+    "constantQuantileMAE": 0.038296,
+    "generatorMeanMAE": 0.002438,
+    "generatorStdMAE": 0.006749,
+    "testStd": 0.047425,
+    "generatorStd": 0.040675,
+    "centerTakeMAE": 0.007117,
+    "trainMeanMAE": 0.001588,
+    "wrongHeadMAE": 0.145863,
+    "nearestTrainCenter": 40,
+    "selected": 40,
+    "meanErrors": {
+      "aa": 0.001849,
+      "ee": 0.002509,
+      "ih": 0.002357,
+      "oh": 0.003032,
+      "ou": 0.002443
+    },
+    "context": {
+      "segments": 7589,
+      "staticMAE": 0.038688,
+      "contextMAE": 0.018877,
+      "meanMAE": 0.039056,
+      "staticPoseMAE": 0.022654,
+      "contextPoseMAE": 0.016215,
+      "perGesture": {
+        "aa": {
+          "staticMAE": 0.044029,
+          "contextMAE": 0.01797
+        },
+        "ee": {
+          "staticMAE": 0.036428,
+          "contextMAE": 0.019896
+        },
+        "ih": {
+          "staticMAE": 0.036167,
+          "contextMAE": 0.020462
+        },
+        "oh": {
+          "staticMAE": 0.038128,
+          "contextMAE": 0.014502
+        },
+        "ou": {
+          "staticMAE": 0.037208,
+          "contextMAE": 0.018501
+        }
+      }
+    }
+  },
+  "consonant": {
+    "stepsPerNetwork": 3000,
+    "networks": 7,
+    "seconds": 3846.25,
+    "config": {
+      "seed": 0,
+      "axes": [
+        "jawOpen",
+        "mouthStretch",
+        "mouthPucker",
+        "mouthPress",
+        "lipBite",
+        "tongueUp",
+        "upperLipRaise",
+        "attack",
+        "release"
+      ],
+      "contract": [
+        "blinkLeft",
+        "blinkRight",
+        "browDown",
+        "browUp",
+        "frown",
+        "jawOpen",
+        "lipBite",
+        "mouthPress",
+        "mouthPucker",
+        "mouthStretch",
+        "smile",
+        "tongueUp",
+        "upperLipRaise"
+      ],
+      "steps": 3000,
+      "width": 48,
+      "z": 12,
+      "batch": 256,
+      "device": "cuda",
+      "group": "consonant",
+      "torch": "2.13.0+cu130",
+      "pg": "0.20.1",
+      "recipe": "Recipe(name='unified_v22', critic_formulation='unified_v22', model='gan', training_precision='bf16_channels_last', z_dim=12, num_particles=20000, prior_kind='particles', sigma_rel=0.0, standardize=True, num_classes=None, conditioning='scalar', ucd_target='class', ucd_weight=0.02, alpha_bar=(1.0, 0.9, 0.5, 0.05, 0.0001), batch_size=256, total_steps=3000, continuous_policy=None, lr=0.014, d_lr_mult=1.5, prior_lr_mult=2.9, betas=(0.0, 0.999), prior_betas=None, reg_arm=None, reg_coeff=1.0, reg_real_weight=1.0, reg_fake_weight=1.0, reg_kappa=1.0, reg_every=1, ebi_beta=12.0, critic_step_mode='none', prior_reg=0.02, joint_reconstruction_weight=0.0, prior_update='learned', prior_regularizer='unified_v22', prior_reg_target_std=1.0, prior_reg_eps=0.0001, prior_l2=0.0, prior_proximal_strength=0.0, prior_coulomb_softening=0.1, prior_coulomb_confinement=0.35, prior_coulomb_neighbors=8, prior_sigreg_projections=32, prior_sigreg_knots=17, ema_decay=0.0, lr_anneal_start=0.6, lr_floor=1.0, network_lr_floor=1.0, network_lr_horizon_cap=None, reg_anchor_min_decay=0.9, reg_anchor_weight=0.0, direct_particle_gain=False, d_guard_ratio=0.0, d_guard_min_steps=200, latent_damping_max_rate=0.0, direct_particle_betas=(0.0, 0.9), input_noise_std=0.0, input_noise_anneal_end=0.1, output_noise_std=0.0, output_noise_warmup=0.0, encoder_mode='none', routing_temperature=0.25, distance_reduction='sum', observation_sigma=0.03, reconstruction_weight=1.0, conditional_energy_weight=0.0, conditional_energy_samples=8, masked_mixture_weight=0.0, masked_transport_weight=0.0, imputer_component_weight=0.0, kinetic_transport_weight=0.0, generator_gradient_response='none', kinetic_transport_local_weight=0.0, kinetic_transport_projections=32, amsgrad=False, critic_r1_real=True, critic_payoff_damping=True, output_noise_mode='fixed', lr_control='mobility', particle_birth_death=False, row_evidence_gate=False, table_release_rule='any', row_evidence_hot=True, row_evidence_exclude=True, row_evidence_hold=True, birth_death_space='data', serve_average=0.0, reopen_signal='data', reopen_anchor='hold', reopen_guard=None, row_evidence_null='theory', birth_death_isolation=False, birth_death_feature_scale='none', birth_death_backend='knn', birth_death_cells=64, birth_death_metric_rank=8, birth_death_chunk=256, birth_death_parent_policy='real_anchor', row_policy='independent', optimizer_family='unified_v22_equil', optimizer_momentum=0.0, optimizer_smoothing=0.0061, optimizer_convolution='none', optimizer_convolution_rule='polar', optimizer_svd_backend='native', optimizer_dense_profile='default', constraint_geometry_mode='direction_blend', optimizer_adam_lr=None, eps=1e-08, beta2_end=None, beta2_anneal_end=0.2, reg_coeff_end=None, reg_coeff_anneal_end=0.2, loss='non_saturating', d_betas=None, d_eps=None, prior_eps=None, loss_labels=(0.0, 1.0, 1.0), adam_variant='pytorch', lr_schedule='cosine', lr_decay_rate=0.96, lr_decay_steps=50000, lr_decay_staircase=False, bispf_shape_gates=True, bispf_gate_overrides=(), prior_code_law='table', kappa_radial=1.0, rhbi_weight=0.0, rhbi_rho=3.0, rhbi_tau=2.0, rhbi_eps=0.1, rhbi_iters=8, rhbi_c_max=20.0, rhbi_beta_ell=0.1, rhbi_nn_quantile=0.25, rhbi_critic_weight=0.0, rhbi_self_coupling='feydy_atomic_v22', rhbi_relativistic_weight=0.0, rhbi_lambda_floor=0.005, rhbi_gamma_gauge=0.03, rhbi_rapidity_screening=False, rhbi_scale_log_odds=False, rhbi_conditional_fibre='slack', rhbi_akt_horizon=True, rhbi_akt_mode='weibull', rhbi_slack_gain=0.35, rhbi_chord_weight=0.25, rhbi_thermal_tau=0.084, rhbi_thermal_shock_mu=0.35, rhbi_settle_beta=16.0, rhbi_settle_mode='thermal', rhbi_fibre_rel_blend=0.5, rhbi_step_damp=0.0, rhbi_cond_ot_weight=1.5, rhbi_cond_ot_mode='diag_imq_cmmd', rhbi_simplex_weight=0.35, rhbi_cvx_mu_gain=0.58, rhbi_simplex_chart_weight=4.0, rhbi_tail_spill_gain=0.95, rhbi_simplex_macro_settle=True, rhbi_simplex_curve_settle=True, rhbi_cond_step_damp=0.68, rhbi_ae_coord_whiten=True, rhbi_support_completion=True, t1_pullback_weight=1.5, t1_iso_weight=0.62, t1_laguerre_lr=0.015, t1_prior_row_lr=0.06, t1_max_prototypes=256, t1c_weight=1.0, t1c_chart_capacity=256, t1c_chart_weight=1.4, t1c_halo_mult=2.1, t1c_multiscale_horizon=True, t1c_grad_deconflict=0.0, t1c_cond_drift_deconflict=True, rgdt_conformal_horizon=True, rgdt_macro_slack_weight=1.0, rgdt_fiber_residual_weight=1.5, rgdt_manifold_chart_weight=0.0)",
+      "labels": [
+        "mbp",
+        "fv",
+        "ss",
+        "sh",
+        "l",
+        "dd",
+        "rr"
+      ],
+      "data": {
+        "mbp": "cdadcb5f9b136d33253d6fe6a2d080bd95e63c31ee52e1fad4528713299b0a17",
+        "fv": "cd0541e72ec0435653b28371fb4a8086aeef0b9fedf3d278c6ad1e522d64dbfb",
+        "ss": "7719731ed52e28bd42c65510fd61095fce3994ec72366128f1d4035bca1a2386",
+        "sh": "21014394d412d0db6670daf63565d55388d7701f5d88c3260f81b354615dedfd",
+        "l": "79d4140a79d10f93ff6bb5cd85c8d509b031fe7f0607042c66ecb5efc379eaa4",
+        "dd": "4981d1d284077e0104fbb552d95d6086fc671b128a8dd91ab1d94203ce74b3c3",
+        "rr": "b0e0fa463cbc252d2ed38dd4741294d4973c7ffa7c93a0af3785f4a8243c64c1"
+      }
+    },
+    "trainCount": {
+      "mbp": 9245,
+      "fv": 5338,
+      "ss": 10442,
+      "sh": 3255,
+      "l": 10723,
+      "dd": 35682,
+      "rr": 9805
+    },
+    "testCount": {
+      "mbp": 1241,
+      "fv": 749,
+      "ss": 1314,
+      "sh": 395,
+      "l": 1452,
+      "dd": 5017,
+      "rr": 1402
+    },
+    "particlesPerNetwork": 20000,
+    "quantizationMAE": 0.000268,
+    "quantileMAE": 0.008009,
+    "constantQuantileMAE": 0.03569,
+    "generatorMeanMAE": 0.003142,
+    "generatorStdMAE": 0.006735,
+    "testStd": 0.04445,
+    "generatorStd": 0.037843,
+    "centerTakeMAE": 0.008718,
+    "trainMeanMAE": 0.001661,
+    "wrongHeadMAE": 0.180861,
+    "nearestTrainCenter": 56,
+    "selected": 56,
+    "meanErrors": {
+      "mbp": 0.005239,
+      "fv": 0.00402,
+      "ss": 0.001596,
+      "sh": 0.00387,
+      "l": 0.003999,
+      "dd": 0.002135,
+      "rr": 0.001137
+    },
+    "context": {
+      "segments": 11570,
+      "staticMAE": 0.036498,
+      "contextMAE": 0.019549,
+      "meanMAE": 0.036247,
+      "staticPoseMAE": 0.024037,
+      "contextPoseMAE": 0.015973,
+      "perGesture": {
+        "mbp": {
+          "staticMAE": 0.030043,
+          "contextMAE": 0.014511
+        },
+        "fv": {
+          "staticMAE": 0.042715,
+          "contextMAE": 0.021131
+        },
+        "ss": {
+          "staticMAE": 0.034366,
+          "contextMAE": 0.018517
+        },
+        "sh": {
+          "staticMAE": 0.031732,
+          "contextMAE": 0.016536
+        },
+        "l": {
+          "staticMAE": 0.043993,
+          "contextMAE": 0.023183
+        },
+        "dd": {
+          "staticMAE": 0.034835,
+          "contextMAE": 0.020531
+        },
+        "rr": {
+          "staticMAE": 0.040424,
+          "contextMAE": 0.017701
+        }
+      }
+    }
+  },
+  "expression": {
+    "stepsPerNetwork": 3000,
+    "networks": 6,
+    "seconds": 3423.69,
+    "config": {
+      "seed": 0,
+      "axes": [
+        "smile",
+        "frown",
+        "blinkLeft",
+        "blinkRight",
+        "browUp",
+        "browDown",
+        "attack",
+        "release"
+      ],
+      "contract": [
+        "blinkLeft",
+        "blinkRight",
+        "browDown",
+        "browUp",
+        "frown",
+        "jawOpen",
+        "lipBite",
+        "mouthPress",
+        "mouthPucker",
+        "mouthStretch",
+        "smile",
+        "tongueUp",
+        "upperLipRaise"
+      ],
+      "steps": 3000,
+      "width": 48,
+      "z": 12,
+      "batch": 256,
+      "device": "cuda",
+      "group": "expression",
+      "torch": "2.13.0+cu130",
+      "pg": "0.20.1",
+      "recipe": "Recipe(name='unified_v22', critic_formulation='unified_v22', model='gan', training_precision='bf16_channels_last', z_dim=12, num_particles=20000, prior_kind='particles', sigma_rel=0.0, standardize=True, num_classes=None, conditioning='scalar', ucd_target='class', ucd_weight=0.02, alpha_bar=(1.0, 0.9, 0.5, 0.05, 0.0001), batch_size=256, total_steps=3000, continuous_policy=None, lr=0.014, d_lr_mult=1.5, prior_lr_mult=2.9, betas=(0.0, 0.999), prior_betas=None, reg_arm=None, reg_coeff=1.0, reg_real_weight=1.0, reg_fake_weight=1.0, reg_kappa=1.0, reg_every=1, ebi_beta=12.0, critic_step_mode='none', prior_reg=0.02, joint_reconstruction_weight=0.0, prior_update='learned', prior_regularizer='unified_v22', prior_reg_target_std=1.0, prior_reg_eps=0.0001, prior_l2=0.0, prior_proximal_strength=0.0, prior_coulomb_softening=0.1, prior_coulomb_confinement=0.35, prior_coulomb_neighbors=8, prior_sigreg_projections=32, prior_sigreg_knots=17, ema_decay=0.0, lr_anneal_start=0.6, lr_floor=1.0, network_lr_floor=1.0, network_lr_horizon_cap=None, reg_anchor_min_decay=0.9, reg_anchor_weight=0.0, direct_particle_gain=False, d_guard_ratio=0.0, d_guard_min_steps=200, latent_damping_max_rate=0.0, direct_particle_betas=(0.0, 0.9), input_noise_std=0.0, input_noise_anneal_end=0.1, output_noise_std=0.0, output_noise_warmup=0.0, encoder_mode='none', routing_temperature=0.25, distance_reduction='sum', observation_sigma=0.03, reconstruction_weight=1.0, conditional_energy_weight=0.0, conditional_energy_samples=8, masked_mixture_weight=0.0, masked_transport_weight=0.0, imputer_component_weight=0.0, kinetic_transport_weight=0.0, generator_gradient_response='none', kinetic_transport_local_weight=0.0, kinetic_transport_projections=32, amsgrad=False, critic_r1_real=True, critic_payoff_damping=True, output_noise_mode='fixed', lr_control='mobility', particle_birth_death=False, row_evidence_gate=False, table_release_rule='any', row_evidence_hot=True, row_evidence_exclude=True, row_evidence_hold=True, birth_death_space='data', serve_average=0.0, reopen_signal='data', reopen_anchor='hold', reopen_guard=None, row_evidence_null='theory', birth_death_isolation=False, birth_death_feature_scale='none', birth_death_backend='knn', birth_death_cells=64, birth_death_metric_rank=8, birth_death_chunk=256, birth_death_parent_policy='real_anchor', row_policy='independent', optimizer_family='unified_v22_equil', optimizer_momentum=0.0, optimizer_smoothing=0.0061, optimizer_convolution='none', optimizer_convolution_rule='polar', optimizer_svd_backend='native', optimizer_dense_profile='default', constraint_geometry_mode='direction_blend', optimizer_adam_lr=None, eps=1e-08, beta2_end=None, beta2_anneal_end=0.2, reg_coeff_end=None, reg_coeff_anneal_end=0.2, loss='non_saturating', d_betas=None, d_eps=None, prior_eps=None, loss_labels=(0.0, 1.0, 1.0), adam_variant='pytorch', lr_schedule='cosine', lr_decay_rate=0.96, lr_decay_steps=50000, lr_decay_staircase=False, bispf_shape_gates=True, bispf_gate_overrides=(), prior_code_law='table', kappa_radial=1.0, rhbi_weight=0.0, rhbi_rho=3.0, rhbi_tau=2.0, rhbi_eps=0.1, rhbi_iters=8, rhbi_c_max=20.0, rhbi_beta_ell=0.1, rhbi_nn_quantile=0.25, rhbi_critic_weight=0.0, rhbi_self_coupling='feydy_atomic_v22', rhbi_relativistic_weight=0.0, rhbi_lambda_floor=0.005, rhbi_gamma_gauge=0.03, rhbi_rapidity_screening=False, rhbi_scale_log_odds=False, rhbi_conditional_fibre='slack', rhbi_akt_horizon=True, rhbi_akt_mode='weibull', rhbi_slack_gain=0.35, rhbi_chord_weight=0.25, rhbi_thermal_tau=0.084, rhbi_thermal_shock_mu=0.35, rhbi_settle_beta=16.0, rhbi_settle_mode='thermal', rhbi_fibre_rel_blend=0.5, rhbi_step_damp=0.0, rhbi_cond_ot_weight=1.5, rhbi_cond_ot_mode='diag_imq_cmmd', rhbi_simplex_weight=0.35, rhbi_cvx_mu_gain=0.58, rhbi_simplex_chart_weight=4.0, rhbi_tail_spill_gain=0.95, rhbi_simplex_macro_settle=True, rhbi_simplex_curve_settle=True, rhbi_cond_step_damp=0.68, rhbi_ae_coord_whiten=True, rhbi_support_completion=True, t1_pullback_weight=1.5, t1_iso_weight=0.62, t1_laguerre_lr=0.015, t1_prior_row_lr=0.06, t1_max_prototypes=256, t1c_weight=1.0, t1c_chart_capacity=256, t1c_chart_weight=1.4, t1c_halo_mult=2.1, t1c_multiscale_horizon=True, t1c_grad_deconflict=0.0, t1c_cond_drift_deconflict=True, rgdt_conformal_horizon=True, rgdt_macro_slack_weight=1.0, rgdt_fiber_residual_weight=1.5, rgdt_manifold_chart_weight=0.0)",
+      "labels": [
+        "happy",
+        "worried",
+        "surprised",
+        "focused",
+        "blink",
+        "wink"
+      ],
+      "data": {
+        "happy": "0c4a59d13a5767d28b0a1e7b0f3949bb658e0441419fa649885431d6ef8e8d60",
+        "worried": "df4849bb40229ac744dd553d0af13d79385cd6421054d63b020fe067fab64c18",
+        "surprised": "c31cffe4905764e08f281675839fc8b111e098b57bd85e0780e801f66e258170",
+        "focused": "b254aa665ca7bf8839bd03741a040d0c0be7e524849af17b9807aba43258317e",
+        "blink": "d4a9210f53b3d67aa63e5f98b21c6b5eb2f7db15a1c979a7b8a85c16eb4051b3",
+        "wink": "0062ecfe1b528cf9ab02ab13d8ad0e4505dfbad43027183ef575a3f5de3bdec1"
+      }
+    },
+    "trainCount": {
+      "happy": 8192,
+      "worried": 8192,
+      "surprised": 8192,
+      "focused": 8192,
+      "blink": 8192,
+      "wink": 8192
+    },
+    "testCount": {
+      "happy": 1024,
+      "worried": 1024,
+      "surprised": 1024,
+      "focused": 1024,
+      "blink": 1024,
+      "wink": 1024
+    },
+    "particlesPerNetwork": 20000,
+    "quantizationMAE": 0.000217,
+    "quantileMAE": 0.007163,
+    "constantQuantileMAE": 0.038772,
+    "generatorMeanMAE": 0.002609,
+    "generatorStdMAE": 0.008094,
+    "testStd": 0.048752,
+    "generatorStd": 0.040658,
+    "centerTakeMAE": 0.006449,
+    "trainMeanMAE": 0.001189,
+    "wrongHeadMAE": 0.258459,
+    "nearestTrainCenter": 48,
+    "selected": 48,
+    "meanErrors": {
+      "happy": 0.002519,
+      "worried": 0.002961,
+      "surprised": 0.00191,
+      "focused": 0.002084,
+      "blink": 0.003148,
+      "wink": 0.00303
+    }
+  },
+  "sha256": "1e985058e384e5c45de4343ee604b005e83dbb1333c87e7ecd79752cc89ae2b5"
+}

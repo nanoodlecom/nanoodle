@@ -1,0 +1,91 @@
+{
+  "split": "dev",
+  "source": "USC-TIMIT EMA, five sentences per recording. Dev 301–380. Test 381–460.",
+  "metric": "Mean within-recording Pearson r at 100 Hz with no time shift. Pip vertical vertex separation vs 3D lip sensor distance. Active includes +/-80 ms around RMS above 10% of the 95th percentile.",
+  "average": {
+    "recordings": 32,
+    "active": 48520,
+    "frames": 82179,
+    "missing": 303,
+    "scores": {
+      "rms": {
+        "active": 0.30672,
+        "all": 0.48075
+      },
+      "audioWithoutOpening": {
+        "active": 0.47016,
+        "all": 0.57954
+      },
+      "audio": {
+        "active": 0.65836,
+        "all": 0.68299
+      },
+      "guidedWithoutOpening": {
+        "active": 0.47203,
+        "all": 0.57226
+      },
+      "guided": {
+        "active": 0.66375,
+        "all": 0.68261
+      }
+    }
+  },
+  "speakers": {
+    "M1": {
+      "recordings": 16,
+      "active": 25733,
+      "frames": 41035,
+      "missing": 25,
+      "scores": {
+        "rms": {
+          "active": 0.38195,
+          "all": 0.46634
+        },
+        "audioWithoutOpening": {
+          "active": 0.54137,
+          "all": 0.57459
+        },
+        "audio": {
+          "active": 0.68738,
+          "all": 0.65617
+        },
+        "guidedWithoutOpening": {
+          "active": 0.52765,
+          "all": 0.56353
+        },
+        "guided": {
+          "active": 0.69631,
+          "all": 0.66102
+        }
+      }
+    },
+    "F5": {
+      "recordings": 16,
+      "active": 22787,
+      "frames": 41144,
+      "missing": 278,
+      "scores": {
+        "rms": {
+          "active": 0.2315,
+          "all": 0.49515
+        },
+        "audioWithoutOpening": {
+          "active": 0.39895,
+          "all": 0.58449
+        },
+        "audio": {
+          "active": 0.62934,
+          "all": 0.70981
+        },
+        "guidedWithoutOpening": {
+          "active": 0.41641,
+          "all": 0.581
+        },
+        "guided": {
+          "active": 0.63119,
+          "all": 0.70419
+        }
+      }
+    }
+  }
+}

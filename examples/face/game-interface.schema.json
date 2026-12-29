@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nanoodle Game face interface, version 1",
+  "description": "The face capabilities and optional baked speech clock advertised to Game. Values for individual controls and gestures range from zero to one on each actor.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "front",
+    "controls",
+    "gestures"
+  ],
+  "dependentRequired": {
+    "clip": [
+      "seconds"
+    ],
+    "seconds": [
+      "clip"
+    ]
+  },
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "front": {
+      "enum": [
+        "+Z",
+        "-Z",
+        "+X",
+        "-X"
+      ]
+    },
+    "controls": {
+      "description": "Bound controls on this character. Treat order as insignificant.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "jawOpen",
+          "mouthStretch",
+          "mouthPucker",
+          "mouthPress",
+          "lipBite",
+          "tongueUp",
+          "upperLipRaise",
+          "smile",
+          "frown",
+          "blinkLeft",
+          "blinkRight",
+          "browUp",
+          "browDown",
+          "aa",
+          "ee",
+          "ih",
+          "oh",
+          "ou",
+          "mbp",
+          "fv",
+          "ss",
+          "sh",
+          "l",
+          "dd",
+          "rr"
+        ]
+      }
+    },
+    "gestures": {
+      "description": "Supported poses. Use the names available on this character.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "aa",
+          "ee",
+          "ih",
+          "oh",
+          "ou",
+          "mbp",
+          "fv",
+          "ss",
+          "sh",
+          "l",
+          "dd",
+          "rr",
+          "happy",
+          "worried",
+          "surprised",
+          "focused",
+          "blink",
+          "wink"
+        ]
+      }
+    },
+    "clip": {
+      "type": "string",
+      "pattern": "^Speech(?: [1-9][0-9]{0,3})?$"
+    },
+    "seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 60
+    }
+  }
+}

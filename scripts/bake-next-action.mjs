@@ -21,7 +21,7 @@ const ADDABLE = new Set(NODE_TYPES);
 // graph and its alternates can use older models. mupload.model is a file.
 export function modelSuggestions(graphs) {
   const typeToKind = {
-    llm: "chat", vlm: "chat", vision: "chat", draw2d: "chat", build3d: "chat", animated: "chat", game: "chat", motiondirector: "chat",
+    llm: "chat", vlm: "chat", vision: "chat", draw2d: "chat", build3d: "chat", animated: "chat", facerig: "chat", game: "chat", motiondirector: "chat",
     decide: "decision", "decide-branch": "decision",
     image: "image", edit: "image", inpaint: "image",
     video: "video", tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video", avatar: "video",

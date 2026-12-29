@@ -2411,6 +2411,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-motiondirector" data-kind="text" d="M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
+  <path id="step-drawing-facerig" data-kind="model3d" d="M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14"/>
+  <path id="step-drawing-lipsync3d" data-kind="model3d" d="M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17"/>
   <path id="step-drawing-animated" data-kind="model3d" d="M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3"/>
 </defs></svg>
 <!-- END STEP SYMBOLS -->
@@ -3922,6 +3924,7 @@ const RECOMMENDED_DEFAULTS = {
   motiondirector:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  facerig:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   animated:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
 };
@@ -6356,7 +6359,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
-  if(/^(game|draw2d|build3d|animated)$/.test(n.type)) return refreshGameOpts(n);
+  if(/^(game|draw2d|build3d|animated|facerig)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -7719,7 +7722,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -7771,6 +7774,8 @@ function linkProblem(n, it, links, byId){
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
 const STEP_NEEDS = {
+  facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
+  lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."], [/^audio$/, 1, "Connect a voice to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
@@ -7789,6 +7794,28 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(n.type==="facerig" || n.type==="lipsync3d"){
+    const value = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+    };
+    if(n.type==="facerig"){
+      if(["prompt","model"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Face Rig takes text here. Connect the GLB to the mesh input.");
+    }else{
+      const take=value("take"), strength=value("strength"), expression=value("expression"), blink=value("blink"), dialogue=value("dialogue"), cues=value("cues");
+      if(take && !(Number.isInteger(+take) && +take>=1 && +take<=8)) return t("Pick a gesture take from 1 to 8.");
+      if(strength && !(+strength>=.25 && +strength<=1.5)) return t("Set speech strength from 0.25 to 1.5.");
+      if(expression && !/^(neutral|happy|worried|surprised|focused)$/.test(expression)) return t("Use neutral, happy, worried, surprised or focused.");
+      if(blink && !/^(true|false|yes|no|on|off|1|0)$/i.test(blink)) return t("Set Blink to true or false.");
+      if(!cues && dialogue && (dialogue.length>2000 || !/[a-z]/i.test(dialogue) || /[0-9]/.test(dialogue))) return t("Use up to 2,000 characters of English dialogue. Spell out numbers.");
+      if(cues){
+        try{
+          if(cues.length>250000 || !Array.isArray(JSON.parse(cues)?.mouthCues)) return t("Use a JSON object with a mouthCues array.");
+          globalThis.NanoodleEngine?.lipSettings?.({cues});
+        }catch(error){ return t(error.code==="invalid-setting" ? error.message : "Use a JSON object with a mouthCues array."); }
+      }
+    }
+  }
   if(n.type==="animated"){
     const value = key=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
@@ -7859,7 +7886,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -8019,7 +8046,7 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if(/^(motiondirector|animate2d|animated|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if(/^(motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -8027,7 +8054,8 @@ function invalidWireMessage(links, byId, ids){
           : source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
-      if(kind!==wanted && wanted==="model3d") return "Connect a GLB model to Animated.";
+      if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : "Connect a GLB model to Animated.";
+      if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }
@@ -8172,6 +8200,7 @@ const WIRE_INPUT_FIELDS = {
   animate2d:"plan layout clip effect",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   animated:"model prompt clip duration loop rounds reasoningEffort",
+  facerig:"model prompt reasoningEffort", lipsync3d:"take strength expression blink dialogue cues",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
@@ -9808,6 +9837,7 @@ function nodeUnitUsd(n){
   if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
     const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
     return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
+  if(n.type==="facerig") return chatUnitUsd(it, EST.craftLookIn, EST.craftLookOut);
   if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
     const f = fields||{}, change = n.type==="animated" || graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
     return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
@@ -12149,8 +12179,8 @@ async function runGameNode(n, inp, ctx){
   return out;
 }
 function refreshGameOpts(n){
-  if(!/^(game|draw2d|build3d|animated)$/.test(n.type) || !n.el) return;
-  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh" }[n.type];
+  if(!/^(game|draw2d|build3d|animated|facerig)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh" }[n.type];
   const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
   const move = n.el.querySelector("[data-animatedhint]");
   if(move) move.textContent = changing ? t("Moves joints or parts when available. Keeps existing clips.") : t("Connect a GLB from Build 3D or a 3D input.");
@@ -12594,6 +12624,52 @@ const NODE_TYPES = {
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
+  },
+  facerig: {
+    em:"🙂", title:"Face Rig", desc:"Fit a GLB face for speech, blinking and expressions with Patchling", group:"3D",
+    kw:"face rig character 3d mesh mouth teeth tongue jaw eyebrows lipsync blink smile gesture blendshapes morph targets viseme patchling",
+    modelKind:"chat",
+    inputs:[{name:"mesh",type:"model3d",label:"Face model"}],
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"controls",type:"text"},{name:"report",type:"text"}], preview:"craft",
+    body:n=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint">Connect a GLB with separate face parts or named shape keys. A solid head can use a projected mouth.</div>
+      <div><label>Face notes</label><textarea data-f="prompt" style="min-height:65px" placeholder="Optional. The pilot faces +Z. Keep the eye groups together.">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div data-gameeffort></div>
+      <div class="fhint">One chat edit. Patchling sends part labels and, for a vision model, four views. Game receives the control names and timing.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.out?.model) showResult(n); },
+    run:runGameNode
+  },
+  lipsync3d: {
+    em:"🗣️", title:"Lip Sync 3D", desc:"Animate a fitted face to a voice with local ParticleGAN gestures", group:"3D",
+    kw:"lipsync lip sync audio voice speech talking face character gesture expressions mouth blink viseme rhubarb phoneme rig 3d glb particlegan game",
+    textPorts:["take","strength","expression","blink","dialogue","cues"],
+    inputs:[{name:"mesh",type:"model3d",label:"Face rig"},{name:"audio",type:"audio",label:"Voice"}],
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"controls",type:"text"},{name:"report",type:"text"},{name:"audio",type:"audio"},{name:"cues",type:"text"}], preview:"craft",
+    body:n=>`
+      <div class="fhint">Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.</div>
+      <div class="two">
+        <div><label>Gesture take</label><input data-f="take" type="number" min="1" max="8" step="1" value="${esc(n.fields.take??1)}"/></div>
+        <div><label>Speech strength</label><input data-f="strength" type="number" min="0.25" max="1.5" step="0.05" value="${esc(n.fields.strength??1)}"/></div>
+      </div>
+      <div class="two">
+        <div><label>Expression</label><select data-f="expression">${optsHTML(["neutral","happy","worried","surprised","focused"].map(v=>[v,v]),n.fields.expression||"neutral")}</select></div>
+        <div><label style="display:flex;align-items:center;gap:.45rem;cursor:pointer"><input type="checkbox" data-f="blink"${/^(true|1|yes|on)$/i.test(String(n.fields.blink??"").trim()||"true")?" checked":""}/><span>Blink</span></label></div>
+      </div>
+      <div><label>English dialogue</label><textarea data-f="dialogue" maxlength="2000" style="min-height:56px" placeholder="Optional. Type the words you hear. Spell out numbers.">${esc(n.fields.dialogue||"")}</textarea></div>
+      <details><summary>Mouth cues (JSON)</summary>
+        <div><textarea data-f="cues" aria-label="${esc(t("Mouth cues (JSON)"))}" data-no-i18n placeholder='{"mouthCues":[{"start":0,"end":0.15,"value":"mbp"}]}'>${esc(n.fields.cues||"")}</textarea></div>
+        <div class="fhint">Leave blank for automatic timing. Paste edited mouthCues or Rhubarb JSON to replace it.</div>
+      </details>
+      <div class="fhint">Connect model and audio to Game. Press Play to hear the voice with the face.</div>`,
+    mount(n){ if(n.out?.model) showResult(n); },
+    async run(n,inp){
+      const engine = await loadNjsEngine();
+      if(!engine?.RUNNERS?.lipsync3d) throw new Error("Could not load the local face player. Reload the app and try again.");
+      const card = byId(n.id) || n;
+      return engine.RUNNERS.lipsync3d(n, inp, { fetchMedia:urlToDataUrl, signal:card._runCtl?.signal || runSignal(),
+        progress:message=>setNodeProgress(card, message) });
+    }
   },
   animated: {
     em:"🕺", title:"Animated", desc:"Add a new motion to a 3D model and play it once or on a loop", group:"3D",
@@ -13778,7 +13854,7 @@ function addNode(type, x, y, fields){
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
-  if((type==="draw2d" || type==="build3d" || type==="animated") && !(n.w>0)) n.w = 400;
+  if((type==="draw2d" || type==="build3d" || type==="animated" || type==="facerig" || type==="lipsync3d") && !(n.w>0)) n.w = 400;
   if((type==="animate2d" || type==="motiondirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -14788,6 +14864,7 @@ function addFieldPorts(n){
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
+      + (n.type==="lipsync3d" ? ', input[data-f="take"], input[data-f="strength"], input[data-f="blink"], select[data-f="expression"]' : "")
       + (n.type==="animated" ? ', input[data-f="clip"], input[data-f="duration"], input[data-f="loop"]' : "")
       + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
@@ -16878,7 +16955,7 @@ const localMeshSteps = n=> graph.links.flatMap(({from, to})=>{
   if(from.node!==n.id || from.port!=="model") return [];
   const next = byId(to.node);
   const reads = next?.type==="game" ? /^mesh\d*$/.test(to.port)
-    : next?.type==="build3d" || next?.type==="animated" ? to.port==="mesh"
+    : next?.type==="build3d" || next?.type==="animated" || next?.type==="facerig" || next?.type==="lipsync3d" ? to.port==="mesh"
     : (next?.type==="render3d" || next?.type==="slice-3d") && to.port==="model";
   return reads ? [next] : [];
 });
@@ -17116,7 +17193,7 @@ function mountGlbStage(n, host, source, which, opts){
 // Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
 function meshLinkProblem(n, links, byId){
   if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="facerig" || src?.type==="lipsync3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
   return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
@@ -17628,6 +17705,8 @@ function linkFieldHTML(n, kind){
 }
 function linkPreview(n, kind){
   const link = n.fields.url, shown = OPENED_LINKS.get(link);
+  if(kind==="audio" && link==="https://nanoodle.com/examples/face/pip.wav")
+    return '<audio controls preload="none" src="/examples/face/pip.wav"></audio>';
   if(!shown){
     let host = link; try{ host = new URL(link).hostname; }catch(e){}
     return `<button type="button" class="ubtn" data-showlink>${esc(t("Show the file from {host}").replace("{host}", ()=> host))}</button>`;
@@ -18195,10 +18274,10 @@ function showResult(n){
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="craft"){
     // A drawing or a 3D model that a chat model wrote as code: it plays its clips here.
-    const is3d = n.type==="build3d" || n.type==="animated", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
+    const is3d = ["build3d","animated","facerig","lipsync3d"].includes(n.type), sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
     const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
-    const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
+    const finished = !!n.out?.controls || /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
     r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
       ${sample ? `<div class="fhint">${esc(t(n.type==="animated" ? "Sample · Run to animate your model" : "sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
       <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
@@ -18207,10 +18286,16 @@ function showResult(n){
     const sheet = r.querySelector("[data-sheet]"), layout = r.querySelector("[data-layout]"), stage = r.querySelector(".craftstage");
     if(sheet) sheet.onclick = ()=> downloadUrl(n.out.sheet, `noodle-${n.id}-sheet.${is3d ? "jpg" : "png"}`);
     if(layout) layout.onclick = ()=> downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(n.out.layout), `noodle-${n.id}-layout.json`);
+    for(const [key,label] of [["controls","Save controls"],["cues","Save cues"]]) if(n.out?.[key]){
+      const button = document.createElement("button");
+      button.textContent = "⬇ "+t(label);
+      button.onclick = ()=>downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(n.out[key]), `noodle-${n.id}-${key}.json`);
+      r.querySelector(".acts").append(button);
+    }
     const moves = is3d || n.out.layout && Object.values(JSON.parse(n.out.layout).clips).some(c=> c.frames>1);
     if(moves) Promise.all([loadNjsEngine(), sample ? fetch(sample).then(f=> f.ok ? f.arrayBuffer() : null) : main]).then(([E, model])=>{
       if(!E || !model || !stage.isConnected) return;
-      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
+      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words, audio:n.out?.audio }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
     }).catch(()=>{});
   } else if(preview==="game"){
     const sample = !n.out?.game && GAME_SAMPLE_RE.test(n.fields.sample||"") ? n.fields.sample : "";
@@ -19383,9 +19468,17 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
         ports = [...n.el.querySelectorAll(sel)];
       }
       ports = ports.filter(p=> !p.classList.contains("disabled"));
+      const start = originPort.dataset;
+      // Give a new Game the speaking character and its matching clock.
+      // A manual connection to an existing Game still changes just one wire.
+      if(dir==="out" && typeKey==="game" && (start.port==="model" || start.port==="audio") && byId(start.node)?.type==="lipsync3d"){
+        if(!connect(start.node, "model", n.id, "mesh")) return false;
+        const paired = connect(start.node, "audio", n.id, "audio");
+        if(paired) dismissConnectHint();
+        return paired;
+      }
       // Draw 2D's atlas and its timing belong together. Both wires share the
       // same Undo as the new card. Drag the still alone to move a cutout.
-      const start = originPort.dataset;
       if(dir==="out" && typeKey==="animate2d" && (start.port==="sheet" || start.port==="layout") && byId(start.node)?.type==="draw2d"){
         if(!connect(start.node, "sheet", n.id, "image")) return false;
         const paired = connect(start.node, "layout", n.id, "layout");
@@ -19471,7 +19564,8 @@ function branchReady(id){
   if(type==="text") return typed("text");
   if(type==="choice") return typed("options");
   if(type==="join") return wired("a") || wired("b");
-  if(type==="animated" && !wired("mesh")) return false;   // not in the branch training set
+  if(type==="lipsync3d" && !wired("audio")) return false;
+  if(["animated","facerig","lipsync3d"].includes(type) && !wired("mesh")) return false;   // not in the branch training set
   if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
   return BRANCH_NEEDS.split(" ").every(need=> !need.startsWith(type+".") || wired(need.slice(type.length+1)));
 }
@@ -21198,7 +21292,7 @@ function stepsToBuy(seen = new Map()){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, animated:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -21636,7 +21730,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|animated|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(llm|game|draw2d|build3d|animated|facerig|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -23106,6 +23200,11 @@ function mediaRefusedError(url, status){
 }
 async function urlToDataUrl(url){
   if(/^data:/.test(url)) return url;
+  // Keep public URLs in saved graphs for the CLI and MCP. Read the two
+  // bundled lesson files from this deployment, including on a preview
+  // or when reopening a saved tab. Leave user-supplied links alone.
+  if(url==="https://nanoodle.com/examples/face/pip-rig.glb" ||
+     url==="https://nanoodle.com/examples/face/pip.wav") url = new URL(url).pathname;
   let blob;
   let status = 0;
   try{ const r = await fetch(url, {signal:runSignal()}); blob = await r.blob(); if(!r.ok) status = r.status; }
@@ -26020,7 +26119,7 @@ function stripInjectedMedia(n){
   // may stay; an https sample would fetch on open and beacon the viewer.
   if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
   if(n.type==="draw2d") delete n.fields.sample;
-  if((n.type==="model3d" || n.type==="build3d" || n.type==="animated") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if((n.type==="model3d" || n.type==="build3d" || n.type==="animated" || n.type==="facerig" || n.type==="lipsync3d") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
@@ -30173,6 +30272,8 @@ const EXAMPLE_STEP_TIPS = {
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
   "draw2d": "Play every clip. Watch the feet, and the moment where a clip starts again.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
+  "facerig": "Check the closed mouth, blinks and rig poses before wiring a voice.",
+  "lipsync3d": "Listen with the animation. Check mouth closure on M, B and P.",
   "animated": "Watch the joints and feet. Check the loop seam or the final pose.",
   "game": "Choose Play and try to win. Open the map and the characters to see everything the model drew.",
   "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
@@ -31232,7 +31333,7 @@ editorPreload.then(refreshUpdatesBadge);
 /* Editor-only teaching cards (not awesome-noodles, not MCP tools).
    Keep in sync with scripts/sync-examples.mjs LOCAL_ONLY_EXAMPLE_SLUGS.
    These have no gallery entry. Only link to a result if the lesson has its own demo. */
-const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip"]);
+const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip", "moon-scout"]);
 const EXAMPLES = [
  { em:"🖼️", slug:"restore-the-photo", title:"Restore a damaged photo", desc:"Repair a scan, then compare the repaired face with the original.", worked:{"observation":"An early repair added a necklace to a portrait. The first review missed it. A later version kept the neck bare while filling in the torn corner.","try":"Place the original beside the repair. Cover the damaged areas on both. Check the ears, collar and hairline for details that appeared where the original was already intact."},
    thumb:"examples/gallery/restore-the-photo/preview.webp", first:"photo", edit:"Choose a scan with one face, visible scratches and no private information.", check:"Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.", photos:{"photo":"examples/gallery/restore-the-photo/damaged.jpg"},
@@ -31259,6 +31360,17 @@ const EXAMPLES = [
       {"id":"render","type":"sprite-stack-render","x":860,"y":80,"w":340,"fields":{"yaw":70,"pitch":28,"scale":2,"turntable":false,"spacing":1}} ],links:[
       {"id":"l1","from":{"node":"fox","port":"model"},"to":{"node":"slice","port":"model"}},
       {"id":"l2","from":{"node":"slice","port":"sheet"},"to":{"node":"render","port":"sheet"}} ] } },
+ { em:"🪐", slug:"moon-scout", title:"Give a 3D pilot a voice", desc:"Animate Pip’s face to a radio call in your browser. The face rig and recording are included.", demo:"examples/motion/moon-scout/",
+   thumb:"examples/motion/moon-scout/preview.webp", first:"mood", edit:"In Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.", check:"Watch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"start","type":"comment","name":"Start here","x":34,"y":40,"w":388,"fields":{"color":"yellow","text":"Give a 3D pilot a voice\n\nAnimate Pip’s face to a radio call in your browser. The face rig and recording are included.\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."}},
+      {"id":"mood","type":"choice","name":"Mood","x":34,"y":489,"w":361,"fields":{"options":"neutral\nworried\nhappy\nsurprised\nfocused","selected":"neutral"}},
+      {"id":"rig","type":"mupload","name":"Pip’s face rig","x":475,"y":40,"w":369,"fields":{"url":"https://nanoodle.com/examples/face/pip-rig.glb"}},
+      {"id":"voice","type":"aupload","name":"Radio call","x":475,"y":612,"w":369,"fields":{"url":"https://nanoodle.com/examples/face/pip.wav"}},
+      {"id":"sync","type":"lipsync3d","name":"Lip Sync 3D","x":927,"y":55,"w":420,"fields":{"take":1,"strength":1,"expression":"neutral","blink":true,"dialogue":"Hey, pilot! I'm Pip. My map blew away! Can you find the blue moon before we run out of fuel?"}} ],links:[
+      {"id":"mesh","from":{"node":"rig","port":"model"},"to":{"node":"sync","port":"mesh"}},
+      {"id":"audio","from":{"node":"voice","port":"audio"},"to":{"node":"sync","port":"audio"}},
+      {"id":"expression","from":{"node":"mood","port":"text"},"to":{"node":"sync","port":"expression"}} ] } },
  { em:"🍞", slug:"toast-flip", title:"Flip a slice of toast", desc:"Launch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.", demo:"examples/motion/toast-flip/",
    thumb:"examples/motion/toast-flip/preview.webp", first:"pace", edit:"Pick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.", check:"Watch the catch in both versions. If the crust clips the slot, ask for a higher jump and a later spin.", photos:{},
    graph:{"v":1,nodes:[
@@ -31922,6 +32034,7 @@ const EXAMPLE_LINKS = {
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "09076501985e6615f3f1f0db18874abc45a5893cc723298c421e5d8efafcea1e":{"slug":"restore-the-photo"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
+  "b3b632a6d5b9fedd0aba326bd21b60efb5214613484b3b42880799f1f631944f":{"slug":"moon-scout"},
   "a4b0ef70fee24b23877554fd4f111184669e34301949d612ba3eb9cfd8cbc849":{"slug":"toast-flip"},
   "b98244f06c8df3dfd86ea92274093d9c7ffd81b6eab23e95770d6aabc48da451":{"slug":"photo-to-editable-layers"},
   "f0fb0e9f14d82b3822de5be0b33b751f249e35d909d26181fb5913a9f8d4c54d":{"slug":"mesh-diet"},
@@ -32218,7 +32331,7 @@ function openExamples(){
     const result=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)?(ex.demo||"")
       :ex.slug==="character-sprites"?"examples/iron-verdict/":"examples/gallery/#"+encodeURIComponent(ex.slug);
     const thumb=ex.slug==="character-sprites"?"examples/iron-verdict/screenshot.png":ex.thumb;
-    const resultLabel=ex.slug==="character-sprites"?"Play the game":"See result";
+    const resultLabel=(ex.slug==="character-sprites" || ex.slug==="moon-scout")?"Play the game":"See result";
     const preview=ex.slug==="custom-endpoint"
       ? '<span class="ex-em" aria-hidden="true">↪</span>'
       : `<img class="ex-im" src="${thumb}" alt="" loading="lazy"/>`;
@@ -33741,6 +33854,15 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"the figure, object, icon or scene: look, colors, view, and its clips by name (idle, run, jump …). With a drawing wired in, what to change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
     }, note:"A chat model draws as code: a clean picture with a see-through background, and a sprite sheet when it has clips. Good for game figures, icons and animated logos; use image for photos and paintings. Optional: image, image2, … show what it should look like; drawing takes the image of an earlier draw2d step to change. Outputs: image, sheet (all clips), layout (json text), report" },
+    facerig:{ main:"prompt", fields:{
+      model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.facerig[0]+")",
+      prompt:"optional placement notes about the head and its parts", reasoningEffort:"default|low|medium|high"
+    }, note:"Connect a GLB face to mesh. Prefer Build 3D with named Head, Mouth, UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Patchling edits the fit. Connect model to lipsync3d.mesh." },
+    lipsync3d:{ fields:{
+      take:"1 to 8", strength:"0.25 to 1.5", expression:"neutral|happy|worried|surprised|focused", blink:"boolean",
+      dialogue:"optional exact spoken words in English, including punctuation and numbers spelled out",
+      cues:"optional JSON with ordered mouthCues using start, end (seconds) and value. Takes priority over dialogue"
+    }, note:"Connect facerig.model to mesh and a recorded voice or tts.audio to audio. Local. Connect its model to game.mesh and audio to game.audio. Game uses model.face and speech in seconds." },
     animated:{ main:"prompt", fields:{
       model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.animated[0]+")",
       prompt:"describe the motion, poses and timing", clip:"new clip name (default Motion)", duration:"0.25–30 seconds (default 2)", loop:"true to return to the start (default), false to play once and hold",

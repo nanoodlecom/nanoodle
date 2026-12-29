@@ -1,0 +1,181 @@
+{
+  "architecture": "mean logits of temporal CNNs, 24 log-mel bands at 100 Hz, int8 per output",
+  "models": [
+    {
+      "config": {
+        "width": 96,
+        "long": true
+      },
+      "epoch": 34,
+      "dev": {
+        "libri": {
+          "frames": 1799526,
+          "accuracy": 0.84001,
+          "speechAccuracy": 0.81815,
+          "macroF1": 0.82142,
+          "f1": {
+            "rest": 0.95334,
+            "mbp": 0.8233,
+            "fv": 0.82726,
+            "ss": 0.9088,
+            "sh": 0.85246,
+            "l": 0.77838,
+            "dd": 0.84976,
+            "aa": 0.78103,
+            "ee": 0.73596,
+            "ih": 0.7884,
+            "oh": 0.75148,
+            "ou": 0.77787,
+            "rr": 0.85042
+          },
+          "majority": 0.19111
+        },
+        "arctic": {
+          "frames": 191357,
+          "accuracy": 0.85942,
+          "speechAccuracy": 0.84944,
+          "macroF1": 0.84919,
+          "f1": {
+            "rest": 0.94271,
+            "mbp": 0.87167,
+            "fv": 0.87335,
+            "ss": 0.92727,
+            "sh": 0.88571,
+            "l": 0.82,
+            "dd": 0.88406,
+            "aa": 0.80954,
+            "ee": 0.71908,
+            "ih": 0.80963,
+            "oh": 0.81045,
+            "ou": 0.82391,
+            "rr": 0.86203
+          },
+          "majority": 0.1802
+        },
+        "ksp": {
+          "frames": 36046,
+          "accuracy": 0.66812,
+          "speechAccuracy": 0.66535,
+          "macroF1": 0.62838,
+          "f1": {
+            "rest": 0.7912,
+            "mbp": 0.78114,
+            "fv": 0.70192,
+            "ss": 0.89043,
+            "sh": 0.78443,
+            "l": 0.33495,
+            "dd": 0.71312,
+            "aa": 0.6284,
+            "ee": 0.48659,
+            "ih": 0.72063,
+            "oh": 0.53515,
+            "ou": 0.54255,
+            "rr": 0.2584
+          },
+          "majority": 0.18069
+        }
+      },
+      "trainFrames": 35175102,
+      "utterances": 31122,
+      "cmuFraction": 0.3,
+      "seed": 61,
+      "datasets": [
+        "LibriSpeech train-clean-100",
+        "CMU ARCTIC 0.95"
+      ],
+      "epochs": 36
+    }
+  ],
+  "evaluation": "frame argmax on padded batches before temporal smoothing",
+  "sha256": "f68d076bd98c7a4d514c1086e9cd66700120106cea29b2101c09c14f9b5b2a3e",
+  "int8Dev": {
+    "frames": 191357,
+    "accuracy": 0.85907,
+    "speechAccuracy": 0.84914,
+    "macroF1": 0.84878,
+    "f1": {
+      "rest": 0.94248,
+      "mbp": 0.87112,
+      "fv": 0.87336,
+      "ss": 0.92696,
+      "sh": 0.88446,
+      "l": 0.8197,
+      "dd": 0.8839,
+      "aa": 0.80915,
+      "ee": 0.71798,
+      "ih": 0.80905,
+      "oh": 0.81086,
+      "ou": 0.82361,
+      "rr": 0.86146
+    },
+    "majority": 0.1802
+  },
+  "test": {
+    "slt+bdl+clb+rms+awb": {
+      "frames": 205128,
+      "accuracy": 0.86044,
+      "speechAccuracy": 0.8507,
+      "macroF1": 0.84999,
+      "f1": {
+        "rest": 0.94603,
+        "mbp": 0.87604,
+        "fv": 0.88343,
+        "ss": 0.92695,
+        "sh": 0.88808,
+        "l": 0.83177,
+        "dd": 0.88815,
+        "aa": 0.81693,
+        "ee": 0.69808,
+        "ih": 0.80551,
+        "oh": 0.80188,
+        "ou": 0.82217,
+        "rr": 0.86489
+      },
+      "majority": 0.19213
+    },
+    "jmk": {
+      "frames": 34834,
+      "accuracy": 0.77284,
+      "speechAccuracy": 0.76376,
+      "macroF1": 0.77157,
+      "f1": {
+        "rest": 0.78401,
+        "mbp": 0.83158,
+        "fv": 0.84359,
+        "ss": 0.87447,
+        "sh": 0.83781,
+        "l": 0.71753,
+        "dd": 0.81871,
+        "aa": 0.67975,
+        "ee": 0.59769,
+        "ih": 0.73835,
+        "oh": 0.68941,
+        "ou": 0.78493,
+        "rr": 0.83258
+      },
+      "majority": 0.21496
+    },
+    "ksp": {
+      "frames": 38534,
+      "accuracy": 0.66445,
+      "speechAccuracy": 0.66439,
+      "macroF1": 0.63206,
+      "f1": {
+        "rest": 0.77651,
+        "mbp": 0.77309,
+        "fv": 0.72155,
+        "ss": 0.87122,
+        "sh": 0.73135,
+        "l": 0.36403,
+        "dd": 0.72949,
+        "aa": 0.65204,
+        "ee": 0.44104,
+        "ih": 0.70903,
+        "oh": 0.57135,
+        "ou": 0.57658,
+        "rr": 0.29953
+      },
+      "majority": 0.19596
+    }
+  }
+}

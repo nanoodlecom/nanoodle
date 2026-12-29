@@ -10,6 +10,7 @@ const WIRE_INPUT_FIELDS = {
   animate2d:"plan layout clip effect",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   animated:"model prompt clip duration loop rounds reasoningEffort",
+  facerig:"model prompt reasoningEffort", lipsync3d:"take strength expression blink dialogue cues",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
