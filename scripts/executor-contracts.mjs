@@ -25,6 +25,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --companions DIR  use nanoodle-{js,py,rs} in DIR instead of siblings or environment
   --latest          fetch the three upstream HEADs in temporary directories
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
+  --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -63,7 +64,8 @@ function progress(label, total) {
 }
 function print() {
   for (const [name, r] of Object.entries(state.revisions)) {
-    console.log([name, r.version, r.commit?.slice(0, 12) || "local", r.dirty ? "(modified)" : ""].filter(Boolean).join("  "));
+    const installed = r.installed && "installed " + r.installed.command + " " + r.installed.version;
+    console.log([name, r.version, r.commit?.slice(0, 12) || "local", r.dirty ? "(modified)" : "", installed].filter(Boolean).join("  "));
   }
   const c = state.counts;
   if (c.types) console.log(c.types + " node types, " + c.settings + " settings, " + c.dynamicSettings + " conditional examples, " + c.variants +
@@ -114,11 +116,14 @@ async function verify(options, temp) {
   const root = await siteCheckout(options, temp, log);
   state.revisions.site = revision(root);
   const { dirs, cmds, versions } = await prepare(options, temp, log);
+  if (options.installed) log("Checking the three installed executors on PATH against the selected revisions");
   const cli = {};
   for (const cmd of cmds) {
     const version = versions[cmd.name];
     state.revisions[cmd.name] = { ...revision(dirs[cmd.name]), version };
-    cli[cmd.name] = await commandLine(cmd, version, temp, compare(cmd.name));
+    const { surface, reported } = await commandLine(cmd, version, temp, compare(cmd.name));
+    cli[cmd.name] = surface;
+    if (options.installed) state.revisions[cmd.name].installed = { command: cmd.argv[0], version: reported };
   }
   compare("cli")("py.flags", cli.js.flags, cli.py.flags);
   compare("cli")("rs.flags", cli.js.flags.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs.flags);
@@ -249,7 +254,7 @@ async function verify(options, temp) {
 
 const options = { jobs: { type: "string", default: "3" } };
 for (const key of ["site", "site-ref", "companions", "report"]) options[key] = { type: "string" };
-for (const key of ["latest", "pinned", "basic", "full", "refresh", "help", "json"]) options[key] = { type: "boolean" };
+for (const key of ["latest", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) options[key] = { type: "boolean" };
 let args, temp, report;
 try {
   args = parseArgs({ options }).values;

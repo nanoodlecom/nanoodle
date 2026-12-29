@@ -36,6 +36,7 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--companions DIR` | The three directories `nanoodle-js`, `nanoodle-py` and `nanoodle-rs` inside DIR. |
 | `--pinned` | Fresh copies of the three commits in [ci-companions.json](../ci-companions.json). Reproduces PR inputs. |
 | `--latest` | Fresh copies of the three upstream heads at fetch time. Leaves the sibling repositories alone. |
+| `--installed` | Run the three CLI packages found on PATH against the selected sources. Skips the Rust build. |
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
@@ -60,6 +61,23 @@ the binary is outside the usual `target/debug` or `target/release` directory.
 Explicit source selections override these variables. The two fetch modes do
 the npm install and Rust build in temporary directories. They still use the
 Python interpreter, codecs and browser on your machine.
+
+### Check an installed release
+
+Put `nanoodle`, `nanoodle-py` and `nanoodle-rs` on PATH, including the
+Python package's dependencies in its virtual environment. For example, to
+test local packages against the exact revisions selected for review, run
+
+```sh
+node scripts/executor-contracts.mjs --pinned --installed
+```
+
+The source selection supplies the spec, fixtures and browser engine checks.
+Every CLI inspection and execution uses the installed commands. A missing
+command is a setup error. A version that differs from its source fails the
+check even if the behavioral tests pass. Each `revisions` entry in the JSON
+includes the installed command and its reported version. Combine this with
+`--latest` for upstream development or use sibling checkouts offline.
 
 ## What the check verifies
 

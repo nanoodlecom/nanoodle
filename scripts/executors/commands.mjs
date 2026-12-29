@@ -29,7 +29,7 @@ export function revision(cwd) {
 export function manifestIndex(text) {
   const files = {};
   for (const line of text.trimEnd().split("\n")) {
-    const entry = /^([0-9a-f]{64})  (.+)$/.exec(line);
+    const entry = /^([0-9a-f]{64}) {2}(.+)$/.exec(line);
     if (!entry || Object.hasOwn(files, entry[2])) throw new Error("Malformed conformance manifest entry");
     files[entry[2]] = entry[1];
   }
@@ -71,7 +71,7 @@ export async function prepare(options, temp, log) {
   const local = !remote && !options.companions;
   const js = resolve(local && process.env.NANOODLE_JS || join(parent, "nanoodle-js"));
   const py = resolve(local && process.env.NANOODLE_PY || join(parent, "nanoodle-py"));
-  let binary = local && process.env.NANOODLE_RS && resolve(process.env.NANOODLE_RS);
+  let binary = local && !options.installed && process.env.NANOODLE_RS && resolve(process.env.NANOODLE_RS);
   const rs = local && process.env.NANOODLE_RS_ROOT ? resolve(process.env.NANOODLE_RS_ROOT) :
     binary ? resolve(dirname(binary), "../..") : join(parent, "nanoodle-rs");
   const dirs = { js, py, rs };
@@ -83,7 +83,7 @@ export async function prepare(options, temp, log) {
     log("Installing the locked JavaScript dependencies");
     await execute(["npm", "ci", "--no-audit", "--no-fund"], js, process.env, 900_000);
   }
-  if (!binary) {
+  if (!options.installed && !binary) {
     const args = ["cargo", "build", "--locked", "--bin", "nanoodle-rs", "--target-dir", join(rs, "target")];
     if (!remote) args.push("--offline");
     if (options.full) args.push("--release");
@@ -91,13 +91,23 @@ export async function prepare(options, temp, log) {
     await execute(args, rs, process.env, 1800_000);
     binary = join(rs, "target", options.full ? "release" : "debug", "nanoodle-rs");
   }
-  const command = (name, argv, env = {}, lacks = []) =>
-    ({ name, text: argv.join(" "), argv, env, lacks: new Set(lacks) });
-  return { versions, dirs, cmds: [
+  return { versions, dirs, cmds: commands(dirs, binary, options.installed) };
+}
+
+// PATH selects the packages under test. Never add a checkout to PYTHONPATH
+// or fall back to an SDK binary in this mode.
+export function commands({ js, py }, binary, installed) {
+  const command = (name, argv, env = {}) => ({
+    name, text: argv.join(" "), argv, env, lacks: new Set(name === "rs" ? ["x402", "estimate"] : []),
+  });
+  if (installed) return [
+    command("js", ["nanoodle"]), command("py", ["nanoodle-py"]), command("rs", ["nanoodle-rs"]),
+  ];
+  return [
     command("js", [process.execPath, "--", join(js, "bin/nanoodle.mjs")]),
     command("py", ["python3", "-m", "nanoodle"], { PYTHONPATH: join(py, "src"), PYTHONDONTWRITEBYTECODE: "1" }),
-    command("rs", [binary], {}, ["x402", "estimate"]),
-  ] };
+    command("rs", [binary]),
+  ];
 }
 
 // No token, account, ambient .env file, proxy or user configuration goes to a probe.
@@ -111,14 +121,14 @@ export async function invoke(cmd, temp, ...args) {
 // braces. Capture the public argument declarations, not prose or examples.
 export function parseHelp(help) {
   const section = help.match(/^commands:\n((?: +[^\n]+\n?)+)/m)?.[1] || "";
-  const verbs = Array.from(section.matchAll(/^  ([a-z][\w-]*)\b/gm), match => match[1]);
-  const choices = help.match(/^  \{([a-z][\w,-]*)\}/m)?.[1];
+  const verbs = Array.from(section.matchAll(/^ {2}([a-z][\w-]*)\b/gm), match => match[1]);
+  const choices = help.match(/^ {2}\{([a-z][\w,-]*)\}/m)?.[1];
   const commands = [...new Set(choices ? choices.split(",") : verbs)].sort();
   const flags = [...new Set(help.match(/--[a-z][a-z0-9-]*/g))].filter(s => s !== "--flag").sort();
   const parameters = {};
   for (const row of help.split("\n")) {
-    if (!/^  --[a-z]/.test(row)) continue;
-    const declaration = row.slice(2).split(/  +/, 1)[0];
+    if (!/^ {2}--[a-z]/.test(row)) continue;
+    const declaration = row.slice(2).split(/ {2,}/, 1)[0];
     // argparse 3.13+ prints the shared argument only after the last alias.
     const aliases = declaration.split(", ").map(part => part.split(" "));
     const shared = aliases.at(-1)[1] ?? null;
@@ -131,7 +141,8 @@ export function parseHelp(help) {
 
 export async function commandLine(cmd, version, temp, check) {
   const text = (await invoke(cmd, temp, "--version")).trim();
-  check("version", version, text.split(/\s+/).at(-1));
+  const reported = text.split(/\s+/).at(-1);
+  check("version", version, reported);
   let help = await invoke(cmd, temp, "--help");
   if (cmd.name === "py") for (const action of ["run", "inspect"]) help += await invoke(cmd, temp, action, "--help");
   const surface = parseHelp(help);
@@ -141,7 +152,7 @@ export async function commandLine(cmd, version, temp, check) {
     const argument = surface.parameters[flag];
     check("parameters." + flag, true, flag === "--json" ? argument === null : typeof argument === "string");
   }
-  return surface;
+  return { surface, reported };
 }
 
 export async function synchronized(dirs, check, site = ROOT) {
