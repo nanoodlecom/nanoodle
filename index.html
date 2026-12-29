@@ -12645,7 +12645,7 @@ const NODE_TYPES = {
     inputs:[{name:"mesh",type:"model3d",label:"Face rig"},{name:"audio",type:"audio",label:"Voice"}],
     outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"controls",type:"text"},{name:"report",type:"text"},{name:"audio",type:"audio"},{name:"cues",type:"text"}], preview:"craft",
     body:n=>`
-      <div class="fhint">Use a model from Face Rig and up to 60 seconds of speech. Timing runs locally and works best with clear English.</div>
+      <div class="fhint">Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.</div>
       <div class="two">
         <div><label>Gesture take</label><input data-f="take" type="number" min="1" max="8" step="1" value="${esc(n.fields.take??1)}"/></div>
         <div><label>Speech strength</label><input data-f="strength" type="number" min="0.25" max="1.5" step="0.05" value="${esc(n.fields.strength??1)}"/></div>
@@ -17704,6 +17704,8 @@ function linkFieldHTML(n, kind){
 }
 function linkPreview(n, kind){
   const link = n.fields.url, shown = OPENED_LINKS.get(link);
+  if(kind==="audio" && link==="https://nanoodle.com/examples/face/pip.wav")
+    return '<audio controls preload="none" src="/examples/face/pip.wav"></audio>';
   if(!shown){
     let host = link; try{ host = new URL(link).hostname; }catch(e){}
     return `<button type="button" class="ubtn" data-showlink>${esc(t("Show the file from {host}").replace("{host}", ()=> host))}</button>`;
@@ -23197,6 +23199,11 @@ function mediaRefusedError(url, status){
 }
 async function urlToDataUrl(url){
   if(/^data:/.test(url)) return url;
+  // Keep public URLs in saved graphs for the CLI and MCP. Read the two
+  // bundled lesson files from this deployment, including on a preview
+  // or when reopening a saved tab. Leave user-supplied links alone.
+  if(url==="https://nanoodle.com/examples/face/pip-rig.glb" ||
+     url==="https://nanoodle.com/examples/face/pip.wav") url = new URL(url).pathname;
   let blob;
   let status = 0;
   try{ const r = await fetch(url, {signal:runSignal()}); blob = await r.blob(); if(!r.ok) status = r.status; }

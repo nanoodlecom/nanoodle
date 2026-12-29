@@ -11,7 +11,9 @@ function graph(name, source, game, dialogue = "", speech = false) {
   const add = (id, type, name, x, y, fields = {}) => nodes.push({ id, type, name, x, y, fields });
   const wire = (a, output, b, port) =>
     links.push({ id: "w" + (links.length + 1), from: { node: a, port: output }, to: { node: b, port } });
-  const model = "google/gemini-4-helium";
+  // Keep the vision and output budget for building a game within the
+  // standard hosted workflow quote. Recheck price_noodle as prices change.
+  const model = "qwen/qwen3-vl-235b-a22b-instruct";
   if (source !== "fitted") {
     if (source === "draw")
       add("draw", "build3d", "Draw Pip", 40, 60, {

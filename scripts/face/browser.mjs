@@ -23,6 +23,8 @@ const mime = {
   ".json": "application/json",
   ".woff2": "font/woff2",
   ".png": "image/png",
+  ".glb": "model/gltf-binary",
+  ".wav": "audio/wav",
   ".jpg": "image/jpeg",
 };
 const headers = read("_headers").split("\n");
@@ -166,6 +168,44 @@ async function play(stage) {
   const seen = await stage.locator("canvas").evaluate((el) => el.toDataURL().length);
   assert.ok(seen > 4500, "Visible face expected");
   console.log("Speech, play, pause and seek passed", options.length, "clips/poses");
+}
+
+// A preview deployment must work before production has these files.
+// Exercise the visible Run button, including after the transcript is edited.
+async function lesson() {
+  const ctx = await setup(false);
+  const p = await ctx.newPage();
+  const files = new Set();
+  p.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/examples/face/")) files.add(url.href);
+  });
+  try {
+    await p.goto(origin + "/#example=moon-scout", { waitUntil: "domcontentloaded" });
+    const card = p.locator('.node[data-id="sync"]');
+    await card.waitFor();
+    if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
+    const voice = p.locator('.node[data-id="voice"] audio');
+    assert.equal(await voice.getAttribute("src"), "/examples/face/pip.wav");
+    await card.locator('textarea[data-f="dialogue"]').fill("ARRRRR");
+    await p.locator("#run").click();
+    await p.waitForFunction(
+      () => ["done", "error"].includes(byId("sync").el.dataset.status),
+      null,
+      { timeout: 120000 },
+    );
+    const info = await p.evaluate(() => {
+      const n = byId("sync");
+      return [n.fields.dialogue, n.el.dataset.status, n.out?.report || n.el.querySelector(".err")?.innerText];
+    });
+    assert.equal(info[0], "ARRRRR");
+    assert.equal(info[1], "done", info[2]);
+    assert.deepEqual(files, new Set([origin + "/examples/face/pip-rig.glb", origin + "/examples/face/pip.wav"]));
+    await play(card.locator(".craftstage"));
+    console.log("Signed-out lesson read the bundled rig and recording from the current deployment.");
+  } finally {
+    await ctx.close();
+  }
 }
 
 async function editor() {
@@ -377,9 +417,9 @@ async function player() {
   }
 }
 try {
-  if (!process.argv.includes("--player") && !process.argv.includes("--complete")) await editor();
-  if (!process.argv.includes("--player") && !process.argv.includes("--editor")) await complete();
-  if (!process.argv.includes("--editor") && !process.argv.includes("--complete")) await player();
+  const checks = { lesson, editor, complete, player };
+  const selected = Object.keys(checks).filter((name) => process.argv.includes("--" + name));
+  for (const name of selected.length ? selected : Object.keys(checks)) await checks[name]();
   assert.deepEqual(problems, []);
   console.log("Browser checks passed");
 } finally {
