@@ -343,6 +343,18 @@ async function visits({ run, until, open, send, origin, web }) {
   ok(await run("document.getElementById('reuse').checked") && kinds(await run("runNow()")) === "", "a same-workflow rebuild keeps the reuse choice");
   ok(kinds(await run("document.getElementById('reuse').click(), runNow()")) === "chat,chat", "unchecking Reuse inputs starts both branches again");
 
+  // A fixed seed saves a request only while all the image inputs stay the same.
+  const fixed = [node("seed", "text", { text: "42" }), node("pic", "image", { model: "t/pic", prompt: "a cat" }), node("sees", "vision", { model: "t/chat", q: "what?" })];
+  const wires = [wire("seed", "text", "pic", "seed"), wire("pic", "image", "sees", "image")];
+  await load({ v: 1, nodes: fixed, links: wires });
+  ok(kinds(await run("runNow()")) === "picture,chat", "an image with a wired seed runs the first time");
+  count(await run("cards()"), 1, "a fixed seed from a text wire");
+  ok(kinds(await run("runNow()")) === "chat", "the fixed image is free to reuse");
+  await load({ v: 1, nodes: [...fixed, node("words", "llm", { model: "t/chat", prompt: "a pet" })], links: [...wires, wire("words", "text", "pic", "prompt")] });
+  await run("runNow()");
+  count(await run("cards()"), 3, "the same fixed seed with a fresh prompt");
+  ok(kinds(await run("runNow()")) === "chat,picture,chat", "a new prompt reruns the seeded image");
+
   // A browser that stores nothing: everything runs, nothing is kept.
   await run("IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }, 0"); await load({ ...GRAPH, nodes: GRAPH.nodes.map((n) => n.id === "say" ? node("say", "text", { text: "an owl" }) : n) });
   ok(kinds(await again()) === "chat,voice,heard,chat" && (await run("cards()")).done === "say," + PAID.join(), "a full disk doesn't stop a run");

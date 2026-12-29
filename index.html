@@ -21280,6 +21280,12 @@ function sameMaking(made, n, seen){
       return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(/^picture\d/.test(l.from.port) ? 0 : src.fields.sel || 0) && resultStands(src, seen);
     });
 }
+// A seed can be typed on the card or supplied by a wire. Use the same known
+// settings as the run preflight when deciding whether another call is likely.
+function plannedSeed(n){
+  const card = (SEED_FIELD[n.type] || VIDEO_OPT_NODES[n.type]) && plannedModel(n);
+  return !!card && isSeeded(card);
+}
 // Reuse is an editor choice, never part of a saved or shared workflow. Offer it as soon as
 // there is an intermediate result. A fixed seed already reuses an identical request.
 function refreshInputReuse(demo){
@@ -21287,7 +21293,7 @@ function refreshInputReuse(demo){
   if(!label) return;
   const available = !demo && graph.links.some(l=>{
     const src = byId(l.from.node);
-    return src && !isInputKind(src.type) && !isSeeded(src) && trackedResult(src);
+    return src && !isInputKind(src.type) && trackedResult(src) && !plannedSeed(src);
   });
   label.hidden = !available;
   if(!available && !runningNodes.size) graph.reuseInputs = null;
@@ -21299,7 +21305,7 @@ function receivesFreshResult(n){
   for(const id of ancestors([n.id])){
     if(id===n.id) continue;
     const src = byId(id);
-    if(src && (src.type==="endpoint" || isPaidNanoType(src.type) && !isSeeded(src))) return true;
+    if(src && (src.type==="endpoint" || isPaidNanoType(src.type) && !plannedSeed(src))) return true;
   }
   return false;
 }
@@ -21308,7 +21314,7 @@ function stepsToBuy(seen = new Map()){
   return graph.nodes.filter(n=>{
     if(!isPaidNanoType(n.type)) return false;
     if(reuse && graph.links.some(l=> l.from.node===n.id)) return !resultStands(n, seen);
-    if(!isSeeded(n) || !resultStands(n, seen)) return true;
+    if(!resultStands(n, seen) || !plannedSeed(n)) return true;
     return !reuse && receivesFreshResult(n);
   });
 }
@@ -21952,7 +21958,9 @@ async function runGroup(seedIds, ctx, fresh = false){
     // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
     // sent: a paid step before it has no result that still stands, so its text or picture will be another one.
     const problems = new Map(), sent = (n)=> [...ancestors([n.id])].some(id=> id!==n.id && ids.has(id) && isPaidNanoType(byId(id).type) && !resultStands(byId(id)));
-    const kept = (n)=> !n._retry && !!n.out && Object.keys(n.out).length>0 && (reuseInput(n.id) || isSeeded(n) && (!fresh || !receivesFreshResult(n))) && (resultStands(n) || !sent(n));
+    const kept = (n, card)=> !n._retry && !!n.out && Object.keys(n.out).length>0
+      && (reuseInput(n.id) || isSeeded(card) && (!fresh || !receivesFreshResult(n)))
+      && (resultStands(n) || !sent(n));
     for(const id of typeof leftOut==="function" ? sure : []){
       const n = byId(id), card = plannedModel(n), it = card && n.type==="lipsync" && catItem("video", card.fields.model);
       const gone = !ctx.demo && card && modelDrifted(card), loading = gone && keptWait(n);
@@ -21960,7 +21968,7 @@ async function runGroup(seedIds, ctx, fresh = false){
       if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
       const problem = missingInput(n, graph.links, byId) || (it && noPortrait(n, it.i2v, graph.links, byId) ? t(NO_PICTURE[2]) : "")
         || spokenLinkProblem(card || n, card && catItem(NODE_TYPES[n.type].modelKind, card.fields.model), graph.links, byId)
-        || (gone && !kept(n) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
+        || (gone && !kept(n, card) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
       if(problem) problems.set(id, problem);
     }
     const left = problems.size ? leftOut(ids, sure, seedSet, graph.links, problems, id=> isPaidNanoType(byId(id).type), byId) : new Map();
