@@ -688,21 +688,6 @@ NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/smoke-first-run.m
 Set `NANOODLE_CHROMIUM` to a browser executable if needed, and
 `NANOODLE_SMOKE_ARTIFACTS` to save screenshots when a journey fails.
 
-### Check executor compatibility
-
-Run `node scripts/executor-contracts.mjs` after changing a card, a saved
-graph, the player, a request, or a CLI. It reads this checkout alongside
-the JS, Python and Rust repositories. It uses a local browser and mock
-servers. No provider key or inference is needed. Pass `--latest` to fetch
-the current executor upstreams or `--full` to include every conformance case.
-Add `--site DIR` for a local worktree or `--site-ref BRANCH` to test a remote
-site branch without switching your checkout. Use `--site-ref HEAD --latest`
-to compare all four current upstreams.
-
-The [executor check](scripts/executors/README.md) explains setup, reviewing
-changed fields and updating the baseline. The replay job runs it on pull
-requests, pushes to `main` and `develop`, and manual checks.
-
 ### Reproduce a pull request or check current upstreams
 
 Pull requests use the full commit IDs in `scripts/ci-companions.json` for
@@ -749,6 +734,22 @@ reproduce the PR with the new pins, and regenerate the bundle and
 `llms-full.txt` as needed. Include the revisions and corresponding site
 changes together. Run `node scripts/check-ci-companions.mjs` for the
 offline drift test.
+
+### Check executor compatibility
+
+Run `node scripts/executor-contracts.mjs` after changing a card, a saved
+graph, the player, a request, or a CLI. It reads this checkout alongside
+the JS, Python and Rust repositories. It uses a local browser and mock
+servers. No provider key or inference is needed. Pass `--latest` to fetch
+the current executor upstreams or `--full` to include every conformance case.
+Add `--site DIR` for a local worktree or `--site-ref BRANCH` to test a remote
+site branch without switching your checkout. Use `--site-ref HEAD --latest`
+to compare all four current upstreams. Use `--pinned --installed` to check
+the CLI packages on PATH against the versions selected for review.
+
+The [executor check](scripts/executors/README.md) explains setup, reviewing
+changed fields and updating the baseline. The replay job runs it on pull
+requests, pushes to `main` and `develop`, and manual checks.
 
 ## Regenerating the engine bundle
 

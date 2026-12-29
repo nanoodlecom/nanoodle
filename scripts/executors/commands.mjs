@@ -12,6 +12,9 @@ export async function execute(argv, cwd, env = process.env, timeout = 120_000) {
   try {
     return await run(argv[0], argv.slice(1), { cwd, env, timeout, killSignal: "SIGKILL", maxBuffer: 24 * 1024 * 1024 });
   } catch (error) {
+    if (error.code === "ENOENT" && existsSync(cwd)) {
+      throw new Error("Could not start " + argv[0] + ". Check the executable and PATH.");
+    }
     const detail = (error.stderr || error.stdout || error.message).trim().slice(-2200);
     throw new Error(argv.slice(0, 3).join(" ") + (error.killed ? " timed out" : " failed") + "\n" + detail);
   }
