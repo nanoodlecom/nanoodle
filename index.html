@@ -30461,9 +30461,9 @@ function refreshExampleOutline(){
   const preview=copy.result && copy.clips && (hasPracticeFiles(copy) || empty.length===Object.keys(copy.clips).length);
   const diagram=copy.worked && (copy.slug==="dijkstra-check" ? "map" : copy.slug==="bst-check" ? "tree" : null);
   const lesson=$("eglesson");
-  lesson.hidden=!preview && !diagram;
-  if(preview || diagram){
-    const url=diagram ? "/guide/check-a-drawing#"+diagram : "/guide/local-edits#"+encodeURIComponent(copy.slug);
+  lesson.hidden=!preview && !diagram && !copy.demo;
+  if(!lesson.hidden){
+    const url=copy.demo ? "/"+copy.demo : diagram ? "/guide/check-a-drawing#"+diagram : "/guide/local-edits#"+encodeURIComponent(copy.slug);
     const label=(diagram ? t("Try the diagram") : t("See the sample result"))+" ↗";
     if(lesson.getAttribute("href")!==url) lesson.setAttribute("href",url);
     if(lesson.textContent!==label) lesson.textContent=label;
@@ -31230,8 +31230,8 @@ editorPreload.then(refreshUpdatesBadge);
    examples/gallery; character-sprites links to the finished Iron Verdict game. */
 /* Editor-only teaching cards (not awesome-noodles, not MCP tools).
    Keep in sync with scripts/sync-examples.mjs LOCAL_ONLY_EXAMPLE_SLUGS.
-   openExamples hides See result for these so visitors never land on a dead gallery hash. */
-const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d"]);
+   These have no gallery entry. Only link to a result if the lesson has its own demo. */
+const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip"]);
 const EXAMPLES = [
  { em:"🖼️", slug:"restore-the-photo", title:"Restore a damaged photo", desc:"Repair a scan, then compare the repaired face with the original.", worked:{"observation":"An early repair added a necklace to a portrait. The first review missed it. A later version kept the neck bare while filling in the torn corner.","try":"Place the original beside the repair. Cover the damaged areas on both. Check the ears, collar and hairline for details that appeared where the original was already intact."},
    thumb:"examples/gallery/restore-the-photo/preview.webp", first:"photo", edit:"Choose a scan with one face, visible scratches and no private information.", check:"Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.", photos:{"photo":"examples/gallery/restore-the-photo/damaged.jpg"},
@@ -31258,6 +31258,21 @@ const EXAMPLES = [
       {"id":"render","type":"sprite-stack-render","x":860,"y":80,"w":340,"fields":{"yaw":70,"pitch":28,"scale":2,"turntable":false,"spacing":1}} ],links:[
       {"id":"l1","from":{"node":"fox","port":"model"},"to":{"node":"slice","port":"model"}},
       {"id":"l2","from":{"node":"slice","port":"sheet"},"to":{"node":"render","port":"sheet"}} ] } },
+ { em:"🍞", slug:"toast-flip", title:"Flip a slice of toast", desc:"Launch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.", demo:"examples/motion/toast-flip/",
+   thumb:"examples/motion/toast-flip/preview.webp", first:"pace", edit:"Pick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.", check:"Watch the catch in both versions. If the crust clips the slot, ask for a higher jump and a later spin.", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"start","type":"comment","name":"Start here","x":36,"y":42,"w":341,"fields":{"color":"yellow","text":"Flip a slice of toast\n\nLaunch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.\n\nPick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.\n\nThe preview uses a scripted Patchling reply. A new run costs one chat request."}},
+      {"id":"pace","type":"choice","name":"Seconds per flip","x":36,"y":413,"w":341,"fields":{"options":"2.4\n1.2\n0.8","selected":"2.4"}},
+      {"id":"toaster","type":"mupload","name":"The toaster","x":36,"y":814,"w":341,"fields":{"url":"https://nanoodle.com/examples/motion/toast-flip/toaster.glb"}},
+      {"id":"flip","type":"animated","name":"Toast Flip","x":462,"y":55,"w":411,"fields":{"model":"google/gemini-4-helium","sample":"examples/motion/toast-flip/kickflip.glb","prompt":"Push the lever down and duck the toast into the slot. Launch Toast straight up by 1.8 units. Once the crust clears the slot, spin the slice 360° clockwise around its local Z axis, then catch it upright with a little bounce. Squash the toaster on impact, turn the timer and wink. Pop the gleams and crumbs out to both sides in midair. Keep the plate still.","clip":"Kickflip","duration":2.4,"loop":true,"rounds":0}},
+      {"id":"film","type":"render3d","name":"Diner cam","x":964,"y":312,"w":362,"fields":{"mode":"video","width":720,"height":720,"azimuth":18,"elevation":8,"distance":1.91,"background":"#2A2052","duration":2.4,"fps":30,"turntable":0}},
+      {"id":"poses","type":"slice-3d","name":"24 pixel poses","x":1428,"y":55,"w":362,"fields":{"preset":"character","frames":24,"slices":36,"resolution":128,"palette":0,"upAxis":"z","outline":false}},
+      {"id":"pixels","type":"sprite-stack-render","name":"Arcade cam","x":1892,"y":55,"w":344,"fields":{"yaw":0,"pitch":90,"scale":3,"spacing":1,"turntable":false}} ],links:[
+      {"id":"timing","from":{"node":"pace","port":"text"},"to":{"node":"flip","port":"duration"}},
+      {"id":"bread","from":{"node":"toaster","port":"model"},"to":{"node":"flip","port":"mesh"}},
+      {"id":"movie","from":{"node":"flip","port":"model"},"to":{"node":"film","port":"model"}},
+      {"id":"sample","from":{"node":"flip","port":"model"},"to":{"node":"poses","port":"model"}},
+      {"id":"pixel","from":{"node":"poses","port":"sheet"},"to":{"node":"pixels","port":"sheet"}} ] } },
  { em:"🥞", slug:"photo-to-editable-layers", title:"Separate a photo into layers", desc:"Turn one picture into PNG layers you can move independently.", also:["how"], worked:{"observation":"The saved edit put the bust on the third of four layers. In an earlier attempt it was on the fourth. Stacking them left small differences from the photo.","try":"Hide each layer in turn to find the object you want. Move it a few pixels to check what was drawn underneath, then put it back and compare the edges."},
    thumb:"examples/gallery/photo-to-editable-layers/preview.webp", first:"src", edit:"Choose a photo with separated objects. In Layer instruction, name the object you want to move.", check:"Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.", photos:{"src":"examples/gallery/photo-to-editable-layers/photo.webp"},
    graph:{"v":1,"lid":10,"nid":10,nodes:[
@@ -31906,6 +31921,7 @@ const EXAMPLE_LINKS = {
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "09076501985e6615f3f1f0db18874abc45a5893cc723298c421e5d8efafcea1e":{"slug":"restore-the-photo"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
+  "a4b0ef70fee24b23877554fd4f111184669e34301949d612ba3eb9cfd8cbc849":{"slug":"toast-flip"},
   "b98244f06c8df3dfd86ea92274093d9c7ffd81b6eab23e95770d6aabc48da451":{"slug":"photo-to-editable-layers"},
   "f0fb0e9f14d82b3822de5be0b33b751f249e35d909d26181fb5913a9f8d4c54d":{"slug":"mesh-diet"},
   "c93d7c2706b337e3354c8c89a273ea16c7caea16f1ffb5f10cd1381abfc9042d":{"slug":"photo-to-game-ready-mesh"},
@@ -32198,7 +32214,8 @@ function openExamples(){
   order.forEach((i)=>{
     const ex = EXAMPLES[i];
     const c=document.createElement("article"); c.className="ex-card";
-    const result=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)?"":ex.slug==="character-sprites"?"examples/iron-verdict/":"examples/gallery/#"+encodeURIComponent(ex.slug);
+    const result=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)?(ex.demo||"")
+      :ex.slug==="character-sprites"?"examples/iron-verdict/":"examples/gallery/#"+encodeURIComponent(ex.slug);
     const thumb=ex.slug==="character-sprites"?"examples/iron-verdict/screenshot.png":ex.thumb;
     const resultLabel=ex.slug==="character-sprites"?"Play the game":"See result";
     const preview=ex.slug==="custom-endpoint"
@@ -32210,7 +32227,7 @@ function openExamples(){
     const category=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug) ? "lesson" : ex.slug==="slice-3d" ? "local"
       : Object.keys(ex.photos).length ? "photo" : "text";
     const inputLabel={lesson:"Lesson",local:"Runs locally",photo:"Photo input",text:"Text input"}[category];
-    const guide=result?` · <a href="guide/examples/${ex.slug}" target="_blank" rel="noopener">${esc(t("Guide"))} ↗</a>`:"";
+    const guide=category!=="lesson"&&result?` · <a href="guide/examples/${ex.slug}" target="_blank" rel="noopener">${esc(t("Guide"))} ↗</a>`:"";
     c.innerHTML=`${previewWrap}<div class="ex-body"><h3 class="ex-tt">${esc(t(ex.title))}</h3>
       <p class="ex-ds">${esc(t(ex.desc))}</p><div class="ex-start">${esc(t(inputLabel))}${guide}</div>
       <div class="ex-actions"><button type="button" aria-label="${esc(t("Open workflow")+" · "+t(ex.title))}">${esc(t("Open workflow"))}</button>${see}${skill}</div></div>`;

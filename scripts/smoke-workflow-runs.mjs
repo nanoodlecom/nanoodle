@@ -10,6 +10,7 @@ import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { replayRunners, replayUploads } from './lib/replay-runners.mjs';
+import { toastFlip } from './fixtures/toast-flip.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
 
@@ -78,10 +79,17 @@ function decide(question) {
 function coder(graph) {
   const waiting = graph.nodes.filter(codeStep).map(n => n.type), page = read('../scripts/fixtures/small-game.html');
   return waiting.length ? messages => {
-    const text = JSON.stringify(messages), type = text.includes('window.sculpture') ? 'build3d' : text.includes('window.game') ? 'game' : null, at = waiting.indexOf(type);
+    const text = JSON.stringify(messages);
+    const type = text.includes('window.sculpture') ? 'build3d' : text.includes('window.game') ? 'game' :
+      text.includes('motion.json') ? 'animated' : null;
+    const at = waiting.indexOf(type);
     if (!type) return null;
     if (at < 0) return 'DONE';
     waiting.splice(at, 1);
+    if (type === 'animated') {
+      assert.match(text, /Toaster_eyes/, 'Animated needs the original toaster parts');
+      return toastFlip();
+    }
     return type === 'game' ? '```html\n' + page + '\n```' : '```js\n' + WALKER + '\n```';
   } : null;
 }
@@ -96,6 +104,9 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
+    if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/toaster.glb') {
+      return asset('motion/toast-flip/toaster.glb');
+    }
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/' + samples.model3d) {
       return asset(samples.model3d);
     }
@@ -205,8 +216,8 @@ function mediaInputs(workflow, uploads = {}) {
   const inputs = {};
   for (const { key, kind, nodeId, field } of workflow.inputs) {
     if (!Object.hasOwn(samples, kind)) continue;
-    const source = workflow.graph.nodes.find(n => n.id === nodeId).fields[field];
-    if (!source) inputs[key] = uploads[nodeId] ?? inline[kind];
+    const { fields } = workflow.graph.nodes.find(n => n.id === nodeId);
+    if (!fields[field] && !fields.url) inputs[key] = uploads[nodeId] ?? inline[kind];
   }
   return inputs;
 }
@@ -285,6 +296,12 @@ async function replay({ slug, graph }) {
     assert.equal(step.status, 'done', n.id);
     assert(Object.keys(step.out).length, n.id + ' produced no outputs');
     if (n.type === 'join') checkJoin(graph, result, n);
+  }
+  if (slug === 'toast-flip') {
+    assert.equal(calls.models.length, 1);
+    const model = Buffer.from(result.nodes.flip.out.model.split(',')[1], 'base64');
+    assert(model.equals(bytes('motion/toast-flip/kickflip.glb')), 'Saved flip differs from the scripted Patchling take');
+    for (const id of ['film', 'pixels']) assert(result.nodes[id].out.video.startsWith('data:video/mp4;'));
   }
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
