@@ -356,7 +356,7 @@ function key(code){
   if(code==="KeyM")return mute();
   if((scene==="won"||scene==="loot")&&code==="KeyB")return bonus();
   if(scene==="dash"&&code==="Space")return catchStar();
-  if(scene!=="play"&&scene!=="dash") {if(code==="Space")start();return;}
+  if(scene!=="play"&&scene!=="dash") {if(scene==="title"&&code==="Space")start();return;}
   if(code==="KeyR"&&scene==="play")return restartVoice();
   if(code==="Space")return scan();
   if(code==="ArrowLeft"||code==="KeyA")cursor&=2;
@@ -377,7 +377,13 @@ canvas.addEventListener("pointerdown",e=>{
     return;
   }
   if((scene==="won"||scene==="loot")&&Math.abs(x-666)<162&&Math.abs(y-(scene==="won"?397:430))<36)return bonus();
-  if(scene!=="play"){start();return;}
+  // A tap aimed at the last star may arrive just after the timer. Keep
+  // the score until the player chooses Play again or New mission.
+  if(scene!=="play"){
+    const replayY=scene==="loot"?497:scene==="won"?467:416;
+    if(scene==="title" || (Math.abs(x-666)<162 && Math.abs(y-replayY)<32))start();
+    return;
+  }
   if(x<404 && y>421)return restartVoice();
   if(x>=265 && x<406 && y<75)return mute();
   if(y>=430 && x>=633)return scan();

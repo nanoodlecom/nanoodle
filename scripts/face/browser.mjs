@@ -342,9 +342,14 @@ async function crew() {
       );
     assert.equal(controls.trim(), pilot.contract);
     await p.evaluate(() => fitView());
-    await p.screenshot({ path: input("captain-editor.png") });
+    await p.screenshot({ path: input("captain-editor.png"), timeout: 150000 });
+    console.log("Checked editor output. Starting the game in its sandbox.");
+    // The three model previews have already been checked. Release them so
+    // software WebGL only has to render the playable frame while we tap it.
+    await p.locator(".craftstage").evaluateAll((stages) => stages.forEach((el) => el.remove()));
     const game = p.locator('.node[data-id="game"] .gamestage');
     await game.locator("[data-play]").click();
+    assert.equal(await game.locator("iframe").getAttribute("sandbox"), "allow-scripts");
     const canvas = game.frameLocator("iframe").locator("#game");
     await canvas.click();
     // Fire both guesses in the same frame, before the miss reaction ends.
@@ -372,14 +377,18 @@ async function crew() {
         if (pulse > 0.47) throw Error("The game clock stalled");
         tap(...slots[window.game.state().target]);
       }
-      return [win, window.game.state()];
+      tap(...slots[0]);
+      const score = window.game.state();
+      tap(667, 430);
+      if (window.game.state().scene !== "dash") throw Error("Play again did not restart Star Dash");
+      return [win, score];
     });
     const [win, score] = result;
     assert.deepEqual([win.scene, win.tries], ["won", 1]);
     assert.deepEqual([score.scene, score.catches, score.best], ["loot", 8, 8]);
     console.log("Editor drew and rigged the pirate, played the shared line and caught all eight stars.");
   } catch (error) {
-    await p.screenshot({ path: input("captain-error.png") });
+    await p.screenshot({ path: input("captain-error.png"), timeout: 12000 }).catch(() => {});
     throw error;
   } finally {
     await ctx.close();
