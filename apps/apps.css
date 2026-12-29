@@ -67,6 +67,7 @@ input:focus-visible{outline:2px solid #9babff;outline-offset:0}
 #picture{object-fit:contain;top:50%;transform:translateY(-50%)}
 .size{position:absolute;bottom:16px;right:17px;gap:9px;padding:8px 12px;background:#0b0d1299;border:1px solid #ffffff26;color:#fff;border-radius:24px;font:400 .74rem var(--nano-font-mono)}
 .size svg{width:16px;height:16px}
+#zoom.compact .size{font-size:0;gap:0;padding:8px;bottom:8px;right:8px}
 #zoom:disabled .size{display:none}
 #message:not(:empty){position:absolute;left:16px;bottom:16px;max-width:calc(100% - 32px);border-radius:12px;background:#0b0d12e6;color:white;padding:8px 13px;font-size:.88rem}
 #browse{padding-top:42px}

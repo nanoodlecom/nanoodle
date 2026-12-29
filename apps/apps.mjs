@@ -128,7 +128,11 @@ function change(delay = 0) {
         if (Math.abs(pixels[i]-pixels[0]) + Math.abs(pixels[i+1]-pixels[1]) + Math.abs(pixels[i+2]-pixels[2]) > 80)
           radius = Math.max(radius, Math.abs(Math.floor(i / 384) - 47.5));
       }
-      $("picture").style.height = Math.min(165, 4800 / (radius + 11)) + "%";
+      const scale = Math.min(1.65, 48 / (radius + 11));
+      $("picture").style.height = scale * 100 + "%";
+      // On the shortest stage, a 22% margin leaves 46px for the size
+      // label. With taller lettering keep just the expand icon in the corner.
+      $("zoom").classList.toggle("compact", radius * scale / 48 > 0.56);
       $("picture").src = $("save").href = image.src;
       $("picture").hidden = false;
       $("picture").alt = fields.text;
