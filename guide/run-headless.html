@@ -160,6 +160,9 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
         activate a virtual environment with Python 3.11 or newer first.</p>
 <pre><code>python -m pip install "nanoodle[render3d]==0.16.0"</code></pre>
       </details>
+      <p>To check which options your runner supports, use <code>npx nanoodle --help</code>
+      or <code>python -m nanoodle run --help</code>. Look for <code>--save-step</code>
+      to keep an intermediate result and <code>--video-models</code> to load video settings.</p>
       <p>The <a href="#render-3d">fox</a> needs Chromium.
       The <a href="/guide/local-edits#inspect-four-frames">lighthouse</a> and <a href="/guide/local-edits#save-a-sound-bite">voice</a>
       exercises need <a href="#media-tools">FFmpeg and ffprobe</a> in a terminal.
