@@ -50,6 +50,7 @@ if (!existsSync(join(JS_ROOT, "src/estimate.mjs"))) {
 }
 
 const { estimateGraphCost } = await import(pathToFileURL(join(JS_ROOT, "src/estimate.mjs")).href);
+const { editorVM } = await import(pathToFileURL(join(ROOT, "scripts/lib/editor-vm.mjs")).href);
 
 const LORA = "https://huggingface.co/x/y/resolve/main/a.safetensors";
 const H3_PRICING = {
@@ -90,11 +91,17 @@ function loadClient(file, endMarker) {
   if (start < 0 || end < 0 || end < start) {
     throw new Error(`could not locate the pricing block in ${file}`);
   }
-  const sandbox = {};
+  const sandbox = {}, item = { id: "minimax-h3" };
+  if (file === "index.html") {
+    const catalog = { catItem: (kind, id) => kind === "video" && id === item.id ? item : null };
+    sandbox.modelTakesLora = editorVM(["loraFamily", "modelTakesLora"], catalog).modelTakesLora;
+  }
   vm.createContext(sandbox);
   vm.runInContext(html.slice(start, end), sandbox);
-  return (fields, refs, params) => sandbox.videoUnitUsd(H3_PRICING,
-    sandbox.videoPriceFields(params, fields), refs, false, "t2v", { params });
+  return (fields, refs, params) => {
+    item.lora = !!params.lora_url_1;
+    return sandbox.videoUnitUsd(H3_PRICING, sandbox.videoPriceFields(params, fields), refs, false, "t2v", { params });
+  };
 }
 
 const clients = [

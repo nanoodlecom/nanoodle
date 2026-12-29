@@ -129,6 +129,7 @@ const ctx = {
   catalogs: {
     video: [{
       id: "minimax-h3",
+      lora: true,
       pricing: H3_PRICING,
       params: {
         lora_url_1: {},
@@ -146,6 +147,8 @@ const helpers = [
   videoRuleConstants,
   'function t(s){ return s; }',
   extractFunction(IDX, "imageOutputIsGif"),
+  extractFunction(IDX, "loraFamily"),
+  extractFunction(IDX, "modelTakesLora"),
   extractFunction(IDX, "livePrice"),
 ].join("\n");
 
@@ -201,6 +204,12 @@ ctx.graph.links = [{ id: "l1", from: { node: "img", port: "out" }, to: { node: "
   if (got === "~$0.25/clip") ok("picker-row: livePrice without n ignores graph refs (stays base)");
   else fail(`picker-row: livePrice without n got ${JSON.stringify(got)}, want "~$0.25/clip"`);
 }
+
+// A saved LoRA can outlive support in the video catalog.
+ctx.catalogs.video[0].lora = false;
+delete ctx.catalogs.video[0].params.lora_url_1;
+if (chipFor(1) !== "~$0.65/clip") fail("a model without a slot still got the LoRA rate");
+if (node.fields.loras[0]?.url !== LORA) fail("pricing erased a saved LoRA");
 
 if (failed) {
   console.error(`\n${failed} failure(s)`);

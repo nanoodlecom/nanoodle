@@ -7052,8 +7052,8 @@ function applyVideoQuotePricing(id, pricing){
 // a stale node duration (the old 5/10 soft knob) must not move the estimate. Twin: play videoPriceFields.
 function videoPriceFields(params, fields){
   const pp = params || {};
-  // The runner omits saved LoRAs if this model no longer advertises a slot.
-  if(params && (fields?.loras || fields?.loraUrl) && !Object.keys(pp).some(k=> /^lora_url/i.test(k)))
+  // Use the same catalog and family decision as loraParams before pricing a saved row.
+  if(fields?.model && videoLoraOn(fields) && !modelTakesLora("video", fields.model))
     fields = { ...fields, loras:[] };
   if(!fields || fields.duration==null || fields.duration==="" || pp.duration || pp.seconds) return fields;
   return Object.assign({}, fields, { duration: "" });
