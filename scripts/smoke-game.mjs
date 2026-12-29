@@ -336,28 +336,29 @@ const tests = {
     if (!video) assert.match(problems, /cannot encode Render 3D MP4|cannot encode H\.264/);
     else {
       const [movement, drift] = await e.page.evaluate(async id => {
-        const v = document.createElement("video"), c = document.createElement("canvas");
+        // A paused WebKit video can paint the same green picture after every
+        // seek. Wire the rendered MP4 into Video → frames to read exact samples.
+        const port = byId(id).el.querySelector('.port[data-dir="out"][data-ptype="video"]');
+        quickSpawn("vframes", 1450, 60, "out", "video", port, { frames:"14", dir:"start", stride:"1" });
+        const frames = graph.nodes.find(n => n.type==="vframes");
+        await runGroup([frames.id]);
+        if (!frames.out?.frame14) throw Error(frames.el.innerText);
+        const c = document.createElement("canvas");
         c.width = c.height = 128;
         const ctx = c.getContext("2d", { willReadFrequently:true });
-        const read = event => new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(Error("Video never reached " + event)), 15000);
-          v.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once:true });
-          v.onerror = () => { clearTimeout(timer); reject(Error(v.error.message)); };
-        });
-        const loaded = read("loadeddata");
-        v.src = byId(id).out.video;
-        await loaded;
-        const frame = async t => {
-          const ready = read("seeked");
-          v.currentTime = t;
-          await ready;
-          ctx.drawImage(v, 0, 0);
+        const frame = async number => {
+          const image = new Image();
+          image.src = frames.out["frame" + number];
+          await image.decode();
+          ctx.drawImage(image, 0, 0);
           return ctx.getImageData(0, 0, 128, 128).data;
         };
-        const start = await frame(.0625), end = await frame(1.0625), held = await frame(1.6875);
+        // At 8 fps, frame 9 starts at the one-second end of the bow.
+        const start = await frame(1), end = await frame(9), held = await frame(14);
         const difference = a => a.reduce((sum, v, i) => sum + Math.abs(v - end[i]), 0) / a.length;
         return [difference(start), difference(held)];
       }, ids[0]);
+      assert.equal(e.asked.length, 2, "extracting frames makes no model request");
       assert.ok(movement > 1 && drift < movement / 8, JSON.stringify({ movement, drift }));
     }
     assert.deepEqual(e.errors, []); await e.close();
