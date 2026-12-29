@@ -27,7 +27,11 @@ const types = {
 const errors = [], runs = [], requests = [];
 async function session(browser, width, signedIn = false) {
   const context = await browser.newContext({viewport:{width, height:width<500 ? 844 : 940},
-    hasTouch:width<500, isMobile:width<500 && kind!=="firefox", reducedMotion:"reduce", serviceWorkers:"block"});
+    hasTouch:width<500, isMobile:width<500 && kind!=="firefox", reducedMotion:"reduce"});
+  // Playwright's built-in blocking reads navigator.serviceWorker in the
+  // opaque app frame. Hide it before any scripts run, as in smoke-examples.
+  await context.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; });
+  context.on("serviceworker", worker=>errors.push("unexpected worker " + worker.url()));
   context.setDefaultTimeout(25000);
   context.on("page", p => p.on("pageerror", e => errors.push(e.message)));
   if (signedIn) await context.addInitScript(() => {

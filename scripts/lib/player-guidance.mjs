@@ -70,12 +70,14 @@ export function countPoseReads() {
 // belongs in a command. The form may have unsaved edits and private uploads.
 async function checkCommands(page, graph, needs, slug) {
   const more = page.locator('#barmore'), button = page.locator('#agentbtn');
-  const mobile = await more.isVisible();
+  // Shared apps keep Agent visible on a phone. A creator's workspace
+  // has more actions and still puts it in the overflow menu.
+  const inMenu = await more.isVisible() && !await button.isVisible();
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text; } } });
     localStorage.setItem('ngpt_key', 'fake-credential-for-copy-test');
   });
-  if (mobile) await more.click();
+  if (inMenu) await more.click();
   await button.click();
   const mode = page.locator('#agentmode');
   const copy = page.locator('#agentcopy');
@@ -184,7 +186,7 @@ async function checkCommands(page, graph, needs, slug) {
     await mode.selectOption('run');
     assert.equal(await copied(), kept);
     await page.keyboard.press('Escape');
-    if (mobile) await more.click();
+    if (inMenu) await more.click();
     await button.click();
     if (!needs.local) await mode.selectOption('run');
     assert.equal(await copied(), args, 'do not carry a selection into a new panel');
@@ -205,7 +207,7 @@ async function checkCommands(page, graph, needs, slug) {
   assert(fits, slug + ' command panel');
   await page.keyboard.press('Escape');
   await page.locator('#agentpop').waitFor({ state: 'hidden' });
-  assert(await (mobile ? more : button).evaluate(el => document.activeElement === el));
+  assert(await (inMenu ? more : button).evaluate(el => document.activeElement === el));
   await page.evaluate(() => localStorage.removeItem('ngpt_key'));
 }
 
@@ -636,6 +638,8 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
       assert.deepEqual(await savedApps(), [], 'a reload alone must not save');
     }
     const who = app.getByLabel('Second text');
+    const more = page.locator('#barmore'), library = page.locator('#myapps');
+    const libraryInMenu = width <= 640;
     assert.equal(await who.inputValue(), 'world!');
     for (const word of ['world!', 'everyone!']) {
       await who.fill(word);
@@ -645,7 +649,9 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
       await latest.getByText('Hello, ' + word, { exact: true }).waitFor();
       assert.match(await latest.locator('.rhead').innerText(), /Greeting/);
       assert.equal(await app.locator('.nd-sample').count(), 0);
-      await page.locator('#myapps').waitFor();
+      if (libraryInMenu) await more.click();
+      await library.waitFor();
+      if (libraryInMenu) await more.click();
       assert.deepEqual(await savedApps(), [['Greeting', true, false, 'world!']]);
       assert(await page.locator('#toast').evaluate(el => !el.textContent || el.style.opacity === '0'));
     }
@@ -681,7 +687,8 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     await app.getByLabel('Second text').waitFor();
     assert.equal(await app.getByLabel('Second text').inputValue(), 'world!');
     assert.deepEqual(await savedApps(), [['Greeting', true, false, 'world!']]);
-    await page.locator('#myapps').click();
+    if (libraryInMenu) await more.click();
+    await library.click();
     assert.equal(await page.locator('#am-list .am-row').count(), 1);
     assert.match(await page.locator('#am-list .am-main').innerText(), /Greeting/);
     await checkReceivedGreeting(open, links);

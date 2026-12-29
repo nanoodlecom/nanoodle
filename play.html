@@ -47924,6 +47924,7 @@ const PROMPT_CAPS = {
       runBtn.after(note);
     }
     if(EMBEDDED && window.NOODLE_EXAMPLE && !STATE.requirements.blocked){
+      $("app-inputs")?.setAttribute("data-example","");
       offerExample(window.NOODLE_EXAMPLE);
       previewExample(window.NOODLE_EXAMPLE);
     }
@@ -48464,7 +48465,7 @@ ${MADE_WITH_CSS}
   color:var(--ink); padding:.45rem .85rem; min-height:42px; font:720 .85rem/1.45 Manrope,system-ui,sans-serif; cursor:pointer; float:right; }
 .app-form .field:has(.use-example:not([hidden]))>label{ min-height:42px; padding:.6rem 0; }
 .app-form .field .imgin{ clear:both; }
-.app-form .imgin:has(.bylink:not([open])) [data-file-hint]{ display:none; }
+.app-form [data-example] .imgin:has(.bylink:not([open])) [data-file-hint]{ display:none; }
 .app-form .use-example:hover{ background:#303a64; }
 .app-form .use-example:disabled{ opacity:.65; cursor:progress; }
 .app-form .field .imgin{ border:1px dashed #59627a; border-radius:12px; padding:10px 13px; background:var(--panel); }
