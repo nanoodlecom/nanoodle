@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "../play-engine.mjs";
+import { directoryProbes } from "./apps.mjs";
 import { video } from "./catalog.mjs";
 import { wireEffects } from "./inspect.mjs";
 import { editorWorkflow, playWorkflow } from "./workflow.mjs";
@@ -150,14 +151,31 @@ function inspectEditor(declarations, candidates, video) {
   }
   for (const type of Object.keys(registry)) {
     const el = byId(type).el;
-    const controls = {};
-    for (const c of el.querySelectorAll("[data-f],[data-pf]")) {
-      const name = c.dataset.f || c.dataset.pf;
-      (controls[name] ||= []).push(control(c));
+    const controls = Object.create(null), widgets = Object.create(null);
+    // Some controls are bound by a card's own event handlers. Include model
+    // dimensions, placement, upload types, output names and new custom widgets.
+    // Generated DOM ids and the editable card title are not part of a run.
+    for (const c of el.querySelectorAll("[data-f],[data-pf],input,select,textarea,[role=switch],[role=checkbox]")) {
+      if (c.matches(".node-name")) continue;
+      const { f, pf, lf, df, axis, designScale } = c.dataset;
+      const field = f || pf || lf || df || axis || designScale || (c.closest("[data-gameeffort]") && "reasoningEffort");
+      const item = c.type === "file" || (c.type === "hidden" && !field) ? { type: c.type } : control(c);
+      if (c.type === "password") item.value = c.value ? "(set)" : "";
+      if (c.type === "file") Object.assign(item, { accept: c.accept, multiple: c.multiple });
+      if (axis) item.axis = true;
+      if (c.type === "radio") item.checked = c.checked;
+      if (c.hasAttribute("role")) item.role = c.getAttribute("role");
+      if (c.hasAttribute("aria-checked")) item.checked = c.getAttribute("aria-checked");
+      if (field) (controls[field] ??= []).push(item);
+      else {
+        const binding = Object.keys(c.dataset).filter(k => !["options", "noI18n"].includes(k)).sort().join("+");
+        (widgets[binding || c.name || c.type || "unnamed"] ??= []).push(item);
+      }
     }
     const sockets = { in: {}, out: {} };
     for (const { dataset: p } of el.querySelectorAll(".port[data-port]")) sockets[p.dir][p.port] = p.ptype;
     Object.assign(registry[type], { controls, sockets });
+    if (Object.keys(widgets).length) registry[type].widgets = widgets;
   }
   const saved = serializeGraph(), videoOptions = {};
   catalogs.video = [{ id: video.row.id, params: video.row.supported_parameters.parameters }];
@@ -176,7 +194,7 @@ function settings(table) {
   })]));
 }
 
-export async function readSite(candidates, root = ROOT) {
+export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   const load = file => import(pathToFileURL(join(root, "scripts", file)).href);
   const { chrome, withPage } = await load("lib/chrome-page.mjs");
   const { loadEngine, terminalNodeCheck } = await load("play-engine.mjs");
@@ -196,7 +214,7 @@ export async function readSite(candidates, root = ROOT) {
   });
   const app = loadEngine(undefined, {
     prepareRuntime: code => code.replace("return { mount, runGraph,",
-      "return { WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"),
+      "return { reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"),
   });
   if (!app.SETTING_SPECS) throw new Error("Could not read play.html settings. Check the runtime hook.");
   const player = { registry: declarations(app, candidates), settings: settings(app.SETTING_SPECS), inputs: settings(app.INPUT_SPECS) };
@@ -218,6 +236,8 @@ export async function readSite(candidates, root = ROOT) {
       workflow.error = "player: " + error.message;
     }
   }
+  const { programs, cases: apps } = await directoryProbes(root, app, checkApps);
+  player.apps = programs;
   // Bring VM objects into this realm and drop undefined properties as the wire format does.
-  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow }));
+  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow, apps }));
 }

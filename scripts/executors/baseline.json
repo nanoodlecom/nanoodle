@@ -644,6 +644,12 @@
         {"field":"y","label":"Top to bottom (%)","kind":"number","when":["layout","layer"],"default":"50"},
         {"field":"gap","label":"Gap (px)","kind":"number","default":"0"},
         {"field":"background","label":"Background","kind":"select","options":["transparent","dark","light"],"default":"transparent"}
+      ],
+      "conditionalSettings": [
+        {"field":"scale*","label":"Image * · Size (%)","kind":"number","default":"50","when":"the overlay has a separate size"},
+        {"field":"x*","label":"Image * · Left to right (%)","kind":"number","default":"50","when":"the overlay has a separate horizontal position"},
+        {"field":"y*","label":"Image * · Top to bottom (%)","kind":"number","default":"50","when":"the overlay has a separate vertical position"},
+        {"field":"z*","label":"Image * · Stack order","kind":"number","when":"there are multiple overlay ports"}
       ]
     },
     "decide": {
@@ -2071,6 +2077,7 @@
       "runnable": true,
       "controls": {"optional":[{"type":"checkbox","value":false}]},
       "sockets": {"in":{},"out":{"image":"image"}},
+      "widgets": {"upfile":[{"type":"file","accept":"image/*","multiple":false}],"link":[{"type":"url","value":""}]},
       "saved": {}
     },
     "aupload": {
@@ -2083,6 +2090,7 @@
       "runnable": true,
       "controls": {"optional":[{"type":"checkbox","value":false}]},
       "sockets": {"in":{},"out":{"audio":"audio"}},
+      "widgets": {"upfile":[{"type":"file","accept":"audio/*","multiple":false}],"link":[{"type":"url","value":""}]},
       "saved": {}
     },
     "vupload": {
@@ -2095,6 +2103,7 @@
       "runnable": true,
       "controls": {"optional":[{"type":"checkbox","value":false}]},
       "sockets": {"in":{},"out":{"video":"video"}},
+      "widgets": {"upfile":[{"type":"file","accept":"video/*","multiple":false}],"link":[{"type":"url","value":""}]},
       "saved": {}
     },
     "dupload": {
@@ -2107,6 +2116,7 @@
       "runnable": true,
       "controls": {"optional":[{"type":"checkbox","value":false}]},
       "sockets": {"in":{},"out":{"document":"document","text":"text"}},
+      "widgets": {"upfile":[{"type":"file","accept":".pdf,application/pdf,.txt,text/plain,.md,text/markdown,.csv,text/csv","multiple":false}]},
       "saved": {}
     },
     "slice-3d": {
@@ -2128,6 +2138,7 @@
         "outline": [{"type":"checkbox","value":true}]
       },
       "sockets": {"in":{"model":"model3d","paletteImage":"image","clip":"text"},"out":{"sheet":"image","layout":"text","image":"image"}},
+      "widgets": {"sliceOutput":[{"type":"select-one","value":"rest","options":["rest","clip"]}],"slicePicker":[{"type":"select-one","value":"","options":[]}]},
       "saved": {}
     },
     "sprite-stack-render": {
@@ -2212,6 +2223,10 @@
       "runnable": true,
       "controls": {"optional":[{"type":"checkbox","value":false}]},
       "sockets": {"in":{},"out":{"model":"model3d"}},
+      "widgets": {
+        "meshLink": [{"type":"url","value":""}],
+        "upfile": [{"type":"file","accept":".glb,.gltf,.ply,.fbx,.obj,.stl,model/gltf-binary,model/gltf+json,model/ply","multiple":false}]
+      },
       "saved": {}
     },
     "choice": {
@@ -2270,6 +2285,7 @@
       "runnable": true,
       "controls": {"missing":[{"type":"select-one","value":"stop","options":["stop","empty"]}]},
       "sockets": {"in":{"text":"text"},"out":{"title":"text","prompt":"text"}},
+      "widgets": {"names":[{"type":"textarea","value":"title\nprompt"}]},
       "saved": {"names":"title\nprompt"}
     },
     "compare": {
@@ -2321,7 +2337,12 @@
       "produces": ["text"],
       "settingWires": ["showThinking","temperature"],
       "runnable": true,
-      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}],"system":[{"type":"textarea","value":""}]},
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "prompt": [{"type":"textarea","value":""}],
+        "system": [{"type":"textarea","value":""}],
+        "temperature": [{"type":"range","value":"0.8","min":"0","max":"2","step":"0.1"}]
+      },
       "sockets": {"in":{"img1":"image","audio":"audio","video":"video","model":"text","prompt":"text","system":"text"},"out":{"text":"text"}},
       "saved": {}
     },
@@ -2338,7 +2359,8 @@
       "controls": {
         "model": [{"type":"hidden","value":""}],
         "prompt": [{"type":"textarea","value":""}],
-        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}]
+        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}],
+        "reasoningEffort": [{"type":"select-one","value":"low","options":["default","low","medium","high"]}]
       },
       "sockets": {"in":{"drawing":"image","image":"image","model":"text","prompt":"text"},"out":{"image":"image","sheet":"image","layout":"text","report":"text"}},
       "saved": {}
@@ -2356,7 +2378,8 @@
       "controls": {
         "model": [{"type":"hidden","value":""}],
         "prompt": [{"type":"textarea","value":""}],
-        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}]
+        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}],
+        "reasoningEffort": [{"type":"select-one","value":"low","options":["default","low","medium","high"]}]
       },
       "sockets": {"in":{"mesh":"model3d","image":"image","model":"text","prompt":"text"},"out":{"model":"model3d","image":"image","sheet":"image","report":"text"}},
       "saved": {}
@@ -2376,7 +2399,11 @@
       "accepts": ["mesh","model","prompt","reasoningEffort","runIf"],
       "produces": ["controls","image","model","report","sheet"],
       "runnable": true,
-      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}]},
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "prompt": [{"type":"textarea","value":""}],
+        "reasoningEffort": [{"type":"select-one","value":"low","options":["default","low","medium","high"]}]
+      },
       "sockets": {"in":{"mesh":"model3d","model":"text","prompt":"text"},"out":{"model":"model3d","image":"image","sheet":"image","controls":"text","report":"text"}},
       "saved": {}
     },
@@ -2448,7 +2475,8 @@
         "clip": [{"type":"text","value":"Motion"}],
         "duration": [{"type":"number","value":"2","min":"0.25","max":"30","step":"0.01"}],
         "loop": [{"type":"checkbox","value":true}],
-        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}]
+        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}],
+        "reasoningEffort": [{"type":"select-one","value":"low","options":["default","low","medium","high"]}]
       },
       "sockets": {
         "in": {"mesh":"model3d","image":"image","model":"text","prompt":"text","clip":"text","duration":"text","loop":"text"},
@@ -2509,7 +2537,8 @@
       "controls": {
         "model": [{"type":"hidden","value":""}],
         "prompt": [{"type":"textarea","value":""}],
-        "rounds": [{"type":"select-one","value":"3","options":["0","1","2","3","4","5","6","7","8"]}]
+        "rounds": [{"type":"select-one","value":"3","options":["0","1","2","3","4","5","6","7","8"]}],
+        "reasoningEffort": [{"type":"select-one","value":"default","options":["default","low","medium","high"]}]
       },
       "sockets": {
         "in": {"game":"game","audio":"audio","mesh":"model3d","vid1":"video","image":"image","model":"text","prompt":"text"},
@@ -2650,7 +2679,12 @@
       ],
       "settingWires": ["aspect","seed","size","variations"],
       "runnable": true,
-      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}],"seed":[{"type":"number","value":""}]},
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "prompt": [{"type":"textarea","value":""}],
+        "size": [{"type":"select-one","value":"1024x1024","options":["1024x1024","1024x1536","1536x1024","auto"]}],
+        "seed": [{"type":"number","value":""}]
+      },
       "sockets": {"in":{"model":"text","prompt":"text"},"out":{"image":"image"}},
       "saved": {"size":"1024x1024"}
     },
@@ -2794,7 +2828,12 @@
       ],
       "settingWires": ["aspect","seed","size","variations"],
       "runnable": true,
-      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}],"seed":[{"type":"number","value":""}]},
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "size": [{"type":"select-one","value":"1024x1024","options":["1024x1024","1024x1536","1536x1024","auto"]}],
+        "prompt": [{"type":"textarea","value":""}],
+        "seed": [{"type":"number","value":""}]
+      },
       "sockets": {"in":{"image":"image","model":"text","prompt":"text"},"out":{"image":"image"}},
       "saved": {"size":"1024x1024"}
     },
@@ -2932,10 +2971,12 @@
       "controls": {
         "model": [{"type":"hidden","value":""}],
         "brush": [{"type":"range","value":"40","min":"8","max":"140"}],
+        "size": [{"type":"select-one","value":"1024x1024","options":["1024x1024","1024x1536","1536x1024","auto"]}],
         "prompt": [{"type":"textarea","value":""}],
         "seed": [{"type":"number","value":""}]
       },
       "sockets": {"in":{"image":"image","mask":"image","model":"text","prompt":"text"},"out":{"image":"image"}},
+      "widgets": {"upfile":[{"type":"file","accept":"image/*","multiple":false}]},
       "saved": {"size":"1024x1024"}
     },
     "qr": {
@@ -2952,6 +2993,77 @@
         "place": [{"type":"select-one","value":"bottom right","options":["bottom right","bottom left","top right","top left","center"]}]
       },
       "sockets": {"in":{"image":"image","material":"image","background":"image","text":"text"},"out":{"image":"image"}},
+      "widgets": {
+        "qrTexture": [
+          {
+            "type": "select-one",
+            "value": "hedge",
+            "options": [
+              "plain",
+              "hedge",
+              "grass",
+              "moss",
+              "snow",
+              "ice",
+              "sand",
+              "slate",
+              "blackMarble",
+              "whiteMarble",
+              "paving",
+              "concrete",
+              "brick",
+              "terracotta",
+              "plaster",
+              "walnut",
+              "oak",
+              "paleWood",
+              "cork",
+              "velvet",
+              "linen",
+              "cotton",
+              "denim",
+              "wool",
+              "leather",
+              "rust",
+              "more"
+            ]
+          },
+          {
+            "type": "select-one",
+            "value": "snow",
+            "options": [
+              "plain",
+              "hedge",
+              "grass",
+              "moss",
+              "snow",
+              "ice",
+              "sand",
+              "slate",
+              "blackMarble",
+              "whiteMarble",
+              "paving",
+              "concrete",
+              "brick",
+              "terracotta",
+              "plaster",
+              "walnut",
+              "oak",
+              "paleWood",
+              "cork",
+              "velvet",
+              "linen",
+              "cotton",
+              "denim",
+              "wool",
+              "leather",
+              "rust",
+              "more"
+            ]
+          }
+        ],
+        "qrColor": [{"type":"color","value":"#384d22"},{"type":"color","value":"#d4e3f2"}]
+      },
       "saved": {}
     },
     "resize": {
@@ -3002,6 +3114,9 @@
       "runnable": true,
       "controls": {
         "layout": [{"type":"select-one","value":"over","options":["layer","over","row","grid"]}],
+        "x": [{"type":"number","value":"","step":"any","axis":true}],
+        "y": [{"type":"number","value":"","step":"any","axis":true}],
+        "scale": [{"type":"number","value":"","min":"1","max":"1000","step":"any","axis":true}],
         "gap": [{"type":"number","value":"0","min":"0","step":"1"}],
         "background": [{"type":"select-one","value":"transparent","options":["transparent","dark","light"]}]
       },
@@ -3137,7 +3252,12 @@
       "produces": ["video"],
       "settingWires": ["aspect","duration","fps","num_samples","resolution","size"],
       "runnable": true,
-      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}]},
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "prompt": [{"type":"textarea","value":""}],
+        "aspect": [{"type":"select-one","value":"16:9","options":["16:9","9:16","1:1"]}],
+        "duration": [{"type":"select-one","value":"5","options":["5","10"]}]
+      },
       "sockets": {"in":{"model":"text","prompt":"text"},"out":{"video":"video"}},
       "saved": {"aspect":"16:9","duration":"5"}
     },
@@ -3215,7 +3335,12 @@
       "produces": ["video"],
       "settingWires": ["aspect","duration","fps","num_samples","resolution","size"],
       "runnable": true,
-      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}]},
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "aspect": [{"type":"select-one","value":"16:9","options":["16:9","9:16","1:1"]}],
+        "duration": [{"type":"select-one","value":"5","options":["5","10"]}],
+        "prompt": [{"type":"textarea","value":""}]
+      },
       "sockets": {"in":{"image":"image","model":"text","prompt":"text"},"out":{"video":"video"}},
       "saved": {"aspect":"16:9","duration":"5"}
     },
@@ -5788,6 +5913,426 @@
         "fps": [["24","24"],["30","30"]]
       }
     },
+    "apps": {
+      "one-photo-whole-campaign": {
+        "path": "/examples/gallery/one-photo-whole-campaign/2026-12-26/workflow.json",
+        "local": false,
+        "samples": ["src"],
+        "details": ["step1","step2"],
+        "previews": ["edit1","edit2","edit3"],
+        "reviewed": [],
+        "steps": {
+          "c-intent": "comment",
+          "src": "upload",
+          "step1": "text",
+          "step2": "text",
+          "step3": "text",
+          "brief": "join",
+          "copy1": "join",
+          "edit1": "edit",
+          "copy2": "join",
+          "edit2": "edit",
+          "copy3": "join",
+          "edit3": "edit"
+        },
+        "inputs": ["src.image","step1.text","step2.text","step3.text"],
+        "settings": [
+          "brief.sep",
+          "copy1.sep",
+          "edit1.model",
+          "edit1.size",
+          "edit1.aspect",
+          "edit1.variations",
+          "edit1.seed",
+          "copy2.sep",
+          "edit2.model",
+          "edit2.size",
+          "edit2.aspect",
+          "edit2.variations",
+          "edit2.seed",
+          "copy3.sep",
+          "edit3.model",
+          "edit3.size",
+          "edit3.aspect",
+          "edit3.variations",
+          "edit3.seed"
+        ],
+        "outputs": {
+          "edit1": {"type":"edit","primary":{"name":"image","type":"image"}},
+          "edit2": {"type":"edit","primary":{"name":"image","type":"image"}},
+          "edit3": {"type":"edit","primary":{"name":"image","type":"image"}}
+        }
+      },
+      "slice-3d": {
+        "path": "/examples/gallery/slice-3d/graph.json",
+        "local": true,
+        "samples": ["fox"],
+        "details": [],
+        "previews": ["render"],
+        "reviewed": [],
+        "steps": {"fox":"mupload","slice":"slice-3d","render":"sprite-stack-render"},
+        "inputs": ["fox.model"],
+        "settings": [],
+        "outputs": {"render":{"type":"sprite-stack-render","primary":{"name":"image","type":"image"}}}
+      },
+      "restore-the-photo": {
+        "path": "/examples/gallery/restore-the-photo/workflow.json",
+        "local": false,
+        "samples": ["photo"],
+        "details": [],
+        "previews": ["upscale"],
+        "reviewed": ["upscale"],
+        "steps": {"note":"comment","photo":"upload","survey":"vision","restore":"edit","upscale":"edit","guard":"llm","guide":"llm"},
+        "inputs": ["photo.image","guard.system","guide.system"],
+        "settings": [
+          "survey.model",
+          "survey.q",
+          "restore.model",
+          "restore.prompt",
+          "restore.size",
+          "restore.aspect",
+          "restore.variations",
+          "restore.seed",
+          "upscale.model",
+          "upscale.prompt",
+          "upscale.size",
+          "upscale.aspect",
+          "upscale.variations",
+          "upscale.seed",
+          "guard.model",
+          "guard.temperature",
+          "guard.format",
+          "guard.reasoningEffort",
+          "guard.showThinking",
+          "guide.model",
+          "guide.temperature",
+          "guide.format",
+          "guide.reasoningEffort",
+          "guide.showThinking"
+        ],
+        "outputs": {"guide":{"type":"llm","primary":{"name":"text","type":"text"}}}
+      },
+      "loop-a-soundtrack": {
+        "path": "/examples/library/loop-a-soundtrack.json",
+        "local": true,
+        "samples": ["loop","ambience"],
+        "details": [],
+        "previews": ["mix"],
+        "reviewed": [],
+        "steps": {"start":"comment","loop":"vupload","ambience":"aupload","mix":"soundtrack"},
+        "inputs": ["loop.video","ambience.audio"],
+        "settings": ["mix.loop","mix.keepSound","mix.videoVolume","mix.audioVolume"],
+        "outputs": {"mix":{"type":"soundtrack","primary":{"name":"video","type":"video"}}}
+      },
+      "tiny-world-film": {
+        "path": "/examples/gallery/tiny-world-film/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": ["n2"],
+        "previews": ["n5"],
+        "reviewed": [],
+        "steps": {"c1":"comment","n1":"text","n2":"text","n3":"image","n4":"ivideo","n5":"vedit","n6":"resize","c2":"comment"},
+        "inputs": ["n1.text","n2.text"],
+        "settings": [
+          "n3.model",
+          "n3.size",
+          "n3.aspect",
+          "n3.variations",
+          "n3.seed",
+          "n4.model",
+          "n4.resolution",
+          "n4.aspect",
+          "n4.size",
+          "n4.duration",
+          "n5.model",
+          "n5.prompt",
+          "n5.resolution",
+          "n5.duration",
+          "n6.mode",
+          "n6.width",
+          "n6.height",
+          "n6.focusX",
+          "n6.focusY"
+        ],
+        "outputs": {"n5":{"type":"vedit","primary":{"name":"video","type":"video"}},"n6":{"type":"resize","primary":{"name":"image","type":"image"}}}
+      },
+      "inspect-four-frames": {
+        "path": "/examples/library/inspect-four-frames.json",
+        "local": true,
+        "samples": ["take"],
+        "details": [],
+        "previews": [],
+        "reviewed": [],
+        "steps": {"start":"comment","take":"vupload","frames":"vframes"},
+        "inputs": ["take.video"],
+        "settings": ["frames.dir","frames.frames","frames.gap","frames.stride","frames.startSec","frames.endSec"],
+        "outputs": {"frames":{"type":"vframes","primary":{"name":"frame1","type":"image"}}}
+      },
+      "sketch-to-svg": {
+        "path": "/examples/gallery/sketch-to-svg/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": [],
+        "previews": ["vec"],
+        "reviewed": [],
+        "steps": {"c-intent":"comment","concept":"text","paint":"image","vec":"edit"},
+        "inputs": ["concept.text"],
+        "settings": ["paint.model","paint.size","paint.aspect","paint.variations","paint.seed","vec.model","vec.prompt","vec.size","vec.aspect","vec.variations","vec.seed"],
+        "outputs": {"vec":{"type":"edit","primary":{"name":"image","type":"image"}}}
+      },
+      "radio-play": {
+        "path": "/examples/gallery/radio-play/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": [],
+        "previews": ["voice"],
+        "reviewed": [],
+        "steps": {"c-intent":"comment","p-idea":"text","script":"llm","p-cast":"text","cast":"join","voice":"tts"},
+        "inputs": ["p-idea.text","script.system","p-cast.text"],
+        "settings": [
+          "script.model",
+          "script.temperature",
+          "script.format",
+          "script.reasoningEffort",
+          "script.showThinking",
+          "cast.sep",
+          "voice.model",
+          "voice.voice",
+          "voice.language",
+          "voice.speed",
+          "voice.instructions"
+        ],
+        "outputs": {"voice":{"type":"tts","primary":{"name":"audio","type":"audio"}}}
+      },
+      "join-two-shots": {
+        "path": "/examples/library/join-two-shots.json",
+        "local": true,
+        "samples": ["take","cam-c"],
+        "details": [],
+        "previews": ["combine"],
+        "reviewed": [],
+        "steps": {"start":"comment","take":"vupload","cam-c":"vupload","combine":"combine"},
+        "inputs": ["take.video","cam-c.video"],
+        "settings": ["combine.dedup"],
+        "outputs": {"combine":{"type":"combine","primary":{"name":"video","type":"video"}}}
+      },
+      "same-shot-three-looks": {
+        "path": "/examples/gallery/same-shot-three-looks/2026-12-26/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": ["n3p","n4p"],
+        "previews": ["n5"],
+        "reviewed": [],
+        "steps": {"c-intent":"comment","n1":"text","n2":"image","n3p":"text","n3":"edit","n4p":"text","n4":"edit","n5":"composite"},
+        "inputs": ["n1.text","n3p.text","n4p.text"],
+        "settings": [
+          "n2.model",
+          "n2.size",
+          "n2.aspect",
+          "n2.variations",
+          "n2.seed",
+          "n3.model",
+          "n3.size",
+          "n3.aspect",
+          "n3.variations",
+          "n3.seed",
+          "n4.model",
+          "n4.size",
+          "n4.aspect",
+          "n4.variations",
+          "n4.seed",
+          "n5.layout",
+          "n5.scale2",
+          "n5.x2",
+          "n5.y2",
+          "n5.z2",
+          "n5.scale3",
+          "n5.x3",
+          "n5.y3",
+          "n5.z3",
+          "n5.background"
+        ],
+        "outputs": {"n5":{"type":"composite","primary":{"name":"image","type":"image"}}}
+      },
+      "save-a-sound-bite": {
+        "path": "/examples/library/save-a-sound-bite.json",
+        "local": true,
+        "samples": ["source"],
+        "details": [],
+        "previews": [],
+        "reviewed": [],
+        "steps": {"start":"comment","source":"vupload","extract":"extractaudio","short":"trim"},
+        "inputs": ["source.video"],
+        "settings": ["extract.start","extract.length","short.start","short.length"],
+        "outputs": {"short":{"type":"trim","primary":{"name":"audio","type":"audio"}}}
+      },
+      "day-to-night": {
+        "path": "/examples/gallery/day-to-night/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": ["p-night","p-move"],
+        "previews": ["clip"],
+        "reviewed": [],
+        "steps": {"c-intent":"comment","p-day":"text","day":"image","p-night":"text","night":"edit","p-move":"text","clip":"ivideo"},
+        "inputs": ["p-day.text","p-night.text","p-move.text"],
+        "settings": [
+          "day.model",
+          "day.size",
+          "day.aspect",
+          "day.variations",
+          "day.seed",
+          "night.model",
+          "night.size",
+          "night.aspect",
+          "night.variations",
+          "night.seed",
+          "clip.model",
+          "clip.resolution",
+          "clip.aspect",
+          "clip.size",
+          "clip.duration"
+        ],
+        "outputs": {"clip":{"type":"ivideo","primary":{"name":"video","type":"video"}}}
+      },
+      "one-prompt-looping-gif": {
+        "path": "/examples/gallery/one-prompt-looping-gif/2026-12-26/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": [],
+        "previews": ["sunburst"],
+        "reviewed": [],
+        "steps": {"c-intent":"comment","idea":"text","flare":"image","sunburst":"image"},
+        "inputs": ["idea.text"],
+        "settings": [
+          "flare.model",
+          "flare.size",
+          "flare.aspect",
+          "flare.variations",
+          "flare.seed",
+          "sunburst.model",
+          "sunburst.size",
+          "sunburst.aspect",
+          "sunburst.variations",
+          "sunburst.seed"
+        ],
+        "outputs": {"flare":{"type":"image","primary":{"name":"image","type":"image"}},"sunburst":{"type":"image","primary":{"name":"image","type":"image"}}}
+      },
+      "score-three-scenes": {
+        "path": "/examples/library/score-three-scenes.json",
+        "local": true,
+        "samples": ["take","winter","autumn","score"],
+        "details": [],
+        "previews": ["final"],
+        "reviewed": [],
+        "steps": {"start":"comment","take":"vupload","winter":"vupload","autumn":"vupload","score":"aupload","combine":"combine","final":"soundtrack"},
+        "inputs": ["take.video","winter.video","autumn.video","score.audio"],
+        "settings": ["combine.dedup","final.loop","final.keepSound","final.videoVolume","final.audioVolume"],
+        "outputs": {"final":{"type":"soundtrack","primary":{"name":"video","type":"video"}}}
+      },
+      "storyboard-relay": {
+        "path": "/examples/gallery/storyboard-relay/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": ["rules"],
+        "previews": ["export-one","export-two"],
+        "reviewed": [],
+        "steps": {
+          "intent": "comment",
+          "first-brief": "text",
+          "next-beat": "text",
+          "rules": "text",
+          "frame-one": "image",
+          "next-prompt": "join",
+          "edit-brief": "join",
+          "frame-two": "edit",
+          "review": "llm",
+          "export-one": "resize",
+          "export-two": "resize",
+          "repair-prompt": "join",
+          "repair": "edit",
+          "final-review": "llm",
+          "export-draft": "resize"
+        },
+        "inputs": ["first-brief.text","next-beat.text","rules.text","review.system","final-review.system"],
+        "settings": [
+          "frame-one.model",
+          "frame-one.size",
+          "frame-one.aspect",
+          "frame-one.variations",
+          "frame-one.seed",
+          "next-prompt.sep",
+          "edit-brief.sep",
+          "frame-two.model",
+          "frame-two.size",
+          "frame-two.aspect",
+          "frame-two.variations",
+          "frame-two.seed",
+          "review.model",
+          "review.temperature",
+          "review.format",
+          "review.reasoningEffort",
+          "review.showThinking",
+          "export-one.mode",
+          "export-one.width",
+          "export-one.height",
+          "export-one.focusX",
+          "export-one.focusY",
+          "export-two.mode",
+          "export-two.width",
+          "export-two.height",
+          "export-two.focusX",
+          "export-two.focusY",
+          "repair-prompt.sep",
+          "repair.model",
+          "repair.size",
+          "repair.aspect",
+          "repair.variations",
+          "repair.seed",
+          "final-review.model",
+          "final-review.temperature",
+          "final-review.format",
+          "final-review.reasoningEffort",
+          "final-review.showThinking",
+          "export-draft.mode",
+          "export-draft.width",
+          "export-draft.height",
+          "export-draft.focusX",
+          "export-draft.focusY"
+        ],
+        "outputs": {
+          "export-one": {"type":"resize","primary":{"name":"image","type":"image"}},
+          "export-two": {"type":"resize","primary":{"name":"image","type":"image"}},
+          "final-review": {"type":"llm","primary":{"name":"text","type":"text"}},
+          "export-draft": {"type":"resize","primary":{"name":"image","type":"image"}}
+        }
+      },
+      "add-snow-to-a-clip": {
+        "path": "/examples/gallery/add-snow-to-a-clip/2026-12-26/workflow.json",
+        "local": false,
+        "samples": [],
+        "details": ["p-move"],
+        "previews": ["fx"],
+        "reviewed": [],
+        "steps": {"c-intent":"comment","p-still":"text","still":"image","p-move":"text","plain":"ivideo","p-fx":"text","fx":"vedit"},
+        "inputs": ["p-still.text","p-move.text","p-fx.text"],
+        "settings": [
+          "still.model",
+          "still.size",
+          "still.aspect",
+          "still.variations",
+          "still.seed",
+          "plain.model",
+          "plain.resolution",
+          "plain.aspect",
+          "plain.size",
+          "plain.duration",
+          "fx.model",
+          "fx.resolution",
+          "fx.duration"
+        ],
+        "outputs": {"fx":{"type":"vedit","primary":{"name":"video","type":"video"}}}
+      }
+    },
     "controls": {
       "defaults": [
         "animate2d.path",
@@ -6018,6 +6563,36 @@
         "audio.instructions"
       ],
       "dynamic-settings": [
+        "composite.layout",
+        "composite.scale2",
+        "composite.x2",
+        "composite.y2",
+        "composite.z2",
+        "composite.scale3",
+        "composite.x3",
+        "composite.y3",
+        "composite.z3",
+        "composite.scale9",
+        "composite.x9",
+        "composite.y9",
+        "composite.z9",
+        "composite.scale10",
+        "composite.x10",
+        "composite.y10",
+        "composite.z10",
+        "composite.scale48",
+        "composite.x48",
+        "composite.y48",
+        "composite.z48",
+        "composite.scale99",
+        "composite.x99",
+        "composite.y99",
+        "composite.z99",
+        "composite.scale123",
+        "composite.x123",
+        "composite.y123",
+        "composite.z123",
+        "composite.background",
         "image.model",
         "image.size",
         "image.aspect",
@@ -6330,6 +6905,263 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": {"code":"wired"},
+        "warnings": []
+      }
+    },
+    "interface/composite-controls#inherited": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "inputs": [
+          {"field":"image","key":"Image","kind":"image","label":"Image","nodeId":"p0","optional":false,"title":"Image input"},
+          {"field":"image","key":"Image 2","kind":"image","label":"Image","nodeId":"p1","optional":false,"title":"Image input"},
+          {"field":"image","key":"Image 3","kind":"image","label":"Image","nodeId":"p2","optional":false,"title":"Image input"},
+          {"def":"35","field":"text","key":"Text","kind":"textarea","label":"Text","nodeId":"top","optional":false,"title":"Text"}
+        ],
+        "nodes": [
+          {"id":"p0","name":null,"type":"upload"},
+          {"id":"p1","name":null,"type":"upload"},
+          {"id":"p2","name":null,"type":"upload"},
+          {"id":"top","name":null,"type":"text"},
+          {"id":"paint","name":null,"type":"composite"}
+        ],
+        "outputs": [{"key":"Composite images","nodeId":"paint","ports":[{"name":"image","type":"image"}],"type":"composite"}],
+        "settings": [
+          {
+            "def": "layer",
+            "field": "layout",
+            "key": "paint.layout",
+            "kind": "select",
+            "label": "Layout",
+            "nodeId": "paint",
+            "options": ["layer","over","row","grid"],
+            "title": "Composite images"
+          },
+          {"def":"42","field":"scale","key":"paint.scale","kind":"number","label":"Size (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":0,"field":"x","key":"paint.x","kind":"number","label":"Left to right (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":"0","field":"gap","key":"paint.gap","kind":"number","label":"Gap (px)","nodeId":"paint","title":"Composite images"},
+          {
+            "def": "transparent",
+            "field": "background",
+            "key": "paint.background",
+            "kind": "select",
+            "label": "Background",
+            "nodeId": "paint",
+            "options": ["transparent","dark","light"],
+            "title": "Composite images"
+          },
+          {
+            "def": "42",
+            "field": "scale2",
+            "key": "paint.scale2",
+            "kind": "number",
+            "label": "Image 2 · Size (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 0,
+            "field": "x2",
+            "key": "paint.x2",
+            "kind": "number",
+            "label": "Image 2 · Left to right (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {"def":"1","field":"z2","key":"paint.z2","kind":"number","label":"Image 2 · Stack order","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {
+            "def": "42",
+            "field": "scale3",
+            "key": "paint.scale3",
+            "kind": "number",
+            "label": "Image 3 · Size (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 0,
+            "field": "x3",
+            "key": "paint.x3",
+            "kind": "number",
+            "label": "Image 3 · Left to right (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 47,
+            "field": "y3",
+            "key": "paint.y3",
+            "kind": "number",
+            "label": "Image 3 · Top to bottom (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {"def":"2","field":"z3","key":"paint.z3","kind":"number","label":"Image 3 · Stack order","nodeId":"paint","title":"Composite images","when":["layout","layer"]}
+        ],
+        "warnings": []
+      }
+    },
+    "interface/composite-controls#empty-shared": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "inputs": [
+          {"field":"image","key":"Image","kind":"image","label":"Image","nodeId":"p0","optional":false,"title":"Image input"},
+          {"field":"image","key":"Image 2","kind":"image","label":"Image","nodeId":"p1","optional":false,"title":"Image input"},
+          {"field":"image","key":"Image 3","kind":"image","label":"Image","nodeId":"p2","optional":false,"title":"Image input"}
+        ],
+        "nodes": [
+          {"id":"p0","name":null,"type":"upload"},
+          {"id":"p1","name":null,"type":"upload"},
+          {"id":"p2","name":null,"type":"upload"},
+          {"id":"paint","name":null,"type":"composite"}
+        ],
+        "outputs": [{"key":"Composite images","nodeId":"paint","ports":[{"name":"image","type":"image"}],"type":"composite"}],
+        "settings": [
+          {
+            "def": "layer",
+            "field": "layout",
+            "key": "paint.layout",
+            "kind": "select",
+            "label": "Layout",
+            "nodeId": "paint",
+            "options": ["layer","over","row","grid"],
+            "title": "Composite images"
+          },
+          {"def":"50","field":"scale","key":"paint.scale","kind":"number","label":"Size (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":0,"field":"x","key":"paint.x","kind":"number","label":"Left to right (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":0,"field":"y","key":"paint.y","kind":"number","label":"Top to bottom (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":"0","field":"gap","key":"paint.gap","kind":"number","label":"Gap (px)","nodeId":"paint","title":"Composite images"},
+          {
+            "def": "transparent",
+            "field": "background",
+            "key": "paint.background",
+            "kind": "select",
+            "label": "Background",
+            "nodeId": "paint",
+            "options": ["transparent","dark","light"],
+            "title": "Composite images"
+          },
+          {
+            "def": "50",
+            "field": "scale2",
+            "key": "paint.scale2",
+            "kind": "number",
+            "label": "Image 2 · Size (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 0,
+            "field": "x2",
+            "key": "paint.x2",
+            "kind": "number",
+            "label": "Image 2 · Left to right (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 0,
+            "field": "y2",
+            "key": "paint.y2",
+            "kind": "number",
+            "label": "Image 2 · Top to bottom (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {"def":"1","field":"z2","key":"paint.z2","kind":"number","label":"Image 2 · Stack order","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {
+            "def": "50",
+            "field": "scale7",
+            "key": "paint.scale7",
+            "kind": "number",
+            "label": "Image 7 · Size (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 0,
+            "field": "x7",
+            "key": "paint.x7",
+            "kind": "number",
+            "label": "Image 7 · Left to right (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {
+            "def": 0,
+            "field": "y7",
+            "key": "paint.y7",
+            "kind": "number",
+            "label": "Image 7 · Top to bottom (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          },
+          {"def":"6","field":"z7","key":"paint.z7","kind":"number","label":"Image 7 · Stack order","nodeId":"paint","title":"Composite images","when":["layout","layer"]}
+        ],
+        "warnings": []
+      }
+    },
+    "interface/composite-controls#one-left": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "inputs": [
+          {"field":"image","key":"Image","kind":"image","label":"Image","nodeId":"p0","optional":false,"title":"Image input"},
+          {"field":"image","key":"Image 2","kind":"image","label":"Image","nodeId":"p1","optional":false,"title":"Image input"}
+        ],
+        "nodes": [{"id":"p0","name":null,"type":"upload"},{"id":"p1","name":null,"type":"upload"},{"id":"paint","name":null,"type":"composite"}],
+        "outputs": [{"key":"Composite images","nodeId":"paint","ports":[{"name":"image","type":"image"}],"type":"composite"}],
+        "settings": [
+          {
+            "def": "layer",
+            "field": "layout",
+            "key": "paint.layout",
+            "kind": "select",
+            "label": "Layout",
+            "nodeId": "paint",
+            "options": ["layer","over","row","grid"],
+            "title": "Composite images"
+          },
+          {"def":"50","field":"scale","key":"paint.scale","kind":"number","label":"Size (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":"50","field":"x","key":"paint.x","kind":"number","label":"Left to right (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":"50","field":"y","key":"paint.y","kind":"number","label":"Top to bottom (%)","nodeId":"paint","title":"Composite images","when":["layout","layer"]},
+          {"def":"0","field":"gap","key":"paint.gap","kind":"number","label":"Gap (px)","nodeId":"paint","title":"Composite images"},
+          {
+            "def": "transparent",
+            "field": "background",
+            "key": "paint.background",
+            "kind": "select",
+            "label": "Background",
+            "nodeId": "paint",
+            "options": ["transparent","dark","light"],
+            "title": "Composite images"
+          },
+          {
+            "def": "15",
+            "field": "x7",
+            "key": "paint.x7",
+            "kind": "number",
+            "label": "Image 7 · Left to right (%)",
+            "nodeId": "paint",
+            "title": "Composite images",
+            "when": ["layout","layer"]
+          }
+        ],
         "warnings": []
       }
     },
@@ -6805,6 +7637,151 @@
         "gated": [],
         "nodes": {"b":{"costUsd":0.01,"error":null,"runId":null,"status":"done"},"c":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
         "outputs": {"Bow":"{{out}}/Bow.glb"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/composite-positions#separate": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "Out": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "a": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "c": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/composite-positions#override": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "Out": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "a": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "c": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/composite-positions#sparse": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "Out": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "a": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "blank": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "c": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/composite-positions#ties": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "Out": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "a": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "c": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/composite-positions#removed-overlay": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "Out": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "a": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/composite-positions#whole-list": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"model":"m1","n":2,"prompt":"p","response_format":"b64_json","size":"1024x1024"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/v1/images/generations"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.1,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "Out": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "base": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "i": {"costUsd":0.1,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
         "payments": [],
         "promptTrims": [],
         "remainingBalance": null,
@@ -8238,6 +9215,7 @@
       "interface/choice-wires": 3,
       "interface/choice": 13,
       "interface/command-line": 20,
+      "interface/composite-controls": 6,
       "interface/documents": 36,
       "interface/file-names": 4,
       "interface/file-types": 6,
@@ -8307,6 +9285,7 @@
       "media/clips": 13,
       "media/combine": 17,
       "media/composite-layer": 8,
+      "media/composite-positions": 6,
       "media/composite": 14,
       "media/craft": 17,
       "media/depthshift": 11,
@@ -8676,6 +9655,12 @@
       "interface/command-line#help": "vA0TIn23mHmcuiWkYelP370vgKmpQOEycQ1QgXxQZmA",
       "interface/command-line#version": "t3EJMbthNfn7b_Gf4hsyjQ0VGmg3HMc05A6X9swML1Q",
       "interface/command-line#text-only-writes-nothing": "ywIvWOWeTsxkc13soWSOFt2ZcqeY7O3Nhn3tmY-HEw0",
+      "interface/composite-controls#inherited": "hD29vYOdTLMYGquGvFqBPYtqvzFYV75FlCFMDRyG5OE",
+      "interface/composite-controls#empty-shared": "6anQvSIWellPSJgRTdTFpo-kxTYHpAkbn2PModFlgU0",
+      "interface/composite-controls#one-left": "OS8Ts23bv4NepQohoS8iaFGVtMIDkyBln69oP9BLsOM",
+      "interface/composite-controls#locked": "_hdYsErQ0bG-OC3JKur8FOgLekDRcSrSomOQWg8qMS4",
+      "interface/composite-controls#no-such-overlay": "kxzSPdIiC14Uy8CspClOiQnNNnzjlb1BdN43yc2AIzk",
+      "interface/composite-controls#bad-order": "2kL6i3hfflbX90BX5bFYL5xnXp9ZpwNDknHGe18E4tc",
       "interface/documents#inspect": "FWLZjfAShdECFR8wh_9QZYswgnunr66lC4o8WnS4BC4",
       "interface/documents#pdf-from-disk": "61vlSrZ7-DAuimZzHLhHPOiNTlKoSw1tsWOzB_1qTeQ",
       "interface/documents#text-from-disk": "KGbtafD0Y6a7JGfObwlaFl3-Hn8jMOHjGunKFKsFL1U",
@@ -9691,6 +10676,12 @@
       "media/composite-layer#see-through": "LeokJOrZy5T_FpI_vX1FsPfWKqOdOBt7ZNaB02RnJSE",
       "media/composite-layer#set-for-one-run": "pcBRLd3JKQOyWsjjqQevjw-IW3TSlcFjAmAJ1rKL2Gg",
       "media/composite-layer#wired-place": "FCDIpMGafqP82yAXpZvP7DMyP5xxSKq1lHN9GyRgzHk",
+      "media/composite-positions#separate": "acK8rH91PedVe3ZiRRXydU-Y6ZKJbe9e-1yOGLj2Hug",
+      "media/composite-positions#override": "PnnXib36wVZrSHbybZykG7cIBNU0GMRiCqJqCOJZpfU",
+      "media/composite-positions#sparse": "nI2DOD2yea97b1kPp_LwBv7aPNy9CqtNrZKNOxhBMdc",
+      "media/composite-positions#ties": "OUeCGeFwX_ddVNgf0CFDkpNbDZqmFkx_SVtJa2k2NC4",
+      "media/composite-positions#removed-overlay": "iPz07h_YyLJe93_43ORufJYExjsuni0paaYO5LVQk0g",
+      "media/composite-positions#whole-list": "qXocyxWFou53S0D-gwEyYvs5DKoxMLUcIPpTBzdWBcQ",
       "media/composite#stacked": "JvcgWebTn_QACDp_vH3BxCyvlNqpiNzmtjG10R9Bm6M",
       "media/composite#row": "cPZTXMzAxDud0eJVWEKJj0J5p59p-3e6-YozPUSWttc",
       "media/composite#grid": "DRRyr0nuz5cCgzEoT-He63AM5-LCxOgBreBmCQNXO7Q",

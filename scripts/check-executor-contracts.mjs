@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
 import { commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { inspectContract, wireEffects } from "./executors/inspect.mjs";
@@ -99,6 +100,9 @@ for (const [mutate, expected] of [
   [cards => { cards.resize.controls.mode[0].options.pop(); }, "editor.resize.mode.options"],
   [cards => { cards.resize.controls.focusX[0].value = "25"; }, "editor.resize.focusX.default"],
   [cards => { cards.resize.controls.focusY[0].max = "101"; }, "editor.resize.focusY.max"],
+  [cards => { cards.split.widgets.names[0].value = "other"; }, "editor.split.names"],
+  [cards => { cards.qr.widgets.qrTexture[0].options.splice(1, 1); }, "editor.qr.textures"],
+  [cards => { cards.game.controls.reasoningEffort[0].options.pop(); }, "editor.game.reasoningEffort.choices"],
   [cards => { cards.resize.accepts = []; }, "editor.resize.missingInputs"],
   [cards => { cards.resize.outputs = []; }, "editor.resize.outputs"],
   [(_, app) => { app.settings.resize.find(s => s.field === "focusX").max = 200; }, "player.resize.settings.focusX.max"],
@@ -170,6 +174,33 @@ assert.deepEqual(issues(check => checkPlayerFields(sample, "locked", [], results
 assert.ok(issues(check => checkPlayerFields(sample, "locked", choice, results, check)).length);
 assert.ok(issues(check => checkPlayerFields(sample, "optional", choice, results, check)).length);
 assert.ok(issues(check => checkPlayerFields(sample, "defaults", choice, [], check)).length);
+
+// Public samples may include a reviewed picture in addition to a terminal result.
+// Only terminal ports belong in inspect. Compare settings and uploads by address.
+const directory = {
+  inputs: [{ nodeId: "source", type: "upload", key: "source.image", field: "image", kind: "image", optional: false }],
+  settings: [{ nodeId: "paint", type: "composite", field: "z3", key: "paint.z3", value: 2, kind: "select", options: ["1", "2"] }],
+  outputs: { review: { type: "vision", primary: { name: "text", type: "text" } } },
+};
+const inspected = {
+  inputs: [{ nodeId: "source", field: "image", kind: "image" }],
+  settings: [{ nodeId: "paint", field: "z3", kind: "number", def: 2 }],
+  outputs: [{ nodeId: "review", type: "vision", ports: [{ name: "text", type: "text" }] }],
+};
+assert.deepEqual(issues(check => inspectApp(spec, directory, inspected, check)), []);
+for (const mutate of [
+  r => { r.inputs[0].optional = true; },
+  r => { r.inputs[0].field = "file"; },
+  r => { r.settings[0].def = 1; },
+  r => { r.settings[0].locked = true; },
+  r => { r.settings = []; },
+  r => { r.outputs.push({ nodeId: "paint", type: "composite", ports: [{ name: "image", type: "image" }] }); },
+  r => { r.outputs[0].ports[0].name = "review"; },
+]) {
+  const changed = structuredClone(inspected);
+  mutate(changed);
+  assert.ok(issues(check => inspectApp(spec, directory, changed, check)).length);
+}
 const { valid, invalid } = overrides(spec, cases);
 const untested = new Set(Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field)));
 for (const fixture of valid) {
@@ -202,6 +233,14 @@ for (const key of [...addresses, ...dynamic.settings.map(s => s.key)]) {
   }
 }
 assert.deepEqual(dynamic.settings.filter(s => s.key === "vedit.keyframeTime").map(s => s.def), ["0"]);
+for (const slot of [2, 10, 123]) for (const axis of ["x", "y", "scale", "z"]) {
+  const key = "composite." + axis + slot;
+  const option = dynamic.settings.find(s => s.key === key);
+  assert.deepEqual(option.when, ["layout", "layer"]);
+  assert.equal(String(option.def), axis === "z" ? String(slot - 1) : "50", key);
+  assert.ok(valid.some(c => Object.hasOwn(c.settings, key)), key);
+  assert.ok(invalid.some(c => c.settings[key] === "not-a-number"), key);
+}
 for (const key of ["mixaudio.start0", "mixaudio.volume123", "image.customCivitaiAir", "vedit.keyframeTime2"]) {
   assert.ok(valid.some(c => c.settings[key]), key);
 }
@@ -247,6 +286,12 @@ assert.deepEqual(transformed.settings, { "r.mode": "fill", "r.focusX": "0" });
 assert.equal(transformed.assets.picture.fixture, fromHere("./executors/sample.png"));
 assert.deepEqual(transformed.graph.nodes.map(n => n.fields), [{}, {}, { width: 20 }, { text: "locked", locked: true }]);
 assert.equal(flagSource.graph.nodes[2].fields.focusX, 0);
+const layers = { nodes: [{ id: "out", type: "composite", fields: { layout: "layer", scale2: 25, x2: 0, z7: "1" } }],
+  links: ["image", "image2", "image7"].map(port => ({ to: { node: "out", port } })) };
+const replayLayers = graph => replayCases(spec, [{ id: "layers", case: { graph } }]).cases[0];
+assert.deepEqual(replayLayers(layers).settings, { "out.layout": "layer", "out.scale2": "25", "out.x2": "0", "out.z7": "1" });
+layers.links.pop();
+assert.deepEqual(replayLayers(layers).settings, { "out.layout": "layer" });
 const catalog = catalogCases();
 assert.deepEqual(catalog.filter(c => c.name.startsWith("h3-"))
   .map(c => [c.name, c.expect.requests[0].bodyExact.lora_scale_1]),

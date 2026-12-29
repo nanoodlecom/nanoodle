@@ -94,6 +94,9 @@ before attributing a difference to packaging.
 
 - Opens every editor card in a fresh local browser, reads its actual controls,
   options, defaults, sockets and types, then saves and inspects a wired graph.
+  This includes custom controls for model dimensions, reasoning effort,
+  placement, upload formats, texture selection and output names. New controls
+  without an ordinary field binding appear under the card's `widgets`.
   Records the Run button and workflow settings in the control bar separately.
   For example, a new checkbox outside the cards appears under
   `contract.runControls`, with its initial value. Canvas navigation is excluded.
@@ -102,6 +105,13 @@ before attributing a difference to packaging.
   leave the output available without offering an editable input or setting.
   The player combines the inpaint picture and mask in one widget. Pasting
   a Game as HTML is a CLI input.
+- If the site has an Apps directory, reads each listed workflow and compares
+  its player form with all three CLI inspections. Checks named inputs,
+  saved settings, editability, primary outputs, which samples are available,
+  and whether the graph needs a model. A review may display an intermediate
+  picture alongside a final answer. It must still have the same terminal
+  outputs as the CLI. Directory additions and removals appear under
+  `contract.player.apps`. Inspection never submits a directory workflow.
 - Presses Run on a local Text → Split → Join workflow. The graph has two
   named outputs wired in reverse order. When the editor offers **Reuse
   inputs**, the test counts Split executions on a fresh run, a rerun, a run
@@ -126,8 +136,13 @@ before attributing a difference to packaging.
 - Exercises real `run --set` validation. Every valid batch ends with one
   deliberately invalid control. The CLI must reject that control before
   running anything. Separate invalid values must fail at their own node.
-  This includes model-specific fields, mix volumes, offsets and keyframe
-  times that only appear when a matching input is present.
+  This includes model-specific fields, mix volumes, offsets, layer controls
+  and keyframe times that only appear when a matching input is present.
+- Renders tiny composites with different sizes, positions and stack orders.
+  Verifies the pixels of the finished images with saved settings and with
+  flags. Tests cover empty uploads, nonconsecutive picture numbers, multiple
+  images on one port, equal ranks, and deleting an overlay. A blank shared
+  size falls back to 50%, while a position of zero stays at the edge.
 - Passes every addressable field to `run --input`, including file arguments
   for media. Checks that all values reach a final locked control, then tests
   each field separately with a lock and a wire. Each refusal must identify

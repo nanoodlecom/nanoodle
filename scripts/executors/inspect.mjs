@@ -1,3 +1,5 @@
+import { inspectApp } from "./apps.mjs";
+
 // A matching mistake in three executors must still fail against the public table.
 const wire = v => JSON.parse(JSON.stringify(v));
 
@@ -57,6 +59,7 @@ export function inspectContract(spec, site, probe, report, check) {
   wireEffects(spec, probe, report, check);
   const keys = report.settings.map(s => s.key);
   check("uniqueSettings", [...new Set(keys)], keys);
+  if (probe.app) inspectApp(spec, probe.app, report, check);
   if (probe.settings) {
     if (name === "dynamic-locked") {
       check("locked.inputs", [], report.inputs);

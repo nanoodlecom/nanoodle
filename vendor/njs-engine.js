@@ -1,5 +1,5 @@
-/* data-hash=48c3a35c428f795b */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-ca4a0345d46a (187 modules)
+/* data-hash=ad314beb0235c8b5 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-327ff24e0cae (187 modules)
 
 # Face animation model credits
 
@@ -3698,16 +3698,14 @@ const STEPS = {
   },
 
   async composite(n, inp, ctx) {
-    const urls = collectPorts(inp, EDIT_IMG_RE);
+    // Keep port numbers through empty optional inputs and whole picture lists.
+    const entries = Object.keys(inp).filter(port => EDIT_IMG_RE.test(port))
+      .flatMap(port => [inp[port]].flat().filter(Boolean).map(url => ({ url, slot: portIdx(port) || 1 })))
+      .sort((a, b) => a.slot - b.slot);
     const media = mediaOpts(ctx);
     return {
-      image: await compositeImages(urls, {
-        layout: n.fields.layout || "over",
-        gap: jsNumber(n.fields.gap) ?? 0,
-        scale: jsNumber(n.fields.scale) ?? 50,
-        x: jsNumber(n.fields.x) ?? 50,
-        y: jsNumber(n.fields.y) ?? 50,
-        background: n.fields.background || "transparent",
+      image: await compositeImages(entries.map(e => e.url), {
+        ...n.fields, gap: jsNumber(n.fields.gap) ?? 0, slots: entries.map(e => e.slot),
       }, media),
     };
   },
@@ -4806,7 +4804,7 @@ __def("io.mjs", function (__x, __req) {
 const { isAnswer, isRunIf } = __req("branches.mjs");
 const { model3dInputMods, modelId, modelOpts, takesNoPrompt } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { displayName, EDIT_IMG_RE, lockedNode, nodeName, optionalNode, outputPorts, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
+const { displayName, EDIT_IMG_RE, lockedNode, nodeName, optionalNode, outputPorts, portIdx, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
 const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
 const { INK_DEFAULTS, INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
@@ -5167,6 +5165,7 @@ function deriveSettings(graph) {
     if (n.unknown) continue;
     let specs = SETTING_SPECS[n.type];
     if (!specs) continue;
+    const isSet = (field) => String(n.fields[field] ?? "") !== "";
     if (n.type === "vedit") {
       // A saved graph may spell the same time as keyframe, keyframe0 and keyframe1.
       const times = new Map();
@@ -5177,6 +5176,22 @@ function deriveSettings(graph) {
       specs = [...specs, ...times.values()];
     }
     if (n.type === "mixaudio") specs = [...specs, ...soundPorts(wires.ports(n.id)).flatMap(mixSettings)];
+    if (n.type === "composite") {
+      const slots = new Set(wires.ports(n.id).filter(p => EDIT_IMG_RE.test(p)).map(p => portIdx(p) || 1));
+      const overlays = [...slots].sort((a, b) => a - b).slice(1);
+      const layers = [];
+      for (const slot of overlays) {
+        const prefix = "Image " + slot + " · ";
+        for (const s of specs.filter(s => s.when)) {
+          const f = s.f + slot;
+          if (n.fields[f] == null && (overlays.length === 1 || wires.fed(n.id, s.f))) continue;
+          layers.push({ ...s, f, label: prefix + s.label, def: isSet(s.f) ? n.fields[s.f] : s.def });
+        }
+        if (overlays.length > 1) layers.push({ f: "z" + slot, label: prefix + "Stack order", kind: "number",
+          def: String(slot - 1), when: ["layout", "layer"] });
+      }
+      specs = [...specs, ...layers];
+    }
     const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS
       : n.type === "transitionimage" && n.fields.effect === "inktransition" ? INK_DEFAULTS : {};
     const writers = n.type === "animate2d" && planWriters.get(n.id);
@@ -5186,7 +5201,6 @@ function deriveSettings(graph) {
       if (writers && s.f === "path" && writers.every(suppliesPath)) continue;
       if (writers && (s.f === "size" || s.f === "travel") && writers.every((source) => source.type === "motiondirector")) continue;
       if (n.type === "transitionimage" && s.f === "word" && fixedEnds.has(n.id)) continue;
-      const isSet = (field) => String(n.fields[field] ?? "") !== "";
       if ((s.onlySet && !isSet(s.f)) || s.unlessSet?.every((field) => isSet(field) || wires.fed(n.id, field))) continue;
       const cur = n.fields[s.f];
       const hasValue = n.type === "motiondirector" && s.f === "target" ? cur !== undefined : cur != null && String(cur) !== "";
@@ -20245,10 +20259,12 @@ function compositePlan(sizes, layout = "over", gap = 0, place = {}) {
   const placements = [];
   if (layout === "layer") {
     // The order of the sums is that of the website: 45 pixels at 70 % are 31.499…, not 31.5.
-    const { scale = 50, x = 50, y = 50 } = place;
-    const [{ w: W, h: H }, ...rest] = sizes, size = Math.min(1000, Math.max(1, scale)) / 100, across = x / 100, down = y / 100;
+    const [{ w: W, h: H }, ...rest] = sizes;
     placements.push({ x: 0, y: 0, w: W, h: H });
-    for (const s of rest) {
+    for (const [i, s] of rest.entries()) {
+      const slot = s.slot ?? i + 2;
+      const read = key => jsNumber(place[key + slot]) ?? jsNumber(place[key]) ?? 50;
+      const size = Math.min(1000, Math.max(1, read("scale"))) / 100, across = read("x") / 100, down = read("y") / 100;
       const fit = Math.min(W / s.w, H / s.h) * size;
       const w = Math.max(1, Math.round(s.w * fit)), h = Math.max(1, Math.round(s.h * fit));
       placements.push({ x: Math.round((W - w) * across), y: Math.round((H - h) * down), w, h });
@@ -20307,17 +20323,22 @@ function compositeBackground(background) {
  * Composite 2+ images into one PNG (data URL): contact sheets, view
  * boards, before/after stacks. Source-over alpha compositing.
  */
-async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent", ...place } = {}, { fetch, signal } = {}) {
+async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent", slots, ...place } = {}, { fetch, signal } = {}) {
   if (!urls || urls.length < 2) throw new NanoodleError("Connect at least two pictures.", { code: "missing-input" });
   throwIfAborted(signal);
   const tooLarge = () => unreadable("composite: result would exceed the max image dimension");
   const breathe = breather(signal);
   if (layout === "layer") {
-    // The first picture is the canvas, so one after the other can be drawn and let go.
+    // Sort only the overlays. Keep port/list order for ties and decode one picture at a time.
+    const [base, ...overlays] = urls.map((url, i) => {
+      const slot = slots?.[i] ?? i + 1;
+      return { url, slot, rank: jsNumber(place["z" + slot]) ?? slot - 1 };
+    });
+    overlays.sort((a, b) => a.rank - b.rank);
     let canvas;
-    for (const url of urls) {
+    for (const { url, slot } of [base, ...overlays]) {
       const image = await loadPixels(url, { fetch, signal }, breathe);
-      const [first, laid] = compositePlan([canvas ?? image, image], layout, 0, place).placements;
+      const [first, laid] = compositePlan([canvas ?? image, { w: image.w, h: image.h, slot }], layout, 0, place).placements;
       const at = canvas ? laid : first;
       canvas ??= newCanvas(image.w, image.h, compositeBackground(background));
       await drawImage(canvas, image, at, { over: true, breathe });
@@ -32115,5 +32136,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-ca4a0345d46a";
+  window.NanoodleEngine.version = "src-327ff24e0cae";
 })();

@@ -69,6 +69,16 @@ function dynamicSettings(spec, ports) {
         add(s.field, s, s.default);
         continue;
       }
+      if (type === "composite" && ["scale*", "x*", "y*", "z*"].includes(s.field)) {
+        incoming.add("image");
+        for (const port of ports.inputs[type]) {
+          const slot = Number(/^image([0-9]+)$/.exec(port)?.[1]);
+          if (!(slot > 1)) continue;
+          incoming.add(port);
+          add(s.field.replace("*", slot), s, s.field === "z*" ? String(slot - 1) : s.default, ["layout", "layer"]);
+        }
+        continue;
+      }
       const prefix = type === "mixaudio" && ["volume*", "start*"].includes(s.field) ? "audio" :
         type === "vedit" && s.field === "keyframeTime*" ? "keyframe" : null;
       if (!prefix) throw new Error("Add a conditional setting check for " + type + "." + s.field);
@@ -312,6 +322,19 @@ export function replayCases(spec, entries) {
       if (!row || !fields || fields.locked) continue;
       const wired = new Set((test.graph.links || []).filter(l => l.to.node === id).map(l => l.to.port));
       const saved = { ...fields };
+      // Keep the setting that enables a lone overlay's controls. With multiple
+      // overlays the original port numbers alone make these addresses available.
+      if (type === "composite" && saved.layout === "layer") {
+        const slots = new Set([...wired].filter(p => /^image\d*$/.test(p)).map(p => Number(p.slice(5)) || 1));
+        if (slots.size > 2) for (const slot of [...slots].sort((a, b) => a - b).slice(1)) {
+          for (const axis of ["scale", "x", "y", "z"]) {
+            const key = axis + slot;
+            if (saved[key] == null || saved[key] === "" || wired.has(axis)) continue;
+            (test.settings ??= {})[id + "." + key] = String(saved[key]);
+            delete fields[key];
+          }
+        }
+      }
       for (const group of ["inputs", "settings"]) for (const { field, kind, onlySet, when } of row[group]) {
         const value = saved[field];
         if (value == null || value === "" || typeof value === "object" || wired.has(field) ||

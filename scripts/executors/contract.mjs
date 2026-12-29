@@ -117,16 +117,24 @@ export function verifySite(spec, site, ports, check) {
     for (const port of new Set([...card.accepts, ...Object.keys(card.sockets.in)])) {
       if (!legacy.has(type + "." + port)) check(path + ".inputs." + port, true, valid.has(port));
     }
+    if (card.widgets?.names) check(path + ".names", n.outputNames?.default, card.widgets.names[0].value);
+    if (type === "qr" && card.widgets?.qrTexture) {
+      // The last item opens the texture picker, without storing the word "more".
+      check(path + ".textures", ["codeTexture", "backTexture"].map(f => settings.get(f)?.options),
+        card.widgets.qrTexture.map(c => c.options.filter(o => o !== "more")));
+    }
     for (const [field, controls] of Object.entries(card.controls)) {
       if (!editorOnly.has(type + "." + field)) check(path + ".controls." + field, true, !!known(field));
       const setting = settings.get(field);
       for (const control of controls) {
+        if (control.axis) check(path + "." + field + ".layers", true, !!n.conditionalSettings?.some(s => s.field === field + "*"));
         options(path, field, control.options);
         if (!setting) continue;
+        if (field === "reasoningEffort" && control.options) check(path + "." + field + ".choices", setting.options, control.options);
         for (const bound of ["min", "max"]) if (control[bound] != null && setting[bound] != null) {
           check(path + "." + field + "." + bound, setting[bound], Number(control[bound]));
         }
-        if (setting.default != null && control.value != null && !(control.value === "" && automatic.has(type + "." + field))) {
+        if (setting.default != null && control.value != null && !(control.value === "" && (control.axis || automatic.has(type + "." + field)))) {
           check(path + "." + field + ".default", String(setting.default), String(control.value));
         }
       }

@@ -73,8 +73,9 @@ function print() {
     " variants, " + c.incoming + " incoming and " + c.outgoing + " outgoing wires, " + c.refused + " invalid wires");
   if (c.overrideValues) console.log(c.overrideValues + " valid --set values, " + c.invalidValues + " invalid ones");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
+  if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
-  if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.playerSettings + " player settings, " +
+  if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.editorControls + " card controls, " + c.playerSettings + " player settings, " +
     c.runControls + " run controls, " + c.sharedFiles + " shared files, " + c.kitCases + " cases in the inventory");
   if (state.observed) console.log("Compared request structures in " + state.observed.http +
     " cases and successful report structures in " + state.observed.reports + " cases");
@@ -135,7 +136,9 @@ async function verify(options, temp) {
   const { settings: imageOptions } = json(join(dirs.js, "src/page-assets/image-settings.json"));
   const ports = candidates(spec);
   log("Loading every card, saving the graph and checking player declarations");
-  const site = await readSite(ports, root);
+  const site = await readSite(ports, root, compare("apps"));
+  state.counts.editorControls = Object.values(site.editor.registry).reduce((count, card) =>
+    count + Object.values(card.controls).flat().length + Object.values(card.widgets || {}).flat().length, 0);
   state.counts.runControls = Object.keys(site.editor.runControls).length;
   const source = path => import(pathToFileURL(join(dirs.js, path)).href);
   const sdk = await source("src/browser.mjs");
@@ -147,6 +150,9 @@ async function verify(options, temp) {
   compare("site")("engine", engine, site.editor.engine);
   verifySite(spec, site, ports, compare("site"));
   const { cases, counts } = probes(spec, site, ports);
+  cases.push(...site.apps);
+  state.counts.apps = site.apps.length;
+  state.counts.localApps = Object.values(site.player.apps).filter(a => a.local).length;
   Object.assign(state.counts, counts, { inspections: 0, batches: cases.length });
   site.player.controls = await checkPlayer(root, spec, cases, compare("player"));
   state.counts.playerSettings = site.player.controls.defaults.length;

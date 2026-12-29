@@ -53,7 +53,9 @@ export async function siteCheckout(options, temp, log) {
     await execute(["git", "clone", "--quiet", "--depth=1", "--no-tags", "--single-branch",
       "--filter=blob:none", "--sparse", "--reference-if-able", ROOT,
       ...branch, "https://github.com/nanoodlecom/nanoodle.git", site], temp, gitEnv, 900_000);
-    await execute(["git", "sparse-checkout", "set", "scripts", "vendor", "i18n", "media"], site, gitEnv, 900_000);
+    // Directory apps need their graph files, without the large recordings next to them.
+    await execute(["git", "sparse-checkout", "set", "--no-cone", "/*", "!/*/", "/scripts/", "/vendor/",
+      "/i18n/", "/media/", "/apps/", "/examples/**/*.json"], site, gitEnv, 900_000);
   }
   for (const file of ["index.html", "play.html", "scripts/play-engine.mjs", "scripts/lib/chrome-page.mjs"]) {
     if (!existsSync(join(site, file))) throw new Error("Missing Nanoodle site file " + join(site, file));
