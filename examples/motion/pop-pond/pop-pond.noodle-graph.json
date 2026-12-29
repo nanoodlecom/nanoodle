@@ -1,0 +1,64 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "frog",
+      "type": "upload",
+      "name": "Frog sheet",
+      "x": 40,
+      "y": 40,
+      "w": 290,
+      "fields": {
+        "url": "https://nanoodle.com/examples/motion/pop-pond/frog.png"
+      }
+    },
+    {
+      "id": "sound",
+      "type": "aupload",
+      "name": "Early Pop",
+      "x": 40,
+      "y": 510,
+      "w": 290,
+      "fields": {
+        "url": "https://nanoodle.com/examples/motion/pop-pond/early.wav"
+      }
+    },
+    {
+      "id": "pond",
+      "type": "game",
+      "name": "Pop Pond",
+      "x": 480,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": 0,
+        "prompt": "Make Pop Pond, a game about a frog on two lily pads. Use the frog sheet’s idle and jump clips. Start with a tap or Enter and play the WAV once. When the sound reaches the cue named pop, burst a bubble and start the jump to the other pad. Read the cue from artInfo.audio.cues and follow audio.currentTime. Use the jump clip’s duration for the arc. Let me tap or press Space at the top of the jump to catch a firefly. Show whether I caught it and let me try again."
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "frog",
+        "port": "image"
+      },
+      "to": {
+        "node": "pond",
+        "port": "image"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "node": "sound",
+        "port": "audio"
+      },
+      "to": {
+        "node": "pond",
+        "port": "audio"
+      }
+    }
+  ]
+}
