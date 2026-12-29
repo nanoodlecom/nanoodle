@@ -28,7 +28,20 @@ function request(id, r) {
 export function observed(id, { exit, report, requests }) {
   // record:false is how a fixture excludes incidental fetches such as downloads.
   const result = { exit, requests: distinct(requests.filter(r => r.record !== false).map(r => request(id, r))) };
-  if (exit !== 0 || !report || typeof report !== "object") return result;
+  // A second interrupt permits an immediate exit with no report. If a report
+  // is present the shared kit has already checked it in full.
+  if (!report || typeof report !== "object" || id === "run/interrupt#a-second-ctrl-c") return result;
+  // The mock proxy blocks these destinations. One transport gets the proxy's
+  // HTTP reply while another sees a connection failure.
+  const codeOf = code => id === "endpoint/url-rules#local-network-over-http" && code === "http" ? "network" : code;
+  result.runError = codeOf(report.runError?.code) ?? null;
+  result.errors = distinct((report.errors || []).map(({ code, nodeId }) => ({ code: codeOf(code), nodeId })));
+  // SPEC-engine allows JPEG encoders near the byte limit to choose different
+  // dimensions. Only a change of dimensions warrants this warning.
+  result.warnings = distinct((report.warnings || []).filter(w =>
+    !(id === "provider/size-limit#picture-beside-a-clip" && w.code === "image-resized"))
+    .map(({ code, nodeId }) => ({ code, nodeId })));
+  if (exit !== 0) return result;
   result.report = keys(report);
   if (Array.isArray(report.nodes)) {
     for (const list of ["inputs", "settings", "nodes", "outputs"]) {
@@ -38,9 +51,15 @@ export function observed(id, { exit, report, requests }) {
     }
   } else if (report.nodes && typeof report.nodes === "object") {
     result.nodes = map(report.nodes, n => n.status);
-    result.outputs = keys(report.outputs);
-    result.extra = map(report.extraOutputs, keys);
-    result.gated = distinct((report.gated || []).map(({ code, nodeId }) => ({ code, nodeId })));
+    // A file can be a path or a Python file record. Keep an absent port
+    // distinct from a null result. Empty text is a result.
+    const present = value => value != null;
+    result.outputs = map(report.outputs, present);
+    result.extra = map(report.extraOutputs, ports => map(ports, present));
+    result.steps = map(report.stepFiles, ports => map(ports, present));
+    result.frames = map(report.frameFiles, frames => frames.map(present));
+    result.gated = distinct((report.gated || []).map(({ nodeId, yes, skipped }) => ({ nodeId, yes, skipped })));
+    result.trims = distinct((report.promptTrims || []).map(({ nodeId, from, to, cap }) => ({ nodeId, from, to, cap })));
     result.costUsd = report.costUsd;
     result.costExact = report.costExact;
   }

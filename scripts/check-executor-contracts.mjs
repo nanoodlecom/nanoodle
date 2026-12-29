@@ -309,6 +309,15 @@ const inspection = { exit: 0, requests: [], report: { nodes: [{ id: "n", type: "
 const changedPort = structuredClone(inspection);
 changedPort.report.outputs[0].ports[0].type = "video";
 assert.notDeepEqual(capture(inspection), capture(changedPort));
+const failureTrace = { exit: 1, requests: [], report: { runError: { code: "locked" }, errors: [{ code: "locked", nodeId: "v" }] } };
+const otherError = structuredClone(failureTrace);
+otherError.report.errors[0].code = "wired";
+assert.notDeepEqual(capture(failureTrace), capture(otherError));
+otherError.report.runError.code = "wired";
+assert.notEqual(capture(failureTrace).observed.runError, capture(otherError).observed.runError);
+const fileRecord = structuredClone(trace);
+fileRecord.report.outputs.Poster = { file: "file.png", mime: "image/png", url: null };
+assert.deepEqual(capture(fileRecord), pass);
 assert.ok(issues(check => checkObserved([{ id: "missing", results: { js: { status: "pass" } } }], check)).length);
 for (const mutate of [
   d => { d.requests[0].method = "PUT"; },
@@ -320,6 +329,10 @@ for (const mutate of [
   d => { d.report.costExact = false; },
   d => { d.report.costUsd += 0.00000001; },
   d => { d.report.costUsd = "0.2"; },
+  d => { d.report.outputs.Poster = null; },
+  d => { d.report.extraOutputs.n.picture2 = null; },
+  d => { d.report.gated = [{ nodeId: "n", yes: 0.2, skipped: ["m"] }]; },
+  d => { d.report.warnings = [{ nodeId: "n", code: "image-resized" }]; },
   d => { delete d.report.extraOutputs.n.picture2; },
 ]) {
   const changed = structuredClone(trace);

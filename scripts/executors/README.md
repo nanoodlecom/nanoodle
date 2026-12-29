@@ -120,8 +120,13 @@ Python interpreter, codecs and browser on your machine.
   requires every runnable node to be covered by each executor. It compares
   recorded HTTP methods, routes, query names, headers, field names and data types
   across the three commands even when a fixture asserts only some of the fields.
-  It compares successful reports for node status, input and output names, settings,
-  extra output ports and total cost. Totals use the kit's $0.000000001
+  It compares errors and warnings by code and node. It also compares successful
+  reports for node status, input and output names, settings, gates, prompt
+  trims, which outputs are null, saved frames, extra ports and total cost.
+  The comparison accounts for the optional report on a second interrupt,
+  the two ways the test proxy can reject a local URL, and a resize warning
+  that depends on whether a JPEG fits beside a video at full resolution.
+  Totals use the kit's $0.000000001
   tolerance for floating-point sums. The structural comparison treats independent
   calls and repeated polls as a set. The case assertions still check values,
   counts and ordering, and the basic traces keep their exact comparisons.
