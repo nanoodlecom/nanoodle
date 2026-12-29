@@ -1,5 +1,6 @@
 // Portuguese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.pt = {
+  "Apps":"Apps",
   "Largest input":"Maior entrada",
   "Limit details":"Detalhes dos limites",
   "Context {n} tokens total":"Contexto de {n} tokens no total",

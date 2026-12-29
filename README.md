@@ -147,15 +147,19 @@ https://nanoodle.com/base — the coming USDC-on-Base x402 payment rail for
 agents, currently in preparation. There is no server-side code; hosting
 adds nothing but HTTPS and the CSP headers.
 
-**Self-hosted:** serve the folder with any static file server:
+**Local preview.** Run the included Node.js server from the repository folder.
 
 ```sh
-python3 -m http.server 8000
-# http://localhost:8000/        → the editor
-# http://localhost:8000/play.html → the app builder
+node scripts/studio-preview.mjs 8000
+# http://localhost:8000/       → workflow editor
+# http://localhost:8000/play   → app builder
+# http://localhost:8000/apps/  → app directory
 ```
 
-Notes for self-hosting:
+**Self-hosting.** Serve the static folder at the domain root. Map `index.html`
+to `/`, `/editor` and `/app`, `play.html` to `/play` and `apps/index.html` to
+`/apps/`. Redirect `/apps` to `/apps/` so relative asset links resolve.
+
 - OAuth sign-in needs an `http(s)` origin; pasting an API key also works
   from plain `file://`.
 - `_headers` and `_redirects` are Cloudflare conventions. On another host,
@@ -181,7 +185,7 @@ Replace the code with your own (or delete the parameter and use bare
 
 ## The pages
 
-- **`index.html`** — the editor (site root, `/app`). A NanoGPT workflow
+- **`index.html`** — the editor (site root, `/app`, `/editor`). A NanoGPT workflow
   canvas: Text, Join, LLM, Image, Edit, Vision, Decide, video, music,
   speech, clean voice and more. Drag port to port (compatible inputs glow and snap by type), run
   disconnected groups in parallel, share a graph via URL, save/load JSON.
@@ -193,6 +197,10 @@ Replace the code with your own (or delete the parameter and use bare
   Restyle it with
   [patchling](https://github.com/255BITS/patchling), share via `#a=`
   link, or export a self-contained `.html`.
+- **`apps/index.html`** — the optional [app directory](https://nanoodle.com/apps/).
+  In **Examples**, choose **Apps** to open it in a new tab. Use a
+  sample or your own input, then choose **Remix** to edit the workflow.
+  The links at `/play#app=SLUG` use graphs listed in `apps/catalog.mjs`.
 - **`legal.html`** — terms, privacy, FAQ (`/legal`).
 - **`changelog.html`** — release notes (`/changelog`), generated from
   `updates.json` by `scripts/gen-changelog.mjs`, plus an Atom feed

@@ -89,7 +89,19 @@
   #recwelcome .rw-x{ flex:0 0 auto; background:transparent; border:0; color:inherit; cursor:pointer;
                   font-size:1rem; line-height:1; opacity:.65; padding:.15rem .35rem; border-radius:.3rem; }
   #recwelcome .rw-x:hover{ opacity:1; background:#ffffff14; }
-  #bar .brand{ flex:none; }
+  #bar .brand{ flex:none; color:var(--ink); text-decoration:none; }
+  #bar .brand:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  #bar .brand .back{ display:none; font:700 .9rem Manrope,system-ui,sans-serif; }
+  body.recipient #bar .brand[href="/apps/#browse"] .back{ display:inline; }
+  body.local-app.prerun #bar :is(#signin,#pastebtn,.sep){ display:none !important; }
+  body.recipient #bar .brand>span:not(.back){ display:none; }
+  body.recipient #bar .brand{ margin-right:.5rem; min-height:42px; }
+  body.recipient #bar>button:is(#openeditor,#agentbtn){ min-height:42px; font-weight:680; }
+  body.recipient #bar>button:is(#openeditor,#agentbtn) svg{ color:#b7c3ff; }
+  body.recipient #bar>#openeditor{ background:#272f53; border-color:#485488; }
+  body.recipient #baractions .title-wrap{ flex:none; max-width:none; padding:8px; }
+  body.recipient #baractions #myapps{ flex:none; }
+  body.recipient #baractions #langbtn-b{ align-self:start; }
   .title-wrap{ margin:0; font-size:inherit; min-width:0; flex:0 1 auto; max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
                color:var(--ink); font-weight:600; opacity:.9; }
   /* the app title doubles as a rename field — click it to edit in place */
@@ -243,6 +255,8 @@
   #agentpop .ap-links a{ color:var(--accent); }
   #agentpop .ap-keyhint, #agentpop .ap-note{ overflow-wrap:anywhere; }
   #agentpop #agenthint{ white-space:pre-line; }
+  #agentpop #agentsamples{ padding:.55rem .75rem; border-radius:.6rem; background:var(--panel2); font-size:.81rem; }
+  #agentpop #agentsamples a{ display:inline-flex; align-items:center; min-height:40px; padding:0 .6rem 0 0; color:#aebaff; }
   #agentpop .ap-keyhint{ font-size:.72rem; color:var(--dim); line-height:1.5; margin:.35rem .15rem .1rem; }
   .sm-copy{ flex:none; }
   #sharemenu .sm-copy{ color:var(--ink); background:var(--panel2); border:1px solid var(--accent-line);
@@ -387,7 +401,8 @@
   #empty:not([hidden]){ display:flex; align-items:center; justify-content:center; }
   .empty-card{ text-align:center; max-width:42ch; }
   .empty-card h2{ font-size:1.15rem; margin:0 0 .4rem; }
-  .ghost-link{ display:inline-block; margin-top:.8rem; }
+  .empty-card .ghost-link{ display:block; width:fit-content; margin:1.2rem auto .2rem; color:#111523; background:#a5b2ff;
+    font-weight:740; border-radius:11px; padding:.85rem 1.4rem; text-decoration:none; }
 
   /* ---------- model picker (ported from the editor) ---------- */
   #mpickback{ position:fixed; inset:0; z-index:75; background:#0008; display:none; }   /* above bar(70) */
@@ -487,6 +502,22 @@
     body:not(.cust-open):not(.firstrun) #portbar{ display:none; }
   }
 
+  /* Viewing an app keeps its three destinations on the bar, even on phones.
+     Customization stays available after a run without taking over the result. */
+  @media (min-width:641px){
+    body.recipient:not(.prerun) #custtoggle{ display:block; width:max-content; max-width:100%; margin:auto;
+      min-height:40px; font-size:.85rem; font-weight:680; color:var(--muted); }
+    body.recipient:not(.cust-open) #customize>:not(#custtoggle){ display:none; }
+    body.recipient:not(.cust-open) #customize{ padding:.2rem .8rem; }
+  }
+  @media (max-width:640px){
+    body.recipient #bar>.grow{ display:block; flex:1 1 auto; }
+    body.recipient #bar button:is(#agentbtn,#openeditor){ min-height:44px; }
+  }
+  @media (max-width:380px){
+    body.recipient #bar button:is(#agentbtn,#openeditor) svg{ display:none; }
+    body.recipient #bar .brand{ margin-right:0; font-size:.78rem; }
+  }
   /* ---------- short viewports (phone landscape): collapse chrome so the app gets the height ---------- */
   @media (max-height:480px){
     #bar{ padding:.35rem .6rem; gap:.4rem; }
@@ -506,7 +537,7 @@
 </head>
 <body>
 <div id="bar" role="banner">
-  <div class="brand"><img src="/favicon-32.png" width="26" height="26" alt="Nanoodle"><span aria-hidden="true"><span class="nano">nano</span>odle</span></div>
+  <a class="brand" href="/"><img src="/favicon-32.png" width="26" height="26" alt="Nanoodle"><span aria-hidden="true"><span class="nano">nano</span>odle</span><span class="back">Apps</span></a>
   <h1 class="title-wrap"><span id="bar-title">My nanoodle app</span></h1>
 
   <!-- only shown once the user has created/imported at least one app -->
@@ -627,6 +658,7 @@
     <summary>Review the full command</summary>
     <code id="agentraw" class="ap-cmd" tabindex="0" data-no-i18n></code>
   </details>
+  <p class="ap-links" id="agentsamples" hidden></p>
   <p class="ap-keyhint" id="agenthint" role="status"></p>
   <p class="ap-links" id="agentmedia" hidden><a href="/guide/run-headless#media-runner" target="_blank" rel="noopener">Runner requirements</a></p>
   <p class="ap-links" id="agentvideo" hidden><a href="/guide/run-headless#video-settings" target="_blank" rel="noopener">Save video-models.json before running</a></p>
@@ -658,7 +690,7 @@
      its own PLAY_I18N_B key at boot (even while hidden). -->
 <div id="recwelcome" hidden role="note">
   <span class="rw-icon" aria-hidden="true">🍜</span>
-  <span class="rw-msg"><span>Check the inputs before you run. Model calls use your NanoGPT balance.</span> <button id="recwelcome-signin" class="link rw-cta">Sign in with NanoGPT</button> <a class="rw-cta" href="index.html">Build your own →</a></span>
+  <span class="rw-msg"><span>Check the inputs before you run. Model calls use your NanoGPT balance.</span> <button id="recwelcome-signin" class="link rw-cta">Sign in with NanoGPT</button> <a class="rw-cta" href="/editor">Build your own →</a></span>
   <button id="recwelcome-x" class="rw-x" aria-label="Dismiss" title="Dismiss">✕</button>
 </div>
 
@@ -672,8 +704,8 @@
   <div id="empty" hidden>
     <div class="empty-card">
       <h2>Open a workflow from the editor</h2>
-      <p class="dim" data-no-i18n>Build a flow in nanoodle, then hit <b>✨ Create app</b> to turn it into a shareable app.</p>
-      <a class="ghost-link" href="index.html">→ Open the editor</a>
+      <p class="dim">Build a workflow, then choose Create app to turn it into a form you can share.</p>
+      <a class="ghost-link" href="/">→ Open the editor</a>
     </div>
   </div>
 </div>
@@ -32855,6 +32887,13 @@ const ACCENT = "#7c8cff";
    I18N_SKIP_B + data-no-i18n. The 🌐 selector persists localStorage noodle_lang (same key
    as the editor + runtime) and reloads. Named tB (not t) — the module has local t vars. */
 const PLAY_I18N_B = {
+  "Save these samples in the folder where you’ll run the command, or use your own files.":{es:"Guarda estas muestras en la carpeta donde ejecutarás el comando o usa tus propios archivos.",fr:"Enregistrez ces exemples dans le dossier où vous exécuterez la commande ou utilisez vos propres fichiers.",de:"Speichere diese Beispiele in dem Ordner, in dem du den Befehl ausführst, oder nutze eigene Dateien.",pt:"Salve estas amostras na pasta onde vai executar o comando ou use seus próprios arquivos.",ja:"コマンドを実行するフォルダーにサンプルを保存するか、自分のファイルを使ってください。"},
+  "Build a workflow, then choose Create app to turn it into a form you can share.":{es:"Crea un flujo y elige Crear app para convertirlo en un formulario que puedas compartir.",fr:"Créez un flux, puis choisissez Créer une appli pour en faire un formulaire à partager.",de:"Erstelle einen Workflow und wähle App erstellen, um ihn als Formular zu teilen.",pt:"Crie um fluxo e escolha Criar app para transformá-lo em um formulário que você pode compartilhar.",ja:"ワークフローを作成し、「アプリを作成」を選ぶと、共有できるフォームになります。"},
+  "Browse apps":{es:"Explorar apps",fr:"Parcourir les applications",de:"Apps entdecken",pt:"Explorar apps",ja:"アプリを探す"},
+  "Apps":{es:"Apps",fr:"Applis",de:"Apps",pt:"Apps",ja:"アプリ"},
+  "Remix":{es:"Remezclar",fr:"Remixer",de:"Remix",pt:"Remixar",ja:"リミックス"},
+  "Animate a pixel fox":{es:"Anima un zorro de píxeles",fr:"Animer un renard en pixels",de:"Einen Pixelfuchs animieren",pt:"Anime uma raposa em pixels",ja:"ドット絵のキツネを動かす"},
+  "Couldn’t open this app. Choose another app or try again.":{es:"No se pudo abrir la app. Elige otra o vuelve a intentarlo.",fr:"Impossible d’ouvrir cette application. Choisissez-en une autre ou réessayez.",de:"Diese App konnte nicht geöffnet werden. Wähle eine andere oder versuche es erneut.",pt:"Não foi possível abrir este app. Escolha outro ou tente de novo.",ja:"アプリを開けません。別のアプリを選ぶか、もう一度お試しください。"},
   "Try":{es:"Prueba",fr:"Essayez",de:"Ausprobieren",pt:"Experimente",ja:"試す"},
   "Describe a change":{es:"Describe un cambio",fr:"Décrivez une modification",de:"Änderung beschreiben",pt:"Descreva uma alteração",ja:"変更内容を入力"},
   "Another idea":{es:"Otra idea",fr:"Autre idée",de:"Andere Idee",pt:"Outra ideia",ja:"別の案"},
@@ -33307,6 +33346,31 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+    "Download sample":{es:"Descargar ejemplo",fr:"Télécharger l’exemple",de:"Beispiel herunterladen",pt:"Baixar exemplo",ja:"サンプルをダウンロード"},
+    "Before":{es:"Antes",fr:"Avant",de:"Vorher",pt:"Antes",ja:"修復前"},
+    "After":{es:"Después",fr:"Après",de:"Nachher",pt:"Depois",ja:"修復後"},
+    "Compare before and after":{es:"Comparar antes y después",fr:"Comparer avant et après",de:"Vorher und nachher vergleichen",pt:"Comparar antes e depois",ja:"修復前後を比較"},
+    "Frame selection":{es:"Selección de fotogramas",fr:"Choix des images",de:"Bildauswahl",pt:"Seleção de quadros",ja:"フレーム選択"},
+    "Start and duration":{es:"Inicio y duración",fr:"Début et durée",de:"Start und Dauer",pt:"Início e duração",ja:"開始位置と長さ"},
+    "Sound mix":{es:"Mezcla de sonido",fr:"Mixage audio",de:"Tonmischung",pt:"Mixagem de som",ja:"サウンドミックス"},
+    "Shot transition":{es:"Transición entre tomas",fr:"Transition entre les plans",de:"Übergang",pt:"Transição entre cenas",ja:"カットの切り替え"},
+    "Results":{es:"Resultados",fr:"Résultats",de:"Ergebnisse",pt:"Resultados",ja:"結果"},
+    "Art direction":{es:"Dirección de arte",fr:"Direction artistique",de:"Gestaltung",pt:"Direção de arte",ja:"アートディレクション"},
+    "Sample input":{es:"Entrada de ejemplo",fr:"Exemple de départ",de:"Beispieleingabe",pt:"Entrada de exemplo",ja:"入力例"},
+    "Uses NanoGPT credits":{es:"Usa créditos de NanoGPT",fr:"Utilise des crédits NanoGPT",de:"Nutzt NanoGPT-Guthaben",pt:"Usa créditos do NanoGPT",ja:"NanoGPT のクレジットを使用"},
+    "subtotal · some prices unknown":{es:"subtotal · faltan precios",fr:"sous-total · prix manquants",de:"Zwischensumme · Preise fehlen",pt:"subtotal · faltam preços",ja:"小計 · 一部の価格は不明"},
+    "Fox motion":{es:"Movimiento del zorro",fr:"Mouvement du renard",de:"Bewegung des Fuchses",pt:"Movimento da raposa",ja:"キツネの動き"},
+    "Walk":{es:"Caminar",fr:"Marche",de:"Gehen",pt:"Andar",ja:"歩く"},
+    "Look around":{es:"Mirar alrededor",fr:"Regarder autour",de:"Umsehen",pt:"Olhar em volta",ja:"見回す"},
+    "Gallop":{es:"Correr",fr:"Course",de:"Rennen",pt:"Correr",ja:"走る"},
+    "Try the sample fox or choose a 3D file to animate.":{es:"Prueba el zorro de ejemplo o elige un archivo 3D para animarlo.",fr:"Essayez le renard ou choisissez un fichier 3D à animer.",de:"Probiere den Beispielfuchs aus oder animiere eine eigene 3D-Datei.",pt:"Teste a raposa de exemplo ou escolha um arquivo 3D para animar.",ja:"サンプルのキツネか、お手持ちの3Dファイルを動かしてみましょう。"},
+    "Use sample":{es:"Usar muestra",fr:"Utiliser l’exemple",de:"Beispiel nutzen",pt:"Usar exemplo",ja:"サンプルを使う"},
+    "Sample results":{es:"Resultados de muestra",fr:"Exemples de résultats",de:"Beispielergebnisse",pt:"Resultados de exemplo",ja:"サンプル結果"},
+    "Previous image":{es:"Imagen anterior",fr:"Image précédente",de:"Vorheriges Bild",pt:"Imagem anterior",ja:"前の画像"},
+    "Next image":{es:"Imagen siguiente",fr:"Image suivante",de:"Nächstes Bild",pt:"Próxima imagem",ja:"次の画像"},
+    "What to check":{es:"Qué revisar",fr:"Points à vérifier",de:"Worauf du achten solltest",pt:"O que verificar",ja:"確認ポイント"},
+    "View full image":{es:"Ver imagen completa",fr:"Voir l’image entière",de:"Ganzes Bild ansehen",pt:"Ver imagem inteira",ja:"画像全体を表示"},
+    "Couldn’t load the sample. Choose a file or try again.":{es:"No se pudo cargar la muestra. Elige un archivo o inténtalo de nuevo.",fr:"Impossible de charger l’exemple. Sélectionnez un fichier ou réessayez.",de:"Das Beispiel konnte nicht geladen werden. Wähle eine Datei oder versuche es erneut.",pt:"Não foi possível carregar o exemplo. Escolha um arquivo ou tente de novo.",ja:"サンプルを読み込めません。ファイルを選ぶか、もう一度お試しください。"},
   "From plan":{es:"Según el plan",fr:"Selon le plan",de:"Aus dem Plan",pt:"Conforme o plano",ja:"プランに従う"},
   "Set the motion plan effect to none, fireflies, current, stars, aurora, petals, galaxy or rain.":{es:"Elige none, fireflies, current, stars, aurora, petals, galaxy o rain como efecto del plan de movimiento.",fr:"Choisissez none, fireflies, current, stars, aurora, petals, galaxy ou rain comme effet du plan de mouvement.",de:"Wähle im Bewegungsplan none, fireflies, current, stars, aurora, petals, galaxy oder rain als Effekt.",pt:"Escolha none, fireflies, current, stars, aurora, petals, galaxy ou rain como efeito do plano de movimento.",ja:"モーションプランの effect には none、fireflies、current、stars、aurora、petals、galaxy、rain のいずれかを指定してください。"},
   "Use a motion plan with path, x, y, size, travel, tilt, cycles, trail, effect or points.":{es:"Usa un plan de movimiento con path, x, y, size, travel, tilt, cycles, trail, effect o points.",fr:"Utilisez un plan de mouvement avec path, x, y, size, travel, tilt, cycles, trail, effect ou points.",de:"Nutze einen Bewegungsplan mit path, x, y, size, travel, tilt, cycles, trail, effect oder points.",pt:"Use um plano de movimento com path, x, y, size, travel, tilt, cycles, trail, effect ou points.",ja:"モーションプランには path、x、y、size、travel、tilt、cycles、trail、effect、points が使えます。"},
@@ -34427,7 +34491,7 @@ window.NoodleApp = (function () {
   // Reads a file from the web, like fetch. The app frame on nanoodle.com may not reach other sites (see PREVIEW_CSP), so
   // there the page around it reads the file: a finished video to trim, or a linked picture.
   function fetchFile(url, opts){
-    if(window.NOODLE_PREVIEW_MOUNT==null || !/^https:/i.test(url)) return fetch(url, opts);
+    if(window.NOODLE_PREVIEW_MOUNT==null || !/^https:/i.test(url) && !/^\/examples\//.test(url)) return fetch(url, opts);
     const signal = opts && opts.signal;
     return new Promise((resolve, reject)=>{
       if(signal && signal.aborted){ reject(abortError()); return; }
@@ -37483,9 +37547,19 @@ window.NoodleApp = (function () {
     // GIF is token-settled; don't paint the priced subtotal as a complete /run total.
     // Read from the forecast (set by refreshRunCost) so this fn stays harness-extractable.
     const gifUnknown = !!rc.gifUnknown;
+    // State the scope even for a subtotal. An estimate across alternatives
+    // can also be missing a price or depend on a value from an earlier step.
+    let label;
+    if(rc.videoUnknown) label = t(rc.priced ? "subtotal + unknown video" : "Video duration needed");
+    else if(gifUnknown) label = t("subtotal + unknown GIF");
+    else label = [
+      rc.unpriced && t("subtotal · some prices unknown"),
+      rc.waits && t("depends on an earlier step"),
+      rc.branching && t("all branches")
+    ].filter(Boolean).join(" · ") || t("/run");
     el.hidden = false;
     el.innerHTML = (rc.priced ? '<span class="rc-amt">' + (rc.exact?"":"~") + fmtUsd(total) + '</span>' : '')
-      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (rc.more || rc.perhaps ? " · " + t(rc.perhaps ? "up to {n} requests" : "{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
+      + '<span class="rc-lbl">' + label + (rc.more || rc.perhaps ? " · " + t(rc.perhaps ? "up to {n} requests" : "{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
     var tip = "Estimated cost each time you press Run — " + rc.priced + " paid step" + (rc.priced!==1?"s":"");
     if(n>1) tip += ", run " + n + " times per press (" + fmtUsd(rc.usd) + " each)";
     if(rc.unpriced) tip += ", plus " + rc.unpriced + " with no listed price";
@@ -42652,6 +42726,17 @@ const PROMPT_CAPS = {
       return !graph.links.some(l=> l.from.node===n.id && (l.to.port!=="runIf" || isAnswer(l, graph.byId)));   // a result that only lets a step run is still one to show
     });
   }
+  // A final review can otherwise hide the very image, movie or recording
+  // being reviewed. Keep the graph's terminal ports (and Share) unchanged.
+  // Never promote an upload or a custom endpoint to a public sample.
+  function reviewedMedia(graph, ends){
+    const media = n=>["image","video","audio"].includes(primaryOutputPort(n).type);
+    if(!ends.length || ends.some(media)) return [];
+    const readers = new Set(graph.nodes.filter(n=>!n.unknown && ["vision","llm","decide","transcribe"].includes(n.type)).map(n=>n.id));
+    if(!readers.size) return [];
+    const read = new Set(graph.links.filter(l=>readers.has(l.to.node) && l.to.port!=="runIf").map(l=>l.from.node));
+    return graph.nodes.filter(n=>!n.unknown && !isInputKind(n.type) && n.type!=="endpoint" && read.has(n.id) && media(n));
+  }
   function primaryOutputPort(n){
     const spec = NODE_TYPES[n.type]?.outputs;
     const ports = (typeof spec==="function" ? spec(n) : spec) || [];
@@ -44497,7 +44582,7 @@ const PROMPT_CAPS = {
       $("app-msg")?.querySelector('[data-st="__upsize_'+file.id+'__"]')?.remove();
       box.value = it.node.fields[it.field] = it.node.fields.url = link;
       checkDirty(); refreshWhenRows();
-      if(!link){ prev.innerHTML = '<span class="muted">'+(k==="image" ? t("Choose an image.") : k==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>'; return; }
+      if(!link){ prev.innerHTML = '<span class="muted" data-file-hint>'+(k==="image" ? t("Choose an image.") : k==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>'; return; }
       if(k!=="image"){
         prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
         prev.firstChild.onerror = ()=> sayLink(box, linkFileError().message);
@@ -44562,12 +44647,12 @@ const PROMPT_CAPS = {
     }
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(link ? linkName(link) : cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(link ? linkName(link) : cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted" data-file-hint>'+t("Choose an image.")+'</span>')+'</div>'
            + '<input type="file" accept="image/*" id="'+id+'" '+di+'>'
            + linkHtml(it) + '</div>';
     else if(it.kind==="audio" || it.kind==="video")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(link && !cur ? linkName(link) : cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(link && !cur ? linkName(link) : cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted" data-file-hint>'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
            + '<input type="file" accept="'+it.kind+'/*" id="'+id+'" '+di+'>'
            + linkHtml(it)
            + (givesVoice(it.nodeId) ? '<span class="muted">'+esc(t("Use a voice only with the speaker’s permission."))+'</span>' : '') + '</div>';
@@ -44657,11 +44742,18 @@ const PROMPT_CAPS = {
     var text = n.fields.text || "";
     if(n.name==="Start here"){
       const parts = text.split(/\r?\n\r?\n/);
-      if(parts.length>1 && parts[0]===$("app-title")?.textContent) parts.shift();
-      if(parts.length>1 && parts[0]===$("app-tagline")?.textContent) parts.shift();
+      if(globalThis.NOODLE_EXAMPLE?.slug && parts.length>2){
+        // The public app has its own short title and localized task.
+        parts.splice(0,2);
+      }else{
+        if(parts.length>1 && parts[0]===$("app-title")?.textContent) parts.shift();
+        if(parts.length>1 && parts[0]===$("app-tagline")?.textContent) parts.shift();
+      }
       text = parts.join("\n\n");
     }
     var body = esc(text).replace(/\n/g, "<br>");
+    if(n.name==="Start here" && window.NOODLE_EXAMPLE && !text.includes("\n\n"))
+      return '<details class="start-tip"><summary>'+esc(t("What to check"))+'</summary><div class="app-note-b" data-no-i18n>'+body+'</div></details>';
     return '<div class="app-note" style="border-color:'+hex+'">'
          + '<div class="app-note-b" style="color:'+hex+';font-weight:'+weight+';font-size:'+size+'px">'+body+'</div></div>';
   }
@@ -44879,11 +44971,22 @@ const PROMPT_CAPS = {
     // collapse them all to one name; un-renamed nodes keep their generic label as before.
     const reqByNode = Object.create(null);
     req.forEach(i=>{ const k = inputs[i].nodeId; reqByNode[k] = (reqByNode[k]||0)+1; });
-    let html = notes + req.map(i=>{
+    // Keep prefilled supporting prompts editable in the normal form.
+    // An empty or changed input shape always stays in the main list.
+    const directions = [];
+    const field = i=>{
       const it = inputs[i], nm = it.node && it.node.name && String(it.node.name).trim();
       const lab = (nm && reqByNode[it.nodeId]===1) ? '<span data-no-i18n>'+esc(nm)+'</span>' : null;
       return fieldHtml(it, i, "in", false, lab);
-    }).join("");
+    };
+    let html = notes;
+    for(const i of req){
+      const it = inputs[i];
+      if(globalThis.NOODLE_EXAMPLE?.details?.includes(it.nodeId) && it.kind==="textarea" && it.node.fields[it.field]?.trim())
+        directions.push(field(i));
+      else html += field(i);
+    }
+    if(directions.length) html += '<details class="art-direction"><summary>'+esc(t("Art direction"))+'</summary>'+directions.join("")+'</details>';
     if(!req.length && !STATE.requirements.blocked && STATE.stepIds.size) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
     // Show the placement and its remedy alongside the two uploads, even before Optional settings is opened.
     const otherSettings = [];
@@ -44916,18 +45019,32 @@ const PROMPT_CAPS = {
                 + (n.type==="vframes" ? '<p class="muted">'+esc(t("Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds."))+'</p>' : "")
                 + '</div>';
       }
-      html += '<details class="opt">'
-            + '<summary><span class="opt-tw">▸</span> ' + t("Optional settings")
+      // Open the controls that define the edit. The same timeline,
+      // playback and form values are used by the ordinary settings panel.
+      const tool = globalThis.NOODLE_EXAMPLE?.slug;
+      const main = tool==="inspect-four-frames" || tool==="save-a-sound-bite";
+      const label = tool==="inspect-four-frames" ? t("Frame selection") : tool==="save-a-sound-bite" ? t("Start and duration")
+        : tool==="loop-a-soundtrack" || tool==="score-three-scenes" ? t("Sound mix")
+        : tool==="join-two-shots" ? t("Shot transition") : t("Optional settings");
+      html += '<details class="opt"'+(main?" open":"")+'>'
+            + '<summary><span class="opt-tw">▸</span> ' + label
             + '<span class="opt-count" data-all="'+optCount+'">'+optCount+'</span>'
             + '<span class="opt-hint">'+t("Adjust defaults")+'</span></summary>'
             + '<div class="opt-body">'+groups+'</div></details>';
     }
     box.innerHTML = html;
+    const tip = box.querySelector(".start-tip");
+    if(tip) box.append(tip);
+    if(globalThis.NOODLE_EXAMPLE?.slug==="save-a-sound-bite"){
+      const cut = settings.find(it=>it.node.type==="trim");
+      const group = cut && inputControl(cut)?.closest(".setgroup");
+      if(group) group.parentElement.prepend(group);
+    }
     // wire controls back onto the live graph fields
     box.querySelectorAll("[data-ns]").forEach(el=>{
       const it = itemAt(el); if(!it) return;
       if(el.type==="file"){
-        el.addEventListener("change", async ()=>{
+        const readUpload = async ()=>{
           const f = el.files && el.files[0]; if(!f){ checkDirty(); return; }
           // Audio/video are sent inline; the run-time gate rejects a base64 payload over
           // MEDIA_INLINE_MAX (~1.37x the raw file). Warn early at that PROJECTED size — 4 base64
@@ -44980,7 +45097,8 @@ const PROMPT_CAPS = {
               : '<img src="'+esc(url)+'" alt="">';
             if(k==="image") sayMadeSmaller(prev, url);
           }
-        });
+        };
+        el.addEventListener("change", ()=>{ el.readUpload = readUpload(); });
         if(it.kind==="image") sayMadeSmaller(box.querySelector('[data-prev="'+el.id+'"]'), it.node.fields[it.field]);   // the form was drawn again
       } else if(el.type==="checkbox"){
         el.addEventListener("change", ()=>{ it.node.fields[it.field] = el.checked; checkDirty(); refreshWhenRows(); });
@@ -45848,16 +45966,25 @@ const PROMPT_CAPS = {
       }else btn.textContent = "⭳ "+t(changed ? "Save previous" : btn.dataset.download);
     }
   }
-  function renderResult(n, runNo, pass){
+  function renderResult(n, runNo, pass, reviewed){
     const box = $("app-output"); if(!box) return;
     clearShareSamples();                       // a real paid result supersedes any baked creator sample
     const badge = runNo ? '<span class="run-badge">'+runLabel(runNo)+'</span> ' : '';
     const card = resultCard(n, badge); if(!card) return;
     watchResultInputs(card, n, pass);
-    rememberLiveOut(n);                        // feed Share's sample packer (what recipients see pre-sign-in)
+    if(!reviewed) rememberLiveOut(n);          // only declared results feed Share's sample packer
+    else card.dataset.reviewed = "";
     card.classList.add("nd-latest");            // freshest volley renders at hero size; recedeLatest() demotes it next press
     ensureRecedeWiring(box);
-    box.insertBefore(card, box.firstChild);   // newest at the top; nothing is removed
+    // Keep the work above its review without moving a playing media node.
+    const first = box.querySelector(".nd-latest:not([data-reviewed]), .nd-shelf-div, .nd-earlier");
+    box.insertBefore(card, reviewed ? box.firstChild : first);
+    if(globalThis.NOODLE_EXAMPLE?.slug==="restore-the-photo" && n.id==="upscale"){
+      // Use this run's input, even if the visitor picked a different
+      // photo while it was running. Never fetch a personal link here.
+      const image = pass?.byId("photo")?.fields.image;
+      if(typeof image==="string" && image.startsWith("data:image/")) comparePhoto(card, image);
+    }
     layoutRecede();                            // keep the "Earlier results · N" divider in the right place + counted
     maybeShowMakeCta();                         // one-time wow-moment nudge, only after a real card lands
   }
@@ -45875,7 +46002,10 @@ const PROMPT_CAPS = {
      and it is never a card (no media, safe to reposition). */
   function recedeLatest(){
     const box = $("app-output"); if(!box) return;
+    $("result-switcher")?.remove();
     box.querySelectorAll(".card.nd-latest").forEach(function(c){
+      c.hidden = false;
+      c.removeComparison?.();
       inputsOfCard.delete(c);   // release the form snapshot as this result joins history
       c.querySelector(".previous-result")?.remove();
       c.dataset.previous = "";
@@ -45963,7 +46093,7 @@ const PROMPT_CAPS = {
     try{ sessionStorage.setItem(MAKE_CTA_KEY, "1"); }catch(_){}                     // best-effort cross-reload flag
     injectMakeCtaStyles();
     const el = document.createElement("div"); el.id = "app-make-cta";
-    el.innerHTML = '<a href="https://nanoodle.com/" target="_blank" rel="noopener">'
+    el.innerHTML = '<a href="https://nanoodle.com/editor" target="_blank" rel="noopener">'
         + esc(t("✨ Make your own app →")) + '</a>'
       + '<button type="button" class="mc-x" aria-label="' + t("Close") + '">✕</button>';
     el.querySelector(".mc-x").onclick = function(){ el.remove(); };   // MAKE_CTA_DONE already true → won't re-show
@@ -45977,8 +46107,7 @@ const PROMPT_CAPS = {
      recipient couldn't tell what the app makes until they signed in and spent.
      Two layers now:
        1) Creator SAMPLES baked into the #a= share (window.NOODLE_SAMPLES) — real
-          thumbnails / text from a run the creator already paid for, shown ghosted
-          with a "sample result" badge. Click → Run → the existing sign-in path.
+          thumbnails / text from a previous run. Viewing one never starts a run.
        2) Kind-aware empty-state card (icon + one line) when no sample was packed
           (creator never ran, or samples exceeded the URL budget).
      Both are cleared the instant a real run starts. Styles are injected at runtime
@@ -45994,17 +46123,14 @@ const PROMPT_CAPS = {
       + '#app-output-empty .oe-icon{font-size:2rem;line-height:1;opacity:.92;}'
       + '#app-output-empty .oe-msg{font-size:.9rem;max-width:34ch;line-height:1.5;color:var(--faint,#8792ad);}'
       + '#app-output-empty .oe-sub{font-size:.78rem;max-width:36ch;line-height:1.4;color:var(--accent,#7c8cff);margin-top:.45rem;opacity:.95;}'
-      + '#app-output .card.nd-sample{border:1.5px dashed var(--accent,#7c8cff);cursor:pointer;}'
-      + '#app-output .card.nd-sample .run-badge{border-style:dashed;color:var(--accent,#7c8cff);}'
-      + '#app-output .card.nd-sample img.rmain{opacity:.88;}'
-      + '#app-output .card.nd-sample:hover{border-color:var(--ink,#e6e9f5);}';
+      + '#app-output .card.nd-sample .run-badge{color:var(--muted,#c3c9d6);}';
     (document.head || document.documentElement).appendChild(s);
   }
   function outputKinds(){
     const KIND = { image:"image", tvideo:"video", ivideo:"video", music:"music", remix:"music",
                    tts:"speech", llm:"text", vision:"descriptions" };
     const set = [];
-    for(const n of (STATE.outputs || [])){
+    for(const n of (STATE.reviewed?.length ? STATE.reviewed : STATE.outputs || [])){
       // Settings can turn a sprite still into a movie. Frames and decisions
       // can also produce several different results from one step.
       if(["vframes", "sprite-stack-render", "decide", "compare"].includes(n.type)) return [];
@@ -46042,6 +46168,8 @@ const PROMPT_CAPS = {
     const el = document.createElement("div"); el.id = "app-output-empty"; el.setAttribute("aria-hidden","true");
     el.innerHTML = '<div class="oe-icon">'+icon+'</div><div class="oe-msg">'+esc(t(msg))+'</div>'+sub;
     box.appendChild(el);
+    const output = STATE.reviewed?.[0] || STATE.outputs?.[0];
+    if(output && box.closest?.(".app-stage")) el.querySelector(".oe-icon").innerHTML = stepSymbol(output);
   }
   function clearOutputPlaceholder(){ const el = $("app-output-empty"); if(el) el.remove(); }
   // Auth changes AFTER mount: embedded, the parent's __auth__ postMessage only arrives once the
@@ -46167,7 +46295,11 @@ const PROMPT_CAPS = {
   }
   function clearShareSamples(){
     var box = $("app-output"); if(!box) return;
-    box.querySelectorAll(".card.nd-sample").forEach(function(c){ c.remove(); });
+    $("sample-switcher")?.remove();
+    box.querySelectorAll(".card.nd-sample").forEach(function(c){
+      if(c.exampleURL) URL.revokeObjectURL(c.exampleURL);
+      c.remove();
+    });
   }
   // The host can sign in or sign out after the sample cards mount.
   // Update their labels in place to preserve media and playback position.
@@ -46176,13 +46308,308 @@ const PROMPT_CAPS = {
     const cards = box.querySelectorAll(".card.nd-sample");
     if(!cards.length) return;
     const needsKey = STATE.requirements.models && !hasAuth();
-    const label = STATE.requirements.blocked ? t("Sample result")
+    const label = STATE.requirements.blocked || globalThis.NOODLE_EXAMPLE ? t("Sample result")
       : needsKey ? t("Sample. Sign in for new results.") : t("Sample. Run to try your inputs.");
     cards.forEach(card=>{
       card.title = label;
       const badge = card.querySelector(".run-badge");
       if(badge) badge.textContent = label;
     });
+  }
+  // Inspect real results and saved previews with the same controls. Never start
+  // a run, look up a replacement upload or move a media element to the viewer.
+  function wirePictureViewer(box){
+    if(!box?.closest(".app-stage") || typeof HTMLDialogElement==="undefined") return;
+    const images = ".card.nd-latest img.rmain, .card.nd-latest .fr img";
+    function view(pic){
+      const pictures = Array.from(box.querySelectorAll(images));
+      let i = pictures.indexOf(pic);
+      if(i<0) return;
+      const viewer = document.createElement("dialog");
+      viewer.className = "picture-viewer";
+      viewer.setAttribute("aria-label",t("View full image"));
+      viewer.innerHTML = '<div><img alt=""></div><footer><button type="button" aria-label="'+esc(t("Previous image"))+'">←</button>'
+        +'<span aria-live="polite"></span><button type="button" aria-label="'+esc(t("Next image"))+'">→</button>'
+        +'<button type="button" aria-label="'+esc(t("Close"))+'">×</button></footer>';
+      const [prev,next,close] = viewer.querySelectorAll("button");
+      const img = viewer.querySelector("img"), label = viewer.querySelector("span");
+      const change = step=>{
+        i = (i + step + pictures.length) % pictures.length;
+        const source = pictures[i], n = STATE.graph.byId(source.closest(".card").dataset.node);
+        img.src = source.src;
+        img.alt = source.alt || (n ? displayName(n) : "");
+        label.textContent = img.alt + (pictures.length>1 ? " · "+(i+1)+" / "+pictures.length : "");
+      };
+      prev.hidden = next.hidden = pictures.length<2;
+      prev.onclick = ()=>change(-1);
+      next.onclick = ()=>change(1);
+      close.onclick = ()=>viewer.close();
+      viewer.onkeydown = e=>{
+        if(e.key==="ArrowLeft") change(-1);
+        if(e.key==="ArrowRight") change(1);
+      };
+      viewer.onclick = e=>{ if(e.target===viewer) viewer.close(); };
+      viewer.onclose = ()=>viewer.remove();
+      box.after(viewer);
+      change(0);
+      viewer.showModal();
+      close.focus();
+    }
+    box.addEventListener("click", e=>{ if(e.target.matches(images)) view(e.target); });
+    box.addEventListener("keydown", e=>{
+      if((e.key==="Enter" || e.key===" ") && e.target.matches(images)){
+        e.preventDefault(); view(e.target);
+      }
+    });
+    // Only current results are zoomable. The same image becomes part of a
+    // compact history row on a later Run, when that row owns the click.
+    const observer = new MutationObserver(()=>{
+      box.querySelectorAll(images).forEach(img=>{
+        if(img.hasAttribute("data-zoom")) return;
+        img.dataset.zoom = "";
+        img.setAttribute("role","button");
+        img.setAttribute("aria-label",t("View full image") + (img.alt ? " · "+img.alt : ""));
+        img.tabIndex = 0;
+      });
+      box.querySelectorAll(".nd-earlier img[data-zoom]").forEach(img=>{
+        for(const key of ["role","aria-label","tabindex","data-zoom"]) img.removeAttribute(key);
+      });
+    });
+    observer.observe(box,{childList:true, subtree:true, attributes:true, attributeFilter:["class"]});
+  }
+
+  // A group of example outputs can be compared without pushing the form
+  // off a phone screen. Keep each media element mounted while switching.
+  // An in-place wipe for photo restoration. Zoom, save and agent output
+  // always use the full repaired picture. The original only lives here.
+  function comparePhoto(card, src, temporary = false){
+    const after = card.querySelector("img.rmain");
+    const before = new Image();
+    const release = ()=>{ if(temporary) URL.revokeObjectURL(src); };
+    if(!after){ release(); return; }
+    before.onerror = release;
+    before.onload = ()=>{
+      release();
+      if(!card.isConnected || !card.classList.contains("nd-latest")) return;
+      const stack = document.createElement("div");
+      stack.className = "photo-compare";
+      before.className = "original";
+      before.alt = "";
+      const divider = document.createElement("span"), range = document.createElement("input");
+      stack.dataset.before = t("Before");
+      stack.dataset.after = t("After");
+      divider.setAttribute("aria-hidden","true");
+      divider.textContent = "↔";
+      range.type = "range"; range.value = "48";
+      range.setAttribute("aria-label", t("Compare before and after"));
+      after.before(stack);
+      stack.append(after, before, divider, range);
+      const draw = ()=>stack.style.setProperty("--split",range.value+"%");
+      range.oninput = draw;
+      draw();
+      // Drag directly on the picture or use the native keyboard slider.
+      // A tap without a drag still opens the repaired picture at full size.
+      let start, dragged = false;
+      stack.onpointerdown = e=>{ start = e.target===range ? null : e.clientX; dragged = false; };
+      stack.onpointermove = e=>{
+        if(!e.buttons || start==null || !dragged && Math.abs(e.clientX-start)<5) return;
+        dragged = true;
+        stack.setPointerCapture(e.pointerId);
+        const rect = stack.getBoundingClientRect();
+        range.value = (e.clientX-rect.left)*100/rect.width;
+        draw();
+      };
+      stack.onpointerup = stack.onpointercancel = ()=>{ start = null; };
+      stack.onclick = e=>{ if(dragged && e.detail) e.stopPropagation(); };
+      stack.ondragstart = ()=>false;
+      card.removeComparison = ()=>{
+        stack.replaceWith(after);
+        delete card.removeComparison;
+      };
+    };
+    before.src = src;
+  }
+  function appButton(label){
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = label;
+    return btn;
+  }
+  function resultSwitcher(real = false){
+    const box = $("app-output");
+    if(!box?.closest(".app-stage")) return;
+    const id = real ? "result-switcher" : "sample-switcher";
+    const cards = Array.from(box.querySelectorAll(real ? ".nd-latest:not(.nd-sample)" : ".nd-sample"));
+    if(cards.length<2 || $(id)) return;
+    if(real){
+      // Group only one set of stills. Don't tuck a review, several
+      // variations, or the output of parallel runs behind these buttons.
+      const order = STATE.outputs.map(n=>n.id);
+      if(cards.length!==order.length || !cards.every(c=>c.querySelector("img.rmain")) ||
+         !order.every(id=>cards.some(c=>c.dataset.node===id))) return;
+      cards.sort((a,b)=>order.indexOf(a.dataset.node)-order.indexOf(b.dataset.node));
+    }
+    const strip = document.createElement("div");
+    strip.className = "samples";
+    strip.id = id;
+    strip.setAttribute("role","group");
+    strip.setAttribute("aria-label",real ? t("Results") : t("Sample results"));
+    function select(which){
+      cards.forEach((card,i)=>{
+        card.hidden = i!==which;
+        strip.children[i].setAttribute("aria-pressed", String(i===which));
+        if(card.hidden) card.querySelectorAll("video,audio").forEach(el=>el.pause());
+      });
+    }
+    cards.forEach((card,i)=>{
+      const n = STATE.graph.byId(card.dataset.node);
+      const button = appButton(n ? displayName(n) : t("Sample result")+" "+(i+1));
+      button.onclick = ()=>select(i);
+      strip.append(button);
+    });
+    box.before(strip);
+    select(0);
+  }
+  // Only the trusted player supplies an example, only in a hosted preview.
+  // The bridge resolves each file against that entry's reviewed paths. Keep
+  // these public samples out of LIVE_OUT, storage, share links and exports.
+  async function exampleFile(path){
+    const response = await fetchFile(path);
+    if(!response.ok) throw new Error("Example unavailable");
+    const blob = await response.blob();
+    return new File([blob], path.split("/").pop(), { type:blob.type });
+  }
+  // Fast choices for the bundled Fox.glb. Keep the normal slice settings
+  // as the source of truth. A different model has its own animation names.
+  function foxMotions(file, sample){
+    const link = STATE.graph.links.find(l=>l.from.node===file.input.nodeId && l.to.port==="model");
+    const setting = STATE.settings.find(it=>it.node.type==="slice-3d" && it.nodeId===link?.to.node && it.field==="clip");
+    const clip = setting && inputControl(setting);
+    if(!clip || !sample || file.el.files[0]!==sample) return;
+    const row = document.createElement("fieldset"), legend = document.createElement("legend");
+    row.className = "motion-choices";
+    legend.textContent = t("Fox motion");
+    row.append(legend);
+    const refresh = ()=>{
+      for(const button of row.querySelectorAll("button")) button.setAttribute("aria-pressed", String(clip.value===button.value));
+    };
+    for(const [value, label] of [["Walk","Walk"],["Run","Gallop"],["Survey","Look around"]]){
+      const button = appButton(t(label));
+      button.value = value;
+      button.onclick = ()=>{
+        clip.value = value;
+        for(const type of ["input","change"]) clip.dispatchEvent(new Event(type, {bubbles:true}));
+      };
+      row.append(button);
+    }
+    clip.addEventListener("input", refresh);
+    file.el.addEventListener("change", ()=>{ row.remove(); clip.removeEventListener("input", refresh); }, {once:true});
+    file.el.closest(".field").after(row);
+    refresh();
+  }
+  function offerExample(example){
+    const files = Object.entries(example.files).map(([id, path])=>{
+      const input = STATE.inputs.find(it=>it.nodeId===id);
+      return { input, path, el:input && inputControl(input) };
+    }).filter(item=>item.el?.type==="file");
+    if(!files.length) return;
+    const button = appButton(t("Use sample"));
+    button.className = "use-example";
+    const empty = ({input, el})=> el.isConnected && !el.files.length &&
+      !input.node.fields[input.field] && !input.node.fields.url && !el.parentElement.querySelector("[data-link]")?.value;
+    const sync = ()=>{ button.hidden = !files.some(empty); };
+    $("app-inputs").addEventListener("change", sync);
+    button.onclick = async ()=>{
+      if(STATE.fillingExample || running) return;
+      STATE.fillingExample = true;
+      const run = $("app-run"), wasDisabled = run?.disabled;
+      if(run) run.disabled = true;
+      button.disabled = true;
+      button.textContent = t("Loading sample…");
+      try{
+        const missing = files.filter(empty);
+        const loaded = await Promise.all(missing.map(item=>exampleFile(item.path)));
+        // A personal upload can finish while the public files are in flight.
+        // Never overwrite it. Use the normal file reader and its validation.
+        await Promise.all(missing.map((item, i)=>{
+          if(!empty(item)) return;
+          const transfer = new DataTransfer();
+          transfer.items.add(loaded[i]);
+          item.el.files = transfer.files;
+          item.el.dispatchEvent(new Event("change", {bubbles:true}));
+          if(item.path==="/examples/gallery/slice-3d/Fox.glb") foxMotions(item, loaded[i]);
+          return item.el.readUpload;
+        }));
+        $("app-msg")?.querySelector('[data-st="__example__"]')?.remove();
+      }catch(_){
+        statusLine("__example__", "error", t("Couldn’t load the sample. Choose a file or try again."));
+      }finally{
+        button.disabled = false;
+        button.textContent = t("Use sample");
+        if(run) run.disabled = wasDisabled;
+        STATE.fillingExample = false;
+        sync();
+      }
+    };
+    files[0].el.closest(".field").prepend(button);
+    sync();
+  }
+  async function previewExample(example){
+    const box = $("app-output");
+    if(!box || !$("app-output-empty")) return;
+    if(example.slug==="slice-3d" && $("app-tagline")) $("app-tagline").textContent = t("Try the sample fox or choose a 3D file to animate.");
+    if(!example.previews.length){
+      if(!example.thumb) return;
+      // An input poster is useful for the audio and frame extractors,
+      // but it is not a result and should never be saved as one.
+      try{
+        const file = await exampleFile(example.thumb);
+        const empty = $("app-output-empty");
+        if(!empty || running) return;
+        const poster = new Image(), caption = document.createElement("span");
+        poster.className = "preview-input";
+        poster.alt = "";
+        poster.onload = poster.onerror = ()=>URL.revokeObjectURL(poster.src);
+        poster.src = URL.createObjectURL(file);
+        caption.className = "preview-label";
+        caption.textContent = t("Sample input");
+        empty.querySelector(".oe-icon")?.replaceWith(caption, poster);
+      }catch(_){}
+      return;
+    }
+    const ready = await Promise.all(example.previews.map(async ({id, src})=>{
+      const n = STATE.graph.byId(id);
+      if(!n) return;
+      try{
+        const file = await exampleFile(src);
+        return {n, file};
+      }catch(_){ /* The app still works without an example. */ }
+    }));
+    // A run or a result from storage always wins the race with the sample.
+    // The account refresh can replace an empty placeholder while we wait.
+    const placeholder = $("app-output-empty");
+    if(running || !placeholder) return;
+    for(const item of ready){
+      if(!item) continue;
+      const {n, file} = item, url = URL.createObjectURL(file);
+      const port = n.type==="sprite-stack-render" ? "video" : primaryOutputPort(n).name;
+      const card = resultCard({...n, out:{[port]:url}}, '<span class="run-badge"></span> ');
+      if(!card){ URL.revokeObjectURL(url); continue; }
+      card.exampleURL = url;
+      const download = card.querySelector(".dlrow [data-download]"), quick = card.querySelector(".nd-dl");
+      if(download) download.textContent = "⭳ "+t("Download sample");
+      if(quick){ quick.title = t("Download sample"); quick.setAttribute("aria-label",quick.title); }
+      card.classList.add("nd-sample","nd-latest");
+      placeholder.remove();
+      box.append(card);
+      if(example.slug==="restore-the-photo" && n.id==="upscale"){
+        exampleFile(example.files.photo).then(before=>{
+          if(card.isConnected) comparePhoto(card, URL.createObjectURL(before), true);
+        }).catch(()=>{});
+      }
+    }
+    refreshSampleLabels();
+    resultSwitcher();
   }
   function renderShareSamples(samples){
     var box = $("app-output"); if(!box) return;
@@ -46205,14 +46632,10 @@ const PROMPT_CAPS = {
       var card = resultCard(node, '<span class="run-badge"></span> ');
       if(!card) continue;
       card.classList.add("nd-sample", "nd-latest");
-      card.addEventListener("click", function(ev){
-        var t = ev.target;
-        if(t && t.closest && t.closest("a,button,audio,video,input,textarea,select,.dlrow,.varstrip")) return;
-        run();
-      });
       box.insertBefore(card, box.firstChild);
     }
     refreshSampleLabels();
+    resultSwitcher();
     return !!box.querySelector(".card.nd-sample");
   }
 
@@ -46821,7 +47244,7 @@ const PROMPT_CAPS = {
   }
 
   async function run(event){
-    if(running) return;
+    if(running || STATE?.fillingExample) return;
     const malformed = malformedNodeRecordError(STATE?.graph?.nodes);
     if(malformed){ statusLine("__graph__", "error", malformed.message); return; }
     const unsupported = unsupportedGraphMessage(STATE && STATE.graph);
@@ -46899,6 +47322,7 @@ const PROMPT_CAPS = {
       if(gif) statusLine("__gifcost__","warn", t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill"));
     });
     const outIds = new Set(STATE.outputs.map(n=>n.id));
+    const reviewed = new Set(STATE.reviewed?.map(n=>n.id));
 
     // One worker per lane. A worker runs the graph once, then — while "keep
     // generating" is on and we haven't been Stopped — resets its lane and runs
@@ -46917,7 +47341,13 @@ const PROMPT_CAPS = {
             lane: i,   // pending-job keys (PENDING_AUDIO/PENDING_VIDEO) are lane-scoped so concurrent lanes can't clobber each other's resumable runId
             onStart: (order, cyclic)=> laneStart(i, order.concat(cyclic)),
             onStatus: (id,kind,msg,live)=> laneStep(i, id, kind, msg, live),
-            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0, pass); persistOut(n); } },
+            onResult: (n)=>{
+              laneCapture(i, n);
+              if(!outIds.has(n.id) && !reviewed.has(n.id)) return;
+              if(outIds.has(n.id)) produced = anyResult = true;
+              renderResult(n, N>1 ? i+1 : 0, pass, reviewed.has(n.id));
+              persistOut(n);
+            },
           });
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead
@@ -46963,6 +47393,18 @@ const PROMPT_CAPS = {
     setRunBtn(false);
     if(cbox) cbox.classList.remove("busy");
     stopRun();
+    if(anyResult && globalThis.NOODLE_EXAMPLE && N===1) resultSwitcher(true);
+    // A long form can finish below the fold. Follow an explicit Run while
+    // the button is still in view, leaving someone editing inputs alone.
+    const stage = obox?.closest(".app-stage"), btn = $("app-run");
+    if(anyResult && stage && btn){
+      const at = btn.getBoundingClientRect();
+      if(at.bottom>0 && at.top<innerHeight && !document.activeElement?.closest("#app-inputs")){
+        stage.scrollTop = 0;
+        if(stage.getBoundingClientRect().top>innerHeight*.2 && getComputedStyle(stage).position==="static")
+          stage.scrollIntoView({block:"start"});
+      }
+    }
     Promise.all(PACKING).then(()=>{ if(!running) runState(false, anyFailed); });   // the last result reaches the parent first
   }
   // The builder holds a finished edit while this app runs. Remounting would drop the run.
@@ -47412,6 +47854,7 @@ const PROMPT_CAPS = {
     }
     const stepIds = new Set(graph.nodes.filter(isRunStep).map(n=>n.id));
     STATE = { data, graph, stepIds, requirements:runRequirements(graph), inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
+    STATE.reviewed = reviewedMedia(graph, STATE.outputs);
 
     wireParentBridge();
 
@@ -47477,8 +47920,21 @@ const PROMPT_CAPS = {
     // Creator samples (baked into #a= / export as window.NOODLE_SAMPLES) beat the empty-state
     // placeholder — recipients see what the app makes before signing in. Falls back to the
     // kind-aware empty card when the share has no sample (creator never ran, or budget cut it).
+    wirePictureViewer($("app-output"));
     var bakedSamples = (typeof window!=="undefined" && window.NOODLE_SAMPLES) ? window.NOODLE_SAMPLES : null;
     if(!(bakedSamples && renderShareSamples(bakedSamples)) && !STATE.requirements.blocked) renderOutputPlaceholder();
+    if(STATE.requirements.models && !STATE.requirements.blocked && runBtn?.closest?.(".app-actions")){
+      // Keep the charge visible even while catalogue prices are unavailable.
+      const note = document.createElement("small");
+      note.className = "cost-note";
+      note.textContent = t("Uses NanoGPT credits");
+      runBtn.after(note);
+    }
+    if(EMBEDDED && window.NOODLE_EXAMPLE && !STATE.requirements.blocked){
+      $("app-inputs")?.setAttribute("data-example","");
+      offerExample(window.NOODLE_EXAMPLE);
+      previewExample(window.NOODLE_EXAMPLE);
+    }
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
@@ -47737,10 +48193,10 @@ const RUNTIME_WIDGET_CSS =
 #app-output .card.nd-earlier.nd-open .nd-dl{ display:none; }   /* the full ⭳ Download row is back — no twin needed */
 @media(prefers-reduced-motion:reduce){ #app-output .card.nd-earlier{ transition:none; } }`;
 
-function defaultFiles(graph, name){
+function defaultFiles(graph, name, description){
   assertGraphNodes(graph, true);
   const title = (typeof name==="string" && name.trim().slice(0,120)) || deriveTitle(shareableGraph(graph));
-  const tagline = deriveTagline(graph);
+  const tagline = description || deriveTagline(graph);
 
   // index.html holds ONLY mount points + include markers. The runtime binds to
   // the ids by name; patchling may restyle/relayout/rewrite copy but must keep these ids.
@@ -47780,17 +48236,21 @@ function defaultFiles(graph, name){
     <div id="app-auth" class="auth"></div>
   </header>
 
-  <section id="app-inputs" class="inputs"></section>
-
-  <div class="run-row">
-    <button id="app-run" class="run">▶ Run</button>
-    <label id="app-loop" class="loop"></label>
-    <div id="app-count" class="count"></div>
+  <div class="app-form">
+    <section id="app-inputs" class="inputs"></section>
+    <div class="app-actions">
+      <div class="run-row">
+        <button id="app-run" class="run">▶ Run</button>
+        <label id="app-loop" class="loop"></label>
+        <div id="app-count" class="count"></div>
+      </div>
+      <div id="app-status" class="status"></div>
+    </div>
   </div>
 
-  <div id="app-status" class="status"></div>
-
-  <section id="app-output" class="output"></section>
+  <div class="app-stage">
+    <section id="app-output" class="output"></section>
+  </div>
 
   ${MADE_WITH}
 </main>
@@ -47814,8 +48274,6 @@ function defaultFiles(graph, name){
 html,body{ margin:0; }
 body{ background:var(--bg);
   color:var(--ink); font:16px/1.6 Manrope, system-ui, sans-serif; min-height:100vh; }
-.app{ max-width:760px; margin:0 auto; padding:2rem 1.1rem 4rem; }
-.app-head h1{ font:400 clamp(1.6rem,5vw,2.65rem)/1.12 Righteous, system-ui, sans-serif; margin:0 0 .35rem; letter-spacing:-.02em; overflow-wrap:anywhere; }
 :focus-visible{ outline:2px solid #a9b6ff; outline-offset:3px; }
 .app-head .auth{ font-size:.78rem; color:var(--dim); margin-top:.4rem; min-height:1.1em; }
 .app-head .auth input{ font:inherit; padding:.3rem .45rem; border-radius:.4rem; background:var(--panel); border:1px solid var(--line); color:var(--ink); }
@@ -47970,7 +48428,136 @@ ${MADE_WITH_CSS}
 }
 @media (max-width:600px){
   .output.grid{ grid-template-columns:1fr; }   /* stack parallel-run outputs on narrow screens */
-  .app{ padding:1.4rem .9rem 3rem; }
+}
+
+/* The generated app keeps controls together and the latest result in view. */
+.app{ max-width:1280px; margin:0 auto; padding:clamp(22px,4vw,54px) clamp(22px,4vw,48px) 3rem;
+  display:grid; grid-template-columns:minmax(0,43fr) minmax(0,57fr); grid-template-rows:auto 1fr auto;
+  grid-template-areas:"head stage" "form stage" "foot foot"; column-gap:clamp(26px,4.8vw,76px); align-items:start; }
+.app-head{ grid-area:head; }
+.app-head h1{ font:790 clamp(1.8rem,2.9vw,2.6rem)/1.14 Manrope,system-ui,sans-serif; margin:0 0 .6rem; letter-spacing:-.044em; text-wrap:balance; overflow-wrap:anywhere; }
+.app-form{ grid-area:form; min-width:0; }
+.app-stage{ grid-area:stage; position:sticky; top:1rem; overflow:auto; max-height:calc(100dvh - 2rem);
+  min-width:0; scroll-padding:1rem; scrollbar-width:thin; }
+.app-stage:has(.card){ border-radius:18px; }
+.app-actions{ position:sticky; bottom:0; z-index:2; padding:.85rem 0; background:var(--bg); border-top:1px solid var(--line); }
+.app-actions:has(.preflight:not([hidden]), .stline.error){ position:static; }
+.app-actions .run-row{ gap:.72rem; margin:0; }
+.app-actions .run{ flex:1 0 auto; min-height:48px; font-size:1.03rem; font-weight:780; border-radius:11px; }
+.app-actions .run:not(.stop){ background:#a5b2ff; border-color:transparent; }
+.app-actions .status{ min-height:0; }
+.app-actions .status:has(.stline,.prog:not([hidden])){ margin-top:.75rem; }
+.app-actions .run-cost{ max-width:100%; flex-wrap:wrap; }
+.app-actions .run-cost .rc-lbl,.app-actions .cost-note{ color:var(--muted); white-space:normal; overflow-wrap:anywhere; }
+.app-actions .cost-note{ font-size:.84rem; }
+.app-actions .run-row:has(#app-runcost:not([hidden]), .stop) .cost-note{ display:none; }
+.app-form .art-direction{ padding:0 1rem; border-radius:12px; border:1px solid var(--line); background:var(--panel); }
+.app-form .art-direction summary{ cursor:pointer; padding:.9rem 0; font-size:.92rem; color:var(--muted); font-weight:690; }
+.app-form .art-direction .field{ margin-bottom:1rem; }
+.app-form .motion-choices{ display:flex; gap:8px; flex-wrap:wrap; border:none; margin:0; padding:0; min-width:0; }
+.app-form .motion-choices legend{ font-size:.9rem; font-weight:670; margin-bottom:.55rem; padding:0; color:var(--muted); }
+.app-form .motion-choices button{ border:1px solid #414960; background:var(--panel); border-radius:10px; min-height:44px;
+  color:var(--ink); padding:8px 15px; font:670 .88rem/1.4 Manrope,system-ui,sans-serif; cursor:pointer; }
+.app-form .motion-choices button[aria-pressed=true]{ background:#262d4c; border-color:#a5b2ff; }
+.app-actions .loop:has(:checked){ color:#ffcf86; }
+.app-actions .loop input{ flex-shrink:0; }
+.app-form .inputs{ gap:1.05rem; margin:1.25rem 0; }
+.app-form .inputs>.field>label{ font-size:.9rem; font-weight:670; margin-bottom:.38rem; }
+.app-form .field, .app-form .setgroup, .app-form .opt{ min-width:0; }
+.app-form .field textarea{ min-height:72px; font-size:1rem; line-height:1.5; display:block; }
+.app-form #app-inputs>.field textarea{ field-sizing:content; max-height:clamp(150px,30dvh,280px); }
+.app-form .field input, .app-form .field textarea, .app-form .field select{ border-color:#434c61; }
+.app-form .field input:focus, .app-form .field textarea:focus, .app-form .field select:focus{ border-color:#a8b5ff; }
+.app-form .use-example{ border:1px solid #7281bc; background:var(--accent-soft); border-radius:10px;
+  color:var(--ink); padding:.45rem .85rem; min-height:42px; font:720 .85rem/1.45 Manrope,system-ui,sans-serif; cursor:pointer; float:right; }
+.app-form .field:has(.use-example:not([hidden]))>label{ min-height:42px; padding:.6rem 0; }
+.app-form .field .imgin{ clear:both; }
+.app-form [data-example] .imgin:has(.bylink:not([open])) [data-file-hint]{ display:none; }
+.app-form .use-example:hover{ background:#303a64; }
+.app-form .use-example:disabled{ opacity:.65; cursor:progress; }
+.app-form .field .imgin{ border:1px dashed #59627a; border-radius:12px; padding:10px 13px; background:var(--panel); }
+.app-form .field .imgin:focus-within, .app-form .field .imgin:hover{ border-color:#b3beff; }
+.app-form .field .imgin input[type=file]{ background:none; border:0; padding:0; height:auto; color:var(--muted); font-size:.88rem; cursor:pointer; }
+.app-form .field .imgin input[type=file]:focus-visible{ outline:2px solid #a9b6ff; }
+.app-form .field input::file-selector-button{ background:#252c3c; color:var(--ink); border-radius:8px; border:1px solid #465067; min-height:44px; font:inherit; font-weight:700; cursor:pointer; margin-right:.75rem; padding:0 .9rem; }
+.app-form .field .file-prev:is(:has(img),:has(video),:has(audio)){ margin:0 0 .6rem; }
+.app-form .field .file-prev :is(img,video){ width:auto; height:auto; max-width:100%; max-height:160px; margin:auto; }
+.app-form .field .file-prev audio{ max-width:100%; }
+.app-form .field .bylink{ margin-top:.25rem; }
+.app-form .field .bylink summary{ padding:.25rem 0; }
+.app-form .app-note{ border:0; background:none; padding:0; }
+.app-form .app-note-b{ line-height:1.55; }
+.app-form .start-tip{ margin-top:0; font-size:.875rem; line-height:1.48; color:var(--dim); }
+.app-form .start-tip summary{ width:fit-content; padding:.5rem 0; min-height:40px; font-weight:690; color:#bfc9ff; cursor:pointer; }
+.app-form .start-tip .app-note-b{ padding:.3rem 0; }
+#app-made-with{ grid-area:foot; }
+.app-stage .output .card.nd-latest{ padding:clamp(12px,1.35vw,20px); border:1px solid #2c3241; border-radius:18px; overflow-wrap:anywhere; }
+.app-stage .output .nd-latest .rhead{ font-size:.9rem; color:var(--muted); font-weight:650; margin:0 0 .85rem; }
+.app-stage .output .nd-latest .rhead .run-badge{ font:650 .8rem/1.5 Manrope,system-ui,sans-serif; border-radius:8px; padding:.27rem .62rem; margin-right:.5rem; }
+.app-stage .output .nd-latest :is(img.rmain,video){ object-fit:contain; background:#0a0c10; border-radius:11px; max-height:calc(100dvh - 225px); min-height:80px; }
+.app-stage img[data-zoom]{ cursor:zoom-in; }
+.picture-viewer{ background:var(--panel); color:var(--ink); padding:0; border:1px solid var(--line); border-radius:16px; }
+.picture-viewer::backdrop{ background:#05060cef; }
+.picture-viewer img{ display:block; margin:auto; max-width:92vw; max-height:calc(92dvh - 70px); object-fit:contain; }
+.picture-viewer footer{ display:flex; gap:.5rem; padding:10px; align-items:center; }
+.picture-viewer footer span{ flex:1; text-align:center; font-size:.9rem; overflow-wrap:anywhere; }
+.picture-viewer button{ background:var(--panel2); border:1px solid var(--control-line); color:var(--ink);
+  font:inherit; font-size:1.3rem; border-radius:10px; min-width:44px; min-height:44px; cursor:pointer; }
+.app-stage .output .nd-latest .dl{ font-size:.88rem; min-height:44px; color:var(--ink); font-weight:690; padding:.55rem 1.1rem; }
+.app-stage .output .nd-latest .dlrow{ margin-top:14px; }
+.app-stage .output .card.nd-latest[hidden]{ display:none; }
+.app-stage .photo-compare{ position:relative; width:fit-content; max-width:100%; margin:auto; touch-action:pan-y; overflow:hidden; border-radius:11px; }
+.app-stage .photo-compare img.rmain{ display:block; margin:0; }
+.app-stage .photo-compare img.original{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; max-height:none; margin:0;
+  clip-path:inset(0 calc(100% - var(--split)) 0 0); pointer-events:none; }
+.app-stage .photo-compare::before,.app-stage .photo-compare::after{ position:absolute; z-index:1; top:10px; padding:.28rem .58rem; color:white;
+  font-weight:650; font-size:.78rem; background:#0b0d12bf; pointer-events:none; border-radius:7px; }
+.app-stage .photo-compare::before{ content:attr(data-before); left:10px; }
+.app-stage .photo-compare::after{ content:attr(data-after); right:10px; }
+.app-stage .photo-compare span{ position:absolute; left:var(--split); top:50%; transform:translate(-50%,-50%); display:grid; place-items:center;
+  width:36px; height:36px; border-radius:50%; background:white; color:#10131e; font:700 21px/1 system-ui; pointer-events:none;
+  box-shadow:0 2px 12px #0008; }
+.app-stage .photo-compare span::before,.app-stage .photo-compare span::after{ content:""; position:absolute; bottom:100%;
+  width:2px; height:100vh; background:white; box-shadow:0 0 3px #0009; }
+.app-stage .photo-compare span::after{ bottom:auto; top:100%; }
+.app-stage .photo-compare input{ position:absolute; inset:50% 0 auto; transform:translateY(-50%); margin:0; padding:0; width:100%;
+  height:44px; opacity:0; cursor:ew-resize; }
+.app-stage .photo-compare:has(input:focus-visible) span{ outline:4px solid var(--accent); outline-offset:3px; }
+.app-stage .samples{ display:flex; gap:.45rem; padding:3px; flex-wrap:wrap; margin:0 0 12px; }
+.app-stage .samples button{ font:680 .88rem/1.4 Manrope,system-ui,sans-serif; padding:8px 14px; min-height:44px; color:var(--muted); background:var(--panel); border:1px solid #384056; border-radius:10px; cursor:pointer; overflow-wrap:anywhere; }
+.app-stage .samples button[aria-pressed=true]{ color:var(--ink); background:#262d4c; border-color:#8292f7; }
+.app-stage #app-output #app-output-empty{ min-height:clamp(250px,49dvh,510px); border:1px solid #2c3241; background:var(--panel); border-radius:18px; }
+.app-stage #app-output-empty .oe-icon{ height:54px; width:54px; padding:11px; background:var(--accent-soft); border-radius:15px; }
+.app-stage #app-output-empty .step-symbol{ width:32px; height:32px; vertical-align:top; }
+.app-stage #app-output-empty .oe-msg{ color:var(--dim); font-size:.94rem; }
+.app-stage .preview-input{ max-width:100%; max-height:300px; object-fit:contain; border-radius:12px; }
+.app-stage .preview-label{ font-size:.85rem; color:var(--dim); }
+@media (max-height:500px){
+  .app-actions{ position:static; }
+  .app-stage .output .nd-latest :is(img.rmain,video){ max-height:100dvh; }
+}
+@media (max-width:800px){
+  .app{ max-width:620px; padding:22px 16px 38px; grid-template-columns:minmax(0,1fr); grid-template-rows:auto;
+    grid-template-areas:"head" "form" "stage" "foot"; }
+  .app:has(.nd-sample){ grid-template-areas:"head" "stage" "form" "foot"; }
+  .app-head h1{ font-size:clamp(1.55rem,6vw,2rem); }
+  #app-tagline{ font-size:.94rem; }
+  .app-stage{ position:static; max-height:none; overflow:visible; margin:1rem 0 0; }
+  .app-stage .output .card.nd-sample{ padding:11px; position:relative; }
+  .app-stage .output .card.nd-sample .dlrow{ margin-top:.55rem; }
+  .app-stage #app-output .card.nd-sample:has(img.rmain,video) .dlrow{ display:none; }
+  .app-stage #app-output .card.nd-sample:has(img.rmain,video) .rhead{ padding-right:44px; min-height:30px; line-height:1.8; }
+  .app-stage #app-output .card.nd-sample:has(img.rmain,video) .nd-dl{ display:block; position:absolute; top:4px; right:5px;
+    width:44px; height:44px; background:none; border:none; line-height:1; font-size:1.25rem; color:var(--muted); cursor:pointer; }
+  .app-stage:has(.nd-latest:not(.nd-sample) :is(video,img.rmain)){ min-height:calc(100dvh - 140px); }
+  .app-stage #app-output .card.nd-sample :is(img.rmain,video){ max-height:clamp(152px,26dvh,290px); min-height:0; }
+  .app-stage .output .card.nd-sample .rhead{ font-size:.79rem; margin-bottom:.6rem; }
+  .app-stage .output .card.nd-sample .rhead .run-badge{ font-size:.72rem; }
+  .app-stage .samples{ margin-bottom:5px; gap:6px; padding:3px; }
+  .app-stage .samples button{ flex:1 1 0; white-space:normal; font-size:.82rem; padding:6px; overflow-wrap:anywhere; }
+  .app-stage #app-output #app-output-empty{ min-height:180px; }
+  .app-form .inputs{ margin:1rem 0; }
+  .app-actions{ padding:.75rem 0; }
 }
 `;
 
@@ -48384,6 +48971,15 @@ function explicitLang(){
 // here, THIS creator's explicit editor choice. "" → carry nothing. Presentation only — it never
 // enters the graph, so it can't dirty appHandoffSig / contentSig / a version signature.
 function bakedAppLang(){ return (typeof APP_STATE!=="undefined" && APP_STATE && APP_STATE.lang) || explicitLang(); }
+// The editor's public fox also works after Create app. Recognize the
+// bundled model before stripping uploads from the runnable graph. Never
+// forward user-provided paths, data URLs, or local model handles here.
+function previewExampleEntry(state){
+  if(state?.directory) return state.directory;
+  const publicFox = "examples/gallery/slice-3d/Fox.glb";
+  const fox = state?.graph?.nodes?.find(n=>n.type==="mupload" && n.fields?.model===publicFox && !n.fields.modelFile && !n.fields.url);
+  return fox ? {files:{[fox.id]:"/"+publicFox}, previews:[]} : null;
+}
 function withPreamble(html, mount){
   // Builder chrome owns the graph on APP_STATE — RUNTIME_JS's STATE lives only inside
   // the sandboxed srcdoc (and is never mounted in the parent). Using STATE here always
@@ -48391,7 +48987,9 @@ function withPreamble(html, mount){
   // entered preview connect-src and Create-app Run failed with a CSP-blocked fetch while
   // the empty "fill in the inputs" card stayed up.
   const csp = previewCspForGraph(typeof APP_STATE!=="undefined" && APP_STATE && APP_STATE.graph);
-  const pre = '<script>window.NOODLE_LANG=' + JSON.stringify(parentLang()) +
+  const entry = typeof APP_STATE!=="undefined" && previewExampleEntry(APP_STATE);
+  const directory = entry ? ';window.NOODLE_EXAMPLE=' + JSON.stringify(entry).replace(/</g, "\\u003c") : "";
+  const pre = '<script>window.NOODLE_LANG=' + JSON.stringify(parentLang()) + directory +
     ';window.NOODLE_PREVIEW_MOUNT=' + JSON.stringify(mount) + ';<\/script>' + csp + PREVIEW_SHIMS;
   if(/<head[^>]*>/i.test(html))     return html.replace(/<head[^>]*>/i, (m)=> m + pre);
   if(/<!doctype[^>]*>/i.test(html)) return html.replace(/<!doctype[^>]*>/i, (m)=> m + pre);
@@ -48845,7 +49443,10 @@ addEventListener("message", async (e) => {
     const late = setTimeout(()=> ctl.abort(), 300000);
     line.onmessage = ()=> ctl.abort();
     try{
-      const r = await fetch(NoodleApp.publicLink(d.url), { signal:ctl.signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      const entry = previewExampleEntry(APP_STATE);
+      const example = entry && (d.url===entry.thumb || Object.values(entry.files).includes(d.url) || entry.previews.some(p=>p.src===d.url));
+      const url = example ? d.url : NoodleApp.publicLink(d.url);
+      const r = await fetch(url, { signal:ctl.signal, credentials:"omit", referrerPolicy:"no-referrer", ...(example ? {mode:"same-origin"} : {}) });
       line.postMessage({ status:r.ok ? 200 : r.status, blob:await r.blob() });
     }catch(_){ line.postMessage({}); }
     clearTimeout(late);
@@ -49728,6 +50329,7 @@ function wireTitle(){
    closing the builder never loses it; the editor is told via __appsaved__ and
    binds to it, so re-creates update in place instead of stacking duplicates.
    ====================================================================== */
+let directoryLookup;   // populated only for named apps and libraries containing them
 let APP_STATE = { v:1, graph:{ nodes:[], links:[] }, files:{}, versions:[], curVer:0, uiSig:null, lang:"", samples:null };
 let CUR_ID = null;          // library id of the open app, or null for a draft
 let curImported = false;    // open app came in via a share link (#a=)
@@ -49908,6 +50510,7 @@ function curEntry(){
            versions:APP_STATE.versions, curVer:APP_STATE.curVer,
            // creator sample(s) baked into #a= shares / exports — optional; omitted when null so legacy entries stay small
            ...(APP_STATE.samples && APP_STATE.samples.length ? { samples:APP_STATE.samples } : {}),
+           ...(APP_STATE.directory ? { directorySlug:APP_STATE.directory.slug } : {}),
            updated:Date.now() };
 }
 // write the working state (LS_KEY) and, if this app is in the library, upsert it there
@@ -49989,7 +50592,7 @@ function showSavedGoal(){
 }
 
 // install a freshly-loaded {graph, files} into the builder (used by every load path)
-function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig, fromEditor, lang, ranOnce, armed, samples, openOnly, noSave }){
+function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig, fromEditor, lang, ranOnce, armed, samples, openOnly, noSave, directorySlug }){
   // A previously saved app can still be opened for inspection. Imports must
   // reject ambiguous identities before changing the preview or writing storage.
   assertGraphNodes(graph, openOnly);
@@ -50015,6 +50618,10 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // install so switching apps never leaks the previous app's sample into this one's Share/Export.
   // Sanitized at pack time: only portable strings, size-capped.
   APP_STATE.samples = (Array.isArray(samples) && samples.length) ? samples : null;
+  // Resolve a slug from our own index. Never take sample locations from an
+  // imported app, a workflow, a query parameter or a library record.
+  APP_STATE.directory = typeof directoryLookup==="function" ? directoryLookup(directorySlug) : null;
+  if(!noSave && location.hash.startsWith("#app=")) consumeHandoff();
   document.body.classList.toggle("recipient", curImported);   // non-owner recipient → hide owner-only Export on mobile
   // A share-link visitor has no idea this app is built on a visual node workflow, so "Edit
   // workflow" reads as jargon and hides the biggest aha — this thing was snapped together from
@@ -50025,11 +50632,12 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // editor DOES let them edit — their changes round-trip to THEIR imported copy, not the sender's.
   { const oe = $("openeditor"); if(oe){
     oe.hidden = !!(EMBEDDED_EDITOR && workspaceAppId && workspaceAppId===id);
-    oe.querySelector("span").textContent = tB(curImported ? "See how it’s made" : "Edit workflow");
+    oe.querySelector("span").textContent = tB(curImported ? "Remix" : "Edit workflow");
     oe.title = tB(curImported
       ? "See the visual node workflow behind this app — open it in the nanoodle editor to remix your own copy. The original stays untouched."
       : "Edit this app's underlying workflow in the nanoodle editor — your app UI is kept");
   } }
+  if(typeof arrangeAppBar==="function") arrangeAppBar();
   applyDisclosure();   // hide Export + Customize for a recipient who hasn't run the shared app yet
   // Creator language for THIS app: an explicit value from the caller (a stored app's saved lang,
   // or an imported share link's spec.lang) wins; otherwise a fresh build/edit here adopts THIS
@@ -50064,11 +50672,31 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   showSavedGoal();
   return saved;
 }
-function showEmpty(){ previewMount++; setAppRunning(false); showsVersion(null); const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
+function showEmpty(){ previewMount++; setAppRunning(false); showsVersion(null); const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); arrangeAppBar(); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
 
 /* ---------- one-time welcome strip for share-link recipients ----------
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
    shared link shouldn't see it again). All storage access is guarded: storage can be blocked. */
+// Reposition the original controls, retaining their handlers and shortcuts.
+function arrangeAppBar(){
+  if(IN_EDITOR) return;
+  const bar = $("bar"), more = $("baractions");
+  const isReader = document.body.classList.contains("recipient");
+  const brand = bar.querySelector(".brand");
+  const fromDirectory = isReader && APP_STATE.directory;
+  brand.href = fromDirectory ? "/apps/#browse" : "/";
+  if (fromDirectory) brand.setAttribute("aria-label", tB("Browse apps"));
+  else brand.removeAttribute("aria-label");
+  const title = bar.querySelector(".title-wrap"), lang = $("langbtn-b");
+  if(!title || !lang) return;
+  if(isReader && matchMedia("(max-width:640px)").matches){
+    more.prepend(title, $("myapps"), lang);
+  }else{
+    bar.querySelector(".grow").before(title, $("myapps"), lang);
+  }
+  if(isReader) $("barmore").before($("openeditor"), $("agentbtn"));
+  else more.append($("openeditor"), $("agentbtn"));
+}
 function recWelcomeSeen(){ try{ return localStorage.getItem("noodle_welcome_seen")==="1"; }catch(_){ return false; } }
 function syncAppActions(openingDraft){
   // An unknown step loses its fields during share. Never offer a command
@@ -50078,13 +50706,14 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
+    document.body.classList.toggle("local-app", !!APP_STATE.directory && needs.local);
     if(agent){
       const cli = window.NanoodleEngine.materialize(APP_STATE.graph);
       agent.hidden = cli.nodes.some(agentHidesNode) || cli.issues.some(issue=>issue.code!=="media-placeholder");
     }
-    if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
+    if(welcome) welcome.hidden = !!APP_STATE.directory || !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
-    if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
+    if(openingDraft && curImported && !APP_STATE.directory && !needs.endpoint && (needs.local || needs.models))
       toast(tB("Run to save this app in My apps on this browser."), "opening");
   }catch(_){ /* The preview reports invalid graphs before it offers a Run. */ }
 }
@@ -50373,7 +51002,7 @@ function openApp(id){
   try{ assertGraphNodes(a.graph, true); }
   catch(error){ setAppTransition(error.message, true); return false; }
   closeAppsMenu();
-  installApp({ graph:a.graph, files:a.files, versions:a.versions, curVer:a.curVer, id:a.id, imported:a.imported, uiSig:a.uiSig, lang:a.lang, ranOnce:a.ranOnce, armed:a.armed, samples:a.samples, openOnly:true });
+  installApp({ graph:a.graph, files:a.files, versions:a.versions, curVer:a.curVer, id:a.id, imported:a.imported, uiSig:a.uiSig, lang:a.lang, ranOnce:a.ranOnce, armed:a.armed, samples:a.samples, directorySlug:a.directorySlug, openOnly:true });
   if(!IN_EDITOR){
     // Remember which standalone app was open without touching the library entry.
     try{ localStorage.setItem(LS_KEY, JSON.stringify({id:a.id, v:1})); }catch(_){}
@@ -50432,6 +51061,7 @@ function markRanOnce(opts){
     // The quota warning came from writeState. Let the next run retry.
     curRanOnce = false; applyDisclosure();
   }
+  if(curRanOnce && location.hash.startsWith("#app=")) consumeHandoff();
   if(opts && opts.toast) toast(tB("✨ Like it? Make it yours — customize this app or export it."));
 }
 
@@ -50888,7 +51518,13 @@ async function doShare(){
       APP_STATE.samples = samples;   // remember the FULL set for re-share / export, even when the link ships less
       try{ persist(); }catch(_){}
     }
-    const fit = await packShareFit(base, samples, location.origin + location.pathname, shrinkShareMedia);
+    // Leave the public samples available on a pristine directory link.
+    // Real results, renamed apps and custom interfaces use the usual packer.
+    const directory = APP_STATE.directory;
+    const original = directory && location.hash==="#app="+directory.slug && !_customized &&
+      !curRanOnce && !samples?.length && _name===APP_STATE.directoryTitle;
+    const fit = original ? {url:location.origin+"/play#app="+directory.slug, hasSample:!!directory.previews.length}
+      : await packShareFit(base, samples, location.origin + location.pathname, shrinkShareMedia);
     const url = fit.url;
     if(CUR_ID !== _id || APP_STATE.graph !== _graph) return;
     // The dialog always offers manual copy. Putting the sample into
@@ -51151,6 +51787,29 @@ function detachSharedModelFiles(graph){
     }
   }
 }
+async function openDirectoryApp(hash){
+  try{
+    const entry = directoryLookup?.(hash.slice(5));
+    if(!entry) throw new Error("Unknown app");
+    const [response, {translate}] = await Promise.all([
+      fetch(entry.graph, {credentials:"omit", mode:"same-origin"}),
+      import("./apps/languages.mjs"),
+    ]);
+    if(!response.ok) throw new Error("Unavailable app");
+    const graph = await response.json();
+    if(location.hash!==hash) return;
+    // Never attach the gallery's sample to the user's uploads, even on
+    // Remix. The player can offer it explicitly via the public directory.
+    const name = translate(entry.title, LANG_B);
+    const task = translate(deriveTagline(graph), LANG_B);
+    installApp({graph, files:defaultFiles(graph, name, task), id:newId(), imported:true, noSave:true, directorySlug:entry.slug});
+    APP_STATE.directoryTitle = titleFromFiles(APP_STATE.files);
+  }catch{
+    if(location.hash!==hash) return;
+    showEmpty();
+    showLinkError(tB("Couldn’t open this app. Choose another app or try again."));
+  }
+}
 async function loadFromHash(){
   const h = location.hash;
   // #a= : full app spec {v,graph,files}, gzip (or 'u'+b64 uncompressed fallback)
@@ -51339,7 +51998,7 @@ function agentTools({nodes,links}){
 }
 // Ask the bundled CLI engine for its exact keys and defaults. In particular,
 // one canvas brush can translate into two separate image arguments.
-function agentInputFlags(cli, original, media){
+function agentInputFlags(cli, original, media, samples){
   if(media.missingMesh) return null;
   const engine = window.NanoodleEngine, items = engine.deriveInputs(cli);
   // Animated and both face steps require a GLB even if its input is optional.
@@ -51377,7 +52036,7 @@ function agentInputFlags(cli, original, media){
       items.push({ nodeId:n.id, field:"image", kind:"image", key });
     }
   }
-  const counts = new Map(), flags = [];
+  const counts = new Map(), flags = [], downloads = [];
   const savedGames = new Set(original.nodes.filter(n=>n.type==="game" && n.fields?.game).map(n=>String(n.id)));
   let files = false, text = false, urls = false;
   for(const item of items){
@@ -51395,9 +52054,18 @@ function agentInputFlags(cli, original, media){
       const kind = game ? "game" : item.kind==="model3d" ? "model" : item.kind;
       const count = (counts.get(kind)||0)+1;
       counts.set(kind,count);
-      const file = kind+count+"."+ext;
+      // Only the reviewed catalogue may supply a download. Keep local
+      // uploads out of the command and name each public file exactly as
+      // the CLI expects it, even when two inputs have the same type.
+      const src = samples && Object.hasOwn(samples,item.nodeId) ? samples[item.nodeId] : null;
+      const suffix = src?.match(/\.(jpg|png|mp4|mp3|glb)$/)?.[1];
+      const file = kind+count+"."+(suffix || ext);
       if(media.urls.has(item.nodeId)){ value = "https://example.invalid/"+file; urls = true; }
-      else { value = "@"+file; files = true; }
+      else {
+        value = "@"+file;
+        if(suffix) downloads.push({src,file});
+        else files = true;
+      }
     } else {
       if(item.kind==="choice") return null;
       value = "YOUR_TEXT";
@@ -51428,7 +52096,7 @@ function agentInputFlags(cli, original, media){
       urls = true;
     }
   }
-  return { flags, files, text, urls };
+  return { flags, files, text, urls, downloads };
 }
 // Final results are already reported. Let readers keep work used later
 // in the graph without adding uploads, credentials or labels to the shell.
@@ -51470,6 +52138,9 @@ function agentSlug(){
 async function renderAgentPop(initial=false){
   const revision = ++agentRevision, appId = CUR_ID;
   const mode = $("agentmode"), button = $("agentcopy"), code = $("agentcmd"), hint = $("agenthint");
+  const samples = $("agentsamples");
+  samples.hidden = true;
+  samples.replaceChildren();
   agentCmdFull = "";
   button.disabled = true;
   $("agentraw").textContent = "";
@@ -51492,7 +52163,7 @@ async function renderAgentPop(initial=false){
     if(initial && local) mode.value = "run";
     const media = await NoodleApp.terminalMedia(cli, mode.value==="run");
     if(revision!==agentRevision || $("agentpop").hidden) return;
-    const inputs = agentInputFlags(cli, APP_STATE.graph, media);
+    const inputs = agentInputFlags(cli, APP_STATE.graph, media, APP_STATE.directory?.files);
     const canRun = inputs && !inputs.missingFile && !media.hosted;
     mode.querySelector('[value="run"]').disabled = !canRun;
     if(!canRun) mode.value = "inspect";
@@ -51520,6 +52191,16 @@ async function renderAgentPop(initial=false){
       if(models) notes.push(tB("Set NANOGPT_API_KEY in your terminal. Model calls use your balance."));
       if(endpoint) notes.push(tB("Check the custom endpoint URL before sending data."));
       if(local) notes.push(tB("Runs locally without an API key."));
+      if(inputs.downloads.length){
+        samples.append(tB("Save these samples in the folder where you’ll run the command, or use your own files."), document.createElement("br"));
+        for(const {src,file} of inputs.downloads){
+          const link = document.createElement("a");
+          link.href = src;
+          link.download = link.textContent = file;
+          samples.append(link);
+        }
+        samples.hidden = false;
+      }
       if(inputs.files) notes.push(tB("Replace the names after @ with paths to your files."));
       if(inputs.urls) notes.push(tB("Replace each example.invalid URL with a public HTTPS link to your file."));
       if(inputs.text) notes.push(tB("Replace YOUR_TEXT with your input."));
@@ -51864,6 +52545,9 @@ async function boot(){
   document.documentElement.lang = LANG_B;
   translateTreeB(document.body);
   mountLangPickerB();
+  const brand = document.querySelector("#bar .brand");
+  if(IN_EDITOR && brand) brand.target = "_blank";
+  if(!IN_EDITOR) window.matchMedia?.("(max-width:640px)").addEventListener("change", arrangeAppBar);
   // Mobile chrome: ⋯ opens the creator-actions dropdown; a click inside it (or anywhere
   // outside) closes it. #custtoggle expands the collapsed customize composer.
   $("barmore").addEventListener("click",(e)=>{ e.stopPropagation(); const o=document.body.classList.toggle("bar-open"); $("barmore").setAttribute("aria-expanded", o?"true":"false"); });
@@ -51881,6 +52565,9 @@ async function boot(){
   renderAppsBtn();
 
   if(EMBEDDED_EDITOR){
+    if(loadApps().some(a=>a.directorySlug)){
+      try{ directoryLookup = (await import("./apps/catalog.mjs")).appNamed; }catch(_){}
+    }
     const previousAppId = history.state?.editorAppId;
     if(!previousAppId || !openApp(previousAppId)) showEmpty();
     parent.postMessage({ type:"__appready__", bootId:appBootId }, "*");
@@ -51893,12 +52580,21 @@ async function boot(){
   // carries no hash (it never survives the redirect), so preferring the hash never steals a genuine
   // resume. Without this, the modal could reopen the previously-resumed app and ignore the new graph.
   const hasHandoff = /^#(a|ga|g|j)=/.test(location.hash);
+  const wantsLibrary = location.hash==="#mine";
 
   // Pull (and clear) any OAuth resume stash up front — it's single-use, so consume it either way
   // and only fall back to it when no handoff hash claimed the boot.
   let resumeSt = null;
   try{ const rs = sessionStorage.getItem(RESUME_KEY); if(rs){ sessionStorage.removeItem(RESUME_KEY); resumeSt = JSON.parse(rs); } }catch(_){}
 
+  if(location.hash.startsWith("#app=") || resumeSt?.directorySlug || loadApps().some(a=>a.directorySlug)){
+    try{ directoryLookup = (await import("./apps/catalog.mjs")).appNamed; }catch(_){}
+  }
+  // A broken public app link must never silently show the last private app.
+  if(location.hash.startsWith("#app=")){
+    await openDirectoryApp(location.hash);
+    return;
+  }
   if(hasHandoff) loaded = await loadFromHash();
 
   // Resume the app stashed just before an OAuth redirect — exactly what the user was on.
@@ -51934,6 +52630,7 @@ async function boot(){
   // Explain the failure alongside the fallback app or empty state. The hash
   // stays in the URL, so a corrected link works on reload.
   if(shareLinkBroken || rejectedGraphMessage) showLinkError(rejectedGraphMessage);
+  if(wantsLibrary){ consumeHandoff(); openAppsMenu(); }
   renderAppsBtn();
   // Tell the host editor we're live: only NOW is a __handoff__ postMessage safe (sent
   // earlier it would find no listener, or this boot would overwrite it with the stale
@@ -51945,7 +52642,7 @@ async function boot(){
 // fresh document so a previous app's preview, gestures and run consent never
 // carry over. Leave an active workspace or a user's edits in place.
 if(!IN_EDITOR) window.addEventListener("hashchange", event=>{
-  if(event.newURL!==location.href || !/^#(a|g|j)=/.test(location.hash)) return;
+  if(event.newURL!==location.href || !/^#(a|app|g|j)=/.test(location.hash)) return;
   // The empty state shows no app and no draft, so there is no work to keep here.
   const showingApp = !document.body.classList.contains("empty");
   if(busy || (showingApp && (appDirty || appHasInput || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()))){

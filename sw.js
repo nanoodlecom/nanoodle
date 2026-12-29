@@ -20,12 +20,36 @@ const SHELL = [
   "/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/icon-maskable.png",
 ];
 
+// The editor never needs the directory, patch, or lettering fonts. Save
+// these only after a visit to Apps, including when it was the very first
+// page and its requests ran before the worker took control.
+const APP_SHELL = [
+  "/apps/", "/apps/apps.css", "/apps/apps.mjs", "/apps/catalog.mjs", "/apps/languages.mjs",
+  "/apps/patch.jpg", "/brand/nanoodle-v1.2.0/connector.svg", "/vendor/lettering/lettering.mjs",
+  "/vendor/lettering/fonts/pacifico-latin.woff2", "/vendor/lettering/fonts/pacifico-latin-ext.woff2",
+  "/vendor/lettering/fonts/alfa-slab-one-latin.woff2", "/vendor/lettering/fonts/alfa-slab-one-latin-ext.woff2",
+  "/vendor/righteous/righteous-latin.woff2", "/vendor/righteous/righteous-latin-ext.woff2",
+];
+async function cacheApps(cache) {
+  await Promise.allSettled(APP_SHELL.map(async path => {
+    if (!await cache.match(path)) await cache.add(path);
+  }));
+}
+
+self.addEventListener("message", e => {
+  if (e.data === "cache-apps" && e.source?.url && new URL(e.source.url).pathname === "/apps/") {
+    e.waitUntil(caches.open(CACHE).then(cacheApps).catch(() => {}));
+  }
+});
+
 // Which cached shell answers a navigation we couldn't fetch. /play is the app
-// runner; everything else (/, /app, /editor) is the editor. NEVER fall back to
+// runner and /apps/ is the app directory. NEVER fall back to
 // the editor for /play — that silently shows the wrong app (e.g. on the OAuth
 // return navigation if the network blips).
 function shellFor(url) {
-  return new URL(url).pathname.startsWith("/play") ? "/play" : "/";
+  const path = new URL(url).pathname;
+  if (path === "/apps/" || path === "/apps") return "/apps/";
+  return path.startsWith("/play") ? "/play" : "/";
 }
 
 // During an upgrade the old worker can save this release's scripts in the
@@ -45,14 +69,17 @@ const MAX_EDITOR_FILES = 96;
 async function refreshEditor(cache) {
   if (!self.registration.active) return;
   const paths = new Set();
+  let usedApps = false;
   for (const key of await caches.keys()) {
     if (key === CACHE || !/^nanoodle-(?:[a-f0-9]{7}|dev)$/.test(key)) continue;
     for (const req of await (await caches.open(key)).keys()) {
       const path = new URL(req.url).pathname;
       if (req.method !== "GET" || req.url !== location.origin + path) continue;
+      if (path === "/apps/") usedApps = true;
       if (paths.size < MAX_EDITOR_FILES && isEditorFile(path)) paths.add(path);
     }
   }
+  if (usedApps) await cacheApps(cache);
   // A removed module or failed write must not lose the rest of the update.
   await Promise.allSettled([...paths].map(async path => {
     const res = await fetch(path, { cache: "no-cache", mode: "same-origin", redirect: "error", credentials: "omit" });
