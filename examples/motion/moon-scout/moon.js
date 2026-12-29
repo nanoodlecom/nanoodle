@@ -1,4 +1,4 @@
-import { base64, template } from './files.js';
+import { base64, load, template } from './files.js';
 
 const byId = id => document.getElementById(id);
 const stage = byId('game'), loading = byId('loading'), full = byId('full');
@@ -8,6 +8,27 @@ function showGraph() {
 }
 showGraph();
 window.addEventListener('hashchange', showGraph);
+
+// Workers may send the entire film for a Range request. Chromium then
+// reports a zero-length seekable range. Give it a local, seekable file.
+// The native source still works without JS or if the fetch fails.
+const film = document.querySelector('video');
+async function prepareFilm() {
+  try {
+    const file = await (await load(film.querySelector('source').src)).blob();
+    if (film.paused && !film.played.length && !film.currentTime) {
+      film.src = URL.createObjectURL(file);
+    }
+  } catch { /* retain the original MP4 */ }
+}
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    prepareFilm();
+  }, { rootMargin: '700px' });
+  observer.observe(film);
+} else prepareFilm();
 
 async function mount() {
   if (!document.createElement('canvas').getContext('webgl2')) {
@@ -46,9 +67,15 @@ async function mount() {
     }
   };
   // Switching to the film should never overlap its sound with the radio.
-  document.querySelector('video').addEventListener('play', () => {
-    stage.replaceChildren();
-    stage.append(frame);
+  let active = false;
+  const focusGame = () => { active = true; film.pause(); };
+  frame.addEventListener('focus', focusGame);
+  window.addEventListener('blur', () => {
+    requestAnimationFrame(() => { if (document.activeElement === frame) focusGame(); });
+  });
+  film.addEventListener('play', () => {
+    if (active) frame.srcdoc = html;
+    active = false;
   });
 }
 mount().catch(error => {

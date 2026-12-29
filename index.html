@@ -12656,7 +12656,7 @@ const NODE_TYPES = {
       </div>
       <div><label>English dialogue</label><textarea data-f="dialogue" maxlength="2000" style="min-height:56px" placeholder="Optional. Type the words you hear. Spell out numbers.">${esc(n.fields.dialogue||"")}</textarea></div>
       <details><summary>Mouth cues (JSON)</summary>
-        <div><textarea data-f="cues" data-no-i18n placeholder='{"mouthCues":[{"start":0,"end":0.15,"value":"mbp"}]}'>${esc(n.fields.cues||"")}</textarea></div>
+        <div><textarea data-f="cues" aria-label="${esc(t("Mouth cues (JSON)"))}" data-no-i18n placeholder='{"mouthCues":[{"start":0,"end":0.15,"value":"mbp"}]}'>${esc(n.fields.cues||"")}</textarea></div>
         <div class="fhint">Leave blank for automatic timing. Paste edited mouthCues or Rhubarb JSON to replace it.</div>
       </details>
       <div class="fhint">Connect model and audio to Game. Press Play to hear the voice with the face.</div>`,
@@ -31354,7 +31354,7 @@ const EXAMPLES = [
  { em:"🪐", slug:"moon-scout", title:"Give a 3D pilot a voice", desc:"Animate Pip’s face to a radio call in your browser. The face rig and recording are included.", demo:"examples/motion/moon-scout/",
    thumb:"examples/motion/moon-scout/preview.webp", first:"mood", edit:"In Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.", check:"Watch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.", photos:{},
    graph:{"v":1,nodes:[
-      {"id":"start","type":"comment","name":"Start here","x":34,"y":40,"w":361,"fields":{"color":"yellow","text":"Give a 3D pilot a voice\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."}},
+      {"id":"start","type":"comment","name":"Start here","x":34,"y":40,"w":388,"fields":{"color":"yellow","text":"Give a 3D pilot a voice\n\nAnimate Pip’s face to a radio call in your browser. The face rig and recording are included.\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."}},
       {"id":"mood","type":"choice","name":"Mood","x":34,"y":489,"w":361,"fields":{"options":"neutral\nworried\nhappy\nsurprised\nfocused","selected":"neutral"}},
       {"id":"rig","type":"mupload","name":"Pip’s face rig","x":475,"y":40,"w":369,"fields":{"url":"https://nanoodle.com/examples/face/pip-rig.glb"}},
       {"id":"voice","type":"aupload","name":"Radio call","x":475,"y":612,"w":369,"fields":{"url":"https://nanoodle.com/examples/face/pip.wav"}},
@@ -32025,7 +32025,7 @@ const EXAMPLE_LINKS = {
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "09076501985e6615f3f1f0db18874abc45a5893cc723298c421e5d8efafcea1e":{"slug":"restore-the-photo"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
-  "181b98accfd45fad07c58e61a51b16fb1b2daabcd5e6fff17d2c16b98143070b":{"slug":"moon-scout"},
+  "b3b632a6d5b9fedd0aba326bd21b60efb5214613484b3b42880799f1f631944f":{"slug":"moon-scout"},
   "a4b0ef70fee24b23877554fd4f111184669e34301949d612ba3eb9cfd8cbc849":{"slug":"toast-flip"},
   "b98244f06c8df3dfd86ea92274093d9c7ffd81b6eab23e95770d6aabc48da451":{"slug":"photo-to-editable-layers"},
   "f0fb0e9f14d82b3822de5be0b33b751f249e35d909d26181fb5913a9f8d4c54d":{"slug":"mesh-diet"},
