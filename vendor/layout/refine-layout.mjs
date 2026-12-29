@@ -313,8 +313,9 @@ function straighten(shape, canvas, limits, cost) {
 
 // graph: {nodes: [{id, w, h}], links: [{id, from, to, fy, ty}]}; fy and ty say how far below the top of
 // each card the wire attaches (its middle if absent). positions: {id: [x, y]}.
+// The optional ranker suggests a second starting order. It never gets to relax the geometry checks.
 // Returns `baseline` itself when there is nothing to improve or the graph is too large.
-export function refineLayout(graph, engine, baseline) {
+export function refineLayout(graph, engine, baseline, rank) {
   const {nodes, links} = graph;
   if (nodes.length < 2 || nodes.length > MAX_NODES || links.length < 2 || links.length > MAX_LINKS) return baseline;
   const shape = describe(graph, baseline);
@@ -323,9 +324,27 @@ export function refineLayout(graph, engine, baseline) {
   if (!start.crossings && !start.behind) return baseline;
   const limits = {crossings: start.crossings, behind: start.behind, total: start.total * MAX_LONGER};
   const cost = ({crossings, behind, total}) => crossings + BEHIND * behind + LENGTH * total / start.total;
-  const canvas = anneal(shape, limits, cost);
-  if (!canvas) return baseline;
-  straighten(shape, canvas, limits, cost);
+  const search = (seed) => {
+    const bounds = {...limits, crossings: seed.crossings, behind: seed.behind};
+    const result = anneal({...shape, y: seed.y}, bounds, cost) || seed;
+    if (result !== start) straighten(shape, result, bounds, cost);
+    return result;
+  };
+  let canvas = search(start);
+  if (rank && start.crossings) {
+    try {
+      const suggestion = rank(graph, engine, baseline);
+      if (suggestion !== baseline) {
+        // The ranker estimates wires from card centres. Recheck using the actual sockets, especially on tall cards.
+        const seed = new Canvas(shape);
+        if (seed.move(nodes.map(({id}, i) => [i, suggestion[id][1]])) && seed.crossings < start.crossings &&
+            seed.behind <= limits.behind && seed.total <= limits.total) {
+          const other = search(seed);
+          if (other.crossings <= canvas.crossings && other.behind <= canvas.behind && cost(other) < cost(canvas) - 1e-6) canvas = other;
+        }
+      }
+    } catch (_) { /* Keep the independent geometry search. */ }
+  }
   if (canvas.crossings >= start.crossings && canvas.behind >= start.behind) return baseline;
 
   const positions = {};

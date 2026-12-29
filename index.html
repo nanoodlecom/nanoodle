@@ -14944,6 +14944,54 @@ function prepTextareas(n){
   });
 }
 
+function promptField(key){ return /^(prompt|system|text|q|question|options|levels|lyrics|instructions|negative_prompt)$/.test(key); }
+// Fit only the words a generator supplied, once its wires have hidden any replaced fields.
+// Never run this on input, on a general card rebuild, or when opening a saved workflow.
+function fitGeneratedPrompts(nodes, previous){
+  const cards = [];
+  for(const n of nodes){
+    if(!n.el || n.type==="comment") continue;
+    const old = previous?.get(n.id), fields = [];
+    for(const ta of n.el.querySelectorAll(".body textarea[data-f], .body textarea[data-pf]")){
+      const key = ta.dataset.f || ta.dataset.pf;
+      if(!promptField(key) || old?.fields?.[key]===n.fields[key] || ta.disabled || !ta.value.trim() || !ta.clientHeight) continue;
+      if(ta.scrollHeight>ta.clientHeight) fields.push({ ta, key, height:ta.scrollHeight });
+    }
+    if(!fields.length) continue;
+    // Aim for a text block about twice as wide as tall. Stop at a readable line length
+    // and respect the textarea's 80vw limit on a phone. All measurements ignore canvas zoom.
+    const width = n.el.offsetWidth, area = width * Math.max(...fields.map(f=>f.height));
+    const target = Math.min(680, Math.floor(innerWidth*.8)+20, Math.ceil(Math.sqrt(2*area)/40)*40);
+    cards.push({ n, fields, width, target });
+  }
+  // Batch width changes, then measure the actual wrapping. Extra width does nothing
+  // for a list of short lines, in which case only the height should grow.
+  for(const { n, width, target } of cards) if(target>width){
+    n.el.style.maxWidth = "none"; n.el.style.width = target+"px";
+  }
+  for(const { fields } of cards) for(const f of fields){
+    f.need = f.ta.scrollHeight;
+    f.box = f.ta.offsetHeight;
+    f.extra = f.box - f.ta.clientHeight;
+  }
+  const grown = [];
+  for(const { n, fields, width, target } of cards){
+    let changed = target>width && fields.some(f=>f.need<f.height);
+    if(changed) n.w = target;
+    else if(target>width){ n.el.style.width = n.w ? n.w+"px" : ""; n.el.style.maxWidth = n.w ? "none" : ""; }
+    for(const { ta, key, need, extra, box } of fields){
+      // Beyond roughly two hundred lines keep native scrolling instead of stretching the entire canvas.
+      const h = Math.min(4096, need+extra);
+      if(h<=box) continue;
+      ta.style.height = h+"px";
+      n.sizes = { ...n.sizes, [key]:h };
+      changed = true;
+    }
+    if(changed) grown.push({ n, ta:fields[0].ta });
+  }
+  return grown;
+}
+
 // downscale an <img>/<video> source to a data URL (keeps localStorage/share payloads small).
 // Photos + video frames encode as JPEG q0.9 (far smaller); a source with REAL transparency —
 // a logo/product PNG — keeps its alpha as PNG, because JPEG has no alpha and would flatten it
@@ -15704,7 +15752,8 @@ function addMarkedEdit(anchor, {image, guide, prompt, settings}){
       refreshStudioButtons(ref);
     }
     const text = card("text","Edit instructions",{text:prompt},ref ? 800 : 400,ref ? 310 : 160,390);
-    const edit = card("edit","Edit a clean copy",{model:"nano-banana-edit",size:"auto",prompt:""},ref ? 1300 : 900,0,340);
+    fitGeneratedPrompts([text]);
+    const edit = card("edit","Edit a clean copy",{model:"nano-banana-edit",size:"auto",prompt:""},text.x-x+text.el.offsetWidth+110,0,340);
     connect(clean.id,"image",edit.id,"image");
     if(ref) connect(ref.id,"image",edit.id,"image2");
     connect(text.id,"text",edit.id,"prompt");
@@ -19664,6 +19713,7 @@ function insertBranch({ branch, query }, drop){
       if(fold) fold.open = true;
     }
     const flip = query.mode==="between" && branch.links.some(l=>l.to.node===query.a);
+    fitGeneratedPrompts(added);
     placeBranch(added, query, drop, flip ? query.b : query.a, flip ? query.a : query.b);
   }catch(err){
     console.warn("[branch] not added", err);
@@ -32433,7 +32483,8 @@ $("signout").onclick = ()=> setKey(null);
    canvas. The baseline is a Sugiyama-style layered layout followed by a
    feasibility projection for feed-forward rank order and card spacing.
    vendor/layout/refine-layout.mjs then swaps and slides cards inside their
-   columns, on graphs of up to 64 cards and 96 wires. A refinement must
+   columns, on graphs of up to 64 cards and 96 wires. On small graphs the
+   ParticleGAN ranker can suggest a second starting order. A refinement must
    remove crossings or wires behind cards without adding either, keep cards
    clear and stay within the original height. The baseline handles graphs
    without an eligible improvement and a failed module load.
@@ -33013,6 +33064,10 @@ $("signout").onclick = ()=> setKey(null);
     if (!positions) return false;
     let ox0 = Infinity, oy0 = Infinity, ox1 = -Infinity, oy1 = -Infinity;
     let nx0 = Infinity, ny0 = Infinity, nx1 = -Infinity, ny1 = -Infinity;
+    // Even a compact draft can legitimately become one long chain or a stack of
+    // independent prompts. Allow the space those measured cards actually need.
+    const componentGap = 110;   // layeredPositions separates disconnected workflows by this much
+    let row = -AHEAD, stack = -componentGap;
     for (const {id, x, y, w, h} of graph.nodes) {
       const position = positions[id];
       if (!position || !Number.isFinite(position[0]) || !Number.isFinite(position[1])) return false;
@@ -33021,17 +33076,27 @@ $("signout").onclick = ()=> setKey(null);
       oy0 = Math.min(oy0, y); oy1 = Math.max(oy1, y + h);
       nx0 = Math.min(nx0, nx); nx1 = Math.max(nx1, nx + w);
       ny0 = Math.min(ny0, ny); ny1 = Math.max(ny1, ny + h);
+      row += w + AHEAD; stack += h + componentGap;
     }
     const originalWidth = ox1 - ox0, originalHeight = oy1 - oy0;
     // Legitimate edits can unpile a canvas. Bound implausible expansion.
-    return nx1 - nx0 <= Math.max(3 * originalWidth, originalWidth + 6000)
-      && ny1 - ny0 <= Math.max(3 * originalHeight, originalHeight + 6000);
+    return nx1 - nx0 <= Math.max(3 * originalWidth, originalWidth + 6000, row)
+      && ny1 - ny0 <= Math.max(3 * originalHeight, originalHeight + 6000, stack);
   }
 
   // A box is a card as measured: {id, x, y, w, h, note}.
   const boxes = (g, heights) => g.nodes.filter((n) => n.el).map((n) => ({ id: n.id, note: n.type === "comment",
     x: +n.x || 0, y: +n.y || 0, w: n.el.offsetWidth, h: cardHeight(n, heights) }));
   const covers = (a, b, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+  // A deliberate overlap can stay, but growing a card must not cover more of its neighbour.
+  function coversMore(a, b, before) {
+    if (!covers(a, b)) return false;
+    const p = before.get(a.id), q = before.get(b.id);
+    if (!p || !q || !covers(p, q)) return true;
+    const area = (u, v) => (Math.min(u.x + u.w, v.x + v.w) - Math.max(u.x, v.x))
+      * (Math.min(u.y + u.h, v.y + v.h) - Math.max(u.y, v.y));
+    return area(a, b) > area(p, q) + .01;
+  }
   const distance = (a, b) => Math.max(0, a.x - b.x - b.w, b.x - a.x - a.w) + Math.max(0, a.y - b.y - b.h, b.y - a.y - a.h);
   function put(g, list) {
     const at = new Map(list.map((b) => [b.id, b]));
@@ -33088,7 +33153,7 @@ $("signout").onclick = ()=> setKey(null);
         note.x = Math.min(...placed.map((b) => b.x));
         note.y = Math.min(...placed.map((b) => b.y)) - BELOW - note.h;
       }
-      if (placed.some((t) => covers(note, t) && !(old && before.has(t.id) && covers(old, before.get(t.id))))) seat(note, placed, 0);
+      if (placed.some((t) => coversMore(note, t, before))) seat(note, placed, 0);
       placed.push(note);
     }
   }
@@ -33119,13 +33184,24 @@ $("signout").onclick = ()=> setKey(null);
     const feeds = (id) => links.filter((l) => l[0] === id).map((l) => at.get(l[1]));
     const fedBy = (id) => links.filter((l) => l[1] === id).map((l) => at.get(l[0]));
     const placed = new Set(cards.filter((b) => before.has(b.id)));
-    const moved = new Set(cards.filter((b) => !before.has(b.id) || b.h > before.get(b.id).h + 1));
+    const wider = (b) => before.has(b.id) && b.w > before.get(b.id).w + 1;
+    const moved = new Set(cards.filter((b) => !before.has(b.id) || b.h > before.get(b.id).h + 1 || wider(b)));
     // Moves a card right, and whatever it feeds as far as that makes necessary.
+    const pushing = new Set();
     const push = (card, x) => {
-      if (card.x >= x - .5) return;
+      if (card.x >= x - .5 || pushing.has(card)) return;
+      pushing.add(card);
       card.x = x; moved.add(card);
       for (const next of feeds(card.id)) if (placed.has(next) && next.x < card.x + card.w + WIRE) push(next, card.x + card.w + AHEAD);
+      pushing.delete(card);
     };
+    // A longer prompt can reach past the next card's input even when the two sit at
+    // different heights. Keep existing forward wires running to the right.
+    for (const card of placed) if (wider(card)) {
+      const old = before.get(card.id);
+      for (const next of feeds(card.id)) if (placed.has(next) && before.get(next.id).x >= old.x + old.w &&
+        next.x < card.x + card.w + WIRE) push(next, card.x + card.w + AHEAD);
+    }
     const notes = now.filter((b) => b.note && before.has(b.id)), old = [...placed];
     for (let fresh = cards.filter((b) => !placed.has(b)); fresh.length; fresh = fresh.filter((b) => !placed.has(b))) {
       // First a card whose sources are all seated, then one with any seated neighbour.
@@ -33164,9 +33240,8 @@ $("signout").onclick = ()=> setKey(null);
     for (let again = true, round = 0; again && round < cards.length; round++) {
       again = false;
       for (const a of cards) for (const b of cards) {
-        if (a === b || !(moved.has(a) || moved.has(b)) || !covers(a, b)) continue;
-        if (before.has(a.id) && before.has(b.id) && covers(before.get(a.id), before.get(b.id))) continue;
-        if (b.x >= a.x + a.w / 2) push(b, a.x + a.w + AHEAD);
+        if (a === b || !(moved.has(a) || moved.has(b)) || !coversMore(a, b, before)) continue;
+        if (b.x >= a.x + (before.get(a.id)?.w ?? a.w) / 2) push(b, a.x + a.w + AHEAD);
         else if (a.x < b.x + b.w / 2 && b.y >= a.y) { b.y = a.y + a.h + BELOW; moved.add(b); }
         else continue;   // the same pair comes round the other way
         again = true;
@@ -33178,8 +33253,15 @@ $("signout").onclick = ()=> setKey(null);
 
   // Loads the wire untangler while the editor is still usable. The function it gives back runs in one go.
   // was: the boxes from before the change, so notes can follow their cards.
-  window.loadUxLayout = async function () {
-    const refine = await import("./vendor/layout/refine-layout.mjs").then((m) => m.refineLayout).catch(() => null);
+  window.loadUxLayout = async function (plan) {
+    // A crossing needs four distinct cards. Skip the extra download outside the ranker's training limits.
+    const count = plan?.nodes.filter(n=>n.type!=="comment").length;
+    const eligible = count >= 4 && count <= 16 && plan.links.length >= 2 && plan.links.length <= 24
+      && (typeof geoOn !== "function" || geoOn());
+    const [refine, rank] = await Promise.all([
+      import("./vendor/layout/refine-layout.mjs").then((m) => m.refineLayout).catch(() => null),
+      eligible ? import("./vendor/layout/particle-layout.mjs").then((m) => m.arrangeParticleLayout).catch(() => null) : null,
+    ]);
     return function (g, heights, was) {
       try {
         const engine = window.UXPick;
@@ -33188,7 +33270,7 @@ $("signout").onclick = ()=> setKey(null);
         let positions = engine.arrangePositions(layoutGraph);
         if (!positionsFit(layoutGraph, positions)) return false;
         try {
-          const candidate = refine ? refine(layoutGraph, engine, positions) : positions;
+          const candidate = refine ? refine(layoutGraph, engine, positions, rank) : positions;
           if (positionsFit(layoutGraph, candidate)) positions = candidate;
         } catch (_) { /* Keep the layered layout. */ }
         const now = boxes(g, heights);
@@ -33652,7 +33734,7 @@ $("signout").onclick = ()=> setKey(null);
   // Canvas coords for the NEW nodes in a described change (survivors keep their exact spot).
   // The planner sees a layout-free graph, so we invent positions: each new node lands one column
   // right of whatever feeds it; fan-outs and rootless adds stagger down the same column.
-  // COL clears the widest node (max-width 340px) so columns never overlap.
+  // These are starting positions. Final placement uses the measured cards, including fitted prompts.
   function placeNew(simple, prev){
     const COL = 440, ROW = 220;
     const prevIds = new Set((prev.nodes||[]).map(n=>n.id));
@@ -34430,11 +34512,18 @@ RULES for the diff:
     const { entry, version } = result, left = new Map(version.graph.nodes.map(n=>[n.id,n])), here = new Map(clone(serializeGraph()).nodes.map(n=>[n.id,n]));
     hideWorkspaceCloseNotice();   // undo() would reopen the closed tab instead
     while(undoStack.includes(entry)){ const steps = undoStack.length; undo(); if(undoStack.length>=steps) return; }
-    const g = clone(serializeGraph()), place = ({ x, y, w, sizes })=>({ x, y, w, sizes });
+    const g = clone(serializeGraph());
     let moved = false;
     for(const n of g.nodes){
       const a = here.get(n.id), b = left.get(n.id);
-      if(a && b && JSON.stringify(place(a))!==JSON.stringify(place(b))){ Object.assign(n, place(a)); moved = true; }
+      if(!a || !b) continue;
+      // Keep only what the user adjusted. Moving a fitted card should not keep its automatic size.
+      if(a.x!==b.x || a.y!==b.y){ n.x = a.x; n.y = a.y; moved = true; }
+      if(a.w!==b.w){ n.w = a.w; moved = true; }
+      for(const [key, h] of Object.entries(a.sizes || {})) if(h!==b.sizes?.[key]){
+        (n.sizes ||= {})[key] = h;
+        moved = true;
+      }
     }
     if(moved) applyGraphData(g, {carryResults:true});
     save();
@@ -34474,10 +34563,32 @@ RULES for the diff:
     panX += shift(box.x0*scale+panX, box.x1*scale+panX, w);
     panY += shift(box.y0*scale+panY, box.y1*scale+panY, h);
   }
-  // After a layout: the card that was nearest the middle of the view keeps its place on screen, a
-  // workflow that was all in view stays in view, new cards are brought into view, and every card
-  // that was already there glides from where it looked a moment ago.
-  function settle(was, fitted, reveal){
+  // When fitting the canvas would make a generated prompt too small to read, show its first
+  // lines at reading size. Fit is still available for the overview.
+  function showPrompt({ n, ta }, readable){
+    const { w, h } = room(), pad = 16, origin = editor.getBoundingClientRect().top;
+    const hint = [$("canvashint"), $("connecthint")].find(el=>el.offsetHeight);
+    const top = hint ? hint.getBoundingClientRect().bottom-origin : 0;
+    let bottom = h;
+    if(w<520) for(const el of [$("controlbar"), $("cornerpills"), $("sitelinks")]){
+      if(el.offsetHeight) bottom = Math.min(bottom, el.getBoundingClientRect().top-origin);
+    }
+    const card = n.el.getBoundingClientRect(), width = n.el.offsetWidth;
+    const start = (ta.getBoundingClientRect().top-card.top)*width/card.width;
+    const across = Math.max(ZMIN, (w-2*pad)/width);
+    if(scale<readable || scale>across){
+      scale = Math.min(Math.max(scale, readable), across);
+      panX = (w-width*scale)/2 - n.x*scale;
+      panY = (top+bottom-n.el.offsetHeight*scale)/2 - n.y*scale;
+    }
+    // Pan only enough to clear the edges and any floating controls. A taller field starts at its label.
+    const x = n.x*scale, y = top-(n.y+start)*scale, spare = bottom-top-ta.offsetHeight*scale;
+    const gap = Math.min(pad, spare/2);
+    panX = Math.max(pad-x, Math.min(panX, w-pad-x-width*scale));
+    panY = spare<0 ? y+pad+24*scale : Math.max(y+gap, Math.min(panY, y+spare-gap));
+  }
+  // Keep the nearest old card in place, reveal additions, and glide from the previous view.
+  function settle(was, fitted, reveal, grown=[]){
     const old = new Map(was.map(b=>[b.id,b])), stay = graph.nodes.filter(n=>old.has(n.id));
     const off = n=>{ const b=old.get(n.id); return Math.hypot((b.x+b.w/2)*scale+panX-editor.clientWidth/2, (b.y+b.h/2)*scale+panY-editor.clientHeight/2); };
     const anchor = stay.reduce((a,n)=> !a || off(n)<off(a) ? n : a, null);
@@ -34486,6 +34597,18 @@ RULES for the diff:
     // With no old card left there is no place to keep, so a fitted view is fitted afresh.
     if(fitted && (!stay.some(n=>n.type!=="comment") || !inView(graph.nodes))) fitView();
     else showCards(graph.nodes.filter(n=>reveal.includes(n.id)), anchor);
+    if(grown.length){
+      const {w, h} = room();
+      // Leave a panned view alone when the edit was entirely offscreen.
+      const shown = grown.filter(({n})=>{
+        const b = old.get(n.id);
+        if(!b) return true;
+        const x = (b.x+b.w/2)*from.scale+from.panX, y = b.y*from.scale+from.panY;
+        return x>=0 && x<=w && y<h && y+b.h*from.scale>0;
+      });
+      // A fitted workflow (including the starter) can already be tiny before the edit.
+      if(shown.length) showPrompt(shown.find(c=>c.n===anchor) || shown[0], fitted ? .86 : Math.min(from.scale, .86));
+    }
     applyWorld();
     const moves = [];
     for(const n of stay){
@@ -34500,7 +34623,7 @@ RULES for the diff:
   async function tidy(){
     if(busy || (typeof wsMutationBlocked==="function" && wsMutationBlocked())) return;
     const button = $("dbtidy"), focused = document.activeElement===button, target = graph;
-    const arrange = await window.loadUxLayout();
+    const arrange = await window.loadUxLayout(target);
     if(busy || graph!==target || !button.isConnected) return;
     const was = window.uxBoxes(graph), fitted = inView(graph.nodes);
     const version = versions[curVer], unedited = version && contentOf(version.graph)===contentOf(serializeGraph());
@@ -34552,8 +34675,6 @@ RULES for the diff:
     planStart = Date.now();
     const clock = setInterval(()=> repaint?.(), 1000);   // a model that hides its thinking sends nothing for a while
     setBusy(true); resetUsage(); setStatus(`<span class="db-spin"></span>✏️ planning edits to your workflow…`);
-    // Fetched alongside the plan, so applying rarely has to wait for it.
-    const layout = Promise.resolve(window.loadUxLayout?.()).catch(()=>null);
     const changed = ()=> setStatus(esc(t("The workflow changed while editing. Your current changes were kept.")));
     const budget = { left:2 };   // the most one press may send, whatever goes wrong: each request may be paid for
     const planner = label=> meteredCallLlm(label, { effort:true, isCurrent:ownsTarget, canStart:canStartCall, budget });
@@ -34586,12 +34707,18 @@ RULES for the diff:
       const unchanged = d=> setStatus(notes.length ? `<span class="done">${esc(t("Nothing changed."))}</span> ${esc(resultLine(d, notes, prevInternal, prevInternal))} ${usageMeter()}`
         : `<span class="done">✓ Done — no change was needed.</span> Try being more specific. ${usageMeter()}`);
       if(dif.count===0){ unchanged(dif); return; }
-      // An edit that only changes settings never rearranges anything.
+      // A rewritten prompt can need a new layout even without new wires.
       const rewired = dif.added.length+dif.removed.length+dif.linksAdded.length+dif.linksRemoved.length>0 || dif.changed.some(c=>c.retyped);
+      const added = dif.added.map(n=>n.id), wired = dif.linksAdded.map(l=>[l.from.split(".")[0], l.to.split(".")[0]]);
+      const supplied = new Set(added);
+      for(const c of dif.changed) if(c.fields.some(f=>promptField(f.key) && f.to)) supplied.add(c.id);
       let arrange = null;
-      if(rewired){   // Stop has to work even while the layout file is still on its way
+      if(rewired || supplied.size){   // Stop has to work even while the layout files are still on their way
         const {signal} = dbAbort;
         signal.throwIfAborted();
+        // A small edit does not need the ranker. Check again at commit in case a card moved while loading.
+        const local = window.uxKeepsPlaces(window.uxBoxes(graph), appliedInternal, added, wired);
+        const layout = Promise.resolve(window.loadUxLayout?.(local ? null : appliedInternal)).catch(()=>null);
         arrange = await Promise.race([new Promise((_, stop)=> signal.addEventListener("abort", ()=>stop(signal.reason))), layout]);
       }
       // Applying rebuilds every card, so one that is being dragged or resized is let go first.
@@ -34604,7 +34731,14 @@ RULES for the diff:
       committing = true; // no awaits below: errors now belong to our own apply
       // Cards moved or resized while the model was planning stay as they are now, and so does the view.
       const current = clone(serializeGraph()), live = new Map(current.nodes.map(n=>[n.id,n]));
-      for(const n of appliedInternal.nodes){ const c = live.get(n.id); if(c){ n.x = c.x; n.y = c.y; n.w = c.w; n.sizes = c.sizes; if(n.fields.texture && c.fields.image) n.fields.image = c.fields.image; } }
+      for(const n of appliedInternal.nodes){
+        const c = live.get(n.id);
+        if(!c) continue;
+        // Compare before rebuilding. A new card type can have a different default width.
+        if(c.w!==n.w || JSON.stringify(c.sizes)!==JSON.stringify(n.sizes)) supplied.delete(n.id);
+        n.x = c.x; n.y = c.y; n.w = c.w; n.sizes = c.sizes;
+        if(n.fields.texture && c.fields.image) n.fields.image = c.fields.image;
+      }
       delete appliedInternal.view;
       const heights = new Map(graph.nodes.map(n=>[n.id+" "+n.type, n.el?.offsetHeight]));
       const was = window.uxBoxes(graph), fitted = inView(graph.nodes);
@@ -34617,16 +34751,14 @@ RULES for the diff:
         for(const { stack, entries } of past) stack.splice(0, stack.length, ...entries);
         applyGraphData(current, {carryResults:true}); syncUndoBtn(); unchanged(none); return;
       }
-      const added = dif.added.map(n=>n.id), wired = dif.linksAdded.map(l=>[l.from.split(".")[0], l.to.split(".")[0]]);
+      const grown = fitGeneratedPrompts(graph.nodes.filter(n=>supplied.has(n.id)), live);
       // A tidy canvas and a small change keep every card in place; otherwise the whole workflow is arranged.
-      const kept = !rewired || window.uxKeepsPlaces(was, graph, added, wired);
+      const kept = (!rewired && !grown.length) || window.uxKeepsPlaces(was, graph, added, wired);
       if(kept) window.uxKeepPlaces(graph, was, heights, wired);
       else arrange?.(graph, heights, was);
-      // The done moment must be unmissable: headline the recap, bring the new cards into view, pulse
-      // EVERY node the edit touched (changed too, not just added) and flash the bar green. Only new
-      // cards move the camera: anything else leaves the user where they were.
+      // Show the recap and pulse every node the edit touched, including rewritten prompts.
       const applied = clone(serializeGraph()), real = diff(prevSimple, toSimple(applied));   // what the cards hold now, not what was planned
-      result = { state:"done", dif:real, line:resultLine(real, notes, prevInternal, applied), offer:kept && rewired, redo:false, meter:usageMeter(),
+      result = { state:"done", dif:real, line:resultLine(real, notes, prevInternal, applied), offer:kept && (rewired || grown.length>0 && graph.nodes.length>1), redo:false, meter:usageMeter(),
         text:input.value, entry, before:beforeContent, after:contentOf(applied) };
       paintResult();
       const touchedIds = [...new Set([...added, ...dif.changed.map(c=>c.id)])];
@@ -34638,7 +34770,8 @@ RULES for the diff:
       curVer = versions.length-1; result.version = versions[curVer];
       renderVersions();
       syncHeight();   // the camera has to clear the composer as it is now, with its new lines
-      settle(was, fitted, added);
+      const reframed = grown.length && JSON.stringify(current.view)!==JSON.stringify(prevInternal.view);
+      settle(was, fitted && !reframed, added, reframed ? [] : grown);
       versions[curVer].graph.view = { panX, panY, scale };
       pulse(touchedIds);
       bar.classList.remove("db-done"); void bar.offsetWidth; bar.classList.add("db-done");

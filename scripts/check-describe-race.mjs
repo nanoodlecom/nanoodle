@@ -30,9 +30,9 @@ function fixture(){
  window:{loadUxLayout:async()=>null,uxBoxes:()=>[],uxKeepsPlaces:()=>false,uxKeepPlaces(){}},DOMException,TextDecoder,Response,performance:{now:()=>200},graph:graph('start'),workspace:'A',input:{value:'change A',disabled:false},busy:false,dbAbort:null,lastReply:null,versions:[],curVer:-1,descModel:'offline',USAGE:{inTok:0,outTok:0,cost:0,exact:true},bar:{classList:{add(){},remove(){}},offsetWidth:1},
  clone,serializeGraph(){return c.graph;},readWorkspaces(){return {active:c.workspace};},toSimple:clone,wsMutationBlocked:()=>false,ensureAuth:()=>true,hideDetail(){},
  setBusy(on){c.busy=on;c.input.disabled=on;},setStatus(html){c.status=html;changes.push(html);},usageMeter:()=>'',esc:String,estTok:s=>Math.ceil(String(s||'').length/4),describeEffort:()=>null,CHAT_ENDPOINT:'https://provider.invalid/offline-fixture',authHeaders:()=>({}),
- accrue(value){charges.push(value);},validate:()=>({ok:true,errs:[]}),settingFaults:()=>[],fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:['text']}]}),
- applyGraphData(g){c.graph=g;},save(){},renderVersions(){},revealNodes(){},pulse(){},friendlyRunError:e=>e.message};
- vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('contentOf')+'\n'+fn('paintResult')+'\n'+fn('submit')+"\nconst unusable=why=>Object.assign(new Error(why),{name:'SmartApplyError'});",c);return {c,changes,charges,undoSteps};
+ accrue(value){charges.push(value);},validate:()=>({ok:true,errs:[]}),settingFaults:()=>[],fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:[{key:'text',to:'planned'}]}]}),
+ applyGraphData(g){c.graph=g;},fitGeneratedPrompts:()=>[],save(){},renderVersions(){},revealNodes(){},pulse(){},friendlyRunError:e=>e.message};
+ vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('contentOf')+'\n'+fn('paintResult')+'\n'+fn('promptField')+'\n'+fn('submit')+"\nconst unusable=why=>Object.assign(new Error(why),{name:'SmartApplyError'});",c);return {c,changes,charges,undoSteps};
 }
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 async function until(fn){for(let n=0;n<60&&!fn();n++)await Promise.resolve();assert(fn(),'deferred stage not reached');}
