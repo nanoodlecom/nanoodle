@@ -47,7 +47,7 @@ for Python. For example, with the repositories side by side, prepare once
 while online, then run the check locally.
 
 ```sh
-npm ci --prefix ../nanoodle-js --no-audit --no-fund
+npm ci --prefix ../nanoodle-js --ignore-scripts --no-audit --no-fund
 python3 -m pip install 'Pillow>=11.3.0' 'playwright>=1.56'
 cargo fetch --locked --manifest-path ../nanoodle-rs/Cargo.toml
 node scripts/executor-contracts.mjs
@@ -156,7 +156,9 @@ includes the installed command and its reported version. Combine this with
   counts and ordering, and the basic traces keep their exact comparisons.
   The full check allows skips only for Rust's unsupported x402 and estimate
   capabilities and the alternate H.264 test if only libx264 works. Basic cases
-  cannot skip.
+  cannot skip. The kit runs timing tests, expensive QR renders and two long
+  transcription cases one at a time, even with multiple jobs. They keep
+  their original time limits.
 
 The [site comparison](contract.mjs) lists specific
 differences between surfaces. For example, Depth Shift has no editor card and

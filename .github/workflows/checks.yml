@@ -76,9 +76,7 @@ jobs:
         env:
           NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
           NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
-        run: |
-          npm ci --prefix "$NANOODLE_JS" --no-audit --no-fund
-          node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
+        run: node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
 
       - name: Keep the complete executor report, including differences on failure
         if: ${{ !cancelled() && matrix.part == 'replays' }}

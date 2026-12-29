@@ -84,7 +84,7 @@ export async function prepare(options, temp, log) {
   };
   if (remote) {
     log("Installing the locked JavaScript dependencies");
-    await execute(["npm", "ci", "--no-audit", "--no-fund"], js, process.env, 900_000);
+    await execute(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], js, process.env, 900_000);
   }
   if (!options.installed && !binary) {
     const args = ["cargo", "build", "--locked", "--bin", "nanoodle-rs", "--target-dir", join(rs, "target")];
