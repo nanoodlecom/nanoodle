@@ -46513,9 +46513,11 @@ async function renderAgentPop(initial=false){
 }
 $("agentmode").onchange = ()=>renderAgentPop();
 $("agentstepchoices").onchange = ()=>renderAgentPop();
-function setAgentPop(open){
+function setAgentPop(open, outsideClick=false){
   const panel = $("agentpop");
-  const restore = !open && panel.contains(document.activeElement);
+  // In Safari a click on Copy can leave focus on the body. Escape still returns
+  // to the opener, but a click outside the panel keeps its own focus target.
+  const restore = !open && (panel.contains(document.activeElement) || (!outsideClick && document.activeElement===document.body));
   panel.hidden = !open;
   $("agentbtn").setAttribute("aria-expanded", String(open));
   if(open){
@@ -46530,7 +46532,7 @@ function setAgentPop(open){
   }
 }
 $("agentbtn").onclick = ()=> setAgentPop($("agentpop").hidden);
-document.addEventListener("click", e=>{ if(!$("agentpop").hidden && !$("agentpop").contains(e.target) && !e.target.closest("#agentbtn")) setAgentPop(false); });
+document.addEventListener("click", e=>{ if(!$("agentpop").hidden && !$("agentpop").contains(e.target) && !e.target.closest("#agentbtn")) setAgentPop(false, true); });
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("agentpop").hidden) setAgentPop(false); });
 $("agentcopy").onclick = async ()=>{
   if(!agentCmdFull || $("agentcopy").disabled) return;

@@ -145,11 +145,12 @@ async function runAndCheck(page, {slug, paths, sink, kind, expected, frames}) {
 }
 // Public article inputs may be previewed, but only the local edits above
 // can be run here. The request log also catches accidental preloading.
-export async function verifyInputPreviews({ open, requests, width }) {
+export async function verifyInputPreviews({ open, requests, width, mediaScope = "all" }) {
   const inputs = graph => graph.nodes.filter(n => n.type === "vupload" || n.type === "aupload");
   const seen = new Set();
   const recordings = () => requests.filter(path => /\.(?:mp3|mp4|wav)$/.test(path));
-  for (const flow of [...edits, ...fieldWorkflows.filter(w => inputs(w.graph).length)]) {
+  const flows = mediaScope === "editor" ? edits : [...edits, ...fieldWorkflows.filter(w => inputs(w.graph).length)];
+  for (const flow of flows) {
     const local = edits.includes(flow);
     const before = recordings().length;
     const page = await open(flow.slug, flow.href);
@@ -186,7 +187,7 @@ export async function verifyInputPreviews({ open, requests, width }) {
       seen.add(path);
     }
     // Test each editor result once per browser, with no credentials.
-    if (local && width < 600) {
+    if (local && width < 600 && mediaScope !== "playback") {
       await verifyEdit(page, flow);
       if (flow.slug === "inspect-four-frames") await verifyLinkedFrames(page);
     }
