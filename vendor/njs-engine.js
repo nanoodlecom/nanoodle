@@ -1,5 +1,5 @@
-/* data-hash=5f3a4708e4e6a43e */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-711a88902800 (153 modules) */
+/* data-hash=b8574b1ce29e3dd3 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-ba1079f5b2b7 (153 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -20156,8 +20156,9 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   if (!music) for (const c of clips) {
     c.audio = mp4.parseMp4(c.bytes).tracks.some(t => t.kind === "audio");
   }
-  // A soundtrack can reuse one picture track with no leading edit.
-  if (music && (clips.length !== 1 || track.samples[0].cts !== 0)) return null;
+  // A B-frame track may start decoding before its first visible frame. Keep its
+  // edit only when it starts exactly there. indexClip has checked every frame.
+  if (music && (clips.length !== 1 || track.samples[0].cts !== (track.edit?.start ?? 0))) return null;
   const buffers = [], tracks = [];
   if (music || clips.some(c => c.audio)) {
     if (!globalThis.AudioEncoder || !document.createElement("video").canPlayType('video/mp4;codecs="avc1.42E01E,opus"') ||
@@ -20166,6 +20167,7 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   }
   if (music) {
     // Soundtrack can retain the picture without a second generation loss.
+    track.start = track.samples[0].cts;
     const bufIdx = buffers.push(inputs[0])-1;
     for (const s of track.samples) s.bufIdx = bufIdx;
     tracks.unshift(track);
@@ -27488,5 +27490,5 @@ function drawMorphButterfly(target, width, height, random) {
 __x.drawMorphButterfly = drawMorphButterfly;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-711a88902800";
+  window.NanoodleEngine.version = "src-ba1079f5b2b7";
 })();

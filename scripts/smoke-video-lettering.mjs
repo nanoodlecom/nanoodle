@@ -218,6 +218,18 @@ async function journey(browser, { origin, webgl, part }){
     const tall = await look(card.locator(".result video"), [.5]); assert.ok(Math.abs(tall.width/tall.height - 9/16) < .02 && Math.abs(tall.seconds - own[1]) < .12, "a chosen shape crops the clip: " + JSON.stringify(tall));
     await card.getByLabel("Shape", { exact:true }).selectOption({ label:"Auto" });
 
+    // An SVG can carry an HTML label. Its pixels must stay readable for the light meter.
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="white"/><foreignObject width="90" height="40"><p xmlns="http://www.w3.org/1999/xhtml">hi</p></foreignObject></svg>';
+    await load({ v:1, nodes:[node("bg", "upload", 0, { image:"data:image/svg+xml;base64," + Buffer.from(svg).toString("base64") }),
+      node("words", "vlettering", 440, { text:"I", duration:"0.2", start:"there", ending:"stay", finish:"inlay" })],
+      links:[wire("bg", "image", "words", "background")] });
+    await page.evaluate(()=>runGroup(["bg","words"]));
+    await done("words");
+    const onSvg = page.locator('.node[data-id="words"] .result');
+    assert.equal(await page.evaluate(()=>byId("words").el.dataset.status), "done", await onSvg.innerText());
+    const readBack = await look(onSvg.locator("video"), [.5]);
+    assert.deepEqual([readBack.width, readBack.height], [960, 720]);
+    assert.ok(readBack.light[0] > .8, "the white SVG fills the background");
     }
     if(part==="refused"){
     // ---- a finish that can't be drawn here is refused before the paid step is sent
