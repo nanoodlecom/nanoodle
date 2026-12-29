@@ -35,6 +35,7 @@ and viewing saved results are free. To run models, sign in with
 | Turn one picture into another | In **Transition image**, choose [Particle morph](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-morph.noodle-graph.json) or [Ink transition](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
 | Blend two clips | Load [Transition video](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
 | Animate a drawing locally | [Download a motion workflow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
+| Add motion to a 3D model | Connect **Build 3D** or **3D input** to **Animated**. Ask for a bow and turn off **Loop**. | The new clip holds the bow. Choose another clip to play the original motion. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
 | Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
@@ -240,13 +241,20 @@ Try the [motion examples](https://github.com/nanoodlecom/nanoodle/blob/main/exam
 a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
 transition. Each edit uses one paid chat request.
 
+[Animate a knight](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/animate-a-knight.noodle-graph.json) connects
+a GLB to **Animated**. Describe the move, name the clip and set its duration.
+Patchling edits the keyframes and the step checks the resulting poses locally.
+Watch the [loop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/animate-a-knight.mp4) or the
+[held bow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/hold-a-bow.mp4) without running a model.
+A run of this example uses one paid chat request.
+
 [Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
 can edit the plan and render the video in one workflow. You pay for model
 calls and service fees. Rendering adds no charge. Try the guide’s QR code
 example without a model or a deposit.
 
-If the server runs nanoodle-mcp 0.16.0 or later, all 56 executor node types
-are available in custom graphs. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
+On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
+graphs. Check that `noodle_guide` lists `animated` before including that step. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
 without a model. Before sending a file or calling a service, check the
 [hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
 and the exact graph with `price_noodle`.
@@ -321,7 +329,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 55 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 56 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -339,6 +347,7 @@ The editor registers 55 node types. Titles and one-line descriptions below are t
 - `sprite-stack-render` — 🎞️ Sprite stack render: Render pixel slices as a still, animated clip or turntable
 - `render3d` — 🧊 Render 3D: Render a self-contained 3D model in the browser
 - `build3d` — 🧱 Build 3D: A chat model builds an animated 3D model as code, or adds to one
+- `animated` — 🕺 Animated: Add a new motion to a 3D model and play it once or on a loop
 - `model3d` — 🧊 3D model: Image and/or text → a 3D mesh or Gaussian splat
 
 ### Text
@@ -589,7 +598,7 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
 | local 3D rendering | slice-3d, sprite-stack-render, render3d |
 | local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, motiondirector (edits the plan for an animation or transition) |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, motiondirector (edits the plan for an animation or transition) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
@@ -618,6 +627,8 @@ for that answer.
   gets the sounds you describe) need a public `http(s)` link to the sound or video.
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. See below.
+- ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
+  Chromium previews and checks the result locally.
 
 Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/join-two-shots.md) without a key.
 
@@ -677,6 +688,29 @@ nanoodle run knight.json --input "3D model=A stout knight. Clips: idle, walk, at
   other GLB file, also one with a skeleton, and adds parts and animations to it.
 
 With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
+
+#### Animate a 3D model
+
+Wire the `model` output of a 3D input, `build3d` or another `animated` step to `mesh`.
+Describe a movement in `prompt`, for example “Lean forward, lift one foot, and settle back
+on both feet.” Optional pose references go to `image`, `image2` and so on with a vision model.
+
+```json
+{"id":"bow","type":"animated","fields":{"model":"google/gemini-4-helium","prompt":"Bow slowly and hold the bow","clip":"Bow","duration":1.5,"loop":false}}
+```
+
+- `loop` defaults to `true`. A cycle returns to its starting pose. With `false` the preview
+  plays once and holds the last pose. Other GLB viewers may set their own playback mode.
+- `duration` is 0.25–30 seconds (default 2). `clip` defaults to `Motion`. A number is added
+  if the name is already taken.
+- The step moves existing joints and parts. It can move a solid mesh as a whole.
+  It needs a self-contained GLB. It does not add a skeleton.
+- One chat request makes the edit. `rounds` sets a limit of 0–6 additional paid attempts
+  if a check fails (default 2). Set it to 0 for a single request.
+
+The `model` output is the original GLB with the new clip first. The step also gives a
+preview `image`, a `sheet` of poses and a text `report`. Wire `model` to `render3d` in video
+mode, set `turntable` to 0 and match the clip length to film it from a fixed camera.
 
 #### Render a 3D model locally
 
@@ -1012,7 +1046,7 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, endpoint (POST to a URL in the graph; no NanoGPT key) |
 | local media† | resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, motiondirector |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, motiondirector |
 
 Python also runs **depthshift**, a local step that makes a video out of a picture and
 its depth map with FFmpeg.
@@ -1040,6 +1074,8 @@ its depth map with FFmpeg.
   gets the sounds you describe) need a public `http(s)` link to the sound or video.
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. [See below](#build-a-game).
+- ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
+  Chromium previews and checks the result locally.
 
 Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/join-two-shots.md) without a key.
 
@@ -1112,6 +1148,29 @@ nanoodle-py run knight.json --input "3D model=A stout knight. Clips: idle, walk,
   other GLB file, also one with a skeleton, and adds parts and animations to it.
 
 With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
+
+#### Animate a 3D model
+
+Wire the `model` output of a 3D input, `build3d` or another `animated` step to `mesh`.
+Describe a movement in `prompt`, for example “Lean forward, lift one foot, and settle back
+on both feet.” Optional pose references go to `image`, `image2` and so on with a vision model.
+
+```json
+{"id":"bow","type":"animated","fields":{"model":"google/gemini-4-helium","prompt":"Bow slowly and hold the bow","clip":"Bow","duration":1.5,"loop":false}}
+```
+
+- `loop` defaults to `true`. A cycle returns to its starting pose. With `false` the preview
+  plays once and holds the last pose. Other GLB viewers may set their own playback mode.
+- `duration` is 0.25–30 seconds (default 2). `clip` defaults to `Motion`. A number is added
+  if the name is already taken.
+- The step moves existing joints and parts. It can move a solid mesh as a whole.
+  It needs a self-contained GLB. It does not add a skeleton.
+- One chat request makes the edit. `rounds` sets a limit of 0–6 additional paid attempts
+  if a check fails (default 2). Set it to 0 for a single request.
+
+The `model` output is the original GLB with the new clip first. The step also gives a
+preview `image`, a `sheet` of poses and a text `report`. Wire `model` to `render3d` in video
+mode, set `turntable` to 0 and match the clip length to film it from a fixed camera.
 
 #### Animate a picture locally
 

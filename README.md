@@ -31,6 +31,7 @@ and viewing saved results are free. To run models, sign in with
 | Turn one picture into another | In **Transition image**, choose [Particle morph](examples/motion/particle-morph.noodle-graph.json) or [Ink transition](examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](examples/motion/README.md#move-between-two-pictures) with a plan. |
 | Blend two clips | Load [Transition video](examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
 | Animate a drawing locally | [Download a motion workflow](examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
+| Add motion to a 3D model | Connect **Build 3D** or **3D input** to **Animated**. Ask for a bow and turn off **Loop**. | The new clip holds the bow. Choose another clip to play the original motion. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
 | Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
@@ -236,13 +237,20 @@ Try the [motion examples](examples/motion/README.md) with Chromium and FFmpeg.
 a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
 transition. Each edit uses one paid chat request.
 
+[Animate a knight](examples/motion/animate-a-knight.noodle-graph.json) connects
+a GLB to **Animated**. Describe the move, name the clip and set its duration.
+Patchling edits the keyframes and the step checks the resulting poses locally.
+Watch the [loop](examples/motion/animate-a-knight.mp4) or the
+[held bow](examples/motion/hold-a-bow.mp4) without running a model.
+A run of this example uses one paid chat request.
+
 [Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
 can edit the plan and render the video in one workflow. You pay for model
 calls and service fees. Rendering adds no charge. Try the guide’s QR code
 example without a model or a deposit.
 
-If the server runs nanoodle-mcp 0.16.0 or later, all 56 executor node types
-are available in custom graphs. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
+On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
+graphs. Check that `noodle_guide` lists `animated` before including that step. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
 without a model. Before sending a file or calling a service, check the
 [hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
 and the exact graph with `price_noodle`.

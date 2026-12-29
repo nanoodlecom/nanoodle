@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "knight",
+      "type": "mupload",
+      "name": "Knight",
+      "x": 40, "y": 60, "w": 320,
+      "fields": { "url": "https://nanoodle.com/examples/gallery/build-a-3d-game/knight.glb" }
+    },
+    {
+      "id": "bow",
+      "type": "animated",
+      "name": "Courtly bow",
+      "x": 470, "y": 60, "w": 400,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "sample": "examples/motion/animated-knight.glb",
+        "prompt": "Make a courtly bow. Plant both boots, hinge the body forward, dip the helmet a little later, and let the plume settle. Open the sword arm out to the side so it clears the floor. Keep the shield off the knees.",
+        "clip": "Courtly bow",
+        "duration": "2.4",
+        "loop": true,
+        "rounds": "0"
+      }
+    }
+  ],
+  "links": [
+    { "id": "model", "from": { "node": "knight", "port": "model" }, "to": { "node": "bow", "port": "mesh" } }
+  ]
+}

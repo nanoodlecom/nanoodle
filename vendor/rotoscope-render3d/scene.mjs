@@ -26,8 +26,36 @@ export function createRender3dScene(canvas) {
   scene.add(rim);
   const cam = new THREE.PerspectiveCamera(40, 4 / 3, 0.001, 100000);
 
-  let root = null, parts = [], center = new THREE.Vector3(), radius = 1, mixer = null, clips = [];
+  let root = null, parts = [], center = new THREE.Vector3(), radius = 1, mixer = null, clips = [], animations = [];
   let basePos = [];
+  const clipBounds = new Map();
+
+  // A moving character can leave the rest-pose box. Fit one stationary camera
+  // to the whole action, even for stills sampled at different times.
+  function framing(clip, action, peaks) {
+    if (!clipBounds.has(clip)) {
+      const box = new THREE.Box3(), size = new THREE.Vector3();
+      const samples = new Set(Array.from({ length: 13 }, (_, i) => i / 12));
+      if (Array.isArray(peaks)) for (const t of peaks.slice(0, 8)) if (Number.isFinite(t) && t > 0 && t < 1) samples.add(t);
+      for (const t of samples) {
+        action.reset().play();
+        mixer.setTime(clip.duration * t);
+        root.updateMatrixWorld(true);
+        for (const mesh of parts) {
+          if (mesh.isSkinnedMesh) mesh.computeBoundingBox();
+          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+          const local = mesh.isSkinnedMesh ? mesh.boundingBox : mesh.geometry.boundingBox;
+          if (local) box.union(local.clone().applyMatrix4(mesh.matrixWorld));
+        }
+      }
+      action.reset();
+      box.getSize(size);
+      const extent = Math.max(size.x, size.y, size.z) / 2;
+      const look = box.getCenter(new THREE.Vector3());
+      clipBounds.set(clip, extent > 0 && [extent, ...look.toArray()].every(Number.isFinite) ? { look, extent } : { look: center, extent: radius });
+    }
+    return clipBounds.get(clip);
+  }
 
   function collectParts() {
     parts = [];
@@ -94,14 +122,28 @@ export function createRender3dScene(canvas) {
       }
 
       // animation: named/indexed clip at an absolute time
+      let look = center, extent = radius;
       if (mixer && clips.length) {
         let clip = null;
         if (typeof f.animClip === 'number') clip = clips[f.animClip];
         else if (f.animClip) clip = clips.find((c) => c.name === f.animClip) || clips[0];
+        else if (f.cycleTime != null && animations[0]?.extras?.nanoodleAnimated) clip = clips[0];
         if (clip) {
+          const prefs = animations[clips.indexOf(clip)]?.extras;
           mixer.stopAllAction();
-          mixer.clipAction(clip).play();
-          mixer.setTime(f.animTime || 0);
+          const action = mixer.clipAction(clip);
+          if (prefs?.loop === false) {
+            action.setLoop(THREE.LoopOnce, 1);
+            action.clampWhenFinished = true;
+          }
+          if (prefs?.nanoodleAnimated && !ex && !f.isolate) {
+            ({ look, extent } = framing(clip, action, prefs.nanoodlePoses));
+            extent *= Math.max(1, 1 / cam.aspect);
+          }
+          // A looping movie excludes the repeated end pose. One-shots reach it and hold.
+          action.play();
+          const cycle = prefs?.nanoodleAnimated && prefs.loop !== false && f.cycleTime != null;
+          mixer.setTime(cycle ? f.cycleTime : f.animTime || 0);
           mixer.update(0);
         }
       }
@@ -109,13 +151,13 @@ export function createRender3dScene(canvas) {
       // camera: spherical placement around the model center, auto-framed
       const az = THREE.MathUtils.degToRad(f.azimuth ?? 35);
       const el = THREE.MathUtils.degToRad(f.elevation ?? 18);
-      const dist = (f.distance || 1.9) * radius * 2;
+      const dist = (f.distance || 1.9) * extent * 2;
       cam.position.set(
-        center.x + dist * Math.cos(el) * Math.sin(az),
-        center.y + dist * Math.sin(el),
-        center.z + dist * Math.cos(el) * Math.cos(az)
+        look.x + dist * Math.cos(el) * Math.sin(az),
+        look.y + dist * Math.sin(el),
+        look.z + dist * Math.cos(el) * Math.cos(az)
       );
-      cam.lookAt(center);
+      cam.lookAt(look);
       renderer.render(scene, cam);
       return { triangles: renderer.info.render.triangles, parts: parts.length };
     },
@@ -148,7 +190,7 @@ export function createRender3dScene(canvas) {
     }
     if (model.animations.length) {
       mixer = new THREE.AnimationMixer(root);
-      clips = model.animations;
+      clips = model.animations; animations = model.parser.json.animations;
     }
   };
 

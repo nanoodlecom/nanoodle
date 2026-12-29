@@ -2409,6 +2409,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-motiondirector" data-kind="text" d="M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
+  <path id="step-drawing-animated" data-kind="model3d" d="M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3"/>
 </defs></svg>
 <!-- END STEP SYMBOLS -->
 <header id="top">
@@ -3919,6 +3920,7 @@ const RECOMMENDED_DEFAULTS = {
   motiondirector:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  animated:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
 };
 // Models that build a whole game on their own, with the reasoning effort that worked. Each one built,
@@ -4271,7 +4273,7 @@ function imgSpec(n){
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
-  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
+  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d|animated)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
            min:(roles ? roles.length : 1), roles };  // permissive when offline/unknown
 }
 function imageInputDefs(n){
@@ -6352,7 +6354,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
-  if(/^(game|draw2d|build3d)$/.test(n.type)) return refreshGameOpts(n);
+  if(/^(game|draw2d|build3d|animated)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -7715,7 +7717,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -7767,6 +7769,7 @@ function linkProblem(n, it, links, byId){
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
 const STEP_NEEDS = {
+  animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
@@ -7784,6 +7787,19 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(n.type==="animated"){
+    const value = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+    };
+    const clip = value("clip"), duration = value("duration"), loop = value("loop"), rounds = value("rounds");
+    const badNumber = key=> !wired(key) && n.fields[key]!=null && !["number","string"].includes(typeof n.fields[key]);
+    if(Array.from(clip).length>64 || /[\x00-\x1f\x7f\u2028\u2029]/.test(clip)) return t("Use a single line of up to 64 characters for the clip name.");
+    if(badNumber("duration") || duration && !(+duration>=.25 && +duration<=30)) return t("Animated needs a length from 0.25 to 30 seconds.");
+    if(!wired("loop") && n.fields.loop!=null && typeof n.fields.loop==="object" || loop && !/^(true|false|yes|no|on|off|1|0)$/i.test(loop)) return t("Set Loop to true or false.");
+    if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
+    if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
+  }
   if(n.type==="transitionvideo"){
     const field = name=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===name);
@@ -7841,7 +7857,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -8001,13 +8017,15 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if(/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
+    if(/^(motiondirector|animate2d|animated|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
-        (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
+        (source.type==="model3d" && /^model\d+$/.test(from.port) ? "model3d"
+          : source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+      if(kind!==wanted && wanted==="model3d") return "Connect a GLB model to Animated.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }
@@ -8140,6 +8158,39 @@ function motionTokens(n, fields, wired){
   };
   return 950 + Math.round((length("prompt") + length("plan"))/4);
 }
+// Known field overrides, including runtime settings in hand-authored workflows
+// that do not have an inline socket in every canvas view.
+const WIRE_INPUT_FIELDS = {
+  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
+  join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  motiondirector:"model prompt plan",
+  particles:"effect",
+  transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
+  transitionvideo:"effect duration",
+  animate2d:"plan layout clip effect",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  animated:"model prompt clip duration loop rounds reasoningEffort",
+  vision:"model q", decide:"model mode question options levels gate",
+  image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
+  edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  model3d:"model prompt modelOpts",
+  tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  ivideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  vedit:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  lipsync:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  music:"model prompt extraJson",
+  remix:"model prompt extraJson",
+  tts:"model prompt extraJson",
+  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
+  "slice-3d":"preset clip frames slices resolution palette outline upAxis",
+  "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
+  render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
+  endpoint:"url mode model prompt system size auth",
+};
+
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
@@ -9755,8 +9806,8 @@ function nodeUnitUsd(n){
   if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
     const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
     return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
-  if(n.type==="draw2d" || n.type==="build3d"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
-    const f = fields||{}, change = graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
+  if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
+    const f = fields||{}, change = n.type==="animated" || graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
     return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
   if(n.type==="motiondirector") return chatUnitUsd(it, motionTokens(n, fields, wiredFieldValue), EST.llmOutTokens);
   if(kind==="chat"){
@@ -10782,7 +10833,7 @@ function renderPicker(){
   const byId = new Map(matches.map(m=> [m.id, m]));
   let recentRows = [], suggestedRows = [], mainRows = shown;
   if(!qNorm && pickerSort!=="limit"){
-    const sugIds = /^(game|draw2d|build3d)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
+    const sugIds = /^(game|draw2d|build3d|animated)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
     const seen = new Set();
     recentRows = pickerShortlistRows(modelRecent(picker.kind), byId, seen, 5);
     suggestedRows = pickerShortlistRows(sugIds, byId, seen, 5);
@@ -12096,9 +12147,11 @@ async function runGameNode(n, inp, ctx){
   return out;
 }
 function refreshGameOpts(n){
-  if(!/^(game|draw2d|build3d)$/.test(n.type) || !n.el) return;
-  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh" }[n.type];
+  if(!/^(game|draw2d|build3d|animated)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh" }[n.type];
   const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
+  const move = n.el.querySelector("[data-animatedhint]");
+  if(move) move.textContent = changing ? t("Moves joints or parts when available. Keeps existing clips.") : t("Connect a GLB from Build 3D or a 3D input.");
   if(hint) hint.textContent = !n.fields.model ? "" : known ? t("This model built, played and won our test games on its own.")
     : t("We have not seen this model finish a game. Look for “builds games” in the model list.");
   const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build" }[n.type]);
@@ -12537,6 +12590,33 @@ const NODE_TYPES = {
         <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
         <div data-gameeffort></div></div>
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
+    run:runGameNode
+  },
+  animated: {
+    em:"🕺", title:"Animated", desc:"Add a new motion to a 3D model and play it once or on a loop", group:"3D",
+    kw:"animate animation animated 3d animate3d draw3d build glb mesh clip keyframes pose bones skeleton joints rig walk idle jump dance loop patchling",
+    textPorts:["prompt","clip","duration","loop"],
+    modelKind:"chat",
+    inputs:[{name:"mesh",type:"model3d",label:"3D model to animate"}],
+    imageInputs:{multi:true},
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"report",type:"text"}], preview:"craft",
+    body:n=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint" data-animatedhint></div>
+      <div><label>How should it move?</label><textarea data-f="prompt" style="min-height:75px" placeholder="Crouch, spring up, then land softly with a little bounce.">${esc(n.fields.prompt||"")}</textarea></div>
+      <div class="two">
+        <div><label>Clip name</label><input data-f="clip" maxlength="64" value="${esc(n.fields.clip??"Motion")}"/></div>
+        <div><label>Length (s)</label><input data-f="duration" type="number" min="0.25" max="30" step="0.01" value="${esc(n.fields.duration??2)}"/></div>
+      </div>
+      <div><label style="display:flex;align-items:center;gap:.45rem;cursor:pointer">
+        <input type="checkbox" data-f="loop"${/^(true|1|yes|on)$/i.test(String(n.fields.loop??"").trim()||"true")?" checked":""}/><span>Loop</span>
+      </label><div class="fhint">Turn off to play once and hold the last pose.</div></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">A repair costs another model call. It runs only if a check fails.</div>
+      <div class="fhint">Patchling sends the part list to the chat model. Models with vision also see a preview and your reference pictures.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
   },
@@ -13696,7 +13776,7 @@ function addNode(type, x, y, fields){
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
-  if((type==="draw2d" || type==="build3d") && !(n.w>0)) n.w = 400;
+  if((type==="draw2d" || type==="build3d" || type==="animated") && !(n.w>0)) n.w = 400;
   if((type==="animate2d" || type==="motiondirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -14706,6 +14786,7 @@ function addFieldPorts(n){
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
+      + (n.type==="animated" ? ', input[data-f="clip"], input[data-f="duration"], input[data-f="loop"]' : "")
       + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
     const field = ta.dataset.f || ta.dataset.pf;
@@ -14717,6 +14798,7 @@ function addFieldPorts(n){
     port.className = "port text fieldport";
     Object.assign(port.dataset, { node:n.id, port:field, dir:"in", ptype:"text" });
     port.addEventListener("pointerdown", e=> startWire(port, e));
+    if(ta.type==="checkbox") port.addEventListener("click", e=> e.preventDefault());   // a wire starts inside the label
     wrap.insertBefore(port, wrap.firstChild);
     // ...and a hidden one-line "connected" chip: refreshPortFills reveals it (and hides the
     // textarea) while the field is wired. Created here — the only place createElement is allowed
@@ -16790,7 +16872,14 @@ async function openMesh(source, opens, signal, work){
 }
 const GLB_MADE = new WeakSet();   // outputs of a 3D step that was asked for GLB: a link need not say what it holds
 // The local 3D steps that open what this 3D step makes.
-const localMeshSteps = (n)=> graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).filter(x=> /^(render3d|slice-3d)$/.test(x?.type));
+const localMeshSteps = n=> graph.links.flatMap(({from, to})=>{
+  if(from.node!==n.id || from.port!=="model") return [];
+  const next = byId(to.node);
+  const reads = next?.type==="game" ? /^mesh\d*$/.test(to.port)
+    : next?.type==="build3d" || next?.type==="animated" ? to.port==="mesh"
+    : (next?.type==="render3d" || next?.type==="slice-3d") && to.port==="model";
+  return reads ? [next] : [];
+});
 // What this 3D step makes when its model has no GLB for it, or "". Tripo's quad meshes are always FBX.
 function onlyFormat(model, opts){
   if(opts.quad && opts.quad!=="false" && /^tripo3d\/(v2\.5|h3\.0|p2|convert)$/.test(model)) return "FBX";
@@ -16804,14 +16893,15 @@ function unopenedNote(n){
 }
 // The first of these steps, and the setting that makes this step export GLB for it, or glTF when that is what the model has. null when nothing has to change.
 function glbForLocalStep(n){
-  const to = localMeshSteps(n)[0];
+  const readers = localMeshSteps(n), [to] = readers;
+  const gltf = readers.find(step=>meshTakes(step).includes("gltf"));
   const { model, modelOpts={} } = effectiveModelFields(n), it = to && !onlyFormat(model, modelOpts) && catItem("model3d", model);
   for(const [key, d] of Object.entries(it?.params || {})){
-    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
+    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || gltf && d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
     if(!glb) continue;
     const now = modelOpts[key] ?? it.defaults[key] ?? d.default;
     if(d.type==="multiselect" ? Array.isArray(now) && now.length && !now.includes(glb) : now!=null && now!=="" && now!==glb)
-      return { to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
+      return { to:/^gltf$/i.test(glb) ? gltf : to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
   }
   return null;
 }
@@ -17024,7 +17114,7 @@ function mountGlbStage(n, host, source, which, opts){
 // Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
 function meshLinkProblem(n, links, byId){
   if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> src?.type==="build3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
   return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
@@ -17881,7 +17971,7 @@ function fmtPollHeadline(label, st, ms){
   const stLow = String(st||"…").toLowerCase();
   return `${label} ${clock} · ${stLow}`;
 }
-// Game, Draw 2D and Build 3D take minutes. The library's panel shows the stage, the time, the code as it grows and
+// Game, Draw 2D, Build 3D and Animated take minutes. The library's panel shows the stage, the time, the code as it grows and
 // what the playtest sees. The run strip gets the same in one line.
 function setNodeLive(n, info, E){
   if(!n.el || n.el.dataset.status!=="run" || !E.livePanel) return;
@@ -18103,12 +18193,12 @@ function showResult(n){
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="craft"){
     // A drawing or a 3D model that a chat model wrote as code: it plays its clips here.
-    const is3d = n.type==="build3d", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    const is3d = n.type==="build3d" || n.type==="animated", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
     const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
     const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
     r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
-      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
+      ${sample ? `<div class="fhint">${esc(t(n.type==="animated" ? "Sample · Run to animate your model" : "sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
       <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
       ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(main, `noodle-${n.id}.${is3d ? "glb" : "png"}`);
@@ -19266,7 +19356,16 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
     const direct = receiver?.type==="motiondirector" ? receiver.fields.target
       : dir==="in" && originPort?.dataset.port==="plan" && receiver?.type==="transitionimage" && (receiver.fields.effect || "particlemorph");
     const transition = direct==="particlemorph" || direct==="inktransition";
-    const fields = preset || (transition ? typeKey==="transitionimage" ? {effect:direct, morphFit:"auto"} : {target:direct} : null) || (typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined);
+    // A model from Animated carries its new clip first. Show it from a fixed camera.
+    const source = dir==="out" && type==="model3d" && originPort && byId(originPort.dataset.node);
+    let motion;
+    if(source?.type==="animated"){
+      if(typeKey==="render3d"){
+        const length = Number(wiredFieldValue(source, "duration")) || Number(source.fields.duration) || 2;
+        motion = { mode:"video", animClip:"0", turntable:"0", duration:String(Math.max(.25, Math.min(10, length))) };
+      } else if(typeKey==="slice-3d") motion = { frames:"12" };
+    }
+    const fields = preset || motion || (transition ? typeKey==="transitionimage" ? {effect:direct, morphFit:"auto"} : {target:direct} : null) || (typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined);
     const n = addNode(typeKey, Math.round(x), Math.round(y), fields);
     if(name){ n.name = name; const label = n.el.querySelector(".node-name"); if(label) label.value = name; }
     separateOnAdd(n, { x: Math.round(x), y: Math.round(y) });
@@ -19370,7 +19469,8 @@ function branchReady(id){
   if(type==="text") return typed("text");
   if(type==="choice") return typed("options");
   if(type==="join") return wired("a") || wired("b");
-  if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
+  if(type==="animated" && !wired("mesh")) return false;   // not in the branch training set
+  if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
   return BRANCH_NEEDS.split(" ").every(need=> !need.startsWith(type+".") || wired(need.slice(type.length+1)));
 }
 // The canvas as the branch engine reads it: types, wires, and the sockets that are open right now.
@@ -21096,7 +21196,7 @@ function stepsToBuy(seen = new Map()){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, animated:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -21212,7 +21312,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
     // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
     // answer alone and read the thinking from the reply (see thinking() below).
-    // onText hears the answer grow: Game, Draw 2D and Build 3D show their code while the model writes it.
+    // onText hears the answer grow: Game, Draw 2D, Build 3D and Animated show their code while the model writes it.
     chat: async (messages, model, opts, onText)=>{
       const show = !!(opts && opts.showThinking);
       if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
@@ -21260,7 +21360,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     maskToSource: (mask, source)=> maskToSource(mask, source),   // canvas compositor — handles JPEG/WebP sources
     progress: (msg)=> setNodeProgress(n, msg),
     live: (info)=> setNodeLive(n, info, E),
-    patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D and Build 3D
+    patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D, Build 3D and Animated
   };
 }
 // The delegated run for this node, or null → the built-in runner runs. Takes the resolved
@@ -21424,37 +21524,6 @@ function declaresWireOutput(n, port, routed){
   const ports = typeof outputs==="function" ? outputs(n) : outputs;
   return (ports || []).some(p=>p.name===port);
 }
-// Known field overrides, including runtime settings in hand-authored workflows
-// that do not have an inline socket in every canvas view.
-const WIRE_INPUT_FIELDS = {
-  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-  join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
-  motiondirector:"model prompt plan",
-  particles:"effect",
-  transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
-  transitionvideo:"effect duration",
-  animate2d:"plan layout clip effect",
-  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
-  vision:"model q", decide:"model mode question options levels gate",
-  image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
-  edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
-  inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
-  model3d:"model prompt modelOpts",
-  tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  ivideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  vedit:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  lipsync:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  music:"model prompt extraJson",
-  remix:"model prompt extraJson",
-  tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
-  "slice-3d":"preset clip frames slices resolution palette outline upAxis",
-  "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
-  render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
-  endpoint:"url mode model prompt system size auth",
-};
 function declaresWireInput(n, port){
   if(typeof port!=="string" || !port) return false;
   const t = NODE_TYPES[n.type];
@@ -21565,7 +21634,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(llm|game|draw2d|build3d|animated|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -25955,7 +26024,7 @@ function stripInjectedMedia(n){
   // may stay; an https sample would fetch on open and beacon the viewer.
   if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
   if(n.type==="draw2d") delete n.fields.sample;
-  if((n.type==="model3d" || n.type==="build3d") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if((n.type==="model3d" || n.type==="build3d" || n.type==="animated") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
@@ -30108,6 +30177,7 @@ const EXAMPLE_STEP_TIPS = {
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
   "draw2d": "Play every clip. Watch the feet, and the moment where a clip starts again.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
+  "animated": "Watch the joints and feet. Check the loop seam or the final pose.",
   "game": "Choose Play and try to win. Open the map and the characters to see everything the model drew.",
   "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
 };
@@ -33658,6 +33728,11 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"the figure, object, icon or scene: look, colors, view, and its clips by name (idle, run, jump …). With a drawing wired in, what to change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
     }, note:"A chat model draws as code: a clean picture with a see-through background, and a sprite sheet when it has clips. Good for game figures, icons and animated logos; use image for photos and paintings. Optional: image, image2, … show what it should look like; drawing takes the image of an earlier draw2d step to change. Outputs: image, sheet (all clips), layout (json text), report" },
+    animated:{ main:"prompt", fields:{
+      model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.animated[0]+")",
+      prompt:"describe the motion, poses and timing", clip:"new clip name (default Motion)", duration:"0.25–30 seconds (default 2)", loop:"true to return to the start (default), false to play once and hold",
+      rounds:"0–6 repairs only if a check fails (default 2)", reasoningEffort:"default|low|medium|high"
+    }, note:"Connect one GLB to mesh from Build 3D, a 3D model, another Animated or a 3D input. A chat model edits keyframes with Patchling. Moves joints, parts or the whole model. Optional pose references on image, image2, … require a vision model. The model output keeps the original geometry and clips and adds the new clip first. Also outputs image, sheet and report. Wire model to Render 3D in video mode with turntable 0 to film the motion." },
     build3d:{ main:"prompt", fields:{
       model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.build3d[0]+")",
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
