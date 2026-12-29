@@ -285,12 +285,15 @@ function inspectGame(body) {
   )
     throw Error("Unexpected face data in Game chat. The replay stopped.");
   const input = body.messages.find((m) => m.role === "user")?.content;
-  const prefix = "- art.model · model.face = ";
   const lines =
     typeof input === "string"
       ? input.split("\n").filter((l) => l.startsWith("- art.model"))
       : [];
-  if (lines.length !== 1 || lines[0] !== prefix + data.contract)
+  // A cached 0.31 engine can still label the same interface using model.face.
+  // Require exactly one entry and the complete, byte-identical public contract.
+  const prefix = ["- art.model face rig: ", "- art.model · model.face = "]
+    .find((label) => lines[0] === label + data.contract);
+  if (lines.length !== 1 || !prefix)
     throw Error("Unexpected face interface in Game chat.");
   const contract = lines[0].slice(prefix.length);
   const count = new TextEncoder().encode(contract).length;
