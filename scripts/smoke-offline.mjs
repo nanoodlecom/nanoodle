@@ -81,11 +81,11 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   const install = Promise.withResolvers();
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor|i18n)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
+    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|apps\/|(?:brand|vendor|i18n|apps)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
       || path.includes('..')) return res.writeHead(404).end();
     requests.set(path, (requests.get(path) || 0) + 1);
     if ((stalled || early || pathForHash) && path === '/sw.js') await install.promise;
-    const file = ({ '/':'index.html', '/play':'play.html', '/legal':'legal.html' })[path] || path.slice(1);
+    const file = ({ '/':'index.html', '/apps/':'apps/index.html', '/play':'play.html', '/legal':'legal.html' })[path] || path.slice(1);
     try {
       const data = altered && path === pathForHash ? JSON.stringify({ ...graph, links:[] })
         : await readFile(new URL(file, root));
@@ -122,7 +122,8 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/branch.mjs', '/vendor/next-action/branch-data.mjs',
     '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
   ];
-  if (upgrade) required.push('/', '/play', '/vendor/next-action/schema.json',
+  if (upgrade) required.push('/', '/play', '/apps/', '/apps/apps.mjs', '/apps/patch.jpg',
+    '/vendor/lettering/lettering.mjs', '/vendor/next-action/schema.json',
     ...['anti-slop', 'frequency-tables', 'model-suggest', 'port-suggest', 'recipes']
       .map(name => '/vendor/next-action/corpus/' + name + '.json'));
   if (pathForHash && !altered) required.push(pathForHash);
@@ -275,6 +276,21 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     await page.locator('#updateslist .field-note').first().waitFor();
     while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);
+    if (upgrade) {
+      // First visit to Apps, with the server already shut down. Go past
+      // the saved JPG and exercise the cached Lettering worker and font.
+      const apps = await context.newPage();
+      const response = await apps.goto(origin + '/apps/?lang=es');
+      assert.ok(response.fromServiceWorker(), 'missing offline app directory');
+      await apps.locator('#save[href$="patch.jpg"]').waitFor();
+      assert.equal(await apps.locator('html').getAttribute('lang'), 'es');
+      await apps.locator('#words').fill('Café');
+      await apps.locator('#save[href^="data:image/jpeg"]').waitFor();
+      assert.equal(await apps.locator('#picture').getAttribute('alt'), 'Café');
+      assert.ok(await apps.locator('#cards a').count());
+      await apps.close();
+      console.log(engine, 'edited and rendered a new patch offline');
+    }
     console.log(engine, width, title, 'restored with', notes, 'field notes', upgrade ? 'after upgrade' : 'after one visit');
   } finally {
     install.resolve();

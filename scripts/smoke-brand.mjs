@@ -52,7 +52,7 @@ async function fixture(width,stall=false,options={}) {
     }
     if (host!==origin || req.method()!=='GET' || path.includes('..') ||
         !/^\/(?:[\w.-]+|(?:brand|vendor|i18n)\/[\w./-]+)?$/.test(path)) return route.abort();
-    const file=new URL(({'/':'index.html','/play':'play.html'})[path] || path.slice(1),root);
+    const file=new URL(({'/':'index.html','/editor':'index.html','/play':'play.html'})[path] || path.slice(1),root);
     if (path==='/share-card.mjs') {
       fetches.push(path);
       if (stall) return; // Leave the optional import pending until this context closes.
@@ -301,7 +301,7 @@ async function slowScene() {
   try {
     await page.route('**/vendor/holidays/christmas.mjs',async route=>{ await held; await route.fallback(); });
     await page.clock.install({time:new Date('2026-12-24T23:59:40-07:00')});
-    await page.goto(origin+'/');
+    await page.goto(origin+'/editor');
     await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
     await midnight('2026-12-25T00:00:05-07:00');
     await settle();
@@ -533,6 +533,13 @@ async function savedApps(width) {
       localStorage.setItem('noodle_apps', JSON.stringify(apps));
     });
     await page.goto(origin+'/play');
+    // On a shared app the small bar keeps Remix and Agent visible.
+    // Its title, saved apps and language picker are in More together.
+    if (width < 500) {
+      await page.locator('body.recipient #openeditor').waitFor();
+      await page.locator('#agentbtn').waitFor();
+      await page.locator('#barmore').click();
+    }
     await page.locator('#myapps').waitFor();
     if (width < 500) {
       await page.setViewportSize({width:320,height:680});
@@ -664,7 +671,7 @@ async function editor(width) {
 async function previews(app,reference) {
   const {page,shorten,fetches,errors,close}=await fixture(1280);
   try {
-    await page.goto(origin+(app?'/play':'/'));
+    await page.goto(origin+(app?'/play':'/editor'));
     await page.waitForFunction(()=>typeof shortenWith==='function');
     assert.deepEqual(fetches,[]);
     // Firefox adds a per-context deBG chunk to a canvas PNG. Compare all
@@ -744,7 +751,7 @@ try {
     await previews(true,await previews(false));
     const {page,shorten,fetches,close}=await fixture(390,true);
     try {
-      await page.goto(origin+'/');
+      await page.goto(origin+'/editor');
       assert.equal(await shorten(urlFor(photo)),undefined);
       assert.equal(fetches.length,1);
       console.log(engine,'Shortening still works when the optional preview never loads');

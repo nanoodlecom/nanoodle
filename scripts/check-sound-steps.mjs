@@ -367,7 +367,7 @@ async function browser() {
     };
     const ids = JSON.stringify(CASES.map((c) => c[0])), graph = JSON.stringify(CASES);
 
-    await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
+    await open("/index.html", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
     const places = await run(`${JSON.stringify(PLACES)}.map(({ row }) => { const m = normAudio(row); return ["remix", "music"].filter((k) => m[k]).join(); })`);
     PLACES.forEach(({ place, row }, i) => ok(places[i] === place, `the editor offers ${row.id} on ${place || "neither Music nor Remix"}, not on ${places[i] || "neither"}`));
     const still = `NODE_TYPES.render3d.run = async () => ({ image: "data:image/png;base64,iVBORw0KGgo=" }), 0`;

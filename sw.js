@@ -16,16 +16,23 @@ const SHELL = [
   "/brand/nanoodle-v1.0.0/fonts/righteous-latin-ext.woff2",
   "/brand/nanoodle-v1.0.0/fonts/manrope-latin-variable.woff2",
   "/brand/nanoodle-v1.0.0/fonts/ibm-plex-mono-latin-400.woff2",
+  "/apps/", "/apps/apps.css", "/apps/apps.mjs", "/apps/catalog.mjs", "/apps/languages.mjs",
+  "/apps/patch.jpg", "/brand/nanoodle-v1.2.0/connector.svg", "/vendor/lettering/lettering.mjs",
+  "/vendor/lettering/fonts/pacifico-latin.woff2", "/vendor/lettering/fonts/pacifico-latin-ext.woff2",
+  "/vendor/lettering/fonts/alfa-slab-one-latin.woff2", "/vendor/lettering/fonts/alfa-slab-one-latin-ext.woff2",
+  "/vendor/righteous/righteous-latin.woff2", "/vendor/righteous/righteous-latin-ext.woff2",
   "/", "/index.html", "/play", "/app-title.js", "/legal", "/site.webmanifest", "/noodle-graph.json", "/demo-sample.jpg",
   "/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/icon-maskable.png",
 ];
 
 // Which cached shell answers a navigation we couldn't fetch. /play is the app
-// runner; everything else (/, /app, /editor) is the editor. NEVER fall back to
+// runner and /apps/ is the app directory. NEVER fall back to
 // the editor for /play — that silently shows the wrong app (e.g. on the OAuth
 // return navigation if the network blips).
 function shellFor(url) {
-  return new URL(url).pathname.startsWith("/play") ? "/play" : "/";
+  const path = new URL(url).pathname;
+  if(path==="/apps/" || path==="/apps") return "/apps/";
+  return path.startsWith("/play") ? "/play" : "/";
 }
 
 // During an upgrade the old worker can save this release's scripts in the

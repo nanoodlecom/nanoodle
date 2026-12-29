@@ -138,7 +138,7 @@ const headerBlocks = parseHeaders(read("_headers"));
 const byPattern = Object.fromEntries(headerBlocks.map((b) => [b.pattern, b]));
 
 // Every route that MUST ship an HTML CSP, and exactly one.
-const CSP_ROUTES = ["/", "/index.html", "/app", "/editor", "/play", "/play.html",
+const CSP_ROUTES = ["/", "/index.html", "/app", "/editor", "/apps/*", "/play", "/play.html",
   "/legal", "/legal.html", "/es/*", "/fr/*", "/de/*", "/pt/*", "/ja/*"];
 const EDITOR_ROUTES = ["/", "/index.html", "/app", "/editor"];
 const PLAY_ROUTES = ["/play", "/play.html"];
@@ -294,7 +294,7 @@ if (canonHost && sitemapHost && sitemapHost !== canonHost)
 const locs = [...sitemapSrc.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const locPaths = new Set(locs.map((u) => { try { return new URL(u).pathname; } catch { return u; } }));
 const nonEn = i18nNonEnLangs();
-for (const base of ["/", "/play", "/legal"])
+for (const base of ["/", "/apps/", "/play", "/legal"])
   if (!locPaths.has(base)) fail(`sitemap.xml is missing a <loc> for "${base}"`);
 for (const code of nonEn)
   if (!locPaths.has(`/${code}/`)) fail(`sitemap.xml is missing a <loc> for language "/${code}/"`);

@@ -1,7 +1,16 @@
 # nanoodle
 
-Connect text, images, video, audio and 3D models on a canvas. Each box does one
-job. The curved wires, or *noodles*, carry results between boxes.
+**[Try an app](https://nanoodle.com/apps/)**. Type a name, choose lettering
+and fabric, then save your stitched patch as a JPG. This runs on your device.
+Choose **Remix** to open that design on the canvas or **Agent** to copy
+a terminal command with the same text and colors.
+
+[Browse the apps](https://nanoodle.com/apps/#browse) to find an image, video,
+audio or 3D task. **Use sample** fills empty file inputs. Viewing a sample
+doesn’t run a model. Check the price estimate before choosing **Run**.
+
+In the editor, connect text, images, video, audio and 3D models on a canvas.
+Each box does one job. The curved wires, or *noodles*, carry results between boxes.
 
 **[Add the sound of rain to a video](https://nanoodle.com/#library=loop-a-soundtrack)**.
 Choose **Use sample**, then **Run**. The edit happens in your browser without a
@@ -14,7 +23,7 @@ In **Outline**, expand **Video with sound** to see both inputs under **Receives 
 [See the five wire types](https://nanoodle.com/guide/graph-format#ports-and-wires)
 or [follow the soundtrack recipe](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/loop-a-soundtrack.md).
 
-**[Open the editor](https://nanoodle.com/)** to build your own workflow. Turn it
+**[Open the editor](https://nanoodle.com/editor)** to build your own workflow. Turn it
 into a form, share a link or export a single `.html` file. Opening a workflow
 and viewing saved results are free. To run models, sign in with
 [NanoGPT](https://nano-gpt.com) or paste an API key. Generations use your balance.

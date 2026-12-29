@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+// Walk the public routes in a fresh browser. No live account, uploads,
+// provider requests, or writes outside the temporary browser profile.
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {extname, resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {gunzipSync} from "node:zlib";
+import {apps} from "../apps/catalog.mjs";
+
+const pw = await import(process.env.NANOODLE_PLAYWRIGHT
+  ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
+const kind = process.env.NANOODLE_TEST_BROWSER || "chromium";
+const root = new URL("../", import.meta.url), origin = "https://nanoodle.com";
+const site = file => readFile(new URL(file, root));
+const catalogs = JSON.parse(await site("scripts/fixtures/example-catalogs.json"));
+const headers = new Map();
+let section;
+for (const line of String(await site("_headers")).split("\n")) {
+  if (line.startsWith("/")) headers.set(line, section = {});
+  const match = line.match(/^  ([\w-]+): (.*)$/);
+  if (match) section[match[1]] = match[2];
+}
+const types = {
+  ".html":"text/html; charset=utf-8", ".js":"text/javascript", ".mjs":"text/javascript",
+  ".css":"text/css", ".json":"application/json", ".svg":"image/svg+xml", ".png":"image/png",
+  ".webp":"image/webp", ".jpg":"image/jpeg", ".woff2":"font/woff2", ".gif":"image/gif",
+  ".glb":"model/gltf-binary", ".mp4":"video/mp4", ".mp3":"audio/mpeg", ".ico":"image/x-icon",
+};
+const browser = await pw[kind].launch({
+  executablePath:process.env["NANOODLE_"+kind.toUpperCase()],
+  args:kind==="chromium" ? ["--enable-unsafe-swiftshader"] : [],
+});
+const errors = [], runs = [], requests = [];
+async function session(width, signedIn = false) {
+  const context = await browser.newContext({viewport:{width, height:width<500 ? 844 : 940},
+    hasTouch:width<500, isMobile:width<500 && kind!=="firefox", reducedMotion:"reduce", serviceWorkers:"block"});
+  context.setDefaultTimeout(25000);
+  context.on("page", p => p.on("pageerror", e => errors.push(e.message)));
+  if (signedIn) await context.addInitScript(() => {
+    if (window.top===window && location.origin==="https://nanoodle.com") localStorage.ngpt_key = "offline-test-key";
+  });
+  // WebKit routes blob reads (including Response.blob) through Playwright.
+  await context.route(u=>u.protocol!=="blob:" && u.protocol!=="data:", async route => {
+    const req = route.request(), u = new URL(req.url()), path = u.pathname;
+    if (u.origin===origin && req.method()==="GET") {
+      requests.push(path);
+      const entry = ["/", "/editor", "/app"].includes(path) ? "/index.html"
+        : path.endsWith("/") ? path+"index.html" : extname(path) ? path : path+".html";
+      const body = await site(entry.slice(1)).catch(()=>null);
+      if (!body) {
+        errors.push("missing " + path);
+        return route.fulfill({status:404});
+      }
+      return route.fulfill({body, contentType:types[extname(entry)] || "application/octet-stream",
+        headers:{...headers.get("/*"), ...headers.get(path.startsWith("/apps/") ? "/apps/*" : path)}});
+    }
+    if (u.origin==="https://nano-gpt.com") {
+      const model = path.match(/^\/api\/v1\/(?:(\w+)-)?models$/);
+      if (model) return route.fulfill({json:{data:catalogs[model[1]==="3d" ? "model3d" : model[1] || "chat"] || []}});
+      if (path==="/api/check-balance") return route.fulfill({json:{balance:100}});
+      if (req.method()==="POST") {
+        runs.push(path);
+        if (path==="/v1/images/generations") {
+          const b64_json = (await site("icon-192.png")).toString("base64");
+          return route.fulfill({json:{data:[{b64_json}]}});
+        }
+        if (path==="/api/v1/chat/completions")
+          return route.fulfill({json:{choices:[{message:{role:"assistant",content:"Photo review complete"}}]}});
+      }
+    }
+    errors.push(req.method()+" "+u.origin+path);
+    return route.abort();
+  });
+  return context;
+}
+async function visit(ctx, path) {
+  const page = await ctx.newPage();
+  await page.goto(origin + path, {waitUntil:"domcontentloaded"});
+  return page;
+}
+function decode(command) {
+  const [, packed] = command.match(/"#?[^"]*#a=([\w-]+)"/);
+  return JSON.parse(packed.startsWith("u") ? Buffer.from(packed.slice(1),"base64url") : gunzipSync(Buffer.from(packed,"base64url")));
+}
+async function follow(page, selector) {
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator(selector).click()]);
+  await tab.waitForLoadState("domcontentloaded");
+  return tab;
+}
+async function fits(scope) {
+  const overflow = await scope.locator("html").evaluate(el => el.scrollWidth - el.clientWidth);
+  assert(overflow<=1, "page spills by "+overflow+"px");
+}
+async function home() {
+  const ctx = await session(390);
+  const p = await visit(ctx, "/");
+  await p.waitForURL(origin+"/apps/");
+  await p.locator("#save[href]").waitFor();
+  await fits(p);
+  assert.equal(await p.evaluate(()=>localStorage.noodle_workspaces), undefined);
+  assert.equal(await p.locator("#picture").evaluate(i=>i.naturalWidth), 1024);
+  assert.equal(await p.locator("#cards a").count(), apps.length);
+  assert(!requests.some(s=>s.startsWith("/examples/") && /\.(glb|mp4|mp3|json)$/.test(s)));
+  await p.locator("#words").fill("");
+  assert.equal(await p.locator("#save").getAttribute("href"), null);
+  await p.locator("#words").fill("Mira");
+  await p.locator("#colors label").nth(1).click();
+  await p.locator("#fonts label").nth(1).click();
+  await p.locator("#words").fill("Míra");
+  await p.locator("#save[href^='data:image/jpeg']").waitFor();
+  const patchUrl = await p.locator("#save").getAttribute("href");
+  await p.locator("#language").selectOption("es");
+  assert.equal(await p.locator("html").getAttribute("lang"), "es");
+  assert.equal(await p.locator("#words").inputValue(), "Míra");
+  assert.equal(await p.locator("#save").getAttribute("href"), patchUrl);
+  assert.equal(await p.locator("#query").getAttribute("aria-label"), "Buscar apps");
+  await p.locator("#language").selectOption("en");
+  await p.locator("#zoom").click();
+  assert.equal(await p.locator("#lightbox[open] img").getAttribute("alt"), "Míra");
+  await p.locator("#close").click();
+  const [download] = await Promise.all([p.waitForEvent("download"), p.locator("#save").click()]);
+  assert.equal(download.suggestedFilename(), "patch.jpg");
+  const jpeg = await readFile(await download.path());
+  assert.equal(jpeg.readUInt16BE(), 0xffd8);
+  assert(jpeg.length > 10000);
+  const draft = JSON.stringify({id:"other"});
+  await p.evaluate(value=>localStorage.noodle_app_state=value, draft);
+  const agent = await follow(p, "#agent");
+  await agent.locator("#agentpop:not([hidden])").waitFor();
+  await agent.waitForFunction(()=>document.querySelector("#agentraw")?.textContent);
+  const command = await agent.locator("#agentraw").textContent();
+  assert.match(command, /^npx nanoodle@[\d.]+ run /);
+  const {graph} = decode(command);
+  const [patch] = graph.nodes;
+  assert.equal(patch.type, "lettering");
+  assert.equal(patch.fields.text, "Míra");
+  assert.equal(patch.fields.font, "slab");
+  assert.equal(patch.fields.backgroundColor, "#b93148");
+  assert.equal(await p.evaluate(()=>localStorage.noodle_app_state), draft);
+  await agent.close();
+  const editor = await follow(p, "#remix");
+  await editor.waitForFunction(()=>typeof graph!=="undefined" && graph.nodes.some(n=>n.id==="patch"));
+  const fields = await editor.evaluate(()=>graph.nodes.find(n=>n.id==="patch").fields);
+  for (const key of ["text","font","finish","color","backgroundColor"]) assert.equal(fields[key], patch.fields[key], key);
+  await editor.waitForFunction(()=>localStorage.noodle_workspaces);
+  await editor.goto(origin+"/");
+  await editor.waitForFunction(()=>typeof graph!=="undefined" && graph.nodes.some(n=>n.id==="patch"));
+  assert.equal(new URL(editor.url()).pathname, "/");
+  await editor.close();
+  await p.locator(".browse").click();
+  await p.locator('#filters [value="Free on device"]').click();
+  assert.equal(await p.locator("#cards a:visible").count(), apps.filter(a=>a.local).length);
+  await p.locator("#query").fill("Campaign");
+  await p.locator("#clear").click();
+  await p.locator("#query").fill("FOX");
+  assert.equal(await p.locator("#cards a:visible").count(), 1);
+  await p.locator("#cards a:visible").click();
+  const frame = p.frameLocator("#appframe");
+  await frame.locator("video").waitFor();
+  assert.equal(await p.locator("#signin").isVisible(), false);
+  for (const id of ["#openeditor","#agentbtn","#barmore"]) await p.locator(id).waitFor();
+  await fits(p);
+  await fits(frame);
+  assert.equal(await p.evaluate(()=>localStorage.noodle_apps), undefined);
+  await p.locator("#agentbtn").click();
+  const mesh = p.locator("#agentsamples a");
+  await mesh.waitFor();
+  assert.equal(await mesh.getAttribute("href"), "/examples/gallery/slice-3d/Fox.glb");
+  assert.match(await p.locator("#agentraw").textContent(), /=@model1\.glb"/);
+  const [fox] = await Promise.all([p.waitForEvent("download"), mesh.click()]);
+  assert.equal(fox.suggestedFilename(), "model1.glb");
+  assert.deepEqual(await readFile(await fox.path()), await site("examples/gallery/slice-3d/Fox.glb"));
+  await p.keyboard.press("Escape");
+  await p.locator("#agentpop").waitFor({state:"hidden"});
+  await frame.locator(".use-example").click();
+  await frame.locator(".use-example").waitFor({state:"hidden"});
+  assert.equal(await frame.locator('input[type="file"]').first().evaluate(i=>i.files[0].name), "Fox.glb");
+  await frame.locator('.motion-choices [value="Run"]').click();
+  assert.equal(await frame.locator('[data-slice-animation] input').first().inputValue(), "Run");
+  assert.equal(await p.evaluate(()=>localStorage.noodle_apps), undefined);
+  if (kind==="chromium") {
+    await frame.locator("#app-run").click();
+    await frame.locator("#app-output .card:not(.nd-sample) .dl").first().waitFor({timeout:60000});
+    await p.waitForFunction(()=>JSON.parse(localStorage.noodle_apps || "[]")[0]?.ranOnce);
+    await p.locator("#bar .brand").click();
+    await p.locator("#saved").click();
+    await p.locator("#appsmenu").waitFor();
+  }
+  await ctx.close();
+  assert.deepEqual(runs, []);
+  console.log(kind, "fresh visitor, design, download, agent, editor, return, filters, free app");
+}
+
+async function previews() {
+  const ctx = await session(1280, true);
+  const path = "/play#app=one-photo-whole-campaign";
+  const p = await visit(ctx, path);
+  const frame = p.frameLocator("#appframe");
+  await frame.locator(".samples button").nth(2).click();
+  assert.equal(await frame.locator(".art-direction textarea").count(), 2);
+  assert.equal(await frame.locator("#app-inputs textarea:visible").count(), 1);
+  const sample = frame.locator(".nd-sample:visible");
+  assert.equal(await sample.getAttribute("data-node"), "edit3");
+  await sample.locator("img[data-zoom]").click();
+  await frame.locator("dialog[open] img").waitFor();
+  await p.keyboard.press("Escape");
+  await frame.locator("dialog[open]").waitFor({state:"hidden"});
+  await frame.locator(".use-example").click();
+  await frame.locator(".use-example").waitFor({state:"hidden"});
+  await p.locator("#share").click();
+  await p.locator("#sm-url").waitFor();
+  assert.equal(await p.locator("#sm-url").inputValue(), origin+path);
+  assert.equal(await p.evaluate(()=>localStorage.noodle_apps), undefined);
+  assert.deepEqual(runs, []);
+  await p.keyboard.press("Escape");
+  const editor = await follow(p, "#openeditor");
+  await editor.waitForFunction(()=>typeof graph!=="undefined" && graph.nodes.some(n=>n.id==="edit3"));
+  const campaign = JSON.parse(await site("."+apps.find(a=>a.slug==="one-photo-whole-campaign").graph));
+  assert.equal(await editor.evaluate(()=>graph.nodes.length), campaign.nodes.length);
+  await editor.close();
+  await p.close();
+  const restore = await visit(ctx, "/play#app=restore-the-photo");
+  const repair = restore.frameLocator("#appframe");
+  const range = repair.locator(".nd-sample .photo-compare input");
+  await range.waitFor({state:"attached"});
+  await range.press("End");
+  assert.equal(await range.inputValue(), "100");
+  await repair.locator(".use-example").click();
+  await repair.locator(".use-example").waitFor({state:"hidden"});
+  // Even with a saved key, zooming a creator's baked sample never runs
+  // the workflow, or gives the app a place in the library.
+  const graph = JSON.parse(await site("examples/gallery/restore-the-photo/workflow.json"));
+  const url = "data:image/png;base64,"+(await site("icon-192.png")).toString("base64");
+  const spec = {v:1, graph, samples:[{id:"upscale", type:"edit", port:"image", ptype:"image", v:url}]};
+  const share = await visit(ctx, "/play#a=u"+Buffer.from(JSON.stringify(spec)).toString("base64url"));
+  const shared = share.frameLocator("#appframe");
+  await shared.locator(".nd-sample img").click();
+  await shared.locator("dialog[open] img").waitFor();
+  assert.equal(await share.evaluate(()=>localStorage.noodle_apps), undefined);
+  await share.close();
+  assert.deepEqual(runs, []);
+  await repair.locator("#app-run").click();
+  await repair.locator(".card[data-reviewed] .photo-compare img.rmain").waitFor();
+  await repair.locator(".card:not(.nd-sample)").filter({hasText:"Photo review complete"}).first().waitFor();
+  assert(runs.includes("/v1/images/generations") && runs.includes("/api/v1/chat/completions"));
+  const broken = await visit(ctx, "/play#app=not-listed");
+  await broken.locator("#linkerr").waitFor();
+  assert.equal(await broken.locator("#appframe").isVisible(), false);
+  await ctx.close();
+  console.log(kind, "samples, no automatic calls, share, mocked repair, invalid link");
+}
+
+try {
+  await home();
+  await previews();
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

@@ -1,5 +1,8 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "Browse apps":"アプリを探す",
+  "Apps":"アプリ",
+  "Use app":"アプリを使う",
   "Largest input":"入力上限が大きい順",
   "Limit details":"上限の詳細",
   "Context {n} tokens total":"コンテキスト合計 {n} トークン",
