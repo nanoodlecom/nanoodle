@@ -11,7 +11,7 @@ let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ logic-wires: " + m); } };
 
 const node = (id, type, fields = {}) => ({ id, type, x: 0, y: 0, fields });
-const wire = (path) => { const [a, b] = path.split(" > ").map((s) => { const [node, port] = s.split("."); return { node, port }; }); return { id: "l:" + path, from: a, to: b }; };
+const wire = (path) => { const [a, b] = path.split(" > ").map((s) => { const [node, ...port] = s.split("."); return { node, port: port.join(".") }; }); return { id: "l:" + path, from: a, to: b }; };
 const PIC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const pic = node("pic", "upload", { image: PIC }), ask = (id, question) => node(id, "decide-branch", { model: "t/decide", mode: "yesno", question });
 const graph = (nodes, ...wires) => ({ v: 1, nodes, links: wires.map(wire) });
@@ -218,6 +218,8 @@ function stub() {
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
       { id: "t/face", name: "face", object: "model", capabilities: { video_generation: true, video_to_video: true }, architecture: { modality: "image+video->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { task: { type: "string", enum: ["generate"], options: [{ value: "generate", label: "generate" }] } } } },
       { id: "t/ends", name: "ends", object: "model", capabilities: { video_generation: true, image_to_video: true }, architecture: { modality: "text+image->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: { last_image: { type: "string" }, reference_images: { type: "array", max_items: 3 } } } },
+      { id: "t/alongside", name: "shots", object: "model", capabilities: { video_generation: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 },
+        supported_parameters: { parameters: { multi_prompt: { type: "text", description: "An array of prompts." } } } },
       { id: "t/jobs", name: "jobs", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, architecture: { modality: "text+image+audio->video" }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {
         mode: { type: "select", default: "auto", options: ["auto", "talking-avatar"].map((value) => ({ value, label: value })) }, multi_prompt: { type: "text", description: "Use either prompt or multi_prompt." } } } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } },
@@ -426,15 +428,66 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await app(graph([route("image"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"));
   c = await run(`(async () => { document.querySelector("#app-run").click(); const said = () => document.querySelector("#app-prog").textContent; for (let i = 0; i < 200 && !/Finished|Done/.test(said()); i++) await new Promise((r) => setTimeout(r, 50)); return said(); })()`);
   ok(/1 error/.test(c) && /returned no text/.test(c) && !/✓ Done/.test(c), "an app whose only result went missing says why on the page: " + c);
-  // The command-line runners don't know "run only if" and some jobs of a video model, so the page doesn't offer to copy such an app for a terminal.
-  const decided = (to) => graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > " + to), song = node("s", "aupload", { audio: "https://t.test/a.mp3", url: "https://t.test/a.mp3" });
-  const clip = (model, ...wires) => graph([song, node("m", "text", { text: '[{"prompt":"a cat"}]' }), node("v", "tvideo", { model, prompt: "a cat" })], ...wires);
-  for (const [to, g, hidden] of [["a wired prompt", decided("v.prompt"), false], ["run only if", decided("v.runIf"), true], ["a plain clip", clip("t/jobs", "m.text > v.prompt"), false], ["a second keyframe", graph([pic, node("v", "vedit", { model: "t/jobs", keyframeTime2: 1 })], "pic.image > v.keyframe2"), true], ["a look picture", graph([pic, node("v", "vedit", { model: "t/jobs", modelOpts: { mode: "layout-to-render" } })], "pic.image > v.look"), true], ["background music", clip("t/jobs", "s.audio > v.background_music"), true], ["shots instead of a prompt", clip("t/jobs", "m.text > v.multi_prompt"), true],
-    ["a talking portrait", graph([pic, song, node("v", "lipsync", { model: "t/jobs" })], "pic.image > v.image", "s.audio > v.audio"), true]]) {
+  // Check the real command after opening the app. A visible button is not
+  // enough: Run must be offered, with the same wires in its portable graph.
+  const decided = to => graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > " + to);
+  const song = node("s", "aupload", { audio: "https://t.test/a.mp3" }), movie = node("m", "vupload", { video: "https://t.test/a.mp4" });
+  const words = text => node("w", "text", { text }), clip = (type, fields) => node("v", type, { model: "t/jobs", prompt: "a cat", ...fields });
+  const numbered = number => graph([node("p", "image", { model: "t/image", prompt: "sky", variations: 2 }), node("v", "resize", { width: 256 })],
+    "p.picture" + number + " > v.image");
+  for (const [title, g, blocked] of [
+    ["a wired prompt", decided("v.prompt")],
+    ["run only if", decided("v.runIf")],
+    ["a plain clip", graph([words("a cat"), clip("tvideo")], "w.text > v.prompt")],
+    ["a second keyframe", graph([movie, pic, clip("vedit", { keyframeTime2: 1 })], "m.video > v.video", "pic.image > v.keyframe2")],
+    ["a look picture", graph([movie, pic, clip("vedit", { modelOpts: { mode: "layout-to-render" } })], "m.video > v.video", "pic.image > v.look")],
+    ["a middle picture", graph([pic, node("next", "upload", { image: PIC }), clip("ivideo")], "pic.image > v.image", "next.image > v.middle1")],
+    ["background music", graph([song, clip("tvideo")], "s.audio > v.background_music")],
+    ["shots instead of a prompt", graph([words('[{"prompt":"a cat"}]'), clip("tvideo", { prompt: "" })], "w.text > v.multi_prompt")],
+    ["shots alongside a prompt", graph([words('[{"prompt":"a cat"}]'), clip("tvideo", { model: "t/alongside", prompt: "" })], "w.text > v.multi_prompt")],
+    ["a picture for Music", graph([pic, node("v", "music", { model: "t/picture", prompt: "rain" })], "pic.image > v.image")],
+    ["a clip for Music", graph([movie, node("v", "music", { model: "t/film", prompt: "wind" })], "m.video > v.video")],
+    ["a song for separation", graph([song, node("v", "splitsong")], "s.audio > v.audio")],
+    ["a video for sound", graph([movie, node("v", "videosound")], "m.video > v.video")],
+    ["a voice to clean", graph([song, node("v", "cleanvoice")], "s.audio > v.audio")],
+    ["a video background", graph([movie, pic, clip("vedit")], "m.video > v.video", "pic.image > v.background")],
+    ["a talking portrait", graph([pic, song, clip("lipsync")], "pic.image > v.image", "s.audio > v.audio")],
+    ["a voice sample", graph([song, node("v", "tts", { model: "f5-tts", prompt: "Welcome" })], "s.audio > v.audio")],
+    ["a second generated picture", numbered(2)],
+    ["a numeric setting", graph([words("0.5"), llm("v", { prompt: "say hello" })], "w.text > v.temperature")],
+    ["a named model option", graph([words("high"), node("v", "image", { model: "t/image", prompt: "sky" })], "w.text > v.modelOpts.quality")],
+    ["a missing picture port", numbered(100), true],
+    ["an input that cannot be conditional", graph([words("yes"), node("v", "text", { text: "input" })], "w.text > v.runIf"), true],
+    ["an unknown step", graph([words("hello"), node("v", "future-step")]), true],
+  ]) {
     await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(g))}), 0`);
-    await open("/play.html?form", "document.readyState === 'complete'"); await framed.until(`!!document.querySelector("#app-run")`, 20000);
-    if (hidden) await until(`document.getElementById("agentbtn").hidden`, 5000).catch(() => {});   // once the model list is there
-    ok(await run(`document.getElementById("agentbtn").hidden`) === hidden, `the terminal button with ${to}: ${hidden ? "hidden" : "shown"}`);
+    await open("/play.html?form", "document.readyState === 'complete' && document.querySelector('#appframe')?.style.display === ''");
+    const hidden = await run('document.getElementById("agentbtn").hidden');
+    ok(hidden === !!blocked, `the terminal button with ${title} should be ${blocked ? "hidden" : "shown"}`);
+    if (hidden || blocked) continue;
+    await run('document.getElementById("agentbtn").click()');
+    await until('!!document.getElementById("agentraw").textContent', 15000);
+    ok(await run('document.getElementById("agentmode").value') === "inspect", "model workflow starts in Inspect with " + title);
+    const disabled = await run(`document.querySelector('#agentmode [value="run"]').disabled`);
+    ok(!disabled, `Run is available with ${title}`);
+    if (disabled) continue;
+    await run(`{ const mode = document.querySelector("#agentmode"); mode.value = "run"; mode.dispatchEvent(new Event("change")); } 0`);
+    await until('document.querySelector("#agentraw").textContent.includes(" run ")', 15000);
+    const raw = await run('document.querySelector("#agentraw").textContent');
+    const fragment = raw.match(/#a=[\w-]+/)?.[0];
+    ok(!!fragment, `the command contains a graph with ${title}`);
+    if (!fragment) continue;
+    const shared = await run(`NanoodleEngine.decodeShareFragment(${JSON.stringify(fragment)}, { salvage: false }).then(({ graph }) => graph)`);
+    ok(JSON.stringify(shared.links) === JSON.stringify(g.links), `the command keeps every wire for ${title}`);
+    const v = g.nodes.find(n => n.id === "v");
+    if (g.links.some(l => l.to.port === "multi_prompt")) {
+      ok(raw.includes("YOUR_TEXT") === (v.fields.model === "t/alongside"), `the command asks for text only when required for ${title}`);
+    }
+    if (g.links.some(l => l.to.port === "background")) {
+      ok(raw.includes("=https://example.invalid/image1.png") && raw.includes("=@video1.mp4"), "only the background image needs a public link");
+    } else if (["music", "tts", "cleanvoice", "splitsong", "videosound"].includes(v.type) || g.links.some(l => l.to.port === "background_music")) {
+      ok(raw.includes("https://example.invalid/") && !raw.includes("=@"), `${title} needs a public link instead of a local file`);
+    }
   }
 }).catch((e) => ok(false, e.message));
 

@@ -22,8 +22,9 @@ const code = block(editor); same(code, block(player), "both pages split the same
 const said = [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]);
 ok(said.length === 6 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
 const hidesNode = terminalNodeCheck(player);
-for (const transitions of [false, true])
-  ok(hidesNode({ type:"split" }, transitions) === true, "the terminal command respects split support in the selected CLI");
+const splitStep = { type:"split", fields:{ names:"title\nscenes.0.prompt" } };
+ok(!hidesNode(splitStep), "Split text keeps the terminal button for named outputs");
+ok(hidesNode(splitStep, { type:"unknown-future-step" }), "an unrecognized step alongside Split text still hides the terminal command");
 for (const [file, text] of [["share-card.mjs", "split:'Split text'"], ["guide/graph-format.html", "<td><code>split</code></td><td>Split text</td>"], ["guide/run-headless.html", "<strong>Split text</strong>"], ["llms-full.txt", "- `split` — ✂️ Split text"]]) ok(read(file).includes(text), file);
 
 // ---- what it takes ----------------------------------------------------------------------------

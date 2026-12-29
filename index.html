@@ -5752,7 +5752,7 @@ async function voiceSampleValue(n, spec, url, name){
     if(!/^https:/i.test(link)) throw new Error(t(VOICE_LINK_ONLY).replace("{model}", ()=> name));
     return link;
   }
-  const secs = await cleanVoiceMediaSeconds(link, false);
+  const secs = await soundSeconds(link);
   let file = secs && secs<=VOICE_SAMPLE_SECS+0.5 ? await urlToDataUrl(link) : "";
   if(!/^data:audio\/(mpeg|mp3|wav|x-wav|wave)[;,]/i.test(file) || file.length>PICTURE_ROOM){
     const cut = await trimAudioToWavUrl(link, 0, VOICE_SAMPLE_SECS, 24000, (total)=> noteTrim(n, VOICE_SAMPLE_SECS, total));
@@ -23601,19 +23601,11 @@ async function extractAudioToWavUrl(url, start, len, rate){
 // Combine uses the bundled MP4 reader and WebCodecs. The real-time fallback
 // paints muted videos to a canvas and plays their decoded audio separately.
 function pickVideoMime(){
-  const prefs = ["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+  const prefs = ["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
   if (typeof MediaRecorder !== "undefined" && typeof MediaRecorder.isTypeSupported === "function") {
     for (const mime of prefs) if (MediaRecorder.isTypeSupported(mime)) return mime;
   }
   throw new Error("This browser can’t save this video. Try a short H.264 MP4 or open the workflow in another browser.");
-}
-function loadVideoMeta(src){
-  return new Promise((res, rej)=>{
-    const v = document.createElement("video");
-    v.muted = true; v.preload = "metadata"; v.crossOrigin = "anonymous"; v.src = src;
-    v.onloadedmetadata = ()=> res({ w: v.videoWidth||1280, h: v.videoHeight||720, dur: v.duration });
-    v.onerror = ()=> rej(new Error("could not read a clip"));
-  });
 }
 // Decode a clip to its first frame WITHOUT playing it, so the caller can line every clip up
 // before recording starts. Loading inside the record loop instead froze each seam while the next
@@ -23693,7 +23685,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
-  let ah = null, ac = null, vid = null, el = null, track = null;
+  let ah = null, ac = null, vid = null, el = null, track = null, stream = null;
   try{
     ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" || /HTTP \d/.test(e?.message) ? e : blocked(); });
     track = ah.src;
@@ -23706,12 +23698,16 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
     const timed = await engine?.tryTimedSoundtrack?.(vh.src, track, loop, runSignal());
     if(timed) return timed;
     const mime = pickVideoMime();
-    const meta = await loadVideoMeta(vh.src); const W = meta.w, H = meta.h;
+    vid = await prepClip(vh.src);
+    const W = vid.videoWidth, H = vid.videoHeight;
     const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     const c2d = canvas.getContext("2d");
     if(typeof canvas.captureStream !== "function") throw new Error("this browser can’t capture a canvas stream");
-    const stream = canvas.captureStream(0);
+    stream = canvas.captureStream(0);
     const vtrack = stream.getVideoTracks()[0];
+    // Firefox puts the frame control on the stream. Some browsers only capture canvas changes.
+    const requestFrame = vtrack?.requestFrame?.bind(vtrack) ?? stream.requestFrame?.bind(stream);
+    if(!requestFrame){ vtrack?.stop(); stream = canvas.captureStream(); }
     ac = new AC();
     // Nudge the context awake, but never block on it (resume() can stall where there's no audio device).
     if(ac.state === "suspended"){ await Promise.race([ Promise.resolve(ac.resume()).catch(()=>{}), new Promise(r=> setTimeout(r, 1500)) ]); }
@@ -23727,9 +23723,6 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
     await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(track) ? blocked() : new Error("could not load the audio clip")); el.load(); });
     try{ ac.createMediaElementSource(el).connect(dest); }
     catch(e){ throw new Error("could not route the audio for muxing"); }
-    // Video: muted; we only paint its frames and use its end to bound the mux.
-    vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.crossOrigin = "anonymous"; vid.preload = "auto"; vid.src = vh.src;
-    await new Promise((res, rej)=>{ vid.onloadeddata = ()=>{ if(typeof vid.requestVideoFrameCallback !== "function") rej(new Error("this browser can’t read video frames (no requestVideoFrameCallback)")); else res(); }; vid.onerror = ()=> rej(new Error("could not load the video")); });
     const vbps = Math.max(3_000_000, Math.min(12_000_000, Math.round(W * H * 30 * 0.2)));
     const rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond: vbps });
     const chunks = []; rec.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
@@ -23742,7 +23735,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
       const onFrame = ()=>{
         if(finished) return;
         if(!started){ started = true; try{ el.currentTime = 0; }catch{} el.play().catch(()=>{}); }   // start the track as the first frame paints
-        c2d.drawImage(vid, 0, 0, W, H); vtrack.requestFrame();
+        c2d.drawImage(vid, 0, 0, W, H); requestFrame?.();
         if(vid.ended) return finish();
         vid.requestVideoFrameCallback(onFrame);
       };
@@ -23751,9 +23744,10 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
       vid.requestVideoFrameCallback(onFrame);
       vid.play().catch(reject);
     });
-    rec.stop(); await stopped; vtrack.stop();
+    rec.stop(); await stopped;
     return URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
   } finally {
+    if(stream) for(const t of stream.getTracks()) t.stop();
     if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch{} }
     if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch{} }
     if(track && track!==ah.src) URL.revokeObjectURL(track);

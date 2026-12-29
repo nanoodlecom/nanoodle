@@ -192,7 +192,18 @@ async function bytesOf(url, signal) {
 }
 async function pictureOf(url) {
   const img = new Image();
-  try { img.src = url; await img.decode(); return await createImageBitmap(img); } catch { throw new Error('Couldn’t read a connected picture. Try another one.'); }
+  try {
+    img.src = url;
+    await img.decode();
+    // Chrome marks a bitmap made straight from an SVG with foreignObject as unreadable.
+    // Draw its data URL as an image first so the light meter can sample the resulting pixels.
+    if (/^data:image\/svg\+xml[;,]/i.test(url)) {
+      const canvas = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      return await createImageBitmap(canvas);
+    }
+    return await createImageBitmap(img);
+  } catch { throw new Error('Couldn’t read a connected picture. Try another one.'); }
 }
 
 const fontFor = (font, living) => { const k = key(font); return /^(rounded|varsity|slab|serif|script|western|blackletter|retro)$/.test(k) ? k : living ? '' : 'rounded'; };

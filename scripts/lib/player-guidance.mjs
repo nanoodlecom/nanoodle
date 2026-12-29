@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { durationOf } from './recording-check.mjs';
 import { edits } from './practice.mjs';
-import { root, read, cards as teaching, otherWorkflows } from './workflow-catalog.mjs';
+import { root, read, json, cards as teaching, otherWorkflows } from './workflow-catalog.mjs';
 import { greetingTutorial, foxTutorial, writerTutorial } from './workflow-tutorial.mjs';
 import { loadEngine } from '../play-engine.mjs';
 
@@ -12,6 +13,27 @@ const endpoint = 'Check the custom endpoint URL before sending data.';
 const editor = '3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.';
 const packed = data => gzipSync(JSON.stringify(data)).toString('base64url');
 const frame = page => page.frameLocator('#appframe');
+const motionApps = ['moon-jelly', 'particle-backdrop', 'direct-a-sprite'];
+const gameApps = ['idea-to-playable-game', 'build-a-3d-game', 'game-video'];
+const runnerGuide = read('../guide/run-headless.html').split('id="media-runner"')[1]?.split('</section>')[0];
+const depthSettings = [
+  { model: 'microsoft/moge-3', modelOpts: { num_refinement_steps: 2, resolution_level: 7 } },
+  { shiftX: 18, shiftY: -4, fps: 12, frames: 30 },
+];
+
+// Simulate a saved photo and depth map alongside the settings the CLI needs.
+function depthGraph() {
+  const image = 'data:image/png;base64,' + readFileSync(resolve(root, '../favicon-16.png')).toString('base64');
+  return { v: 1, nodes: [
+    { id: 'photo', type: 'upload', name: 'Photo', fields: { image } },
+    { id: 'map', type: 'model3d', fields: { ...depthSettings[0], image } },
+    { id: 'film', type: 'depthshift', fields: { ...depthSettings[1], depth: image } },
+  ], links: [
+    { id: 'source', from: { node: 'photo', port: 'image' }, to: { node: 'map', port: 'image' } },
+    { id: 'still', from: { node: 'photo', port: 'image' }, to: { node: 'film', port: 'image' } },
+    { id: 'depth', from: { node: 'map', port: 'depth' }, to: { node: 'film', port: 'depth' } },
+  ] };
+}
 
 // Playwright can lose the app's frame when Firefox opens or reloads a page. The
 // app is on screen, but its frame never answers. Load the page again only then.
@@ -58,32 +80,48 @@ async function checkCommands(page, graph, needs, slug) {
   const mode = page.locator('#agentmode');
   const copy = page.locator('#agentcopy');
   await mode.waitFor();
+  await page.locator('#agentcopy:enabled').waitFor();
   assert.equal(await mode.inputValue(), needs.local ? 'run' : 'inspect');
+  assert(await mode.locator('option[value="run"]').isEnabled(), slug + ' must support Run');
   const stepChoices = page.locator('#agentstepchoices');
   if (!needs.local) assert(await page.locator('#agentsteps').isHidden(), slug + ' inspect must not offer files');
-  async function copied(keeping = false) {
+  // Fold Check feeds an image to Decide, which uses FFmpeg in the CLI.
+  const media = ['slice-3d', 'grimpack-v2', 'photo-to-video', 'product-photo-to-hero-ad', 'product-shot-to-3d',
+    'fox-view', 'fold-check', 'depth-shift', ...motionApps, ...gameApps, ...edits.map(edit => edit.slug)].includes(slug);
+  async function copied() {
     await copy.click();
     const text = await page.evaluate(() => window.copied);
     assert.equal(await page.locator('#agentraw').textContent(), text);
     assert.doesNotMatch(text, /NANOGPT_API_KEY|fake-credential|your-key|…|\n/);
-    const [, option, action, payload, args] = text.match(/^npx (?:--package=(\S+) )?nanoodle (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
-    const media = keeping || ['slice-3d', 'grimpack-v2', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
-    assert.equal(!!option, media, slug);
+    const command = text.match(/^(npx nanoodle@[\d.]+) (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
+    assert(command, slug + ' must use a pinned npm command');
+    const [, runner, action, payload, args] = command;
+    assert.equal(runner, 'npx nanoodle@0.30.0', slug);
+    assert((await page.locator('#agentcmd').innerText()).startsWith(runner + ' ' + action));
     assert.equal(await page.locator('#agentmedia').isVisible(), media, slug);
-    if (option) {
-      assert.match(option, /^https:\/\/github\.com\/nanoodlecom\/nanoodle-js\/archive\/[a-f0-9]{40}\.tar\.gz$/);
-      assert(read('../guide/run-headless.html').includes('href="' + option + '"'));
+    if (media) {
+      const link = page.locator('#agentmedia a');
+      assert.equal(await link.getAttribute('href'), '/guide/run-headless#media-runner');
+      assert.equal(await link.innerText(), 'Runner requirements');
+      assert(runnerGuide?.includes(runner), 'The guide must explain the same release');
     }
     const spec = JSON.parse(gunzipSync(Buffer.from(payload, 'base64url')));
     assert.equal(action, await mode.inputValue());
+    const steps = g => Array.from(g.nodes, n => [n.id, n.type]);
+    assert.deepEqual(steps(spec.graph), steps(graph), slug + ' copied steps');
     assert.deepEqual(spec.graph.links, structuredClone(graph.links));
     assert.equal(spec.samples, undefined);
     assert.equal(spec.files, undefined);
     for (const n of spec.graph.nodes) {
-      const input = { upload: 'image', vupload: 'video', aupload: 'audio', mupload: 'model', endpoint: 'auth' }[n.type];
+      const input = { upload: 'image', vupload: 'video', aupload: 'audio', mupload: 'model', dupload: 'document', endpoint: 'auth' }[n.type];
       if (input) assert.equal(n.fields[input], '', n.id);
     }
-    if (slug === 'greeting') assert.deepEqual(spec.graph, graph);
+    if (slug === 'greeting' || slug === 'game-video') assert.deepEqual(spec.graph, graph);
+    if (slug === 'product-shot-to-3d') assert.equal(spec.graph.nodes.find(n => n.id === 'm3').fields.model, 'tripo3d/v2.5');
+    if (slug === 'depth-shift') {
+      assert.deepEqual(spec.graph.nodes.slice(1).map(n => n.fields), depthSettings);
+      assert.doesNotMatch(JSON.stringify(spec), /data:image/);
+    }
     if (action === 'inspect') assert.equal(args, '');
     return args;
   }
@@ -94,7 +132,10 @@ async function checkCommands(page, graph, needs, slug) {
   const args = await copied();
   if (slug === 'greeting') assert.equal(args, '');
   if (slug === 'join-two-shots') assert.equal(args, ' --input "First shot=@video1.mp4" --input "Second shot=@video2.mp4"');
+  if (slug === 'game-video') assert.equal(args, ' --input "Clip=@video1.mp4"');
   if (slug === 'slice-3d') assert.equal(args, ' --input "3D file=@model1.glb"');
+  if (slug === 'product-shot-to-3d') assert.match(args, /--input "Teapot photo=@image1\.png"/);
+  if (slug === 'depth-shift') assert.equal(args, ' --input "Photo=@image1.png"');
   assert.equal(await page.locator('#agent3d').isVisible(), slug === 'fox-view');
   if (slug === 'product-photo-to-hero-ad') assert.match(args, /--input "mask\.image=@image1\.png"/);
   assert.equal(args.includes('--video-models video-models.json'), await page.locator('#agentvideo').isVisible());
@@ -102,6 +143,9 @@ async function checkCommands(page, graph, needs, slug) {
   assert.equal(hint.includes('NANOGPT_API_KEY'), needs.models);
   assert.equal(hint.includes(endpoint), needs.endpoint);
   assert.equal(hint.includes('Runs locally'), needs.local);
+  if (motionApps.includes(slug) || slug === 'game-video') assert.match(hint, /FFmpeg and ffprobe/);
+  if (motionApps.includes(slug) || gameApps.includes(slug)) assert.match(hint, /Chrome or Chromium/);
+  if (gameApps.includes(slug) || slug === 'direct-a-sprite') assert.match(hint, /sandbox enabled/);
   const review = page.locator('#agentreview summary');
   await review.click();
   await page.locator('#agentraw').waitFor();
@@ -127,13 +171,13 @@ async function checkCommands(page, graph, needs, slug) {
       assert(await box.isChecked(), slug + ' ' + id);
       assert(await box.evaluate(el => el === document.activeElement), 'keep focus on the selected step');
     }
-    const kept = await copied(true);
+    const kept = await copied();
     assert.equal(kept, args + targets.map(id => ' --save-step ' + id).join(''));
     await mode.selectOption('inspect');
     assert.equal(await copied(), '');
     assert(await page.locator('#agentsteps').isHidden());
     await mode.selectOption('run');
-    assert.equal(await copied(true), kept);
+    assert.equal(await copied(), kept);
     await page.keyboard.press('Escape');
     if (mobile) await more.click();
     await button.click();
@@ -627,6 +671,32 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     console.log(`${width}px: shared greeting and MCP command focus checked`);
     return;
   }
+  // These public downloads are outside the app catalog. Copy the commands
+  // without running any model steps, including the archived ad's mask.
+  if (!mediaOnly) {
+    const downloads = motionApps.map(slug => [slug, 'motion/' + slug + '.noodle-graph.json']);
+    downloads.push(['product-photo-to-hero-ad', 'gallery/product-photo-to-hero-ad/workflow.json']);
+    for (const [slug, path] of downloads) {
+      const graph = json(path);
+      const { page } = await shared(slug, graph);
+      await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), slug);
+    }
+    const graph = depthGraph();
+    const { page, app } = await shared('Depth shift', graph);
+    assert(await app.locator('#app-run').isDisabled());
+    await checkCommands(page, graph, { local: false, models: true, endpoint: false }, 'depth-shift');
+    graph.nodes.at(-1).type = 'future-step';
+    const unknown = await shared('Unknown step', graph);
+    assert(await unknown.page.locator('#agentbtn').evaluate(el => el.hidden));
+  }
+  if (!mediaOnly) {
+    const graph = { v: 1, nodes: [
+      { id: 'clip', type: 'vupload', name: 'Clip', fields: { video: '' } },
+      { id: 'game', type: 'game', fields: { model: 'test-model', prompt: 'Walk to the flag.' } },
+    ], links: [{ id: 'reference', from: { node: 'clip', port: 'video' }, to: { node: 'game', port: 'vid1' } }] };
+    const { page } = await shared('Game', graph);
+    await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), 'game-video');
+  }
   {
     const graph = structuredClone(greeting);
     graph.nodes[0].id = graph.links[0].from.node = 'first word';
@@ -709,7 +779,10 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     if (needs.blocked) {
       await auth.filter({ hasText: editor }).waitFor();
       assert(await run.isDisabled());
-      assert(await page.locator('#agentbtn').evaluate(el => el.hidden));
+      // The CLI knows these steps even though the browser cannot run them.
+      const supported = player.nodes.every(n => !n.unknown || ['model3d', 'depthshift'].includes(n.type));
+      assert.equal(await page.locator('#agentbtn').evaluate(el => el.hidden), !supported, slug);
+      if (slug === 'product-shot-to-3d') await checkCommands(page, graph, { ...needs, models: true }, slug);
       assert.doesNotMatch(await app.locator('#app-tagline').textContent(), /\bRun\b/);
       assert.equal(await app.locator('#app-output-empty').count(), 0);
       blocked++;
@@ -747,7 +820,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
       if (width < 500) await checkBar(page);
       await checkComposer(page);
     }
-    if (needs.local || ['custom-endpoint', 'photo-to-video', 'product-photo-to-hero-ad', 'fold-check'].includes(slug)) {
+    if (needs.local || ['custom-endpoint', 'photo-to-video', 'product-photo-to-hero-ad', 'fold-check', ...gameApps].includes(slug)) {
       await checkCommands(page, graph, needs, slug);
     }
     if (needs.local) {

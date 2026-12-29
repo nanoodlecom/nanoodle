@@ -43,8 +43,8 @@ for (let cut = 40; cut < 1400; cut += 97) tools.readWebm(new Uint8Array(clip("ov
 
 // ---- known where a step has to be known ----------------------------------------------------
 const hidesNode = terminalNodeCheck(player);
-for (const transitions of [false, true])
-  ok(hidesNode({ type:"overlayvideo" }, transitions) === !transitions, "the terminal command respects overlayvideo support in the selected CLI");
+ok(!hidesNode({ type:"overlayvideo" }), "Overlay video keeps the terminal button on its own");
+ok(!hidesNode({ type:"overlayvideo" }, { type:"transitionvideo" }), "Overlay video also works alongside a transition");
 ok(read("guide/run-headless.html").includes("<strong>Overlay video</strong>") && /QR code, .*Overlay video/.test(read("guide/graph-format.html")), "and the guides say so");
 
 const files = {};

@@ -254,7 +254,9 @@ calls and service fees. Rendering adds no charge. Try the guide’s QR code
 example without a model or a deposit.
 
 On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
-graphs. Check that `noodle_guide` lists `animated` before including that step. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
+graphs. Version 0.17.0 adds [Animated](https://nanoodle.com/guide/run-headless#animated),
+which returns the updated GLB, a preview, a pose sheet and a motion report.
+[Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
 without a model. Before sending a file or calling a service, check the
 [hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
 and the exact graph with `price_noodle`.
@@ -315,6 +317,13 @@ the same bundle as `vendor/njs-engine.js` (emitted by the same generator),
 and known library gaps are vetoed back to the built-in runners per run;
 `scripts/check-njs-editor-delegation.mjs` pins that path to the built-in
 runners byte-for-byte.
+
+The editor and player share the same embedded engine. Its `Workflow` API
+loads Patchling and local renderers from the site's `vendor/` directory
+on demand. Keep that directory with the site when deploying it. Downloaded
+apps pack their own Game tools. For a separate browser project, import
+[`nanoodle/browser`](https://github.com/nanoodlecom/nanoodle-js#run-a-workflow-in-a-browser)
+and keep the package's renderer assets alongside its modules.
 
 `updates.json` is the in-app changelog behind the 📣 button. It's opt-in
 per commit: add an `Update: one polished line` to a commit message and the

@@ -51,6 +51,25 @@ function directed({ plan, rows = layout, wrongWire, joined, badEffect } = {}) {
   return { v:1, nodes, links };
 }
 
+// Run the top-level classic bundle directly. The app UI supplies its own renderers
+// and Patchling loader, which can mask an unresolved import in the SDK.
+async function checkEmbeddedEngine(page) {
+  const result = await page.evaluate(async ({ director, reply }) => {
+    if (location.pathname === "/") await loadNjsEngine();
+    const { Workflow, RUNNERS } = window.NanoodleEngine;
+    const qr = { id:"qr", type:"qr", fields:{ text:"motion", look:"plain" } };
+    const run = await Workflow.fromJSON({ nodes:[qr], links:[] }).run();
+    const image = new Image();
+    image.src = run.nodes.qr.out.image;
+    await image.decode();
+    let calls = 0;
+    const out = await RUNNERS.motiondirector(director, {}, { chat:async () => { calls++; return reply; } });
+    const { path, effect } = JSON.parse(out.text);
+    return { square:image.naturalWidth > 0 && image.naturalWidth === image.naturalHeight, calls, path, effect };
+  }, { director:directed().nodes.find(n => n.type === "motiondirector"), reply });
+  assert.deepEqual(result, { square:true, calls:1, path:"orbit", effect:"fireflies" }, page.url().split("#")[0]);
+}
+
 // The chosen clip alternates red and blue. The other row must never appear.
 async function sheet(page) {
   const png = await page.evaluate(() => {
@@ -635,6 +654,7 @@ async function journey(paid, particles = false, transition) {
       }
     }
     await editor(expected);
+    if (expected === jelly) await checkEmbeddedEngine(page);
     const card = page.locator('.node[data-id="film"]');
     assert.equal(await card.getAttribute("data-status"), "done", await card.innerText());
     if (paid) {
@@ -771,6 +791,7 @@ async function journey(paid, particles = false, transition) {
     };
     if (paid) for (const [bad, reason] of invalid) await player(directed(bad), reason);
     await player(expected);
+    if (expected === jelly) await checkEmbeddedEngine(page);
     const saved = await exportApp("motion.html");
     const html = await readFile(saved, "utf8");
     assert.ok(!html.includes("nano-offline-fixture"), "the file includes no saved key");
