@@ -1,0 +1,163 @@
+# Check the editor, player and executors together
+
+Run this from the Nanoodle **site checkout you want to test**. For example,
+switch to the development branch of the site, then run
+
+```sh
+node scripts/executor-contracts.mjs --basic --latest
+```
+
+This compares the current editor and exported player with the default branch
+heads of [JavaScript](https://github.com/nanoodlecom/nanoodle-js),
+[Python](https://github.com/nanoodlecom/nanoodle-py) and
+[Rust](https://github.com/nanoodlecom/nanoodle-rs). It prints the four
+revisions and exits nonzero on a mismatch. Uncommitted site edits are included.
+Fetching sources and build dependencies needs a network connection. **No API
+key, model, GPU, paid request or inference is needed.** The provider replies
+are fixtures served on loopback. The browser, image codecs and CLIs are real.
+
+To compare **all four current upstreams**, use
+
+```sh
+node scripts/executor-contracts.mjs --site-ref HEAD --latest
+```
+
+To check a particular development branch, replace `HEAD` with its name,
+for example `--site-ref develop` if that branch exists. Use `--site DIR`
+to test another local worktree without switching branches. Both options keep
+the baseline, companion selection and PR pins from the checkout of this
+script. The target site can predate the checker. Only use trusted checkouts.
+
+## Choose the revisions
+
+| Command after `node scripts/executor-contracts.mjs` | What it compares with this site |
+| --- | --- |
+| `--basic` or no arguments | Sibling checkouts, including local changes. Works offline after setup. |
+| `--companions DIR` | The three directories `nanoodle-js`, `nanoodle-py` and `nanoodle-rs` inside DIR. |
+| `--pinned` | Fresh copies of the three commits in [ci-companions.json](../ci-companions.json). Reproduces PR inputs. |
+| `--latest` | Fresh copies of the three upstream heads at fetch time. Leaves the sibling repositories alone. |
+| `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
+
+For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
+Python 3.11+, Pillow, Playwright, Chrome or Chromium, FFmpeg and ffprobe
+with H.264 encoding, Rust 1.95+ and a C compiler. Use a virtual environment
+for Python. For example, with the repositories side by side, prepare once
+while online, then run the check locally.
+
+```sh
+npm ci --prefix ../nanoodle-js --no-audit --no-fund
+python3 -m pip install 'Pillow>=11.3.0' 'playwright>=1.56'
+cargo fetch --locked --manifest-path ../nanoodle-rs/Cargo.toml
+node scripts/executor-contracts.mjs
+```
+
+Set `NANOODLE_CHROME` if the browser is outside PATH. The local command
+builds the Rust CLI offline with its lockfile. A full build uses release mode.
+To reuse existing builds, set `NANOODLE_JS` and `NANOODLE_PY` to repository
+roots and `NANOODLE_RS` to a freshly built CLI. Set `NANOODLE_RS_ROOT` if
+the binary is outside the usual `target/debug` or `target/release` directory.
+Explicit source selections override these variables. The two fetch modes do
+the npm install and Rust build in temporary directories. They still use the
+Python interpreter, codecs and browser on your machine.
+
+## What the check verifies
+
+- Opens every editor card in a fresh local browser, reads its actual controls,
+  options, defaults, sockets and types, then saves and inspects a wired graph.
+  Reads the player runtime, including dynamic outputs and the primary output.
+  Checks each generated wire against the app form and each CLI. A lock must
+  leave the output available without offering an editable input or setting.
+  The player combines the inpaint picture and mask in one widget. Pasting
+  a Game as HTML is a CLI input.
+- Checks the generated node table, copied conformance files, report schema,
+  browser assets, embedded engine, request parity, CLI versions and flags.
+  A change shared by **all** implementations still has to match the
+  [reviewed baseline](baseline.json).
+- Sends graph batches to all three `inspect --json` commands. These cover
+  aliases, locked and optional fields, conditional settings, every declared
+  finite choice, numeric boundaries, valid and invalid port names and warnings.
+  Bounded frame and picture names are enumerated. Split text is checked up
+  to and beyond its output limit. Unbounded names and free text use
+  representative and boundary values.
+- Exercises real `run --set` validation. Every valid batch ends with one
+  deliberately invalid control. The CLI must reject that control before
+  running anything. Separate invalid values must fail at their own node.
+  This includes model-specific fields, mix volumes, offsets and keyframe
+  times that only appear when a matching input is present.
+- Passes every addressable field to `run --input`, including file arguments
+  for media. Checks that all values reach a final locked control, then tests
+  each field separately with a lock and a wire. Each refusal must identify
+  the expected node and reason without sending a request.
+- Checks saved, wired and `--set` video choices against a fixed model catalog.
+  Verifies the editor and player menus, the names used on the wire and
+  the exact outgoing bodies for all four video modes.
+- Reads the whole conformance kit for malformed cases, request and response
+  fields, methods, routes, headers, statuses and error codes. It records a
+  checksum for each expanded case, excluding notes and test scheduling. This
+  catches a changed value or dropped assertion even when the same field is
+  still used elsewhere. A change under `contract.fixtures.cases.group/file#name`
+  points to case `name` in `conformance/cases/group/file.json` in nanoodle-js.
+  The basic run
+  executes a selected set of local and simulated HTTP cases. It requires an
+  executed example of **every** provider and endpoint node, validates raw
+  reports against the schema and compares requests, outputs, failures and costs.
+  Traces keep the request content type, authorization scheme and custom header
+  names without recording credential values.
+  PNGs are compared by decoded pixels. Timings, human error text and documented
+  report spelling differences are normalized. Submit and poll order is preserved.
+- The full run tries a separate `--set` on every locked setting and every
+  setting that can be wired. Each must be refused for the correct reason
+  before execution. It runs every kit case, including browser and media work, and
+  requires every runnable node to be covered by each executor. The only allowed
+  skips are Rust's undeclared x402 and estimate capabilities and the alternate
+  H.264 test if only libx264 works. Basic cases cannot skip.
+
+The [site comparison](contract.mjs) lists specific
+differences between surfaces. For example, Depth Shift has no editor card and
+3D generation has no exported player runner. The check does not predict live
+model quality, provider availability, unannounced catalog changes or all
+possible combinations of arbitrary inputs.
+
+## Review a change
+
+```sh
+node scripts/executor-contracts.mjs --pinned --json > pinned.json
+node scripts/executor-contracts.mjs --latest --json > latest.json
+node scripts/executor-contracts.mjs --full --jobs 3 --json > full.json
+```
+
+Progress goes to stderr. JSON includes `revisions`, `counts`, per-command
+summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `coverage` and
+`skips`. A field change includes a path, the kind of change and the available
+before and after values. The text view limits long diffs. Use JSON to see all
+entries. Use `--report FILE` to also save the JSON while reading the text
+summary. Choose a new filename for each run. The checks workflow saves
+this report as the **executor-contracts** artifact even on a mismatch.
+Exit 0 means verified, 1 means a failed check or unreviewed change,
+and 2 means a usage, setup or execution error. Use `--jobs 1` to reproduce
+a timing failure on a busy machine.
+
+1. If the pinned run passes and latest fails, compare the reported revisions
+   and the first differing field. If both fail, also check the site edits and
+   the bundled engine. Fix the implementation or add a precise regression case.
+2. For a new node, update the JS source and shared kit, sync it to Python and
+   Rust, and implement the behavior in each runner. Add a loopback case and
+   [select it for the basic check](protocols.mjs) for
+   any provider or endpoint. Regenerate the site engine with
+   `node scripts/gen-js-engine.mjs` against the matching JS checkout.
+3. Run the check with the intended sources **without** refreshing. Investigate
+   every failure and review each change. A new option or protocol is visible
+   even when all three executors already agree.
+4. For an intentional change, run `node scripts/executor-contracts.mjs --refresh`
+   with the same source selection. This writes the baseline atomically only
+   after all requested checks pass. Review the diff in Git, rerun without
+   `--refresh` and commit the baseline with the tests and exact companion
+   revisions. A refresh cannot hide a failed compatibility check.
+
+The [checks workflow](../../.github/workflows/checks.yml) uses the pinned
+executors on pull requests and current upstreams on pushes to `main` and
+`develop` and on manual runs. Select **Run the complete executor suite**
+when starting the workflow manually to include slow tests with a release
+build of Rust. Run `node scripts/check-executor-contracts.mjs` to test the
+checker itself, including examples of drift. The replay job runs the real
+basic check.

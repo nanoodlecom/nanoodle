@@ -6,9 +6,14 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run the complete executor suite, including slow cases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,7 +27,7 @@ jobs:
       matrix:
         part: [suite, replays]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.part == 'replays' && inputs.full && 240 || 40 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +36,7 @@ jobs:
         with:
           node-version: "24.22.3"
 
-      - name: Fetch the PR revisions or test current upstreams on main and manual runs
+      - name: Fetch pinned revisions for PRs and current upstreams for pushes and manual runs
         run: node scripts/ci-companions.mjs checkout ${{ matrix.part }} "$RUNNER_TEMP/companions" ${{ github.event_name != 'pull_request' && '--latest' || '' }}
 
       - name: Build the Rust CLI from its lockfile
@@ -39,7 +44,8 @@ jobs:
         working-directory: ${{ runner.temp }}/companions/nanoodle-rs
         run: |
           rustup toolchain install 1.95.0 --profile minimal
-          cargo +1.95.0 build --locked --bin nanoodle-rs
+          cargo +1.95.0 build --locked --bin nanoodle-rs ${{ inputs.full && '--release' || '' }}
+          echo "NANOODLE_RS=$PWD/target/${{ inputs.full && 'release' || 'debug' }}/nanoodle-rs" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v5
         with:
@@ -60,12 +66,28 @@ jobs:
           "$chrome" --version
           echo "NANOODLE_CHROME=$chrome" >> "$GITHUB_ENV"
 
+      - name: Verify the editor, exported player and all three executor contracts without inference
+        if: matrix.part == 'replays'
+        env:
+          NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
+          NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
+        run: |
+          npm ci --prefix "$NANOODLE_JS" --no-audit --no-fund
+          node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
+
+      - name: Keep the complete executor report, including differences on failure
+        if: ${{ !cancelled() && matrix.part == 'replays' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: executor-contracts
+          path: ${{ runner.temp }}/executors.json
+          if-no-files-found: ignore
+
       - name: Verify the tutorial and replay every example in JavaScript, Python and Rust
         if: matrix.part == 'replays'
         env:
           NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
           NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
-          NANOODLE_RS: ${{ runner.temp }}/companions/nanoodle-rs/target/debug/nanoodle-rs
         run: |
           node scripts/smoke-workflow-cli.mjs
           node scripts/smoke-workflow-runs.mjs --all-runners

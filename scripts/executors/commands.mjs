@@ -1,0 +1,149 @@
+import { execFile, execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { ROOT } from "../play-engine.mjs";
+
+const run = promisify(execFile);
+const read = file => readFileSync(file, "utf8");
+export const json = path => JSON.parse(read(path));
+
+export async function execute(argv, cwd, env = process.env, timeout = 120_000) {
+  try {
+    return await run(argv[0], argv.slice(1), { cwd, env, timeout, killSignal: "SIGKILL", maxBuffer: 24 * 1024 * 1024 });
+  } catch (error) {
+    const detail = (error.stderr || error.stdout || error.message).trim().slice(-2200);
+    throw new Error(argv.slice(0, 3).join(" ") + (error.killed ? " timed out" : " failed") + "\n" + detail);
+  }
+}
+
+export function revision(cwd) {
+  const git = (...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    return { commit: git("rev-parse", "HEAD"), dirty: !!git("status", "--porcelain") };
+  } catch {
+    return { commit: null };
+  }
+}
+
+export function manifestIndex(text) {
+  const files = {};
+  for (const line of text.trimEnd().split("\n")) {
+    const entry = /^([0-9a-f]{64})  (.+)$/.exec(line);
+    if (!entry || Object.hasOwn(files, entry[2])) throw new Error("Malformed conformance manifest entry");
+    files[entry[2]] = entry[1];
+  }
+  return files;
+}
+
+// The checker and reviewed baseline stay in this checkout even if the branch
+// being tested predates the checker. Never switch, reset or stash another tree.
+export async function siteCheckout(options, temp, log) {
+  const ref = options["site-ref"];
+  const site = ref ? join(temp, "site") : options.site ? resolve(options.site) : ROOT;
+  if (ref) {
+    log("Checking out the Nanoodle site at " + ref);
+    const branch = ref === "HEAD" ? [] : ["--branch", ref];
+    if (branch.length) await execute(["git", "check-ref-format", "--branch", ref], ROOT);
+    const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+    // Skip unrelated example videos and release media when checking a remote site.
+    await execute(["git", "clone", "--quiet", "--depth=1", "--no-tags", "--single-branch",
+      "--filter=blob:none", "--sparse", "--reference-if-able", ROOT,
+      ...branch, "https://github.com/nanoodlecom/nanoodle.git", site], temp, gitEnv, 900_000);
+    await execute(["git", "sparse-checkout", "set", "scripts", "vendor", "i18n", "media"], site, gitEnv, 900_000);
+  }
+  for (const file of ["index.html", "play.html", "scripts/play-engine.mjs", "scripts/lib/chrome-page.mjs"]) {
+    if (!existsSync(join(site, file))) throw new Error("Missing Nanoodle site file " + join(site, file));
+  }
+  return site;
+}
+
+export async function prepare(options, temp, log) {
+  const remote = options.latest || options.pinned;
+  const parent = remote ? join(temp, "companions") : resolve(options.companions || join(ROOT, ".."));
+  if (remote) {
+    log("Checking out " + (options.latest ? "upstream HEADs" : "pinned revisions") + " into a temporary directory");
+    const args = ["scripts/ci-companions.mjs", "checkout", "replays", parent];
+    if (options.latest) args.push("--latest");
+    await execute([process.execPath, ...args], ROOT, process.env, 900_000);
+  }
+  // Explicit directories take precedence over a developer's other worktrees.
+  const local = !remote && !options.companions;
+  const js = resolve(local && process.env.NANOODLE_JS || join(parent, "nanoodle-js"));
+  const py = resolve(local && process.env.NANOODLE_PY || join(parent, "nanoodle-py"));
+  let binary = local && process.env.NANOODLE_RS && resolve(process.env.NANOODLE_RS);
+  const rs = local && process.env.NANOODLE_RS_ROOT ? resolve(process.env.NANOODLE_RS_ROOT) :
+    binary ? resolve(dirname(binary), "../..") : join(parent, "nanoodle-rs");
+  const dirs = { js, py, rs };
+  const version = file => read(file).match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+  const versions = {
+    js: json(join(js, "package.json")).version, py: version(join(py, "pyproject.toml")), rs: version(join(rs, "Cargo.toml")),
+  };
+  if (remote) {
+    log("Installing the locked JavaScript dependencies");
+    await execute(["npm", "ci", "--no-audit", "--no-fund"], js, process.env, 900_000);
+  }
+  if (!binary) {
+    const args = ["cargo", "build", "--locked", "--bin", "nanoodle-rs", "--target-dir", join(rs, "target")];
+    if (!remote) args.push("--offline");
+    if (options.full) args.push("--release");
+    log(args.join(" "));
+    await execute(args, rs, process.env, 1800_000);
+    binary = join(rs, "target", options.full ? "release" : "debug", "nanoodle-rs");
+  }
+  const command = (name, argv, env = {}, lacks = []) =>
+    ({ name, text: argv.join(" "), argv, env, lacks: new Set(lacks) });
+  return { versions, dirs, cmds: [
+    command("js", [process.execPath, "--", join(js, "bin/nanoodle.mjs")]),
+    command("py", ["python3", "-m", "nanoodle"], { PYTHONPATH: join(py, "src"), PYTHONDONTWRITEBYTECODE: "1" }),
+    command("rs", [binary], {}, ["x402", "estimate"]),
+  ] };
+}
+
+// No token, account, ambient .env file, proxy or user configuration goes to a probe.
+export async function invoke(cmd, temp, ...args) {
+  const env = { PATH: process.env.PATH, HOME: temp, TMPDIR: temp, LANG: "C.UTF-8", NO_COLOR: "1", ...cmd.env };
+  const { stdout } = await execute([...cmd.argv, ...args], temp, env);
+  return stdout;
+}
+
+export async function flags(cmd, version, temp, check) {
+  const text = (await invoke(cmd, temp, "--version")).trim();
+  check("version", version, text.split(/\s+/).at(-1));
+  let help = await invoke(cmd, temp, "--help");
+  if (cmd.name === "py") for (const action of ["run", "inspect"]) help += await invoke(cmd, temp, action, "--help");
+  const names = [...new Set(help.match(/--[a-z][a-z0-9-]*/g))].filter(s => s !== "--flag").sort();
+  for (const flag of ["--json", "--input", "--set", "--catalog", "--save-step", "--base-url"]) {
+    check("flags." + flag, true, names.includes(flag));
+  }
+  return names;
+}
+
+export async function synchronized(dirs, check, site = ROOT) {
+  const { js, py, rs } = dirs;
+  const checks = [
+    [js, "conformance/gen-nodes.mjs", "--check"],
+    [js, "conformance/sync.mjs", "--check", "--to", py, "--to", rs],
+    [js, "scripts/page-assets.mjs", "--check", site],
+    [js, "scripts/browser-assets.mjs", "--check", site],
+    [site, "scripts/gen-js-engine.mjs", "--check"],
+    [site, "scripts/check-js-parity.mjs"],
+    [site, "scripts/check-njs-delegation.mjs"],
+    [site, "scripts/check-njs-editor-delegation.mjs"],
+  ];
+  for (const [dir, script, ...args] of checks) {
+    try {
+      const { stdout } = await execute([process.execPath, script, ...args], dir, { ...process.env, NANOODLE_JS: js });
+      if (/^⊘/m.test(stdout)) check(script, "ran", stdout.trim());
+    } catch (error) {
+      check(script, "pass", error.message);
+    }
+  }
+  const manifest = repo => manifestIndex(read(join(repo, "conformance/MANIFEST.sha256")));
+  const master = manifest(js);
+  for (const name of ["py", "rs"]) {
+    check(name + ".manifest", master, manifest(dirs[name]));
+    check(name + ".table", json(join(js, "conformance/nodes.json")), json(join(dirs[name], "conformance/nodes.json")));
+  }
+  return Object.keys(master).length;
+}

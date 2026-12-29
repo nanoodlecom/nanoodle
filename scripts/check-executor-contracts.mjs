@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// Exercise the guard itself without a browser, SDK checkout or provider.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { differences, format, verifySite } from "./executors/contract.mjs";
+import { manifestIndex } from "./executors/commands.mjs";
+import { inspectContract, wireEffects } from "./executors/inspect.mjs";
+import { inventory } from "./executors/inventory.mjs";
+import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
+import { catalogCases, video } from "./executors/catalog.mjs";
+import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
+import { checkPlayerFields } from "./executors/site.mjs";
+
+const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
+const path = fromHere("./executors/baseline.json");
+const bytes = readFileSync(path, "utf8");
+const saved = JSON.parse(bytes);
+assert.equal(format(saved) + "\n", bytes, "run the contract check to generate the baseline");
+const { nodes, commonFields, maxFrames, editor, player, graphFormat } = saved;
+const spec = { nodes, commonFields, maxFrames };
+const graph = { v: graphFormat.v, links: graphFormat.links,
+  nodes: Object.keys(editor).map(type => ({ id: type, type, fields: editor[type].saved })) };
+const site = { editor: { registry: editor, graph, maxFrames, modelOutputs: saved.modelOutputs }, player, unavailable: [] };
+const ports = candidates(spec);
+const issues = run => {
+  const found = [];
+  run((path, before, after) => differences(path, before, after, found));
+  return found;
+};
+const validate = change => {
+  const copy = structuredClone(site);
+  change(copy.editor.registry, copy.player, copy.editor.graph);
+  return issues(check => verifySite(spec, copy, ports, check));
+};
+assert.deepEqual(validate(() => {}), []);
+for (const [mutate, expected] of [
+  [cards => { cards.newFeature = cards.text; }, "editor.nodes"],
+  [cards => { cards.resize.controls.dpi = [{ type: "number" }]; }, "editor.resize.controls.dpi"],
+  [cards => { cards.resize.accepts.push("mask"); }, "editor.resize.inputs.mask"],
+  [cards => { cards.resize.outputs[0].type = "video"; }, "editor.resize.default.outputs.image"],
+  [cards => { cards.resize.controls.mode[0].options.push("stretch"); }, "editor.resize.mode.options"],
+  [cards => { cards.resize.controls.mode[0].options.pop(); }, "editor.resize.mode.options"],
+  [cards => { cards.resize.controls.focusX[0].value = "25"; }, "editor.resize.focusX.default"],
+  [cards => { cards.resize.controls.focusY[0].max = "101"; }, "editor.resize.focusY.max"],
+  [cards => { cards.resize.accepts = []; }, "editor.resize.missingInputs"],
+  [cards => { cards.resize.outputs = []; }, "editor.resize.outputs"],
+  [(_, app) => { app.settings.resize.find(s => s.field === "focusX").max = 200; }, "player.resize.settings.focusX.max"],
+  [(_, app) => { app.registry.splitsong.primary.default = []; }, "player.splitsong.primary"],
+  [(_, app) => { delete app.registry.image; }, "player.nodes"],
+  [(_, __, g) => { g.links[0].to.port = "other"; }, "editor.saved.links"],
+]) {
+  const found = validate(mutate);
+  assert.ok(found.some(d => d.path.startsWith(expected)), expected + " should be rejected");
+}
+
+// Coordinated changes still need review, even if every implementation agrees.
+const revised = structuredClone(saved);
+revised.nodes.resize.settings.find(s => s.field === "focusY").default = "0";
+revised.nodes.split.outputNames.max++;
+revised.nodes.render3d.outputs.reverse();
+revised.nodes.resize.settings.find(s => s.field === "mode").options.push("stretch");
+revised.nodes.newCard = { inputs: [], outputs: [] };
+delete revised.nodes.join;
+revised.report.$defs.run.properties.contract.const++;
+revised.protocols["smoke/llm-call"].requests[0].path += "/v2";
+const changes = differences("contract", saved, revised);
+for (const [field, change] of [
+  ["nodes.resize.settings.focusY.default", "changed"], ["nodes.split.outputNames.max", "changed"],
+  ["nodes.render3d.outputs.order", "changed"], ["nodes.resize.settings.mode.options", "added"],
+  ["nodes.newCard", "added"], ["nodes.join", "removed"], ["report.$defs.run.properties.contract.const", "changed"],
+  ["protocols.smoke/llm-call.requests[0].path", "changed"],
+]) assert.ok(changes.some(d => d.path === "contract." + field && d.change === change), field);
+assert.equal(differences("setting", false, 0).length, 1);
+assert.deepEqual(differences("body", { a: 1, b: 2 }, { b: 2, a: 1 }), []);
+const digest = "d".repeat(64), original = digest + "  cases/still.json\n";
+const newer = original + digest + "  cases/added.json\n";
+assert.equal(differences("py.manifest", manifestIndex(original), manifestIndex(newer))[0].path,
+  "py.manifest.cases/added.json");
+assert.throws(() => manifestIndex(original + original), /manifest/);
+assert.throws(() => manifestIndex(""), /manifest/);
+
+const { cases } = probes(spec, site, ports);
+const sample = { nodes: { choice: nodes.choice } };
+const choice = [{ nodeId: "choice", field: "selected", kind: "choice", optional: false }];
+const results = [{ nodeId: "choice" }];
+assert.deepEqual(issues(check => checkPlayerFields(sample, "defaults", choice, results, check)), []);
+assert.deepEqual(issues(check => checkPlayerFields(sample, "locked", [], results, check)), []);
+assert.ok(issues(check => checkPlayerFields(sample, "locked", choice, results, check)).length);
+assert.ok(issues(check => checkPlayerFields(sample, "optional", choice, results, check)).length);
+assert.ok(issues(check => checkPlayerFields(sample, "defaults", choice, [], check)).length);
+const { valid, invalid } = overrides(spec, cases);
+const untested = new Set(Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field)));
+for (const fixture of valid) {
+  assert.equal(fixture.apiKey, null);
+  assert.equal(fixture.expect.refused, "zz-control");
+  for (const { id, type, fields } of fixture.graph.nodes) for (const field of Object.keys(fields)) {
+    if (Object.hasOwn(fixture.settings, id + "." + field)) untested.delete(type + "." + field);
+  }
+}
+assert.deepEqual([...untested], [], "every setting needs a --set check");
+for (const fixture of invalid) {
+  assert.equal(fixture.apiKey, null);
+  assert.deepEqual(fixture.expect.requests, []);
+  assert.ok(fixture.graph.nodes.some(n => n.id === fixture.expect.refused));
+}
+const dynamic = cases.find(c => c.name === "dynamic-settings");
+const fixed = cases.find(c => c.name === "dynamic-locked");
+assert.ok(fixed.graph.nodes.every(n => n.fields.locked === "true"));
+const refusals = settingRefusals(valid, ports);
+const addresses = Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field));
+for (const key of [...addresses, ...dynamic.settings.map(s => s.key)]) {
+  const [type, field] = key.split(".");
+  const locked = refusals.find(c => c.name === "locked-" + key);
+  assert.ok(locked?.graph.nodes.find(n => n.id === locked.expect.refused)?.fields.locked, key);
+  assert.equal(locked.apiKey, null);
+  assert.deepEqual(locked.expect.requests, []);
+  if (ports.inputs[type].includes(field)) {
+    const wired = refusals.find(c => c.name === "wired-" + key);
+    assert.ok(wired?.graph.links.some(l => l.to.node === wired.expect.refused && l.to.port === field), key);
+  }
+}
+assert.deepEqual(dynamic.settings.filter(s => s.key === "vedit.keyframeTime").map(s => s.def), ["0"]);
+for (const key of ["mixaudio.start0", "mixaudio.volume123", "image.customCivitaiAir", "vedit.keyframeTime2"]) {
+  assert.ok(valid.some(c => c.settings[key]), key);
+}
+assert.ok(invalid.some(c => c.settings["vedit.keyframeTime2"] === "not-a-number"));
+const inputs = inputCases(spec);
+const keys = Object.entries(nodes).flatMap(([type, n]) => n.inputs.map(i => type + "." + i.field));
+assert.equal(inputs.count, keys.length);
+assert.equal(inputs.cases.length, 2 * keys.length + 1);
+const batch = inputs.cases.at(-1);
+assert.deepEqual(Object.keys(batch.inputs).sort(), [...keys, "zz-control.text"].sort());
+assert.equal(batch.expect.refused, "zz-control");
+for (const fixture of inputs.cases) {
+  assert.equal(fixture.apiKey, null);
+  assert.deepEqual(fixture.expect.requests, []);
+  if (fixture === batch) continue;
+  const [key] = Object.keys(fixture.inputs);
+  assert.equal(fixture.name, fixture.expect.runError + "-" + key);
+  assert.equal(fixture.expect.refused, key.split(".")[0]);
+}
+for (const key of keys) for (const reason of ["locked", "wired"]) {
+  assert.ok(inputs.cases.some(c => c.name === reason + "-" + key), key);
+}
+const catalog = catalogCases();
+for (const type of video.types) for (const source of ["saved", "wired", "override"]) {
+  assert.deepEqual(catalog.filter(c => c.name.startsWith(type + "-" + source))
+    .map(c => c.expect.requests[0].bodyExact.seconds), ["2", "4", "6"]);
+}
+const entry = { id: "job", problems: [], case: {
+  routes: [{ path: "^/api/job$", json: { state: { code: "done" } } }],
+  expect: { requests: [{ path: "/api/job", method: "POST", bodyExact: { picture: { $media: "image/png", width: 20 } } }] },
+} };
+const track = rows => inventory(rows, () => assert.fail("malformed fixture"));
+const scalar = structuredClone(entry);
+scalar.case.expect.requests[0].bodyExact.picture.width = "20";
+assert.deepEqual(track([entry]).http, track([scalar]).http);
+assert.notEqual(track([entry]).cases.job, track([scalar]).cases.job);
+scalar.case = { ...entry.case, note: "wording only", serial: true, killAfterMs: 10 };
+assert.deepEqual(track([entry]), track([scalar]));
+assert.ok(issues(check => inventory([entry, entry], check)).length);
+assert.deepEqual(track([entry]).http["/api/job"], { method: ["POST"], request: ["picture"], reply: ["state", "state.code"] });
+const changed = structuredClone(entry);
+changed.case.routes[0].turns = [{ headers: { "retry-after": 3 }, events: [{ progress: 50 }], status: 202 }];
+changed.case.expect.errors = { $unordered: [{ code: "http" }] };
+changed.case.then = { warnings: [{ code: "download" }], forbidden: [{ path: "/api/job", auth: true }] };
+const index = track([changed]);
+assert.deepEqual(index.groups, { job: 1 });
+assert.deepEqual(index.failures, ["http"]);
+assert.deepEqual(index.warnings, ["download"]);
+assert.deepEqual(index.http["/api/job"].replyHeaders, ["retry-after"]);
+assert.ok(index.http["/api/job"].reply.includes("event[].progress"));
+assert.deepEqual(index.http["/api/job"].forbidden, ["auth", "path"]);
+assert.deepEqual(index.http["/api/job"].status, [202]);
+assert.ok(issues(check => inventory([{ id: "bad", problems: ["bad case"] }], check)).length);
+for (let i = 1; i <= maxFrames; i++) assert.ok(ports.outputs.vframes.includes("frame" + i));
+for (let i = 1; i <= 99; i++) assert.ok(ports.outputs.image.includes("picture" + i));
+assert.ok(cases.find(p => p.name === "options-wired").graph.links.some(l => l.to.port === "image2"));
+assert.ok(cases.some(p => p.warnings.length && p.graph.links.some(l => l.from.port === "frame" + (maxFrames + 1))));
+const wired = { name: "incoming-0", graph: { nodes: [{ id: "x", type: "text" }, { id: "y", type: "choice" }],
+  links: [{ from: { node: "x", port: "text" }, to: { node: "y", port: "selected" } }] } };
+const exposed = { inputs: [{ nodeId: "y", field: "selected" }], settings: [], outputs: [{ nodeId: "x" }] };
+assert.deepEqual(issues(check => wireEffects(spec, wired, exposed, check)).map(d => d.path), ["output.x", "input.y.selected"]);
+assert.deepEqual(issues(check => wireEffects(spec, wired, { inputs: [], settings: [], outputs: [] }, check)), []);
+const probe = { name: "options-0", graph: { nodes: [{ id: "r", type: "resize", fields: { focusX: 0 } }] }, warnings: [] };
+const report = { contract: 1, nodes: [{ id: "r", type: "resize" }], outputs: [], warnings: [], settings: [{ key: "r.focusX", def: 0 }] };
+assert.deepEqual(issues(check => inspectContract(spec, site, probe, report, check)), []);
+report.settings[0].def = 50;
+assert.equal(issues(check => inspectContract(spec, site, probe, report, check))[0].path, "settings.r.focusX");
+
+const mock = { exit: 0, report: { outputs: { pic: { file: "pic.png", url: null, mime: "image/png" } },
+  errors: [], gated: [], warnings: [], nodes: { n: { ms: 123, status: "done" } } } };
+const folded = resultShape(mock, "py", "image", (key, a, b) => assert.deepEqual(b, a, key));
+assert.deepEqual(folded.report.outputs, { pic: "pic.png" });
+assert.deepEqual(folded.report.nodes.n, { status: "done" });
+delete mock.report.outputs.pic.mime;
+assert.ok(issues(check => resultShape(mock, "py", "image", check)).length);
+const refusal = outputs => issues(check => resultShape({ exit: 1, report: {
+  outputs, nodes: {}, errors: [], gated: [], warnings: [], runError: { code: "wired" },
+} }, "py", "interface/choice-wires#selection-cli", check));
+assert.deepEqual(refusal({ Pick: null }), []);
+assert.ok(refusal({}).length && refusal({ Pick: "made" }).length && refusal({ Other: null }).length);
+const decoder = async () => ({ w: 1, h: 1, rgba: Buffer.from([20, 40, 60, 255]) });
+assert.deepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:image/png;base64,Ag==", decoder));
+assert.notDeepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:audio/wav;base64,AQ==", decoder));
+
+const partial = { commands: ["js", "py", "rs"].map(name => ({ name })),
+  cases: [{ id: "foo", results: { js: { status: "pass" }, py: { status: "pass" }, rs: { status: "skip", reason: "no browser" } } }] };
+assert.ok(issues(check => checkRuns(partial, false, check)).length);
+partial.cases[0].results.rs.reason = "this command lacks x402";
+assert.deepEqual(issues(check => checkRuns(partial, true, check)), []);
+partial.coverage = { rs: { resize: null } };
+assert.ok(issues(check => checkRuns(partial, true, check)).length);
+
+for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--full"], ["--companions", path], ["--report", path],
+  ["--site", path], ["--site", path, "--site-ref", "main"], ["--site-ref", "bad..ref"]]) {
+  const run = spawnSync(process.execPath, [fromHere("./executor-contracts.mjs"), "--json", "--refresh", ...args], { encoding: "utf8" });
+  assert.equal(run.status, 2);
+  assert.equal(JSON.parse(run.stdout).ok, false);
+  assert.equal(readFileSync(path, "utf8"), bytes, "a failed run cannot refresh the baseline");
+}
+const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
+try {
+  const file = join(scratch, "report.json");
+  const run = spawnSync(process.execPath, [fromHere("./executor-contracts.mjs"), "--json", "--site", path, "--report", file],
+    { encoding: "utf8" });
+  assert.equal(run.status, 2);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), JSON.parse(run.stdout));
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}
+console.log("✓ executor contracts catch missing nodes, settings, values, wires, protocol changes and incomplete runs");

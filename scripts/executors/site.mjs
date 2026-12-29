@@ -1,0 +1,169 @@
+// Read what the site actually offers. Never run a card, sign in or use a developer profile.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { ROOT } from "../play-engine.mjs";
+import { video } from "./catalog.mjs";
+import { wireEffects } from "./inspect.mjs";
+
+export async function checkPlayer(root, spec, cases, check) {
+  const { loadEngine } = await import(pathToFileURL(join(root, "scripts/play-engine.mjs")).href);
+  const app = loadEngine();
+  const controls = {};
+  for (const probe of cases) {
+    const { name } = probe;
+    const wires = /^(incoming|outgoing|refused)-/.test(name);
+    if (!wires && !["defaults", "optional", "locked", "aliases", "dynamic-settings", "dynamic-locked"].includes(name)) continue;
+    const graph = app.materialize(structuredClone(probe.graph));
+    // Convert the arrays from the player's VM before strict comparisons.
+    const inputs = Array.from(app.deriveInputs(graph)), settings = Array.from(app.deriveSettings(graph));
+    const outputs = Array.from(app.deriveOutputs(graph), node => ({ nodeId: node.id }));
+    if (wires) {
+      wireEffects(spec, probe, { inputs, settings, outputs }, (path, before, after) => check(name + "." + path, before, after));
+      continue;
+    }
+    const address = item => item.nodeId + "." + item.field;
+    const keys = settings.map(address);
+    check(name + ".uniqueSettings", [...new Set(keys)], keys);
+    if (name === "dynamic-locked") {
+      check(name + ".inputs", [], inputs.map(address));
+      check(name + ".settings", [], keys);
+      continue;
+    }
+    if (name === "aliases" || name === "dynamic-settings") {
+      controls[name] = keys;
+      continue;
+    }
+    if (name === "defaults") controls[name] = keys;
+    check(name + ".settings", name === "locked" ? [] : controls.defaults, keys);
+    checkPlayerFields(spec, name, inputs, outputs, check);
+  }
+  return controls;
+}
+
+// The app paints the inpaint mask in its image widget. Supplying a Game as
+// HTML is CLI-only. A locked step is still an output, with no editable fields.
+export function checkPlayerFields(spec, name, inputs, outputs, check) {
+  const fields = [], results = [];
+  for (const [type, node] of Object.entries(spec.nodes)) {
+    if (type === "model3d" || type === "depthshift") continue;
+    if (node.runs !== "never") results.push(type);
+    if (name === "locked") continue;
+    for (const { field, kind, optional, listed } of node.inputs) {
+      if (listed || (type === "game" && field === "game") || (type === "inpaint" && field === "mask")) continue;
+      fields.push({ nodeId: type, field, optional: name === "optional" || !!optional,
+        kind: type === "inpaint" && field === "image" ? "inpaint" : kind });
+    }
+  }
+  check(name + ".inputs", fields, inputs.map(({ nodeId, field, optional, kind }) => ({ nodeId, field, optional: !!optional, kind })));
+  check(name + ".outputs", results, outputs.map(o => o.nodeId));
+}
+
+function offline() {
+  const local = window.fetch;
+  window.fetch = async (url, options) => {
+    const request = new Request(url, options);
+    if (request.method !== "GET") throw new Error("Unexpected " + request.method + " during inspection");
+    if (new URL(request.url).origin !== location.origin) return Response.json({ data: [] });
+    return local(request);
+  };
+}
+
+// Used verbatim for both actual registries, including the runtime inside exported HTML.
+// A function-valued output is not an empty list. Exercise it with saved options too.
+function declarations(api, candidates) {
+  const { NODE_TYPES, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, declaresWireInput, declaresWireOutput } = api;
+  const result = {};
+  for (const [type, spec] of Object.entries(NODE_TYPES)) {
+    const n = { id: type, type, fields: {} };
+    const ports = list => list.map(p => ({ name: p.name, type: p.type }));
+    const outputs = fields => ports(typeof spec.outputs === "function" ? spec.outputs({ ...n, fields }) : spec.outputs);
+    const variants = {};
+    for (const [label, fields] of Object.entries(candidates.variants[type] || {})) variants[label] = outputs(fields);
+    const flags = Object.fromEntries(Object.entries(spec).filter(([k]) =>
+      /Input(s)?$|^model(Kind|Filter)$|^textPorts$|^fresh$|^endFrame$|^note$/.test(k)));
+    const audio = (AUDIO_PARAMS[type] || []).map(({ id, type, appliesTo, options, min, max, default: def }) =>
+      ({ id, type, appliesTo, options, min, max, default: def }));
+    const names = [...new Set([...(candidates.inputs[type] || []), ...spec.inputs.map(p => p.name),
+      ...audio.map(a => a.id), ...[WIRE_INPUT_FIELDS[type], SETTING_WIRES[type]].filter(Boolean).flatMap(s => s.split(" "))])];
+    result[type] = {
+      title: spec.title, ...flags, inputs: ports(spec.inputs), outputs: outputs({}), variants,
+      accepts: names.filter(port => declaresWireInput(n, port)).sort(),
+      produces: (candidates.outputs[type] || []).filter(port => declaresWireOutput(n, port, false)).sort(),
+      ...(audio.length && { audio }),
+      ...(SETTING_WIRES[type] && { settingWires: SETTING_WIRES[type].split(" ").sort() }),
+      runnable: typeof spec.run === "function",
+    };
+  }
+  return result;
+}
+
+function inspectEditor(declarations, candidates, video) {
+  claimInitialCanvas();
+  // Load every card into the real editor, including annotation-only and provider-specific ones.
+  const nodes = Object.keys(NODE_TYPES).map((type, i) =>
+    ({ id: type, type, x: i % 8 * 500, y: Math.floor(i / 8) * 900, fields: {} }));
+  const links = [{ id: "saved", from: { node: "text", port: "text" }, to: { node: "join", port: "a" } }];
+  applyGraphData({ v: 1, nodes, links });
+  const registry = declarations({ NODE_TYPES, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS,
+    declaresWireInput, declaresWireOutput }, candidates);
+  for (const type of Object.keys(registry)) {
+    const el = byId(type).el;
+    const controls = {};
+    for (const c of el.querySelectorAll("[data-f],[data-pf]")) {
+      const name = c.dataset.f || c.dataset.pf;
+      const option = { type: c.type, value: c.type === "checkbox" ? c.checked : c.value };
+      for (const attr of ["min", "max", "step"]) if (c.hasAttribute(attr)) option[attr] = c[attr];
+      if (c.options) option.options = Array.from(c.options, o => o.value);
+      (controls[name] ||= []).push(option);
+    }
+    const sockets = { in: {}, out: {} };
+    for (const { dataset: p } of el.querySelectorAll(".port[data-port]")) sockets[p.dir][p.port] = p.ptype;
+    Object.assign(registry[type], { controls, sockets });
+  }
+  const saved = serializeGraph(), videoOptions = {};
+  catalogs.video = [{ id: video.row.id, params: video.row.supported_parameters.parameters }];
+  for (const type of video.types) {
+    videoOptions[type] = Object.fromEntries(dimDefs(type, video.row.id, video.fields).map(d =>
+      [d.f, { wire: d.wire, choices: d.options.map(o => o[0]), start: d.def }]));
+  }
+  return { registry, graph: saved, videoOptions, maxFrames: MAX_FRAMES, modelOutputs: MODEL3D_OUTS,
+    videoInputs: Object.fromEntries(Object.entries(VIDEO_EXTRA_PORTS).map(([k, v]) => [k, v.source])) };
+}
+
+function settings(table) {
+  return Object.fromEntries(Object.entries(table).map(([type, specs]) => [type, specs.map(s => {
+    const { f, label, example, options, custom, ...rest } = s;
+    return { field: f, ...rest, options: options?.map(o => Array.isArray(o) ? o[0] : o), ...(custom && { custom: true }) };
+  })]));
+}
+
+export async function readSite(candidates, root = ROOT) {
+  const load = file => import(pathToFileURL(join(root, "scripts", file)).href);
+  const { chrome, withPage } = await load("lib/chrome-page.mjs");
+  const { loadEngine, terminalNodeCheck } = await load("play-engine.mjs");
+  if (!chrome) throw new Error("Set NANOODLE_CHROME to Chrome or Chromium to inspect the real editor.");
+  const editor = await withPage(offline, async ({ open, run }) => {
+    await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
+    return run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
+  });
+  const app = loadEngine(undefined, {
+    prepareRuntime: code => code.replace("return { mount, runGraph,",
+      "return { WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"),
+  });
+  if (!app.SETTING_SPECS) throw new Error("Could not read play.html settings. Check the runtime hook.");
+  const player = { registry: declarations(app, candidates), settings: settings(app.SETTING_SPECS), inputs: settings(app.INPUT_SPECS) };
+  player.videoOptions = Object.fromEntries(video.types.map(type => [type, app.dimOptionsFromItem(type, video.row, video.fields)]));
+  for (const [type, card] of Object.entries(player.registry)) {
+    // The order of the visible sockets need not be the order in a run report.
+    card.primary = {};
+    for (const [key, fields] of Object.entries({ default: {}, ...candidates.variants[type] })) {
+      const graph = app.materialize({ v: 1, nodes: [{ id: type, type, fields }], links: [] });
+      card.primary[key] = app.deriveOutputs(graph).map(n => app.primaryOutputPort(n).name);
+    }
+  }
+  const hidden = terminalNodeCheck(readFileSync(join(root, "play.html"), "utf8"));
+  const unavailable = Object.keys(candidates.inputs).filter(type => hidden({ type }));
+  // Bring VM objects into this realm and drop undefined properties as the wire format does.
+  return JSON.parse(JSON.stringify({ editor, player, unavailable }));
+}
