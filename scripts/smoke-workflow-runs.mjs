@@ -99,7 +99,9 @@ function coder(graph, slug, calls) {
     if (at < 0) return 'DONE';
     waiting.splice(at, 1);
     if (type === 'animated') {
-      assert.match(text, /Toaster_eyes/, 'Animated needs the original toaster parts');
+      for (const name of ['Lever', 'Slice', 'Crumbs_1', 'Crumbs_2', 'Crumbs_3']) {
+        assert(text.includes(name), 'Animated needs the original ' + name + ' part');
+      }
       return toastFlip();
     }
     return type === 'game' ? '```html\n' + page + '\n```' : '```js\n' + WALKER + '\n```';
@@ -116,8 +118,8 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
-    if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/toaster.glb') {
-      return asset('motion/toast-flip/toaster.glb');
+    if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/studio.glb') {
+      return asset('motion/toast-flip/studio.glb');
     }
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/' + samples.model3d) {
       return asset(samples.model3d);
@@ -333,7 +335,11 @@ async function replay({ slug, graph }) {
   if (slug === 'toast-flip') {
     assert.equal(calls.models.length, 1);
     const model = Buffer.from(result.nodes.flip.out.model.split(',')[1], 'base64');
-    assert(model.equals(bytes('motion/toast-flip/kickflip.glb')), 'Saved flip differs from the scripted Patchling take');
+    assert(model.equals(bytes('motion/toast-flip/studio-flip.glb')), 'Saved flip differs from the scripted Patchling take');
+    const { animation } = JSON.parse(result.nodes.poses.out.layout);
+    assert.equal(animation.frames, 24);
+    assert.equal(animation.clip, 'Toast Flip');
+    assert(Math.abs(animation.duration - 2.4) < 0.0001);
     for (const id of ['film', 'pixels']) assert(result.nodes[id].out.video.startsWith('data:video/mp4;'));
   }
   assert(workflow.outputs.length, 'workflow has no result');

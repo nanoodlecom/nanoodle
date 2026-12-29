@@ -2,13 +2,13 @@
   "name": "toast-flip",
   "entry": "Toast Flip takes off in 3D and lands in pixel art.",
   "source": "docs/media/toast-flip-take.mp4",
-  "sourceNote": "A capture of the Toast Flip demo and its Animated node. The highlight follows the two model wires. The last shot plays the saved diner.mp4 and arcade.mp4 side by side.",
+  "sourceNote": "A capture of Toast Flip and its Animated node. The highlight follows the two model wires. The last shot plays the studio and arcade takes side by side. Both were rendered from studio-flip.glb using the scripted Patchling reply.",
   "width": 960,
   "fps": 30,
   "crf": 22,
   "title": "Toast Flip",
-  "subtitle": "One flip in 3D and pixel art",
-  "titleFrameAt": 11.23,
+  "subtitle": "One product film, one pixel loop",
+  "titleFrameAt": 11.5,
   "voice": {
     "model": "elevenlabs/eleven-v4",
     "voice": "Sarah"
@@ -50,7 +50,7 @@
   ],
   "titleZoom": {
     "cx": 480,
-    "cy": 367,
+    "cy": 324,
     "scale": 1
   }
 }

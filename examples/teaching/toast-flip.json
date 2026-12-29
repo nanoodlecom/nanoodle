@@ -10,7 +10,7 @@
       "w": 341,
       "fields": {
         "color": "yellow",
-        "text": "Flip a slice of toast\n\nLaunch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.\n\nPick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.\n\nThe preview uses a scripted Patchling reply. A new run costs one chat request."
+        "text": "Film a product loop\n\nA client needs a product film and a matching pixel loop. Animate a slice of toast once for both.\n\nSet Seconds per flip to 1.2 for two flips in the film, or 0.8 for three. The saved preview shows one.\n\nThe preview uses a scripted Patchling reply. A new run costs one chat request."
       }
     },
     {
@@ -28,12 +28,12 @@
     {
       "id": "toaster",
       "type": "mupload",
-      "name": "The toaster",
+      "name": "Studio toaster",
       "x": 36,
       "y": 814,
       "w": 341,
       "fields": {
-        "url": "https://nanoodle.com/examples/motion/toast-flip/toaster.glb"
+        "url": "https://nanoodle.com/examples/motion/toast-flip/studio.glb"
       }
     },
     {
@@ -45,9 +45,9 @@
       "w": 411,
       "fields": {
         "model": "google/gemini-4-helium",
-        "sample": "examples/motion/toast-flip/kickflip.glb",
-        "prompt": "Push the lever down and duck the toast into the slot. Launch Toast straight up by 1.8 units. Once the crust clears the slot, spin the slice 360° clockwise around its local Z axis, then catch it upright with a little bounce. Squash the toaster on impact, turn the timer and wink. Pop the gleams and crumbs out to both sides in midair. Keep the plate still.",
-        "clip": "Kickflip",
+        "sample": "examples/motion/toast-flip/studio-flip.glb",
+        "prompt": "Keep the toaster planted. Pull the lever and slice down together, pause, then launch the slice straight up by 1.8 units. Once it clears the slot, turn it 360° clockwise around its local Z axis. Let a few crumbs trail behind. Catch it upright with a small rebound and return every part to its starting pose.",
+        "clip": "Toast Flip",
         "duration": 2.4,
         "loop": true,
         "rounds": 0
@@ -56,7 +56,7 @@
     {
       "id": "film",
       "type": "render3d",
-      "name": "Diner cam",
+      "name": "Studio cam",
       "x": 964,
       "y": 312,
       "w": 362,
@@ -64,10 +64,10 @@
         "mode": "video",
         "width": 720,
         "height": 720,
-        "azimuth": 18,
-        "elevation": 8,
-        "distance": 1.91,
-        "background": "#2A2052",
+        "azimuth": 24,
+        "elevation": 10,
+        "distance": 1.84,
+        "background": "#EBE7DE",
         "duration": 2.4,
         "fps": 30,
         "turntable": 0
