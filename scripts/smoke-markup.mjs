@@ -167,6 +167,8 @@ try {
   assert.notEqual(clean.fields.image,guide.fields.image);
   assert.equal(guide.studio.source,clean.id);
   assert.match(text.fields.text,/Image 2.+location guide/);
+  assert.ok(text.sizes.text > 84 && text.x + text.w < edit.x);
+  assert.equal(await card(text.id).locator('textarea[data-f="text"]').evaluate(el => el.scrollHeight - el.clientHeight), 0);
   assert.deepEqual(both.links.slice(-3).map(l=>[l.from.node,l.from.port,l.to.node,l.to.port]),
     [[clean.id,"image",edit.id,"image"],[guide.id,"image",edit.id,"image2"],[text.id,"text",edit.id,"prompt"]]);
   assert.deepEqual(both.links.slice(0,-3),plain.links);

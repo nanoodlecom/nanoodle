@@ -16,6 +16,8 @@ const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname), file = resolve(ROOT, "." + ({ "/":"/index.html", "/app":"/index.html", "/play":"/play.html" }[p] || p));
     if (!file.startsWith(ROOT + sep)) throw Error("path");
+    // The sign-in test needs a blank same-origin document. Some browsers replace a bare 404 with an error page.
+    if (p === "/none") { res.writeHead(200, { "Content-Type":"text/html" }); res.end("<!doctype html>"); return; }
     let body = readFileSync(file);
     if (file.endsWith("index.html")) body = body.toString().replace(/(const DESCRIBE_FORMAT = )"\w+"/, `$1"${p === "/app" ? "json" : "lines"}"`)
       .replace("  // ---- semantic diff", "  window.__validate = g => validate(toSimple(g)).errs;\n$&");   // for the port test
@@ -123,6 +125,19 @@ await test("Describe: the planner is shown one statement per line, and the ports
   assert.deepEqual(real.vframes, ["frame1:image", "frame2:image"]); assert.match(outOf("vframes"), /^image \(ports frame1,frame2/); assert.equal(outOf("image"), "image:image");
   assert.match(rules, /^- combine: .*? in: vid1:video, vid2:video/m);
 });
+for (const [format, wrap] of [["lines", run => run], ["json", inJson]]) await test(`Describe (${format}) fits the generated instructions once and respects further typing`, wrap(async () => {
+  const prompt = "Keep the two cyclists in profile as they ride past the lighthouse. ".repeat(20);
+  await describe(plan(g => { g.nodes.push(card("n4", "ivideo", { prompt }, 1200)); g.links.push({ from:"n2.image", to:"n4.image" }); }));
+  await idle();
+  const box = e.page.locator('.node[data-id="n4"] textarea[data-f="prompt"]');
+  const measure = () => box.evaluate(el => [el.offsetWidth, el.offsetHeight, el.scrollHeight - el.clientHeight]);
+  const [width, height, overflow] = await measure();
+  assert.equal(await box.inputValue(), prompt);
+  assert.ok(width > 340 && height > 84 && !overflow);
+  await box.fill(prompt.repeat(3)); await box.blur();
+  const [w, h, more] = await measure();
+  assert.ok(w === width && h === height && more > 0);
+}));
 await test("Describe: a reply that ends with [DONE] and no line break is complete", async () => {
   await describe({ text:fence(swapLines), bare:true }); await idle(); assert.match(await status(), /✓ Text: /); assert.match((await graphNow()).nodes[0], /blue fox/);
 });

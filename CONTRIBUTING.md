@@ -504,7 +504,7 @@ call. They read what is on the canvas and send nothing anywhere.
 | `vendor/next-action/` | Suggests the next node, and rows that add a few wired nodes | One small autoregressive network plus count tables, in `branch-data.mjs`. Not a GAN |
 | `vendor/texture/` | Draws seamless materials | Two small GANs trained with ParticleGAN's published recipe: `texture-net-2.json` for new textures, `texture-net.json` for those saved before it |
 | [`vendor/studio/`](vendor/studio/README.md) | Marks up images, relights surfaces, composes posters, animates strokes and times product shots | Twelve model readers and 18 measured Poly Haven environments loaded on demand. The studio uses standard Image input, Video input, Text and Edit cards |
-| `vendor/layout/` | Untangles wires after Describe changes | None. It is a geometry search |
+| `vendor/layout/` | Untangles wires after Describe changes | Geometry search with an optional second starting order from the previously shipped ParticleGAN ranker |
 | `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
 The named materials are `shelves` in `vendor/texture/texture.mjs`, and `shelf-2.webp` holds their pictures. After
@@ -588,23 +588,37 @@ Cards that share a title are told apart by their words, by the words wired into
 them, or else by where they sit. Card names in a row are cut only as far as
 keeping the detail on one line needs.
 
-Describe changes builds the edited cards first and measures them before the
-browser paints, so there are no size estimates to keep up to date. Where they go
-depends on the canvas and the size of the change:
+Describe changes builds the edited cards and connects their wires before
+measuring them. A new or rewritten prompt that overflows its visible field gets
+more room once, before placement. The card widens only if that saves lines. The
+field grows to fit the wrapped text, with scrolling beyond 4,096 pixels. Suggested
+branches and the instructions that Mark up creates use the same rule. Typing,
+pasting, reloading and changing other settings leave the field alone. A manual
+resize during planning takes precedence.
+
+Placement depends on the canvas and the size of the change.
 
 - **Cards stay put** when no two overlap and the new cards, and the new wires
   between old cards, each number at most a third of the workflow (two in a small
   one), and a change that adds cards leaves at least two thirds of the old ones.
-  A new card gets a clear spot beside what it connects to, downstream cards
-  move right only as far as that needs, and **Tidy layout** on the Done line runs
-  the full arrangement. A change that only edits settings always stays put.
+  A new card gets a clear spot beside what it connects to. A growing prompt
+  pushes downstream cards right and clears space below it. **Tidy layout** on
+  the Done line runs the full arrangement. A settings change alone stays put.
 - **Otherwise the whole workflow is arranged.** Cards glide to their places. A
   workflow that was replaced outright is arranged where the old one was.
 
-Either way notes stay beside their cards, the camera keeps the user's place, one
-Undo returns everything, and cards moved while the model was planning are not a
-reason to drop the plan. `scripts/check-describe-layout.mjs` covers this in
-Chromium.
+Either way notes follow their cards and one Undo restores the previous layout
+and sizes. The camera keeps the user's place. If fitting the workflow would
+make a growing prompt too small to read, it shows the beginning of the prompt
+instead. `scripts/check-describe-layout.mjs` covers this in Chromium.
+
+On workflows with 4–16 cards and 2–24 wires, the full arrangement can also try
+the [original ParticleGAN ranker](https://github.com/nanoodlecom/nanoodle/blob/02542a016fd21a87974d57b74f200ee4a1fbf464/vendor/layout/particle-layout.mjs).
+It proposes an order when wires cross. The geometry search measures the result
+at the actual sockets and keeps the better layout only if it adds no crossings
+or wires behind cards. The search works independently if the ranker fails to
+load. `scripts/check-ux-layout.mjs` checks both outcomes and pins the original
+80,556-byte file by SHA-256.
 
 The model sees the workflow with one statement per line, and its diff is applied
 by card and field name, never by position (`vendor/describe/graph-lines.mjs`,
