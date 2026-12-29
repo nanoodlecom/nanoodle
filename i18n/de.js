@@ -1425,6 +1425,7 @@ I18N.de = {
   "Sample text":"Beispieltext",
   "Sample until the connected words are ready":"Beispiel, bis der verbundene Text vorliegt",
   "Preview unavailable":"Vorschau nicht verfügbar",
+  "Animate previews":"Vorschauen animieren",
   "From another font · {letters}":"Andere Schrift · {letters}",
   "Uses the finish’s font":"Verwendet die Schrift der Machart",
   "Varsity":"College",

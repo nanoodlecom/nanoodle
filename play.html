@@ -29044,6 +29044,7 @@ window.NoodleApp = (function () {
   "Sample text":{es:"Texto de muestra",fr:"Exemple de texte",de:"Beispieltext",pt:"Texto de exemplo",ja:"サンプルテキスト"},
   "Sample until the connected words are ready":{es:"Ejemplo hasta que llegue el texto conectado",fr:"Exemple en attendant le texte connecté",de:"Beispiel, bis der verbundene Text vorliegt",pt:"Exemplo até o texto conectado chegar",ja:"接続先の文字が届くまでのサンプル"},
   "Preview unavailable":{es:"Vista previa no disponible",fr:"Aperçu indisponible",de:"Vorschau nicht verfügbar",pt:"Prévia indisponível",ja:"プレビューできません"},
+  "Animate previews":{es:"Animar vistas previas",fr:"Animer les aperçus",de:"Vorschauen animieren",pt:"Animar prévias",ja:"プレビューを動かす"},
   "From another font · {letters}":{es:"Otra fuente · {letters}",fr:"Autre police · {letters}",de:"Andere Schrift · {letters}",pt:"Outra fonte · {letters}",ja:"別のフォント · {letters}"},
   "Uses the finish’s font":{es:"Usa la fuente del acabado",fr:"Utilise la police de la finition",de:"Verwendet die Schrift der Machart",pt:"Usa a fonte do acabamento",ja:"仕上げに合わせたフォント"},
   "Varsity":{es:"Universitaria",fr:"Universitaire",de:"College",pt:"Universitária",ja:"カレッジ"},
@@ -35891,7 +35892,7 @@ return "image/png";
   function letteringSetting(select, it){
     const tools = window.NoodleLettering;
     if(!tools?.picker) return;
-    if(it.field==="finish") tools.picker.clothChoices(select, tools.picker.shelf, t);
+    if(it.field==="finish") tools.picker.clothChoices(select, tools.picker.shelf, t, it.node.type==="vlettering" && tools.picker.previews);
     if(it.field==="font") letteringFontButton(select, button=>{
       const g = STATE.graph, field = port=> tools.picker.previewField(it.node, port, g.links, g.byId, sureText);
       tools.picker.pickFont(button, select, { t, text:field("text"), video:it.node.type==="vlettering", finish:field("finish"),
@@ -42704,7 +42705,10 @@ const RUNTIME_WIDGET_CSS =
 .cloth-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
 .cloth-choice {display:flex;flex-direction:column;align-items:center;position:relative;font:inherit;font-size:.83rem;color:var(--ink);padding:.2rem .2rem .35rem;
   min-width:0;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--control-line);border-radius:var(--control-radius);cursor:pointer}
-.cloth-pic {display:block;width:100%;aspect-ratio:16/9;background-size:300% auto;border-radius:.35rem;margin-bottom:.2rem}
+.cloth-pic {position:relative;display:block;width:100%;aspect-ratio:16/9;background-size:300% auto;border-radius:.35rem;margin-bottom:.2rem}
+.cloth-pic img {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.cloth-choices + .setbool {min-height:44px;margin:0}
+.cloth-choices + .setbool input {min-height:0;padding:0}
 .cloth-choice[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .cloth-choice[aria-pressed=true]::after {content:"✓";position:absolute;top:.2rem;right:.2rem;border-radius:50%;width:1.15rem;line-height:1.15rem;color:var(--ink);background:var(--panel)}
 /* optional inputs — collapsed, pre-filled disclosure under the mandatory fields */
@@ -43254,8 +43258,8 @@ async function loadQrPreview(){
 }
 // The drawing and picker have no imports. Dropping their export words lets a sandboxed or
 // downloaded app carry both, with one copy of the fonts.
-function packLettering(source, fonts, picker="", shelf=""){
-  const ui = picker ? ", picker:(()=>{\n" + picker.replace(/^export /gm, "") + "\nreturn { pickFont, previewField, clothChoices, shelf:" + JSON.stringify(shelf) + " };\n})()" : "";
+function packLettering(source, fonts, picker="", shelf="", previews={}){
+  const ui = picker ? ", picker:(()=>{\n" + picker.replace(/^export /gm, "") + "\nreturn { pickFont, previewField, clothChoices, shelf:" + JSON.stringify(shelf) + ", previews:" + JSON.stringify(previews) + " };\n})()" : "";
   return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth" + ui + " };\n})();";
 }
@@ -43275,16 +43279,30 @@ async function letteringShelf(){
   c.getContext("2d").drawImage(img, 0, 0);
   return c.toDataURL("image/webp", .9);
 }
-async function loadLetteringPack(){
-  const [source,picker,shelf] = await Promise.all([loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs"),
-    loadRotoscopePlayerScript("./vendor/lettering/picker.mjs").catch(()=>""), letteringShelf().catch(()=>"")]);
+// Only apps with an editable video finish carry the three cloth loops. The still shelf works on its own.
+async function clothPreviews(graph){
+  const pictures = {};
+  if(graph.nodes.some(n=>n?.type==="vlettering" && /^(patch|thread|inlay)$/i.test(n.fields?.finish || "patch")
+      && !graph.links?.some(l=>l?.to?.node===n.id && l.to.port==="finish"))){
+    await Promise.all(["patch","thread","inlay"].map(async key=>{
+      try{
+        const r = await fetch("./vendor/lettering/film/previews/"+key+".webp", { signal:AbortSignal.timeout?.(5000) });
+        if(r.ok) pictures[key] = "data:image/webp;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
+      }catch{}
+    }));
+  }
+  return pictures;
+}
+async function loadLetteringPack(graph){
+  const [source,picker,shelf,previews] = await Promise.all([loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs"),
+    loadRotoscopePlayerScript("./vendor/lettering/picker.mjs").catch(()=>""), letteringShelf().catch(()=>""), clothPreviews(graph)]);
   const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
   await Promise.all(files.map(async file=>{
     const r = await fetch("./vendor/lettering/" + file);
     if(!r.ok) throw new Error("Couldn’t load the font. Check your connection and run it again.");
     fonts[file] = "data:font/woff2;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
   }));
-  return fontNotice(await loadRotoscopePlayerScript("./vendor/lettering/fonts/OFL.txt")) + packLettering(source, fonts, picker, shelf);
+  return fontNotice(await loadRotoscopePlayerScript("./vendor/lettering/fonts/OFL.txt")) + packLettering(source, fonts, picker, shelf, previews);
 }
 // The Open Font License asks that every copy of a font carries the font's notice and the license, where people can read them.
 function fontNotice(text){ return "/*\n" + text.trim().replace(/\*\//g, "* /") + "\n*/\n"; }
@@ -43329,7 +43347,7 @@ function packRotoscopePlayer(graph, { preview=false }={}){
     }
     parts.push(Promise.all([Promise.all(files), loadQrPreview().catch(()=>null)]).then(([code, ui])=>packQr(code, ui)));
   }
-  if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack());
+  if(nodes.some(n=>/^v?lettering$/.test(n?.type))) parts.push(loadLetteringPack(graph));
   if(nodes.some(n=>n?.type==="vlettering")) parts.push(loadFilmPack(graph));
   if(nodes.some(n=>MEDIA_TOOL_STEPS.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/media-tools.mjs").then(packMediaTools));
   if(nodes.some(n=>/^(trim|trimvideo|vframes)$/.test(n?.type))) parts.push(loadRotoscopePlayerScript("./vendor/media-tools/timeline.mjs").then(source=>packMediaTools(source,"NoodleTimeline")));
