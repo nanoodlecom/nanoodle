@@ -42518,7 +42518,7 @@ const PROMPT_CAPS = {
      (connect-src blob: is allowed — a local read, not egress); remote https URLs pass as
      URLs and the PARENT decides whether it can durably fetch the bytes. */
   function dataUrlToBlob(u){
-    var m = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(u); if(!m) return null;
+    var m = /^data:([^;,]+(?:;charset=utf-8)?)?(;base64)?,([\s\S]*)$/i.exec(u); if(!m) return null;
     var mime = m[1] || "application/octet-stream";
     try{
       if(m[2]){ var bin = atob(m[3]); var a = new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a], { type:mime }); }
@@ -43007,7 +43007,14 @@ const PROMPT_CAPS = {
         catch(_){ saveAs(url, name); }
         return;
       }
-      if(/^data:/i.test(url)){ saveAs(url, name); return; }
+      if(/^data:/i.test(url)){
+        // Firefox and WebKit can silently ignore data: downloads in a sandboxed
+        // frame. Save a local Blob there, keeping the bytes inside the app.
+        const file = EMBEDDED && dataUrlToBlob(url);
+        if(file) saveBlob(file, name);
+        else saveAs(url, name);
+        return;
+      }
       btn.disabled = true;
       try{
         // Preview: the sandboxed frame can't pull cross-origin CDN media into a blob,
@@ -43015,9 +43022,7 @@ const PROMPT_CAPS = {
         if(EMBEDDED){ window.parent.postMessage({ type:"__download__", url, name }, "*"); }
         else {
           const b = await (await fetch(url)).blob();       // standalone (no sandbox) when CORS allows
-          const u = URL.createObjectURL(b);
-          saveAs(u, name);
-          setTimeout(()=> URL.revokeObjectURL(u), 5000);
+          saveBlob(b, name);
         }
       }catch(e){
         // Third-party CDN media with no CORS headers can't be pulled into a blob here
@@ -43038,6 +43043,11 @@ const PROMPT_CAPS = {
     h.style.cssText = "font-size:.72rem;color:var(--dim,#8b93b4);margin-left:.55rem;";
     h.textContent = "opened in a tab — or use the player’s ⋮ to save";
     row.appendChild(h);
+  }
+  function saveBlob(file, name){
+    const url = URL.createObjectURL(file);
+    try{ saveAs(url, name); }
+    finally{ setTimeout(()=> URL.revokeObjectURL(url), 5000); }
   }
   function saveAs(href, name){
     const a = document.createElement("a"); a.href = href; a.download = name;
