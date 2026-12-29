@@ -249,5 +249,24 @@ $("language").onchange = event => {
   history.replaceState(history.state, "", url);
   setLanguage(code);
 };
+// Some browsers discard the whole page while running a media app. When
+// the visitor presses Back, their place in the gallery and their patch
+// belong to this history entry only. Don't put either into a URL or My apps.
+$("cards").addEventListener("click", e => {
+  if (!e.target.closest("a") || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const gallery = {
+    active, query:$("query").value, words:$("words").value,
+    font:fonts.indexOf(font()), palette:palettes.indexOf(palette())
+  };
+  try { history.replaceState({...history.state, gallery}, ""); } catch {}
+});
+const previous = history.state?.gallery;
+if (previous && performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
+  if (filters.includes(previous.active)) active = previous.active;
+  $("query").value = previous.query;
+  $("words").value = previous.words;
+  if (fonts[previous.font]) $("fonts").querySelectorAll("input")[previous.font].checked = true;
+  if (palettes[previous.palette]) $("colors").querySelectorAll("input")[previous.palette].checked = true;
+}
 setLanguage(initial);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

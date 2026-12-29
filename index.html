@@ -43,6 +43,14 @@ function newVisit(){
       && !sessionStorage.getItem("noodle_resume") && !sessionStorage.getItem("noodle_workspace_recovery");
   }catch{ return false; }
 }
+// The fast database check and the editor restore can finish while the
+// first navigation is still in flight. A second replace cancels that load.
+let openingApps = false;
+function openAppsOnce(){
+  if(openingApps || !document.documentElement.classList.contains("check-visit")) return;
+  openingApps = true;
+  location.replace("/apps/" + location.search);
+}
 if(newVisit()){
   document.documentElement.classList.add("check-visit");
   // A brand-new browser can leave before the editor finishes downloading.
@@ -50,8 +58,7 @@ if(newVisit()){
   // restore at boot. Re-check for an incoming link or tab in the meantime.
   try{
     indexedDB.databases().then(all=>{
-      if(!all.some(db=>db.name==="nanoodle-workspaces") && newVisit())
-        location.replace("/apps/" + location.search);
+      if(!all.some(db=>db.name==="nanoodle-workspaces") && newVisit()) openAppsOnce();
     }).catch(()=>{});
   }catch{}
 }
@@ -32698,6 +32705,7 @@ $("signout").onclick = ()=> setKey(null);
 (async ()=>{
   buildAddMenu();
   const checkingVisit = document.documentElement.classList.contains("check-visit");
+  if(checkingVisit && openingApps) return;
   if(!checkingVisit){
     try{ ensureWorkspaces({ quiet:true }); }catch(_){}
     try{ renderWorkspaces(); }catch(_){}
@@ -32714,7 +32722,7 @@ $("signout").onclick = ()=> setKey(null);
   // in case a link or a workspace arrived while opening the database.
   if(checkingVisit && newVisit() && !wsRestoreFailed && !wsRecoveryActive &&
       !readWorkspaces() && !wsReadKey("noodle_graph") && initialCanvasUnclaimed()){
-    location.replace("/apps/" + location.search);
+    openAppsOnce();
     return;
   }
   document.documentElement.classList.remove("check-visit");

@@ -91,6 +91,7 @@ async function home(browser) {
   await p.waitForURL(origin+"/apps/");
   await p.locator("#save[href]").waitFor();
   await fits(p);
+  assert.equal(requests.filter(path=>path==="/apps/").length, 1, "one navigation even on a slow first load");
   assert.equal(await p.evaluate(()=>localStorage.noodle_workspaces), undefined);
   assert.equal(await p.locator("#picture").evaluate(i=>i.naturalWidth), 1024);
   assert.equal(await p.locator("#cards a").count(), apps.length);
@@ -161,10 +162,20 @@ async function home(browser) {
   assert.equal(await p.locator("#cards a:visible").count(), apps.filter(a=>a.local).length);
   await p.locator("#query").fill("Campaign");
   await p.locator("#clear").click();
+  await p.locator('#filters [value="Free on device"]').click();
   await p.locator("#query").fill("FOX");
   assert.equal(await p.locator("#cards a:visible").count(), 1);
   await p.locator("#cards a:visible").click();
   const frame = p.frameLocator("#appframe");
+  await frame.locator("video").waitFor();
+  await p.goBack();
+  await p.locator("#save[href^='data:image/jpeg']").waitFor();
+  assert.equal(await p.locator("#query").inputValue(), "FOX");
+  assert.equal(await p.locator('#filters [aria-pressed="true"]').getAttribute("value"), "Free on device");
+  assert.equal(await p.locator("#words").inputValue(), "Míra");
+  assert.equal(await p.locator("#command").inputValue(), command);
+  assert.equal(await p.locator("#cards a:visible").count(), 1);
+  await p.locator("#cards a:visible").click();
   await frame.locator("video").waitFor();
   assert.equal(await p.locator("#signin").isVisible(), false);
   for (const id of ["#openeditor","#agentbtn","#barmore"]) await p.locator(id).waitFor();

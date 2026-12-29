@@ -37550,9 +37550,19 @@ window.NoodleApp = (function () {
     // GIF is token-settled; don't paint the priced subtotal as a complete /run total.
     // Read from the forecast (set by refreshRunCost) so this fn stays harness-extractable.
     const gifUnknown = !!rc.gifUnknown;
+    // State the scope even for a subtotal. An estimate across alternatives
+    // can also be missing a price or depend on a value from an earlier step.
+    let label;
+    if(rc.videoUnknown) label = t(rc.priced ? "subtotal + unknown video" : "Video duration needed");
+    else if(gifUnknown) label = t("subtotal + unknown GIF");
+    else label = [
+      rc.unpriced && t("subtotal · some prices unknown"),
+      rc.waits && t("depends on an earlier step"),
+      rc.branching && t("all branches")
+    ].filter(Boolean).join(" · ") || t("/run");
     el.hidden = false;
     el.innerHTML = (rc.priced ? '<span class="rc-amt">' + (rc.exact?"":"~") + fmtUsd(total) + '</span>' : '')
-      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : rc.unpriced ? t("subtotal · some prices unknown") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (rc.more || rc.perhaps ? " · " + t(rc.perhaps ? "up to {n} requests" : "{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
+      + '<span class="rc-lbl">' + label + (rc.more || rc.perhaps ? " · " + t(rc.perhaps ? "up to {n} requests" : "{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
     var tip = "Estimated cost each time you press Run — " + rc.priced + " paid step" + (rc.priced!==1?"s":"");
     if(n>1) tip += ", run " + n + " times per press (" + fmtUsd(rc.usd) + " each)";
     if(rc.unpriced) tip += ", plus " + rc.unpriced + " with no listed price";
