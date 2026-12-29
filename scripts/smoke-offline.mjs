@@ -81,11 +81,11 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   const install = Promise.withResolvers();
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor|i18n)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
+    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|apps\/|(?:brand|vendor|i18n|apps)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
       || path.includes('..')) return res.writeHead(404).end();
     requests.set(path, (requests.get(path) || 0) + 1);
     if ((stalled || early || pathForHash) && path === '/sw.js') await install.promise;
-    const file = ({ '/':'index.html', '/play':'play.html', '/legal':'legal.html' })[path] || path.slice(1);
+    const file = ({ '/':'index.html', '/apps/':'apps/index.html', '/play':'play.html', '/legal':'legal.html' })[path] || path.slice(1);
     try {
       const data = altered && path === pathForHash ? JSON.stringify({ ...graph, links:[] })
         : await readFile(new URL(file, root));
@@ -205,7 +205,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     if (texture) { if (!early) await drawTexture(); required.push(...textures); }
     // Cache writes can outlive networkidle. Poll the resolved result here.
     // waitForFunction treats the promise from an async predicate as truthy.
-    await page.evaluate(async files => {
+    const waitForCache = () => page.evaluate(async files => {
       const deadline = performance.now() + 15000;
       do {
         if (navigator.serviceWorker.controller &&
@@ -214,13 +214,25 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
       } while (performance.now() < deadline);
       throw new Error('Incomplete first-install cache');
     }, required).catch(diagnose);
+    await waitForCache();
     await page.waitForLoadState('networkidle');
+    assert.deepEqual([...requests.keys()].filter(path => path.startsWith('/apps/')), [],
+      'visiting the editor must not download the directory');
     assert.ok(await page.evaluate(() => !!flushSave()));
     const before = await layout();
     const title = await page.locator('#egtitle').textContent();
     assert.ok(title);
     if (texture && !early) await downloadedQr(origin);
     if (upgrade) {
+      // A visit to Apps opts in to its separate offline assets.
+      const apps = await context.newPage();
+      await apps.goto(origin + '/apps/');
+      await apps.locator('#save[href]').waitFor();
+      required.push('/apps/', '/apps/apps.mjs', '/apps/patch.jpg', '/apps/catalog.mjs',
+        '/apps/languages.mjs', '/apps/apps.css', '/vendor/lettering/lettering.mjs',
+        '/vendor/lettering/fonts/pacifico-latin.woff2');
+      await waitForCache();
+      await apps.close();
       // Replace the controlling worker without another online visit. A copy of the old
       // engine under a new cache name is just as wrong as a missing engine.
       const old = await page.evaluateHandle(() => navigator.serviceWorker.controller);
@@ -275,6 +287,20 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     await page.locator('#updateslist .field-note').first().waitFor();
     while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);
+    if (upgrade) {
+      // Reopen Apps after an upgrade and render new lettering offline.
+      const apps = await context.newPage();
+      const response = await apps.goto(origin + '/apps/?lang=es');
+      assert.ok(response.fromServiceWorker(), 'missing offline app directory');
+      await apps.locator('#save[href$="patch.jpg"]').waitFor();
+      assert.equal(await apps.locator('html').getAttribute('lang'), 'es');
+      await apps.locator('#words').fill('Café');
+      await apps.locator('#save[href^="data:image/jpeg"]').waitFor();
+      assert.equal(await apps.locator('#picture').getAttribute('alt'), 'Café');
+      assert.ok(await apps.locator('#cards a').count());
+      await apps.close();
+      console.log(engine, 'edited and rendered a new patch offline');
+    }
     console.log(engine, width, title, 'restored with', notes, 'field notes', upgrade ? 'after upgrade' : 'after one visit');
   } finally {
     install.resolve();

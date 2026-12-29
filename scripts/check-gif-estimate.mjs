@@ -191,6 +191,14 @@ try {
       "play cost chip shows " + label + (branching ? " in a branch graph" : ""));
   }
 
+  // A partial estimate must keep its scope. The branching writer example
+  // has prices for writing but no price for its decisions.
+  Object.assign(sb._runCost, { gifUnknown: false, branching: true, unpriced: 2 });
+  sb.paintRunCost();
+  ok(chip.innerHTML.includes("subtotal · some prices unknown · all branches"),
+    "unpriced decisions and branch scope are both visible");
+  ok(!chip.innerHTML.includes("/run"), "a partial estimate never claims a full run total");
+
   // Behavioural: a graph with LLM + GIF must not paint a confident total that omits GIF unknown.
   // Pin via source: when gifUnknown, the suffix is the subtotal label (never bare "to run").
   const refreshSlice = CHIP;

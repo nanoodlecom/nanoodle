@@ -60,8 +60,9 @@ function frame() {
   byId("playhead").style.left = time / duration * 100 + "%";
   byId("time").textContent = time.toFixed(2) + " s";
   if (!run) return;
+  run.canCatch = catchable(progress);
   if (run.caught) say("You caught the firefly!");
-  else if (catchable(progress)) say("Catch it now!");
+  else if (run.canCatch) say("Catch it now!");
   else if (progress < 0) say(run.silentStart === undefined ? "Wait for the pop…" : "Sound off. Watch the marker…");
   else if (progress < .24) say("Pop!");
   else say("Just missed! Try either sound again.");
@@ -84,7 +85,10 @@ function start(name) {
   frame();
 }
 function catchFirefly() {
-  if (run && catchable((seconds() - pop(artInfo.audio)) / jump.seconds)) run.caught = true;
+  if (!run) return;
+  // Honor the visible prompt even if the audio advanced before the next paint.
+  const progress = (seconds() - pop(artInfo.audio)) / jump.seconds;
+  if (run.canCatch || catchable(progress)) run.caught = true;
 }
 scene.addEventListener("click", catchFirefly);
 document.addEventListener("keydown", event => {
