@@ -430,7 +430,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       and copy a terminal command, or run the graph on <a href="#hosted-mcp">hosted MCP</a>.
       If the app cannot preserve a setting in the command, use the original workflow file.</p>
       <p>If the command includes <code>example.invalid</code>, replace the entire URL with
-      a public HTTPS link to a file you can share with the provider. If a provider needs
+      a public HTTPS link to a file you can share with the provider. For example, Tripo
+      Segment needs a link to the GLB. The command uses <code>https://example.invalid/model1.glb</code>
+      to keep your original file address private. If a provider needs
       a link to a result made earlier in the workflow, the CLI cannot publish it for you.
       Check the <a href="#hosted-inputs">hosted MCP file rules</a> before sending the graph.</p>
       <p>Try the <a href="/guide/examples/slice-3d">walking fox</a> without a browser or FFmpeg. If the command

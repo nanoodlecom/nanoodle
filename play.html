@@ -38206,15 +38206,16 @@ const PROMPT_CAPS = {
      These catalog endpoints are PUBLIC (no key needed), so we load them even
      signed-out; the proxy allows them read-only. A failed/empty fetch just
      leaves the model field as free text. */
-  const CATALOG_URL = { chat:"/api/v1/models?detailed=true", decision:"/api/v1/decision-models", image:"/api/v1/image-models", video:"/api/v1/video-models", audio:"/api/v1/audio-models" };
+  const CATALOG_URL = { chat:"/api/v1/models?detailed=true", decision:"/api/v1/decision-models", image:"/api/v1/image-models", video:"/api/v1/video-models", audio:"/api/v1/audio-models", model3d:"/api/v1/3d-models" };
   const _catCache = {};   // kind -> Promise<rawItem[]> (only cached once it resolves non-empty)
   function loadCatalogRaw(kind){
     if(_catCache[kind]) return _catCache[kind];
     return (_catCache[kind] = (async()=>{
       try{
         const url = NANOGPT + CATALOG_URL[kind];
-        // Public decision metadata neither needs a key nor an auth-triggered CORS preflight.
-        const r = kind==="decision" && !EMBEDDED ? await fetch(url) : await apiFetch(url, { headers:kind==="decision" ? {} : authHeaders() });
+        // The Agent command only needs the public 3D list, never a key or an app's bridge.
+        const r = kind==="model3d" ? await fetch(url, { credentials:"omit", referrerPolicy:"no-referrer", signal:globalThis.AbortSignal?.timeout?.(5000) })
+          : kind==="decision" && !EMBEDDED ? await fetch(url) : await apiFetch(url, { headers:kind==="decision" ? {} : authHeaders() });
         if(r.ok===false) throw new Error("catalog unavailable");
         const rows = (await r.json()).data;
         let data = Array.isArray(rows) ? rows : [];
@@ -38731,13 +38732,23 @@ const PROMPT_CAPS = {
     let hosted = false;
     await Promise.all(nodes.map(async n=>{
       const { id, type, fields } = n;
-      if(!/^(cleanvoice|splitsong|videosound|music|remix|tts|tvideo|ivideo|vedit|lipsync)$/.test(type)) return;
+      if(!/^(cleanvoice|splitsong|videosound|music|remix|tts|tvideo|ivideo|vedit|lipsync|model3d)$/.test(type)) return;
       const wires = links.filter(l=>l.to.node===id);
       if(!wires.length) return;
       const ports = wires.map(l=>l.to.port);
       let required = [];
       if(type==="music") required = ["image","video"];
       else if(type==="cleanvoice" || type==="splitsong" || type==="videosound") required = ["audio","video"];
+      else if(type==="model3d"){
+        // A text on "model" selects the provider. A mesh from another provider
+        // already has a link. Only a local mesh needs an upload or a public URL.
+        if(!wires.some(l=>l.to.port==="model" && l.from.port==="model" && /^(mupload|build3d)$/.test(byId(l.from.node)?.type))) return;
+        const model = String(fields.model||"").trim();
+        const row = running && await rawCatItem("model3d", model).catch(()=>null);
+        const it = row && videoEntry(row);
+        const tripo = /^tripo3d\/(texture|convert|rig|animate|retopology|smart-uv|segment|mesh-complete|smart-segment\/model)$/.test(model);
+        if(it?.params?.model_url ? videoLinkOnly(it,"model_url") : tripo) required = ["model"];
+      }
       else if(type==="tts" || type==="remix"){
         if(!ports.includes("audio")) return;
         const row = running && await rawCatItem("audio", fields.model).catch(()=>null);
