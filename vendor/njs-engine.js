@@ -1,5 +1,5 @@
-/* data-hash=7d5bc2287eb8519b */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-f3694869ab44 (156 modules) */
+/* data-hash=96bea2c77c8f4a42 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-67727fb581d1 (157 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -14,12 +14,9 @@ __def("browser.mjs", function (__x, __req) {
 /**
  * Browser-oriented package entry (`import … from "nanoodle/browser"`).
  *
- * Goal: one engine for play/export/CLI. No module on this surface top-level
- * imports Node builtins (Phase D): the pure local-media paths (MP4CAT remux,
- * PCM-WAV trim, PNG resize/mask composite) and share-link decoding run in a
- * browser as-is — zlib work goes through Compression/DecompressionStream
- * there. Only the ffmpeg fallback and file-path helpers dynamically import
- * Node builtins when those code paths actually run.
+ * No module on this surface imports Node builtins at the top level. In a
+ * page, Workflow uses sandboxed frames for generated code and loads the
+ * browser media renderers on demand. The CLI uses Chromium and ffmpeg.
  * See docs/DESIGN.md § "Replacing the browser executor".
  *
  * Prefer `Workflow.fromJSON(obj, { apiKey, fetch, payment })` in the browser;
@@ -58,6 +55,7 @@ const { deriveInputs, deriveOutputs, deriveSettings, inputLookup, mainPort, reso
 const { MODEL_KINDS, modelOpts } = __req("catalog.mjs");
 const { NanoClient } = __req("client.mjs");
 const { DEFAULT_MAX_CONCURRENCY, executeGraph, isMediaValue, noFile, TEXT_PORT, withWiredFrames } = __req("engine.mjs");
+const { inBrowserPage } = __req("browser-host.mjs");
 const { missingTool, neededTools } = __req("tools.mjs");
 const { headless } = __req("ffmpeg.mjs");
 const { MOTION_STEPS } = __req("io-specs.mjs");
@@ -273,7 +271,7 @@ async function checkTools(tools, signal) {
 
 /** Refuse the run when a film that is sure to be drawn has all its words after its end. */
 async function checkFilms(films, signal) {
-  const { checkFilm } = await headless(() => import("./vlettering.mjs"));
+  const { checkFilm } = inBrowserPage() ? await import("./browser-local.mjs") : await headless(() => import("./vlettering.mjs"));
   for (const { node, fields, wired } of films) {
     try { await checkFilm(fields, wired, { signal }); }
     catch (e) {
@@ -2995,7 +2993,7 @@ const { loraParams } = __req("lora.mjs");
 const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, settingsInUse, unopenedMesh } = __req("model3d-request.mjs");
 const { withKinds } = __req("model3d-result.mjs");
 const { chatSettings, imageSettings, notSentMessage, videoSettings } = __req("model-settings.mjs");
-const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, CLIP_PORT_RE, VID_PORT_RE, portIdx, soundPorts } = __req("graph.mjs");
+const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, portIdx, soundPorts } = __req("graph.mjs");
 const { linkKind } = __req("link-only.mjs");
 const { checkedLink } = __req("public-link.mjs");
 const { avatarNeedsPortrait, checkRequirements, decideLimits, deliveredLists, deliveredPorts, meshSource, soundTooLong } = __req("requirements.mjs");
@@ -3007,7 +3005,7 @@ const { throwIfAborted } = __req("deadline.mjs");
 const { submitRefused, withinLimit } = __req("http.mjs");
 const { pictureLimit } = __req("picture-size.mjs");
 const { loudness, startOf } = __req("audio-mix.mjs");
-const { dropsSeam } = __req("video-ops.mjs");
+const { dropsSeam, wiredClips } = __req("video-ops.mjs");
 const { assetOutputs } = __req("job-status.mjs");
 const { decideRun } = __req("decide.mjs");
 const { cleanVoiceRun, CLEANVOICE_DEFAULT_MODEL } = __req("cleanvoice.mjs");
@@ -3033,7 +3031,8 @@ const { transcriptFields, transcriptSource, transcriptText } = __req("transcript
 const { jobOptions, soundJobOpts, videoJobRow } = __req("video-jobs.mjs");
 const { portName, shotsForPrompt, soundKey, videoEntry, videoFilled, videoJobOpts, videoWires, withShotSecs, withVideoWires } = __req("video-reference.mjs");
 const { withVoiceSample } = __req("voice-sample.mjs");
-const { framePlayer } = __req("game-frame.mjs");
+const { browserLocal } = __req("browser-host.mjs");
+const { canPlayInFrame, framePlayer } = __req("game-frame.mjs");
 const { GAME_REPAIR_MODEL } = __req("game.mjs");
 const { make } = __req("makers.mjs");
 const { runDirector } = __req("motion-director.mjs");
@@ -3283,7 +3282,7 @@ function makerJob(type, n, inp, ctx) {
         const pictures = await modelPictures(n, (await each(port, (url) => inline(url))).map((url) => ({ url, what })), ctx);
         return Promise.all(pictures.map(({ url }) => fitImage(url, ctx, what)));
       },
-      stills: (url) => (typeof document === "object" && document.body ? browserStills(url, { signal: ctx.signal }) : videoStills(url, { fetch: ctx.fetch, signal: ctx.signal })),
+      stills: (url) => (canPlayInFrame() ? browserStills(url, { signal: ctx.signal }) : videoStills(url, { fetch: ctx.fetch, signal: ctx.signal })),
       open: async (three, size) => (ctx.playGame ? { play: ctx.playGame, close() {} } : openHost(ctx, type === "game" ? "game" : NODE_TYPES[type].title, three, size)),
       chat: (messages, { repair, effort }, onText) => (repair ? ctx.chat(messages, GAME_REPAIR_MODEL, { temperature: 0, reasoning_effort: "none" }, onText)
         : ctx.chat(messages, model, { ...opts, ...(effort && { reasoning_effort: effort }) }, onText)),
@@ -3302,7 +3301,7 @@ function runMaker(type, n, inp, ctx) {
 }
 
 async function openHost(ctx, step, three, size) {
-  if (typeof document === "object" && document.body) return { play: framePlayer({ document, signal: ctx.signal }), close() {} };
+  if (canPlayInFrame()) return { play: framePlayer({ document, signal: ctx.signal }), close() {} };
   // The driver stays out of the classic browser bundle.
   if (!globalThis.process?.versions?.node) throw new NanoodleError(step + ": this page has no way to run what the model wrote", { code: "missing-tool" });
   return (await import("./game-host.mjs")).openGameHost({ signal: ctx.signal, step, three, size });
@@ -3561,13 +3560,7 @@ const STEPS = {
   },
 
   async combine(n, inp, ctx) {
-    // Browser wires vid1..; some docs/saves use clip1.. — accept both, ordered by port number
-    // (not CLIP-then-VID, which reorders mixed graphs).
-    const keys = Object.keys(inp)
-      .filter((k) => CLIP_PORT_RE.test(k) || VID_PORT_RE.test(k))
-      .sort((a, b) => portIdx(a) - portIdx(b) || a.localeCompare(b));
-    // Repeating a take on a later port is an edit. Keep every wired clip.
-    const clips = keys.map(k => inp[k]).filter(Boolean);
+    const clips = wiredClips(inp);
     const media = mediaOpts(ctx);
     return { video: await concatVideos(clips, dropsSeam(n.fields.dedup), { ...media, onProgress: ctx && ctx.progress }) };
   },
@@ -3923,6 +3916,10 @@ const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [t
     return run(n, await withFittedSounds(n, inp, ctx, (message) => noteChanged(ctx, "sound-reduced", message)), ctx);
   }
   try {
+    if (browserLocal(type, n.fields)) {
+      const { runLocal } = await import("./browser-local.mjs");
+      return await runLocal(n, inp, ctx);
+    }
     return await run(n, inp, ctx);
   } catch (e) {
     // The media readers throw plain errors about files they cannot read.
@@ -6060,7 +6057,7 @@ async function browserStills(url, { count = 16, side = 480, signal } = {}) {
 /** Paint one prepared clip onto the shared recording canvas, fitting the first
  * clip's aspect ratio without stretching the next shot. The editor can start a
  * decoded audio buffer here. The player mixes audio from the element directly. */
-function recordCanvasClip(video, ctx, track, { skipFirst, onFirstFrame, signal } = {}) {
+function recordCanvasClip(video, ctx, requestFrame, { skipFirst, onFirstFrame, signal } = {}) {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();
     const { width, height } = ctx.canvas;
@@ -6083,7 +6080,7 @@ function recordCanvasClip(video, ctx, track, { skipFirst, onFirstFrame, signal }
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(video, (width-w)/2, (height-h)/2, w, h);
-      track.requestFrame();
+      requestFrame?.();
     };
     const next = (_, metadata) => {
       if (finished) return;
@@ -6147,15 +6144,22 @@ async function verifiedVideoUrl(blob, signal) {
 
 /** Join preloaded clips in real time. A silent keep-alive on the destination
  * guarantees the audio clock runs even across shots with no soundtrack. */
-async function recordCombinedVideo(clips, { mime, destination, buffers, dedup, onProgress, signal }) {
+async function recordCombinedVideo(clips, { mime, destination, buffers, loop = false, dedup, onProgress, signal }) {
   signal?.throwIfAborted();
   const canvas = document.createElement("canvas");
   canvas.width = clips[0].videoWidth;
   canvas.height = clips[0].videoHeight;
   const ctx = canvas.getContext("2d", { alpha:false });
   if (!ctx || !canvas.captureStream) throw new Error("This browser can’t record a canvas.");
-  const stream = canvas.captureStream(0);
-  const track = stream.getVideoTracks()[0];
+  let stream = canvas.captureStream(0);
+  // Firefox exposes requestFrame on the stream, Chromium on the track.
+  // Without either method, let canvas changes drive the capture.
+  const [track] = stream.getVideoTracks();
+  const requestFrame = track?.requestFrame?.bind(track) ?? stream.requestFrame?.bind(stream);
+  if (!requestFrame) {
+    for (const t of stream.getTracks()) t.stop();
+    stream = canvas.captureStream();
+  }
   let recorder;
   try {
     const audio = destination?.stream.getAudioTracks()[0];
@@ -6175,12 +6179,13 @@ async function recordCombinedVideo(clips, { mime, destination, buffers, dedup, o
       const onFirstFrame = buffers?.[i] && audio ? () => {
         source = destination.context.createBufferSource();
         source.buffer = buffers[i];
+        source.loop = loop;
         source.connect(destination);
         source.start();
       } : null;
       try {
-        await recordCanvasClip(video, ctx, track, { skipFirst:dedup && i > 0, onFirstFrame, signal });
-      } finally { source?.disconnect(); }
+        await recordCanvasClip(video, ctx, requestFrame, { skipFirst:dedup && i > 0, onFirstFrame, signal });
+      } finally { source?.stop(); source?.disconnect(); }
       if (failure) throw failure;
     }
     recorder.stop();
@@ -7758,10 +7763,34 @@ async function executeGraph(options) {
 
 __x.DEFAULT_MAX_CONCURRENCY = DEFAULT_MAX_CONCURRENCY; __x.TEXT_PORT = TEXT_PORT; __x.noFile = noFile; __x.withWiredFrames = withWiredFrames; __x.mediaOutputKeys = mediaOutputKeys; __x.isMediaValue = isMediaValue; __x.executeGraph = executeGraph;
 });
+__def("browser-host.mjs", function (__x, __req) {
+const { isNode } = __req("http.mjs");
+const { textureRecipe } = __req("texture-recipe.mjs");
+
+/** A real page can use its own media APIs. Do not let a DOM shim in a Node process disable CLI preflight. */
+function inBrowserPage() {
+  const doc = globalThis.document;
+  return !isNode() && !!doc?.body && doc.defaultView?.document === doc;
+}
+
+const LOCAL = new Set([
+  "lettering", "vlettering", "qr", "mixaudio", "vframes", "render3d",
+  "particles", "animate2d", "transitionimage", "transitionvideo", "overlayvideo", "trimvideo",
+  "combine", "soundtrack", "depthshift",
+]);
+
+/** Use the same dispatch decision when checking tools and when executing the node. */
+const browserLocal = (type, fields) => inBrowserPage() &&
+  (LOCAL.has(type) || (type === "upload" && !!textureRecipe(fields?.image)));
+
+__x.inBrowserPage = inBrowserPage; __x.browserLocal = browserLocal;
+});
 __def("tools.mjs", function (__x, __req) {
 /** Which programs a local step needs on this computer, and whether they are there. */
 const { modelId } = __req("catalog.mjs");
 const { findProgram, h264Args, headless, missingProgram } = __req("ffmpeg.mjs");
+const { browserLocal, inBrowserPage } = __req("browser-host.mjs");
+const { canPlayInFrame } = __req("game-frame.mjs");
 const { EDIT_IMG_RE, IMG_PORT_RE, NODE_TYPES, VID_PORT_RE } = __req("graph.mjs");
 const { isSvgUrl } = __req("media.mjs");
 const { ownSides } = __req("qr-code.mjs");
@@ -7817,8 +7846,17 @@ const PICTURE_FIELDS = { inpaint: ["image", "mask"], model3d: ["image"] };
  *   checkRequirements. taken: the outputs that lead to another step. shrinks: whether it has to make a smaller copy of a sound that is no WAV, or parts of it. svg: the ports that are sure to get an SVG, and whether the graph holds the file
  */
 function neededTools(type, fields, { ports, pending = new Set(), svg = new Map(), ...given }) {
+  // The same host handles the sandbox, video frames and reference pictures in a browser.
+  if (["game", "draw2d", "build3d", "animated"].includes(type) && canPlayInFrame()) return [];
+  if (browserLocal(type, fields)) return ["browser:" + type + (type === "render3d" && fields.mode === "video" ? "-video" : "")];
   const tools = NEEDS[type]?.(fields, { ...given, ports, known: (field) => !pending.has(field) }) ?? [];
   if (given.shrinks) tools.push("ffmpeg");
+  if (inBrowserPage()) {
+    // Web Audio decodes compressed samples and the sound of a video. Pictures use canvas.
+    if (given.shrinks || (["extractaudio", "videosound", "tts"].includes(type) && tools.includes("ffmpeg"))) return ["browser:audio"];
+    if (type === "decide") return [];
+    return tools;
+  }
   const drawn = ([port, from]) => (DRAWS[type] ? DRAWS[type].test(port) : NODE_TYPES[type].network && from === "file" && SENDS.test(port));
   const saved = PICTURE_FIELDS[type]?.some((port) => !ports.has(port) && isSvgUrl(fields[port]));
   return saved || [...svg].some(drawn) ? [...tools, CHROMIUM] : tools;
@@ -7826,6 +7864,10 @@ function neededTools(type, fields, { ports, pending = new Set(), svg = new Map()
 
 /** The error that a step with the name `step` would end in without this tool, or null when it is there. */
 async function missingTool(tool, { signal, step } = {}) {
+  if (tool.startsWith("browser:")) {
+    const { missingBrowserTool } = await import("./browser-local.mjs");
+    return missingBrowserTool(tool.slice("browser:".length));
+  }
   if (![H264, CHROMIUM, SANDBOX].includes(tool)) return (await findProgram(tool)) ? null : missingProgram(tool);
   try {
     if (tool === CHROMIUM) return (await headless(() => import("./chromium.mjs"))).missingChromium();
@@ -10434,7 +10476,6 @@ __def("qr-code.mjs", function (__x, __req) {
  */
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { headless } = __req("ffmpeg.mjs");
 const { isNode } = __req("http.mjs");
 const { drawnPicture, encodePngRgba, loadPixels } = __req("image-ops.mjs");
 const { bytesToDataUrl } = __req("media.mjs");
@@ -10486,7 +10527,7 @@ function checkSides(fields, has) {
 
 /** The error of a look that lacks its browser, with the way out that needs none. */
 function orPlain(error) {
-  if (!isNode()) return error; // plain is not drawn in a page either
+  if (!isNode()) return error;
   return new NanoodleError(`${error.message.replace(/[^.]$/, "$&.")} Or set look to plain: that QR code needs no other program, unless it lies on an SVG.`, { code: error.code });
 }
 
@@ -10542,7 +10583,7 @@ async function setOn({ w, h, rgba }, squares, n, place, breathe) {
 
 /** The black and white look: a PNG of 1024 × 1024 pixels, or the picture it is set on, as large and as `drawnPicture` writes it. */
 async function plainQr(text, picture, place, { fetch, signal } = {}) {
-  const { qr, squaresFor } = await headless(() => import("./page-assets/qr/qr.mjs"));
+  const { qr, squaresFor } = await import("./page-assets/qr/qr.mjs");
   throwIfAborted(signal);
   const squares = squaresFor(qr(qrContents(text))), n = Math.sqrt(squares.length), breathe = breather(signal);
   if (picture) {
@@ -13174,7 +13215,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.29.0";
+const VERSION = "0.30.0";
 
 __x.VERSION = VERSION;
 });
@@ -14842,7 +14883,7 @@ const { mixSoundtrack } = __req("audio-mix.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { ffmpeg, ffprobe, h264Args, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
-const { MAX_FRAMES } = __req("graph.mjs");
+const { CLIP_PORT_RE, MAX_FRAMES, VID_PORT_RE, portIdx } = __req("graph.mjs");
 const { decodePng, encodePngRgba, loadPixels, seeThrough, WITH_ALPHA } = __req("image-ops.mjs");
 const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
 const { MP4CAT } = __req("mp4cat.mjs");
@@ -15191,6 +15232,14 @@ async function videoStills(url, { count = 16, side = 480, fetch, signal } = {}) 
 /** Does a join leave out the first picture of each later clip? Yes unless the step says no. */
 const dropsSeam = (dedup) => dedup == null || String(dedup).trim() === "" || /^(true|1)$/i.test(String(dedup).trim());
 
+/** Combine accepts vid1 and clip1. Keep every take in port order, including repeats and mixed names. */
+function wiredClips(inp) {
+  return Object.keys(inp)
+    .filter(k => CLIP_PORT_RE.test(k) || VID_PORT_RE.test(k))
+    .sort((a, b) => portIdx(a) - portIdx(b) || a.localeCompare(b))
+    .map(k => inp[k]).filter(Boolean);
+}
+
 /**
  * Concatenate clips in order — same dispatcher shape as play.html concatVideos.
  * Matching MP4s are copied when every frame stays. Trimming a seam means
@@ -15454,7 +15503,7 @@ async function depthShiftVideo(imageUrl, depthUrl, opts = {}, { fetch, signal, o
   });
 }
 
-__x.SLACK = SLACK; __x.SQUARE = SQUARE; __x.probeClip = probeClip; __x.readPictures = readPictures; __x.endOf = endOf; __x.frameRequest = frameRequest; __x.isWebm = isWebm; __x.noClearReader = noClearReader; __x.extractVideoFrames = extractVideoFrames; __x.videoStills = videoStills; __x.dropsSeam = dropsSeam; __x.concatVideos = concatVideos; __x.measureClip = measureClip; __x.AAC = AAC; __x.pictureDuration = pictureDuration; __x.muxSoundtrack = muxSoundtrack; __x.depthShiftFrame = depthShiftFrame; __x.depthShiftPlan = depthShiftPlan; __x.depthShiftVideo = depthShiftVideo;
+__x.SLACK = SLACK; __x.SQUARE = SQUARE; __x.probeClip = probeClip; __x.readPictures = readPictures; __x.endOf = endOf; __x.frameRequest = frameRequest; __x.isWebm = isWebm; __x.noClearReader = noClearReader; __x.extractVideoFrames = extractVideoFrames; __x.videoStills = videoStills; __x.dropsSeam = dropsSeam; __x.wiredClips = wiredClips; __x.concatVideos = concatVideos; __x.measureClip = measureClip; __x.AAC = AAC; __x.pictureDuration = pictureDuration; __x.muxSoundtrack = muxSoundtrack; __x.depthShiftFrame = depthShiftFrame; __x.depthShiftPlan = depthShiftPlan; __x.depthShiftVideo = depthShiftVideo;
 });
 __def("decide.mjs", function (__x, __req) {
 // ⚖️ Decide — typed judgments from NanoGPT decision models (POST /api/v1/decisions).
@@ -16727,9 +16776,16 @@ __def("game-frame.mjs", function (__x, __req) {
  * A frame cannot be stopped from outside while it is busy. In a browser that runs it in this page's
  * own process, a game with an endless loop holds the page up, as any such script does.
  */
+const { inBrowserPage } = __req("browser-host.mjs");
 const { abortReason } = __req("deadline.mjs");
 
 const PLAY_TIMEOUT_MS = 120_000;
+
+/** The page can play code in an isolated frame and sample video without starting desktop programs. */
+function canPlayInFrame() {
+  const frame = globalThis.document?.defaultView?.HTMLIFrameElement?.prototype;
+  return inBrowserPage() && !!frame && "sandbox" in frame && "srcdoc" in frame;
+}
 
 /** → play(html, method, args) for playtestGame(). The frames are drawn, but off the screen. */
 function framePlayer({ document, signal }) {
@@ -16770,7 +16826,7 @@ function framePlayer({ document, signal }) {
   };
 }
 
-__x.framePlayer = framePlayer;
+__x.canPlayInFrame = canPlayInFrame; __x.framePlayer = framePlayer;
 });
 __def("game.mjs", function (__x, __req) {
 /**
@@ -18557,6 +18613,7 @@ __def("image-ops.mjs", function (__x, __req) {
  * the decoders of the sprite steps, SVG is drawn in Chromium, and other formats go through ffmpeg. Camera
  * orientation counts everywhere, as it does in a browser.
  */
+const { inBrowserPage } = __req("browser-host.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { ffmpeg, ffprobe, headless, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
@@ -18676,8 +18733,40 @@ async function pngPixels(bytes, breathe) {
   return { w: width, h: height, rgba: data };
 }
 
+// A browser can decode all its supported image formats, including SVG, without
+// filesystem access. A data URL on an image element keeps scripts in SVG inert.
+async function browserPicture(bytes, signal) {
+  const image = new Image();
+  image.src = bytesToDataUrl(bytes, sniffMime(bytes));
+  await image.decode();
+  throwIfAborted(signal);
+  return image;
+}
+
+function painted(image, { cw, ch, dx = 0, dy = 0, dw = cw, dh = ch }, white = false) {
+  assertOutputSize(cw, ch);
+  const canvas = Object.assign(document.createElement("canvas"), { width: cw, height: ch });
+  const pen = canvas.getContext("2d");
+  if (white) {
+    pen.fillStyle = "#fff";
+    pen.fillRect(0, 0, cw, ch);
+  }
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(image, dx, dy, dw, dh);
+  return pen;
+}
+
+async function browserResize(bytes, type, plan, signal) {
+  const image = await browserPicture(bytes, signal);
+  const size = plan(image.naturalWidth, image.naturalHeight);
+  const pen = painted(image, size);
+  const transparent = () => seeThrough({ rgba: pen.getImageData(0, 0, size.cw, size.ch).data });
+  return pen.canvas.toDataURL(type || (transparent() ? PNG : JPEG), 0.92);
+}
+
 /** See page-drawing.mjs. */
 async function drawSvg(bytes, type, plan, signal) {
+  if (inBrowserPage()) return browserResize(bytes, type, plan, signal);
   const page = await headless(() => import("./page-drawing.mjs"));
   return page.drawSvg(bytes, type, plan, { signal });
 }
@@ -18693,8 +18782,14 @@ async function ownPixels(bytes, { signal, size, breathe = breather(signal) } = {
     try { return await pngPixels(bytes, breathe); }
     catch (e) {
       if (e.tooLarge || isFinal(e)) throw e;
-      return null; // ffmpeg reads some damaged ones
+      if (!inBrowserPage()) return null; // ffmpeg reads some damaged ones
     }
+  }
+  if (inBrowserPage()) {
+    const image = await browserPicture(bytes, signal);
+    const { w, h } = type === SVG && size ? size : { w: image.naturalWidth, h: image.naturalHeight };
+    const pen = painted(image, { cw: w, ch: h });
+    return { w, h, rgba: pen.getImageData(0, 0, w, h).data };
   }
   if (type === SVG) {
     const png = await drawSvg(bytes, PNG, (width, height) => {
@@ -18751,6 +18846,11 @@ async function loadPixels(url, { fetch, signal } = {}, breathe = breather(signal
  */
 async function drawnPicture({ w, h, rgba, type }, signal) {
   if (type === PNG || type === SVG) return bytesToDataUrl(await encodePngRgba(w, h, rgba), PNG);
+  if (inBrowserPage()) {
+    const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+    return canvas.toDataURL(JPEG, 0.92);
+  }
   return withTemp(async (dir) => {
     const file = await writeInput(dir, "pixels", rgba), out = file + ".out.jpg";
     await ffmpeg(["-f", "rawvideo", "-pixel_format", "rgba", "-video_size", `${w}x${h}`, "-i", file,
@@ -18911,6 +19011,7 @@ async function resizeCropImage(url, mode, width, height, { fetch, signal } = {})
     await drawImage(canvas, img, { x: p.dx, y: p.dy, w: p.dw, h: p.dh }, { breathe });
     return canvasPng(canvas);
   }
+  if (inBrowserPage()) return browserResize(bytes, null, planFor, signal);
   if (type === SVG) return drawSvg(bytes, null, planFor, signal);
   return withTemp(async (dir) => {
     const { file, turn, alpha, w, h } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
@@ -18941,10 +19042,25 @@ function seeThrough({ rgba }) {
  * Shrink an image to fit a decision model's limits (⚖️ Decide): long edge ≤ maxDim and the
  * data: URL ≤ budget characters. JPEG on white (a transparent PNG can't turn black), stepping
  * quality down, then size, until it fits — the twin of the browser's canvas decideFitImage.
- * Needs ffmpeg (decisions without images never touch this).
+ * In a browser, paint on canvas. On the command line this needs ffmpeg.
  */
 async function fitImageJpeg(url, maxDim, budget, { fetch, signal } = {}) {
   const bytes = await mediaBytes(url, { fetch, signal, noPage: true });
+  if (inBrowserPage()) {
+    const image = await browserPicture(bytes, signal);
+    const { naturalWidth: w, naturalHeight: h } = image;
+    let scale = Math.min(1, maxDim / Math.max(w, h));
+    for (let round = 0; round < 6; round++, scale *= 0.75) {
+      throwIfAborted(signal);
+      const size = { cw: Math.max(1, Math.round(w * scale)), ch: Math.max(1, Math.round(h * scale)) };
+      const pen = painted(image, size, true);
+      for (const quality of [0.85, 0.72, 0.60, 0.48]) {
+        const result = pen.canvas.toDataURL(JPEG, quality);
+        if (result.length <= budget) return result;
+      }
+    }
+    throw new NanoodleError("couldn’t shrink an image small enough for the decision model", { code: "body-too-large" });
+  }
   return withTemp(async (dir) => {
     const { file, turn, w: sw, h: sh } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
     let s = Math.min(1, maxDim / Math.max(sw, sh));
@@ -19171,7 +19287,7 @@ __x.MAX_IMAGE_DIM = MAX_IMAGE_DIM; __x.crc32 = crc32; __x.catBytes = catBytes; _
 __def("audio-ops.mjs", function (__x, __req) {
 /**
  * Sound: cutting a piece out of a clip as 16-bit WAV. Common WAV files are read here, with the
- * same slice as play.html; everything else, and the sound of a video, goes through ffmpeg.
+ * same slice as play.html. Other files and the sound of a video use Web Audio in a page or ffmpeg on the command line.
  */
 const { cleanVoiceMediaSeconds } = __req("cleanvoice.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
@@ -19362,6 +19478,15 @@ async function cut(url, start, length, sound, fallback, { fetch, ...io }) {
   const bytes = await mediaBytes(url, { fetch, signal, noPage: true });
   throwIfAborted(signal);
   const wav = sniffMime(bytes) === "audio/wav" ? parseWav(bytes) : null;
+  // Web Audio can also demux a video. Use the same cut, channel and rate rules as a PCM source.
+  if (!isNode() && wav?.channels > 2) return bytesToDataUrl(await cutWav(wav, start, length, SPEECH_RATE, fallback, io), "audio/wav");
+  if (!isNode() && !wav && globalThis.OfflineAudioContext) {
+    const decoder = new OfflineAudioContext(1, 1, 44100);
+    const buffer = await decoder.decodeAudioData(bytes.slice().buffer);
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+    const source = { channels: channels.length, count: buffer.length, sampleRate: buffer.sampleRate, sample: (i, c) => channels[c][i] };
+    return bytesToDataUrl(await cutWav(source, start, length, sound, fallback, io), "audio/wav");
+  }
   const byFfmpeg = () => cutWithFfmpeg(bytes, String(url?.url ?? url), start, length, sound, fallback, io);
   if (!wav) return bytesToDataUrl(await byFfmpeg(), "audio/wav");
   // ffmpeg knows how to mix more channels down to two. Without it they become one.
@@ -20194,8 +20319,9 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   if (!music) for (const c of clips) {
     c.audio = mp4.parseMp4(c.bytes).tracks.some(t => t.kind === "audio");
   }
-  // A soundtrack can reuse one picture track with no leading edit.
-  if (music && (clips.length !== 1 || track.samples[0].cts !== 0)) return null;
+  // A B-frame track may start decoding before its first visible frame. Keep its
+  // edit only when it starts exactly there. indexClip has checked every frame.
+  if (music && (clips.length !== 1 || track.samples[0].cts !== (track.edit?.start ?? 0))) return null;
   const buffers = [], tracks = [];
   if (music || clips.some(c => c.audio)) {
     if (!globalThis.AudioEncoder || !document.createElement("video").canPlayType('video/mp4;codecs="avc1.42E01E,opus"') ||
@@ -20204,6 +20330,7 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   }
   if (music) {
     // Soundtrack can retain the picture without a second generation loss.
+    track.start = track.samples[0].cts;
     const bufIdx = buffers.push(inputs[0])-1;
     for (const s of track.samples) s.bufIdx = bufIdx;
     tracks.unshift(track);
@@ -27904,5 +28031,5 @@ function drawMorphButterfly(target, width, height, random) {
 __x.drawMorphButterfly = drawMorphButterfly;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-f3694869ab44";
+  window.NanoodleEngine.version = "src-67727fb581d1";
 })();

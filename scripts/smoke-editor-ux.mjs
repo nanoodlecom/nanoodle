@@ -96,8 +96,18 @@ try{
   window.__pendingOldPlan=window.__describeTest.submit();
  });
  await page.waitForFunction(()=>window.__describeTest.isBusy()&&window.__finishOldPlan);
- await page.locator('#loadfile').setInputFiles({name:'replacement.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({v:1,nodes:[{id:'n1',type:'text',fields:{text:'NEW FILE GRAPH'}}],links:[]}))});
- await page.waitForFunction(()=>serializeGraph().nodes[0]?.fields.text==='NEW FILE GRAPH');
+ const savedText='A long draft saved at the original card size. '.repeat(30);
+ const loadDraft=()=>page.locator('#loadfile').setInputFiles({name:'replacement.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({v:1,nodes:[{id:'n1',type:'text',x:0,y:0,fields:{text:savedText}}],links:[]}))});
+ await loadDraft();
+ assert.match(await page.locator('#status').textContent(),/Stop first/,'File Load normally waits for Describe to finish');
+ // As in the switch test below, simulate a late replacement in the fixture only.
+ const guard=await page.evaluateHandle(()=>window.describeChangeBusy);
+ try{
+  await page.evaluate(()=>{window.describeChangeBusy=()=>false;});
+  await loadDraft();
+  await page.waitForFunction(text=>serializeGraph().nodes[0]?.fields.text===text,savedText);
+ }finally{await page.evaluate(original=>{window.describeChangeBusy=original;},guard);await guard.dispose();}
+ assert.ok(await nodeText.evaluate(el=>el.scrollHeight>el.clientHeight&&!el.style.height),'opening a saved draft does not fit it as generated text');
  const replacement=await page.evaluate(()=>{document.querySelector('#describegoal').value='new file draft';document.querySelector('#describestatus').textContent='new file status';return JSON.stringify({graph:serializeGraph(),describe:window.__describeTest.capture(),status:document.querySelector('#describestatus').innerHTML});});
  await page.evaluate(async()=>{window.__finishOldPlan();await window.__pendingOldPlan;});
  assert.equal(await page.evaluate(()=>JSON.stringify({graph:serializeGraph(),describe:window.__describeTest.capture(),status:document.querySelector('#describestatus').innerHTML})),replacement,'a late planner must not overwrite a real File Load, its versions, draft or status');

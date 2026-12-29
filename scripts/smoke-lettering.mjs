@@ -64,6 +64,7 @@ async function verifyLetterPicker(context, origin, shot) {
   await hold("sign");
   await page.locator('[data-id="sign"] .finpick').click();
   assert.equal(await page.locator("#finpop .finpic").count(),3);
+  assert.equal(await page.locator("#finpop input, #finpop img").count(),0,"an image has no motion previews");
   await page.keyboard.press("End"); await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(()=>byId("sign").fields.finish), "inlay");
   await page.locator('[data-id="sign"] textarea[data-f="text"]').fill("A <b> café");
@@ -208,6 +209,7 @@ export async function verifyLettering(browser, { origin }){
       await picker.locator('[data-key="slab"]').click();
       assert.equal(await view.locator(".fontpick .fontname").innerText(), "Slab");
       assert.equal(await view.locator(".cloth-pic").count(), 3);
+      assert.equal(await view.locator(".cloth-pic img").count(), 0, "still Lettering stays still");
       await view.locator(".cloth-choice").nth(1).click();
       assert.deepEqual(await view.locator(".setgroup select").evaluateAll(list=>list.slice(0,2).map(el=>el.value)), ["slab","thread"], name + " uses the same controls as a run");
     }
