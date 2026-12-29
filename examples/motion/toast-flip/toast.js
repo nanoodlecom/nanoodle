@@ -1,5 +1,5 @@
 // Both takes start on the same pose. Keep a single playhead when changing cameras.
-(() => {
+(async () => {
   const cameras = document.querySelectorAll('.switch button');
   const play = document.querySelector('#play');
   const seek = document.querySelector('input');
@@ -29,8 +29,25 @@
     video.play().catch(sync);
   }
 
-  for (const camera of cameras) {
-    const take = document.getElementById(camera.getAttribute('aria-controls'));
+  // The static host sends the entire MP4 even for a byte range. Chrome
+  // then reports an empty seekable range. Load these two small takes once
+  // as blobs so scrubbing and camera switches can address every frame.
+  const takes = Array.from(cameras, button => document.getElementById(button.getAttribute('aria-controls')));
+  let files;
+  try {
+    files = await Promise.all(takes.map(async take => {
+      const response = await fetch(take.src);
+      if (!response.ok) throw new Error('Could not load preview');
+      return response.blob();
+    }));
+  } catch {
+    return; // Keep native controls and the direct download links.
+  }
+
+  for (const [i, camera] of cameras.entries()) {
+    const take = takes[i];
+    take.src = URL.createObjectURL(files[i]);
+    take.preload = 'auto';
     take.addEventListener('play', sync);
     take.addEventListener('pause', sync);
     take.addEventListener('seeked', position);

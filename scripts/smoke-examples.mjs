@@ -1661,7 +1661,28 @@ async function exercise(browser, width) {
     const toast = page.locator('#exampleslist [data-slug="toast-flip"]');
     assert.ok(await toast.isVisible());
     assert.equal(await toast.locator('.ex-preview').getAttribute('href'), 'examples/motion/toast-flip/');
-    assert.equal(await toast.locator('.ex-actions a').getAttribute('href'), 'examples/motion/toast-flip/');
+    const demoURL = await toast.locator('.ex-actions a').getAttribute('href');
+    assert.equal(demoURL, 'examples/motion/toast-flip/');
+    // Like the public host, the route above responds with the entire MP4
+    // and no byte ranges. Switching cameras must still preserve the pose.
+    const demo = await context.newPage();
+    await demo.emulateMedia({ reducedMotion: 'reduce' });
+    await demo.goto(origin + '/' + demoURL);
+    const arcade = demo.locator('#arcade');
+    await demo.getByRole('button', { name: 'Arcade cam' }).waitFor();
+    assert(await arcade.evaluate(v => v.src.startsWith('blob:')));
+    if (await arcade.evaluate(v => v.canPlayType('video/mp4; codecs="avc1.64001f"'))) {
+      await demo.waitForFunction(() => Array.from(document.querySelectorAll('video')).every(v => v.readyState >= 2));
+      await demo.getByRole('slider').press('Home');
+      await demo.getByRole('slider').press('PageUp');
+      const time = await demo.locator('#diner').evaluate(v => v.currentTime);
+      assert(time > 0, 'seeking must advance the paused preview');
+      await demo.getByRole('button', { name: 'Arcade cam' }).click();
+      await arcade.waitFor();
+      await demo.waitForFunction(() => !document.querySelector('#arcade').seeking);
+      assert(await arcade.evaluate((v, t) => v.paused && Math.abs(v.currentTime - t) < 0.03, time));
+    }
+    await demo.close();
     await page.locator('#examplekind').selectOption('local');
     assert.ok(await page.locator('[data-slug="slice-3d"]').isVisible());
     await page.locator('#examplessearch').fill('missing-test-model');
