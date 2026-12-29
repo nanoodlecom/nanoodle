@@ -80,7 +80,12 @@
       "h": 410,
       "audio": true,
       "captions": {
-        "en": "updates-media/duel-extend.en.vtt"
+        "en": "updates-media/duel-extend.en.vtt",
+        "es": "updates-media/duel-extend.es.vtt",
+        "fr": "updates-media/duel-extend.fr.vtt",
+        "de": "updates-media/duel-extend.de.vtt",
+        "pt": "updates-media/duel-extend.pt.vtt",
+        "ja": "updates-media/duel-extend.ja.vtt"
       }
     },
     "i18n": {
