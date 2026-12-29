@@ -16740,7 +16740,14 @@ async function openMesh(source, opens, signal, work){
 }
 const GLB_MADE = new WeakSet();   // outputs of a 3D step that was asked for GLB: a link need not say what it holds
 // The local 3D steps that open what this 3D step makes.
-const localMeshSteps = (n)=> graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).filter(x=> /^(render3d|slice-3d)$/.test(x?.type));
+const localMeshSteps = n=> graph.links.flatMap(({from, to})=>{
+  if(from.node!==n.id || from.port!=="model") return [];
+  const next = byId(to.node);
+  const reads = next?.type==="game" ? /^mesh\d*$/.test(to.port)
+    : next?.type==="build3d" || next?.type==="animated" ? to.port==="mesh"
+    : (next?.type==="render3d" || next?.type==="slice-3d") && to.port==="model";
+  return reads ? [next] : [];
+});
 // What this 3D step makes when its model has no GLB for it, or "". Tripo's quad meshes are always FBX.
 function onlyFormat(model, opts){
   if(opts.quad && opts.quad!=="false" && /^tripo3d\/(v2\.5|h3\.0|p2|convert)$/.test(model)) return "FBX";
@@ -16754,14 +16761,15 @@ function unopenedNote(n){
 }
 // The first of these steps, and the setting that makes this step export GLB for it, or glTF when that is what the model has. null when nothing has to change.
 function glbForLocalStep(n){
-  const to = localMeshSteps(n)[0];
+  const readers = localMeshSteps(n), [to] = readers;
+  const gltf = readers.find(step=>meshTakes(step).includes("gltf"));
   const { model, modelOpts={} } = effectiveModelFields(n), it = to && !onlyFormat(model, modelOpts) && catItem("model3d", model);
   for(const [key, d] of Object.entries(it?.params || {})){
-    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
+    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || gltf && d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
     if(!glb) continue;
     const now = modelOpts[key] ?? it.defaults[key] ?? d.default;
     if(d.type==="multiselect" ? Array.isArray(now) && now.length && !now.includes(glb) : now!=null && now!=="" && now!==glb)
-      return { to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
+      return { to:/^gltf$/i.test(glb) ? gltf : to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
   }
   return null;
 }
